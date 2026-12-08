@@ -96,6 +96,8 @@ interface EditorState {
   newTrack: () => void;
   /** 最近一次保存的赛道内容；track 与它相同时表示没有未保存的修改 */
   savedSnapshot: Track | null;
+  /** 当前赛道是否已经存在于存储中（区分「已保存」「编辑中 · 未保存」「从未保存」） */
+  persisted: boolean;
   /** 标记当前内容已保存 */
   markSaved: () => void;
   /** 标记当前内容尚未保存（例如已保存的那份被删除后） */
@@ -142,6 +144,7 @@ export const useEditorStore = create<EditorState>()(
       showGrid: true,
       showLabels: true,
       savedSnapshot: null,
+      persisted: false,
       drag: null,
       hoverUid: null,
       colorMode: "family",
@@ -200,15 +203,17 @@ export const useEditorStore = create<EditorState>()(
         set({ track: { ...get().track, name: trimmed } });
       },
 
-      loadTrack: (track) => set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track }),
+      loadTrack: (track) =>
+        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: true }),
 
       newTrack: () => {
         const track = createTrack();
-        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: null });
+        // 新赛道内容是干净的，但还没有保存过
+        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: false });
       },
 
-      markSaved: () => set({ savedSnapshot: get().track }),
-      markUnsaved: () => set({ savedSnapshot: null }),
+      markSaved: () => set({ savedSnapshot: get().track, persisted: true }),
+      markUnsaved: () => set({ persisted: false }),
       select: (uid) => set({ selectedUid: uid }),
       setCamera: (camera) => set({ camera }),
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),

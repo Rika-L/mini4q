@@ -32,6 +32,7 @@ export interface HeaderActions {
 export function EditorHeader({ actions }: { actions: HeaderActions }) {
   const track = useEditorStore((state) => state.track);
   const savedSnapshot = useEditorStore((state) => state.savedSnapshot);
+  const persisted = useEditorStore((state) => state.persisted);
   const dirty = track !== savedSnapshot;
   const [menuOpen, setMenuOpen] = useState(false);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -39,6 +40,7 @@ export function EditorHeader({ actions }: { actions: HeaderActions }) {
   const pieceCount = useEditorStore((state) => state.track.pieces.length);
 
   const pickNewTrack = () => {
+    setMenuOpen(false);
     if (dirty && pieceCount > 1) setConfirmNew(true);
     else actions.newTrack();
   };
@@ -48,7 +50,7 @@ export function EditorHeader({ actions }: { actions: HeaderActions }) {
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <TrackNameInput key={`${track.id}:${track.name}`} />
         <Badge variant={dirty ? "secondary" : "outline"} className="shrink-0">
-          {dirty ? "编辑中 · 未保存" : savedSnapshot ? "已保存" : "未保存"}
+          {dirty ? (persisted ? "编辑中 · 未保存" : "未保存") : persisted ? "已保存" : "未保存"}
         </Badge>
       </div>
 
