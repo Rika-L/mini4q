@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "../model/factory";
 import type { Piece, Track } from "../model/types";
-import { buildLayout, CLOSE_TOLERANCE } from "./layout";
+import { buildLayout, CLOSE_TOLERANCE, TRACK_WIDTH } from "./layout";
+import { samplePiece } from "./sample";
 import { snapFreePose, SNAP_DISTANCE } from "./snap";
 import { analyzeTrack } from "./validate";
 
@@ -83,8 +84,8 @@ describe("吸附", () => {
     expect(result.pose).toMatchObject({ x: 125, y: 0, heading: 40 });
   });
 
-  it("出口靠近另一个模块的入口时，按出口对齐并整体平移", () => {
-    // 被拖动模块的出口在起点入口（0, 0）附近
+  it("出口吸附时先按朝向旋转再平移，出口落在目标端口", () => {
+    // 被拖动模块的出口在起点入口（0, 0）附近，朝向偏 -5°
     const result = snapFreePose(layout, {
       index: 1,
       turn: 0,
@@ -92,8 +93,9 @@ describe("吸附", () => {
       exit: { x: 4, y: 3, heading: -5, z: 0, roll: 0 },
     });
     expect(result.target).toMatchObject({ end: "exit", index: 0 });
-    expect(result.pose.x).toBeCloseTo(-120, 6);
-    expect(result.pose.y).toBeCloseTo(0, 6);
+    // 旋转 5° 后 entry→exit 向量也跟着转，入口要退到 (-119.54, -10.46)
+    expect(result.pose.x).toBeCloseTo(-119.543, 3);
+    expect(result.pose.y).toBeCloseTo(-10.459, 3);
     expect(result.pose.heading).toBeCloseTo(0, 6);
   });
 
@@ -106,6 +108,42 @@ describe("吸附", () => {
     });
     expect(result.target).toBeUndefined();
     expect(result.pose).toEqual({ x: 130, y: 5, heading: -15 });
+  });
+
+  it("弯道出口吸附时按旋转后的向量摆放，出口仍落在目标端口", () => {
+    const targetLayout = buildLayout(
+      track(
+        { id: "start" },
+        { id: "straight-full", free: { x: 0, y: 300, heading: 90 } },
+        { id: "corner-90" },
+      ),
+    );
+    // 自由摆放的直道入口是一个朝北（90°）的目标端口
+    const target = targetLayout.pieces[1]!.entry;
+    const curve = buildLayout(track({ id: "start" }, { id: "corner-90" })).pieces[1]!;
+    const heading = curve.entry.heading + 10;
+    // 先按新朝向采样，得到旋转后的 entry→exit 向量，再把出口摆到目标端口附近
+    const rotated = samplePiece(curve.def!, { ...curve.entry, heading }, curve.flip, TRACK_WIDTH[5]).exit;
+    const entry = {
+      ...curve.entry,
+      x: target.x - (rotated.x - curve.entry.x) + 3,
+      y: target.y - (rotated.y - curve.entry.y) + 2,
+      heading,
+    };
+    const exit = samplePiece(curve.def!, entry, curve.flip, TRACK_WIDTH[5]).exit;
+    const result = snapFreePose(targetLayout, { index: 2, turn: 0, entry, exit });
+    expect(result.target).toMatchObject({ end: "exit", index: 1 });
+
+    const after = buildLayout(
+      track(
+        { id: "start" },
+        { id: "straight-full", free: { x: 0, y: 300, heading: 90 } },
+        { id: "corner-90", free: result.pose },
+      ),
+    );
+    near(after.pieces[2]!.exit.x, target.x, 1e-6);
+    near(after.pieces[2]!.exit.y, target.y, 1e-6);
+    near(after.pieces[2]!.exit.heading, target.heading, 1e-6);
   });
 
   it("吸到端口后摆放结果与端口完全接上", () => {

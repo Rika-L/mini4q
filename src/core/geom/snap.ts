@@ -1,7 +1,7 @@
 import { TURN_STEP } from "../model/types";
 import { normalizeAngle } from "./math";
 import type { FreePose } from "../model/types";
-import type { PieceLayout, TrackLayout } from "./layout";
+import { PORT_JOIN_DISTANCE, type PieceLayout, type TrackLayout } from "./layout";
 import type { Pose } from "./sample";
 
 /**
@@ -9,8 +9,8 @@ import type { Pose } from "./sample";
  * 附近没有端口时吸到网格上，方便摆得整齐。
  */
 
-/** 端口吸附的范围（厘米），取自零件规范的拼接容差 */
-export const SNAP_DISTANCE = 10;
+/** 端口吸附的范围（厘米），与闭合判定使用同一个连接距离 */
+export const SNAP_DISTANCE = PORT_JOIN_DISTANCE;
 /** 朝向相差不超过一个旋转步长（15°）才允许吸附，吸附后朝向完全对齐 */
 export const SNAP_HEADING = TURN_STEP;
 /** 没有端口可吸时，位置吸附到的网格间距（厘米） */
@@ -63,11 +63,19 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
 
   if (best) {
     const headingTurn = normalizeAngle(best.heading - (best.target.end === "entry" ? entry.heading : exit.heading));
+    // 模块会先旋转到与端口一致，再平移；所以 entry→exit 向量也要跟着旋转。
+    // 弯道尤其明显：不旋转这个向量，出口会偏离目标端口，看起来吸不准。
+    const angle = (headingTurn * Math.PI) / 180;
+    const dx = exit.x - entry.x;
+    const dy = exit.y - entry.y;
+    const rotatedDx = dx * Math.cos(angle) - dy * Math.sin(angle);
+    const rotatedDy = dx * Math.sin(angle) + dy * Math.cos(angle);
+    const fromExit = best.target.end === "exit";
     return {
       // 吸附后模块整体平移到端口上，并转到与端口一致的朝向；turn 仍然叠加在入口
       pose: {
-        x: best.target.point.x - (best.target.end === "exit" ? exit.x - entry.x : 0),
-        y: best.target.point.y - (best.target.end === "exit" ? exit.y - entry.y : 0),
+        x: best.target.point.x - (fromExit ? rotatedDx : 0),
+        y: best.target.point.y - (fromExit ? rotatedDy : 0),
         heading: normalizeAngle(entry.heading + headingTurn - turn),
       },
       target: best.target,
