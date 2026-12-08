@@ -52,6 +52,19 @@ function bandPath(def: PieceDef): string {
     const sign = path.shift < 0 ? 1 : -1;
     return `M 4 ${mid} C 18 ${mid}, 20 ${(mid + sign * 10).toFixed(1)}, 28 ${(mid + sign * 10).toFixed(1)} S 38 ${mid}, 44 ${mid}`;
   }
+  if (path.kind === "bezier") {
+    const scale = Math.min(40 / Math.max(1, Math.abs(path.out.x)), 24 / Math.max(1, Math.abs(path.out.y)));
+    const x = path.out.x * scale;
+    const y = -path.out.y * scale;
+    const turn = (path.turn * Math.PI) / 180;
+    const chord = Math.hypot(x, y);
+    const radians = Math.abs(path.turn * Math.PI) / 180;
+    const radius = radians < 1e-9 ? chord : chord / (2 * Math.sin(radians / 2));
+    const handle = (4 / 3) * Math.tan(radians / 4) * radius;
+    const c1 = { x: handle, y: 0 };
+    const c2 = { x: x - handle * Math.cos(turn), y: y - handle * Math.sin(turn) };
+    return `M 4 ${mid} C ${(4 + c1.x).toFixed(1)} ${mid}, ${(4 + c2.x).toFixed(1)} ${(mid + c2.y).toFixed(1)}, ${(4 + x).toFixed(1)} ${(mid + y).toFixed(1)}`;
+  }
   return `M 4 ${mid} L 44 ${mid}`;
 }
 

@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { isEntryConnected, type TrackLayout } from "@/core/geom";
+import { isTurningPath } from "@/core/model/types";
 import { heightBandLabel, heightColor } from "@/render2d/height-color";
 import { categoryLabel, heightLabel, lengthLabel, pairingHint, rollLabel, sizeLabel } from "@/lib/piece-format";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const roll = rollLabel(def);
   if (roll) rows.push({ label: "横坡", value: roll });
   if (piece.piece.turn !== 0) rows.push({ label: "入口转角", value: `${piece.piece.turn}°` });
-  if (def.path.kind === "arc") rows.push({ label: "转向", value: TURN_MODE_LABELS[turnModeOf(piece.piece)] });
+  if (isTurningPath(def.path)) rows.push({ label: "转向", value: TURN_MODE_LABELS[turnModeOf(piece.piece)] });
   else if (piece.flip) rows.push({ label: "镜像", value: "已镜像" });
   if (piece.index > 0) rows.push({ label: "摆放", value: connected ? "入口已接到其他模块" : "入口悬空，未接到任何端口" });
   rows.push({ label: "数据来源", value: def.source === "spec" ? "零件规范" : "估算，待校准" });

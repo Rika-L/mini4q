@@ -4,7 +4,7 @@ import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePi
 import { createTrack } from "@/core/model/factory";
 import { defaultTrack } from "@/core/presets";
 import { getPieceDef } from "@/core/catalog";
-import type { FreePose, Piece, Track } from "@/core/model/types";
+import { isTurningPath, type FreePose, type Piece, type Track } from "@/core/model/types";
 import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { normalizeAngle } from "@/core/geom/math";
@@ -67,7 +67,7 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
 
 export type ColorMode = "family" | "height";
 
-/** 编辑器的显示视图：2D 用来编辑，3D 是可自由环绕的 three.js 预览，canvas 是固定视角的 Canvas 画法预览 */
+/** 编辑器的显示视图：2D 用来编辑，3D 是可自由环绕的 three.js 预览，canvas 默认固定视角、可切换自由视角 */
 export type ViewMode = "2d" | "3d" | "canvas";
 
 export type TurnMode = "auto" | "right" | "left";
@@ -106,9 +106,12 @@ interface EditorState {
   colorMode: ColorMode;
   /** 当前视图：2d 编辑，3d 预览 */
   viewMode: ViewMode;
+  /** Canvas 昆仑画法是否处于自由视角（拖动旋转、缩放、平移） */
+  canvasFreeView: boolean;
   setHover: (uid: string | null) => void;
   setColorMode: (mode: ColorMode) => void;
   setViewMode: (mode: ViewMode) => void;
+  toggleCanvasFreeView: () => void;
   /** 开始拖动模块 */
   beginDrag: (uid: string, world: { x: number; y: number }) => void;
   /** 拖动到某个世界坐标 */
@@ -148,6 +151,8 @@ interface EditorState {
   rotateSelected: (delta: number) => void;
   /** 左右镜像选中模块 */
   toggleFlipSelected: () => void;
+  /** 反接选中模块：坡道正接上坡、反接下坡 */
+  toggleReverseSelected: () => void;
   /** 修改选中模块的属性 */
   updateSelected: (patch: Partial<Omit<Piece, "uid">>) => void;
   /** 弯道的转向：auto 由编辑器决定，right / left 手动指定 */
@@ -177,12 +182,14 @@ export const useEditorStore = create<EditorState>()(
       hoverUid: null,
       colorMode: DEFAULT_COLOR_MODE,
       viewMode: "2d",
+      canvasFreeView: false,
 
       setHover: (uid) => {
         if (get().hoverUid !== uid) set({ hoverUid: uid });
       },
       setColorMode: (colorMode) => set({ colorMode }),
       setViewMode: (viewMode) => set({ viewMode }),
+      toggleCanvasFreeView: () => set((state) => ({ canvasFreeView: !state.canvasFreeView })),
 
       beginDrag: (uid, world) => {
         const layout = buildLayout(get().track);
@@ -209,7 +216,7 @@ export const useEditorStore = create<EditorState>()(
           x: drag.start.x + (world.x - drag.origin.x),
           y: drag.start.y + (world.y - drag.origin.y),
         };
-        const { exit } = samplePiece(piece.def, entry, piece.flip, layout.trackWidth);
+        const { exit } = samplePiece(piece.def, entry, piece.flip, layout.trackWidth, piece.piece.reverse);
         const snap = snapFreePose(layout, {
           index: piece.index,
           turn: piece.piece.turn,
@@ -275,7 +282,8 @@ export const useEditorStore = create<EditorState>()(
       addPiece: (defId, partial = {}) => {
         const { track, selectedUid } = get();
         // 新加入的弯道默认自动转向，用户可以在工具栏里改成固定向左或向右
-        const auto = getPieceDef(defId)?.path.kind === "arc" ? { autoTurn: true } : {};
+        const def = getPieceDef(defId);
+        const auto = def && isTurningPath(def.path) ? { autoTurn: true } : {};
         const result = insertPiece(track, defId, selectedUid, { ...auto, ...partial });
         if (!result) return;
         set({ track: result.track, selectedUid: result.piece.uid });
@@ -295,6 +303,14 @@ export const useEditorStore = create<EditorState>()(
       toggleFlipSelected: () => {
         const { track, selectedUid } = get();
         if (selectedUid) set({ track: toggleFlip(track, selectedUid) });
+      },
+
+      toggleReverseSelected: () => {
+        const { track, selectedUid } = get();
+        if (!selectedUid) return;
+        const piece = track.pieces.find((item) => item.uid === selectedUid);
+        if (!piece) return;
+        set({ track: updatePiece(track, selectedUid, { reverse: !piece.reverse }) });
       },
 
       updateSelected: (patch) => {
