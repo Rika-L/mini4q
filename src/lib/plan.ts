@@ -1,0 +1,48 @@
+/**
+ * 解析 README.md「开发计划」中的步骤列表。
+ * README 是开发计划的唯一来源，进度页面在构建时读取它，避免两处维护。
+ */
+
+export interface PlanItem {
+  /** 步骤编号，如 S0、S1 */
+  id: string;
+  /** 步骤说明 */
+  title: string;
+  /** 是否已完成 */
+  done: boolean;
+}
+
+export interface Plan {
+  items: PlanItem[];
+  doneCount: number;
+  totalCount: number;
+}
+
+const SECTION_HEADING = "## 开发计划";
+const ITEM_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
+
+export function parsePlan(markdown: string): Plan {
+  const start = markdown.indexOf(SECTION_HEADING);
+  if (start === -1) {
+    return { items: [], doneCount: 0, totalCount: 0 };
+  }
+
+  const nextHeading = markdown.indexOf("\n## ", start + SECTION_HEADING.length);
+  const section = markdown.slice(
+    start,
+    nextHeading === -1 ? undefined : nextHeading,
+  );
+
+  const items: PlanItem[] = [];
+  for (const line of section.split(/\r?\n/)) {
+    const match = ITEM_PATTERN.exec(line);
+    if (!match) continue;
+    items.push({ id: match[2], title: match[3].trim(), done: match[1] === "x" });
+  }
+
+  return {
+    items,
+    doneCount: items.filter((item) => item.done).length,
+    totalCount: items.length,
+  };
+}

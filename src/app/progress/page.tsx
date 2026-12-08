@@ -1,0 +1,74 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { parsePlan } from "@/lib/plan";
+import { cn } from "@/lib/utils";
+import { CircleCheck, CircleDashed } from "lucide-react";
+
+export const metadata = {
+  title: "开发进度",
+};
+
+function readPlan() {
+  const file = path.join(process.cwd(), "README.md");
+  return parsePlan(readFileSync(file, "utf8"));
+}
+
+export default function ProgressPage() {
+  const plan = readPlan();
+  const percent = plan.totalCount === 0 ? 0 : Math.round((plan.doneCount / plan.totalCount) * 100);
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-8">
+      <header className="mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">开发进度</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          进度来自项目 README 的「开发计划」，每完成一步更新一次。
+        </p>
+      </header>
+
+      <section className="mb-6" aria-label="总体进度">
+        <div className="mb-2 flex items-center justify-between text-sm">
+          <span className="font-medium">
+            已完成 {plan.doneCount} / {plan.totalCount} 步
+          </span>
+          <span className="tabular-nums text-muted-foreground">{percent}%</span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-all"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      </section>
+
+      <ol className="flex flex-col gap-3">
+        {plan.items.map((item) => {
+          const Icon = item.done ? CircleCheck : CircleDashed;
+          return (
+            <li key={item.id}>
+              <Card>
+                <CardContent
+                  className={cn(
+                    "flex items-start gap-3",
+                    !item.done && "text-muted-foreground",
+                  )}
+                >
+                  <Icon
+                    className={cn("mt-0.5 size-5 shrink-0", item.done && "text-primary")}
+                    aria-label={item.done ? "已完成" : "未完成"}
+                  />
+                  <Badge variant={item.done ? "default" : "outline"} className="mt-0.5 shrink-0 tabular-nums">
+                    {item.id}
+                  </Badge>
+                  <span className="text-sm leading-6">{item.title}</span>
+                </CardContent>
+              </Card>
+            </li>
+          );
+        })}
+      </ol>
+    </main>
+  );
+}
