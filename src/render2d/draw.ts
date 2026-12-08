@@ -96,6 +96,9 @@ export function drawTrack(
   const toScreen = (p: Point) => worldToScreen(camera, p, size);
 
   if (showGrid) drawGrid(ctx, camera, size);
+  // 接缝线画在模块下面，穿过模块的部分会被底板盖住，只露出断开处的空隙；
+  // 闭合赛道内部仍可能有被拖开的模块，所以不能只看是否闭合
+  drawJoints(ctx, layout, toScreen);
   for (const piece of layout.pieces) {
     const uid = piece.piece.uid;
     const state: PieceState =
@@ -108,7 +111,6 @@ export function drawTrack(
             : "normal";
     drawPiece(ctx, layout, piece, toScreen, camera.scale, state, options.colorMode ?? "family");
   }
-  drawJoints(ctx, layout, toScreen);
   drawStart(ctx, layout, toScreen);
   // 顺旋、逆旋产生的转角标记画在赛道之上
   for (const piece of layout.pieces) {
@@ -353,7 +355,6 @@ function traceLine(ctx: CanvasRenderingContext2D, points: Point[]) {
   ctx.beginPath();
   ctx.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
-  ctx.closePath();
 }
 
 /** 行进方向的小箭头（屏幕坐标的 y 轴向下，所以角度取反） */
