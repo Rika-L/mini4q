@@ -1,0 +1,144 @@
+"use client";
+
+import { Eraser, FlipHorizontal2, Redo2, RotateCcw, RotateCw, Trash2, Undo2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { TURN_STEP } from "@/core/model/types";
+import { pairingHint } from "@/lib/piece-format";
+import { useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
+import { useSelectedDef } from "./piece-library";
+
+/**
+ * 编辑工具栏：清空、撤销、重做、顺旋、逆旋、镜像、删除。
+ * 需要选中模块的操作在没有选中项时禁用；起点不能删除。
+ */
+export function EditorToolbar() {
+  const selectedUid = useEditorStore((state) => state.selectedUid);
+  const pieceCount = useEditorStore((state) => state.track.pieces.length);
+  const clear = useEditorStore((state) => state.clear);
+  const undo = useEditorStore((state) => state.undo);
+  const redo = useEditorStore((state) => state.redo);
+  const removeSelected = useEditorStore((state) => state.removeSelected);
+  const rotateSelected = useEditorStore((state) => state.rotateSelected);
+  const toggleFlipSelected = useEditorStore((state) => state.toggleFlipSelected);
+  const canUndo = useCanUndo();
+  const canRedo = useCanRedo();
+  const selectedDef = useSelectedDef();
+
+  const hasSelection = selectedUid !== null;
+  const selectedIndex = useEditorStore((state) => state.track.pieces.findIndex((piece) => piece.uid === state.selectedUid));
+  const selected = useEditorStore((state) => state.track.pieces.find((piece) => piece.uid === state.selectedUid) ?? null);
+  const isStart = selectedIndex === 0;
+
+  const selectionText = selected && selectedDef ? `第 ${selectedIndex + 1} 个 · ${selectedDef.name}` : null;
+  const hint = selectedDef ? pairingHint(selectedDef) ?? selectedDef.note ?? null : null;
+
+  return (
+    <div className="border-b px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
+          <AlertDialog>
+            <AlertDialogTrigger
+              render={
+                <Button size="icon-sm" variant="ghost" aria-label="清空赛道" title="清空赛道" disabled={pieceCount <= 1} />
+              }
+            >
+              <Eraser className="size-4" />
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>清空赛道？</AlertDialogTitle>
+                <AlertDialogDescription>
+                  将删除起点以外的全部 {pieceCount - 1} 个模块。清空后可以用「撤销」恢复。
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>取消</AlertDialogCancel>
+                <AlertDialogAction onClick={clear}>清空</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          <Button size="icon-sm" variant="ghost" aria-label="撤销" title="撤销 (Ctrl+Z)" disabled={!canUndo} onClick={undo}>
+            <Undo2 className="size-4" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="重做"
+            title="重做 (Ctrl+Shift+Z)"
+            disabled={!canRedo}
+            onClick={redo}
+          >
+            <Redo2 className="size-4" />
+          </Button>
+        </div>
+
+        <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground" aria-live="polite">
+          {selectionText ? (
+            <>
+              已选中 <span className="text-foreground">{selectionText}</span>
+              {selected && selected.turn !== 0 && <span className="text-foreground"> · 转角 {selected.turn}°</span>}
+            </>
+          ) : (
+            "点击模块库添加，点击画布上的模块选中"
+          )}
+        </p>
+
+        <div className="flex items-center gap-1">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="顺旋"
+            title={`顺旋：顺时针转 ${TURN_STEP}°`}
+            disabled={!hasSelection}
+            onClick={() => rotateSelected(-TURN_STEP)}
+          >
+            <RotateCw className="size-4" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="逆旋"
+            title={`逆旋：逆时针转 ${TURN_STEP}°`}
+            disabled={!hasSelection}
+            onClick={() => rotateSelected(TURN_STEP)}
+          >
+            <RotateCcw className="size-4" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="左右镜像"
+            title="左右镜像"
+            disabled={!hasSelection}
+            onClick={toggleFlipSelected}
+          >
+            <FlipHorizontal2 className="size-4" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="删除"
+            title="删除 (Delete)"
+            disabled={!hasSelection || isStart}
+            onClick={removeSelected}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
+      </div>
+      {hint && <p className="mt-1 truncate text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}

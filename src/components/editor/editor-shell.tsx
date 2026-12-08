@@ -6,9 +6,14 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { analyzeTrack } from "@/core/geom";
 import { useEditorStore } from "@/state/editor-store";
+import { EditorToolbar } from "./editor-toolbar";
+import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
 
-/** 编辑器页面：顶部工具栏、画布、底部统计栏。模块库和编辑动作在后续步骤加入 */
+/**
+ * 编辑器页面：顶部视图栏、画布、编辑工具栏与模块库、底部统计栏。
+ * 桌面端模块库固定在右侧；手机端是快捷栏加「更多」抽屉。
+ */
 export function EditorShell() {
   const track = useEditorStore((state) => state.track);
   const zoom = useEditorStore((state) => Math.round(state.camera.scale * 100));
@@ -79,9 +84,20 @@ export function EditorShell() {
         </div>
       </div>
 
-      <main className="relative min-h-0 flex-1 border-b">
-        <TrackCanvas />
-      </main>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <main className="relative min-h-0 flex-1">
+          <TrackCanvas />
+        </main>
+        <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
+          <div className="md:hidden">
+            <QuickBar />
+          </div>
+          <EditorToolbar />
+          <div className="hidden min-h-0 flex-1 md:flex md:flex-col">
+            <PiecePanel />
+          </div>
+        </aside>
+      </div>
 
       <footer className="px-4 py-2">
         <dl className="flex flex-wrap items-center gap-x-5 gap-y-1">
