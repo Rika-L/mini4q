@@ -1,0 +1,37 @@
+import type { Track } from "@/core/model/types";
+
+/**
+ * 赛道存储接口。本期实现为浏览器本地（IndexedDB），后续换成后端时上层代码不用改。
+ */
+
+export interface SavedTrackMeta {
+  id: string;
+  name: string;
+  updatedAt: string;
+  /** PNG 缩略图的 data URL */
+  thumbnail?: string;
+}
+
+export interface TrackRepository {
+  /** 所有已保存赛道的概要，按更新时间从新到旧 */
+  list(): Promise<SavedTrackMeta[]>;
+  get(id: string): Promise<Track | undefined>;
+  /** 保存或覆盖（按 track.id） */
+  save(track: Track, thumbnail?: string): Promise<void>;
+  remove(id: string): Promise<void>;
+  /** 上次编辑到的草稿 */
+  getDraft(): Promise<Track | undefined>;
+  saveDraft(track: Track): Promise<void>;
+  clearDraft(): Promise<void>;
+}
+
+/** 把字节单位的文件大小等数字格式化为简短的文本 */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+export function sortByNewest(items: SavedTrackMeta[]): SavedTrackMeta[] {
+  return [...items].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+}
