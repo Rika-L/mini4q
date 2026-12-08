@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { analyzeTrack } from "@/core/geom";
 import { useEditorStore } from "@/state/editor-store";
 import { EditorToolbar } from "./editor-toolbar";
+import { HeightLegend } from "./height-legend";
 import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
 import { useEditorShortcuts } from "./use-editor-shortcuts";
@@ -22,6 +23,8 @@ export function EditorShell() {
   const fitToView = useEditorStore((state) => state.fitToView);
   const showGrid = useEditorStore((state) => state.showGrid);
   const toggleGrid = useEditorStore((state) => state.toggleGrid);
+  const colorMode = useEditorStore((state) => state.colorMode);
+  const setColorMode = useEditorStore((state) => state.setColorMode);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
   useEditorShortcuts();
   const { stats, closure } = analysis.layout;
@@ -53,6 +56,13 @@ export function EditorShell() {
 
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <div className="flex items-center gap-1">
+          <Button size="xs" variant={colorMode === "family" ? "secondary" : "ghost"} aria-pressed={colorMode === "family"} title="按模块家族着色" onClick={() => setColorMode("family")}>
+            家族色
+          </Button>
+          <Button size="xs" variant={colorMode === "height" ? "secondary" : "ghost"} aria-pressed={colorMode === "height"} title="按路面高度着色，右侧显示图例" onClick={() => setColorMode("height")}>
+            高度色
+          </Button>
+          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
           <Button size="sm" variant="default" aria-pressed>
             2D
           </Button>
@@ -90,6 +100,7 @@ export function EditorShell() {
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <main className="relative min-h-0 flex-1">
           <TrackCanvas />
+          <HeightLegend />
         </main>
         <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
           <div className="md:hidden">

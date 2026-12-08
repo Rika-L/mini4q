@@ -96,6 +96,7 @@ export function TrackCanvas() {
         showGrid,
         snapPoint,
         draggingUid,
+        colorMode,
         // 选中的模块已经高亮，不再叠加悬停效果
         hoverUid: hoverUid === selectedUid || hoverUid === draggingUid ? null : hoverUid,
       });
@@ -112,7 +113,7 @@ export function TrackCanvas() {
       unsubscribe();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [layout, selectedUid, hoverUid, showGrid, snapPoint, draggingUid]);
+  }, [layout, selectedUid, hoverUid, showGrid, colorMode, snapPoint, draggingUid]);
 
   const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
 

@@ -1,6 +1,7 @@
 import { CLOSE_TOLERANCE, type PieceLayout, type TrackLayout } from "@/core/geom";
 import type { HeightSpec, PieceTone, RollSpec } from "@/core/model/types";
 import { worldToScreen, type Camera, type ScreenSize } from "./camera";
+import { heightColor } from "./height-color";
 
 /**
  * 2D 渲染器：把几何内核的采样结果画到 Canvas 2D 上。
@@ -25,6 +26,8 @@ export interface DrawOptions {
   draggingUid?: string | null;
   /** 拖动时吸附到的端口，画一个圆环提示 */
   snapPoint?: Point | null;
+  /** 配色：family 按模块家族（默认），height 按路面高度。图例由界面另行绘制 */
+  colorMode?: "family" | "height";
 }
 
 export const TONE_FILL: Record<PieceTone, string> = {
@@ -61,6 +64,7 @@ const COLORS = {
   entry: "#16a34a",
   exit: "#2563eb",
   snap: "#16a34a",
+  heightLine: "#64748b",
   text: "#0f172a",
   labelBg: "rgba(255, 255, 255, 0.88)",
   labelBorder: "rgba(51, 65, 85, 0.35)",
@@ -99,7 +103,7 @@ export function drawTrack(
           : uid === options.hoverUid
             ? "hover"
             : "normal";
-    drawPiece(ctx, layout, piece, toScreen, camera.scale, state);
+    drawPiece(ctx, layout, piece, toScreen, camera.scale, state, options.colorMode ?? "family");
   }
   drawJoints(ctx, layout, toScreen);
   drawStart(ctx, layout, toScreen);
@@ -173,13 +177,14 @@ function drawPiece(
   toScreen: (p: Point) => Point,
   scale: number,
   state: PieceState,
+  colorMode: "family" | "height",
 ) {
   const tone = piece.def?.tone ?? "base";
   const outline = piece.samples.outline.map(toScreen);
 
   // 底板
   tracePolygon(ctx, outline);
-  ctx.fillStyle = TONE_FILL[tone];
+  ctx.fillStyle = colorMode === "height" ? heightFill(ctx, piece, toScreen) : TONE_FILL[tone];
   ctx.fill();
   if (state !== "normal") {
     // 选中或悬停时铺一层半透明的高亮色
@@ -197,7 +202,8 @@ function drawPiece(
     ctx.stroke();
     ctx.restore();
   }
-  ctx.strokeStyle = state === "normal" ? TONE_LINE[tone] : COLORS.selected;
+  // 按高度着色时轮廓用中性灰，避免家族色和高度色混在一起
+  ctx.strokeStyle = state === "normal" ? (colorMode === "height" ? COLORS.heightLine : TONE_LINE[tone]) : COLORS.selected;
   ctx.lineWidth = emphasis ? 3 : state === "hover" ? 2.5 : 1.5;
   ctx.stroke();
   if (emphasis) {
@@ -240,6 +246,29 @@ function drawPiece(
     const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
     if (middle) drawLabel(ctx, toScreen(middle), label);
   }
+}
+
+/**
+ * 按高度着色：坡道这类高度连续变化的模块，从入口到出口做颜色过渡；
+ * 起伏类模块中段更高，所以中间取模块中点的颜色。
+ */
+function heightFill(ctx: CanvasRenderingContext2D, piece: PieceLayout, toScreen: (p: Point) => Point): string | CanvasGradient {
+  const samples = piece.samples.centerline;
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  const middle = samples[Math.floor(samples.length / 2)];
+  if (!first || !last || !middle) return heightColor(piece.entry.z);
+  const a = toScreen(first);
+  const b = toScreen(last);
+  // 入口和出口在屏幕上重合时无法做线性过渡，取三段中最高的颜色
+  if (Math.hypot(a.x - b.x, a.y - b.y) < 2) {
+    return heightColor(Math.max(first.z, middle.z, last.z));
+  }
+  const gradient = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+  gradient.addColorStop(0, heightColor(first.z));
+  gradient.addColorStop(0.5, heightColor(middle.z));
+  gradient.addColorStop(1, heightColor(last.z));
+  return gradient;
 }
 
 /** 选中的模块用圆点标出入口和出口 */
