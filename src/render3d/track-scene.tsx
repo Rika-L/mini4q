@@ -29,12 +29,21 @@ function boundsCenter(bounds: FaceBounds): Vec3 {
 }
 
 /** 根据赛道占地计算相机初始位置：整条赛道完整进入画面 */
-function initialCamera(bounds: FaceBounds): Vec3 {
+function initialCamera(bounds: FaceBounds, target: Vec3, archHeading?: number): Vec3 {
   const width = Math.max(1.2, bounds.maxX - bounds.minX);
   const depth = Math.max(1.2, bounds.maxZ - bounds.minZ);
   // 按占地对角线取景：45° FOV 下留出约 20% 边距，赛道不会被裁掉
   const distance = (Math.hypot(width, depth) / 2 / Math.tan((45 * Math.PI) / 360)) * 1.2;
-  const [cx, , cz] = boundsCenter(bounds);
+  const [cx, cy, cz] = target;
+  if (archHeading !== undefined) {
+    // 圆拱朝向两个端口所在的一面。从拱脚外侧取景，能同时看见拱面和后方贴地车道。
+    const angle = (archHeading * Math.PI) / 180 + Math.PI / 8;
+    return [
+      cx - Math.cos(angle) * Math.cos(PITCH) * distance,
+      cy + Math.sin(PITCH) * distance,
+      cz + Math.sin(angle) * Math.cos(PITCH) * distance,
+    ];
+  }
   return [
     cx + Math.sin(YAW) * Math.cos(PITCH) * distance,
     Math.sin(PITCH) * distance + bounds.maxY * 0.5,
@@ -78,13 +87,16 @@ function TrackModel({
   selectedUid: string | null;
 }) {
   const mesh = useMemo(() => buildTrackMesh(faces, selectedUid), [faces, selectedUid]);
+  const selectedHasArch = selectedUid !== null && faces.archUids.has(selectedUid);
   return (
     <group>
       <Mesh buffers={mesh.road} />
       <Mesh buffers={mesh.walls} />
       <Mesh buffers={mesh.rails} />
       <Mesh buffers={mesh.paint} />
-      {mesh.selected && <Mesh buffers={mesh.selected} color="#38bdf8" opacity={0.6} />}
+      {mesh.selected && (selectedHasArch
+        ? <Mesh buffers={mesh.selected} />
+        : <Mesh buffers={mesh.selected} color="#38bdf8" opacity={0.6} />)}
     </group>
   );
 }
@@ -128,16 +140,18 @@ function GroundPlate({ bounds }: { bounds: FaceBounds }) {
 type OrbitControlsRef = ElementRef<typeof OrbitControls>;
 
 /** 相机定位：首次进入 3D 时把整条赛道放进视野；用户旋转后不再自动干预 */
-function CameraRig({ bounds, controls }: { bounds: FaceBounds; controls: React.RefObject<OrbitControlsRef | null> }) {
+function CameraRig({ bounds, controls, archHeading }: { bounds: FaceBounds; controls: React.RefObject<OrbitControlsRef | null>; archHeading?: number }) {
   const { camera } = useThree();
   const fitted = useRef(false);
 
   useEffect(() => {
     if (fitted.current) return;
     fitted.current = true;
-    const [x, y, z] = initialCamera(bounds);
+    const target = boundsCenter(bounds);
+    if (archHeading !== undefined) target[1] = bounds.maxY * 0.45;
+    const [x, y, z] = initialCamera(bounds, target, archHeading);
     camera.position.set(x, y, z);
-    const center = new THREE.Vector3(...boundsCenter(bounds));
+    const center = new THREE.Vector3(...target);
     const current = controls.current;
     if (current) {
       current.target.copy(center);
@@ -145,7 +159,7 @@ function CameraRig({ bounds, controls }: { bounds: FaceBounds; controls: React.R
     } else {
       camera.lookAt(center);
     }
-  }, [bounds, camera, controls]);
+  }, [archHeading, bounds, camera, controls]);
 
   return null;
 }
@@ -162,6 +176,8 @@ export interface TrackSceneProps {
 export function TrackScene({ layout, colorMode, selectedUid, showLabels = true }: TrackSceneProps) {
   const controls = useRef<OrbitControlsRef>(null);
   const faces = useMemo(() => buildTrackFaces(layout, colorMode), [layout, colorMode]);
+  const singlePiece = layout.pieces.length === 1 ? layout.pieces[0] : undefined;
+  const archHeading = singlePiece?.def?.special === "rainbow" ? singlePiece.entry.heading : undefined;
   const [cx, , cz] = boundsCenter(faces.bounds);
   const span = Math.max(4, faces.bounds.maxX - faces.bounds.minX, faces.bounds.maxZ - faces.bounds.minZ);
   // 阴影相机范围随赛道大小变化，整条赛道都在阴影贴图内
@@ -203,7 +219,7 @@ export function TrackScene({ layout, colorMode, selectedUid, showLabels = true }
           maxPolarAngle={Math.PI / 2 - 0.02}
           target={[cx, 0, cz]}
         />
-        <CameraRig bounds={faces.bounds} controls={controls} />
+        <CameraRig bounds={faces.bounds} controls={controls} archHeading={archHeading} />
       </Canvas>
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-slate-900/70 px-2.5 py-1.5 text-[11px] leading-tight text-slate-300">
         3D 高度已放大 {HEIGHT_SCALE} 倍，便于看清上坡与立体交叉（赛道数据不变）

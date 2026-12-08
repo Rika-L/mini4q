@@ -28,7 +28,14 @@ export type PieceSource = "spec" | "estimate";
 export type PathSpec =
   | { kind: "line"; length: number }
   | { kind: "arc"; radius: number; angle: number }
-  | { kind: "s"; length: number; shift: number };
+  | { kind: "s"; length: number; shift: number }
+  /** 三次贝塞尔端口曲线：用于昆仑给出的出口位移/转角不是标准圆弧的模块 */
+  | { kind: "bezier"; out: { x: number; y: number }; turn: number };
+
+/** 会改变行进方向的路径；弯道自动转向与转向三态只对这类模块可用 */
+export function isTurningPath(path: PathSpec): path is Extract<PathSpec, { kind: "arc" | "bezier" }> {
+  return path.kind === "arc" || path.kind === "bezier";
+}
 
 /**
  * 高度剖面。t ∈ [0, 1] 表示沿模块长度方向的位置比例。
@@ -78,6 +85,8 @@ export interface PieceDef {
   note?: string;
   /** 特殊几何生成器；不设置时整块路面按 path/height/roll 生成 */
   special?: PieceSpecial;
+  /** 对应的昆仑五轨模块 id，Canvas 视图按它调用昆仑引擎绘制 */
+  kunlunId?: string;
 }
 
 /**
@@ -101,6 +110,12 @@ export interface Piece {
   turn: number;
   /** 左右镜像。弯道未开启自动转向时，false 向左、true 向右 */
   flip: boolean;
+  /**
+   * 反向连接：从模块的出口进入、入口离开。
+   * 保留下来的昆仑坡度模块只有一种零件，正接上坡、反接下坡，不再分坡头/坡尾。
+   * 平面路径与 flip 共用同一套几何，只有高度剖面和横坡方向按行进方向倒放。
+   */
+  reverse?: boolean;
   /** 弯道的转向由编辑器自动决定（避开已有赛道、尽量绕回起点），此时忽略 flip */
   autoTurn?: boolean;
   /** 自由摆放的位置；没有设置时模块接在前一个模块的出口上 */

@@ -74,6 +74,7 @@ export interface FaceBounds {
 export interface TrackFaces {
   faces: Face[];
   labels: FaceLabel[];
+  archUids: ReadonlySet<string>;
   /** 所有面的包围盒（米），用于摆放地台与取景 */
   bounds: FaceBounds;
 }
@@ -202,12 +203,16 @@ type EdgeSample = Pick<Sample, "x" | "y" | "z" | "roll" | "lateralOffsetCm">;
  * 超出 0～1 用于生成墙体；lift 是相对该点路面的抬升（米）。
  * 纵向高度按 HEIGHT_SCALE 放大，横坡的横向高差保持真实比例。
  */
-function pointAt(left: EdgeSample, right: EdgeSample, ratio: number, halfWidthCm: number, lift: number): Vec3 {
+function pointAt(left: EdgeSample, right: EdgeSample, ratio: number, halfWidthCm: number, lift: number, custom = false): Vec3 {
   const x = right.x + (left.x - right.x) * ratio;
   const y = right.y + (left.y - right.y) * ratio;
-  const lateralCm = (right.lateralOffsetCm ?? 0) + (ratio * 2 - 1) * halfWidthCm;
+  const rightOffset = right.lateralOffsetCm ?? 0;
+  const lateralCm = custom
+    ? rightOffset + ((left.lateralOffsetCm ?? 0) - rightOffset) * ratio
+    : rightOffset + (ratio * 2 - 1) * halfWidthCm;
+  const z = right.z + (left.z - right.z) * ratio;
   const bankMm = lateralCm * 10 * Math.sin((right.roll * Math.PI) / 180);
-  const height = (right.z / 1000) * HEIGHT_SCALE + (bankMm / 1000) * ROLL_SCALE + lift;
+  const height = (z / 1000) * HEIGHT_SCALE + (bankMm / 1000) * ROLL_SCALE + lift;
   return [x / 100, height, -y / 100];
 }
 
@@ -302,6 +307,7 @@ function addPillar(faces: Face[], center: Vec3, headingRad: number, pieceUid: st
 export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): TrackFaces {
   const faces: Face[] = [];
   const labels: FaceLabel[] = [];
+  const archUids = new Set<string>();
   const bounds: FaceBounds = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, maxY: -Infinity };
 
   layout.pieces.forEach((piece) => {
@@ -312,6 +318,7 @@ export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): Track
     // 特殊零件（彩虹换道器）带自己的分层车道面，不砌墙、不生成落到地面的底座（否则会把拱洞填实）；
     // 其余模块把整块路面按车道拆开并砌墙
     const custom = piece.samples.surfaces !== undefined;
+    if (custom) archUids.add(uid);
     const surfaces = piece.samples.surfaces ?? splitLaneSurfaces(piece.samples, layout.trackWidth);
     const laneCount = surfaces.length;
     const laneWidthCm = layout.trackWidth / laneCount;
@@ -346,17 +353,28 @@ export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): Track
         const wallColor = mode === "family" ? WALL_GRAY : mixColor(color, WALL_GRAY, 0.55);
 
         // 路面
-        const l0 = pointAt(li, ri, 1, halfWidthCm, 0);
-        const r0 = pointAt(li, ri, 0, halfWidthCm, 0);
-        const l1 = pointAt(lj, rj, 1, halfWidthCm, 0);
-        const r1 = pointAt(lj, rj, 0, halfWidthCm, 0);
+        const l0 = pointAt(li, ri, 1, halfWidthCm, 0, custom);
+        const r0 = pointAt(li, ri, 0, halfWidthCm, 0, custom);
+        const l1 = pointAt(lj, rj, 1, halfWidthCm, 0, custom);
+        const r1 = pointAt(lj, rj, 0, halfWidthCm, 0, custom);
         pushFace(faces, "road", [l0, r0, r1, l1], color, uid);
         pieceMaxY = Math.max(pieceMaxY, l0[1], r0[1]);
 
-        // 离地超过板厚的路段是悬空桥面：补一块底面
+        // 分层零件保留板厚和外缘，拱洞下方保持通透。
         const lowest = Math.min(l0[1], r0[1], l1[1], r1[1]);
-        if (lowest > ROAD_THICKNESS + 0.005) {
+        if (custom || lowest > ROAD_THICKNESS + 0.005) {
           pushFace(faces, "underside", [lower(l0, ROAD_THICKNESS), lower(r0, ROAD_THICKNESS), lower(r1, ROAD_THICKNESS), lower(l1, ROAD_THICKNESS)], UNDERSIDE_GRAY, uid);
+        }
+        if (custom) {
+          const edgeColor = mixColor(color, BASE_GRAY, 0.45);
+          if (lane === 0 || lane === laneCount - 1) {
+            pushFace(faces, "underside", [r0, lower(r0, ROAD_THICKNESS), lower(r1, ROAD_THICKNESS), r1], edgeColor, uid);
+          }
+          if (lane >= laneCount - 2) {
+            pushFace(faces, "underside", [l0, l1, lower(l1, ROAD_THICKNESS), lower(l0, ROAD_THICKNESS)], edgeColor, uid);
+          }
+          if (i === 0) pushFace(faces, "underside", [l0, lower(l0, ROAD_THICKNESS), lower(r0, ROAD_THICKNESS), r0], edgeColor, uid);
+          if (i === centerline.length - 2) pushFace(faces, "underside", [r1, lower(r1, ROAD_THICKNESS), lower(l1, ROAD_THICKNESS), l1], edgeColor, uid);
         }
 
         // 墙与底座；分层零件（彩虹换道器）的拱面不砌墙，像参考图那样只画白色车道分隔线
@@ -367,10 +385,10 @@ export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): Track
               faces,
               "paint",
               [
-                pointAt(li, ri, to, halfWidthCm, PAINT_LIFT),
-                pointAt(li, ri, from, halfWidthCm, PAINT_LIFT),
-                pointAt(lj, rj, from, halfWidthCm, PAINT_LIFT),
-                pointAt(lj, rj, to, halfWidthCm, PAINT_LIFT),
+                pointAt(li, ri, to, halfWidthCm, PAINT_LIFT, true),
+                pointAt(li, ri, from, halfWidthCm, PAINT_LIFT, true),
+                pointAt(lj, rj, from, halfWidthCm, PAINT_LIFT, true),
+                pointAt(lj, rj, to, halfWidthCm, PAINT_LIFT, true),
               ],
               RAIL_WHITE,
               uid,
@@ -431,7 +449,7 @@ export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): Track
   }
   if (!Number.isFinite(bounds.minX)) Object.assign(bounds, { minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
 
-  return { faces, labels, bounds };
+  return { faces, labels, archUids, bounds };
 }
 
 // ---------- 面 → three.js 网格 ----------
@@ -486,9 +504,11 @@ export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null): 
   const rails = new MeshBuilder();
   const paint = new MeshBuilder();
 
+  const selectedHasArch = selectedUid != null && faces.archUids.has(selectedUid);
   for (const face of faces.faces) {
-    const color = colorChannels(face.color);
     const isSelected = face.pieceUid === selectedUid;
+    const preservePalette = isSelected && selectedHasArch;
+    const color = colorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
     const [a, b, c, d] = face.points;
     switch (face.type) {
       case "road":

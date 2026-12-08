@@ -64,7 +64,7 @@ describe("3D 面模型", () => {
   });
 
   it("路面法线朝上", () => {
-    const { faces } = facesOfTrack("start", "corner-90", "slope-full-up");
+    const { faces } = facesOfTrack("start", "corner-90", "bank-30");
     for (const face of facesOf("road", faces)) expect(normalY(face)).toBeGreaterThan(0);
   });
 
@@ -73,31 +73,36 @@ describe("3D 面模型", () => {
     const road = facesOf("road", faces);
     const xs = road.flatMap((face) => face.points.map((p) => p[0]));
     const zs = road.flatMap((face) => face.points.map((p) => p[2]));
-    // 起点入口在 (0, 0)，沿 +x 延伸：x 跨度约 1.2 米，横向宽度 0.6 米
-    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1.2, 1);
+    // 起点入口在 (0, 0)，沿 +x 延伸 60 cm：x 跨度约 0.6 米，横向宽度 0.6 米
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.6, 1);
     expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(0.6, 1);
     expect(Math.min(...zs)).toBeLessThan(-0.1);
-    expect(bounds.maxX).toBeCloseTo(1.2, 1);
+    expect(bounds.maxX).toBeCloseTo(0.6, 1);
   });
 
   it("最外侧底座落到地面，抬高的模块露出整段侧面", () => {
     const flat = facesOfTrack("start");
     expect(Math.min(...ys(facesOf("base", flat.faces)))).toBeCloseTo(-ROAD_THICKNESS, 4);
-    const raised = facesOfTrack("start", "slope-full-up", "straight-full");
+    const raised = facesOfTrack("start", "bank-30", "straight-full");
     expect(Math.max(...ys(facesOf("base", raised.faces)))).toBeGreaterThan(0.1);
   });
 
   it("高度按 HEIGHT_SCALE 放大，上坡顶点明显高于地面", () => {
-    const { faces } = facesOfTrack("start", "slope-full-up");
-    expect(Math.max(...ys(facesOf("road", faces)))).toBeCloseTo((75 / 1000) * HEIGHT_SCALE, 2);
+    const { faces } = facesOfTrack("start", "bank-30");
+    // 30°横坡的外侧车道再抬高 0.3 m × sin30°，与中心线抬升叠加
+    expect(Math.max(...ys(facesOf("road", faces)))).toBeCloseTo(
+      (160.77 / 1000) * HEIGHT_SCALE + 0.3 * Math.sin(Math.PI / 6) * ROLL_SCALE,
+      2,
+    );
   });
 
   it("横坡的横向高差不参与高度放大", () => {
     const { faces } = facesOfTrack("start", "bank-corner-45");
-    // 五轨总宽 60 cm，45° 横坡下外侧车道边缘的横向高差约 0.3 × sin45° 米
-    const expected = 0.3 * Math.sin(Math.PI / 4) * ROLL_SCALE;
-    expect(Math.max(...ys(facesOf("road", faces)))).toBeCloseTo(expected, 2);
-    expect(Math.min(...ys(facesOf("road", faces)))).toBeCloseTo(-expected, 2);
+    // 昆仑横坡弯道的最高路面为 0，剖面最低 -52.43 mm；五轨总宽 59 cm
+    const bank = (0.59 / 2) * Math.sin(Math.PI / 4) * ROLL_SCALE;
+    const dip = (-52.43 / 1000) * HEIGHT_SCALE;
+    expect(Math.max(...ys(facesOf("road", faces)))).toBeCloseTo(bank, 2);
+    expect(Math.min(...ys(facesOf("road", faces)))).toBeCloseTo(dip - bank, 2);
   });
 
   it("桥形模块离地后生成底板和支柱，直道没有", () => {
@@ -110,8 +115,8 @@ describe("3D 面模型", () => {
   });
 
   it("难点模块带名称标注锚点", () => {
-    const { labels } = facesOfTrack("start", "slope-full-up", "xl-saddle");
-    expect(labels.map((label) => label.text)).toEqual(["坡头", "XL马鞍"]);
+    const { labels } = facesOfTrack("start", "bank-30", "xl-saddle");
+    expect(labels.map((label) => label.text)).toEqual(["30°坡道", "XL马鞍"]);
     for (const label of labels) expect(label.anchor[1]).toBeGreaterThan(WALL_HEIGHT);
   });
 
@@ -133,24 +138,28 @@ describe("3D 面模型", () => {
       // 入口贴地、中间到拱顶、出口回到地面
       expect(zs[0]).toBe(0);
       expect(zs.at(-1)).toBe(0);
-      expect(Math.max(...zs)).toBeGreaterThan(420);
-      // 拱腿是平滑的斜坡：坡度先缓后陡再放缓，每段的坡度变化连续，不会出现竖直的「梳齿」
-      const slopes: number[] = [];
-      for (let i = 1; i < zs.length; i++) {
-        const a = surface.centerline[i - 1]!;
-        const b = surface.centerline[i]!;
-        // z 是毫米、平面是厘米：换算成同一单位后再求坡度
-        slopes.push(b.z / 10 / Math.hypot(b.x - a.x, b.y - a.y) - a.z / 10 / Math.hypot(b.x - a.x, b.y - a.y));
-      }
-      expect(Math.max(...slopes.map(Math.abs))).toBeLessThan(1.8);
-      for (let i = 1; i < slopes.length; i++) {
-        expect(Math.abs(slopes[i]! - slopes[i - 1]!)).toBeLessThan(0.25);
-      }
-      // 拱顶最外侧车道比中间车道低，横截面是圆润穹面
+      const mid = Math.floor(zs.length / 2);
+      expect(zs[mid]).toBeGreaterThan(350);
+      expect(zs[mid]).toBeGreaterThan(zs[mid - 1]!);
+      expect(zs[mid]).toBeGreaterThan(zs[mid + 1]!);
     }
-    const top = (surface: typeof lower) => surface.centerline[Math.floor(surface.centerline.length / 2)]!.z;
-    expect(top(elevated[0]!)).toBeLessThan(top(elevated[1]!));
-    expect(top(elevated[3]!)).toBeLessThan(top(elevated[2]!));
+    // 四条高架车道在拱顶按车道顺序排列；贴地车道从另一侧穿过，不参与这个排序
+    const laneXs = elevated.map((surface) => surface.centerline[Math.floor(surface.centerline.length / 2)]!.x);
+    for (let lane = 1; lane < laneXs.length; lane++) expect(laneXs[lane]!).toBeGreaterThan(laneXs[lane - 1]!);
+    const segmentCount = elevated[0]!.centerline.length - 1;
+    for (let lane = 0; lane < elevated.length - 1; lane++) {
+      expect(elevated[lane]!.left).toBe(elevated[lane + 1]!.right);
+      for (let segment = 0; segment < segmentCount; segment++) {
+        const a = road[lane * segmentCount + segment]!;
+        const b = road[(lane + 1) * segmentCount + segment]!;
+        for (let axis = 0; axis < 3; axis++) {
+          expect(a.points[0]![axis]).toBeCloseTo(b.points[1]![axis], 8);
+          expect(a.points[3]![axis]).toBeCloseTo(b.points[2]![axis], 8);
+        }
+      }
+    }
+    const selected = buildTrackMesh(buildTrackFaces(layout, "height"), pieceUid).selected!;
+    expect(new Set(selected.colors).size).toBeGreaterThan(3);
     expect(Math.min(...ys(road))).toBeGreaterThanOrEqual(-0.001);
     // 下层车道贴地：有一部分路面始终在地面高度
     const ground = road.filter((face) => Math.max(...face.points.map((p) => p[1])) < 0.02);
@@ -166,6 +175,30 @@ describe("3D 面模型", () => {
     expect(layout.pieces[0]!.entry.z).toBe(0);
     expect(faces.every((face) => face.pieceUid === pieceUid)).toBe(true);
   });
+
+  it.each([false, true])("彩虹换道器在旋转及镜像下按端口局部方向换道（flip=%s）", (flip) => {
+    const track = trackOf("rainbow-changer");
+    const piece = buildLayout({ ...track, pieces: [{ ...track.pieces[0]!, flip, autoTurn: false, turn: 37 }] }).pieces[0]!;
+    const laneWidth = track.rails === 5 ? 11.8 : 7.2;
+    const atPort = (port: typeof piece.entry, offset: number) => {
+      const angle = ((port.heading + 90) * Math.PI) / 180;
+      return [port.x + Math.cos(angle) * offset, port.y + Math.sin(angle) * offset];
+    };
+    for (const [lane, surface] of piece.samples.surfaces!.entries()) {
+      const entryOffset = (lane - 2) * laneWidth;
+      const exitOffset = (((lane + 1) % 5) - 2) * laneWidth;
+      for (const [trace, boundary] of [[surface.centerline, 0], [surface.right, -0.5], [surface.left, 0.5]] as const) {
+        const start = trace[0]!;
+        const end = trace.at(-1)!;
+        const [x0, y0] = atPort(piece.entry, entryOffset + boundary * laneWidth);
+        const [x1, y1] = atPort(piece.exit, exitOffset + boundary * laneWidth);
+        expect(start.x).toBeCloseTo(x0, 8);
+        expect(start.y).toBeCloseTo(y0, 8);
+        expect(end.x).toBeCloseTo(x1, 8);
+        expect(end.y).toBeCloseTo(y1, 8);
+      }
+    }
+  });
 });
 
 describe("3D 配色", () => {
@@ -174,14 +207,14 @@ describe("3D 配色", () => {
     const straight = facesOf("road", flat.faces).filter((face) => face.pieceUid === flat.layout.pieces[1]!.piece.uid);
     expect(new Set(straight.map((face) => face.color))).toEqual(new Set(["#f6f5f0"]));
 
-    const slope = facesOfTrack("start", "slope-full-up");
+    const slope = facesOfTrack("start", "bank-30");
     const slopeRoad = facesOf("road", slope.faces).filter((face) => face.pieceUid === slope.layout.pieces[1]!.piece.uid);
     const colors = new Set(slopeRoad.map((face) => face.color));
+    // 昆仑剖面入口有一段平地，因此第一块路面仍是米白，坡顶渐变到家族色
     expect(colors.size).toBeGreaterThan(2);
-    // 入口段接近米白，坡顶接近黄色
-    // 采样 24 段：入口段的平均高度是峰值的 1/48，坡顶段是 47/48
-    expect(slopeRoad[0]!.color).toBe(mixColor("#f6f5f0", "#e4d85b", 1 / 48));
-    expect(slopeRoad.at(-1)!.color).toBe(mixColor("#f6f5f0", "#e4d85b", 47 / 48));
+    expect(slopeRoad[0]!.color).toBe("#f6f5f0");
+    expect(slopeRoad.at(-1)!.color).not.toBe("#f6f5f0");
+    expect(mixColor("#f6f5f0", "#e4d85b", 1)).toBe("#e4d85b");
   });
 
   it("起点模块按车道做彩虹色", () => {
@@ -190,16 +223,15 @@ describe("3D 配色", () => {
     expect(startLaneColor(0, 5)).not.toBe(startLaneColor(4, 5));
   });
 
-  it("放在高处的平路仍是米白，家族色模式使用家族色", () => {
-    const raised = facesOfTrack("start", "slope-full-up", "straight-full");
-    const straight = facesOf("road", raised.faces).filter((face) => face.pieceUid === raised.layout.pieces[2]!.piece.uid);
-    expect(Math.max(...ys(straight))).toBeGreaterThan(0.1);
+  it("平路米白，家族色模式使用家族色", () => {
+    const flat = facesOfTrack("start", "straight-full");
+    const straight = facesOf("road", flat.faces).filter((face) => face.pieceUid === flat.layout.pieces[1]!.piece.uid);
     expect(new Set(straight.map((face) => face.color))).toEqual(new Set(["#f6f5f0"]));
 
-    const layout = buildLayout(trackOf("start", "slope-full-up"));
+    const layout = buildLayout(trackOf("start", "bank-30"));
     const family = buildTrackFaces(layout, "family");
     const slope = facesOf("road", family.faces).filter((face) => face.pieceUid === layout.pieces[1]!.piece.uid);
-    expect(new Set(slope.map((face) => face.color))).toEqual(new Set(["#fde68a"]));
+    expect(new Set(slope.map((face) => face.color))).toEqual(new Set(["#fdba74"]));
   });
 
   it("颜色混合与 three.js 顶点色", () => {

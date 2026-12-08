@@ -62,17 +62,16 @@ export function lengthLabel(def: PieceDef): string {
 }
 
 /**
- * 成对使用的模块给出组合提示，其他模块返回 null。
- * - 横坡引入段（路面从水平转到 N°）与引出段（转回水平）要成对出现
- * - 上坡与下坡要成对出现
+ * 给需要额外操作的模块提示，其他模块返回 null。
+ * 昆仑目录不分坡头/坡尾，坡道用工具栏的「反接」切换上下坡。
  */
 export function pairingHint(def: PieceDef): string | null {
+  if (def.kunlunId === "ramp-half" || /^slope-(30|45|60)$/.test(def.kunlunId ?? "")) {
+    return "坡道：正接上坡，点工具栏「反接」从出口进入即为下坡；旋转只改朝向，不会改变上下坡。";
+  }
   const roll = def.roll;
   if (roll && typeof roll !== "number" && (roll.from === 0 || roll.to === 0) && roll.from !== roll.to) {
-    return roll.from === 0 ? "横坡引入段：引入段 → 横坡弯道 → 引出段，成对使用" : "横坡引出段：接在横坡弯道后面，把路面转回水平";
-  }
-  if (def.height.kind === "slope") {
-    return def.height.rise > 0 ? "上坡：坡头 → ··· → 坡尾，成对使用" : "下坡：接在坡头之后，把路面降回原高度";
+    return roll.from === 0 ? "横坡引入段：接入带横坡的弯道之前使用" : "横坡引出段：接在带横坡的弯道之后使用";
   }
   return null;
 }

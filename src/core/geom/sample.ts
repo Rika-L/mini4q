@@ -1,4 +1,5 @@
 import type { HeightSpec, PathSpec, PieceDef, RollSpec } from "../model/types";
+import { KUNLUN_PIECES } from "../catalog/kunlun-map";
 import { degToRad, radToDeg, rotate } from "./math";
 
 /**
@@ -67,82 +68,56 @@ export interface PieceSamples {
   surfaces?: LaneSurface[];
 }
 
-/**
- * 彩虹换道器拱顶高度（毫米）。昆仑四驱赛道数据库里这件零件的最高路面约 900 mm，
- * 我们按参考图的拱高与拱宽比例取 500 mm，待实物校准。
- */
-export const RAINBOW_RISE = 500;
-/** 拱腿占据掉头路径的比例：从 LEG_START 到 LEG_END 平滑翘到拱顶，中间一段是平缓的拱顶 */
-const RAINBOW_LEG_START = 0.02;
-const RAINBOW_LEG_END = 0.38;
-/** 穹面横截面是圆弧：最外侧车道在拱顶处的倾斜角（度），圆弧半径由车道组半宽反推 */
-const RAINBOW_DOME_EDGE_DEG = 35;
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
-
-/** 五次平滑过渡：两端的速度和加速度都为 0，拱脚贴地、拱肩圆润 */
-function smootherstep(value: number): number {
-  const x = clamp01(value);
-  return x * x * x * (x * (x * 6 - 15) + 10);
-}
-
-/** 拱形高度剖面（0～1）：两条拱腿各用一段 S 形曲线平滑翘起，拱顶一段保持最高 */
-export function rainbowArch(t: number): number {
-  const legLength = RAINBOW_LEG_END - RAINBOW_LEG_START;
-  const up = smootherstep((t - RAINBOW_LEG_START) / legLength);
-  const down = smootherstep((1 - t - RAINBOW_LEG_START) / legLength);
-  return up * down;
-}
-
-/**
- * 彩虹换道器的车道面（对标昆仑四驱的彩虹换道器）：
- * - 4 条车道并排翻过一座竖立的圆润高拱：沿 180° 掉头路径，拱脚贴地，以 S 形曲线平滑翘起，
- *   中间是平缓的拱顶；横截面是左右对称的穹面（中间车道高、两侧低），每条车道按穹面斜率倾斜；
- * - 剩下 1 条车道在拱洞里沿同一条掉头路径贴地穿过，位于弯道内侧。
- * 入口和出口仍在地面上，与普通 180° 掉头一致。
- */
-function sampleRainbowSurfaces(def: PieceDef, entry: Pose, flip: boolean, trackWidth: number): LaneSurface[] {
+/** 昆仑四驱赛道数据库给出的彩虹换道器最高路面（毫米）。 */
+export const RAINBOW_RISE = KUNLUN_PIECES["rainbow-changer"]!.peak;
+/** 拱面在两端保留向前的水平切线，并在跨越方向形成连续圆拱。 */
+function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, radius: number): LaneSurface[] {
   const laneWidth = trackWidth / 5;
-  const groupHalf = laneWidth * 2;
-  // 拱腿弯曲得厉害，长度加倍只为让采样密度翻倍（路径仍由 t 决定），拱面因此更圆滑
-  const flatDef: PieceDef = { ...def, length: def.length * 2, height: { kind: "flat" }, roll: undefined, special: undefined };
-  const side = flip ? -1 : 1;
-  const surfaces: LaneSurface[] = [];
-  // 上层四车道整体位于弯道外侧（未镜像时靠右），给内侧的下层车道让出拱洞
-  for (let k = 0; k < 4; k++) {
-    // lateral 是车道中心相对上层数组中心的横向偏移（左为正），镜像时跟着翻到另一侧
-    const lateral = side * (k - 2) * laneWidth;
-    const domeRadius = groupHalf / Math.sin(degToRad(RAINBOW_DOME_EDGE_DEG));
-    const lane = samplePiece(flatDef, entry, flip, laneWidth);
-    for (const list of [lane.centerline, lane.left, lane.right]) {
-      for (const s of list) {
-        // 穹面与拱形同步出现：拱脚处路面保持水平，与地面车道平顺衔接
-        const dome = rainbowArch(s.t);
-        // 圆弧穹面左右对称：离中心越远越低、越倾斜；左侧车道左低右高（roll 为负），右侧车道相反
-        const arc = lateral / domeRadius;
-        s.z = entry.z + RAINBOW_RISE * rainbowArch(s.t) - domeRadius * 10 * (1 - Math.cos(arc)) * dome;
-        s.roll = -radToDeg(arc) * dome;
-      }
-    }
-    shiftLateral(lane, lateral - (side * laneWidth) / 2);
-    surfaces.push(...splitLaneSurfaces(lane, laneWidth, 1, 0));
-  }
-  // 下层一条车道：贴地的 180° 掉头，从拱洞里穿过
-  const lower = samplePiece(flatDef, entry, flip, laneWidth);
-  shiftLateral(lower, side * laneWidth * 2);
-  surfaces.push(...splitLaneSurfaces(lower, laneWidth, 1, 0));
-  return surfaces;
-}
+  const sign = flip ? -1 : 1;
+  const count = 60;
+  const trace = (entryOffset: number, exitOffset: number, elevated: boolean): Sample[] => {
+    const start = entryOffset;
+    const end = 2 * radius * sign - exitOffset;
+    const spanCenter = (start + end) / 2;
+    const spanRadius = (end - start) / 2;
+    return Array.from({ length: count + 1 }, (_, i) => {
+      const t = i / count;
+      const angle = Math.PI * t;
+      const sine = i === 0 || i === count ? 0 : Math.sin(angle);
+      // 短拱脚沿端口方向接地，随后让主拱尽量在竖直平面内升起。
+      const distanceFromArchCenter = entryOffset + laneWidth / 2;
+      const depth = elevated
+        ? (radius * (0.05 + 0.38 * (1 - sine) ** 6) + distanceFromArchCenter * 0.2) * sine
+        : (laneWidth / 2 + (radius - laneWidth) * (1 - sine) ** 2 + (entryOffset - 2 * laneWidth) * sign) * sine;
+      const span = spanCenter - spanRadius * Math.cos(angle);
+      const [x, y] = rotate(depth, span, entry.heading);
+      const archHeight = RAINBOW_RISE + (entryOffset - laneWidth / 2) * 4;
+      const rise = elevated ? archHeight * sine * (1 - (1 - sine) ** 10) : 0;
+      return {
+        x: entry.x + x,
+        y: entry.y + y,
+        z: entry.z + rise,
+        roll: entry.roll,
+        heading: entry.heading + 180 * t * sign,
+        t,
+        lateralOffsetCm: entryOffset + (exitOffset - entryOffset) * t,
+      };
+    });
+  };
 
-/** 把一组采样点沿行进方向的左侧法线整体平移若干厘米 */
-function shiftLateral(samples: PieceSamples, offsetCm: number): void {
-  for (const list of [samples.centerline, samples.left, samples.right]) {
-    for (const s of list) {
-      const a = degToRad(s.heading + 90);
-      s.x += offsetCm * Math.cos(a);
-      s.y += offsetCm * Math.sin(a);
-    }
-  }
-  samples.outline = [...samples.left.map(toPoint), ...samples.right.map(toPoint).reverse()];
+  // 从各端口的行进方向看，车道由右往左编号。1～4 顺移一轨，5 贴地回到 1。
+  const upperEdges = Array.from({ length: 5 }, (_, edge) => trace((edge - 2.5) * laneWidth, (edge - 1.5) * laneWidth, true));
+  const groundEdges = [trace(1.5 * laneWidth, -2.5 * laneWidth, false), trace(2.5 * laneWidth, -1.5 * laneWidth, false)];
+  return Array.from({ length: 5 }, (_, lane) => {
+    const edges = lane < 4 ? upperEdges : groundEdges;
+    const edge = lane < 4 ? lane : 0;
+    const right = edges[edge]!;
+    const left = edges[edge + 1]!;
+    const centerline = lane < 4
+      ? trace((lane - 2) * laneWidth, (lane - 1) * laneWidth, true)
+      : trace(2 * laneWidth, -2 * laneWidth, false);
+    return { lane, centerline, left, right, outline: [...left, ...[...right].reverse()] };
+  });
 }
 
 /** 赛道起点的位姿 */
@@ -176,12 +151,43 @@ export function pathPoint(path: PathSpec, t: number): LocalPoint {
       const dy = path.shift * 6 * t * (1 - t);
       return { x: path.length * t, y, angle: radToDeg(Math.atan2(dy, path.length)) };
     }
+    case "bezier": {
+      const { p1, p2, p3 } = bezierControls(path);
+      const u = 1 - t;
+      const x = 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x;
+      const y = 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y;
+      const dx = 3 * u * u * p1.x + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x);
+      const dy = 3 * u * u * p1.y + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y);
+      return { x, y, angle: radToDeg(Math.atan2(dy, dx)) };
+    }
   }
+}
+
+/**
+ * 由昆仑端口位移生成三次贝塞尔控制点。
+ * 起点切线沿 +x，终点切线为 turn；控制柄长度取同角度圆弧的三次近似，
+ * 这样普通圆弧仍接近标准圆，而横坡弯道等不规则端口也能精确落在 `out` 上。
+ */
+function bezierControls(path: Extract<PathSpec, { kind: "bezier" }>) {
+  const p3 = path.out;
+  const turn = path.turn;
+  const chord = Math.hypot(p3.x, p3.y);
+  const radians = Math.abs(degToRad(turn));
+  const radius = radians < 1e-9 ? chord : chord / (2 * Math.sin(radians / 2));
+  const handle = (4 / 3) * Math.tan(radians / 4) * radius;
+  const a = degToRad(turn);
+  return {
+    p1: { x: handle, y: 0 },
+    p2: { x: p3.x - handle * Math.cos(a), y: p3.y - handle * Math.sin(a) },
+    p3,
+  };
 }
 
 /** 路径出口相对入口的转角（度，未镜像） */
 export function pathTurn(path: PathSpec): number {
-  return path.kind === "arc" ? path.angle : 0;
+  if (path.kind === "arc") return path.angle;
+  if (path.kind === "bezier") return path.turn;
+  return 0;
 }
 
 /** 高度剖面在比例 t 处的相对高度（毫米） */
@@ -209,29 +215,42 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
   }
 }
 
-/** 横坡角在比例 t 处的值（度） */
-export function rollAt(roll: RollSpec | undefined, t: number): number {
+/**
+ * 反向连接时的相对高度：从本地出口进入、入口离开，高度剖面沿行进方向倒放。
+ * 昆仑用同一块坡道模块的正接/反接表示上坡/下坡，这里保持同样的语义。
+ */
+export function reverseHeightAt(height: HeightSpec, t: number, entryZ: number): number {
+  if (height.kind === "drop" && height.height === 0) return 0;
+  return heightAt(height, 1 - t, entryZ) - heightAt(height, 1, entryZ);
+}
+
+/** 横坡角在比例 t 处的值（度）；reverse 表示从出口向入口采样 */
+export function rollAt(roll: RollSpec | undefined, t: number, reverse = false): number {
   if (roll === undefined) return 0;
-  return typeof roll === "number" ? roll : roll.from + (roll.to - roll.from) * t;
+  const u = reverse ? 1 - t : t;
+  return typeof roll === "number" ? roll : roll.from + (roll.to - roll.from) * u;
 }
 
 /** 渐变横坡在出口处累计的翻滚角；固定横坡不累计 */
-export function rollDelta(roll: RollSpec | undefined): number {
-  return roll && typeof roll !== "number" ? roll.to - roll.from : 0;
+export function rollDelta(roll: RollSpec | undefined, reverse = false): number {
+  if (!roll || typeof roll === "number") return 0;
+  return reverse ? roll.from - roll.to : roll.to - roll.from;
 }
 
 /** 模块出口相对入口的高度变化（毫米） */
-export function heightDelta(height: HeightSpec, entryZ: number): number {
-  return heightAt(height, 1, entryZ);
+export function heightDelta(height: HeightSpec, entryZ: number, reverse = false): number {
+  if (reverse && height.kind === "drop" && height.height === 0) return 0;
+  return reverse ? -heightAt(height, 1, entryZ) : heightAt(height, 1, entryZ);
 }
 
 /**
  * 已知出口高度时反推入口高度，用于模块反向接到另一个模块上的情况。
  * 落到地面的断崖出口恒为 0，无法反推，按地面处理。
  */
-export function entryZFromExit(height: HeightSpec, exitZ: number): number {
+export function entryZFromExit(height: HeightSpec, exitZ: number, reverse = false): number {
   if (height.kind === "drop" && height.height === 0) return 0;
-  return exitZ - heightAt(height, 1, 0);
+  const delta = heightAt(height, 1, 0);
+  return reverse ? exitZ + delta : exitZ - delta;
 }
 
 /** 采样点数量：约每 5 厘米一个，限制在 8～60 个 */
@@ -240,7 +259,7 @@ export function sampleCount(length: number): number {
 }
 
 /** 把模块的局部路径推进到底，返回出口位姿 */
-export function advance(entry: Pose, def: PieceDef, flip: boolean): Pose {
+export function advance(entry: Pose, def: PieceDef, flip: boolean, reverse = false): Pose {
   const end = pathPoint(def.path, 1);
   const sign = flip ? -1 : 1;
   const [dx, dy] = rotate(end.x, end.y * sign, entry.heading);
@@ -248,13 +267,13 @@ export function advance(entry: Pose, def: PieceDef, flip: boolean): Pose {
     x: entry.x + dx,
     y: entry.y + dy,
     heading: entry.heading + pathTurn(def.path) * sign,
-    z: entry.z + heightDelta(def.height, entry.z),
-    roll: entry.roll + rollDelta(def.roll) * sign,
+    z: entry.z + heightDelta(def.height, entry.z, reverse),
+    roll: entry.roll + rollDelta(def.roll, reverse) * sign,
   };
 }
 
 /** 采样一个模块：中心线、左右边缘和占地轮廓 */
-export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidth: number): PieceSamples {
+export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidth: number, reverse = false): PieceSamples {
   const sign = flip ? -1 : 1;
   const half = trackWidth / 2;
   const count = sampleCount(def.length);
@@ -267,19 +286,21 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const p = pathPoint(def.path, t);
     const [wx, wy] = rotate(p.x, p.y * sign, entry.heading);
     const normal = p.angle + 90;
-    const z = entry.z + heightAt(def.height, t, entry.z);
-    const roll = entry.roll + rollAt(def.roll, t) * sign;
+    const z = entry.z + (reverse ? reverseHeightAt(def.height, t, entry.z) : heightAt(def.height, t, entry.z));
+    const roll = entry.roll + rollAt(def.roll, t, reverse) * sign;
     const heading = entry.heading + p.angle * sign;
     centerline.push({ x: entry.x + wx, y: entry.y + wy, z, roll, heading, t });
     left.push(edgePoint(p, normal, half, entry, sign, z, roll, heading, t));
     right.push(edgePoint(p, normal, -half, entry, sign, z, roll, heading, t));
   }
 
-  const surfaces = def.special === "rainbow" ? sampleRainbowSurfaces(def, entry, flip, trackWidth) : undefined;
+  const surfaces = def.special === "rainbow" && def.path.kind === "arc"
+    ? sampleRainbowSurfaces(entry, flip, trackWidth, def.path.radius)
+    : undefined;
 
   return {
     entry,
-    exit: advance(entry, def, flip),
+    exit: advance(entry, def, flip, reverse),
     centerline,
     left,
     right,

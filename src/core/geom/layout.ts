@@ -1,5 +1,6 @@
 import { getPieceDef } from "../catalog";
-import type { Piece, PieceDef, RailCount, Track } from "../model/types";
+import { FIVE_LANE_WIDTH } from "../catalog/five-lane";
+import { isTurningPath, type Piece, type PieceDef, type RailCount, type Track } from "../model/types";
 import { distance, normalizeAngle } from "./math";
 import { pointInPolygon } from "./polygon";
 import {
@@ -20,8 +21,8 @@ import {
  * 视觉连接顺序，因此闭合、高度、接缝判断一律按端口位置，不能看数组相邻。
  */
 
-/** 单位厘米。五轨 60 cm 来自零件规范；三轨按车道宽 11.5 cm × 3 加护墙取 36 cm */
-export const TRACK_WIDTH: Record<RailCount, number> = { 3: 36, 5: 60 };
+/** 单位厘米。五轨宽度取昆仑零件 widMm=590 mm；三轨按车道宽 11.5 cm × 3 加护墙取 36 cm */
+export const TRACK_WIDTH: Record<RailCount, number> = { 3: 36, 5: FIVE_LANE_WIDTH };
 
 /** 接缝与高度校验容差 */
 export const CLOSE_TOLERANCE = {
@@ -37,7 +38,12 @@ export const CLOSE_TOLERANCE = {
  * 两个端口视为接在一起的距离（厘米）。闭合判定只看端口是否成环，
  * 不再要求朝向和高度对齐；距离沿用吸附范围。
  */
-export const PORT_JOIN_DISTANCE = 10;
+/**
+ * 端口合并容差（厘米）。必须小于目录里最短模块的长度：100mm 直道为 10 cm。
+ * 若容差 ≥ 该长度，直道自己的入口与出口会被合并成一个节点，多算出一个环，
+ * 让本来首尾相接的赛道被判成「2 个环」。
+ */
+export const PORT_JOIN_DISTANCE = 6;
 
 export interface Bounds {
   minX: number;
@@ -138,8 +144,8 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
       });
       return;
     }
-    const flip = piece.autoTurn && def.path.kind === "arc" ? resolveAutoTurn(pieces, def, entry, width) : piece.flip;
-    const samples = samplePiece(def, entry, flip, width);
+    const flip = piece.autoTurn && isTurningPath(def.path) ? resolveAutoTurn(pieces, def, entry, width) : piece.flip;
+    const samples = samplePiece(def, entry, flip, width, piece.reverse);
     pose = samples.exit;
     pieces.push({ index, piece, def, entry, exit: samples.exit, joint, flip, samples, bounds: boundsOf(samples.outline) });
   });
@@ -240,7 +246,7 @@ function propagateHeights(pieces: PieceLayout[], width: number): void {
       const height = heights.get(node)!;
       for (const index of entriesAt.get(node) ?? []) {
         const def = pieces[index]!.def!;
-        assign(merged.find(exitId.get(index)!), height + heightDelta(def.height, height));
+        assign(merged.find(exitId.get(index)!), height + heightDelta(def.height, height, pieces[index]!.piece.reverse));
       }
     }
   };
@@ -264,7 +270,7 @@ function propagateHeights(pieces: PieceLayout[], width: number): void {
       const entryNode = merged.find(entry);
       const exitNode = merged.find(exit);
       if (heights.has(entryNode) || !heights.has(exitNode)) continue;
-      assign(entryNode, entryZFromExit(piece.def!.height, heights.get(exitNode)!));
+      assign(entryNode, entryZFromExit(piece.def!.height, heights.get(exitNode)!, piece.piece.reverse));
       spread();
       changed = true;
     }
@@ -285,7 +291,7 @@ function propagateHeights(pieces: PieceLayout[], width: number): void {
     const id = entryId.get(piece.index);
     if (id === undefined) continue;
     const entry = { ...piece.entry, z: heights.get(merged.find(id)) ?? 0 };
-    const samples = samplePiece(piece.def!, entry, piece.flip, width);
+    const samples = samplePiece(piece.def!, entry, piece.flip, width, piece.piece.reverse);
     piece.entry = entry;
     piece.exit = samples.exit;
     piece.samples = samples;

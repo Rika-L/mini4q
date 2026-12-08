@@ -19,13 +19,13 @@ describe("自由摆放", () => {
   it("默认模块接在前一个模块的出口上，接缝偏差为 0", () => {
     const layout = buildLayout(track({ id: "start" }, { id: "straight-full" }));
     expect(layout.pieces[1].joint.gap).toBe(0);
-    expect(layout.pieces[1].entry).toMatchObject({ x: 120, y: 0, heading: 0 });
+    expect(layout.pieces[1].entry).toMatchObject({ x: 60, y: 0, heading: 0 });
   });
 
   it("设置了位置后模块放在该位置，后续模块从它的出口继续", () => {
     const layout = buildLayout(track({ id: "start" }, { id: "straight-full", free: { x: 200, y: 100, heading: 90 } }));
     expect(layout.pieces[1].entry).toMatchObject({ x: 200, y: 100, heading: 90 });
-    expect(layout.pieces[1].joint.gap).toBeCloseTo(128, 0);
+    expect(layout.pieces[1].joint.gap).toBeCloseTo(172, 0);
     const next = buildLayout(
       track({ id: "start" }, { id: "straight-full", free: { x: 200, y: 100, heading: 90 } }, { id: "straight-full" }),
     );
@@ -35,9 +35,9 @@ describe("自由摆放", () => {
 
   it("高度按端口连接传播，拆开后孤立的模块回到地面", () => {
     const layout = buildLayout(
-      track({ id: "start" }, { id: "slope-full-up" }, { id: "straight-full", free: { x: 0, y: 300, heading: 0 } }),
+      track({ id: "start" }, { id: "bank-30" }, { id: "straight-full", free: { x: 0, y: 300, heading: 0 } }),
     );
-    expect(layout.pieces[1].exit.z).toBe(75);
+    expect(layout.pieces[1].exit.z).toBe(160.77);
     expect(layout.pieces[2].entry.z).toBe(0);
   });
 
@@ -46,12 +46,12 @@ describe("自由摆放", () => {
     const layout = buildLayout(
       track(
         { id: "start" },
-        { id: "slope-full-up", free: { x: 120, y: 0, heading: 0 } },
+        { id: "bank-30", free: { x: 60, y: 0, heading: 0 } },
         { id: "straight-full", free: { x: 0, y: 0, heading: 0 } },
       ),
     );
     expect(layout.pieces[1].entry.z).toBe(0);
-    expect(layout.pieces[1].exit.z).toBe(75);
+    expect(layout.pieces[1].exit.z).toBe(160.77);
   });
 
   it("转角叠加在自由摆放的朝向上", () => {
@@ -67,7 +67,7 @@ describe("自由摆放", () => {
   });
 
   it("接上的模块不会产生接缝警告", () => {
-    const issues = analyzeTrack(track({ id: "start" }, { id: "straight-full", free: { x: 120, y: 0, heading: 0 } })).issues;
+    const issues = analyzeTrack(track({ id: "start" }, { id: "straight-full", free: { x: 60, y: 0, heading: 0 } })).issues;
     expect(issues.map((i) => i.code)).not.toContain("joint-gap");
   });
 
@@ -77,7 +77,7 @@ describe("自由摆放", () => {
       track(
         { id: "start" },
         { id: "straight-full", free: { x: 1000, y: 0, heading: 0 } },
-        { id: "straight-full", free: { x: 120, y: 0, heading: 0 } },
+        { id: "straight-full", free: { x: 60, y: 0, heading: 0 } },
       ),
     ).issues;
     expect(issues.filter((i) => i.code === "joint-gap").map((i) => i.pieceIndex)).not.toContain(2);
@@ -88,26 +88,26 @@ describe("吸附", () => {
   const layout = buildLayout(track({ id: "start" }, { id: "straight-full" }));
 
   it("入口靠近另一个模块的出口时吸到端口上并对齐朝向", () => {
-    // 把第 2 个直道拖到起点出口（120, 0）附近，朝向偏 10°
+    // 把第 2 个直道拖到起点出口（60, 0）附近，朝向偏 10°
     const result = snapFreePose(layout, {
       index: 1,
       turn: 0,
-      entry: { x: 126, y: 4, heading: 10, z: 0, roll: 0 },
-      exit: { x: 246, y: 4, heading: 10, z: 0, roll: 0 },
+      entry: { x: 64, y: 2, heading: 10, z: 0, roll: 0 },
+      exit: { x: 184, y: 2, heading: 10, z: 0, roll: 0 },
     });
     expect(result.target).toMatchObject({ end: "entry", index: 0 });
-    expect(result.pose).toMatchObject({ x: 120, y: 0, heading: 0 });
+    expect(result.pose).toMatchObject({ x: 60, y: 0, heading: 0 });
   });
 
   it("朝向相差超过一个步长时不吸附到端口，改为吸到网格", () => {
     const result = snapFreePose(layout, {
       index: 1,
       turn: 0,
-      entry: { x: 124, y: 2, heading: 40, z: 0, roll: 0 },
-      exit: { x: 244, y: 2, heading: 40, z: 0, roll: 0 },
+      entry: { x: 64, y: 2, heading: 40, z: 0, roll: 0 },
+      exit: { x: 184, y: 2, heading: 40, z: 0, roll: 0 },
     });
     expect(result.target).toBeUndefined();
-    expect(result.pose).toMatchObject({ x: 125, y: 0, heading: 40 });
+    expect(result.pose).toMatchObject({ x: 65, y: 0, heading: 40 });
   });
 
   it("出口吸附时先按朝向旋转再平移，出口落在目标端口", () => {
@@ -129,11 +129,11 @@ describe("吸附", () => {
     const result = snapFreePose(layout, {
       index: 1,
       turn: 15,
-      entry: { x: 120 + SNAP_DISTANCE + 1, y: 7.3, heading: 0, z: 0, roll: 0 },
+      entry: { x: 60 + SNAP_DISTANCE + 1, y: 7.3, heading: 0, z: 0, roll: 0 },
       exit: { x: 300, y: 7.3, heading: 0, z: 0, roll: 0 },
     });
     expect(result.target).toBeUndefined();
-    expect(result.pose).toEqual({ x: 130, y: 5, heading: -15 });
+    expect(result.pose).toEqual({ x: 65, y: 5, heading: -15 });
   });
 
   it("弯道出口吸附时按旋转后的向量摆放，出口仍落在目标端口", () => {
@@ -176,8 +176,8 @@ describe("吸附", () => {
     const snapped = snapFreePose(layout, {
       index: 1,
       turn: 0,
-      entry: { x: 123, y: -2, heading: -8, z: 0, roll: 0 },
-      exit: { x: 243, y: -2, heading: -8, z: 0, roll: 0 },
+      entry: { x: 63, y: -2, heading: -8, z: 0, roll: 0 },
+      exit: { x: 183, y: -2, heading: -8, z: 0, roll: 0 },
     }).pose;
     const after = buildLayout(track({ id: "start" }, { id: "straight-full", free: snapped }));
     expect(after.pieces[1].joint.gap).toBeLessThanOrEqual(CLOSE_TOLERANCE.position);

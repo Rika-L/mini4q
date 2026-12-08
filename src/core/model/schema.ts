@@ -4,6 +4,7 @@ const pathSpecSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("line"), length: z.number().positive() }),
   z.object({ kind: z.literal("arc"), radius: z.number().positive(), angle: z.number().positive() }),
   z.object({ kind: z.literal("s"), length: z.number().positive(), shift: z.number() }),
+  z.object({ kind: z.literal("bezier"), out: z.object({ x: z.number(), y: z.number() }), turn: z.number() }),
 ]);
 
 const heightSpecSchema = z.discriminatedUnion("kind", [
@@ -31,6 +32,7 @@ const pieceDefSchema = z.object({
   challenge: z.boolean().optional(),
   note: z.string().optional(),
   special: z.enum(["rainbow"]).optional(),
+  kunlunId: z.string().optional(),
 });
 
 const pieceSchema = z.object({
@@ -38,6 +40,7 @@ const pieceSchema = z.object({
   defId: z.string().min(1),
   turn: z.number().int(),
   flip: z.boolean(),
+  reverse: z.boolean().optional(),
   autoTurn: z.boolean().optional(),
   free: z.object({ x: z.number(), y: z.number(), heading: z.number() }).optional(),
 });

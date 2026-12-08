@@ -83,11 +83,11 @@ describe("位姿推进", () => {
   it("镜像的弯道向右转", () => {
     const left = advance(originPose(), piece("corner-90"), false);
     const right = advance(originPose(), piece("corner-90"), true);
-    near(left.x, 60);
-    near(left.y, 60);
+    near(left.x, 60.5);
+    near(left.y, 60.5);
     near(left.heading, 90);
-    near(right.x, 60);
-    near(right.y, -60);
+    near(right.x, 60.5);
+    near(right.y, -60.5);
     near(right.heading, -90);
   });
 
@@ -99,11 +99,24 @@ describe("位姿推进", () => {
     near(out.heading, 90);
   });
 
-  it("坡头把出口抬高，坡尾降回地面", () => {
-    const top = advance(originPose(), piece("slope-full-up"), false);
-    near(top.z, 75);
-    const ground = advance(top, piece("slope-full-down"), false);
-    near(ground.z, 0);
+  it("坡道把出口抬高，高度取自昆仑剖面", () => {
+    const top = advance(originPose(), piece("bank-30"), false);
+    near(top.z, 160.77);
+  });
+
+  it("反接坡道从出口进入，同一块模块变为下坡", () => {
+    const def = piece("bank-30");
+    const down = advance(originPose(), def, false, true);
+    near(down.z, -160.77);
+    near(down.x, 60);
+    near(down.heading, 0);
+    near(advance({ ...originPose(), z: 160.77 }, def, false, true).z, 0);
+
+    const samples = samplePiece(def, originPose(), false, 60, true);
+    near(samples.centerline[0]!.z, 0);
+    near(samples.centerline.at(-1)!.z, -160.77);
+    near(samples.centerline[0]!.roll, 30);
+    near(samples.centerline.at(-1)!.roll, 0);
   });
 
   it("渐变横坡会累计翻滚角，固定横坡不累计", () => {
@@ -132,19 +145,19 @@ describe("模块采样", () => {
     expect(last.t).toBe(1);
   });
 
-  it("五轨的左右边缘相距 60 cm", () => {
-    const samples = samplePiece(piece("straight-full"), originPose(), false, 60);
-    near(samples.left[0].y, 30);
-    near(samples.right[0].y, -30);
+  it("五轨的左右边缘相距 59 cm", () => {
+    const samples = samplePiece(piece("straight-full"), originPose(), false, 59);
+    near(samples.left[0].y, 29.5);
+    near(samples.right[0].y, -29.5);
     near(samples.left[0].x, 0);
   });
 
   it("弯道的边缘是同心圆弧", () => {
-    const samples = samplePiece(piece("corner-90"), originPose(), false, 60);
+    const samples = samplePiece(piece("corner-90"), originPose(), false, 59);
     const inner = samples.left[samples.left.length - 1];
     const outer = samples.right[samples.right.length - 1];
-    near(Math.hypot(inner.x, inner.y - 60), 30);
-    near(Math.hypot(outer.x, outer.y - 60), 90);
+    near(Math.hypot(inner.x, inner.y - 60.5), 31);
+    near(Math.hypot(outer.x, outer.y - 60.5), 90);
   });
 
   it("轮廓由左边缘正向和右边缘反向拼成", () => {
@@ -156,9 +169,9 @@ describe("模块采样", () => {
   });
 
   it("坡道采样点的高度逐渐上升", () => {
-    const samples = samplePiece(piece("slope-full-up"), originPose(), false, 60);
+    const samples = samplePiece(piece("bank-30"), originPose(), false, 60);
     const zs = samples.centerline.map((s) => s.z);
     for (let i = 1; i < zs.length; i++) expect(zs[i]).toBeGreaterThanOrEqual(zs[i - 1]);
-    near(zs[zs.length - 1], 75);
+    near(zs[zs.length - 1], 160.77);
   });
 });

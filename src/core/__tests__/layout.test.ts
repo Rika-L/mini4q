@@ -7,16 +7,24 @@ import { buildLayout, CLOSE_TOLERANCE, checkClosure, resolveAutoTurn, TRACK_WIDT
 const near = (a: number, b: number, eps = 1e-6) => expect(Math.abs(a - b)).toBeLessThanOrEqual(eps);
 
 /**
- * 「起点 + 一条全长直道」是一条边，其余三条边各是「两条全长直道 + 90° 弯道」，
- * 最后再用一个弯道接回起点：每条边的直道都是 240 cm，加上两端弯道各 60 cm，
- * 中心线正方形边长 360 cm，再加上赛道宽度后占地 420 cm
+ * 起点是 60 cm 半长，所以第一条边用「起点 + 全长直道 + 半长直道」凑满 240 cm；
+ * 其余三条边各是「两条全长直道 + 90° 弯道」，最后再用一个弯道接回起点。
+ * 每条边的直道都是 240 cm，加上两端弯道各 60 cm，中心线正方形边长 360 cm，占地 420 cm。
  */
 function rectangle(): Track {
   const base = createTrack({ now: new Date("2026-12-08T00:00:00Z") });
   const side = [createPiece("corner-90"), createPiece("straight-full"), createPiece("straight-full")];
   return {
     ...base,
-    pieces: [createPiece("start"), createPiece("straight-full"), ...side, ...side, ...side, createPiece("corner-90")],
+    pieces: [
+      createPiece("start"),
+      createPiece("straight-full"),
+      createPiece("straight-half"),
+      ...side,
+      ...side,
+      ...side,
+      createPiece("corner-90"),
+    ],
   };
 }
 
@@ -28,26 +36,50 @@ describe("模块摆放", () => {
     expect(Math.abs(layout.closure.headingDiff)).toBeLessThanOrEqual(CLOSE_TOLERANCE.heading);
   });
 
+  it("100mm 直道夹在两块模块之间时不会把自己的端口合并成一个环", () => {
+    // 10 cm 是最短模块的长度；端口合并容差必须小于它，
+    // 否则直道自身的入口和出口会被当成同一个节点，闭合检测会多算一个环。
+    const base = createTrack();
+    const track: Track = {
+      ...base,
+      pieces: [
+        createPiece("start", { free: { x: 0, y: 0, heading: 0 } }),
+        createPiece("straight-100", { free: { x: 60, y: 0, heading: 0 } }),
+        createPiece("straight-full", { free: { x: 70, y: 0, heading: 0 } }),
+        createPiece("straight-full", { free: { x: 190, y: 0, heading: 0 } }),
+      ],
+    };
+    const layout = buildLayout(track);
+    expect(layout.pieces[1].joint.gap).toBe(0);
+    expect(layout.pieces[2].joint.gap).toBe(0);
+    expect(layout.pieces[3].joint.gap).toBe(0);
+    expect(layout.closure.loops).toBe(0);
+    expect(layout.closure.closed).toBe(false);
+  });
+
   it("占地是包含赛道宽度的外接矩形", () => {
     const layout = buildLayout(rectangle());
     near(layout.stats.footprint.w, 420);
     near(layout.stats.footprint.h, 420);
   });
 
-  it("总长度按官方圈长累加", () => {
+  it("总长度按昆仑圈长累加", () => {
     const layout = buildLayout(rectangle());
-    // 起点和 7 条全长直道各 6 m，4 个弯道各 4.92 m
-    near(layout.stats.totalLength, 8 * 6 + 4 * 4.92);
-    near(layout.stats.centerlineLength, 8 * 120 + 4 * 94.2);
-    expect(layout.stats.pieceCount).toBe(12);
+    const start = getPieceDef("start")!;
+    const half = getPieceDef("straight-half")!;
+    const full = getPieceDef("straight-full")!;
+    const corner = getPieceDef("corner-90")!;
+    near(layout.stats.totalLength, start.lapLength + half.lapLength + 7 * full.lapLength + 4 * corner.lapLength);
+    near(layout.stats.centerlineLength, start.length + half.length + 7 * full.length + 4 * corner.length);
+    expect(layout.stats.pieceCount).toBe(13);
   });
 
-  it("统计难点模块和估算模块的数量", () => {
+  it("统计难点模块，所有零件均来自昆仑规范", () => {
     const base = createTrack();
     const track: Track = { ...base, pieces: [createPiece("start"), createPiece("dragonback"), createPiece("corner-90")] };
     const stats = buildLayout(track).stats;
     expect(stats.challengeCount).toBe(1);
-    expect(stats.estimatedPieces).toBe(1);
+    expect(stats.estimatedPieces).toBe(0);
     near(stats.maxHeight, 75);
   });
 
@@ -55,8 +87,8 @@ describe("模块摆放", () => {
     const base = createTrack();
     const track: Track = { ...base, pieces: [createPiece("start"), createPiece("corner-90", { flip: true })] };
     const last = buildLayout(track).pieces[1];
-    near(last.exit.x, 180);
-    near(last.exit.y, -60);
+    near(last.exit.x, 120.5);
+    near(last.exit.y, -60.5);
     near(last.exit.heading, -90);
   });
 
@@ -65,7 +97,7 @@ describe("模块摆放", () => {
     const track: Track = { ...base, pieces: [createPiece("start"), createPiece("straight-full", { turn: 90 })] };
     const last = buildLayout(track).pieces[1];
     near(last.entry.heading, 90);
-    near(last.exit.x, 120);
+    near(last.exit.x, 60);
     near(last.exit.y, 120);
     near(last.exit.heading, 90);
   });
@@ -78,7 +110,7 @@ describe("模块摆放", () => {
     };
     const { closure } = buildLayout(track);
     expect(closure.closed).toBe(false);
-    near(closure.offset, Math.hypot(300, 180));
+    near(closure.offset, Math.hypot(240.5, 180.5));
     near(closure.headingDiff, 90);
   });
 
@@ -86,47 +118,47 @@ describe("模块摆放", () => {
     const base = createTrack();
     const track: Track = {
       ...base,
-      pieces: [createPiece("start"), createPiece("slope-full-up"), createPiece("cliff-ground")],
+      pieces: [createPiece("start"), createPiece("bank-30"), createPiece("cliff-ground")],
     };
     const last = buildLayout(track).pieces[2];
-    near(last.entry.z, 75);
+    near(last.entry.z, 160.77);
     near(last.exit.z, 0);
   });
 
-  it("高度按连接传播：上坡后的直道保持高处，下坡后回到地面", () => {
+  it("高度按连接传播：坡道后的直道保持高处，断崖后回到地面", () => {
     const base = createTrack();
     const track: Track = {
       ...base,
       pieces: [
         createPiece("start"),
-        createPiece("slope-full-up"),
+        createPiece("bank-30"),
         createPiece("straight-full"),
-        createPiece("slope-full-down"),
+        createPiece("cliff-ground"),
         createPiece("straight-full"),
       ],
     };
     const pieces = buildLayout(track).pieces;
     near(pieces[1].entry.z, 0);
-    near(pieces[1].exit.z, 75);
-    near(pieces[2].entry.z, 75);
-    near(pieces[2].exit.z, 75);
-    near(pieces[3].entry.z, 75);
+    near(pieces[1].exit.z, 160.77);
+    near(pieces[2].entry.z, 160.77);
+    near(pieces[2].exit.z, 160.77);
+    near(pieces[3].entry.z, 160.77);
     near(pieces[3].exit.z, 0);
     near(pieces[4].entry.z, 0);
     near(pieces[4].exit.z, 0);
   });
 
-  it("拆下上坡后的坡尾：断链的下坡从地面算起，颜色实时回落", () => {
+  it("拆下坡道：断链的模块从地面算起", () => {
     const base = createTrack();
     const pieces = [
       createPiece("start"),
-      createPiece("slope-full-up"),
-      createPiece("slope-full-down", { free: { x: 600, y: 300, heading: 0 } }),
+      createPiece("bank-30"),
+      createPiece("straight-full", { free: { x: 600, y: 300, heading: 0 } }),
     ];
     const layout = buildLayout({ ...base, pieces });
-    near(layout.pieces[1].exit.z, 75);
+    near(layout.pieces[1].exit.z, 160.77);
     near(layout.pieces[2].entry.z, 0);
-    near(layout.pieces[2].exit.z, -75);
+    near(layout.pieces[2].exit.z, 0);
   });
 
   it("目录中不存在的模块按零长度处理", () => {
@@ -135,19 +167,19 @@ describe("模块摆放", () => {
     const layout = buildLayout(track);
     expect(layout.pieces[1].def).toBeUndefined();
     expect(layout.pieces[1].samples.outline).toHaveLength(0);
-    near(layout.pieces[2].entry.x, 120);
+    near(layout.pieces[2].entry.x, 60);
   });
 
-  it("换道器把后续模块整体横移", () => {
+  it("立交换道器按昆仑端口直连，不产生横向错位", () => {
     const base = createTrack();
-    const track: Track = { ...base, pieces: [createPiece("start"), createPiece("lane-changer"), createPiece("straight-full")] };
+    const track: Track = { ...base, pieces: [createPiece("start"), createPiece("overpass-changer"), createPiece("straight-full")] };
     const last = buildLayout(track).pieces[2];
-    near(last.entry.y, 12);
+    near(last.entry.y, 0);
     near(last.entry.heading, 0);
   });
 
   it("不同轨数的赛道宽度不同", () => {
-    expect(TRACK_WIDTH[5]).toBe(60);
+    expect(TRACK_WIDTH[5]).toBe(59);
     expect(TRACK_WIDTH[3]).toBe(36);
   });
 });
@@ -158,7 +190,8 @@ describe("弯道自动转向", () => {
   it("连续添加自动转向的弯道会一路向左绕回起点", () => {
     const base = createTrack();
     const side = [corner(), createPiece("straight-full"), createPiece("straight-full")];
-    const layout = buildLayout({ ...base, pieces: [createPiece("start"), createPiece("straight-full"), ...side, ...side, ...side, corner()] });
+    const firstSide = [createPiece("straight-full"), createPiece("straight-half")];
+    const layout = buildLayout({ ...base, pieces: [createPiece("start"), ...firstSide, ...side, ...side, ...side, corner()] });
     expect(layout.closure.closed).toBe(true);
     expect(layout.pieces.filter((p) => p.def?.path.kind === "arc").every((p) => p.flip === false)).toBe(true);
   });
@@ -170,7 +203,7 @@ describe("弯道自动转向", () => {
   });
 
   it("自动转向会避开已经摆好的赛道", () => {
-    // 只有起点（沿 x 轴 0～120 cm）时，在 (30, 60) 处朝北进入弯道：
+    // 只有起点（沿 x 轴 0～60 cm）时，在 (30, 60) 处朝北进入弯道：
     // 向右的出口离起点更近，但弯道会压在起点直道上，所以应当向左
     const previous = buildLayout({ ...createTrack(), pieces: [createPiece("start")] }).pieces;
     const cornerDef = buildLayout({ ...createTrack(), pieces: [createPiece("corner-90")] }).pieces[0].def!;

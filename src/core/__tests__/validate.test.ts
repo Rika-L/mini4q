@@ -24,7 +24,8 @@ function override(id: string, patch: Partial<PieceDef>) {
  * 共 7 条全长直道、4 个 90° 弯道。可以把起点之后的第一条直道换成别的模块
  */
 function rectangle(firstStraight = "straight-full"): Track {
-  const ids = ["start", firstStraight];
+  // 起点 60 cm 半长，补一条 60 cm 直道让第一条边与其他边一样是 240 cm
+  const ids = ["start", firstStraight, "straight-half"];
   for (let i = 0; i < 3; i++) ids.push("corner-90", "straight-full", "straight-full");
   ids.push("corner-90");
   return withPieces(...ids);
@@ -58,8 +59,8 @@ describe("结构校验", () => {
 
 describe("高度校验", () => {
   it("闭合但高度不一致时报告警告", () => {
-    const track = rectangle("slope-full-up");
-    const { layout, issues } = analyzeTrack(track);
+    const track = rectangle();
+    const { layout, issues } = analyzeTrack(track, override("straight-full", { height: { kind: "slope", rise: 75 } }));
     expect(layout.closure.offset).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.closure.heightDiff)).toBeGreaterThan(2);
     expect(issues).toContainEqual(expect.objectContaining({ code: "height-not-zero", level: "warning" }));
@@ -71,7 +72,7 @@ describe("高度校验", () => {
   });
 
   it("高度足够时断崖不报告问题", () => {
-    const issues = analyzeTrack(withPieces("start", "slope-full-up", "slope-full-up", "cliff-15")).issues;
+    const issues = analyzeTrack(withPieces("start", "bank-30", "bank-30", "cliff-15")).issues;
     expect(issues.map((i) => i.code)).not.toContain("drop-too-high");
   });
 
@@ -79,13 +80,6 @@ describe("高度校验", () => {
     expect(codes(withPieces("start", "cliff-ground"))).not.toContain("drop-too-high");
   });
 
-  it("上坡与下坡数量不配平时给出警告", () => {
-    expect(codes(withPieces("start", "slope-full-up", "straight-full"))).toContain("slope-unbalanced");
-  });
-
-  it("上坡与下坡配平时没有警告", () => {
-    expect(codes(withPieces("start", "slope-full-up", "slope-full-down"))).not.toContain("slope-unbalanced");
-  });
 });
 
 describe("重叠检测", () => {
@@ -94,7 +88,7 @@ describe("重叠检测", () => {
    * 抬高量为 0 时是同一高度重叠，抬高量足够时是立体交叉
    */
   function overpass(rise: number) {
-    const track = withPieces("start", "straight-quarter", "lane-changer");
+    const track = withPieces("start", "straight-quarter", "overpass-changer");
     track.pieces[2].turn = 180;
     return { track, lookup: override("straight-quarter", { height: { kind: "slope", rise } }) };
   }
@@ -141,27 +135,3 @@ describe("横坡校验", () => {
   });
 });
 
-describe("零件配对提示", () => {
-  const track = (...specs: [string, boolean?][]) => {
-    const base = createTrack();
-    return { ...base, pieces: [createPiece("start"), ...specs.map(([id, flip]) => createPiece(id, { flip }))] };
-  };
-  const codes = (t: ReturnType<typeof track>) => analyzeTrack(t).issues.map((issue) => issue.code);
-
-  it("横坡引入段与引出段数量相等时没有提示", () => {
-    const t = track(["bank-45"], ["bank-corner-45"], ["bank-45", true]);
-    expect(codes(t)).not.toContain("bank-unpaired");
-  });
-
-  it("缺少引出段时给出警告", () => {
-    const issues = analyzeTrack(track(["bank-45"], ["bank-corner-45"])).issues;
-    const issue = issues.find((i) => i.code === "bank-unpaired");
-    expect(issue?.level).toBe("warning");
-    expect(issue?.message).toContain("还缺 1 个引出段");
-  });
-
-  it("上坡与下坡不配平的提示写明还缺多少", () => {
-    const issues = analyzeTrack(track(["slope-full-up"])).issues;
-    expect(issues.find((i) => i.code === "slope-unbalanced")?.message).toContain("还缺 1 个坡尾");
-  });
-});
