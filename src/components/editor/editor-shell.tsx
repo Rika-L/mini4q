@@ -9,6 +9,7 @@ import { useEditorStore } from "@/state/editor-store";
 import { EditorToolbar } from "./editor-toolbar";
 import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
+import { useEditorShortcuts } from "./use-editor-shortcuts";
 
 /**
  * 编辑器页面：顶部视图栏、画布、编辑工具栏与模块库、底部统计栏。
@@ -22,6 +23,7 @@ export function EditorShell() {
   const showGrid = useEditorStore((state) => state.showGrid);
   const toggleGrid = useEditorStore((state) => state.toggleGrid);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
+  useEditorShortcuts();
   const { stats, closure } = analysis.layout;
   const errors = analysis.issues.filter((issue) => issue.level === "error");
 

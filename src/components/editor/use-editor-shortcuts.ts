@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect } from "react";
+import { useEditorStore } from "@/state/editor-store";
+
+/**
+ * 编辑器的键盘快捷键：
+ * - Delete / Backspace：删除选中模块
+ * - Ctrl/Cmd + Z：撤销；Ctrl/Cmd + Shift + Z 或 Ctrl + Y：重做
+ * - Esc：取消选中
+ * 焦点在输入框里时不处理，避免影响输入。
+ */
+export function useEditorShortcuts() {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+
+      const store = useEditorStore.getState();
+      const key = event.key.toLowerCase();
+      const modifier = event.ctrlKey || event.metaKey;
+
+      if (modifier && key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) store.redo();
+        else store.undo();
+        return;
+      }
+      if (modifier && key === "y") {
+        event.preventDefault();
+        store.redo();
+        return;
+      }
+      if (modifier) return;
+
+      if ((event.key === "Delete" || event.key === "Backspace") && store.selectedUid) {
+        // 起点不能删除；Backspace 还要拦住，避免浏览器后退
+        event.preventDefault();
+        store.removeSelected();
+        return;
+      }
+      if (event.key === "Escape") store.select(null);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+}
