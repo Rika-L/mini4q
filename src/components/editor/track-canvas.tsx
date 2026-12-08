@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { analyzeTrack } from "@/core/geom";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { analyzeTrack, pickPiece } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
 import { useEditorStore } from "@/state/editor-store";
 import { useCanvasGestures } from "./use-canvas-gestures";
@@ -17,7 +17,15 @@ export function TrackCanvas() {
   const showGrid = useEditorStore((state) => state.showGrid);
   const setViewport = useEditorStore((state) => state.setViewport);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
-  const gestures = useCanvasGestures(canvasRef);
+  const select = useEditorStore((state) => state.select);
+  const { layout } = analysis;
+  const onTap = useCallback(
+    (point: { x: number; y: number }) => {
+      select(pickPiece(layout, point)?.piece.uid ?? null);
+    },
+    [layout, select],
+  );
+  const gestures = useCanvasGestures(canvasRef, { onTap });
 
   /** 已经为哪条赛道做过「适应窗口」 */
   const fittedTrackId = useRef<string | null>(null);
@@ -45,7 +53,6 @@ export function TrackCanvas() {
   }, [hasSize, track.id]);
 
   // 重绘：赛道或选中项变化时直接重绘，相机和画布尺寸变化时通过订阅重绘
-  const layout = analysis.layout;
   useEffect(() => {
     let frame = 0;
     const render = () => {

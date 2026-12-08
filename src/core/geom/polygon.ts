@@ -1,0 +1,34 @@
+import type { Point } from "./sample";
+
+/**
+ * 平面多边形的工具函数。多边形用顶点数组表示，首尾不重复。
+ */
+
+/** 射线法判断点是否在多边形内部 */
+export function pointInPolygon(p: Point, polygon: Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i];
+    const b = polygon[j];
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/** 点到一条线段的最近距离 */
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lengthSq = dx * dx + dy * dy;
+  const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq));
+  return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+}
+
+/** 点到折线的最近距离 */
+export function distanceToPolyline(p: Point, line: Point[]): number {
+  let best = Infinity;
+  for (let i = 0; i + 1 < line.length; i++) {
+    best = Math.min(best, distanceToSegment(p, line[i], line[i + 1]));
+  }
+  return best;
+}

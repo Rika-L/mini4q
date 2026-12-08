@@ -2,13 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { panCamera, zoomCamera } from "@/render2d/camera";
+import type { Point } from "@/core/geom";
+import { panCamera, zoomCamera, screenToWorld } from "@/render2d/camera";
 import { useEditorStore } from "@/state/editor-store";
 
 /**
  * 画布的手势：单指或鼠标拖动平移，双指捏合缩放，滚轮缩放。
  * 统一用 Pointer Events，同时兼容鼠标和触摸。
  */
+
+export interface GestureOptions {
+  /** 单指或鼠标按下后没有拖动就抬起时触发，参数是点击处的世界坐标（厘米） */
+  onTap?: (point: Point) => void;
+}
 
 interface PointerSpot {
   x: number;
@@ -28,11 +34,16 @@ interface Gesture {
 /** 超过这个像素距离才算拖动，否则视为点击 */
 export const TAP_SLOP = 4;
 
-export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
+export function useCanvasGestures(
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
+  { onTap }: GestureOptions = {},
+) {
   const pointers = useRef(new Map<number, PointerSpot>());
   const gesture = useRef<Gesture | null>(null);
   /** 本次按下后移动过的距离，用来区分点击与拖动 */
   const moved = useRef(0);
+  /** 本次触摸过程中是否出现过两根手指，出现过就不算点击 */
+  const multiTouch = useRef(false);
 
   const localPoint = useCallback(
     (event: { clientX: number; clientY: number }): PointerSpot => {
@@ -69,7 +80,10 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       pointers.current.set(event.pointerId, point);
       moved.current = 0;
       if (pointers.current.size === 1) startPan(point);
-      else if (pointers.current.size === 2) startPinch();
+      else if (pointers.current.size === 2) {
+        multiTouch.current = true;
+        startPinch();
+      }
     },
     [localPoint, startPan, startPinch],
   );
@@ -101,15 +115,25 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
     [localPoint],
   );
 
-  const onPointerUp = useCallback((event: ReactPointerEvent<HTMLCanvasElement>) => {
-    pointers.current.delete(event.pointerId);
-    if (pointers.current.size === 1) {
+  const onPointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLCanvasElement>) => {
+      const wasSingle = pointers.current.size === 1;
+      pointers.current.delete(event.pointerId);
+      // 单指点击（没有拖动、没有出现过第二根手指）用来选中模块
+      if (wasSingle && pointers.current.size === 0 && !multiTouch.current && moved.current <= TAP_SLOP) {
+        const { camera, viewport } = useEditorStore.getState();
+        if (viewport.width > 0 && viewport.height > 0) onTap?.(screenToWorld(camera, localPoint(event), viewport));
+      }
+      if (pointers.current.size === 0) multiTouch.current = false;
+      if (pointers.current.size === 1) {
       const [rest] = [...pointers.current.values()];
       gesture.current = { mode: "pan", camera: useEditorStore.getState().camera, origin: rest, distance: 0 };
     } else if (pointers.current.size === 0) {
       gesture.current = null;
     }
-  }, []);
+    },
+    [localPoint, onTap],
+  );
 
   // 滚轮缩放要以鼠标所在位置为中心，并且阻止页面滚动，所以用原生事件监听
   useEffect(() => {

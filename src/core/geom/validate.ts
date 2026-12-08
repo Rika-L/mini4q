@@ -1,6 +1,7 @@
 import type { Track } from "../model/types";
 import { TURN_STEP } from "../model/types";
 import { buildLayout, CLOSE_TOLERANCE, type PieceLookup, type TrackLayout } from "./layout";
+import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";
 
 /** 错误：赛道不可用；警告：可以搭建但可能有问题；提示：状态说明 */
@@ -170,8 +171,8 @@ function minHeightGap(a: PieceRow, b: PieceRow, trackWidth: number): number | nu
   }
   // 平行重合的线段不会产生交点，用点包含补查，高度取最近采样点的值
   if (best === null) {
-    const insideB = linesB.some((line) => line.some((s) => pointInOutline(s, a.samples.outline)));
-    const insideA = linesA.some((line) => line.some((s) => pointInOutline(s, b.samples.outline)));
+    const insideB = linesB.some((line) => line.some((s) => pointInPolygon(s, a.samples.outline)));
+    const insideA = linesA.some((line) => line.some((s) => pointInPolygon(s, b.samples.outline)));
     if (insideB || insideA) best = minCenterlineGap(a, b, trackWidth);
   }
   return best;
@@ -219,17 +220,6 @@ function segmentHit(p1: Point, p2: Point, p3: Point, p4: Point): { t: number; u:
   const u = (ex * d1y - ey * d1x) / denom;
   if (t < 0 || t > 1 || u < 0 || u > 1) return null;
   return { t, u };
-}
-
-/** 射线法判断点是否在轮廓内部 */
-function pointInOutline(p: Point, outline: Point[]): boolean {
-  let inside = false;
-  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
-    const a = outline[i];
-    const b = outline[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
-  }
-  return inside;
 }
 
 /** 上坡与下坡的数量应当配平 */
