@@ -380,7 +380,8 @@ function drawLabel(ctx: CanvasRenderingContext2D, at: Point, text: string) {
 
 function drawStart(ctx: CanvasRenderingContext2D, layout: TrackLayout, toScreen: (p: Point) => Point) {
   const first = layout.pieces[0];
-  if (!first) return;
+  // 只有起点模块才画起跑线；单个零件预览时也要避免给其他模块误加 START
+  if (!first || first.def?.id !== "start") return;
   const entry = first.entry;
   const half = layout.trackWidth / 2;
   const a = ((entry.heading + 90) * Math.PI) / 180;
