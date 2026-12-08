@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { createPiece, createTrack } from "./factory";
+import { trackSchema } from "./schema";
+
+describe("赛道数据校验", () => {
+  it("新建赛道包含起点模块并通过校验", () => {
+    const track = createTrack({ now: new Date("2026-12-08T00:00:00Z") });
+    expect(track.rails).toBe(5);
+    expect(track.pieces).toHaveLength(1);
+    expect(track.pieces[0].defId).toBe("start");
+    expect(trackSchema.safeParse(track).success).toBe(true);
+  });
+
+  it("缺少模块的赛道不合法", () => {
+    const track = createTrack();
+    expect(trackSchema.safeParse({ ...track, pieces: [] }).success).toBe(false);
+  });
+
+  it("轨数只能是 3 或 5", () => {
+    const track = createTrack();
+    expect(trackSchema.safeParse({ ...track, rails: 4 }).success).toBe(false);
+    expect(trackSchema.safeParse({ ...track, rails: 3 }).success).toBe(true);
+  });
+
+  it("名称为空或超长的赛道不合法", () => {
+    const track = createTrack();
+    expect(trackSchema.safeParse({ ...track, name: "" }).success).toBe(false);
+    expect(trackSchema.safeParse({ ...track, name: "x".repeat(41) }).success).toBe(false);
+  });
+
+  it("模块实例有唯一标识和默认转角", () => {
+    const a = createPiece("straight-full");
+    const b = createPiece("straight-full");
+    expect(a.uid).not.toBe(b.uid);
+    expect(a).toMatchObject({ defId: "straight-full", turn: 0, flip: false });
+  });
+});

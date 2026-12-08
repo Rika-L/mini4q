@@ -1,0 +1,52 @@
+import { z } from "zod";
+
+const pathSpecSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("line"), length: z.number().positive() }),
+  z.object({ kind: z.literal("arc"), radius: z.number().positive(), angle: z.number().positive() }),
+  z.object({ kind: z.literal("s"), length: z.number().positive(), shift: z.number() }),
+]);
+
+const heightSpecSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("flat") }),
+  z.object({ kind: z.literal("slope"), rise: z.number() }),
+  z.object({ kind: z.literal("hump"), height: z.number().positive(), peaks: z.union([z.literal(1), z.literal(2)]) }),
+  z.object({ kind: z.literal("wave"), amplitude: z.number().positive(), cycles: z.number().positive() }),
+  z.object({ kind: z.literal("drop"), height: z.number().nonnegative() }),
+  z.object({ kind: z.literal("profile"), samples: z.array(z.number()).min(2) }),
+]);
+
+const pieceDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  category: z.enum(["straight", "corner", "challenge"]),
+  size: z.object({ w: z.number().positive(), h: z.number().positive() }),
+  length: z.number().positive(),
+  lapLength: z.number().positive(),
+  source: z.enum(["spec", "estimate"]),
+  path: pathSpecSchema,
+  height: heightSpecSchema,
+  roll: z.union([z.number(), z.object({ from: z.number(), to: z.number() })]).optional(),
+  tone: z.enum(["base", "slope", "bank", "wave", "twist", "changer", "cliff"]),
+  quick: z.boolean().optional(),
+  challenge: z.boolean().optional(),
+  note: z.string().optional(),
+});
+
+const pieceSchema = z.object({
+  uid: z.string().min(1),
+  defId: z.string().min(1),
+  turn: z.number().int(),
+  flip: z.boolean(),
+});
+
+const trackSchema = z.object({
+  version: z.literal(1),
+  id: z.string().min(1),
+  name: z.string().min(1).max(40),
+  rails: z.union([z.literal(3), z.literal(5)]),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  pieces: z.array(pieceSchema).min(1),
+});
+
+export { pieceDefSchema, pieceSchema, trackSchema };
