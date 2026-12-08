@@ -11,16 +11,18 @@ export interface HeightBand {
   max: number;
   /** 图例上的文字 */
   label: string;
+  /** 窄屏图例上的简短文字 */
+  short: string;
   color: string;
 }
 
 export const HEIGHT_BANDS: HeightBand[] = [
-  { max: 0, label: "0 mm · 地面", color: "#e2e8f0" },
-  { max: 75, label: "1～75 mm", color: "#fde68a" },
-  { max: 150, label: "76～150 mm", color: "#fdba74" },
-  { max: 300, label: "151～300 mm", color: "#fb923c" },
-  { max: 600, label: "301～600 mm", color: "#f87171" },
-  { max: Number.POSITIVE_INFINITY, label: "600 mm 以上", color: "#a78bfa" },
+  { max: 0, short: "0", label: "0 mm · 地面", color: "#e2e8f0" },
+  { max: 75, short: "1–75", label: "1～75 mm", color: "#fde68a" },
+  { max: 150, short: "76–150", label: "76～150 mm", color: "#fdba74" },
+  { max: 300, short: "151–300", label: "151～300 mm", color: "#fb923c" },
+  { max: 600, short: "301–600", label: "301～600 mm", color: "#f87171" },
+  { max: Number.POSITIVE_INFINITY, short: ">600", label: "600 mm 以上", color: "#a78bfa" },
 ];
 
 /** 高度所在档位的序号；低于地面的高度按地面处理 */

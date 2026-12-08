@@ -21,7 +21,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const maxZ = piece.samples.centerline.reduce((max, s) => Math.max(max, s.z), piece.entry.z);
   const connected = piece.index === 0 || piece.joint.gap <= 1;
   const rows: { label: string; value: string }[] = [
-    { label: "占地", value: `${sizeLabel(def)} cm` },
+    { label: "占地", value: sizeLabel(def) },
     { label: "中心线", value: lengthLabel(def) },
     { label: "圈长", value: `${def.lapLength.toFixed(2)} m` },
     { label: "高度特征", value: heightLabel(def) },
@@ -39,7 +39,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   return (
     <section
       aria-label="选中模块的信息"
-      className="pointer-events-none absolute bottom-3 left-3 z-10 w-[17rem] max-w-[calc(100%-1.5rem)] rounded-lg border bg-background/95 shadow-md backdrop-blur"
+      className="pointer-events-none absolute bottom-3 left-3 z-10 w-[17rem] max-w-[calc(100%-1.5rem)] max-md:w-[15rem] rounded-lg border bg-background/95 shadow-md backdrop-blur"
     >
       <div className="flex items-start justify-between gap-2 border-b px-3 py-2">
         <div className="min-w-0">
