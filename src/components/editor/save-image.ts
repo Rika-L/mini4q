@@ -33,7 +33,10 @@ export async function saveTrackImage(track: Track, options: SaveImageOptions = {
   if (!blob) throw new Error("图片生成失败");
   const file = new File([blob], `${safeFileName(track.name)}.png`, { type: "image/png" });
 
-  if (options.share !== false && typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
+  // 只在以触摸为主要输入的设备（手机、平板）上调用系统分享；
+  // 桌面浏览器和带触摸屏的电脑直接下载，它们的 share 会弹出系统面板而不是保存文件
+  const touchDevice = window.matchMedia("(pointer: coarse)").matches;
+  if (options.share !== false && touchDevice && typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: track.name });
       return "shared";

@@ -20,6 +20,9 @@ import { useEditorStore } from "@/state/editor-store";
 /** 停止编辑多久后写草稿（毫秒） */
 const DRAFT_DELAY = 2000;
 
+/** 本地记录最近打开的已保存赛道，刷新后自动打开它 */
+const LAST_TRACK_KEY = "mini4qu.lastTrackId";
+
 export function useTrackPersistence() {
   const timer = useRef<number | undefined>(undefined);
   const repo = useRef(getRepository());
@@ -59,6 +62,16 @@ export function useTrackPersistence() {
         toast.success("已恢复上次未保存的编辑", { description: draft.name });
         return;
       }
+      // 没有草稿时，重新打开上次保存的赛道
+      const lastId = window.localStorage.getItem(LAST_TRACK_KEY);
+      if (lastId && lastId !== current.id) {
+        const last = await repository.get(lastId);
+        if (cancelled) return;
+        if (last) {
+          useEditorStore.getState().loadTrack(last);
+          return;
+        }
+      }
       const saved = await repository.get(current.id);
       if (!cancelled && saved?.updatedAt === current.updatedAt) useEditorStore.getState().markSaved();
     })();
@@ -74,6 +87,7 @@ export function useTrackPersistence() {
       window.clearTimeout(timer.current);
       if (state.track === state.savedSnapshot) {
         void repo.current.clearDraft();
+        if (state.persisted) window.localStorage.setItem(LAST_TRACK_KEY, state.track.id);
         return;
       }
       timer.current = window.setTimeout(() => {
