@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { plateFaces } from "./fixed-view";
+import type { Face } from "./geometry";
+import { fitProjection, sortFaces } from "./isometric";
+
+function face(type: Face["type"], x: number): Face {
+  return {
+    type,
+    color: "#ffffff",
+    pieceUid: "p",
+    points: [
+      [x, 0, 0],
+      [x, 0, 1],
+      [x, 0.1, 1],
+      [x, 0.1, 0],
+    ],
+  };
+}
+
+describe("固定视角投影", () => {
+  it("离相机近的面后画，与输入顺序无关", () => {
+    const far = face("road", 0);
+    const near = face("road", 1);
+    expect(sortFaces([far, near])).toEqual([0, 1]);
+    expect(sortFaces([near, far])).toEqual([1, 0]);
+  });
+
+  it("同一位置的墙顶线画在矮墙之后，标线画在路面之后", () => {
+    const wall = face("wall", 0);
+    const rail: Face = { ...wall, type: "rail" };
+    expect(sortFaces([rail, wall])).toEqual([1, 0]);
+    const road = face("road", 0);
+    const paint: Face = { ...road, type: "paint" };
+    expect(sortFaces([paint, road])).toEqual([1, 0]);
+  });
+
+  it("取景：整组点落进画布并居中", () => {
+    const fit = fitProjection([{ x: 0, y: 0 }, { x: 10, y: 20 }], 110, 140, 5);
+    expect(fit.scale).toBeCloseTo(6.5);
+    expect(fit.offsetX).toBeCloseTo(22.5);
+    expect(fit.offsetY).toBeCloseTo(5);
+  });
+});
+
+describe("地台", () => {
+  it("由顶面边框、内嵌顶面和朝向相机的两个侧面组成", () => {
+    const faces = plateFaces({ minX: -0.6, maxX: 0.6, minZ: -3, maxZ: 3, maxY: 0.1 });
+    expect(faces).toHaveLength(4);
+    expect(faces[0]!.points.every((point) => point[1] === -0.02)).toBe(true);
+    // 侧面从台面落到台底
+    for (const side of faces.slice(2)) {
+      expect(Math.min(...side.points.map((point) => point[1]))).toBeCloseTo(-0.06);
+    }
+  });
+});

@@ -67,8 +67,8 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
 
 export type ColorMode = "family" | "height";
 
-/** 编辑器的显示视图：2D 用来编辑，3D 用来预览 */
-export type ViewMode = "2d" | "3d";
+/** 编辑器的显示视图：2D 用来编辑，3D 是可自由环绕的 three.js 预览，canvas 是固定视角的 Canvas 画法预览 */
+export type ViewMode = "2d" | "3d" | "canvas";
 
 export type TurnMode = "auto" | "right" | "left";
 

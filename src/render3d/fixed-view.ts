@@ -1,0 +1,178 @@
+import { mixColor, ROAD_THICKNESS, type Face, type FaceBounds, type FaceLabel, type TrackFaces } from "./geometry";
+import { fitProjection, project, SCENE_BACKGROUND, sortFaces, YAW, type Projected } from "./isometric";
+
+/**
+ * 固定视角预览（Canvas 2D 画法，与昆仑四驱赛道设计师一致）。
+ *
+ * 与 three.js 场景共用 `buildTrackFaces` 的同一份面：深蓝背景、深灰地台、按远近排序平涂的赛道、
+ * 选中模块高亮、难点标注。视角固定为方位 36°、俯角 30°，整条赛道始终完整落在画面里。
+ * 这是自由环绕之外的轻量替代：不创建 WebGL 上下文，任意设备上渲染结果一致。
+ */
+
+type Vec3 = [number, number, number];
+
+/** 选中模块的高亮色，与 three.js 场景一致 */
+export const SELECT_COLOR = "#38bdf8";
+
+/** 地台比赛道占地每侧多出的距离、厚度（米）与顶面内缩距离 */
+const PLATE_MARGIN = 0.35;
+const PLATE_THICKNESS = 0.04;
+const PLATE_INSET = 0.03;
+const PLATE_RIM = "#2b3644";
+const PLATE_TOP = "#242e3a";
+const PLATE_SIDE = "#1f2834";
+
+const LABEL_LINE = "#7dd3fc";
+const LABEL_BG = "rgba(15, 30, 51, 0.9)";
+const LABEL_BORDER = "rgba(125, 211, 252, 0.8)";
+const LABEL_TEXT = "#f0f9ff";
+const LABEL_FONT = "12px ui-sans-serif, system-ui, -apple-system, sans-serif";
+const LABEL_HEIGHT = 22;
+const LABEL_PADDING_X = 8;
+/** 标注引线长度（像素），相邻标注高低错开避免重叠 */
+const LABEL_LIFT = [22, 42] as const;
+
+/** 取景边距（像素） */
+const VIEW_PADDING = 28;
+
+/** 相机的水平朝向（three.js 坐标的 x、z 分量）：地台侧面朝向这一侧时才可见 */
+const TOWARD_CAMERA: [number, number] = [Math.sin(YAW), Math.cos(YAW)];
+
+export interface Viewport {
+  width: number;
+  height: number;
+  dpr: number;
+}
+
+/** 深灰色地台的面：顶面一圈边框、内嵌顶面、朝向相机的两个侧面 */
+export function plateFaces(bounds: FaceBounds): Face[] {
+  const top = -ROAD_THICKNESS;
+  const bottom = top - PLATE_THICKNESS;
+  const x0 = bounds.minX - PLATE_MARGIN;
+  const x1 = bounds.maxX + PLATE_MARGIN;
+  const z0 = bounds.minZ - PLATE_MARGIN;
+  const z1 = bounds.maxZ + PLATE_MARGIN;
+  const faces: Face[] = [
+    { type: "base", color: PLATE_RIM, pieceUid: "", points: [[x0, top, z0], [x1, top, z0], [x1, top, z1], [x0, top, z1]] },
+  ];
+  const inset = PLATE_INSET;
+  faces.push({
+    type: "base",
+    color: PLATE_TOP,
+    pieceUid: "",
+    points: [
+      [x0 + inset, top, z0 + inset],
+      [x1 - inset, top, z0 + inset],
+      [x1 - inset, top, z1 - inset],
+      [x0 + inset, top, z1 - inset],
+    ],
+  });
+
+  // 四个侧面：顶边两个端点 + 它们垂直落到台底的对应点；外法线朝向相机的那两面可见
+  const sides: { edge: [Vec3, Vec3]; normal: [number, number] }[] = [
+    { edge: [[x0, top, z0], [x1, top, z0]], normal: [0, -1] },
+    { edge: [[x1, top, z0], [x1, top, z1]], normal: [1, 0] },
+    { edge: [[x1, top, z1], [x0, top, z1]], normal: [0, 1] },
+    { edge: [[x0, top, z1], [x0, top, z0]], normal: [-1, 0] },
+  ];
+  for (const { edge, normal } of sides) {
+    if (normal[0] * TOWARD_CAMERA[0] + normal[1] * TOWARD_CAMERA[1] <= 0) continue;
+    const [a, b] = edge;
+    faces.push({
+      type: "base",
+      color: PLATE_SIDE,
+      pieceUid: "",
+      points: [[...a], [a[0], bottom, a[2]], [b[0], bottom, b[2]], [...b]],
+    });
+  }
+  return faces;
+}
+
+function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.arcTo(x + width, y, x + width, y + radius, radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.arcTo(x + width, y + height, x + width - radius, y + height, radius);
+  ctx.lineTo(x + radius, y + height);
+  ctx.arcTo(x, y + height, x, y + height - radius, radius);
+  ctx.lineTo(x, y + radius);
+  ctx.arcTo(x, y, x + radius, y, radius);
+  ctx.closePath();
+}
+
+/** 难点模块的名称标注：从模块最高处引一条短线，顶端是名称标签 */
+function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[], toScreen: (point: Projected) => { x: number; y: number }): void {
+  ctx.font = LABEL_FONT;
+  ctx.textBaseline = "middle";
+  labels.forEach((label, index) => {
+    const base = toScreen(project(label.anchor));
+    const lift = LABEL_LIFT[index % LABEL_LIFT.length]!;
+    ctx.strokeStyle = LABEL_LINE;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(base.x, base.y - 3);
+    ctx.lineTo(base.x, base.y - lift);
+    ctx.stroke();
+
+    const width = ctx.measureText(label.text).width + LABEL_PADDING_X * 2;
+    const left = base.x - width / 2;
+    const top = base.y - lift - LABEL_HEIGHT - 4;
+    roundedRect(ctx, left, top, width, LABEL_HEIGHT, LABEL_HEIGHT / 2);
+    ctx.fillStyle = LABEL_BG;
+    ctx.fill();
+    ctx.strokeStyle = LABEL_BORDER;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = LABEL_TEXT;
+    ctx.fillText(label.text, left + LABEL_PADDING_X, top + LABEL_HEIGHT / 2);
+  });
+}
+
+/** 把整条赛道按固定视角画满画布 */
+export function drawFixedView(
+  ctx: CanvasRenderingContext2D,
+  track: TrackFaces,
+  viewport: Viewport,
+  options: { selectedUid: string | null; showLabels: boolean },
+): void {
+  const { width, height, dpr } = viewport;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = SCENE_BACKGROUND;
+  ctx.fillRect(0, 0, width, height);
+  if (track.faces.length === 0) return;
+
+  // 地台先画：它在最低处，任何赛道面都在它上方，不会遮挡赛道
+  const plate = plateFaces(track.bounds);
+  const all = [...plate, ...track.faces];
+  const projected = all.map((face) => face.points.map(project));
+  const fit = fitProjection(projected.flat(), width, height, VIEW_PADDING);
+  const fill = (index: number, color: string) => {
+    const points = projected[index]!;
+    ctx.beginPath();
+    ctx.moveTo(points[0]!.x * fit.scale + fit.offsetX, points[0]!.y * fit.scale + fit.offsetY);
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i]!.x * fit.scale + fit.offsetX, points[i]!.y * fit.scale + fit.offsetY);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  plate.forEach((face, index) => fill(index, face.color));
+
+  // 选中的模块：路面染上高亮色；分层零件（彩虹换道器）保留原本的配色，只轻微提亮
+  const { selectedUid } = options;
+  const selectedHasArch = selectedUid !== null && track.archUids.has(selectedUid);
+  const plateCount = plate.length;
+  for (const index of sortFaces(track.faces)) {
+    const face = track.faces[index]!;
+    const isSelected = face.pieceUid === selectedUid && face.type === "road";
+    fill(plateCount + index, isSelected ? mixColor(face.color, SELECT_COLOR, selectedHasArch ? 0.08 : 0.6) : face.color);
+  }
+
+  if (options.showLabels) {
+    const toScreen = (point: Projected) => ({ x: point.x * fit.scale + fit.offsetX, y: point.y * fit.scale + fit.offsetY });
+    drawLabels(ctx, track.labels, toScreen);
+  }
+}

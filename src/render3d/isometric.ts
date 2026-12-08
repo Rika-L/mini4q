@@ -7,40 +7,49 @@ import { buildTrackFaces, type Face, type MeshColorMode } from "./geometry";
  * 完整 3D 预览走 React Three Fiber，但列表里同时放几十个 WebGL 画布不现实。
  * 这里复用 `buildTrackFaces` 生成的同一份「面」（路面、矮墙、墙顶线、底座、支柱），
  * 用固定视角的轴测投影按远近排序画到 2D 画布上，缩略图与 3D 预览的建模因此完全一致。
- * 详情页仍使用可 360° 旋转的完整 3D 场景。
+ * 编辑器的「固定视角」预览（`fixed-view.ts`）复用这里的投影与排序。
  */
 
 type Vec3 = [number, number, number];
 
+/** 3D 预览背景色（深蓝），Canvas 与 three.js 两种画法共用 */
+export const SCENE_BACKGROUND = "#101b2b";
+
 /** 默认视角：方位 36°、俯角 30°，与 3D 预览的初始相机一致 */
-const YAW = Math.PI / 5;
-const PITCH = Math.PI / 6;
+export const YAW = Math.PI / 5;
+export const PITCH = Math.PI / 6;
 
-const RIGHT: Vec3 = [Math.cos(YAW), 0, -Math.sin(YAW)];
-const VIEW: Vec3 = [Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)];
-/** 屏幕向上方向 = 视线方向 × 屏幕右方向 */
-const UP: Vec3 = [
-  VIEW[1] * RIGHT[2] - VIEW[2] * RIGHT[1],
-  VIEW[2] * RIGHT[0] - VIEW[0] * RIGHT[2],
-  VIEW[0] * RIGHT[1] - VIEW[1] * RIGHT[0],
-];
-
-function dot(a: Vec3, b: Vec3): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-interface Projected {
+/** 投影后的点：x、y 是屏幕坐标（未经缩放和平移），depth 越大离观察者越近 */
+export interface Projected {
   x: number;
   y: number;
   depth: number;
 }
 
-function project(p: Vec3): Projected {
-  return { x: dot(p, RIGHT), y: -dot(p, UP), depth: dot(p, VIEW) };
+export type Projector = (point: Vec3) => Projected;
+
+function dot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
+/** 建立一个正交投影：屏幕向右沿 right，屏幕向下为 up 的反方向，视线沿 view 指向观察者 */
+export function createProjector(yaw: number = YAW, pitch: number = PITCH): Projector {
+  const right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  const view: Vec3 = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+  // 屏幕向上方向 = 视线方向 × 屏幕右方向
+  const up: Vec3 = [
+    view[1] * right[2] - view[2] * right[1],
+    view[2] * right[0] - view[0] * right[2],
+    view[0] * right[1] - view[1] * right[0],
+  ];
+  return (point) => ({ x: dot(point, right), y: -dot(point, up), depth: dot(point, view) });
+}
+
+/** 默认视角的投影 */
+export const project: Projector = createProjector();
+
 /** 同一深度附近各类面的绘制顺序：底座和底面先画，墙顶线和标线最后画 */
-const LAYER_BIAS: Record<Face["type"], number> = {
+export const LAYER_BIAS: Record<Face["type"], number> = {
   pillar: -0.006,
   underside: -0.004,
   base: -0.002,
@@ -49,6 +58,54 @@ const LAYER_BIAS: Record<Face["type"], number> = {
   rail: 0.004,
   paint: 0.006,
 };
+
+/** 画家算法：远的面先画；返回面的索引，按绘制顺序排列 */
+export function sortFaces(faces: readonly Face[], projector: Projector = project): number[] {
+  return faces
+    .map((face, index) => {
+      let sum = 0;
+      for (const point of face.points) sum += projector(point).depth;
+      return { index, depth: sum / face.points.length + LAYER_BIAS[face.type] };
+    })
+    .sort((a, b) => a.depth - b.depth)
+    .map((entry) => entry.index);
+}
+
+export interface Fit {
+  /** 投影坐标 → 像素 */
+  scale: number;
+  offsetX: number;
+  offsetY: number;
+}
+
+/** 让一组投影点在留出边距后完整落进画布，并水平、垂直居中 */
+export function fitProjection(
+  points: ReadonlyArray<Pick<Projected, "x" | "y">>,
+  width: number,
+  height: number,
+  padding: number,
+): Fit {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const point of points) {
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+    minY = Math.min(minY, point.y);
+    maxY = Math.max(maxY, point.y);
+  }
+  const availableW = Math.max(1, width - padding * 2);
+  const availableH = Math.max(1, height - padding * 2);
+  const boundsW = Math.max(0.001, maxX - minX);
+  const boundsH = Math.max(0.001, maxY - minY);
+  const scale = Math.min(availableW / boundsW, availableH / boundsH);
+  return {
+    scale,
+    offsetX: padding + (availableW - boundsW * scale) / 2 - minX * scale,
+    offsetY: padding + (availableH - boundsH * scale) / 2 - minY * scale,
+  };
+}
 
 /** 把一个零件的立体结构画到 2D 画布，返回是否画出了内容 */
 export function drawPieceIsometric(
@@ -60,40 +117,22 @@ export function drawPieceIsometric(
   mode: MeshColorMode = "height",
 ): boolean {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#101b2b";
+  ctx.fillStyle = SCENE_BACKGROUND;
   ctx.fillRect(0, 0, width, height);
 
   const faces = buildTrackFaces(layout, mode).faces;
   if (faces.length === 0) return false;
 
   const projected = faces.map((face) => face.points.map(project));
-  const xs = projected.flat().map((p) => p.x);
-  const ys = projected.flat().map((p) => p.y);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  const padding = 12;
-  const availableW = Math.max(1, width - padding * 2);
-  const availableH = Math.max(1, height - padding * 2);
-  const boundsW = Math.max(0.001, maxX - minX);
-  const boundsH = Math.max(0.001, maxY - minY);
-  const scale = Math.min(availableW / boundsW, availableH / boundsH);
-  const offsetX = padding + (availableW - boundsW * scale) / 2 - minX * scale;
-  const offsetY = padding + (availableH - boundsH * scale) / 2 - minY * scale;
+  const fit = fitProjection(projected.flat(), width, height, 12);
 
-  const order = faces
-    .map((face, index) => ({
-      index,
-      depth: projected[index]!.reduce((sum, p) => sum + p.depth, 0) / 4 + LAYER_BIAS[face.type],
-    }))
-    .sort((a, b) => a.depth - b.depth);
-
-  for (const { index } of order) {
-    const points = projected[index]!.map((p) => ({ x: p.x * scale + offsetX, y: p.y * scale + offsetY }));
+  for (const index of sortFaces(faces)) {
+    const points = projected[index]!;
     ctx.beginPath();
-    ctx.moveTo(points[0]!.x, points[0]!.y);
-    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i]!.x, points[i]!.y);
+    ctx.moveTo(points[0]!.x * fit.scale + fit.offsetX, points[0]!.y * fit.scale + fit.offsetY);
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i]!.x * fit.scale + fit.offsetX, points[i]!.y * fit.scale + fit.offsetY);
+    }
     ctx.closePath();
     ctx.fillStyle = faces[index]!.color;
     ctx.fill();

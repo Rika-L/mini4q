@@ -9,6 +9,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { analyzeTrack } from "@/core/geom";
 import { useEditorStore } from "@/state/editor-store";
+import { CanvasTrackScene } from "@/render3d/canvas-scene";
 import { EditorToolbar } from "./editor-toolbar";
 import { HeightLegend } from "./height-legend";
 import { SelectionInfo } from "./selection-info";
@@ -25,8 +26,7 @@ const TrackScene = dynamic(() => import("@/render3d/track-scene").then((module) 
   loading: () => <div className="absolute inset-0 grid place-items-center bg-[#0f172a] text-sm text-slate-400">正在加载 3D 预览…</div>,
 });
 
-/**
- * 编辑器页面：顶部视图栏、画布、编辑工具栏与模块库、底部统计栏。
+/** 编辑器页面：顶部视图栏、画布、编辑工具栏与模块库、底部统计栏。
  * 桌面端模块库固定在右侧；手机端是快捷栏加「更多」抽屉。
  */
 export function EditorShell() {
@@ -105,8 +105,11 @@ export function EditorShell() {
           <Button size="sm" variant={viewMode === "2d" ? "default" : "outline"} aria-pressed={viewMode === "2d"} onClick={() => setViewMode("2d")}>
             2D
           </Button>
-          <Button size="sm" variant={viewMode === "3d" ? "default" : "outline"} aria-pressed={viewMode === "3d"} title="3D 预览：拖动 360° 环绕，滚轮缩放，右键平移" onClick={() => setViewMode("3d")}>
+          <Button size="sm" variant={viewMode === "3d" ? "default" : "outline"} aria-pressed={viewMode === "3d"} title="3D 预览（three.js）：拖动 360° 环绕，滚轮缩放，右键平移" onClick={() => setViewMode("3d")}>
             3D
+          </Button>
+          <Button size="sm" variant={viewMode === "canvas" ? "default" : "outline"} aria-pressed={viewMode === "canvas"} title="Canvas 预览：固定视角的平面画法（与昆仑四驱一致），整条赛道始终完整显示" onClick={() => setViewMode("canvas")}>
+            Canvas
           </Button>
         </div>
         <div className="flex items-center gap-1">
@@ -140,7 +143,9 @@ export function EditorShell() {
               </Button>
             </>
           ) : (
-            <span className="text-xs text-muted-foreground">拖动环绕 · 滚轮缩放 · 右键平移</span>
+            <span className="text-xs text-muted-foreground">
+              {viewMode === "3d" ? "拖动环绕 · 滚轮缩放 · 右键平移" : "固定视角 · 自动显示整条赛道"}
+            </span>
           )}
         </div>
       </div>
@@ -153,8 +158,10 @@ export function EditorShell() {
               <HeightLegend />
               <SelectionInfo layout={analysis.layout} />
             </>
-          ) : (
+          ) : viewMode === "3d" ? (
             <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} />
+          ) : (
+            <CanvasTrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} />
           )}
         </main>
         <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
