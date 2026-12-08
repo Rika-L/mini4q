@@ -1,0 +1,323 @@
+import type { PieceLayout, TrackLayout } from "@/core/geom";
+import type { HeightSpec, PieceTone, RollSpec } from "@/core/model/types";
+import { worldToScreen, type Camera, type ScreenSize } from "./camera";
+
+/**
+ * 2D 渲染器：把几何内核的采样结果画到 Canvas 2D 上。
+ *
+ * 全部在屏幕坐标系里绘制（先把世界坐标转成屏幕坐标），这样线宽、虚线和文字
+ * 不会随缩放变形。导出图片时用同一个函数换一张离屏画布重绘即可。
+ */
+
+/** 网格间距（厘米）：1 格 = 1 米 */
+export const GRID_STEP = 100;
+
+export interface DrawOptions {
+  /** 是否绘制网格，默认绘制 */
+  showGrid?: boolean;
+  /** 当前选中的模块 */
+  selectedUid?: string | null;
+  /** 右下角的水印文字 */
+  watermark?: string;
+}
+
+export const TONE_FILL: Record<PieceTone, string> = {
+  base: "#e2e8f0",
+  slope: "#fde68a",
+  bank: "#fdba74",
+  wave: "#bbf7d0",
+  twist: "#bfdbfe",
+  changer: "#e9d5ff",
+  cliff: "#fecaca",
+};
+
+export const TONE_LINE: Record<PieceTone, string> = {
+  base: "#94a3b8",
+  slope: "#ca8a04",
+  bank: "#ea580c",
+  wave: "#16a34a",
+  twist: "#2563eb",
+  changer: "#9333ea",
+  cliff: "#dc2626",
+};
+
+const COLORS = {
+  background: "#fbfcfe",
+  grid: "rgba(100, 116, 139, 0.14)",
+  gridMajor: "rgba(100, 116, 139, 0.3)",
+  laneLine: "rgba(51, 65, 85, 0.38)",
+  arrow: "rgba(51, 65, 85, 0.5)",
+  selected: "#0f172a",
+  start: "#0f172a",
+  open: "#dc2626",
+  text: "#0f172a",
+  labelBg: "rgba(255, 255, 255, 0.88)",
+  labelBorder: "rgba(51, 65, 85, 0.35)",
+};
+
+const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+
+/** 缩放低于这个比例时不画文字标注，避免拥挤 */
+const LABEL_MIN_SCALE = 0.7;
+
+type Point = { x: number; y: number };
+
+export function drawTrack(
+  ctx: CanvasRenderingContext2D,
+  layout: TrackLayout,
+  camera: Camera,
+  size: ScreenSize,
+  dpr: number,
+  options: DrawOptions = {},
+): void {
+  const showGrid = options.showGrid ?? true;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = COLORS.background;
+  ctx.fillRect(0, 0, size.width, size.height);
+
+  const toScreen = (p: Point) => worldToScreen(camera, p, size);
+
+  if (showGrid) drawGrid(ctx, camera, size);
+  for (const piece of layout.pieces) {
+    if (piece.def) drawPiece(ctx, layout, piece, toScreen, camera.scale, options.selectedUid === piece.piece.uid);
+  }
+  drawStart(ctx, layout, toScreen);
+  if (!layout.closure.closed && layout.pieces.length > 1) {
+    drawOpenEnd(ctx, layout, toScreen);
+  }
+  if (options.watermark) {
+    ctx.font = `13px ${FONT}`;
+    ctx.fillStyle = "rgba(100, 116, 139, 0.7)";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(options.watermark, size.width - 12, size.height - 12);
+  }
+}
+
+function drawGrid(ctx: CanvasRenderingContext2D, camera: Camera, size: ScreenSize) {
+  const halfW = size.width / 2 / camera.scale;
+  const halfH = size.height / 2 / camera.scale;
+  const minX = camera.x - halfW;
+  const maxX = camera.x + halfW;
+  const minY = camera.y - halfH;
+  const maxY = camera.y + halfH;
+  const tooDense = (maxX - minX) / GRID_STEP > 160;
+
+  const line = (from: Point, to: Point, color: string) => {
+    const a = worldToScreen(camera, from, size);
+    const b = worldToScreen(camera, to, size);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  };
+
+  for (let x = Math.floor(minX / GRID_STEP) * GRID_STEP; x <= maxX; x += GRID_STEP) {
+    if (tooDense && x % (GRID_STEP * 5) !== 0) continue;
+    const major = x % (GRID_STEP * 5) === 0;
+    line({ x, y: minY }, { x, y: maxY }, major ? COLORS.gridMajor : COLORS.grid);
+  }
+  for (let y = Math.floor(minY / GRID_STEP) * GRID_STEP; y <= maxY; y += GRID_STEP) {
+    if (tooDense && y % (GRID_STEP * 5) !== 0) continue;
+    const major = y % (GRID_STEP * 5) === 0;
+    line({ x: minX, y }, { x: maxX, y }, major ? COLORS.gridMajor : COLORS.grid);
+  }
+}
+
+function drawPiece(
+  ctx: CanvasRenderingContext2D,
+  layout: TrackLayout,
+  piece: PieceLayout,
+  toScreen: (p: Point) => Point,
+  scale: number,
+  selected: boolean,
+) {
+  const tone = piece.def?.tone ?? "base";
+
+  // 底板
+  tracePolygon(ctx, piece.samples.outline.map(toScreen));
+  ctx.fillStyle = TONE_FILL[tone];
+  ctx.fill();
+  ctx.strokeStyle = selected ? COLORS.selected : TONE_LINE[tone];
+  ctx.lineWidth = selected ? 3 : 1.5;
+  ctx.stroke();
+
+  const lanes = layout.trackWidth === 60 ? 5 : 3;
+  const laneWidth = layout.trackWidth / lanes;
+
+  // 车道分隔线
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = COLORS.laneLine;
+  ctx.lineWidth = 1;
+  for (let k = 1; k < lanes; k++) {
+    const offset = -layout.trackWidth / 2 + laneWidth * k;
+    traceLine(ctx, lanePoints(piece, offset).map(toScreen));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // 行进方向的箭头
+  // 沿中心线每隔 80 厘米画一个
+  ctx.strokeStyle = COLORS.arrow;
+  ctx.lineWidth = 1.5;
+  const spacing = 80;
+  let travelled = spacing / 2;
+  let previous = piece.samples.centerline[0];
+  for (const s of piece.samples.centerline) {
+    travelled += Math.hypot(s.x - previous.x, s.y - previous.y);
+    previous = s;
+    if (travelled < spacing) continue;
+    travelled = 0;
+    drawChevron(ctx, toScreen(s), s.heading, Math.min(9, Math.max(5, scale * 5)));
+  }
+
+  // 高度与横坡标注
+  const label = describePiece(piece);
+  if (label && scale >= LABEL_MIN_SCALE) {
+    const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
+    if (middle) drawLabel(ctx, toScreen(middle), label);
+  }
+}
+
+/** 沿中心线按固定横向偏移取出的点（车道线） */
+function lanePoints(piece: PieceLayout, offset: number): Point[] {
+  return piece.samples.centerline.map((s) => {
+    const a = ((s.heading + 90) * Math.PI) / 180;
+    return { x: s.x + offset * Math.cos(a), y: s.y + offset * Math.sin(a) };
+  });
+}
+
+function tracePolygon(ctx: CanvasRenderingContext2D, points: Point[]) {
+  traceLine(ctx, points);
+  ctx.closePath();
+}
+
+/** 连成一串折线，不闭合首尾 */
+function traceLine(ctx: CanvasRenderingContext2D, points: Point[]) {
+  if (points.length === 0) return;
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+  ctx.closePath();
+}
+
+/** 行进方向的小箭头（屏幕坐标的 y 轴向下，所以角度取反） */
+function drawChevron(ctx: CanvasRenderingContext2D, at: Point, heading: number, size: number) {
+  const a = (-heading * Math.PI) / 180;
+  const spread = Math.PI / 5;
+  const dx = Math.cos(a);
+  const dy = Math.sin(a);
+  ctx.beginPath();
+  ctx.moveTo(at.x - dx * size - Math.cos(a + spread) * size * 0.7, at.y - dy * size - Math.sin(a + spread) * size * 0.7);
+  ctx.lineTo(at.x, at.y);
+  ctx.lineTo(at.x - dx * size - Math.cos(a - spread) * size * 0.7, at.y - dy * size - Math.sin(a - spread) * size * 0.7);
+  ctx.stroke();
+}
+
+function describePiece(piece: PieceLayout): string | null {
+  const def = piece.def;
+  if (!def) return null;
+  const parts: string[] = [];
+  const height = describeHeight(def.height);
+  if (height) parts.push(height);
+  const roll = describeRoll(def.roll);
+  if (roll) parts.push(roll);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+function describeHeight(height: HeightSpec): string | null {
+  switch (height.kind) {
+    case "flat":
+    case "profile":
+      return null;
+    case "slope":
+      return height.rise > 0 ? `上坡 ${height.rise}` : `下坡 ${-height.rise}`;
+    case "hump":
+      return height.peaks > 1 ? `双峰 ${height.height}` : `山峰 ${height.height}`;
+    case "wave":
+      return `波浪 ±${height.amplitude}`;
+    case "drop":
+      return height.height > 0 ? `落差 ${height.height}` : "落到地面";
+  }
+}
+
+function describeRoll(roll: RollSpec | undefined): string | null {
+  if (roll === undefined) return null;
+  if (typeof roll === "number") return `${roll}° 横坡`;
+  return `横坡 ${roll.from}→${roll.to}°`;
+}
+
+function drawLabel(ctx: CanvasRenderingContext2D, at: Point, text: string) {
+  ctx.font = `12px ${FONT}`;
+  const width = ctx.measureText(text).width;
+  const padX = 5;
+  const height = 18;
+  const left = at.x - width / 2 - padX;
+  const top = at.y - height / 2;
+  ctx.fillStyle = COLORS.labelBg;
+  ctx.strokeStyle = COLORS.labelBorder;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(left, top, width + padX * 2, height, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = COLORS.text;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, at.x, at.y + 0.5);
+}
+
+function drawStart(ctx: CanvasRenderingContext2D, layout: TrackLayout, toScreen: (p: Point) => Point) {
+  const first = layout.pieces[0];
+  if (!first) return;
+  const entry = first.entry;
+  const half = layout.trackWidth / 2;
+  const a = ((entry.heading + 90) * Math.PI) / 180;
+  const p1 = toScreen({ x: entry.x + half * Math.cos(a), y: entry.y + half * Math.sin(a) });
+  const p2 = toScreen({ x: entry.x - half * Math.cos(a), y: entry.y - half * Math.sin(a) });
+  ctx.beginPath();
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.strokeStyle = COLORS.start;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  const label = toScreen(entry);
+  const b = (-entry.heading * Math.PI) / 180;
+  ctx.font = `bold 12px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const x = label.x - Math.cos(b) * 40;
+  const y = label.y - Math.sin(b) * 40;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+  ctx.strokeText("START", x, y);
+  ctx.fillStyle = COLORS.start;
+  ctx.fillText("START", x, y);
+}
+
+/** 未闭合时，用红色虚线把末端和起点连起来，提示还差多少 */
+function drawOpenEnd(ctx: CanvasRenderingContext2D, layout: TrackLayout, toScreen: (p: Point) => Point) {
+  const last = layout.pieces[layout.pieces.length - 1];
+  const first = layout.pieces[0];
+  if (!last || !first) return;
+  const from = toScreen(last.exit);
+  const to = toScreen(first.entry);
+  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = COLORS.open;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(from.x, from.y, 6, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.strokeStyle = COLORS.open;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
