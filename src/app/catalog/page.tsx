@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { getCatalog } from "@/core/catalog";
+import { Button } from "@/components/ui/button";
 import { FIVE_LANE_WIDTH, LANE_PITCH, SLOPE_RISE } from "@/core/catalog/five-lane";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,11 +21,16 @@ export default function CatalogPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">五轨零件规范</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          尺寸依据 Mini4WD Online Track Editor 的零件规范；规范中没有的模块按名称估算，标注为「待校准」。
-        </p>
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">五轨零件规范</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            尺寸依据 Mini4WD Online Track Editor 的零件规范；规范中没有的模块按名称估算，标注为「待校准」。
+          </p>
+        </div>
+        <Button variant="outline" render={<Link href="/models" />}>
+          查看零件模型图鉴
+        </Button>
       </header>
 
       <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="规范要点">

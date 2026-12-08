@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 const links = [
   { href: "/progress", label: "开发进度", description: "查看各开发步骤的完成情况。" },
   { href: "/catalog", label: "零件规范", description: "查看五轨零件的尺寸、圈长与来源。" },
+  { href: "/models", label: "零件模型图鉴", description: "平铺查看每个零件的 2D / 3D 建模，点击进入详情。" },
 ];
 
 export default function Home() {

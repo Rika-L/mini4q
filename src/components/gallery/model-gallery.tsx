@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import type { PieceDef } from "@/core/model/types";
+import { categoryLabel, heightLabel, lengthLabel, rollLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
+import { PiecePreview } from "./piece-preview";
+
+type Filter = "all" | PieceDef["category"];
+
+const FILTERS: Array<{ value: Filter; label: string }> = [
+  { value: "all", label: "全部" },
+  { value: "straight", label: "直道" },
+  { value: "corner", label: "弯道" },
+  { value: "challenge", label: "难点" },
+];
+
+/** 零件模型图鉴：每个零件同时平铺 2D 平面图和 3D 立体图，点击进入详情 */
+export function ModelGallery({ defs }: { defs: PieceDef[] }) {
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+
+  const shown = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return defs.filter((def) => {
+      if (filter !== "all" && def.category !== filter) return false;
+      if (!needle) return true;
+      return `${def.name} ${def.id} ${toneLabel(def.tone)}`.toLowerCase().includes(needle);
+    });
+  }, [defs, filter, query]);
+
+  return (
+    <>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2" aria-label="按类别筛选">
+          {FILTERS.map((item) => {
+            const count = item.value === "all" ? defs.length : defs.filter((def) => def.category === item.value).length;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                aria-pressed={filter === item.value}
+                onClick={() => setFilter(item.value)}
+                className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                  filter === item.value ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted"
+                }`}
+              >
+                {item.label} <span className="opacity-60">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="搜索零件名称"
+          aria-label="搜索零件名称"
+          className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring sm:w-56"
+        />
+      </div>
+
+      <p className="mb-3 text-xs text-muted-foreground">
+        显示 {shown.length} / {defs.length} 个零件 · 点击卡片查看放大模型与参数
+      </p>
+
+      {shown.length === 0 ? (
+        <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">没有匹配的零件</div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {shown.map((def) => {
+            const features = [heightLabel(def), rollLabel(def)].filter(Boolean).join(" · ");
+            return (
+              <Link
+                key={def.id}
+                href={`/models/${def.id}`}
+                className="group overflow-hidden rounded-lg border bg-card transition-all hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <div className="grid grid-cols-2 divide-x divide-border border-b bg-slate-100">
+                  <div className="relative h-28">
+                    <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                      2D 平面
+                    </span>
+                    <PiecePreview defId={def.id} view="2d" />
+                  </div>
+                  <div className="relative h-28">
+                    <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                      3D 立体
+                    </span>
+                    <PiecePreview defId={def.id} view="3d" />
+                  </div>
+                </div>
+                <div className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h2 className="truncate font-medium">{def.name}</h2>
+                      <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">{def.id}</p>
+                    </div>
+                    <Badge variant={def.source === "spec" ? "default" : "secondary"} className="shrink-0">
+                      {def.source === "spec" ? "规范" : "待校准"}
+                    </Badge>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    <Badge variant="outline">{categoryLabel(def.category)}</Badge>
+                    <Badge variant="outline">{toneLabel(def.tone)}</Badge>
+                    {def.challenge && <Badge variant="secondary">难点</Badge>}
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-muted-foreground">占地</dt>
+                      <dd className="tabular-nums">{sizeLabel(def)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-muted-foreground">中心线</dt>
+                      <dd className="tabular-nums">{lengthLabel(def)}</dd>
+                    </div>
+                    <div className="col-span-2 truncate">
+                      <dt className="inline text-muted-foreground">特征：</dt>
+                      <dd className="inline">{features}</dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3 text-xs text-muted-foreground transition-colors group-hover:text-foreground">
+                    查看模型详情 →
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
