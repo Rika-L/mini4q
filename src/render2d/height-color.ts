@@ -1,9 +1,9 @@
 /**
  * 按路面高度给模块着色，并给出图例。
  *
- * 高度每上升一个坡道（75 mm）换一档颜色，300 mm 以上档位放宽，
- * 这样常见的立体交叉赛道（一层、两层、三层）各自一眼可辨。
- * 单位：毫米。
+ * 高度色是连续的：在锚点之间线性插值，任意高度都有不同的颜色。
+ * 这样不足一个坡道高差（75 mm）、超过一个高差、以及叠三层坡（225 mm）
+ * 都能一眼区分。锚点只是取色的参考，不再是跳变的档位。单位：毫米。
  */
 
 /** 默认配色：按高度着色，让不同高度的模块一眼可辨；家族色仍可手动切换 */
@@ -16,17 +16,34 @@ export interface HeightBand {
   label: string;
   /** 窄屏图例上的简短文字 */
   short: string;
+  /** 这一档的颜色，同时作为连续渐变的锚点色 */
   color: string;
 }
 
+/** 渐变锚点，max 同时表示该锚点对应的高度 */
 export const HEIGHT_BANDS: HeightBand[] = [
   { max: 0, short: "0", label: "0 mm · 地面", color: "#e2e8f0" },
-  { max: 75, short: "1–75", label: "1～75 mm", color: "#fde68a" },
-  { max: 150, short: "76–150", label: "76～150 mm", color: "#fdba74" },
-  { max: 300, short: "151–300", label: "151～300 mm", color: "#fb923c" },
-  { max: 600, short: "301–600", label: "301～600 mm", color: "#f87171" },
+  { max: 75, short: "75", label: "75 mm · 一层", color: "#fde68a" },
+  { max: 150, short: "150", label: "150 mm · 两层", color: "#fdba74" },
+  { max: 300, short: "300", label: "300 mm · 四层", color: "#fb923c" },
+  { max: 600, short: "600", label: "600 mm", color: "#f87171" },
   { max: Number.POSITIVE_INFINITY, short: ">600", label: "600 mm 以上", color: "#a78bfa" },
 ];
+
+/** 渐变用的实心锚点：Infinity 换成 900 mm，超过后保持最后一档颜色 */
+const STOPS = HEIGHT_BANDS.map((band, index) => ({
+  z: Number.isFinite(band.max) ? band.max : Math.max(900, HEIGHT_BANDS[index - 1]?.max ?? 0),
+  color: band.color,
+}));
+
+function hexToRgb(hex: string): [number, number, number] {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+function rgbToHex(rgb: [number, number, number]): string {
+  return `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
+}
 
 /** 高度所在档位的序号；低于地面的高度按地面处理 */
 export function heightBandIndex(z: number): number {
@@ -34,12 +51,37 @@ export function heightBandIndex(z: number): number {
   return index < 0 ? HEIGHT_BANDS.length - 1 : Math.max(0, index);
 }
 
-/** 高度对应的颜色 */
+/**
+ * 高度对应的颜色：相邻锚点之间按高度线性插值。
+ * 因此 0、60、75、150、225 mm 的颜色都不同，叠几层坡就能区分几层。
+ */
 export function heightColor(z: number): string {
-  return HEIGHT_BANDS[heightBandIndex(z)].color;
+  if (z <= STOPS[0]!.z) return STOPS[0]!.color;
+  const last = STOPS[STOPS.length - 1]!;
+  if (z >= last.z) return last.color;
+  for (let i = 1; i < STOPS.length; i++) {
+    const lower = STOPS[i - 1]!;
+    const upper = STOPS[i]!;
+    if (z > upper.z) continue;
+    const ratio = (z - lower.z) / (upper.z - lower.z);
+    const a = hexToRgb(lower.color);
+    const b = hexToRgb(upper.color);
+    return rgbToHex([
+      a[0] + (b[0] - a[0]) * ratio,
+      a[1] + (b[1] - a[1]) * ratio,
+      a[2] + (b[2] - a[2]) * ratio,
+    ]);
+  }
+  return last.color;
 }
 
 /** 图例文字：某一高度落在哪一档 */
 export function heightBandLabel(z: number): string {
   return HEIGHT_BANDS[heightBandIndex(z)].label;
 }
+
+/** 图例的渐变色带：按各锚点的高度占整个色带的比例排列 */
+export const HEIGHT_GRADIENT_CSS = `linear-gradient(to top, ${STOPS.map((stop) => {
+  const ratio = (stop.z - STOPS[0]!.z) / (STOPS[STOPS.length - 1]!.z - STOPS[0]!.z);
+  return `${stop.color} ${ratio * 100}%`;
+}).join(", ")})`;
