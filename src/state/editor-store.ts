@@ -67,6 +67,9 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
 
 export type ColorMode = "family" | "height";
 
+/** 编辑器的显示视图：2D 用来编辑，3D 用来预览 */
+export type ViewMode = "2d" | "3d";
+
 export type TurnMode = "auto" | "right" | "left";
 
 /** 弯道的转向三态，按「自动 → 右 → 左」循环 */
@@ -101,8 +104,11 @@ interface EditorState {
   hoverUid: string | null;
   /** 画布配色：family 按模块家族，height 按路面高度 */
   colorMode: ColorMode;
+  /** 当前视图：2d 编辑，3d 预览 */
+  viewMode: ViewMode;
   setHover: (uid: string | null) => void;
   setColorMode: (mode: ColorMode) => void;
+  setViewMode: (mode: ViewMode) => void;
   /** 开始拖动模块 */
   beginDrag: (uid: string, world: { x: number; y: number }) => void;
   /** 拖动到某个世界坐标 */
@@ -170,11 +176,13 @@ export const useEditorStore = create<EditorState>()(
       drag: null,
       hoverUid: null,
       colorMode: DEFAULT_COLOR_MODE,
+      viewMode: "2d",
 
       setHover: (uid) => {
         if (get().hoverUid !== uid) set({ hoverUid: uid });
       },
       setColorMode: (colorMode) => set({ colorMode }),
+      setViewMode: (viewMode) => set({ viewMode }),
 
       beginDrag: (uid, world) => {
         const layout = buildLayout(get().track);

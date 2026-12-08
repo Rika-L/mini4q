@@ -1,6 +1,7 @@
 "use client";
 
 import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -18,6 +19,12 @@ import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
 import { useEditorShortcuts } from "./use-editor-shortcuts";
 
+/** 3D 场景依赖 WebGL，只在浏览器端加载 */
+const TrackScene = dynamic(() => import("@/render3d/track-scene").then((module) => module.TrackScene), {
+  ssr: false,
+  loading: () => <div className="absolute inset-0 grid place-items-center bg-[#0f172a] text-sm text-slate-400">正在加载 3D 预览…</div>,
+});
+
 /**
  * 编辑器页面：顶部视图栏、画布、编辑工具栏与模块库、底部统计栏。
  * 桌面端模块库固定在右侧；手机端是快捷栏加「更多」抽屉。
@@ -33,6 +40,9 @@ export function EditorShell() {
   const toggleLabels = useEditorStore((state) => state.toggleLabels);
   const colorMode = useEditorStore((state) => state.colorMode);
   const setColorMode = useEditorStore((state) => state.setColorMode);
+  const viewMode = useEditorStore((state) => state.viewMode);
+  const setViewMode = useEditorStore((state) => state.setViewMode);
+  const selectedUid = useEditorStore((state) => state.selectedUid);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
   const { save } = useTrackPersistence();
   const newTrack = useEditorStore((state) => state.newTrack);
@@ -92,48 +102,60 @@ export function EditorShell() {
             高度色
           </Button>
           <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-          <Button size="sm" variant="default" aria-pressed>
+          <Button size="sm" variant={viewMode === "2d" ? "default" : "outline"} aria-pressed={viewMode === "2d"} onClick={() => setViewMode("2d")}>
             2D
           </Button>
-          <Button size="sm" variant="outline" disabled title="后续步骤开放">
+          <Button size="sm" variant={viewMode === "3d" ? "default" : "outline"} aria-pressed={viewMode === "3d"} title="3D 预览：拖动 360° 环绕，滚轮缩放，右键平移" onClick={() => setViewMode("3d")}>
             3D
           </Button>
         </div>
         <div className="flex items-center gap-1">
-          <Toggle size="sm" variant="outline" pressed={showLabels} onPressedChange={toggleLabels} title="在画布上标出难点模块的名称">
-            难点说明
-          </Toggle>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={showGrid ? "隐藏网格" : "显示网格"}
-            title={showGrid ? "隐藏网格" : "显示网格"}
-            onClick={toggleGrid}
-          >
-            <span
-              className={cn("block h-4 w-4 rounded-sm border border-current", showGrid ? "bg-current opacity-30" : "")}
-            />
-          </Button>
-          <div className="flex items-center">
-            <Button size="icon" variant="ghost" aria-label="缩小" onClick={() => zoomBy(1 / 1.25)}>
-              <ZoomOut />
-            </Button>
-            <span className="w-12 text-center text-sm tabular-nums text-muted-foreground">{zoom}%</span>
-            <Button size="icon" variant="ghost" aria-label="放大" onClick={() => zoomBy(1.25)}>
-              <ZoomIn />
-            </Button>
-          </div>
-          <Button size="icon" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
-            <Maximize />
-          </Button>
+          {viewMode === "2d" ? (
+            <>
+              <Toggle size="sm" variant="outline" pressed={showLabels} onPressedChange={toggleLabels} title="在画布上标出难点模块的名称">
+                难点说明
+              </Toggle>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={showGrid ? "隐藏网格" : "显示网格"}
+                title={showGrid ? "隐藏网格" : "显示网格"}
+                onClick={toggleGrid}
+              >
+                <span
+                  className={cn("block h-4 w-4 rounded-sm border border-current", showGrid ? "bg-current opacity-30" : "")}
+                />
+              </Button>
+              <div className="flex items-center">
+                <Button size="icon" variant="ghost" aria-label="缩小" onClick={() => zoomBy(1 / 1.25)}>
+                  <ZoomOut />
+                </Button>
+                <span className="w-12 text-center text-sm tabular-nums text-muted-foreground">{zoom}%</span>
+                <Button size="icon" variant="ghost" aria-label="放大" onClick={() => zoomBy(1.25)}>
+                  <ZoomIn />
+                </Button>
+              </div>
+              <Button size="icon" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
+                <Maximize />
+              </Button>
+            </>
+          ) : (
+            <span className="text-xs text-muted-foreground">拖动环绕 · 滚轮缩放 · 右键平移</span>
+          )}
         </div>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <main className="relative min-h-0 flex-1">
-          <TrackCanvas />
-          <HeightLegend />
-          <SelectionInfo layout={analysis.layout} />
+          {viewMode === "2d" ? (
+            <>
+              <TrackCanvas />
+              <HeightLegend />
+              <SelectionInfo layout={analysis.layout} />
+            </>
+          ) : (
+            <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} />
+          )}
         </main>
         <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
           <div className="md:hidden">
