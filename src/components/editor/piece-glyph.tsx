@@ -1,21 +1,51 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import type { PieceDef, RollSpec } from "@/core/model/types";
+import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { TONE_FILL, TONE_LINE } from "@/render2d/draw";
+import { drawKunlunPieceThumbnail } from "@/render2d/kunlun-thumbnail";
 
 /**
- * 模块缩略图：按模块的路径、高度剖面和家族色画一个简单的示意图。
- * 不使用任何外部图片素材。
+ * 模块缩略图：优先调用昆仑 2D 预览，让模块库里看到的形状和画布一致。
+ * 没有昆仑映射的模块回退到旧的 SVG 示意图。
  */
 
 const W = 48;
 const H = 32;
-/** 赛道带的宽度（缩略图单位） */
-const BAND = 12;
 
 export function PieceGlyph({ def, flip = false }: { def: PieceDef; flip?: boolean }) {
+  const mapped = def.kunlunId ?? kunlunMatch(def.id)?.id;
+  if (!mapped) return <FallbackGlyph def={def} flip={flip} />;
+  return <KunlunGlyph def={def} flip={flip} />;
+}
+
+function KunlunGlyph({ def, flip }: { def: PieceDef; flip: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.round(W * dpr);
+    const height = Math.round(H * dpr);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    drawKunlunPieceThumbnail(ctx, def, flip, W, H, dpr);
+  }, [def, flip]);
+
+  return <canvas ref={canvasRef} className="block size-12 shrink-0" aria-hidden="true" />;
+}
+
+/** 无昆仑映射时的兼容画法：按路径、高度剖面和家族色画一个简单示意图 */
+function FallbackGlyph({ def, flip = false }: { def: PieceDef; flip?: boolean }) {
   const fill = TONE_FILL[def.tone];
   const line = TONE_LINE[def.tone];
   const mirror = flip ? "scale(-1,1) translate(-48,0)" : undefined;
-
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
@@ -29,6 +59,9 @@ export function PieceGlyph({ def, flip = false }: { def: PieceDef; flip?: boolea
     </svg>
   );
 }
+
+/** 赛道带的宽度（缩略图单位） */
+const BAND = 12;
 
 /** 赛道带的中心线 */
 function bandPath(def: PieceDef): string {
