@@ -2,18 +2,33 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import type { Point } from "@/core/geom";
+import type { Point, TrackLayout } from "@/core/geom";
+import { pickPiece } from "@/core/geom";
 import { panCamera, zoomCamera, screenToWorld } from "@/render2d/camera";
 import { useEditorStore } from "@/state/editor-store";
 
 /**
- * 画布的手势：单指或鼠标拖动平移，双指捏合缩放，滚轮缩放。
+ * 画布的手势：
+ * - 按在模块上拖动：移动这个模块（后面的模块跟着走），松手时吸附
+ * - 按在空处拖动：平移画布
+ * - 双指捏合缩放，滚轮缩放
+ * - 按下后没有拖动就抬起：点击
  * 统一用 Pointer Events，同时兼容鼠标和触摸。
  */
 
 export interface GestureOptions {
-  /** 单指或鼠标按下后没有拖动就抬起时触发，参数是点击处的世界坐标（厘米） */
+  /** 点击（没有拖动）时触发，参数是点击处的世界坐标（厘米） */
   onTap?: (point: Point) => void;
+  /** 开始拖动模块 */
+  onDragStart?: (uid: string, world: Point) => void;
+  /** 拖动模块到某个世界坐标 */
+  onDragMove?: (world: Point) => void;
+  /** 松手，结束拖动模块 */
+  onDragEnd?: () => void;
+  /** 鼠标悬停的模块变化时触发 */
+  onHover?: (uid: string | null) => void;
+  /** 当前的摆放结果，用来判断按在了哪个模块上 */
+  layout: TrackLayout;
 }
 
 interface PointerSpot {
@@ -22,28 +37,38 @@ interface PointerSpot {
 }
 
 interface Gesture {
-  mode: "pan" | "pinch";
+  mode: "pending" | "pan" | "pinch" | "piece";
   /** 手势开始时的相机 */
   camera: ReturnType<typeof useEditorStore.getState>["camera"];
   /** 平移：起始点；捏合：两个手指的中点 */
   origin: PointerSpot;
   /** 捏合：起始的两指距离 */
   distance: number;
+  /** 按下处的世界坐标 */
+  world: Point;
+  /** 按下处所在的模块 */
+  uid: string | null;
 }
 
 /** 超过这个像素距离才算拖动，否则视为点击 */
 export const TAP_SLOP = 4;
 
-export function useCanvasGestures(
-  canvasRef: React.RefObject<HTMLCanvasElement | null>,
-  { onTap }: GestureOptions = {},
-) {
+export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement | null>, { onTap, onDragStart, onDragMove, onDragEnd, onHover, layout }: GestureOptions) {
   const pointers = useRef(new Map<number, PointerSpot>());
   const gesture = useRef<Gesture | null>(null);
   /** 本次按下后移动过的距离，用来区分点击与拖动 */
   const moved = useRef(0);
   /** 本次触摸过程中是否出现过两根手指，出现过就不算点击 */
   const multiTouch = useRef(false);
+  /** 拖动中每帧最多处理一次移动 */
+  const frame = useRef(0);
+  const pendingWorld = useRef<Point | null>(null);
+
+  /** 拖动过程中摆放结果会变，用 ref 让事件回调总能读到最新的 */
+  const layoutRef = useRef(layout);
+  useEffect(() => {
+    layoutRef.current = layout;
+  }, [layout]);
 
   const localPoint = useCallback(
     (event: { clientX: number; clientY: number }): PointerSpot => {
@@ -56,9 +81,10 @@ export function useCanvasGestures(
     [canvasRef],
   );
 
-  const startPan = useCallback(
-    (point: PointerSpot) => {
-      gesture.current = { mode: "pan", camera: useEditorStore.getState().camera, origin: point, distance: 0 };
+  const toWorld = useCallback(
+    (point: PointerSpot): Point => {
+      const { camera, viewport } = useEditorStore.getState();
+      return screenToWorld(camera, point, viewport);
     },
     [],
   );
@@ -70,6 +96,8 @@ export function useCanvasGestures(
       camera: useEditorStore.getState().camera,
       origin: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
       distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      world: { x: 0, y: 0 },
+      uid: null,
     };
   }, []);
 
@@ -79,29 +107,83 @@ export function useCanvasGestures(
       const point = localPoint(event);
       pointers.current.set(event.pointerId, point);
       moved.current = 0;
-      if (pointers.current.size === 1) startPan(point);
-      else if (pointers.current.size === 2) {
+      if (pointers.current.size === 1) {
+        // 先记下按在哪里，等移动超过阈值再决定是拖动模块还是平移画布
+        const world = toWorld(point);
+        gesture.current = {
+          mode: "pending",
+          camera: useEditorStore.getState().camera,
+          origin: point,
+          distance: 0,
+          world,
+          uid: pickPiece(layoutRef.current, world)?.piece.uid ?? null,
+        };
+      } else if (pointers.current.size === 2) {
+        // 第二根手指按下时结束模块拖动，转为缩放
         multiTouch.current = true;
+        if (gesture.current?.mode === "piece") onDragEnd?.();
         startPinch();
       }
     },
-    [localPoint, startPan, startPinch],
+    [localPoint, onDragEnd, startPinch, toWorld],
+  );
+
+  /** 把「待定」的手势变成拖动模块或平移画布 */
+  const resolve = useCallback(
+    (g: Gesture) => {
+      if (g.mode !== "pending") return g;
+      if (g.uid) {
+        gesture.current = { ...g, mode: "piece" };
+        onDragStart?.(g.uid, g.world);
+      } else {
+        gesture.current = { ...g, mode: "pan" };
+      }
+      return gesture.current;
+    },
+    [onDragStart],
+  );
+
+  const applyDrag = useCallback(
+    (current: PointerSpot) => {
+      const world = toWorld(current);
+      pendingWorld.current = world;
+      if (frame.current) return;
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        if (pendingWorld.current) onDragMove?.(pendingWorld.current);
+      });
+    },
+    [onDragMove, toWorld],
   );
 
   const onPointerMove = useCallback(
     (event: ReactPointerEvent<HTMLCanvasElement>) => {
       const previous = pointers.current.get(event.pointerId);
+      // 没有按下时只做悬停提示
+      if (!previous) {
+        if (event.buttons === 0 && pointers.current.size === 0) {
+          const hit = pickPiece(layoutRef.current, toWorld(localPoint(event)));
+          onHover?.(hit?.piece.uid ?? null);
+        }
+        return;
+      }
       const current = localPoint(event);
-      if (!previous || !gesture.current) return;
+      if (!gesture.current) return;
       pointers.current.set(event.pointerId, current);
-      const dx = current.x - previous.x;
-      const dy = current.y - previous.y;
-      moved.current += Math.hypot(dx, dy);
+      moved.current += Math.hypot(current.x - previous.x, current.y - previous.y);
       const { viewport, setCamera } = useEditorStore.getState();
       const g = gesture.current;
+      const active = moved.current > TAP_SLOP ? resolve(g) : g;
 
-      if (g.mode === "pan") {
-        setCamera(panCamera(g.camera, current.x - g.origin.x, current.y - g.origin.y));
+      if (active.mode === "pending") return;
+
+      if (active.mode === "piece") {
+        applyDrag(current);
+        return;
+      }
+
+      if (active.mode === "pan") {
+        setCamera(panCamera(active.camera, current.x - active.origin.x, current.y - active.origin.y));
         return;
       }
 
@@ -109,30 +191,40 @@ export function useCanvasGestures(
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
       // 先以起始中点为中心缩放，再跟随中点的移动平移
-      const zoomed = zoomCamera(g.camera, distance / g.distance, g.origin, viewport);
-      setCamera(panCamera(zoomed, mid.x - g.origin.x, mid.y - g.origin.y));
+      const zoomed = zoomCamera(active.camera, distance / active.distance, active.origin, viewport);
+      setCamera(panCamera(zoomed, mid.x - active.origin.x, mid.y - active.origin.y));
     },
-    [localPoint],
+    [applyDrag, localPoint, onHover, resolve, toWorld],
   );
 
   const onPointerUp = useCallback(
     (event: ReactPointerEvent<HTMLCanvasElement>) => {
       const wasSingle = pointers.current.size === 1;
+      const g = gesture.current;
       pointers.current.delete(event.pointerId);
-      // 单指点击（没有拖动、没有出现过第二根手指）用来选中模块
-      if (wasSingle && pointers.current.size === 0 && !multiTouch.current && moved.current <= TAP_SLOP) {
-        const { camera, viewport } = useEditorStore.getState();
-        if (viewport.width > 0 && viewport.height > 0) onTap?.(screenToWorld(camera, localPoint(event), viewport));
+
+      if (g?.mode === "piece") onDragEnd?.();
+      // 单指点击（没有拖动、没有出现过第二根手指）用来选中或取消选中
+      if (wasSingle && g?.mode === "pending" && !multiTouch.current && moved.current <= TAP_SLOP) {
+        onTap?.(g.world);
       }
-      if (pointers.current.size === 0) multiTouch.current = false;
-      if (pointers.current.size === 1) {
-      const [rest] = [...pointers.current.values()];
-      gesture.current = { mode: "pan", camera: useEditorStore.getState().camera, origin: rest, distance: 0 };
-    } else if (pointers.current.size === 0) {
-      gesture.current = null;
-    }
+
+      if (pointers.current.size === 0) {
+        gesture.current = null;
+        multiTouch.current = false;
+      } else if (pointers.current.size === 1) {
+        const [rest] = [...pointers.current.values()];
+        gesture.current = {
+          mode: "pan",
+          camera: useEditorStore.getState().camera,
+          origin: rest,
+          distance: 0,
+          world: { x: 0, y: 0 },
+          uid: null,
+        };
+      }
     },
-    [localPoint, onTap],
+    [onDragEnd, onTap],
   );
 
   // 滚轮缩放要以鼠标所在位置为中心，并且阻止页面滚动，所以用原生事件监听
@@ -153,14 +245,16 @@ export function useCanvasGestures(
     return () => canvas.removeEventListener("wheel", onWheel);
   }, [canvasRef]);
 
-  /** 当前这次按下是否算拖动（而不是点击） */
-  const isDragging = useCallback(() => moved.current > TAP_SLOP, []);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onLeave = () => onHover?.(null);
+    canvas.addEventListener("pointerleave", onLeave);
+    return () => canvas.removeEventListener("pointerleave", onLeave);
+  }, [canvasRef, onHover]);
 
   return useMemo(
-    () => ({
-      handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
-      isDragging,
-    }),
-    [isDragging, onPointerDown, onPointerMove, onPointerUp],
+    () => ({ handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp } }),
+    [onPointerDown, onPointerMove, onPointerUp],
   );
 }

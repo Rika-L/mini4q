@@ -1,4 +1,4 @@
-import type { PieceLayout, TrackLayout } from "@/core/geom";
+import { CLOSE_TOLERANCE, type PieceLayout, type TrackLayout } from "@/core/geom";
 import type { HeightSpec, PieceTone, RollSpec } from "@/core/model/types";
 import { worldToScreen, type Camera, type ScreenSize } from "./camera";
 
@@ -19,6 +19,12 @@ export interface DrawOptions {
   selectedUid?: string | null;
   /** 右下角的水印文字 */
   watermark?: string;
+  /** 鼠标悬停的模块 */
+  hoverUid?: string | null;
+  /** 正在拖动的模块 */
+  draggingUid?: string | null;
+  /** 拖动时吸附到的端口，画一个圆环提示 */
+  snapPoint?: Point | null;
 }
 
 export const TONE_FILL: Record<PieceTone, string> = {
@@ -51,6 +57,10 @@ const COLORS = {
   start: "#0f172a",
   open: "#dc2626",
   turn: "#7c3aed",
+  gap: "#f59e0b",
+  entry: "#16a34a",
+  exit: "#2563eb",
+  snap: "#16a34a",
   text: "#0f172a",
   labelBg: "rgba(255, 255, 255, 0.88)",
   labelBorder: "rgba(51, 65, 85, 0.35)",
@@ -80,8 +90,18 @@ export function drawTrack(
 
   if (showGrid) drawGrid(ctx, camera, size);
   for (const piece of layout.pieces) {
-    if (piece.def) drawPiece(ctx, layout, piece, toScreen, camera.scale, options.selectedUid === piece.piece.uid);
+    const uid = piece.piece.uid;
+    const state: PieceState =
+      !piece.def
+        ? "normal"
+        : uid === options.draggingUid || uid === options.selectedUid
+          ? "selected"
+          : uid === options.hoverUid
+            ? "hover"
+            : "normal";
+    drawPiece(ctx, layout, piece, toScreen, camera.scale, state);
   }
+  drawJoints(ctx, layout, toScreen);
   drawStart(ctx, layout, toScreen);
   // 顺旋、逆旋产生的转角标记画在赛道之上
   for (const piece of layout.pieces) {
@@ -89,6 +109,18 @@ export function drawTrack(
   }
   if (!layout.closure.closed && layout.pieces.length > 1) {
     drawOpenEnd(ctx, layout, toScreen);
+  }
+  if (options.snapPoint) {
+    const at = toScreen(options.snapPoint);
+    ctx.beginPath();
+    ctx.arc(at.x, at.y, 13, 0, Math.PI * 2);
+    ctx.strokeStyle = COLORS.snap;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(at.x, at.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS.snap;
+    ctx.fill();
   }
   if (options.watermark) {
     ctx.font = `13px ${FONT}`;
@@ -131,23 +163,47 @@ function drawGrid(ctx: CanvasRenderingContext2D, camera: Camera, size: ScreenSiz
   }
 }
 
+/** 模块的显示状态：普通、悬停、选中或拖动 */
+type PieceState = "normal" | "hover" | "selected";
+
 function drawPiece(
   ctx: CanvasRenderingContext2D,
   layout: TrackLayout,
   piece: PieceLayout,
   toScreen: (p: Point) => Point,
   scale: number,
-  selected: boolean,
+  state: PieceState,
 ) {
   const tone = piece.def?.tone ?? "base";
+  const outline = piece.samples.outline.map(toScreen);
 
   // 底板
-  tracePolygon(ctx, piece.samples.outline.map(toScreen));
+  tracePolygon(ctx, outline);
   ctx.fillStyle = TONE_FILL[tone];
   ctx.fill();
-  ctx.strokeStyle = selected ? COLORS.selected : TONE_LINE[tone];
-  ctx.lineWidth = selected ? 3 : 1.5;
+  if (state !== "normal") {
+    // 选中或悬停时铺一层半透明的高亮色
+    ctx.fillStyle = state === "selected" ? "rgba(15, 23, 42, 0.1)" : "rgba(15, 23, 42, 0.05)";
+    ctx.fill();
+  }
+  const emphasis = state === "selected";
+  if (emphasis) {
+    // 外圈发光，缩得很小时也能看出选中的是哪一个
+    ctx.save();
+    ctx.shadowColor = "rgba(15, 23, 42, 0.55)";
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = COLORS.selected;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.strokeStyle = state === "normal" ? TONE_LINE[tone] : COLORS.selected;
+  ctx.lineWidth = emphasis ? 3 : state === "hover" ? 2.5 : 1.5;
   ctx.stroke();
+  if (emphasis) {
+    drawPort(ctx, toScreen(piece.entry), COLORS.entry, "入口", scale);
+    drawPort(ctx, toScreen(piece.exit), COLORS.exit, "出口", scale);
+  }
 
   const lanes = layout.trackWidth === 60 ? 5 : 3;
   const laneWidth = layout.trackWidth / lanes;
@@ -183,6 +239,65 @@ function drawPiece(
   if (label && scale >= LABEL_MIN_SCALE) {
     const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
     if (middle) drawLabel(ctx, toScreen(middle), label);
+  }
+}
+
+/** 选中的模块用圆点标出入口和出口 */
+function drawPort(ctx: CanvasRenderingContext2D, at: Point, color: string, text: string, scale: number) {
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, 5, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  if (scale < LABEL_MIN_SCALE) return;
+  ctx.font = `bold 11px ${FONT}`;
+  const width = ctx.measureText(text).width;
+  ctx.fillStyle = COLORS.labelBg;
+  ctx.strokeStyle = COLORS.labelBorder;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(at.x + 8, at.y - 9, width + 8, 18, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, at.x + 12 + width / 2, at.y + 0.5);
+}
+
+/** 自由摆放后没有接上的接缝：用橙色虚线把前一个出口和这个入口连起来 */
+function drawJoints(ctx: CanvasRenderingContext2D, layout: TrackLayout, toScreen: (p: Point) => Point) {
+  const pieces = layout.pieces;
+  for (let i = 1; i < pieces.length; i++) {
+    const piece = pieces[i];
+    if (!piece.def || piece.joint.gap <= CLOSE_TOLERANCE.position) continue;
+    const from = toScreen(pieces[i - 1].exit);
+    const to = toScreen(piece.entry);
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = COLORS.gap;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `11px ${FONT}`;
+    const text = `未连接 ${piece.joint.gap.toFixed(0)} cm`;
+    const width = ctx.measureText(text).width;
+    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+    ctx.fillStyle = COLORS.labelBg;
+    ctx.strokeStyle = COLORS.gap;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(mid.x - width / 2 - 4, mid.y - 9, width + 8, 18, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#b45309";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, mid.x, mid.y + 0.5);
   }
 }
 

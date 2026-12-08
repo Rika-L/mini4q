@@ -1,9 +1,11 @@
-import { buildLayout } from "@/core/geom";
+import { buildLayout, snapFreePose, type SnapTarget } from "@/core/geom";
+import { samplePiece } from "@/core/geom/sample";
 import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePiece } from "@/core/edit";
 import { defaultTrack } from "@/core/presets";
 import { getPieceDef } from "@/core/catalog";
-import type { Piece, Track } from "@/core/model/types";
+import type { FreePose, Piece, Track } from "@/core/model/types";
 import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
+import { normalizeAngle } from "@/core/geom/math";
 import { create, useStore } from "zustand";
 import { temporal } from "zundo";
 
@@ -16,6 +18,31 @@ import { temporal } from "zundo";
 
 /** 撤销与重做的最大步数 */
 export const HISTORY_LIMIT = 50;
+
+/** 拖动模块过程中的状态。拖动只改变显示，松手时才写入赛道，所以撤销一步就是一个完整的拖动 */
+export interface DragState {
+  uid: string;
+  /** 当前摆放位置（已经吸附） */
+  pose: FreePose;
+  /** 吸附到的端口，没有吸附时为 null */
+  target: SnapTarget | null;
+  /** 按下时模块的入口位姿（不含附加转角） */
+  start: FreePose;
+  /** 按下处的世界坐标 */
+  origin: { x: number; y: number };
+}
+
+/** 拖动过程中显示的赛道：把被拖动模块换成当前摆放位置 */
+export function trackWithDrag(track: Track, drag: DragState | null): Track {
+  if (!drag) return track;
+  const index = track.pieces.findIndex((piece) => piece.uid === drag.uid);
+  if (index < 0) return track;
+  const pieces = [...track.pieces];
+  pieces[index] = { ...pieces[index], free: drag.pose };
+  return { ...track, pieces };
+}
+
+export type ColorMode = "family" | "height";
 
 export type TurnMode = "auto" | "right" | "left";
 
@@ -43,6 +70,20 @@ interface EditorState {
   viewport: Viewport;
   /** 是否显示网格 */
   showGrid: boolean;
+  /** 正在拖动的模块 */
+  drag: DragState | null;
+  /** 鼠标悬停的模块 */
+  hoverUid: string | null;
+  /** 画布配色：family 按模块家族，height 按路面高度 */
+  colorMode: ColorMode;
+  setHover: (uid: string | null) => void;
+  setColorMode: (mode: ColorMode) => void;
+  /** 开始拖动模块 */
+  beginDrag: (uid: string, world: { x: number; y: number }) => void;
+  /** 拖动到某个世界坐标 */
+  moveDrag: (world: { x: number; y: number }) => void;
+  /** 松手：把当前位置写入赛道 */
+  endDrag: () => void;
   setTrack: (track: Track) => void;
   select: (uid: string | null) => void;
   setCamera: (camera: Camera) => void;
@@ -83,8 +124,57 @@ export const useEditorStore = create<EditorState>()(
       camera: { scale: 1, x: 0, y: 0 },
       viewport: { width: 0, height: 0 },
       showGrid: true,
+      drag: null,
+      hoverUid: null,
+      colorMode: "family",
 
-      setTrack: (track) => set({ track, selectedUid: null }),
+      setHover: (uid) => {
+        if (get().hoverUid !== uid) set({ hoverUid: uid });
+      },
+      setColorMode: (colorMode) => set({ colorMode }),
+
+      beginDrag: (uid, world) => {
+        const layout = buildLayout(get().track);
+        const piece = layout.pieces.find((p) => p.piece.uid === uid);
+        if (!piece?.def) return;
+        const start = {
+          x: piece.entry.x,
+          y: piece.entry.y,
+          heading: normalizeAngle(piece.entry.heading - piece.piece.turn),
+        };
+        set({ drag: { uid, start, origin: world, pose: start, target: null }, selectedUid: uid });
+      },
+
+      moveDrag: (world) => {
+        const drag = get().drag;
+        if (!drag) return;
+        const { track } = get();
+        const layout = buildLayout(track);
+        const piece = layout.pieces.find((p) => p.piece.uid === drag.uid);
+        if (!piece?.def) return;
+        // 先按指针移动的位移摆出一个未吸附的位置，再让吸附决定最终位置
+        const entry = {
+          ...piece.entry,
+          x: drag.start.x + (world.x - drag.origin.x),
+          y: drag.start.y + (world.y - drag.origin.y),
+        };
+        const { exit } = samplePiece(piece.def, entry, piece.flip, layout.trackWidth);
+        const snap = snapFreePose(layout, {
+          index: piece.index,
+          turn: piece.piece.turn,
+          entry,
+          exit,
+        });
+        set({ drag: { ...drag, pose: snap.pose, target: snap.target ?? null } });
+      },
+
+      endDrag: () => {
+        const drag = get().drag;
+        if (!drag) return;
+        set({ drag: null, track: updatePiece(get().track, drag.uid, { free: drag.pose }) });
+      },
+
+      setTrack: (track) => set({ track, selectedUid: null, drag: null, hoverUid: null }),
       select: (uid) => set({ selectedUid: uid }),
       setCamera: (camera) => set({ camera }),
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),

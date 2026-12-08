@@ -3,29 +3,48 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { analyzeTrack, pickPiece } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
-import { useEditorStore } from "@/state/editor-store";
+import { trackWithDrag, useEditorStore } from "@/state/editor-store";
 import { useCanvasGestures } from "./use-canvas-gestures";
 
 /**
- * 2D 画布。赛道或选中项变化时重绘；相机变化通过订阅 store 重绘，不经过 React 渲染。
+ * 2D 画布。赛道、选中项、悬停或拖动变化时重绘；相机变化通过订阅 store 重绘，不经过 React 渲染。
+ * 拖动模块时显示的是「把被拖动模块换成当前位置」的赛道，松手后才真正写入。
  */
 export function TrackCanvas() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const track = useEditorStore((state) => state.track);
+  const drag = useEditorStore((state) => state.drag);
   const selectedUid = useEditorStore((state) => state.selectedUid);
+  const hoverUid = useEditorStore((state) => state.hoverUid);
   const showGrid = useEditorStore((state) => state.showGrid);
+  const colorMode = useEditorStore((state) => state.colorMode);
   const setViewport = useEditorStore((state) => state.setViewport);
-  const analysis = useMemo(() => analyzeTrack(track), [track]);
-  const select = useEditorStore((state) => state.select);
+  const displayTrack = useMemo(() => trackWithDrag(track, drag), [track, drag]);
+  const analysis = useMemo(() => analyzeTrack(displayTrack), [displayTrack]);
+
   const { layout } = analysis;
+  const select = useEditorStore((state) => state.select);
+  const beginDrag = useEditorStore((state) => state.beginDrag);
+  const moveDrag = useEditorStore((state) => state.moveDrag);
+  const endDrag = useEditorStore((state) => state.endDrag);
+  const setHover = useEditorStore((state) => state.setHover);
+
   const onTap = useCallback(
     (point: { x: number; y: number }) => {
       select(pickPiece(layout, point)?.piece.uid ?? null);
     },
     [layout, select],
   );
-  const gestures = useCanvasGestures(canvasRef, { onTap });
+
+  const gestures = useCanvasGestures(canvasRef, {
+    layout,
+    onTap,
+    onDragStart: beginDrag,
+    onDragMove: moveDrag,
+    onDragEnd: endDrag,
+    onHover: setHover,
+  });
 
   /** 已经为哪条赛道做过「适应窗口」 */
   const fittedTrackId = useRef<string | null>(null);
@@ -52,7 +71,9 @@ export function TrackCanvas() {
     useEditorStore.getState().fitToView();
   }, [hasSize, track.id]);
 
-  // 重绘：赛道或选中项变化时直接重绘，相机和画布尺寸变化时通过订阅重绘
+  // 重绘：赛道、选中项、悬停、拖动变化时直接重绘，相机和画布尺寸变化时通过订阅重绘
+  const snapPoint = drag?.target?.point ?? null;
+  const draggingUid = drag?.uid ?? null;
   useEffect(() => {
     let frame = 0;
     const render = () => {
@@ -70,7 +91,14 @@ export function TrackCanvas() {
         canvas.width = width;
         canvas.height = height;
       }
-      drawTrack(ctx, layout, camera, viewport, dpr, { selectedUid, showGrid });
+      drawTrack(ctx, layout, camera, viewport, dpr, {
+        selectedUid,
+        showGrid,
+        snapPoint,
+        draggingUid,
+        // 选中的模块已经高亮，不再叠加悬停效果
+        hoverUid: hoverUid === selectedUid || hoverUid === draggingUid ? null : hoverUid,
+      });
     };
     const schedule = () => {
       if (frame) return;
@@ -84,14 +112,16 @@ export function TrackCanvas() {
       unsubscribe();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [layout, selectedUid, showGrid]);
+  }, [layout, selectedUid, hoverUid, showGrid, snapPoint, draggingUid]);
+
+  const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
 
   return (
     <div ref={wrapRef} className="absolute inset-0">
       <canvas
         ref={canvasRef}
         className="block h-full w-full touch-none select-none"
-        style={{ cursor: "grab" }}
+        style={{ cursor }}
         {...gestures.handlers}
       />
     </div>
