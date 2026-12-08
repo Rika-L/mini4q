@@ -342,6 +342,7 @@ e.strokeStyle=r.strokeStyle||"#8F8C86",e.lineWidth=r.lineWidth||1,p(e,t,a),e.str
 function H(a,l,c,y,x,m){
 var b,S,M=arguments.length>6&&void 0!==arguments[6]?arguments[6]:{},k=M.transform||v(l,c,M.zoom,M.viewport,M.displayScale);
 a.clearRect(0,0,l,c),a.fillStyle="#ffffff",a.fillRect(0,0,l,c),a.strokeStyle="#e8edf3",a.lineWidth=.7;
+if(!1!==M.showGrid){
 var F=48*Math.max(.05,Math.min(l/520,c/460)),B=((l/2+((null===(b=M.viewport)||void 0===b?void 0:b.x)||0))%F+F)%F,L=((c/2+((null===(S=M.viewport)||void 0===S?void 0:S.y)||0))%F+F)%F;
 a.beginPath();
 for(var Y=B;
@@ -350,7 +351,7 @@ Y+=F)a.moveTo(Y,0),a.lineTo(Y,c);
 for(var E=L;
 E<c;
 E+=F)a.moveTo(0,E),a.lineTo(l,E);
-a.stroke();
+a.stroke()}
 var N,q=new Set((y.connections||[]).filter((function(e){
 return e.connected})).flatMap((function(e){
 return["".concat(e.from,":").concat(e.fromPort||"outlet"),"".concat(e.to,":").concat(e.toPort||"inlet")]}))),R=u(y.modules,y.meshes),Z=new Map((y.modules||[]).map((function(e){

@@ -47,6 +47,15 @@ const PATCHES = {
       from: "if(o.moduleCount>2)for(var m=-1,g=-85;",
       to: "if(o.moduleCount>2&&null==o.previewYaw)for(var m=-1,g=-85;",
     },
+    // 2D 网格由我们编辑器的「显示网格」开关控制，昆仑原版始终绘制。
+    {
+      from: 'a.strokeStyle="#e8edf3",a.lineWidth=.7;\nvar F=',
+      to: 'a.strokeStyle="#e8edf3",a.lineWidth=.7;\nif(!1!==M.showGrid){\nvar F=',
+    },
+    {
+      from: "a.stroke();\nvar N,q=new Set(",
+      to: "a.stroke()}\nvar N,q=new Set(",
+    },
   ],
 };
 

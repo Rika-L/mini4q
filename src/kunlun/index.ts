@@ -50,6 +50,12 @@ export interface KLCatalogDef {
     peak: number;
     delta: number;
     angle: number;
+    color?: string;
+    originZ?: number;
+    fourUp?: boolean;
+    profileStyle?: string;
+    heightPalette?: string;
+    heightColor?: boolean;
     lanes: Array<{ left: KLPoint[]; right: KLPoint[] }>;
   };
   cliffDeckZ?: number;
@@ -73,6 +79,8 @@ export interface KLLayout {
     pose: { x: number; y: number; angle: number };
     inlet: Required<Pick<KLPoint, "x" | "y" | "z">> & { heading: number };
     outlet: Required<Pick<KLPoint, "x" | "y" | "z">> & { heading: number };
+    centerline: KLPoint[];
+    boundaries: KLPoint[][];
     databaseShape?: KLCatalogDef["databaseShape"];
   }>;
   connections: KLConnection[];
@@ -118,6 +126,28 @@ export interface KLDrawOptions {
   [key: string]: unknown;
 }
 
+/** 昆仑 2D 编辑器渲染选项；transform 可覆盖默认的昆仑坐标系变换 */
+export interface KLDraw2DOptions {
+  zoom?: number;
+  viewport?: { x: number; y: number };
+  displayScale?: number;
+  transform?: {
+    scale: number;
+    toScreen: (p: KLPoint) => { x: number; y: number };
+    toWorld: (p: { x: number; y: number }) => KLPoint;
+  };
+  selectedModuleId?: string;
+  replacementTargetIds?: string[];
+  excludeModuleId?: string;
+  showConnections?: boolean;
+  showDifficultyLabels?: boolean;
+  showGrid?: boolean;
+  labelReserved?: Array<{ x: number; y: number; width: number; height: number }>;
+  emptyState?: boolean;
+  overlay?: boolean;
+  [key: string]: unknown;
+}
+
 /** 五轨模块目录（45 个模块），来自昆仑的「赛道数据库正式版 V2」 */
 export const catalog5 = runtime.resolveCatalog(runtime.catalog, 5) as Record<string, KLCatalogDef>;
 /** 完整目录，供场景构建使用 */
@@ -136,4 +166,36 @@ export function buildTrackVisualScene(layout: KLLayout, catalog?: Record<string,
 
 export function drawTrack3D(ctx: CanvasRenderingContext2D, width: number, height: number, visual: KLVisualScene, options: KLDrawOptions): void {
   renderer.drawTrack3D(ctx, width, height, visual, options);
+}
+
+/**
+ * 昆仑 2D 编辑器原始绘制：逐车道足迹、高度配色、接缝盖片、起跑线、选中高亮。
+ *
+ * 昆仑编译产物的 drawTrack2DBase 把选项放在第 7 个参数（第 6 个参数是未使用的
+ * catalog 位），所以这里补一个占位参数，确保 transform / overlay / showGrid 生效。
+ */
+function drawTrack2DBaseRaw(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  layout: KLLayout,
+  catalog: Record<string, KLCatalogDef>,
+  options: KLDraw2DOptions,
+): void {
+  renderer.drawTrack2DBase(ctx, width, height, layout, catalog, {}, options);
+}
+
+export const drawTrack2D = drawTrack2DBaseRaw;
+export const drawTrack2DBase = drawTrack2DBaseRaw;
+
+/** 昆仑模块缩略图绘制：自动适应给定画布，不绘制网格与编辑器浮层 */
+export function drawTrack2DPreview(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  layout: KLLayout,
+  catalog: Record<string, KLCatalogDef>,
+  options: KLDraw2DOptions = {},
+): void {
+  renderer.drawTrack2DPreview(ctx, width, height, layout, catalog, {}, options);
 }
