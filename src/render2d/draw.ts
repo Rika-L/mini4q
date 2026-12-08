@@ -179,10 +179,12 @@ function drawPiece(
 ) {
   const tone = piece.def?.tone ?? "base";
   const outline = piece.samples.outline.map(toScreen);
+  // 坡道无论用家族色还是高度色，都按高度做渐变：上坡从低处过渡到高处，下坡相反。
+  const isSlope = piece.def?.height.kind === "slope";
 
   // 底板
   tracePolygon(ctx, outline);
-  ctx.fillStyle = colorMode === "height" ? heightFill(ctx, piece, toScreen) : TONE_FILL[tone];
+  ctx.fillStyle = colorMode === "height" || isSlope ? heightFill(ctx, piece, toScreen) : TONE_FILL[tone];
   ctx.fill();
   if (state !== "normal") {
     // 选中或悬停时铺一层半透明的高亮色
