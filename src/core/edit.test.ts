@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { createTrack } from "./model/factory";
+import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePiece } from "./edit";
+
+const NOW = new Date("2026-12-08T08:00:00.000Z");
+const context = { now: NOW };
+
+function build(...ids: string[]) {
+  const track = createTrack({ name: "测试" });
+  let result = track;
+  for (const id of ids) result = insertPiece(result, id)!.track;
+  return result;
+}
+
+describe("insertPiece", () => {
+  it("没有选中模块时追加到末尾", () => {
+    const track = build("straight-full");
+    const result = insertPiece(track, "corner-90", null, {}, context)!;
+    expect(result.track.pieces.map((p) => p.defId)).toEqual(["start", "straight-full", "corner-90"]);
+    expect(result.piece.uid).toBe(result.track.pieces[2].uid);
+    expect(result.track.updatedAt).toBe(NOW.toISOString());
+    expect(result.track.createdAt).toBe(track.createdAt);
+  });
+
+  it("有选中模块时插在它后面", () => {
+    const track = build("straight-full", "straight-full");
+    const result = insertPiece(track, "corner-90", track.pieces[1].uid)!;
+    expect(result.track.pieces.map((p) => p.defId)).toEqual(["start", "straight-full", "corner-90", "straight-full"]);
+  });
+
+  it("插入位置不存在时返回 null", () => {
+    const track = build();
+    expect(insertPiece(track, "corner-90", "no-such-uid")).toBeNull();
+  });
+
+  it("不修改原赛道", () => {
+    const track = build("straight-full");
+    insertPiece(track, "corner-90");
+    expect(track.pieces).toHaveLength(2);
+  });
+});
+
+describe("removePiece", () => {
+  it("删除指定模块", () => {
+    const track = build("straight-full", "corner-90");
+    const result = removePiece(track, track.pieces[1].uid, context);
+    expect(result.pieces.map((p) => p.defId)).toEqual(["start", "corner-90"]);
+  });
+
+  it("不能删除起点", () => {
+    const track = build("straight-full");
+    expect(removePiece(track, track.pieces[0].uid)).toBe(track);
+  });
+
+  it("模块不存在时原样返回", () => {
+    const track = build();
+    expect(removePiece(track, "no-such-uid")).toBe(track);
+  });
+});
+
+describe("rotatePiece", () => {
+  it("顺旋减少转角，逆旋增加转角", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1].uid;
+    expect(rotatePiece(track, uid, -15).pieces[1].turn).toBe(-15);
+    expect(rotatePiece(track, uid, 30).pieces[1].turn).toBe(30);
+  });
+
+  it("转角保持在 (-180, 180] 之间", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1].uid;
+    const once = rotatePiece(track, uid, 180);
+    expect(once.pieces[1].turn).toBe(180);
+    const twice = rotatePiece(once, uid, 15);
+    expect(twice.pieces[1].turn).toBe(-165);
+  });
+
+  it("只改动目标模块", () => {
+    const track = build("straight-full", "straight-full");
+    const result = rotatePiece(track, track.pieces[2].uid, 15);
+    expect(result.pieces[1].turn).toBe(0);
+    expect(result.pieces[2].turn).toBe(15);
+  });
+});
+
+describe("toggleFlip 与 updatePiece", () => {
+  it("切换镜像", () => {
+    const track = build("corner-90");
+    const uid = track.pieces[1].uid;
+    expect(toggleFlip(track, uid).pieces[1].flip).toBe(true);
+    expect(toggleFlip(toggleFlip(track, uid), uid).pieces[1].flip).toBe(false);
+  });
+
+  it("updatePiece 合并属性", () => {
+    const track = build("corner-90");
+    const result = updatePiece(track, track.pieces[1].uid, { turn: 45 });
+    expect(result.pieces[1]).toMatchObject({ turn: 45, flip: false });
+  });
+});
+
+describe("clearTrack", () => {
+  it("只保留起点", () => {
+    const track = build("straight-full", "corner-90", "wave");
+    const result = clearTrack(track, context);
+    expect(result.pieces.map((p) => p.defId)).toEqual(["start"]);
+    expect(result.name).toBe(track.name);
+    expect(result.updatedAt).toBe(NOW.toISOString());
+  });
+
+  it("已经只有起点时原样返回", () => {
+    const track = build();
+    expect(clearTrack(track)).toBe(track);
+  });
+
+  it("顺旋过起点后，清空会把起点转回复位", () => {
+    const track = rotatePiece(build(), build().pieces[0].uid, 15);
+    expect(clearTrack(track).pieces[0].turn).toBe(0);
+  });
+});
