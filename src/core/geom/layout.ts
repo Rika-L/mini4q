@@ -2,7 +2,15 @@ import { getPieceDef } from "../catalog";
 import type { Piece, PieceDef, RailCount, Track } from "../model/types";
 import { distance, normalizeAngle } from "./math";
 import { pointInPolygon } from "./polygon";
-import { originPose, samplePiece, type PieceSamples, type Pose, type Point } from "./sample";
+import {
+  entryZFromExit,
+  heightDelta,
+  originPose,
+  samplePiece,
+  type PieceSamples,
+  type Pose,
+  type Point,
+} from "./sample";
 
 /**
  * 摆放算法：从起点开始，依次算出每个模块的入口位姿、出口位姿和采样点，
@@ -128,12 +136,125 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
     pieces.push({ index, piece, def, entry, exit: samples.exit, joint, flip, samples, bounds: boundsOf(samples.outline) });
   });
 
+  // 高度按实际端口连接传播，而不是按数组顺序传递；自由摆放或拆开后才能实时更新颜色
+  propagateHeights(pieces, width);
+
   return {
     pieces,
     closure: checkClosure(pieces),
     stats: computeStats(track, pieces),
     trackWidth: width,
   };
+}
+
+/**
+ * 把每个模块的高度沿「端口实际连在一起」的关系传播。
+ *
+ * 数组顺序只是添加顺序，自由拖动后模块可能插到别处或断开；如果继续按数组顺序
+ * 传递高度，拆开的模块仍会保留旧高度，颜色也就不会更新。这里把重合的端口合并，
+ * 得到一个无向连通图：模块入口→出口之间按高度剖面变化，合并端口之间高度相同。
+ *
+ * 每个连通分量从其中第一个模块的入口、高度 0 开始扩散；起点所在分量自然从地面开始，
+ * 拆开后孤立的分量也回到地面。已经赋值的端口不再改写，避免闭环里的高度反复累加。
+ */
+function propagateHeights(pieces: PieceLayout[], width: number): void {
+  const ports: Array<{ index: number; end: "entry" | "exit"; x: number; y: number }> = [];
+  const entryId = new Map<number, number>();
+  const exitId = new Map<number, number>();
+  for (const piece of pieces) {
+    if (!piece.def || piece.samples.outline.length === 0) continue;
+    entryId.set(piece.index, ports.length);
+    ports.push({ index: piece.index, end: "entry", x: piece.entry.x, y: piece.entry.y });
+    exitId.set(piece.index, ports.length);
+    ports.push({ index: piece.index, end: "exit", x: piece.exit.x, y: piece.exit.y });
+  }
+  if (ports.length === 0) return;
+
+  const merged = new DisjointSet(ports.length);
+  for (let i = 0; i < ports.length; i++) {
+    for (let j = i + 1; j < ports.length; j++) {
+      if (distance(ports[i]!.x, ports[i]!.y, ports[j]!.x, ports[j]!.y) <= PORT_JOIN_DISTANCE) {
+        merged.union(i, j);
+      }
+    }
+  }
+
+  // 按节点索引「入口在这里」和「出口在这里」的模块，分别用于正向传播和反向推导
+  const entriesAt = new Map<number, number[]>();
+  const exitsAt = new Map<number, number[]>();
+  ports.forEach((port, id) => {
+    const node = merged.find(id);
+    const table = port.end === "entry" ? entriesAt : exitsAt;
+    const list = table.get(node) ?? [];
+    list.push(port.index);
+    table.set(node, list);
+  });
+
+  const heights = new Map<number, number>();
+  const queue: number[] = [];
+  const assign = (node: number, height: number) => {
+    if (heights.has(node)) return;
+    heights.set(node, height);
+    queue.push(node);
+  };
+  /** 从已经赋值的节点顺着「入口→出口」传播 */
+  const spread = () => {
+    while (queue.length > 0) {
+      const node = queue.shift()!;
+      const height = heights.get(node)!;
+      for (const index of entriesAt.get(node) ?? []) {
+        const def = pieces[index]!.def!;
+        assign(merged.find(exitId.get(index)!), height + heightDelta(def.height, height));
+      }
+    }
+  };
+
+  // 1. 从起点入口按行进方向传播。闭环末端接回起点时起点已有高度，不会被改写，
+  //    于是「上坡 → 一段直道 → 下坡」的颜色能一路保持，而高度不闭合只作为警告。
+  const startEntry = entryId.get(0) ?? entryId.values().next().value;
+  if (startEntry !== undefined) {
+    assign(merged.find(startEntry), 0);
+    spread();
+  }
+
+  // 2. 入口还没赋值、出口却已经赋值的模块（例如把出口吸到别的端口上），从出口反推入口
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const piece of pieces) {
+      const entry = entryId.get(piece.index);
+      const exit = exitId.get(piece.index);
+      if (entry === undefined || exit === undefined) continue;
+      const entryNode = merged.find(entry);
+      const exitNode = merged.find(exit);
+      if (heights.has(entryNode) || !heights.has(exitNode)) continue;
+      assign(entryNode, entryZFromExit(piece.def!.height, heights.get(exitNode)!));
+      spread();
+      changed = true;
+    }
+  }
+
+  // 3. 完全断开的模块自成一个连通分量，没有上游可参照，从地面重新算起
+  for (const piece of pieces) {
+    const entry = entryId.get(piece.index);
+    if (entry === undefined) continue;
+    const node = merged.find(entry);
+    if (heights.has(node)) continue;
+    assign(node, 0);
+    spread();
+  }
+
+  // 用传播后的入口高度重新采样，采样点、出口高度和占地都会随之更新
+  for (const piece of pieces) {
+    const id = entryId.get(piece.index);
+    if (id === undefined) continue;
+    const entry = { ...piece.entry, z: heights.get(merged.find(id)) ?? 0 };
+    const samples = samplePiece(piece.def!, entry, piece.flip, width);
+    piece.entry = entry;
+    piece.exit = samples.exit;
+    piece.samples = samples;
+    piece.bounds = boundsOf(samples.outline);
+  }
 }
 
 /**

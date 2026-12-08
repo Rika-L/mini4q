@@ -93,6 +93,42 @@ describe("模块摆放", () => {
     near(last.exit.z, 0);
   });
 
+  it("高度按连接传播：上坡后的直道保持高处，下坡后回到地面", () => {
+    const base = createTrack();
+    const track: Track = {
+      ...base,
+      pieces: [
+        createPiece("start"),
+        createPiece("slope-full-up"),
+        createPiece("straight-full"),
+        createPiece("slope-full-down"),
+        createPiece("straight-full"),
+      ],
+    };
+    const pieces = buildLayout(track).pieces;
+    near(pieces[1].entry.z, 0);
+    near(pieces[1].exit.z, 75);
+    near(pieces[2].entry.z, 75);
+    near(pieces[2].exit.z, 75);
+    near(pieces[3].entry.z, 75);
+    near(pieces[3].exit.z, 0);
+    near(pieces[4].entry.z, 0);
+    near(pieces[4].exit.z, 0);
+  });
+
+  it("拆下上坡后的坡尾：断链的下坡从地面算起，颜色实时回落", () => {
+    const base = createTrack();
+    const pieces = [
+      createPiece("start"),
+      createPiece("slope-full-up"),
+      createPiece("slope-full-down", { free: { x: 600, y: 300, heading: 0 } }),
+    ];
+    const layout = buildLayout({ ...base, pieces });
+    near(layout.pieces[1].exit.z, 75);
+    near(layout.pieces[2].entry.z, 0);
+    near(layout.pieces[2].exit.z, -75);
+  });
+
   it("目录中不存在的模块按零长度处理", () => {
     const base = createTrack();
     const track: Track = { ...base, pieces: [createPiece("start"), createPiece("no-such-piece"), createPiece("straight-half")] };

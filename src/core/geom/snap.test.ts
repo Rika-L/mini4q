@@ -33,11 +33,25 @@ describe("自由摆放", () => {
     expect(next.pieces[2].joint.gap).toBe(0);
   });
 
-  it("高度与横坡仍按顺序继承，与摆放位置无关", () => {
+  it("高度按端口连接传播，拆开后孤立的模块回到地面", () => {
     const layout = buildLayout(
       track({ id: "start" }, { id: "slope-full-up" }, { id: "straight-full", free: { x: 0, y: 300, heading: 0 } }),
     );
-    expect(layout.pieces[2].entry.z).toBe(75);
+    expect(layout.pieces[1].exit.z).toBe(75);
+    expect(layout.pieces[2].entry.z).toBe(0);
+  });
+
+  it("数组顺序与连接顺序不一致时，高度按实际连接走", () => {
+    // 直道排在坡道后面，但被摆到坡道入口处接上：它应该仍是地面高度
+    const layout = buildLayout(
+      track(
+        { id: "start" },
+        { id: "slope-full-up", free: { x: 120, y: 0, heading: 0 } },
+        { id: "straight-full", free: { x: 0, y: 0, heading: 0 } },
+      ),
+    );
+    expect(layout.pieces[1].entry.z).toBe(0);
+    expect(layout.pieces[1].exit.z).toBe(75);
   });
 
   it("转角叠加在自由摆放的朝向上", () => {

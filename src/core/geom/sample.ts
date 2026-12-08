@@ -131,6 +131,15 @@ export function heightDelta(height: HeightSpec, entryZ: number): number {
   return heightAt(height, 1, entryZ);
 }
 
+/**
+ * 已知出口高度时反推入口高度，用于模块反向接到另一个模块上的情况。
+ * 落到地面的断崖出口恒为 0，无法反推，按地面处理。
+ */
+export function entryZFromExit(height: HeightSpec, exitZ: number): number {
+  if (height.kind === "drop" && height.height === 0) return 0;
+  return exitZ - heightAt(height, 1, 0);
+}
+
 /** 采样点数量：约每 5 厘米一个，限制在 8～60 个 */
 export function sampleCount(length: number): number {
   return Math.min(60, Math.max(8, Math.ceil(length / 5)));
