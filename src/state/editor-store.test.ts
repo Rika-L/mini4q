@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { HISTORY_LIMIT, useEditorStore } from "./editor-store";
+import { buildLayout } from "@/core/geom/layout";
+import { HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
 
 /** 每个用例从「只有起点」的赛道开始 */
 function reset() {
@@ -69,6 +70,73 @@ describe("编辑动作", () => {
     const state = useEditorStore.getState();
     expect(state.track.pieces).toHaveLength(1);
     expect(state.selectedUid).toBeNull();
+  });
+});
+
+describe("拖动单个模块", () => {
+  beforeEach(reset);
+
+  it("拖动中间模块时，后面的模块留在原位", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    store.addPiece("straight-full");
+    const track = useEditorStore.getState().track;
+    const uid = track.pieces[1]!.uid;
+    const followingUid = track.pieces[2]!.uid;
+    const before = buildLayout(track).pieces[2]!.entry;
+    const origin = buildLayout(track).pieces[1]!.entry;
+
+    store.beginDrag(uid, origin);
+    expect(useEditorStore.getState().drag?.following?.uid).toBe(followingUid);
+    useEditorStore.getState().moveDrag({ x: origin.x + 400, y: origin.y + 300 });
+
+    const dragging = useEditorStore.getState();
+    const display = buildLayout(trackWithDrag(dragging.track, dragging.drag));
+    expect(display.pieces[1]!.entry.x).toBeCloseTo(origin.x + 400, 0);
+    expect(display.pieces[2]!.entry.x).toBeCloseTo(before.x, 6);
+    expect(display.pieces[2]!.entry.y).toBeCloseTo(before.y, 6);
+  });
+
+  it("松手后只有被拖模块和紧随其后的模块记录自由位姿", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    useEditorStore.getState().addPiece("straight-full");
+    const track = useEditorStore.getState().track;
+    const origin = buildLayout(track).pieces[1]!.entry;
+    const before = buildLayout(track).pieces[2]!.entry;
+
+    useEditorStore.getState().beginDrag(track.pieces[1]!.uid, origin);
+    useEditorStore.getState().moveDrag({ x: origin.x + 400, y: origin.y + 300 });
+    useEditorStore.getState().endDrag();
+
+    const state = useEditorStore.getState();
+    expect(state.drag).toBeNull();
+    expect(state.track.pieces[1]!.free).toBeDefined();
+    expect(state.track.pieces[2]!.free).toBeDefined();
+    expect(buildLayout(state.track).pieces[2]!.entry.x).toBeCloseTo(before.x, 6);
+    expect(buildLayout(state.track).pieces[2]!.entry.y).toBeCloseTo(before.y, 6);
+  });
+
+  it("一次拖动作为一步撤销，后续模块一起恢复", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    store.addPiece("straight-full");
+    const track = useEditorStore.getState().track;
+    const origin = buildLayout(track).pieces[1]!.entry;
+
+    store.beginDrag(track.pieces[1]!.uid, origin);
+    useEditorStore.getState().moveDrag({ x: origin.x + 400, y: origin.y + 300 });
+    useEditorStore.getState().endDrag();
+    useEditorStore.getState().undo();
+
+    expect(useEditorStore.getState().track).toBe(track);
+  });
+
+  it("拖动末尾模块时不需要固定其他模块", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    const track = useEditorStore.getState().track;
+    const origin = buildLayout(track).pieces[1]!.entry;
+    useEditorStore.getState().beginDrag(track.pieces[1]!.uid, origin);
+    expect(useEditorStore.getState().drag?.following).toBeUndefined();
   });
 });
 

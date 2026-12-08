@@ -32,15 +32,36 @@ export interface DragState {
   start: FreePose;
   /** 按下处的世界坐标 */
   origin: { x: number; y: number };
+  /**
+   * 紧随其后、原本接在被拖模块上的模块。拖动只移动选中的模块，
+   * 所以按下时先把这个模块固定在原位，避免它被新的出口带着走。
+   */
+  following?: { uid: string; pose: FreePose };
 }
 
-/** 拖动过程中显示的赛道：把被拖动模块换成当前摆放位置 */
+/**
+ * 从布局里取出模块「不含附加转角」的入口位姿，用于写回 free。
+ * addTurn 会把 turn 叠加到入口朝向上，写 free 时必须先扣掉，否则模块会转两次。
+ */
+function freePoseOf(piece: { entry: { x: number; y: number; heading: number }; piece: { turn: number } }): FreePose {
+  return {
+    x: piece.entry.x,
+    y: piece.entry.y,
+    heading: normalizeAngle(piece.entry.heading - piece.piece.turn),
+  };
+}
+
+/** 拖动过程中显示的赛道：把被拖动模块换成当前摆放位置，并固定紧随其后的模块 */
 export function trackWithDrag(track: Track, drag: DragState | null): Track {
   if (!drag) return track;
   const index = track.pieces.findIndex((piece) => piece.uid === drag.uid);
   if (index < 0) return track;
   const pieces = [...track.pieces];
   pieces[index] = { ...pieces[index], free: drag.pose };
+  if (drag.following) {
+    const at = pieces.findIndex((piece) => piece.uid === drag.following!.uid);
+    if (at >= 0) pieces[at] = { ...pieces[at], free: drag.following.pose };
+  }
   return { ...track, pieces };
 }
 
@@ -157,14 +178,14 @@ export const useEditorStore = create<EditorState>()(
 
       beginDrag: (uid, world) => {
         const layout = buildLayout(get().track);
-        const piece = layout.pieces.find((p) => p.piece.uid === uid);
+        const index = layout.pieces.findIndex((p) => p.piece.uid === uid);
+        const piece = layout.pieces[index];
         if (!piece?.def) return;
-        const start = {
-          x: piece.entry.x,
-          y: piece.entry.y,
-          heading: normalizeAngle(piece.entry.heading - piece.piece.turn),
-        };
-        set({ drag: { uid, start, origin: world, pose: start, target: null }, selectedUid: uid });
+        const start = freePoseOf(piece);
+        // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
+        const next = layout.pieces[index + 1];
+        const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
+        set({ drag: { uid, start, origin: world, pose: start, target: null, following }, selectedUid: uid });
       },
 
       moveDrag: (world) => {
@@ -193,7 +214,9 @@ export const useEditorStore = create<EditorState>()(
       endDrag: () => {
         const drag = get().drag;
         if (!drag) return;
-        set({ drag: null, track: updatePiece(get().track, drag.uid, { free: drag.pose }) });
+        let track = updatePiece(get().track, drag.uid, { free: drag.pose });
+        if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
+        set({ drag: null, track });
       },
 
       setTrack: (track) => set({ track, selectedUid: null, drag: null, hoverUid: null }),
