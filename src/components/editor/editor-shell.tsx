@@ -1,0 +1,110 @@
+"use client";
+
+import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
+import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { analyzeTrack } from "@/core/geom";
+import { useEditorStore } from "@/state/editor-store";
+import { TrackCanvas } from "./track-canvas";
+
+/** 编辑器页面：顶部工具栏、画布、底部统计栏。模块库和编辑动作在后续步骤加入 */
+export function EditorShell() {
+  const track = useEditorStore((state) => state.track);
+  const zoom = useEditorStore((state) => Math.round(state.camera.scale * 100));
+  const zoomBy = useEditorStore((state) => state.zoomBy);
+  const fitToView = useEditorStore((state) => state.fitToView);
+  const showGrid = useEditorStore((state) => state.showGrid);
+  const toggleGrid = useEditorStore((state) => state.toggleGrid);
+  const analysis = useMemo(() => analyzeTrack(track), [track]);
+  const { stats, closure } = analysis.layout;
+  const errors = analysis.issues.filter((issue) => issue.level === "error");
+
+  const closureText = closure.closed
+    ? "已闭合"
+    : stats.pieceCount > 1
+      ? `未闭合 · 相距 ${Math.round(closure.offset)} cm`
+      : "只有起点";
+
+  const statsItems = [
+    { label: "模块", value: `${stats.pieceCount}` },
+    { label: "总长度", value: `${stats.totalLength.toFixed(2)} m` },
+    { label: "场地", value: `${(stats.footprint.w / 100).toFixed(2)} × ${(stats.footprint.h / 100).toFixed(2)} m` },
+    { label: "最高点", value: `${stats.maxHeight} mm` },
+    { label: "难点", value: `${stats.challengeCount}` },
+  ];
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+      <header className="flex items-center justify-between gap-3 border-b px-4 py-2">
+        <div className="min-w-0">
+          <h1 className="truncate text-base font-semibold">迷你四驱车赛道编辑器</h1>
+          <p className="truncate text-xs text-muted-foreground">{track.name}</p>
+        </div>
+      </header>
+
+      <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
+        <div className="flex items-center gap-1">
+          <Button size="sm" variant="default" aria-pressed>
+            2D
+          </Button>
+          <Button size="sm" variant="outline" disabled title="后续步骤开放">
+            3D
+          </Button>
+        </div>
+        <div className="flex items-center gap-1">
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={showGrid ? "隐藏网格" : "显示网格"}
+            title={showGrid ? "隐藏网格" : "显示网格"}
+            onClick={toggleGrid}
+          >
+            <span
+              className={cn("block h-4 w-4 rounded-sm border border-current", showGrid ? "bg-current opacity-30" : "")}
+            />
+          </Button>
+          <div className="flex items-center">
+            <Button size="icon" variant="ghost" aria-label="缩小" onClick={() => zoomBy(1 / 1.25)}>
+              <ZoomOut />
+            </Button>
+            <span className="w-12 text-center text-sm tabular-nums text-muted-foreground">{zoom}%</span>
+            <Button size="icon" variant="ghost" aria-label="放大" onClick={() => zoomBy(1.25)}>
+              <ZoomIn />
+            </Button>
+          </div>
+          <Button size="icon" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
+            <Maximize />
+          </Button>
+        </div>
+      </div>
+
+      <main className="relative min-h-0 flex-1 border-b">
+        <TrackCanvas />
+      </main>
+
+      <footer className="px-4 py-2">
+        <dl className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <div className="flex items-baseline gap-1.5">
+            <dt className="sr-only">状态</dt>
+            <dd
+              className={cn(
+                "text-sm font-medium",
+                closure.closed ? "text-green-600" : errors.length ? "text-red-600" : "text-amber-600",
+              )}
+            >
+              {closureText}
+            </dd>
+          </div>
+          {statsItems.map((item) => (
+            <div key={item.label} className="flex items-baseline gap-1.5">
+              <dt className="text-xs text-muted-foreground">{item.label}</dt>
+              <dd className="text-sm font-medium tabular-nums">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {errors.length > 0 && <p className="mt-1 text-xs text-red-600">{errors[0].message}</p>}
+      </footer>
+    </div>
+  );
+}

@@ -29,9 +29,7 @@ export default function Home() {
         ))}
       </div>
       <div className="mt-8">
-        <Button disabled variant="outline">
-          赛道编辑器（开发中）
-        </Button>
+        <Button render={<Link href="/editor" />}>打开赛道编辑器</Button>
       </div>
     </main>
   );
