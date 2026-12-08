@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTrack } from "./model/factory";
+import { buildLayout } from "./geom/layout";
 import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePiece } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
@@ -55,6 +56,30 @@ describe("removePiece", () => {
   it("模块不存在时原样返回", () => {
     const track = build();
     expect(removePiece(track, "no-such-uid")).toBe(track);
+  });
+
+  it("删除中间模块后，后面的模块留在原地，不自动补位", () => {
+    const track = build("straight-full", "straight-full", "straight-full");
+    const before = buildLayout(track).pieces[2]!.entry;
+    const result = removePiece(track, track.pieces[1].uid, context);
+    const after = buildLayout(result).pieces[1]!.entry;
+    expect(after.x).toBeCloseTo(before.x, 6);
+    expect(after.y).toBeCloseTo(before.y, 6);
+    expect(after.heading).toBeCloseTo(before.heading, 6);
+    expect(result.pieces[1].free).toBeDefined();
+  });
+
+  it("删除后缺口两侧留有明显间隙", () => {
+    const track = build("straight-full", "straight-full", "straight-full");
+    const result = removePiece(track, track.pieces[1].uid, context);
+    const layout = buildLayout(result);
+    expect(layout.pieces[1]!.joint.gap).toBeGreaterThan(10);
+  });
+
+  it("删除末尾模块时不会固定其他模块", () => {
+    const track = build("straight-full", "straight-full");
+    const result = removePiece(track, track.pieces[2].uid, context);
+    expect(result.pieces[1].free).toBeUndefined();
   });
 });
 

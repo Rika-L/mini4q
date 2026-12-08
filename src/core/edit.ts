@@ -1,5 +1,6 @@
 import { createPiece } from "./model/factory";
 import type { Piece, Track } from "./model/types";
+import { buildLayout } from "./geom/layout";
 import { normalizeAngle } from "./geom/math";
 
 /**
@@ -48,11 +49,32 @@ export function insertPiece(
   return { track: commit(track, pieces, context.now), piece };
 }
 
-/** 删除模块。起点是赛道的基础，不能删除 */
+/**
+ * 删除模块。起点是赛道的基础，不能删除。
+ *
+ * 删除后保留空位：紧随其后的模块会被固定在删除前的实际位置，而不是自动接到
+ * 被删模块的前一个出口上。否则删除中间模块时，后面的整段会前移补上缺口。
+ */
 export function removePiece(track: Track, uid: string, context: EditContext = {}): Track {
-  if (track.pieces[0]?.uid === uid) return track;
+  const index = track.pieces.findIndex((piece) => piece.uid === uid);
+  if (index <= 0) return track;
+  const following = buildLayout(track).pieces[index + 1];
   const pieces = track.pieces.filter((piece) => piece.uid !== uid);
-  return pieces.length === track.pieces.length ? track : commit(track, pieces, context.now);
+  if (following && !following.piece.free) {
+    const at = pieces.findIndex((piece) => piece.uid === following.piece.uid);
+    const piece = pieces[at];
+    if (piece) {
+      pieces[at] = {
+        ...piece,
+        free: {
+          x: following.entry.x,
+          y: following.entry.y,
+          heading: normalizeAngle(following.entry.heading - piece.turn),
+        },
+      };
+    }
+  }
+  return commit(track, pieces, context.now);
 }
 
 /** 修改模块的属性（转角、镜像等） */
