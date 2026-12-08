@@ -86,7 +86,7 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
                   </div>
                   <div className="relative h-28">
                     <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                      3D 立体
+                      等轴测
                     </span>
                     <PiecePreview defId={def.id} view="3d" />
                   </div>

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HeightProfile } from "@/components/gallery/height-profile";
+import { PieceCanvasScene } from "@/components/gallery/piece-canvas-scene";
 import { PiecePreview } from "@/components/gallery/piece-preview";
-import { PieceScene } from "@/components/gallery/piece-scene";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,7 +56,7 @@ export default async function PieceDetailPage({ params }: { params: Promise<{ id
         </div>
       </header>
 
-      <section className="mt-6 grid gap-4 lg:grid-cols-2" aria-label="零件模型">
+      <section className="mt-6 grid gap-4 lg:grid-cols-3" aria-label="零件模型">
         <div className="overflow-hidden rounded-lg border">
           <div className="flex items-center justify-between border-b bg-card px-4 py-2.5 text-sm font-medium">
             <span>2D 平面图</span>
@@ -69,10 +69,24 @@ export default async function PieceDetailPage({ params }: { params: Promise<{ id
         <div className="overflow-hidden rounded-lg border">
           <div className="flex items-center justify-between border-b bg-card px-4 py-2.5 text-sm font-medium">
             <span>3D 立体模型</span>
-            <span className="text-xs font-normal text-muted-foreground">拖动可 360° 环绕</span>
+            <Badge variant="outline" className="text-[10px]">WIP</Badge>
           </div>
-          <div className="relative h-72 sm:h-80">
-            <PieceScene defId={def.id} />
+          <div className="relative grid h-72 place-items-center bg-muted/40 px-6 text-center sm:h-80">
+            <div>
+              <p className="text-sm font-medium">three.js 预览暂已禁用</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                模型尚未完善，图鉴页暂时只展示 2D 平面图与昆仑画法 Canvas。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="overflow-hidden rounded-lg border">
+          <div className="flex items-center justify-between border-b bg-card px-4 py-2.5 text-sm font-medium">
+            <span>昆仑画法 Canvas</span>
+            <span className="text-xs font-normal text-muted-foreground">编辑器同款画法</span>
+          </div>
+          <div className="relative h-72 bg-[#101B2B] sm:h-80">
+            <PieceCanvasScene defId={def.id} />
           </div>
         </div>
       </section>
@@ -113,7 +127,7 @@ export default async function PieceDetailPage({ params }: { params: Promise<{ id
               {def.source === "estimate" && (
                 <p>规范站点没有这个零件的精确几何，当前模型按名称和同类零件估算，拿到实物或实测数据后可以校准。</p>
               )}
-              <p>3D 模型把高度放大了 3 倍，便于看清起伏；赛道数据与 2D 视图始终按真实毫米数计算。</p>
+              <p>昆仑画法 Canvas 按昆仑原始尺寸绘制，不放大高度；three.js 预览完善前暂以 WIP 占位显示。</p>
             </CardContent>
           </Card>
           <Button render={<Link href="/editor" />} className="mt-4 w-full">
@@ -142,5 +156,7 @@ function pathLabel(def: PieceDef): string {
       return `圆弧 ${def.path.angle}° / R${def.path.radius}`;
     case "s":
       return `S 形横移 ${def.path.shift} cm`;
+    case "bezier":
+      return `昆仑端口 ${def.path.out.x} / ${def.path.out.y} cm，转角 ${def.path.turn}°`;
   }
 }
