@@ -2,6 +2,7 @@ import { CLOSE_TOLERANCE, type PieceLayout, type TrackLayout } from "@/core/geom
 import type { HeightSpec, PieceTone, RollSpec } from "@/core/model/types";
 import { worldToScreen, type Camera, type ScreenSize } from "./camera";
 import { heightColor } from "./height-color";
+import { layoutLabels, type LabelBox, type Rect } from "./labels";
 
 /**
  * 2D 渲染器：把几何内核的采样结果画到 Canvas 2D 上。
@@ -28,6 +29,8 @@ export interface DrawOptions {
   snapPoint?: Point | null;
   /** 配色：family 按模块家族（默认），height 按路面高度。图例由界面另行绘制 */
   colorMode?: "family" | "height";
+  /** 是否绘制难点说明：带引线的难点模块名称标签，默认绘制 */
+  showLabels?: boolean;
 }
 
 export const TONE_FILL: Record<PieceTone, string> = {
@@ -114,6 +117,7 @@ export function drawTrack(
   if (!layout.closure.closed && layout.pieces.length > 1) {
     drawOpenEnd(ctx, layout, toScreen);
   }
+  if (options.showLabels ?? true) drawChallengeLabels(ctx, layout, toScreen, camera.scale, size);
   if (options.snapPoint) {
     const at = toScreen(options.snapPoint);
     ctx.beginPath();
@@ -480,6 +484,69 @@ function drawTurnMark(ctx: CanvasRenderingContext2D, piece: PieceLayout, toScree
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text, labelAt.x, labelAt.y + 0.5);
+}
+
+/** 难点说明：每个难点模块旁一个带引线的名称标签，位置由 layoutLabels 计算 */
+function drawChallengeLabels(
+  ctx: CanvasRenderingContext2D,
+  layout: TrackLayout,
+  toScreen: (p: Point) => Point,
+  scale: number,
+  size: ScreenSize,
+) {
+  // 缩得太小时标签会挤成一团，不画
+  if (scale < 0.4) return;
+  const center = { x: (layout.stats.bounds.minX + layout.stats.bounds.maxX) / 2, y: (layout.stats.bounds.minY + layout.stats.bounds.maxY) / 2 };
+  const items = layout.pieces
+    .filter((piece) => piece.def?.challenge)
+    .map((piece) => {
+      const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
+      return { text: piece.def?.name ?? "", target: toScreen(middle), outward: { x: middle.x - center.x, y: middle.y - center.y } };
+    });
+  if (items.length === 0) return;
+
+  const obstacles: Rect[] = layout.pieces.map((piece) => {
+    const xs = piece.samples.outline.map((p) => toScreen(p).x);
+    const ys = piece.samples.outline.map((p) => toScreen(p).y);
+    const minX = Math.min(...xs);
+    const minY = Math.min(...ys);
+    return { x: minX, y: minY, w: Math.max(...xs) - minX, h: Math.max(...ys) - minY };
+  });
+  ctx.font = `12px ${FONT}`;
+  const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, {
+    bounds: { x: 4, y: 4, w: size.width - 8, h: size.height - 8 },
+  });
+  for (const box of boxes) drawLabelBox(ctx, box);
+}
+
+function drawLabelBox(ctx: CanvasRenderingContext2D, box: LabelBox) {
+  const { rect, anchor, target } = box;
+  // 引线与末端小圆点
+  ctx.beginPath();
+  ctx.moveTo(anchor.x, anchor.y);
+  ctx.lineTo(target.x, target.y);
+  ctx.strokeStyle = COLORS.labelBorder;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, 3, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.strokeStyle = COLORS.text;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // 标签
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 5);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.fill();
+  ctx.strokeStyle = COLORS.labelBorder;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = COLORS.text;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(box.text, rect.x + rect.w / 2, rect.y + rect.h / 2 + 0.5);
 }
 
 /** 未闭合时，用红色虚线把末端和起点连起来，提示还差多少 */

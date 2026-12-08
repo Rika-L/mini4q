@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { intersects, layoutLabels } from "./labels";
+
+const measure = (text: string) => text.length * 12;
+const center = (box: { rect: { x: number; y: number; w: number; h: number } }) => ({
+  x: box.rect.x + box.rect.w / 2,
+  y: box.rect.y + box.rect.h / 2,
+});
+
+describe("难点说明标签布局", () => {
+  it("标签放在赛道外侧，引线起点在标签边上", () => {
+    const [box] = layoutLabels([{ text: "坡头", target: { x: 300, y: 100 }, outward: { x: 0, y: -1 } }], measure, []);
+    const c = center(box);
+    expect(c.y).toBeLessThan(100);
+    expect(box.anchor.y).toBeGreaterThan(box.rect.y);
+    expect(box.anchor.y).toBeLessThanOrEqual(box.rect.y + box.rect.h + 1e-6);
+    expect(box.target).toEqual({ x: 300, y: 100 });
+  });
+
+  it("标签之间互不重叠", () => {
+    const items = Array.from({ length: 8 }, (_, i) => ({
+      text: `难点 ${i + 1}`,
+      target: { x: 200 + i * 12, y: 300 },
+      outward: { x: 0, y: 1 },
+    }));
+    const boxes = layoutLabels(items, measure, []);
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        expect(intersects(boxes[i].rect, boxes[j].rect)).toBe(false);
+      }
+    }
+  });
+
+  it("标签避开障碍物", () => {
+    const obstacle = { x: 250, y: 60, w: 200, h: 80 };
+    const [box] = layoutLabels([{ text: "波浪道", target: { x: 350, y: 150 }, outward: { x: 0, y: -1 } }], measure, [obstacle]);
+    expect(intersects(box.rect, obstacle)).toBe(false);
+  });
+
+  it("标签不超出可用区域", () => {
+    const bounds = { x: 0, y: 0, w: 300, h: 200 };
+    const boxes = layoutLabels(
+      [
+        { text: "立体波浪", target: { x: 20, y: 100 }, outward: { x: -1, y: 0 } },
+        { text: "1/2顺上旋", target: { x: 280, y: 100 }, outward: { x: 1, y: 0 } },
+      ],
+      measure,
+      [],
+      { bounds },
+    );
+    for (const box of boxes) {
+      expect(box.rect.x).toBeGreaterThanOrEqual(0);
+      expect(box.rect.x + box.rect.w).toBeLessThanOrEqual(300);
+    }
+  });
+
+  it("所有方向都被挡住时仍然给出标签", () => {
+    const everywhere = { x: -5000, y: -5000, w: 10000, h: 10000 };
+    const boxes = layoutLabels([{ text: "断崖", target: { x: 10, y: 10 }, outward: { x: 1, y: 0 } }], measure, [everywhere]);
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0].text).toBe("断崖");
+  });
+});

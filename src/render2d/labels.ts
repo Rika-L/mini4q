@@ -1,0 +1,118 @@
+import type { Point } from "@/core/geom";
+
+/**
+ * 难点说明的标签布局（纯函数，屏幕坐标）。
+ *
+ * 每个难点模块带一个写有名称的标签，用引线指向模块中点。
+ * 标签优先放在赛道外侧（远离赛道中心的方向），放不下时按角度依次尝试，
+ * 直到不与其他标签、不被赛道模块遮挡为止。
+ */
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface LabelItem {
+  text: string;
+  /** 引线指向的点（模块中点） */
+  target: Point;
+  /** 从赛道中心指向该模块的单位方向，标签优先沿这个方向摆放 */
+  outward: Point;
+}
+
+export interface LabelBox {
+  text: string;
+  /** 标签矩形 */
+  rect: Rect;
+  /** 引线在标签上的起点（矩形边上离目标最近的点） */
+  anchor: Point;
+  target: Point;
+}
+
+export interface LabelOptions {
+  /** 标签高度（像素） */
+  height?: number;
+  /** 标签近端与目标点的最小距离（像素） */
+  gap?: number;
+  /** 标签之间、标签与障碍物之间的最小间距（像素） */
+  padding?: number;
+  /** 可用区域，标签尽量不超出 */
+  bounds?: Rect;
+}
+
+/** 尝试的方向：先正外侧，再向两侧展开 */
+const ANGLES = [0, 25, -25, 50, -50, 75, -75, 100, -100, 135, -135, 180];
+
+const defaults = { height: 22, gap: 14, padding: 6 };
+
+export function layoutLabels(
+  items: LabelItem[],
+  measure: (text: string) => number,
+  obstacles: Rect[],
+  options: LabelOptions = {},
+): LabelBox[] {
+  const height = options.height ?? defaults.height;
+  const gap = options.gap ?? defaults.gap;
+  const padding = options.padding ?? defaults.padding;
+  const placed: LabelBox[] = [];
+  const blocked = [...obstacles];
+
+  for (const item of items) {
+    const w = measure(item.text) + 16;
+    const length = Math.hypot(item.outward.x, item.outward.y) || 1;
+    const base = { x: item.outward.x / length, y: item.outward.y / length };
+    let chosen: LabelBox | null = null;
+
+    for (const degrees of ANGLES) {
+      const a = (degrees * Math.PI) / 180;
+      const dir = {
+        x: base.x * Math.cos(a) - base.y * Math.sin(a),
+        y: base.x * Math.sin(a) + base.y * Math.cos(a),
+      };
+      // 标签中心离目标的距离：近端留出 gap
+      const reach = gap + Math.max((Math.abs(dir.x) * w) / 2, (Math.abs(dir.y) * height) / 2) + (w + height) / 4;
+      const center = { x: item.target.x + dir.x * reach, y: item.target.y + dir.y * reach };
+      const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
+      if (options.bounds && !inside(rect, options.bounds)) continue;
+      if (blocked.some((other) => intersects(rect, inflate(other, padding)))) continue;
+      chosen = { text: item.text, rect, anchor: edgePoint(center, rect, item.target), target: item.target };
+      break;
+    }
+
+    if (!chosen) {
+      // 所有方向都被挡住时，放到更远的外侧，保证标签一定可见
+      const reach = gap + 60 + w / 2;
+      const center = { x: item.target.x + base.x * reach, y: item.target.y + base.y * reach };
+      const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
+      chosen = { text: item.text, rect, anchor: edgePoint(center, rect, item.target), target: item.target };
+    }
+    placed.push(chosen);
+    blocked.push(chosen.rect);
+  }
+
+  return placed;
+}
+
+/** 从矩形中心朝目标方向的射线与矩形边的交点 */
+function edgePoint(center: Point, rect: Rect, target: Point): Point {
+  const dx = target.x - center.x;
+  const dy = target.y - center.y;
+  if (dx === 0 && dy === 0) return { x: center.x, y: center.y + rect.h / 2 };
+  const t = Math.min(Math.abs(dx) > 0 ? rect.w / 2 / Math.abs(dx) : Infinity, Math.abs(dy) > 0 ? rect.h / 2 / Math.abs(dy) : Infinity);
+  return { x: center.x + dx * t, y: center.y + dy * t };
+}
+
+function inflate(rect: Rect, by: number): Rect {
+  return { x: rect.x - by, y: rect.y - by, w: rect.w + by * 2, h: rect.h + by * 2 };
+}
+
+export function intersects(a: Rect, b: Rect): boolean {
+  return a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
+}
+
+function inside(inner: Rect, outer: Rect): boolean {
+  return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
+}
