@@ -95,6 +95,7 @@ export function TrackCanvas() {
       drawTrack(ctx, layout, camera, viewport, dpr, {
         selectedUid,
         showGrid,
+        showLabels,
         snapPoint,
         draggingUid,
         colorMode,
