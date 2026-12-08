@@ -1,4 +1,4 @@
-import { CLOSE_TOLERANCE, type PieceLayout, type TrackLayout } from "@/core/geom";
+import type { PieceLayout, TrackLayout } from "@/core/geom";
 import type { HeightSpec, PieceTone, RollSpec } from "@/core/model/types";
 import { worldToScreen, type Camera, type ScreenSize } from "./camera";
 import { heightColor } from "./height-color";
@@ -61,9 +61,7 @@ const COLORS = {
   arrow: "rgba(51, 65, 85, 0.5)",
   selected: "#0f172a",
   start: "#0f172a",
-  open: "#dc2626",
   turn: "#7c3aed",
-  gap: "#f59e0b",
   entry: "#16a34a",
   exit: "#2563eb",
   snap: "#16a34a",
@@ -96,9 +94,6 @@ export function drawTrack(
   const toScreen = (p: Point) => worldToScreen(camera, p, size);
 
   if (showGrid) drawGrid(ctx, camera, size);
-  // 接缝线画在模块下面，穿过模块的部分会被底板盖住，只露出断开处的空隙；
-  // 闭合赛道内部仍可能有被拖开的模块，所以不能只看是否闭合
-  drawJoints(ctx, layout, toScreen);
   for (const piece of layout.pieces) {
     const uid = piece.piece.uid;
     const state: PieceState =
@@ -115,9 +110,6 @@ export function drawTrack(
   // 顺旋、逆旋产生的转角标记画在赛道之上
   for (const piece of layout.pieces) {
     if (piece.piece.turn !== 0) drawTurnMark(ctx, piece, toScreen);
-  }
-  if (!layout.closure.closed && layout.pieces.length > 1) {
-    drawOpenEnd(ctx, layout, toScreen);
   }
   if (options.showLabels ?? true) drawChallengeLabels(ctx, layout, toScreen, camera.scale, size);
   if (options.snapPoint) {
@@ -300,40 +292,6 @@ function drawPort(ctx: CanvasRenderingContext2D, at: Point, color: string, text:
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text, at.x + 12 + width / 2, at.y + 0.5);
-}
-
-/** 自由摆放后没有接上的接缝：用橙色虚线把前一个出口和这个入口连起来 */
-function drawJoints(ctx: CanvasRenderingContext2D, layout: TrackLayout, toScreen: (p: Point) => Point) {
-  const pieces = layout.pieces;
-  for (let i = 1; i < pieces.length; i++) {
-    const piece = pieces[i];
-    if (!piece.def || piece.joint.gap <= CLOSE_TOLERANCE.position) continue;
-    const from = toScreen(pieces[i - 1].exit);
-    const to = toScreen(piece.entry);
-    ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = COLORS.gap;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x, to.y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.font = `11px ${FONT}`;
-    const text = `未连接 ${piece.joint.gap.toFixed(0)} cm`;
-    const width = ctx.measureText(text).width;
-    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-    ctx.fillStyle = COLORS.labelBg;
-    ctx.strokeStyle = COLORS.gap;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(mid.x - width / 2 - 4, mid.y - 9, width + 8, 18, 4);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#b45309";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, mid.x, mid.y + 0.5);
-  }
 }
 
 /** 沿中心线按固定横向偏移取出的点（车道线） */
@@ -548,28 +506,4 @@ function drawLabelBox(ctx: CanvasRenderingContext2D, box: LabelBox) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(box.text, rect.x + rect.w / 2, rect.y + rect.h / 2 + 0.5);
-}
-
-/** 未闭合时，用红色虚线把末端和起点连起来，提示还差多少 */
-function drawOpenEnd(ctx: CanvasRenderingContext2D, layout: TrackLayout, toScreen: (p: Point) => Point) {
-  const last = layout.pieces[layout.pieces.length - 1];
-  const first = layout.pieces[0];
-  if (!last || !first) return;
-  const from = toScreen(last.exit);
-  const to = toScreen(first.entry);
-  ctx.setLineDash([6, 6]);
-  ctx.strokeStyle = COLORS.open;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(from.x, from.y);
-  ctx.lineTo(to.x, to.y);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  ctx.arc(from.x, from.y, 6, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffffff";
-  ctx.fill();
-  ctx.strokeStyle = COLORS.open;
-  ctx.lineWidth = 2;
-  ctx.stroke();
 }
