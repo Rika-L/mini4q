@@ -8,6 +8,7 @@ import { analyzeTrack } from "@/core/geom";
 import { useEditorStore } from "@/state/editor-store";
 import { EditorToolbar } from "./editor-toolbar";
 import { HeightLegend } from "./height-legend";
+import { SelectionInfo } from "./selection-info";
 import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
 import { useEditorShortcuts } from "./use-editor-shortcuts";
@@ -101,6 +102,7 @@ export function EditorShell() {
         <main className="relative min-h-0 flex-1">
           <TrackCanvas />
           <HeightLegend />
+          <SelectionInfo layout={analysis.layout} />
         </main>
         <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
           <div className="md:hidden">
