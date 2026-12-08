@@ -59,16 +59,28 @@ describe("自由摆放", () => {
     expect(layout.pieces[1].entry.heading).toBe(25);
   });
 
-  it("模块没有接到前一个模块上时给出警告", () => {
+  it("模块入口悬空时给出警告", () => {
     const issues = analyzeTrack(track({ id: "start" }, { id: "straight-full", free: { x: 0, y: 300, heading: 0 } })).issues;
     const issue = issues.find((i) => i.code === "joint-gap");
     expect(issue?.level).toBe("warning");
-    expect(issue?.message).toContain("没有接到前一个模块上");
+    expect(issue?.message).toContain("入口没有接到其他模块上");
   });
 
   it("接上的模块不会产生接缝警告", () => {
     const issues = analyzeTrack(track({ id: "start" }, { id: "straight-full", free: { x: 120, y: 0, heading: 0 } })).issues;
     expect(issues.map((i) => i.code)).not.toContain("joint-gap");
+  });
+
+  it("数组顺序不相邻但端口接上时，不误报接缝警告", () => {
+    // 第 3 个模块在数组里跟着远处的第 2 个模块，但入口实际接在起点出口上
+    const issues = analyzeTrack(
+      track(
+        { id: "start" },
+        { id: "straight-full", free: { x: 1000, y: 0, heading: 0 } },
+        { id: "straight-full", free: { x: 120, y: 0, heading: 0 } },
+      ),
+    ).issues;
+    expect(issues.filter((i) => i.code === "joint-gap").map((i) => i.pieceIndex)).not.toContain(2);
   });
 });
 

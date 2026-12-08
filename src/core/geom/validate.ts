@@ -1,6 +1,6 @@
 import type { Track } from "../model/types";
 import { TURN_STEP } from "../model/types";
-import { buildLayout, CLOSE_TOLERANCE, type PieceLookup, type TrackLayout } from "./layout";
+import { buildLayout, CLOSE_TOLERANCE, isEntryConnected, type PieceLookup, type TrackLayout } from "./layout";
 import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";
 
@@ -105,18 +105,16 @@ function describeClosure(closure: TrackLayout["closure"]): string {
   return `赛道尚未成环：${parts.join("，")}`;
 }
 
-/** 自由摆放后，模块可能没有接到前一个模块的出口上 */
+/** 模块入口没有接到任何端口时才提醒；数组顺序不等于视觉连接顺序 */
 function checkJoints(pieces: PieceRow[]): Issue[] {
   const issues: Issue[] = [];
   for (const p of pieces) {
     if (p.index === 0 || !p.def) continue;
-    if (p.joint.gap > CLOSE_TOLERANCE.position || Math.abs(p.joint.headingDiff) > CLOSE_TOLERANCE.heading) {
-      const parts = [`相距 ${p.joint.gap.toFixed(1)} cm`];
-      if (Math.abs(p.joint.headingDiff) > CLOSE_TOLERANCE.heading) parts.push(`朝向相差 ${p.joint.headingDiff.toFixed(0)}°`);
+    if (!isEntryConnected(pieces, p.index)) {
       issues.push({
         code: "joint-gap",
         level: "warning",
-        message: `第 ${p.index + 1} 个模块（${p.def.name}）没有接到前一个模块上：${parts.join("，")}`,
+        message: `第 ${p.index + 1} 个模块（${p.def.name}）的入口没有接到其他模块上`,
         pieceIndex: p.index,
       });
     }

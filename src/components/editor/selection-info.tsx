@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import type { TrackLayout } from "@/core/geom";
+import { isEntryConnected, type TrackLayout } from "@/core/geom";
 import { heightBandLabel, heightColor } from "@/render2d/height-color";
 import { categoryLabel, heightLabel, lengthLabel, pairingHint, rollLabel, sizeLabel } from "@/lib/piece-format";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const def = piece.def;
 
   const maxZ = piece.samples.centerline.reduce((max, s) => Math.max(max, s.z), piece.entry.z);
-  const connected = piece.index === 0 || piece.joint.gap <= 1;
+  const connected = piece.index === 0 || isEntryConnected(layout.pieces, piece.index);
   const rows: { label: string; value: string }[] = [
     { label: "占地", value: sizeLabel(def) },
     { label: "中心线", value: lengthLabel(def) },
@@ -31,7 +31,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   if (piece.piece.turn !== 0) rows.push({ label: "入口转角", value: `${piece.piece.turn}°` });
   if (def.path.kind === "arc") rows.push({ label: "转向", value: TURN_MODE_LABELS[turnModeOf(piece.piece)] });
   else if (piece.flip) rows.push({ label: "镜像", value: "已镜像" });
-  if (piece.index > 0) rows.push({ label: "摆放", value: connected ? "已接上前一个模块" : `未连接，相距 ${piece.joint.gap.toFixed(0)} cm` });
+  if (piece.index > 0) rows.push({ label: "摆放", value: connected ? "入口已接到其他模块" : "入口悬空，未接到任何端口" });
   rows.push({ label: "数据来源", value: def.source === "spec" ? "零件规范" : "估算，待校准" });
 
   const hint = pairingHint(def) ?? def.note ?? null;

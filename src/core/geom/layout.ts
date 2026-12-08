@@ -291,6 +291,25 @@ export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: P
  * 独立环数 = 边数 - 节点数 + 连通分量数；有且仅有一个环时赛道闭合。
  * 朝向和高度只作为提示信息返回，不影响闭合，用户要的只是「成环」。
  */
+/**
+ * 模块的入口是否接到了其他模块的端口。
+ *
+ * 数组顺序只是添加顺序，删除、拖动后不再等于视觉连接顺序；不能再用「前一个模块」
+ * 判断接缝，否则成环赛道里数组不相邻的模块会被误报为没接上。端口重合即视为接上，
+ * 与闭合判定使用同一个距离。
+ */
+export function isEntryConnected(pieces: PieceLayout[], index: number): boolean {
+  const own = pieces[index];
+  if (!own?.def || own.samples.outline.length === 0) return true;
+  return pieces.some((other) => {
+    if (other.index === index || !other.def || other.samples.outline.length === 0) return false;
+    return (
+      distance(own.entry.x, own.entry.y, other.entry.x, other.entry.y) <= PORT_JOIN_DISTANCE ||
+      distance(own.entry.x, own.entry.y, other.exit.x, other.exit.y) <= PORT_JOIN_DISTANCE
+    );
+  });
+}
+
 export function checkClosure(pieces: PieceLayout[]): Closure {
   const usable = pieces.filter((piece) => piece.def && piece.samples.outline.length > 0);
   const ports: Array<{ pieceIndex: number; end: "entry" | "exit"; x: number; y: number }> = [];
