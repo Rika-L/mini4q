@@ -71,26 +71,25 @@ export function validateLayout(layout: TrackLayout): Issue[] {
 
   if (pieces.length > 1) {
     const { closure } = layout;
-    const aligned =
-      closure.offset <= CLOSE_TOLERANCE.position && Math.abs(closure.headingDiff) <= CLOSE_TOLERANCE.heading;
-    if (aligned && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
+    // 闭合只看是否成环；高度不一致降级为提示，不再否定闭合状态
+    if (closure.loops === 1 && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
       issues.push({
         code: "height-not-zero",
-        level: "error",
-        message: `赛道回到起点时没有落到地面，高度相差 ${closure.heightDiff.toFixed(0)} mm`,
+        level: "warning",
+        message: `赛道成环处高度相差 ${closure.heightDiff.toFixed(0)} mm`,
       });
     } else if (!closure.closed) {
       issues.push({
         code: "not-closed",
         level: "info",
-        message: describeGap(layout),
+        message: describeClosure(closure),
       });
     }
   }
 
   issues.push(...checkJoints(pieces));
   issues.push(...checkDrops(pieces));
-  issues.push(...checkOverlaps(pieces, layout.closure.closed, layout.trackWidth));
+  issues.push(...checkOverlaps(pieces, layout.closure.joinedPairs, layout.trackWidth));
   issues.push(...checkSlopes(pieces));
   issues.push(...checkBanks(pieces));
   issues.push(...checkRoll(pieces, layout));
@@ -98,12 +97,12 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   return issues;
 }
 
-function describeGap(layout: TrackLayout): string {
-  const { closure } = layout;
+function describeClosure(closure: TrackLayout["closure"]): string {
+  if (closure.loops > 1) return `赛道有 ${closure.loops} 个环，请调整为有且仅有一个环`;
   const parts = [`末端距离起点 ${closure.offset.toFixed(1)} cm`];
   if (Math.abs(closure.headingDiff) > 1) parts.push(`朝向相差 ${closure.headingDiff.toFixed(1)}°`);
   if (Math.abs(closure.heightDiff) > 2) parts.push(`高度相差 ${closure.heightDiff.toFixed(0)} mm`);
-  return `赛道尚未闭合：${parts.join("，")}`;
+  return `赛道尚未成环：${parts.join("，")}`;
 }
 
 /** 自由摆放后，模块可能没有接到前一个模块的出口上 */
@@ -147,16 +146,17 @@ function checkDrops(pieces: TrackLayout["pieces"]): Issue[] {
  * 重叠检测：比较任意两个不相邻模块的左边缘、中心线和右边缘。
  * 只有相邻模块才允许共用边界；高度差足够时允许立体交叉。
  */
-function checkOverlaps(pieces: PieceRow[], closed: boolean, trackWidth: number): Issue[] {
+function checkOverlaps(pieces: PieceRow[], joinedPairs: Array<[number, number]>, trackWidth: number): Issue[] {
   const issues: Issue[] = [];
+  const joined = new Set(joinedPairs.map(([a, b]) => `${a}-${b}`));
   for (let i = 0; i < pieces.length; i++) {
     const a = pieces[i];
     if (!a.def) continue;
     for (let j = i + 2; j < pieces.length; j++) {
       const b = pieces[j];
       if (!b.def) continue;
-      // 赛道闭合时，首尾两个模块共用边界
-      if (closed && i === 0 && j === pieces.length - 1) continue;
+      // 端口接上的模块共用边界，不算重叠；闭合处未必是第 1 个和最后 1 个
+      if (joined.has(`${i}-${j}`)) continue;
       if (!overlapsBounds(a.bounds, b.bounds)) continue;
       const gap = minHeightGap(a, b, trackWidth);
       if (gap === null) continue;

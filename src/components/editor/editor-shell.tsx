@@ -42,10 +42,12 @@ export function EditorShell() {
   const warnings = analysis.issues.filter((issue) => issue.level === "warning");
 
   const closureText = closure.closed
-    ? "已闭合"
-    : stats.pieceCount > 1
-      ? `未闭合 · 相距 ${Math.round(closure.offset)} cm`
-      : "只有起点";
+    ? `已闭合 · ${closure.loops} 个环`
+    : closure.loops > 1
+      ? `未闭合 · ${closure.loops} 个环`
+      : stats.pieceCount > 1
+        ? `未成环 · 相距 ${Math.round(closure.offset)} cm`
+        : "只有起点";
 
   const statsItems = [
     { label: "模块", value: `${stats.pieceCount}` },

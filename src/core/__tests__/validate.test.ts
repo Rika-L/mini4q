@@ -57,12 +57,12 @@ describe("结构校验", () => {
 });
 
 describe("高度校验", () => {
-  it("闭合但高度不一致时报告错误", () => {
+  it("闭合但高度不一致时报告警告", () => {
     const track = rectangle("slope-full-up");
     const { layout, issues } = analyzeTrack(track);
     expect(layout.closure.offset).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.closure.heightDiff)).toBeGreaterThan(2);
-    expect(issues).toContainEqual(expect.objectContaining({ code: "height-not-zero", level: "error" }));
+    expect(issues).toContainEqual(expect.objectContaining({ code: "height-not-zero", level: "warning" }));
   });
 
   it("落差大于当前高度的断崖报告错误", () => {

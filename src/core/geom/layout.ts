@@ -12,7 +12,7 @@ import { originPose, samplePiece, type PieceSamples, type Pose, type Point } fro
 /** 单位厘米。五轨 60 cm 来自零件规范；三轨按车道宽 11.5 cm × 3 加护墙取 36 cm */
 export const TRACK_WIDTH: Record<RailCount, number> = { 3: 36, 5: 60 };
 
-/** 闭合判定容差 */
+/** 接缝与高度校验容差 */
 export const CLOSE_TOLERANCE = {
   /** 位置（厘米） */
   position: 1,
@@ -21,6 +21,12 @@ export const CLOSE_TOLERANCE = {
   /** 高度（毫米） */
   height: 2,
 };
+
+/**
+ * 两个端口视为接在一起的距离（厘米）。闭合判定只看端口是否成环，
+ * 不再要求朝向和高度对齐；距离沿用吸附范围。
+ */
+export const PORT_JOIN_DISTANCE = 10;
 
 export interface Bounds {
   minX: number;
@@ -46,10 +52,14 @@ export interface PieceLayout {
 
 export interface Closure {
   closed: boolean;
-  /** 末尾出口相对起点入口的偏差 */
+  /** 独立环数量：有且仅有一个环才算闭合 */
+  loops: number;
+  /** 末尾出口相对起点入口的偏差，仅作提示，不参与闭合判断 */
   offset: number;
   headingDiff: number;
   heightDiff: number;
+  /** 端口接上的模块对（下标从小到大），供重叠检测跳过共边 */
+  joinedPairs: Array<[number, number]>;
 }
 
 export interface TrackStats {
@@ -120,7 +130,7 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
 
   return {
     pieces,
-    closure: checkClosure(track.pieces.length, pose, pieces[0]?.entry),
+    closure: checkClosure(pieces),
     stats: computeStats(track, pieces),
     trackWidth: width,
   };
@@ -155,17 +165,96 @@ export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: P
   return false;
 }
 
-/** 末尾出口回到起点入口，且朝向和高度一致，视为闭合 */
-export function checkClosure(count: number, exit: Pose, start: Pose): Closure {
-  const offset = distance(exit.x, exit.y, start.x, start.y);
-  const headingDiff = normalizeAngle(exit.heading - start.heading);
-  const heightDiff = exit.z - start.z;
-  const closed =
-    count > 1 &&
-    offset <= CLOSE_TOLERANCE.position &&
-    Math.abs(headingDiff) <= CLOSE_TOLERANCE.heading &&
-    Math.abs(heightDiff) <= CLOSE_TOLERANCE.height;
-  return { closed, offset, headingDiff, heightDiff };
+/**
+ * 闭合判定：把每个模块看成一条从入口连到出口的边，端口位置重合就连成同一个节点。
+ * 独立环数 = 边数 - 节点数 + 连通分量数；有且仅有一个环时赛道闭合。
+ * 朝向和高度只作为提示信息返回，不影响闭合，用户要的只是「成环」。
+ */
+export function checkClosure(pieces: PieceLayout[]): Closure {
+  const usable = pieces.filter((piece) => piece.def && piece.samples.outline.length > 0);
+  const ports: Array<{ pieceIndex: number; end: "entry" | "exit"; x: number; y: number }> = [];
+  for (const piece of usable) {
+    ports.push({ pieceIndex: piece.index, end: "entry", x: piece.entry.x, y: piece.entry.y });
+    ports.push({ pieceIndex: piece.index, end: "exit", x: piece.exit.x, y: piece.exit.y });
+  }
+
+  // 端口重合的连成同一个节点
+  const joinedPorts = new DisjointSet(ports.length);
+  for (let i = 0; i < ports.length; i++) {
+    for (let j = i + 1; j < ports.length; j++) {
+      if (Math.hypot(ports[i]!.x - ports[j]!.x, ports[i]!.y - ports[j]!.y) <= PORT_JOIN_DISTANCE) {
+        joinedPorts.union(i, j);
+      }
+    }
+  }
+
+  const edges: Array<{ a: number; b: number }> = [];
+  const vertices = new Set<number>();
+  for (const piece of usable) {
+    const entryId = ports.findIndex((port) => port.pieceIndex === piece.index && port.end === "entry");
+    const exitId = ports.findIndex((port) => port.pieceIndex === piece.index && port.end === "exit");
+    const a = joinedPorts.find(entryId);
+    const b = joinedPorts.find(exitId);
+    edges.push({ a, b });
+    vertices.add(a);
+    vertices.add(b);
+  }
+
+  // 在「端口节点」上再按模块连边，数出连通分量
+  const connected = new DisjointSet(ports.length);
+  for (const edge of edges) connected.union(edge.a, edge.b);
+  const components = new Set([...vertices].map((root) => connected.find(root)));
+  const loops = edges.length - vertices.size + components.size;
+
+  // 记录端口接上的模块对：闭合后首尾也许不是首尾相接，不能只跳过第 1 个和最后 1 个
+  const joined = new Set<string>();
+  for (let i = 0; i < ports.length; i++) {
+    for (let j = i + 1; j < ports.length; j++) {
+      const a = ports[i]!.pieceIndex;
+      const b = ports[j]!.pieceIndex;
+      if (a === b || joinedPorts.find(i) !== joinedPorts.find(j)) continue;
+      joined.add(`${Math.min(a, b)}-${Math.max(a, b)}`);
+    }
+  }
+
+  const start = pieces[0]?.entry;
+  const end = pieces[pieces.length - 1]?.exit;
+  const offset = start && end ? distance(end.x, end.y, start.x, start.y) : 0;
+  const headingDiff = start && end ? normalizeAngle(end.heading - start.heading) : 0;
+  const heightDiff = start && end ? end.z - start.z : 0;
+
+  return {
+    closed: loops === 1,
+    loops,
+    offset,
+    headingDiff,
+    heightDiff,
+    joinedPairs: [...joined].map((key) => key.split("-").map(Number) as [number, number]),
+  };
+}
+
+/** 并查集：用于把重合端口和相连节点合并 */
+class DisjointSet {
+  private parent: number[];
+
+  constructor(size: number) {
+    this.parent = Array.from({ length: size }, (_, index) => index);
+  }
+
+  find(value: number): number {
+    let current = value;
+    while (this.parent[current] !== current) {
+      this.parent[current] = this.parent[this.parent[current]!]!;
+      current = this.parent[current]!;
+    }
+    return current;
+  }
+
+  union(a: number, b: number): void {
+    const ra = this.find(a);
+    const rb = this.find(b);
+    if (ra !== rb) this.parent[rb] = ra;
+  }
 }
 
 function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {

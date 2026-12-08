@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "../model/factory";
 import type { Track } from "../model/types";
-import { buildLayout, CLOSE_TOLERANCE, resolveAutoTurn, TRACK_WIDTH } from "../geom/layout";
+import { getPieceDef } from "../catalog";
+import { buildLayout, CLOSE_TOLERANCE, checkClosure, resolveAutoTurn, TRACK_WIDTH, type PieceLayout } from "../geom/layout";
 
 const near = (a: number, b: number, eps = 1e-6) => expect(Math.abs(a - b)).toBeLessThanOrEqual(eps);
 
@@ -147,5 +148,50 @@ describe("弯道自动转向", () => {
     // 在 (300, 300) 处朝南：向左的出口在 (360, 240)，向右的出口在 (240, 240)，右侧更靠近起点
     const entry = { x: 300, y: 300, heading: -90, z: 0, roll: 0 };
     expect(resolveAutoTurn(previous, cornerDef, entry, TRACK_WIDTH[5])).toBe(true);
+  });
+});
+
+describe("闭合判定", () => {
+  const def = getPieceDef("straight-full")!;
+  const pose = (x: number, y: number, heading = 0, z = 0) => ({ x, y, heading, z, roll: 0 });
+  const piece = (index: number, entry: ReturnType<typeof pose>, exit: ReturnType<typeof pose>): PieceLayout =>
+    ({
+      index,
+      piece: createPiece("straight-full"),
+      def,
+      entry,
+      exit,
+      joint: { gap: 0, headingDiff: 0 },
+      flip: false,
+      samples: { entry, exit, centerline: [], left: [], right: [], outline: [{ x: 0, y: 0 }] },
+      bounds: { minX: 0, maxX: 0, minY: 0, maxY: 0 },
+    }) as unknown as PieceLayout;
+
+  it("有且仅有一个环就算闭合，朝向和高度不参与判断", () => {
+    const closure = checkClosure([
+      piece(0, pose(0, 0), pose(100, 0)),
+      piece(1, pose(100, 0), pose(0, 0, 170, 75)),
+    ]);
+    expect(closure.loops).toBe(1);
+    expect(closure.closed).toBe(true);
+    expect(closure.heightDiff).toBe(75);
+  });
+
+  it("没有成环时给出末端偏差", () => {
+    const closure = checkClosure([piece(0, pose(0, 0), pose(100, 0)), piece(1, pose(100, 0), pose(200, 0))]);
+    expect(closure.loops).toBe(0);
+    expect(closure.closed).toBe(false);
+    near(closure.offset, 200);
+  });
+
+  it("有两个环时不算闭合", () => {
+    const closure = checkClosure([
+      piece(0, pose(0, 0), pose(100, 0)),
+      piece(1, pose(100, 0), pose(0, 0)),
+      piece(2, pose(100, 0), pose(200, 0)),
+      piece(3, pose(200, 0), pose(100, 0)),
+    ]);
+    expect(closure.loops).toBe(2);
+    expect(closure.closed).toBe(false);
   });
 });
