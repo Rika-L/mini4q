@@ -7,10 +7,11 @@ import { useEditorStore } from "@/state/editor-store";
  * 编辑器的键盘快捷键：
  * - Delete / Backspace：删除选中模块
  * - Ctrl/Cmd + Z：撤销；Ctrl/Cmd + Shift + Z 或 Ctrl + Y：重做
+ * - Ctrl/Cmd + S：保存
  * - Esc：取消选中
  * 焦点在输入框里时不处理，避免影响输入。
  */
-export function useEditorShortcuts() {
+export function useEditorShortcuts({ onSave }: { onSave?: () => void } = {}) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -24,6 +25,11 @@ export function useEditorShortcuts() {
         event.preventDefault();
         if (event.shiftKey) store.redo();
         else store.undo();
+        return;
+      }
+      if (modifier && key === "s") {
+        event.preventDefault();
+        onSave?.();
         return;
       }
       if (modifier && key === "y") {
@@ -44,5 +50,5 @@ export function useEditorShortcuts() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [onSave]);
 }

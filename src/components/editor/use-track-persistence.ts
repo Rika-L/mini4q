@@ -1,0 +1,120 @@
+"use client";
+
+import { useCallback, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { trackSchema } from "@/core/model/schema";
+import type { Track } from "@/core/model/types";
+import { renderTrackImage } from "@/render2d/export";
+import { getRepository } from "@/storage/local-repository";
+import { safeFileName } from "@/lib/file-name";
+import { useEditorStore } from "@/state/editor-store";
+
+/**
+ * 赛道的保存、草稿自动保存与恢复。
+ *
+ * - 内容有未保存的修改时，停止操作 2 秒后把草稿写入本地数据库
+ * - 打开编辑器时发现有草稿就恢复，并提示
+ * - 点击保存：写入本地数据库并生成缩略图，草稿随之清除
+ */
+
+/** 停止编辑多久后写草稿（毫秒） */
+const DRAFT_DELAY = 2000;
+
+export function useTrackPersistence() {
+  const timer = useRef<number | undefined>(undefined);
+  const repo = useRef(getRepository());
+
+  const save = useCallback(async () => {
+    const store = useEditorStore.getState();
+    const track = store.track;
+    try {
+      const thumbnail = renderTrackImage(track, { width: 320, showLabels: false })?.toDataURL("image/png");
+      await repo.current.save(track, thumbnail);
+      await repo.current.clearDraft();
+      store.markSaved();
+      toast.success(`已保存「${track.name}」`);
+    } catch (error) {
+      toast.error("保存失败", { description: error instanceof Error ? error.message : undefined });
+    }
+  }, []);
+
+  // 打开编辑器时：恢复草稿，或确认当前赛道是否已保存过
+  useEffect(() => {
+    const repository = repo.current;
+    let cancelled = false;
+    (async () => {
+      const draft = await repository.getDraft();
+      const current = useEditorStore.getState().track;
+      if (cancelled) return;
+      if (draft && draft.pieces.length > 1) {
+        const saved = await repository.get(draft.id);
+        if (cancelled) return;
+        if (saved && saved.updatedAt === draft.updatedAt) {
+          // 草稿其实已经保存过
+          if (draft.id === current.id) useEditorStore.getState().markSaved();
+          await repository.clearDraft();
+          return;
+        }
+        useEditorStore.getState().setTrack(draft);
+        toast.success("已恢复上次未保存的编辑", { description: draft.name });
+        return;
+      }
+      const saved = await repository.get(current.id);
+      if (!cancelled && saved?.updatedAt === current.updatedAt) useEditorStore.getState().markSaved();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 内容变化后延时写草稿
+  useEffect(() => {
+    const unsubscribe = useEditorStore.subscribe((state, previous) => {
+      if (state.track === previous.track) return;
+      window.clearTimeout(timer.current);
+      if (state.track === state.savedSnapshot) {
+        void repo.current.clearDraft();
+        return;
+      }
+      timer.current = window.setTimeout(() => {
+        void repo.current.saveDraft(useEditorStore.getState().track);
+      }, DRAFT_DELAY);
+    });
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timer.current);
+    };
+  }, []);
+
+  return { save };
+}
+
+/** 导出为 JSON 文件 */
+export function exportTrackFile(track: Track): void {
+  const blob = new Blob([JSON.stringify(track, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${safeFileName(track.name)}.mini4qu.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** 从 JSON 文件导入，格式不正确时抛出错误 */
+export async function importTrackFile(file: File): Promise<Track> {
+  const text = await file.text();
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error("文件不是有效的 JSON");
+  }
+  const result = trackSchema.safeParse(json);
+  if (!result.success) {
+    throw new Error("文件不是本编辑器的赛道格式");
+  }
+  // 导入的赛道当作一条新赛道，避免覆盖本地同名的已保存赛道
+  return { ...result.data, id: crypto.randomUUID(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+}

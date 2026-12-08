@@ -1,6 +1,7 @@
 import { buildLayout, snapFreePose, type SnapTarget } from "@/core/geom";
 import { samplePiece } from "@/core/geom/sample";
 import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePiece } from "@/core/edit";
+import { createTrack } from "@/core/model/factory";
 import { defaultTrack } from "@/core/presets";
 import { getPieceDef } from "@/core/catalog";
 import type { FreePose, Piece, Track } from "@/core/model/types";
@@ -87,6 +88,18 @@ interface EditorState {
   /** 松手：把当前位置写入赛道 */
   endDrag: () => void;
   setTrack: (track: Track) => void;
+  /** 修改赛道名称 */
+  rename: (name: string) => void;
+  /** 打开一条已保存的赛道：载入并记为「已保存」 */
+  loadTrack: (track: Track) => void;
+  /** 新建只有起点的赛道 */
+  newTrack: () => void;
+  /** 最近一次保存的赛道内容；track 与它相同时表示没有未保存的修改 */
+  savedSnapshot: Track | null;
+  /** 标记当前内容已保存 */
+  markSaved: () => void;
+  /** 标记当前内容尚未保存（例如已保存的那份被删除后） */
+  markUnsaved: () => void;
   select: (uid: string | null) => void;
   setCamera: (camera: Camera) => void;
   setViewport: (width: number, height: number) => void;
@@ -128,6 +141,7 @@ export const useEditorStore = create<EditorState>()(
       viewport: { width: 0, height: 0 },
       showGrid: true,
       showLabels: true,
+      savedSnapshot: null,
       drag: null,
       hoverUid: null,
       colorMode: "family",
@@ -179,6 +193,22 @@ export const useEditorStore = create<EditorState>()(
       },
 
       setTrack: (track) => set({ track, selectedUid: null, drag: null, hoverUid: null }),
+
+      rename: (name) => {
+        const trimmed = name.trim();
+        if (!trimmed || trimmed === get().track.name) return;
+        set({ track: { ...get().track, name: trimmed } });
+      },
+
+      loadTrack: (track) => set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track }),
+
+      newTrack: () => {
+        const track = createTrack();
+        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: null });
+      },
+
+      markSaved: () => set({ savedSnapshot: get().track }),
+      markUnsaved: () => set({ savedSnapshot: null }),
       select: (uid) => set({ selectedUid: uid }),
       setCamera: (camera) => set({ camera }),
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),

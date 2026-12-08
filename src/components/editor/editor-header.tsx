@@ -1,0 +1,167 @@
+"use client";
+
+import { FolderOpen, MoreHorizontal, Save } from "lucide-react";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useEditorStore } from "@/state/editor-store";
+import { SavedTracksSheet } from "./saved-tracks";
+
+/**
+ * 编辑器顶栏：返回、赛道名称、保存状态、保存按钮、已保存赛道和更多操作。
+ */
+export interface HeaderActions {
+  save: () => void;
+  newTrack: () => void;
+  saveImage: () => void;
+  importFile: (file: File) => void;
+  exportFile: () => void;
+}
+
+export function EditorHeader({ actions }: { actions: HeaderActions }) {
+  const track = useEditorStore((state) => state.track);
+  const savedSnapshot = useEditorStore((state) => state.savedSnapshot);
+  const dirty = track !== savedSnapshot;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
+  const pieceCount = useEditorStore((state) => state.track.pieces.length);
+
+  const pickNewTrack = () => {
+    if (dirty && pieceCount > 1) setConfirmNew(true);
+    else actions.newTrack();
+  };
+
+  return (
+    <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <TrackNameInput key={`${track.id}:${track.name}`} />
+        <Badge variant={dirty ? "secondary" : "outline"} className="shrink-0">
+          {dirty ? "编辑中 · 未保存" : savedSnapshot ? "已保存" : "未保存"}
+        </Badge>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1">
+        <Button size="sm" onClick={actions.save} title="保存到浏览器本地 (Ctrl+S)">
+          <Save className="size-3.5" data-icon="inline-start" />
+          <span className="max-sm:sr-only">保存</span>
+        </Button>
+        <Button size="icon-sm" variant="ghost" aria-label="已保存赛道" title="已保存赛道" onClick={() => setSavedOpen(true)}>
+          <FolderOpen className="size-4" />
+        </Button>
+
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetTrigger
+            render={<Button size="icon-sm" variant="ghost" aria-label="更多操作" title="更多操作" />}
+          >
+            <MoreHorizontal className="size-4" />
+          </SheetTrigger>
+          <SheetContent side="right" className="w-72">
+            <SheetHeader>
+              <SheetTitle>更多操作</SheetTitle>
+              <SheetDescription className="sr-only">新建赛道、保存图片、导入与导出文件</SheetDescription>
+            </SheetHeader>
+            <div className="flex flex-col gap-1 px-4">
+              <MenuButton onClick={pickNewTrack}>新建赛道</MenuButton>
+              <MenuButton
+                onClick={() => {
+                  setMenuOpen(false);
+                  actions.saveImage();
+                }}
+              >
+                保存图片（PNG）
+              </MenuButton>
+              <MenuButton
+                onClick={() => {
+                  setMenuOpen(false);
+                  actions.exportFile();
+                }}
+              >
+                导出赛道文件
+              </MenuButton>
+              <label className="flex h-9 cursor-pointer items-center rounded-lg px-2 text-sm hover:bg-muted">
+                导入赛道文件
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  className="sr-only"
+                  aria-label="导入赛道文件"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) {
+                      setMenuOpen(false);
+                      actions.importFile(file);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+
+      <SavedTracksSheet open={savedOpen} onOpenChange={setSavedOpen} />
+
+      <AlertDialog open={confirmNew} onOpenChange={setConfirmNew}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>放弃当前的修改？</AlertDialogTitle>
+            <AlertDialogDescription>当前赛道还有未保存的修改，新建赛道后这些修改会丢失。</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>继续编辑</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmNew(false);
+                actions.newTrack();
+              }}
+            >
+              新建
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </header>
+  );
+}
+
+function MenuButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" className="flex h-9 items-center rounded-lg px-2 text-left text-sm hover:bg-muted" onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+/** 赛道名称输入框：回车或失焦时生效。切换赛道时随 key 重新挂载，显示新的名称 */
+function TrackNameInput() {
+  const rename = useEditorStore((state) => state.rename);
+  const [name, setName] = useState(useEditorStore.getState().track.name);
+  const commit = () => rename(name);
+
+  return (
+    <input
+      value={name}
+      maxLength={40}
+      aria-label="赛道名称"
+      className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-base font-semibold outline-none hover:border-border focus:border-ring focus:ring-3 focus:ring-ring/50"
+      onChange={(event) => setName(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+    />
+  );
+}

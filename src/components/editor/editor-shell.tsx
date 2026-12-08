@@ -3,6 +3,7 @@
 import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { analyzeTrack } from "@/core/geom";
@@ -10,6 +11,9 @@ import { useEditorStore } from "@/state/editor-store";
 import { EditorToolbar } from "./editor-toolbar";
 import { HeightLegend } from "./height-legend";
 import { SelectionInfo } from "./selection-info";
+import { EditorHeader } from "./editor-header";
+import { useTrackPersistence, exportTrackFile, importTrackFile } from "./use-track-persistence";
+import { saveTrackImage } from "./save-image";
 import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
 import { useEditorShortcuts } from "./use-editor-shortcuts";
@@ -30,7 +34,9 @@ export function EditorShell() {
   const colorMode = useEditorStore((state) => state.colorMode);
   const setColorMode = useEditorStore((state) => state.setColorMode);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
-  useEditorShortcuts();
+  const { save } = useTrackPersistence();
+  const newTrack = useEditorStore((state) => state.newTrack);
+  useEditorShortcuts({ onSave: () => void save() });
   const { stats, closure } = analysis.layout;
   const errors = analysis.issues.filter((issue) => issue.level === "error");
   const warnings = analysis.issues.filter((issue) => issue.level === "warning");
@@ -51,12 +57,29 @@ export function EditorShell() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <header className="flex items-center justify-between gap-3 border-b px-4 py-2">
-        <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold">迷你四驱车赛道编辑器</h1>
-          <p className="truncate text-xs text-muted-foreground">{track.name}</p>
-        </div>
-      </header>
+      <EditorHeader
+        actions={{
+          save: () => void save(),
+          newTrack,
+          saveImage: () => {
+            void saveTrackImage(track, { showLabels, colorMode })
+              .then((result) => toast.success(result === "shared" ? "已打开系统分享" : "图片已保存"))
+              .catch((error: unknown) => toast.error("保存图片失败", { description: error instanceof Error ? error.message : undefined }));
+          },
+          exportFile: () => {
+            exportTrackFile(track);
+            toast.success("赛道文件已导出");
+          },
+          importFile: (file) => {
+            void importTrackFile(file)
+              .then((imported) => {
+                useEditorStore.getState().setTrack(imported);
+                toast.success(`已导入「${imported.name}」`);
+              })
+              .catch((error: unknown) => toast.error("导入失败", { description: error instanceof Error ? error.message : undefined }));
+          },
+        }}
+      />
 
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <div className="flex items-center gap-1">

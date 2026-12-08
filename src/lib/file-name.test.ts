@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { formatDateTime, safeFileName } from "./file-name";
+
+describe("safeFileName", () => {
+  it("替换操作系统不允许的字符", () => {
+    expect(safeFileName('我的/赛道: "测试"?')).toBe("我的_赛道_ _测试_");
+  });
+
+  it("空名称回退为默认名", () => {
+    expect(safeFileName("   ")).toBe("赛道");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("按月日时分显示", () => {
+    expect(formatDateTime("2026-12-08T18:30:00")).toBe("12-08 18:30");
+  });
+
+  it("无效日期返回空字符串", () => {
+    expect(formatDateTime("not a date")).toBe("");
+  });
+});
