@@ -6,6 +6,7 @@ import { defaultTrack } from "@/core/presets";
 import { getPieceDef } from "@/core/catalog";
 import type { FreePose, Piece, Track } from "@/core/model/types";
 import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
+import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { normalizeAngle } from "@/core/geom/math";
 import { create, useStore } from "zustand";
 import { temporal } from "zundo";
@@ -147,7 +148,7 @@ export const useEditorStore = create<EditorState>()(
       persisted: false,
       drag: null,
       hoverUid: null,
-      colorMode: "family",
+      colorMode: DEFAULT_COLOR_MODE,
 
       setHover: (uid) => {
         if (get().hoverUid !== uid) set({ hoverUid: uid });

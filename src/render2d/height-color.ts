@@ -6,6 +6,9 @@
  * 单位：毫米。
  */
 
+/** 默认配色：按高度着色，让不同高度的模块一眼可辨；家族色仍可手动切换 */
+export const DEFAULT_COLOR_MODE = "height" as const;
+
 export interface HeightBand {
   /** 这一档的最高高度（含），Infinity 表示不设上限 */
   max: number;

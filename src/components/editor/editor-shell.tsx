@@ -86,7 +86,7 @@ export function EditorShell() {
           <Button size="xs" variant={colorMode === "family" ? "secondary" : "ghost"} aria-pressed={colorMode === "family"} title="按模块家族着色" onClick={() => setColorMode("family")}>
             家族色
           </Button>
-          <Button size="xs" variant={colorMode === "height" ? "secondary" : "ghost"} aria-pressed={colorMode === "height"} title="按路面高度着色，右侧显示图例" onClick={() => setColorMode("height")}>
+          <Button size="xs" variant={colorMode === "height" ? "secondary" : "ghost"} aria-pressed={colorMode === "height"} title="按路面高度着色（默认），右侧显示图例" onClick={() => setColorMode("height")}>
             高度色
           </Button>
           <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />

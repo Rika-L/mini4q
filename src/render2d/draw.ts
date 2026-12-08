@@ -1,7 +1,7 @@
 import type { PieceLayout, TrackLayout } from "@/core/geom";
 import type { HeightSpec, PieceTone, RollSpec } from "@/core/model/types";
 import { worldToScreen, type Camera, type ScreenSize } from "./camera";
-import { heightColor } from "./height-color";
+import { DEFAULT_COLOR_MODE, heightColor } from "./height-color";
 import { layoutLabels, type LabelBox, type Rect } from "./labels";
 
 /**
@@ -104,7 +104,7 @@ export function drawTrack(
           : uid === options.hoverUid
             ? "hover"
             : "normal";
-    drawPiece(ctx, layout, piece, toScreen, camera.scale, state, options.colorMode ?? "family");
+    drawPiece(ctx, layout, piece, toScreen, camera.scale, state, options.colorMode ?? DEFAULT_COLOR_MODE);
   }
   drawStart(ctx, layout, toScreen);
   // 顺旋、逆旋产生的转角标记画在赛道之上

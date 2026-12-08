@@ -2,6 +2,7 @@ import { analyzeTrack, type TrackLayout } from "@/core/geom";
 import type { Track } from "@/core/model/types";
 import { fitCamera } from "./camera";
 import { drawTrack } from "./draw";
+import { DEFAULT_COLOR_MODE } from "./height-color";
 
 /**
  * 把整条赛道画到一张离屏画布上，用于导出图片和生成缩略图。
@@ -51,7 +52,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   drawTrack(ctx, layout, camera, size, 1, {
     showGrid: options.showGrid ?? false,
     showLabels: options.showLabels ?? true,
-    colorMode: options.colorMode ?? "family",
+    colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,
     watermark: options.watermark,
   });
 

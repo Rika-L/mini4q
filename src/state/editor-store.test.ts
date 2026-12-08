@@ -72,6 +72,24 @@ describe("编辑动作", () => {
   });
 });
 
+describe("视图设置", () => {
+  it("默认按路面高度着色，可以切换回家族色", () => {
+    expect(useEditorStore.getState().colorMode).toBe("height");
+    useEditorStore.getState().setColorMode("family");
+    expect(useEditorStore.getState().colorMode).toBe("family");
+    useEditorStore.setState({ colorMode: "height" });
+  });
+
+  it("显示难点开关可以切换，且不进入撤销历史", () => {
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().toggleLabels();
+    expect(useEditorStore.getState().showLabels).toBe(false);
+    useEditorStore.getState().toggleLabels();
+    expect(useEditorStore.getState().showLabels).toBe(true);
+    expect(useEditorStore.getState().track).toBe(before);
+  });
+});
+
 describe("撤销与重做", () => {
   beforeEach(reset);
 

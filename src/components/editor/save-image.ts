@@ -1,5 +1,6 @@
 import type { Track } from "@/core/model/types";
 import { canvasToBlob, renderTrackImage } from "@/render2d/export";
+import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { safeFileName } from "@/lib/file-name";
 import { analyzeTrack } from "@/core/geom";
 
@@ -26,7 +27,7 @@ export async function saveTrackImage(track: Track, options: SaveImageOptions = {
     watermark: WATERMARK,
     caption,
     showLabels: options.showLabels ?? true,
-    colorMode: options.colorMode ?? "family",
+    colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,
   });
   if (!canvas) throw new Error("当前浏览器无法生成图片");
   const blob = await canvasToBlob(canvas);
