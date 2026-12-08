@@ -60,3 +60,19 @@ export function sizeLabel(def: PieceDef): string {
 export function lengthLabel(def: PieceDef): string {
   return `${def.length} cm`;
 }
+
+/**
+ * 成对使用的模块给出组合提示，其他模块返回 null。
+ * - 横坡引入段（路面从水平转到 N°）与引出段（转回水平）要成对出现
+ * - 上坡与下坡要成对出现
+ */
+export function pairingHint(def: PieceDef): string | null {
+  const roll = def.roll;
+  if (roll && typeof roll !== "number" && (roll.from === 0 || roll.to === 0) && roll.from !== roll.to) {
+    return roll.from === 0 ? "横坡引入段：引入段 → 横坡弯道 → 引出段，成对使用" : "横坡引出段：接在横坡弯道后面，把路面转回水平";
+  }
+  if (def.height.kind === "slope") {
+    return def.height.rise > 0 ? "上坡：坡头 → ··· → 坡尾，成对使用" : "下坡：接在坡头之后，把路面降回原高度";
+  }
+  return null;
+}
