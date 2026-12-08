@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import type { KLVisualFace, KLVisualScene } from "@/kunlun";
+import { CANVAS_INTERACTIVE_LOD, createInteractiveLod } from "./canvas-lod";
+
+function face(type: string, index: number): KLVisualFace {
+  return { type, color: "#fff", points: [{ x: index, y: 0, z: 0 }] };
+}
+
+function scene(faces: KLVisualFace[]): KLVisualScene {
+  return {
+    faces,
+    lines: [{ points: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: i, y: 0, z: 0 })) }],
+    ground: [],
+    supports: [],
+    labels: [],
+    difficultyLabels: [{ text: "标注" }],
+    roadPrints: [],
+    bounds: { minX: 0, maxX: 1, minY: 0, maxY: 1 },
+    extents: {},
+    moduleCount: 1,
+    crossings: [],
+    cliffCuts: [],
+  } as KLVisualScene;
+}
+
+describe("createInteractiveLod", () => {
+  it("面数未超限时直接复用原场景", () => {
+    const original = scene([face("road", 0), face("wall", 1)]);
+    expect(createInteractiveLod(original, { maxFaces: 100, lineStep: 2 })).toBe(original);
+  });
+
+  it("超限后保留主体面并把面数压到上限", () => {
+    const faces = [
+      ...Array.from({ length: 400 }, (_, i) => face("road", i)),
+      ...Array.from({ length: 400 }, (_, i) => face("base", i)),
+      ...Array.from({ length: 400 }, (_, i) => face("seam-cover", i)),
+    ];
+    const lod = createInteractiveLod(scene(faces), { maxFaces: 200, lineStep: 2 });
+    expect(lod.faces.length).toBeLessThanOrEqual(200);
+    expect(lod.faces.every((f) => f.type !== "seam-cover")).toBe(true);
+    expect(faces).toHaveLength(1200);
+  });
+
+  it("简化线条点位并移除交互标注", () => {
+    const lod = createInteractiveLod(scene(Array.from({ length: 1000 }, (_, i) => face("road", i))), { maxFaces: 10, lineStep: 3 });
+    expect(lod.lines[0]!.points).toHaveLength(3);
+    expect(lod.difficultyLabels).toHaveLength(0);
+  });
+
+  it("默认配置把两万多面压到三千以内", () => {
+    const faces = Array.from({ length: 27272 }, (_, i) => face(i % 3 === 0 ? "road" : "seam-cover", i));
+    const lod = createInteractiveLod(scene(faces));
+    expect(lod.faces.length).toBeLessThanOrEqual(CANVAS_INTERACTIVE_LOD.maxFaces);
+  });
+});

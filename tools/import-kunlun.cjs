@@ -1,0 +1,94 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+/**
+ * 把昆仑四驱小程序解包出的 define(...) 模块机械转换成 ES 模块（仅本工程内部使用）。
+ * 主要替换模块外壳与 require 调用；PATCHES 中记录本工程必须的兼容性补丁，重新导入时会自动重复应用。
+ * 不要手工修改 src/kunlun 下的生成文件，改动应写在这里。
+ *
+ * 用法：
+ *   node tools/import-kunlun.cjs <解包目录>/pretty <输出目录>/src/kunlun
+ * 解包目录中的 pretty/ 目录由本项目此前的解包流程生成，不在仓库内。
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+
+const [srcArg, outArg] = process.argv.slice(2);
+if (!srcArg || !outArg) {
+  console.error("usage: node tools/import-kunlun.cjs <pretty-dir> <src/kunlun-dir>");
+  process.exit(1);
+}
+const srcDir = path.resolve(srcArg);
+const outDir = path.resolve(outArg);
+fs.mkdirSync(outDir, { recursive: true });
+
+/** 源文件（相对于 pretty/）→ 输出文件名 */
+const FILES = {
+  "packages__track__data__track-database.js": "track-database.js",
+  "packages__track__data__track-database-geometry.js": "track-database-geometry.js",
+  "packages__track__data__track-database-runtime.js": "track-database-runtime.js",
+  "packages__track__data__track-database-colors.js": "track-database-colors.js",
+  "packages__track__data__track-module-catalog.js": "track-module-catalog.js",
+  "packages__track__data__track-geometry.js": "track-geometry.js",
+  "packages__track__data__track-scene.js": "track-scene.js",
+  "packages__track__data__track-road-print.js": "track-road-print.js",
+  "packages__track__data__track-road-print-glyphs.js": "track-road-print-glyphs.js",
+  "packages__track__data__track-start-arrow.js": "track-start-arrow.js",
+  "packages__track__data__track-crossover-visual.js": "track-crossover-visual.js",
+  "packages__track__pages__designer__canvas.js": "canvas-renderer.js",
+};
+
+/**
+ * 重新导入时需要重复应用的兼容性补丁。
+ * 昆仑原版在 visual.previewYaw 已设置后仍会重新自动选角，使外部无法控制视角；
+ * 这里让显式 visual.previewYaw 作为最终角度，未传入时仍保持原版自动取景。
+ */
+const PATCHES = {
+  "canvas-renderer.js": [
+    {
+      from: "if(o.moduleCount>2)for(var m=-1,g=-85;",
+      to: "if(o.moduleCount>2&&null==o.previewYaw)for(var m=-1,g=-85;",
+    },
+  ],
+};
+
+for (const [source, output] of Object.entries(FILES)) {
+  const raw = fs.readFileSync(path.join(srcDir, source), "utf8");
+  const header = raw.match(/^define\("[^"]+",function\(require,module,exports,[^{]*\{/);
+  const end = raw.search(/\}\s*,\s*\{\s*isPage:false/);
+  if (!header || end < 0) throw new Error(`unexpected module wrapper: ${source}`);
+  let body = raw.slice(header[0].length, end).replace(/\}\s*$/, "");
+
+  const localModules = new Map();
+  const replaceRequire = (full, id) => {
+    if (id.includes("@babel/runtime")) return `_babel.${id.split("/").pop()}`;
+    const target = path.basename(id).replace(/\.js$/, "");
+    if (!localModules.has(target)) localModules.set(target, `__req_${localModules.size}`);
+    return `${localModules.get(target)}()`;
+  };
+  body = body.replace(/require\("([^"]+)"\)/g, replaceRequire);
+
+  for (const patch of PATCHES[output] ?? []) {
+    if (!body.includes(patch.from)) throw new Error(`patch target missing in ${source}: ${patch.from}`);
+    body = body.replace(patch.from, patch.to);
+  }
+
+  const imports = [...localModules].map(([module, accessor]) => {
+    const file = Object.values(FILES).find((f) => path.basename(f, ".js") === module) || `${module}.js`;
+    const ident = `_ns_${module.replace(/[^A-Za-z0-9_$]/g, "_")}`;
+    return `import * as ${ident} from "./${file}";\nconst ${accessor} = () => ${ident}.default;`;
+  });
+  const out = [
+    "/* eslint-disable */",
+    "// @ts-nocheck",
+    `// 由 tools/import-kunlun.cjs 从昆仑四驱小程序代码机械转换，请勿手工编辑。源模块：${source}`,
+    'import * as _babel from "./babel-helpers";',
+    ...imports,
+    "const module = { exports: {} };",
+    "const exports = module.exports;",
+    body,
+    "export default module.exports;",
+    "",
+  ].join("\n");
+  fs.writeFileSync(path.join(outDir, output), out);
+  console.log(`${source} -> ${output} (${out.length} bytes)`);
+}
+console.log(`generated ${Object.keys(FILES).length} modules into ${outDir}`);

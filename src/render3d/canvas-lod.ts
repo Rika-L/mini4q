@@ -1,0 +1,59 @@
+import type { KLVisualFace, KLVisualScene } from "@/kunlun";
+
+/** 简化绘制配置：交互期间跳过细碎的面与线，只保留路面、护墙与地台轮廓。 */
+export interface CanvasLodOptions {
+  /** 交互中允许绘制的最大面数。超出部分按重要性截断。 */
+  maxFaces: number;
+  /** 交互中每条线保留的点位步长。 */
+  lineStep: number;
+}
+
+export const CANVAS_INTERACTIVE_LOD: CanvasLodOptions = {
+  maxFaces: 3200,
+  lineStep: 3,
+};
+
+const KEEP_FIRST = new Set(["road", "wall", "base", "underside", "ground"]);
+
+/**
+ * 生成交互期间的简化场景。
+ *
+ * 昆仑把每个面切成 4 点小四边形（渐变色多达上千种），完整场景一次要 2.7 万个面、
+ * 近 7 万次 Canvas 路径调用。拖动时逐帧全绘会明显卡顿。这里按类型保留主体面，
+ * 控制总量后交给同一个昆仑渲染器，画法与配色不变，只是省略了部分细节。
+ *
+ * 不修改传入的 visual，避免影响固定视角的完整缓存。
+ */
+export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOptions = CANVAS_INTERACTIVE_LOD): KLVisualScene {
+  const faces = visual.faces as KLVisualFace[];
+  if (faces.length <= options.maxFaces) return visual;
+
+  const important: KLVisualFace[] = [];
+  const rest: KLVisualFace[] = [];
+  for (const face of faces) {
+    if (KEEP_FIRST.has(face.type)) important.push(face);
+    else rest.push(face);
+  }
+
+  // 重要面仍可能超限，按原顺序等距抽样，保证空间分布均匀
+  const pick = (list: KLVisualFace[], limit: number) => {
+    if (list.length <= limit) return list;
+    const step = list.length / limit;
+    const out: KLVisualFace[] = [];
+    for (let i = 0; i < limit; i++) out.push(list[Math.floor(i * step)]!);
+    return out;
+  };
+
+  const remaining = Math.max(0, options.maxFaces - important.length);
+  const kept = [...pick(important, options.maxFaces), ...pick(rest, remaining)];
+
+  return {
+    ...visual,
+    faces: kept,
+    lines: visual.lines
+      .map((line) => ({ ...line, points: line.points.filter((_, index) => index % options.lineStep === 0 || index === line.points.length - 1) }))
+      .filter((line) => line.points.length >= 2),
+    labels: [],
+    difficultyLabels: [],
+  } as KLVisualScene;
+}

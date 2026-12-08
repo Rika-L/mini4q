@@ -1,34 +1,97 @@
 "use client";
 
+import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { TrackLayout } from "@/core/geom";
-import { buildTrackFaces, type MeshColorMode } from "./geometry";
-import { drawFixedView } from "./fixed-view";
-import { SCENE_BACKGROUND } from "./isometric";
+import { drawTrack3D } from "@/kunlun";
+import { Button } from "@/components/ui/button";
+import {
+  CANVAS_YAW_DRAG_SCALE,
+  clampCanvasZoom,
+  createCanvasFreeView,
+  normalizeCanvasYaw,
+  panCanvasViewport,
+  zoomCanvasViewport,
+  type CanvasFreeView,
+} from "./canvas-view";
+import { createInteractiveLod } from "./canvas-lod";
+import { buildKunlunVisual } from "./kunlun-engine";
 
 export interface CanvasTrackSceneProps {
   layout: TrackLayout;
-  colorMode: MeshColorMode;
   selectedUid: string | null;
   /** 是否显示难点模块的名称标注 */
   showLabels?: boolean;
+  /** 开启后可拖动旋转、缩放和平移昆仑画法 */
+  freeView?: boolean;
+}
+
+interface PointerRecord {
+  x: number;
+  y: number;
+  pan: boolean;
+}
+
+interface CanvasRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 }
 
 /**
- * 固定视角的赛道预览（Canvas 2D），与 2D、3D（three.js 自由环绕）并列的第三种视图。
- * 画法在 `fixed-view.ts`：与 three.js 场景共用同一份面，这里只负责画布尺寸与重绘时机。
+ * Canvas 视图：直接运行昆仑四驱小程序的 Canvas 渲染管线。
+ *
+ * 性能要点：
+ * 1. 所有重绘合并到 requestAnimationFrame，快速拖动时每帧最多绘制一次；
+ * 2. 指针坐标从缓存的画布矩形换算，pointermove 不再触发浏览器强制回流；
+ * 3. 固定视角结果缓存到离屏画布，选中不变时直接贴图，跳过昆仑的自动选角与逐面绘制；
+ * 4. 选中/标注等高频 props 走 ref，避免重建事件监听与 ResizeObserver。
+ *
+ * 自由视角只接管 previewYaw / zoom / viewport，不修改昆仑引擎，俯仰角仍由昆仑画法决定。
  */
-export function CanvasTrackScene({ layout, colorMode, selectedUid, showLabels = true }: CanvasTrackSceneProps) {
+export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeView = false }: CanvasTrackSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const track = useMemo(() => buildTrackFaces(layout, colorMode), [layout, colorMode]);
+  const drawRef = useRef<() => void>(() => {});
+  const viewRef = useRef<CanvasFreeView>(createCanvasFreeView());
+  const previousFreeViewRef = useRef(freeView);
+  const rectRef = useRef<CanvasRect>({ left: 0, top: 0, width: 0, height: 0 });
+  const staticCacheRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
+  const visual = useMemo(() => buildKunlunVisual(layout), [layout]);
+  /** 拖动期间的简化场景：把 2.7 万面压到千级，避免每帧 7 万次路径调用 */
+  const interactiveVisual = useMemo(() => createInteractiveLod(visual), [visual]);
+
+  const stateRef = useRef({ selectedUid, showLabels, freeView });
+  /** 交互中或交互刚结束的短暂窗口内使用简化场景；静止后恢复完整精绘 */
+  const interactingRef = useRef(false);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 高频交互参数同步到 ref，避免重绑指针事件与 ResizeObserver
+  useEffect(() => {
+    stateRef.current = { selectedUid, showLabels, freeView };
+    drawRef.current();
+  }, [selectedUid, showLabels, freeView]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    staticCacheRef.current = null;
 
-    const render = () => {
-      // 画布铺满容器，直接按画布自身的尺寸绘制
-      const rect = canvas.getBoundingClientRect();
+    const pointers = new Map<number, PointerRecord>();
+    let pinch: { distance: number; x: number; y: number } | null = null;
+
+    const measure = (): CanvasRect => {
+      const r = canvas.getBoundingClientRect();
+      const rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+      rectRef.current = rect;
+      return rect;
+    };
+
+    let rafId = 0;
+
+    const renderNow = () => {
+      rafId = 0;
+      const rect = measure();
       const width = Math.round(rect.width);
       const height = Math.round(rect.height);
       if (width === 0 || height === 0) return;
@@ -41,21 +104,222 @@ export function CanvasTrackScene({ layout, colorMode, selectedUid, showLabels = 
         canvas.width = pixelWidth;
         canvas.height = pixelHeight;
       }
-      drawFixedView(ctx, track, { width, height, dpr }, { selectedUid, showLabels });
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const { selectedUid: uid, showLabels: labels, freeView: free } = stateRef.current;
+      if (previousFreeViewRef.current !== free) {
+        viewRef.current = createCanvasFreeView();
+        previousFreeViewRef.current = free;
+        staticCacheRef.current = null;
+      }
+      canvas.style.cursor = free ? (pointers.size ? "grabbing" : "grab") : "default";
+
+      const view = viewRef.current;
+      // 拖动中用简化场景保证流畅，停下后恢复完整精绘；昆仑渲染器从 previewYaw 读取视角
+      const baseVisual = free && interactingRef.current ? interactiveVisual : visual;
+      const scene = free ? { ...baseVisual, previewYaw: view.yaw } : baseVisual;
+      const options = {
+        moduleCount: visual.moduleCount,
+        selectedModuleId: uid ?? "",
+        showDifficultyLabels: labels,
+        // 昆仑编辑器专用的缩放浮层、免责声明与开关不是本编辑器的 UI，不绘制
+        overlay: false,
+        difficultyToggle: false,
+        zoomControls: false,
+        showConnections: false,
+        zoom: free ? view.zoom : 1,
+        viewport: free ? view.viewport : { x: 0, y: 0 },
+      };
+
+      // 固定视角内容完全静态：缓存离屏结果，跳过自动选角与逐面绘制
+      if (!free) {
+        const key = `${width}x${height}x${dpr}|${uid}|${labels}`;
+        const cached = staticCacheRef.current;
+        if (cached?.key === key) {
+          ctx.drawImage(cached.canvas, 0, 0, width, height);
+          return;
+        }
+        const offscreen = document.createElement("canvas");
+        offscreen.width = pixelWidth;
+        offscreen.height = pixelHeight;
+        const offCtx = offscreen.getContext("2d");
+        if (offCtx) {
+          offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawTrack3D(offCtx, width, height, scene, options);
+          staticCacheRef.current = { canvas: offscreen, key };
+          ctx.drawImage(offscreen, 0, 0, width, height);
+          return;
+        }
+      }
+      drawTrack3D(ctx, width, height, scene, options);
     };
 
-    const observer = new ResizeObserver(render);
+    // 高频指针事件合并到下一帧，避免每个 pointermove 同步重绘整条赛道
+    const requestRender = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(renderNow);
+    };
+    drawRef.current = requestRender;
+
+    // 交互期间切到简化场景；停止 140ms 后恢复完整精绘
+    const markInteracting = () => {
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+      interactingRef.current = true;
+      settleTimerRef.current = setTimeout(() => {
+        settleTimerRef.current = null;
+        interactingRef.current = false;
+        requestRender();
+      }, 140);
+    };
+
+    // 从左到右：从缓存矩形换算，避免 pointermove 中调用 getBoundingClientRect
+    const localPoint = (event: PointerEvent | WheelEvent) => {
+      const rect = rectRef.current;
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    };
+
+    const updatePinch = () => {
+      if (pointers.size < 2) {
+        pinch = null;
+        return;
+      }
+      const [first, second] = [...pointers.values()];
+      if (!first || !second) return;
+      const distance = Math.hypot(first.x - second.x, first.y - second.y);
+      const x = (first.x + second.x) / 2;
+      const y = (first.y + second.y) / 2;
+      if (!pinch) {
+        pinch = { distance, x, y };
+        return;
+      }
+      const rect = rectRef.current;
+      const view = viewRef.current;
+      const nextZoom = clampCanvasZoom(view.zoom * (distance / (pinch.distance || distance)));
+      const zoomed = zoomCanvasViewport(rect.width, rect.height, view.zoom, nextZoom, view.viewport, { x, y });
+      view.viewport = panCanvasViewport(rect.width, rect.height, nextZoom, zoomed, x - pinch.x, y - pinch.y);
+      view.zoom = nextZoom;
+      pinch = { distance, x, y };
+      markInteracting();
+      requestRender();
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!stateRef.current.freeView) return;
+      measure();
+      canvas.setPointerCapture(event.pointerId);
+      const point = localPoint(event);
+      pointers.set(event.pointerId, { ...point, pan: event.button === 1 || event.button === 2 });
+      pinch = null;
+      canvas.style.cursor = "grabbing";
+      event.preventDefault();
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (!stateRef.current.freeView) return;
+      const previous = pointers.get(event.pointerId);
+      if (!previous) return;
+      const point = localPoint(event);
+      pointers.set(event.pointerId, { ...previous, ...point });
+      if (pointers.size >= 2) {
+        updatePinch();
+        return;
+      }
+      const rect = rectRef.current;
+      const view = viewRef.current;
+      const dx = point.x - previous.x;
+      const dy = point.y - previous.y;
+      if (previous.pan) {
+        view.viewport = panCanvasViewport(rect.width, rect.height, view.zoom, view.viewport, dx, dy);
+      } else {
+        // 负号让画法跟随拖动方向；灵敏度单独放在 canvas-view 中统一管理
+        view.yaw = normalizeCanvasYaw(view.yaw - dx * CANVAS_YAW_DRAG_SCALE);
+      }
+      markInteracting();
+      requestRender();
+    };
+
+    const onPointerEnd = (event: PointerEvent) => {
+      if (!pointers.delete(event.pointerId)) return;
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+      pinch = null;
+      canvas.style.cursor = pointers.size ? "grabbing" : "grab";
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (!stateRef.current.freeView) return;
+      event.preventDefault();
+      const rect = measure();
+      const view = viewRef.current;
+      const nextZoom = clampCanvasZoom(view.zoom * Math.exp(-event.deltaY * 0.0015));
+      view.viewport = zoomCanvasViewport(
+        rect.width,
+        rect.height,
+        view.zoom,
+        nextZoom,
+        view.viewport,
+        localPoint(event),
+      );
+      view.zoom = nextZoom;
+      markInteracting();
+      requestRender();
+    };
+
+    const onContextMenu = (event: MouseEvent) => {
+      if (stateRef.current.freeView) event.preventDefault();
+    };
+
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointermove", onPointerMove);
+    canvas.addEventListener("pointerup", onPointerEnd);
+    canvas.addEventListener("pointercancel", onPointerEnd);
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    canvas.addEventListener("contextmenu", onContextMenu);
+    const observer = new ResizeObserver(requestRender);
     observer.observe(canvas);
-    render();
-    return () => observer.disconnect();
-  }, [track, selectedUid, showLabels]);
+    requestRender();
+
+    return () => {
+      observer.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerup", onPointerEnd);
+      canvas.removeEventListener("pointercancel", onPointerEnd);
+      canvas.removeEventListener("wheel", onWheel);
+      canvas.removeEventListener("contextmenu", onContextMenu);
+      drawRef.current = () => {};
+    };
+  }, [visual, interactiveVisual]);
+
+  const resetView = () => {
+    viewRef.current = createCanvasFreeView();
+    drawRef.current();
+  };
 
   return (
-    <div className="absolute inset-0" style={{ backgroundColor: SCENE_BACKGROUND }} role="img" aria-label="赛道固定视角预览">
-      <canvas ref={canvasRef} className="block h-full w-full" />
+    <div className="absolute inset-0 bg-[#101B2B]" role="img" aria-label={freeView ? "赛道自由视角预览" : "赛道固定视角预览"}>
+      <canvas
+        ref={canvasRef}
+        className="block h-full w-full"
+        style={{ touchAction: freeView ? "none" : "auto", cursor: freeView ? "grab" : "default" }}
+        aria-label={freeView ? "拖动旋转赛道，滚轮缩放，右键或双指平移" : "昆仑画法固定视角赛道"}
+      />
       <div className="pointer-events-none absolute bottom-3 left-3 hidden rounded-md bg-slate-900/70 px-2.5 py-1.5 text-[11px] leading-tight text-slate-300 md:block">
-        Canvas 画法 · 固定视角，整条赛道自动完整显示
+        {freeView ? "昆仑画法 · 自由视角 · 拖动旋转 · 滚轮缩放 · 右键/双指平移" : "昆仑画法 · Canvas 2D 固定视角"}
       </div>
+      {freeView && (
+        <Button
+          size="icon"
+          variant="secondary"
+          className="absolute right-3 top-3 h-8 w-8 bg-slate-900/70 text-slate-200 hover:bg-slate-800 hover:text-white"
+          title="重置自由视角"
+          aria-label="重置自由视角"
+          onClick={resetView}
+        >
+          <RotateCcw />
+        </Button>
+      )}
     </div>
   );
 }

@@ -42,6 +42,8 @@ export function EditorShell() {
   const setColorMode = useEditorStore((state) => state.setColorMode);
   const viewMode = useEditorStore((state) => state.viewMode);
   const setViewMode = useEditorStore((state) => state.setViewMode);
+  const canvasFreeView = useEditorStore((state) => state.canvasFreeView);
+  const toggleCanvasFreeView = useEditorStore((state) => state.toggleCanvasFreeView);
   const selectedUid = useEditorStore((state) => state.selectedUid);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
   const { save } = useTrackPersistence();
@@ -108,7 +110,7 @@ export function EditorShell() {
           <Button size="sm" variant={viewMode === "3d" ? "default" : "outline"} aria-pressed={viewMode === "3d"} title="3D 预览（three.js）：拖动 360° 环绕，滚轮缩放，右键平移" onClick={() => setViewMode("3d")}>
             3D
           </Button>
-          <Button size="sm" variant={viewMode === "canvas" ? "default" : "outline"} aria-pressed={viewMode === "canvas"} title="Canvas 预览：固定视角的平面画法（与昆仑四驱一致），整条赛道始终完整显示" onClick={() => setViewMode("canvas")}>
+          <Button size="sm" variant={viewMode === "canvas" ? "default" : "outline"} aria-pressed={viewMode === "canvas"} title="Canvas 预览：昆仑四驱平面画法，默认固定视角，可切换自由视角" onClick={() => setViewMode("canvas")}>
             Canvas
           </Button>
         </div>
@@ -116,6 +118,17 @@ export function EditorShell() {
           <Toggle size="sm" variant="outline" pressed={showLabels} onPressedChange={toggleLabels} title="标出难点模块的名称">
             难点说明
           </Toggle>
+          {viewMode === "canvas" && (
+            <Toggle
+              size="sm"
+              variant="outline"
+              pressed={canvasFreeView}
+              onPressedChange={toggleCanvasFreeView}
+              title="昆仑画法自由视角：拖动旋转、滚轮缩放、右键或双指平移"
+            >
+              自由视角
+            </Toggle>
+          )}
           {viewMode === "2d" ? (
             <>
               <Button
@@ -144,7 +157,11 @@ export function EditorShell() {
             </>
           ) : (
             <span className="text-xs text-muted-foreground">
-              {viewMode === "3d" ? "拖动环绕 · 滚轮缩放 · 右键平移" : "固定视角 · 自动显示整条赛道"}
+              {viewMode === "3d"
+                ? "拖动环绕 · 滚轮缩放 · 右键平移"
+                : canvasFreeView
+                  ? "拖动旋转 · 滚轮缩放 · 右键/双指平移"
+                  : "固定视角 · 自动显示整条赛道"}
             </span>
           )}
         </div>
@@ -161,7 +178,7 @@ export function EditorShell() {
           ) : viewMode === "3d" ? (
             <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} />
           ) : (
-            <CanvasTrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} />
+            <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} />
           )}
         </main>
         <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
