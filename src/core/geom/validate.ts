@@ -26,6 +26,7 @@ export type IssueCode =
   | "overlap"
   | "clearance"
   | "slope-unbalanced"
+  | "bank-unpaired"
   | "roll-not-level";
 
 /** 立体交叉的最小净空（毫米），来自零件规范，规范本身标注为暂定值 */
@@ -89,6 +90,7 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   issues.push(...checkDrops(pieces));
   issues.push(...checkOverlaps(pieces, layout.closure.closed, layout.trackWidth));
   issues.push(...checkSlopes(pieces));
+  issues.push(...checkBanks(pieces));
   issues.push(...checkRoll(pieces, layout));
 
   return issues;
@@ -238,7 +240,35 @@ function checkSlopes(pieces: PieceRow[]): Issue[] {
     {
       code: "slope-unbalanced",
       level: "warning",
-      message: up > down ? `上坡 ${up} 个、下坡 ${down} 个，缺少下坡` : `上坡 ${up} 个、下坡 ${down} 个，缺少上坡`,
+      message:
+        up > down
+          ? `上坡 ${up} 个、下坡 ${down} 个：坡头 → ··· → 坡尾 应成对使用，还缺 ${up - down} 个坡尾`
+          : `上坡 ${up} 个、下坡 ${down} 个：坡头 → ··· → 坡尾 应成对使用，还缺 ${down - up} 个坡头`,
+    },
+  ];
+}
+
+/** 横坡引入段（路面从水平转到 N°）与引出段（转回水平）应当成对使用 */
+function checkBanks(pieces: PieceRow[]): Issue[] {
+  let ins = 0;
+  let outs = 0;
+  for (const p of pieces) {
+    const roll = p.def?.roll;
+    if (!roll || typeof roll === "number" || roll.from === roll.to) continue;
+    // 镜像后渐变方向相反：引入段变成引出段
+    const delta = (roll.to - roll.from) * (p.flip ? -1 : 1);
+    if (delta > 0) ins += 1;
+    else outs += 1;
+  }
+  if (ins === outs) return [];
+  return [
+    {
+      code: "bank-unpaired",
+      level: "warning",
+      message:
+        ins > outs
+          ? `横坡引入段 ${ins} 个、引出段 ${outs} 个：引入段 → 横坡弯道 → 引出段 应成对使用，还缺 ${ins - outs} 个引出段`
+          : `横坡引入段 ${ins} 个、引出段 ${outs} 个：引入段 → 横坡弯道 → 引出段 应成对使用，还缺 ${outs - ins} 个引入段`,
     },
   ];
 }

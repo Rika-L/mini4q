@@ -140,3 +140,28 @@ describe("横坡校验", () => {
     expect(codes(rectangle(), lookup)).not.toContain("roll-not-level");
   });
 });
+
+describe("零件配对提示", () => {
+  const track = (...specs: [string, boolean?][]) => {
+    const base = createTrack();
+    return { ...base, pieces: [createPiece("start"), ...specs.map(([id, flip]) => createPiece(id, { flip }))] };
+  };
+  const codes = (t: ReturnType<typeof track>) => analyzeTrack(t).issues.map((issue) => issue.code);
+
+  it("横坡引入段与引出段数量相等时没有提示", () => {
+    const t = track(["bank-45"], ["bank-corner-45"], ["bank-45", true]);
+    expect(codes(t)).not.toContain("bank-unpaired");
+  });
+
+  it("缺少引出段时给出警告", () => {
+    const issues = analyzeTrack(track(["bank-45"], ["bank-corner-45"])).issues;
+    const issue = issues.find((i) => i.code === "bank-unpaired");
+    expect(issue?.level).toBe("warning");
+    expect(issue?.message).toContain("还缺 1 个引出段");
+  });
+
+  it("上坡与下坡不配平的提示写明还缺多少", () => {
+    const issues = analyzeTrack(track(["slope-full-up"])).issues;
+    expect(issues.find((i) => i.code === "slope-unbalanced")?.message).toContain("还缺 1 个坡尾");
+  });
+});
