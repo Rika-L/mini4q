@@ -1,6 +1,7 @@
 "use client";
 
 import { Eraser, FlipHorizontal2, Redo2, RotateCcw, RotateCw, Trash2, Undo2 } from "lucide-react";
+import { useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,6 +38,8 @@ export function EditorToolbar() {
   const selectedDef = useSelectedDef();
 
   const hasSelection = selectedUid !== null;
+  /** 清空前二次确认的开关。这个 AlertDialogAction 只是普通按钮，需要手动关闭对话框 */
+  const [confirmClear, setConfirmClear] = useState(false);
   const selectedIndex = useEditorStore((state) => state.track.pieces.findIndex((piece) => piece.uid === state.selectedUid));
   const selected = useEditorStore((state) => state.track.pieces.find((piece) => piece.uid === state.selectedUid) ?? null);
   const isStart = selectedIndex === 0;
@@ -51,7 +54,7 @@ export function EditorToolbar() {
     <div className="border-b px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <AlertDialog>
+          <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
             <AlertDialogTrigger
               render={
                 <Button size="icon-sm" variant="ghost" aria-label="清空赛道" title="清空赛道" disabled={pieceCount <= 1} />
@@ -68,7 +71,14 @@ export function EditorToolbar() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>取消</AlertDialogCancel>
-                <AlertDialogAction onClick={clear}>清空</AlertDialogAction>
+                <AlertDialogAction
+                  onClick={() => {
+                    setConfirmClear(false);
+                    clear();
+                  }}
+                >
+                  清空
+                </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
