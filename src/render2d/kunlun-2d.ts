@@ -1,8 +1,10 @@
 import type { TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { drawTrack2D, type KLCatalogDef, type KLLayout } from "@/kunlun";
-import { buildKunlunLayout, KUNLUN_CATALOG, CM_TO_UNITS } from "@/kunlun/adapter";
+import { buildKunlunLayout, KUNLUN_CATALOG, CM_TO_UNITS, MM_TO_UNITS } from "@/kunlun/adapter";
+import surfaceColors from "@/kunlun/track-database-colors";
 import type { Camera, ScreenSize } from "./camera";
+import { heightColor } from "./height-color";
 
 /**
  * 把编辑器 2D 画布直接交给昆仑的 drawTrack2D。
@@ -30,6 +32,60 @@ const FAMILY_FILL: Record<string, string> = {
   changer: "#e9d5ff",
   cliff: "#fecaca",
 };
+
+/**
+ * 昆仑在 2D 绘制中按 `databaseShape.lanes` 的局部高度调用 surfaceColor。
+ * 这里给每个模块补一份带世界基准高度的 databaseShape，绘制时临时接管取色，
+ * 让高度色使用项目自己的连续渐变；绘制结束立刻恢复，不影响 3D 视图和缩略图。
+ */
+type PaintShape = {
+  key?: string;
+  kind?: string;
+  worldBaseZ?: number;
+};
+type SurfaceColorFn = (shape: PaintShape, z: number, t: number) => string;
+
+const colorModule = surfaceColors as unknown as { surfaceColor: SurfaceColorFn };
+
+const heightLayoutCache = new WeakMap<KLLayout, KLLayout>();
+
+function withWorldBaseZ(layout: KLLayout): KLLayout {
+  const cached = heightLayoutCache.get(layout);
+  if (cached) return cached;
+  const result: KLLayout = {
+    ...layout,
+    modules: layout.modules.map((module) => ({
+      ...module,
+      databaseShape: module.databaseShape
+        ? ({
+            ...module.databaseShape,
+            // 昆仑按车道对象弱引用缓存逐段颜色，换一份对象才能用新的取色函数重算
+            lanes: module.databaseShape.lanes.map((lane) => ({
+              left: [...lane.left],
+              right: [...lane.right],
+            })),
+            worldBaseZ: module.inlet.z / MM_TO_UNITS,
+          } as KLCatalogDef["databaseShape"])
+        : undefined,
+    })),
+  };
+  heightLayoutCache.set(layout, result);
+  return result;
+}
+
+function withHeightSurfaceColor<T>(draw: () => T): T {
+  const original = colorModule.surfaceColor;
+  colorModule.surfaceColor = (shape, z, t) => {
+    // 起跑线彩虹、断崖红色是语义标识，保持昆仑原样
+    if (shape.key === "start" || shape.kind === "cliff") return original(shape, z, t);
+    return heightColor((shape.worldBaseZ ?? 0) + z);
+  };
+  try {
+    return draw();
+  } finally {
+    colorModule.surfaceColor = original;
+  }
+}
 
 function familyCatalog(layout: TrackLayout): Record<string, KLCatalogDef> {
   const cached = familyCatalogCache.get(layout);
@@ -81,12 +137,13 @@ export function drawKunlunTrack2D(
     y: (-(p.y - size.height / 2) / camera.scale) * CM_TO_UNITS,
   });
 
-  drawTrack2D(
+  const heightMode = input.colorMode !== "family";
+  const draw = () => drawTrack2D(
     ctx,
     size.width,
     size.height,
-    klLayout,
-    input.colorMode === "family" ? familyCatalog(layout) : KUNLUN_CATALOG,
+    heightMode ? withWorldBaseZ(klLayout) : klLayout,
+    heightMode ? KUNLUN_CATALOG : familyCatalog(layout),
     {
       transform: { scale: camera.scale / CM_TO_UNITS, toScreen, toWorld },
       zoom: camera.scale,
@@ -100,4 +157,7 @@ export function drawKunlunTrack2D(
       selectedModuleId: input.selectedUid ?? "",
     },
   );
+
+  if (heightMode) withHeightSurfaceColor(draw);
+  else draw();
 }
