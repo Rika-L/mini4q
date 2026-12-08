@@ -1,0 +1,263 @@
+import type { Track } from "../model/types";
+import { TURN_STEP } from "../model/types";
+import { buildLayout, CLOSE_TOLERANCE, type PieceLookup, type TrackLayout } from "./layout";
+import type { Point, Sample } from "./sample";
+
+/** 错误：赛道不可用；警告：可以搭建但可能有问题；提示：状态说明 */
+export type IssueLevel = "error" | "warning" | "info";
+
+export interface Issue {
+  code: IssueCode;
+  level: IssueLevel;
+  message: string;
+  /** 相关模块在序列中的位置 */
+  pieceIndex?: number;
+  /** 重叠类问题里另一个模块的位置 */
+  otherIndex?: number;
+}
+
+export type IssueCode =
+  | "first-not-start"
+  | "unknown-piece"
+  | "not-closed"
+  | "height-not-zero"
+  | "drop-too-high"
+  | "overlap"
+  | "clearance"
+  | "slope-unbalanced"
+  | "roll-not-level";
+
+/** 立体交叉的最小净空（毫米），来自零件规范，规范本身标注为暂定值 */
+export const CLEARANCE = 75;
+/** 高度差小于此值视为同一高度重叠 */
+export const SAME_HEIGHT = 25;
+
+const START_DEF_ID = "start";
+
+/** 摆放并校验 */
+export function analyzeTrack(track: Track, lookup?: PieceLookup) {
+  const layout = buildLayout(track, lookup);
+  return { layout, issues: validateLayout(layout) };
+}
+
+/** 对摆放结果做校验。摆放本身总是成功的，问题以列表形式返回 */
+export function validateLayout(layout: TrackLayout): Issue[] {
+  const issues: Issue[] = [];
+  const pieces = layout.pieces;
+
+  const first = pieces[0];
+  if (!first || first.piece.defId !== START_DEF_ID) {
+    issues.push({
+      code: "first-not-start",
+      level: "error",
+      message: "赛道的第一个模块必须是起点",
+      pieceIndex: 0,
+    });
+  }
+
+  for (const p of pieces) {
+    if (!p.def) {
+      issues.push({
+        code: "unknown-piece",
+        level: "error",
+        message: `第 ${p.index + 1} 个模块在零件目录中不存在`,
+        pieceIndex: p.index,
+      });
+    }
+  }
+
+  if (pieces.length > 1) {
+    const { closure } = layout;
+    const aligned =
+      closure.offset <= CLOSE_TOLERANCE.position && Math.abs(closure.headingDiff) <= CLOSE_TOLERANCE.heading;
+    if (aligned && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
+      issues.push({
+        code: "height-not-zero",
+        level: "error",
+        message: `赛道回到起点时没有落到地面，高度相差 ${closure.heightDiff.toFixed(0)} mm`,
+      });
+    } else if (!closure.closed) {
+      issues.push({
+        code: "not-closed",
+        level: "info",
+        message: describeGap(layout),
+      });
+    }
+  }
+
+  issues.push(...checkDrops(pieces));
+  issues.push(...checkOverlaps(pieces, layout.closure.closed, layout.trackWidth));
+  issues.push(...checkSlopes(pieces));
+  issues.push(...checkRoll(pieces, layout));
+
+  return issues;
+}
+
+function describeGap(layout: TrackLayout): string {
+  const { closure } = layout;
+  const parts = [`末端距离起点 ${closure.offset.toFixed(1)} cm`];
+  if (Math.abs(closure.headingDiff) > 1) parts.push(`朝向相差 ${closure.headingDiff.toFixed(1)}°`);
+  if (Math.abs(closure.heightDiff) > 2) parts.push(`高度相差 ${closure.heightDiff.toFixed(0)} mm`);
+  return `赛道尚未闭合：${parts.join("，")}`;
+}
+
+/** 断崖：当前高度必须不低于落差，否则会落到地面以下 */
+function checkDrops(pieces: TrackLayout["pieces"]): Issue[] {
+  const issues: Issue[] = [];
+  for (const p of pieces) {
+    const h = p.def?.height;
+    if (!h || h.kind !== "drop" || h.height <= 0) continue;
+    if (p.entry.z < h.height - 0.5) {
+      issues.push({
+        code: "drop-too-high",
+        level: "error",
+        message: `${p.def?.name}处高度 ${p.entry.z.toFixed(0)} mm，低于落差 ${h.height} mm`,
+        pieceIndex: p.index,
+      });
+    }
+  }
+  return issues;
+}
+
+/**
+ * 重叠检测：比较任意两个不相邻模块的左边缘、中心线和右边缘。
+ * 只有相邻模块才允许共用边界；高度差足够时允许立体交叉。
+ */
+function checkOverlaps(pieces: PieceRow[], closed: boolean, trackWidth: number): Issue[] {
+  const issues: Issue[] = [];
+  for (let i = 0; i < pieces.length; i++) {
+    const a = pieces[i];
+    if (!a.def) continue;
+    for (let j = i + 2; j < pieces.length; j++) {
+      const b = pieces[j];
+      if (!b.def) continue;
+      // 赛道闭合时，首尾两个模块共用边界
+      if (closed && i === 0 && j === pieces.length - 1) continue;
+      if (!overlapsBounds(a.bounds, b.bounds)) continue;
+      const gap = minHeightGap(a, b, trackWidth);
+      if (gap === null) continue;
+      const where = `${a.def.name}（第 ${a.index + 1} 个）与${b.def.name}（第 ${b.index + 1} 个）`;
+      if (gap < SAME_HEIGHT) {
+        issues.push({ code: "overlap", level: "error", message: `${where}在同一高度重叠`, pieceIndex: i, otherIndex: j });
+      } else if (gap < CLEARANCE) {
+        issues.push({
+          code: "clearance",
+          level: "warning",
+          message: `${where}上下重叠，高度差 ${gap.toFixed(0)} mm，小于净空 ${CLEARANCE} mm`,
+          pieceIndex: i,
+          otherIndex: j,
+        });
+      }
+    }
+  }
+  return issues;
+}
+
+function overlapsBounds(a: { minX: number; maxX: number; minY: number; maxY: number }, b: typeof a): boolean {
+  return a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
+}
+
+/** 两个模块相交处的最小高度差；不相交时返回 null */
+function minHeightGap(a: PieceRow, b: PieceRow, trackWidth: number): number | null {
+  let best: number | null = null;
+  const linesA = [a.samples.left, a.samples.centerline, a.samples.right];
+  const linesB = [b.samples.left, b.samples.centerline, b.samples.right];
+  for (const la of linesA) {
+    for (const lb of linesB) {
+      const gap = polylineGap(la, lb);
+      if (gap !== null && (best === null || gap < best)) best = gap;
+    }
+  }
+  // 平行重合的线段不会产生交点，用点包含补查，高度取最近采样点的值
+  if (best === null) {
+    const insideB = linesB.some((line) => line.some((s) => pointInOutline(s, a.samples.outline)));
+    const insideA = linesA.some((line) => line.some((s) => pointInOutline(s, b.samples.outline)));
+    if (insideB || insideA) best = minCenterlineGap(a, b, trackWidth);
+  }
+  return best;
+}
+
+/** 两个模块中心线之间的最小高度差 */
+function minCenterlineGap(a: PieceRow, b: PieceRow, trackWidth: number): number {
+  let best = Infinity;
+  for (const sa of a.samples.centerline) {
+    for (const sb of b.samples.centerline) {
+      if (Math.hypot(sa.x - sb.x, sa.y - sb.y) <= trackWidth) best = Math.min(best, Math.abs(sa.z - sb.z));
+    }
+  }
+  return Number.isFinite(best) ? best : 0;
+}
+
+type PieceRow = TrackLayout["pieces"][number];
+
+function polylineGap(a: Sample[], b: Sample[]): number | null {
+  let best: number | null = null;
+  for (let i = 0; i + 1 < a.length; i++) {
+    for (let j = 0; j + 1 < b.length; j++) {
+      const hit = segmentHit(a[i], a[i + 1], b[j], b[j + 1]);
+      if (!hit) continue;
+      const za = a[i].z + (a[i + 1].z - a[i].z) * hit.t;
+      const zb = b[j].z + (b[j + 1].z - b[j].z) * hit.u;
+      const gap = Math.abs(za - zb);
+      if (best === null || gap < best) best = gap;
+    }
+  }
+  return best;
+}
+
+/** 两线段的交点参数；不相交或平行时返回 null */
+function segmentHit(p1: Point, p2: Point, p3: Point, p4: Point): { t: number; u: number } | null {
+  const d1x = p2.x - p1.x;
+  const d1y = p2.y - p1.y;
+  const d2x = p4.x - p3.x;
+  const d2y = p4.y - p3.y;
+  const denom = d1x * d2y - d1y * d2x;
+  if (Math.abs(denom) < 1e-9) return null;
+  const ex = p3.x - p1.x;
+  const ey = p3.y - p1.y;
+  const t = (ex * d2y - ey * d2x) / denom;
+  const u = (ex * d1y - ey * d1x) / denom;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+  return { t, u };
+}
+
+/** 射线法判断点是否在轮廓内部 */
+function pointInOutline(p: Point, outline: Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const a = outline[i];
+    const b = outline[j];
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/** 上坡与下坡的数量应当配平 */
+function checkSlopes(pieces: PieceRow[]): Issue[] {
+  let up = 0;
+  let down = 0;
+  for (const p of pieces) {
+    const h = p.def?.height;
+    if (h?.kind === "slope") {
+      if (h.rise > 0) up += 1;
+      else if (h.rise < 0) down += 1;
+    }
+  }
+  if (up === down) return [];
+  return [
+    {
+      code: "slope-unbalanced",
+      level: "warning",
+      message: up > down ? `上坡 ${up} 个、下坡 ${down} 个，缺少下坡` : `上坡 ${up} 个、下坡 ${down} 个，缺少上坡`,
+    },
+  ];
+}
+
+/** 渐变横坡在闭合处应当转回水平 */
+function checkRoll(pieces: PieceRow[], layout: TrackLayout): Issue[] {
+  if (!layout.closure.closed || pieces.length < 2) return [];
+  const roll = Math.abs(pieces[pieces.length - 1].exit.roll) % 360;
+  const nearest = Math.min(roll, 360 - roll);
+  if (nearest <= TURN_STEP) return [];
+  return [{ code: "roll-not-level", level: "warning", message: "赛道回到起点时路面没有转回水平" }];
+}
