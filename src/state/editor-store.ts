@@ -3,7 +3,8 @@ import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePi
 import { defaultTrack } from "@/core/presets";
 import type { Piece, Track } from "@/core/model/types";
 import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
-import { create } from "zustand";
+import { create, useStore } from "zustand";
+import { temporal } from "zundo";
 
 /**
  * 编辑器状态：赛道数据、选中项和 2D 视图。
@@ -11,6 +12,9 @@ import { create } from "zustand";
  * 约定：画布拖动、缩放时只改这里的 camera，画布组件通过订阅来重绘，
  * 不让 React 跟着每一次指针移动重新渲染。
  */
+
+/** 撤销与重做的最大步数 */
+export const HISTORY_LIMIT = 50;
 
 interface Viewport {
   width: number;
@@ -47,66 +51,107 @@ interface EditorState {
   updateSelected: (patch: Partial<Omit<Piece, "uid">>) => void;
   /** 清空赛道，只保留起点 */
   clear: () => void;
+  /** 撤销与重做只针对赛道内容；视图变化不进入历史 */
+  undo: () => void;
+  redo: () => void;
 }
 
-export const useEditorStore = create<EditorState>((set, get) => ({
-    track: defaultTrack(),
-    selectedUid: null,
-    camera: { scale: 1, x: 0, y: 0 },
-    viewport: { width: 0, height: 0 },
-    showGrid: true,
+/**
+ * 只有 track 进入撤销历史：选中项、相机、画布尺寸的变化都不算一步操作。
+ */
+export const useEditorStore = create<EditorState>()(
+  temporal(
+    (set, get) => ({
+      track: defaultTrack(),
+      selectedUid: null,
+      camera: { scale: 1, x: 0, y: 0 },
+      viewport: { width: 0, height: 0 },
+      showGrid: true,
 
-    setTrack: (track) => set({ track, selectedUid: null }),
-    select: (uid) => set({ selectedUid: uid }),
-    setCamera: (camera) => set({ camera }),
-    toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
-    setViewport: (width, height) => {
-      const prev = get().viewport;
-      if (prev.width === width && prev.height === height) return;
-      set({ viewport: { width, height } });
+      setTrack: (track) => set({ track, selectedUid: null }),
+      select: (uid) => set({ selectedUid: uid }),
+      setCamera: (camera) => set({ camera }),
+      toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
+      setViewport: (width, height) => {
+        const prev = get().viewport;
+        if (prev.width === width && prev.height === height) return;
+        set({ viewport: { width, height } });
+      },
+
+      fitToView: () => {
+        const { viewport, track } = get();
+        if (viewport.width === 0 || viewport.height === 0) return;
+        const bounds = buildLayout(track).stats.bounds;
+        set({ camera: fitCamera(bounds, viewport.width, viewport.height) });
+      },
+
+      zoomBy: (factor) => {
+        const { camera, viewport } = get();
+        if (viewport.width === 0 || viewport.height === 0) return;
+        const center = { x: viewport.width / 2, y: viewport.height / 2 };
+        set({ camera: zoomCamera(camera, factor, center, viewport) });
+      },
+
+      addPiece: (defId, partial = {}) => {
+        const { track, selectedUid } = get();
+        const result = insertPiece(track, defId, selectedUid, partial);
+        if (!result) return;
+        set({ track: result.track, selectedUid: result.piece.uid });
+      },
+
+      removeSelected: () => {
+        const { track, selectedUid } = get();
+        if (!selectedUid) return;
+        set({ track: removePiece(track, selectedUid), selectedUid: null });
+      },
+
+      rotateSelected: (delta) => {
+        const { track, selectedUid } = get();
+        if (selectedUid) set({ track: rotatePiece(track, selectedUid, delta) });
+      },
+
+      toggleFlipSelected: () => {
+        const { track, selectedUid } = get();
+        if (selectedUid) set({ track: toggleFlip(track, selectedUid) });
+      },
+
+      updateSelected: (patch) => {
+        const { track, selectedUid } = get();
+        if (selectedUid) set({ track: updatePiece(track, selectedUid, patch) });
+      },
+
+      clear: () => set({ track: clearTrack(get().track), selectedUid: null }),
+
+      undo: () => {
+        useEditorStore.temporal.getState().undo();
+        dropMissingSelection();
+      },
+
+      redo: () => {
+        useEditorStore.temporal.getState().redo();
+        dropMissingSelection();
+      },
+    }),
+    {
+      limit: HISTORY_LIMIT,
+      partialize: (state) => ({ track: state.track }),
+      equality: (past, current) => past.track === current.track,
     },
+  ),
+);
 
-    fitToView: () => {
-      const { viewport, track } = get();
-      if (viewport.width === 0 || viewport.height === 0) return;
-      const bounds = buildLayout(track).stats.bounds;
-      set({ camera: fitCamera(bounds, viewport.width, viewport.height) });
-    },
+/** 撤销或重做后，选中的模块可能已经不存在，这时取消选中 */
+function dropMissingSelection() {
+  const { selectedUid, track, select } = useEditorStore.getState();
+  if (selectedUid && !track.pieces.some((piece) => piece.uid === selectedUid)) select(null);
+}
 
-    zoomBy: (factor) => {
-      const { camera, viewport } = get();
-      if (viewport.width === 0 || viewport.height === 0) return;
-      const center = { x: viewport.width / 2, y: viewport.height / 2 };
-      set({ camera: zoomCamera(camera, factor, center, viewport) });
-    },
+/** 是否可以撤销 */
+export function useCanUndo(): boolean {
+  return useStore(useEditorStore.temporal, (state) => state.pastStates.length > 0);
+}
 
-    addPiece: (defId, partial = {}) => {
-      const { track, selectedUid } = get();
-      const result = insertPiece(track, defId, selectedUid, partial);
-      if (!result) return;
-      set({ track: result.track, selectedUid: result.piece.uid });
-    },
-
-    removeSelected: () => {
-      const { track, selectedUid } = get();
-      if (!selectedUid) return;
-      set({ track: removePiece(track, selectedUid), selectedUid: null });
-    },
-
-    rotateSelected: (delta) => {
-      const { track, selectedUid } = get();
-      if (selectedUid) set({ track: rotatePiece(track, selectedUid, delta) });
-    },
-
-    toggleFlipSelected: () => {
-      const { track, selectedUid } = get();
-      if (selectedUid) set({ track: toggleFlip(track, selectedUid) });
-    },
-
-    updateSelected: (patch) => {
-      const { track, selectedUid } = get();
-      if (selectedUid) set({ track: updatePiece(track, selectedUid, patch) });
-    },
-
-    clear: () => set({ track: clearTrack(get().track), selectedUid: null }),
-}));
+/** 是否可以重做 */
+export function useCanRedo(): boolean {
+  return useStore(useEditorStore.temporal, (state) => state.futureStates.length > 0);
+}

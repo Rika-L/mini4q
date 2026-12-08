@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { useEditorStore } from "./editor-store";
+import { HISTORY_LIMIT, useEditorStore } from "./editor-store";
 
 /** 每个用例从「只有起点」的赛道开始 */
 function reset() {
   const store = useEditorStore.getState();
   store.setTrack({ ...store.track, pieces: store.track.pieces.slice(0, 1) });
+  useEditorStore.temporal.getState().clear();
 }
 
 describe("编辑动作", () => {
@@ -59,5 +60,50 @@ describe("编辑动作", () => {
     const state = useEditorStore.getState();
     expect(state.track.pieces).toHaveLength(1);
     expect(state.selectedUid).toBeNull();
+  });
+});
+
+describe("撤销与重做", () => {
+  beforeEach(reset);
+
+  it("编辑可以撤销和重做", () => {
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().addPiece("wave");
+    const after = useEditorStore.getState().track;
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().track).toBe(before);
+    useEditorStore.getState().redo();
+    expect(useEditorStore.getState().track).toBe(after);
+  });
+
+  it("新的编辑会清空重做记录", () => {
+    useEditorStore.getState().addPiece("wave");
+    useEditorStore.getState().undo();
+    useEditorStore.getState().addPiece("straight-full");
+    useEditorStore.getState().redo();
+    expect(useEditorStore.getState().track.pieces[1]?.defId).toBe("straight-full");
+  });
+
+  it("选中、相机、网格的变化不进入历史", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("wave");
+    store.select(null);
+    store.setCamera({ scale: 2, x: 0, y: 0 });
+    store.toggleGrid();
+    store.select(useEditorStore.getState().track.pieces[0].uid);
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().track.pieces).toHaveLength(1);
+    expect(useEditorStore.getState().camera.scale).toBe(2);
+  });
+
+  it("撤销后选中项指向不存在的模块时取消选中", () => {
+    useEditorStore.getState().addPiece("wave");
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().selectedUid).toBeNull();
+  });
+
+  it("历史最多保留设定的步数", () => {
+    for (let i = 0; i < HISTORY_LIMIT + 5; i++) useEditorStore.getState().addPiece("straight-full");
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(HISTORY_LIMIT);
   });
 });
