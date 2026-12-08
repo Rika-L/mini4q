@@ -1,4 +1,4 @@
-import type { PieceDef, RollSpec } from "../model/types";
+import type { PieceDef } from "../model/types";
 
 /**
  * 五轨零件目录。
@@ -127,7 +127,7 @@ const bankStraight = (angle: number): PieceDef =>
   });
 
 const bankCorner = (angle: number): PieceDef =>
-  estimate({
+  spec({
     id: `bank-corner-${angle}`,
     name: `${angle}°弯道`,
     category: "challenge",
