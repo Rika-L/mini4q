@@ -1,46 +1,82 @@
-import type { PieceLayout, TrackLayout } from "@/core/geom";
-import { heightColor } from "@/render2d/height-color";
+import { LANE_GAP_CM, splitLaneSurfaces, type Sample, type TrackLayout } from "@/core/geom";
+import type { PieceDef, PieceTone } from "@/core/model/types";
 import { TONE_FILL } from "@/render2d/draw";
 
 /**
- * 3D 几何构建：把几何内核的采样点转换成 three.js 可直接使用的三角网格。
+ * 3D 建模：把几何内核的采样点拆成一组「面」，再交给渲染器。
+ *
+ * 拆分方式参考昆仑四驱赛道设计师的建模思路，但我们用 three.js 做真实 3D：
+ * - 每条车道是一条独立的路面带（road），车道之间由矮墙分隔；
+ * - 矮墙（wall）高 50 mm（田宫护墙规格），墙顶有一条白色细线（rail），车道因此一眼可辨；
+ * - 只有赛道最外侧两侧从路面落到地面形成底座（base），桥形模块下面是悬空桥面（underside）加支柱（pillar）；
+ * - 配色规则：平路米白；坡道类按本模块的抬升高度从米白渐变到家族色；起点按车道做彩虹色；断崖红色。
  *
  * 坐标换算：世界平面 x/y 单位厘米、高度 z 单位毫米；three.js 的 y 轴向上，
  * 1 单位 = 1 米。因此 (x, y, z) → (x/100, z/1000, -y/100)，俯视时与 2D 画布同向。
- *
- * 立体结构（对齐参考图）：
- * - 路面是一块 35 mm 厚的白板，两侧有 50 mm 高的凸起护墙（田宫五轨规格）；
- * - 侧壁从路面一直延伸到地面，高处模块露出更多侧面，坡道因此成为实心楔形；
- * - 坡道表面叠加横向防滑纹，让上坡/下坡一眼可辨；
- * - 横坡 roll 按左右偏移分配高度，让路面倾斜可见。
  */
 
 /** 赛道板厚度（米）；地面平面放在 -ROAD_THICKNESS，平路也露出板边 */
-export const ROAD_THICKNESS = 0.035;
+export const ROAD_THICKNESS = 0.02;
 
 /**
  * 3D 专用的高度视觉放大倍数。真实坡道高差只有 75 mm，在数米见方的场地里
- * 几乎看不出起伏；放大后上坡、下坡、立体交叉才像参考图那样一目了然。
+ * 几乎看不出起伏；放大后上坡、下坡、立体交叉才一目了然。
  * 只影响 3D 顶点位置，不改变赛道数据、2D 画布和高度配色。
  */
-export const HEIGHT_SCALE = 3;
+export const HEIGHT_SCALE = 2;
 
-/** 护墙高度（米）：田宫五轨护墙规格 50 mm，3D 里略微加高以便低角度也看得见 */
-export const RAIL_HEIGHT = 0.065;
+/** 横坡的横向高差保持真实比例：高度放大只作用于纵向起伏，不拉伸路面自身的倾斜 */
+export const ROLL_SCALE = 1;
 
-/** 护墙宽度（米） */
-export const RAIL_WIDTH = 0.016;
+/** 护墙高度（米）：田宫五轨护墙规格 50 mm */
+export const WALL_HEIGHT = 0.05;
 
-/** 车道线与护边相对路面的抬升（米），避免共面闪烁 */
-const LINE_LIFT = 0.0015;
+/** 护墙厚度（米）：正好填满两条车道之间的间隙，相邻车道之间只有一道墙 */
+export const WALL_THICKNESS = LANE_GAP_CM / 100;
 
-/** 车道分隔线半宽（米） */
-const LANE_LINE_HALF_WIDTH = 0.004;
+/** 标线相对路面的抬升（米），避免共面闪烁 */
+const PAINT_LIFT = 0.002;
 
-/** 护边半宽（米） */
-const EDGE_HALF_WIDTH = 0.012;
+/** 支柱截面边长（米） */
+const PILLAR_SIZE = 0.035;
 
 export type MeshColorMode = "family" | "height";
+
+type Vec3 = [number, number, number];
+type RGB = [number, number, number];
+
+export type FaceType = "road" | "wall" | "rail" | "base" | "underside" | "pillar" | "paint";
+
+/** 一个四边形面：three.js 坐标（米，y 向上） */
+export interface Face {
+  type: FaceType;
+  points: [Vec3, Vec3, Vec3, Vec3];
+  /** #rrggbb */
+  color: string;
+  pieceUid: string;
+}
+
+/** 难点模块的标注锚点：模块名称 + 模块最高处上方的一点 */
+export interface FaceLabel {
+  pieceUid: string;
+  text: string;
+  anchor: Vec3;
+}
+
+export interface FaceBounds {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  maxY: number;
+}
+
+export interface TrackFaces {
+  faces: Face[];
+  labels: FaceLabel[];
+  /** 所有面的包围盒（米），用于摆放地台与取景 */
+  bounds: FaceBounds;
+}
 
 /** 一组三角网格的位置、颜色和索引 */
 export interface MeshBuffers {
@@ -50,33 +86,364 @@ export interface MeshBuffers {
 }
 
 export interface TrackMesh {
-  /** 路面、侧壁与底座（不透明） */
+  /** 路面、底座、桥面底板与支柱（不透明） */
   road: MeshBuffers;
   /** 选中的模块路面（单独高亮） */
   selected: MeshBuffers | null;
-  /** 两侧凸起护墙 */
+  /** 车道之间的矮墙 */
   walls: MeshBuffers;
-  /** 车道分隔线 */
-  laneLines: MeshBuffers;
-  /** 路面两侧的护边细线 */
-  edges: MeshBuffers;
-  /** 坡道表面的横向防滑纹 */
-  stripes: MeshBuffers;
-  /** 起点处的起跑线 */
-  startLine: MeshBuffers;
+  /** 墙顶白色细线 */
+  rails: MeshBuffers;
+  /** 起跑线等标线 */
+  paint: MeshBuffers;
 }
 
-type Vec3 = [number, number, number];
-type RGB = [number, number, number];
+// ---------- 配色（高度锚点与家族色参考昆仑四驱赛道数据库） ----------
+
+/** 全局高度调色板：模块最高路面落在哪一档，就向哪种颜色渐变 */
+const HEIGHT_STOPS: [number, string][] = [
+  [0, "#F6F5F0"],
+  [75, "#65A5EF"],
+  [150, "#E4D85B"],
+  [300, "#EEA154"],
+  [450, "#CBB3ED"],
+];
+
+const FAMILY_PALETTE = { yellow: "#E4D85B", purple: "#CBB3ED" } as const;
+
+/** 起点模块的车道彩虹色 */
+const START_LANE_COLORS = ["#E97075", "#F1AB59", "#E9D965", "#69B890", "#60A7DE", "#8D7AC3"];
+
+const WALL_GRAY = "#D1D5D5";
+const RAIL_WHITE = "#ffffff";
+const BASE_GRAY = "#CBD1D0";
+const UNDERSIDE_GRAY = "#AEB8BA";
+const PILLAR_GRAY = "#9AA5A8";
+const CLIFF_RED = "#E65459";
+const START_LINE = "#1e293b";
+const BASE_COLOR = HEIGHT_STOPS[0]![1].toLowerCase();
+
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+
+function hexToRgb(hex: string): RGB {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+function rgbToHex(rgb: RGB): string {
+  return `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** 两种颜色按比例混合：ratio = 0 得到 a，1 得到 b */
+export function mixColor(a: string, b: string, ratio: number): string {
+  const ca = hexToRgb(a);
+  const cb = hexToRgb(b);
+  const t = clamp01(ratio);
+  return rgbToHex([
+    ca[0] + (cb[0] - ca[0]) * t,
+    ca[1] + (cb[1] - ca[1]) * t,
+    ca[2] + (cb[2] - ca[2]) * t,
+  ]);
+}
+
+function darken(hex: string, factor: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  return rgbToHex([r * factor, g * factor, b * factor]);
+}
+
+/** 全局调色板：在相邻锚点之间线性插值 */
+function paletteAt(heightMm: number): string {
+  if (heightMm <= HEIGHT_STOPS[0]![0]) return HEIGHT_STOPS[0]![1];
+  for (let i = 1; i < HEIGHT_STOPS.length; i++) {
+    const [z0, c0] = HEIGHT_STOPS[i - 1]!;
+    const [z1, c1] = HEIGHT_STOPS[i]!;
+    if (heightMm <= z1) return mixColor(c0, c1, (heightMm - z0) / (z1 - z0));
+  }
+  return HEIGHT_STOPS[HEIGHT_STOPS.length - 1]![1];
+}
+
+/** 起点模块：按车道位置在六色彩虹里取色 */
+export function startLaneColor(lane: number, laneCount: number): string {
+  const position = (5 * lane) / Math.max(1, laneCount - 1);
+  const index = Math.min(START_LANE_COLORS.length - 2, Math.floor(position));
+  return mixColor(START_LANE_COLORS[index]!, START_LANE_COLORS[index + 1]!, position - index);
+}
+
+/**
+ * 模块某个高度处的路面颜色。
+ * heightMm 是相对本模块入口的抬升高度，peakMm 是本模块的最高抬升；
+ * 平路（peak 为 0）始终米白，坡道从入口的米白渐变到峰值的家族色。
+ */
+export function roadColor(
+  def: PieceDef,
+  tone: PieceTone,
+  mode: MeshColorMode,
+  heightMm: number,
+  peakMm: number,
+  lane: number,
+  laneCount: number,
+): string {
+  if (mode === "family") return TONE_FILL[tone];
+  if (def.id === "start") return startLaneColor(lane, laneCount);
+  if (def.height.kind === "drop") return CLIFF_RED;
+  if (peakMm <= 0) return BASE_COLOR;
+  const family = tone === "slope" || tone === "bank" ? "yellow" : def.id === "rainbow-changer" ? "purple" : null;
+  const target = family ? FAMILY_PALETTE[family] : paletteAt(peakMm);
+  return mixColor(BASE_COLOR, target, clamp01(heightMm / peakMm));
+}
+
+// ---------- 采样点 → three.js 坐标 ----------
+
+type EdgeSample = Pick<Sample, "x" | "y" | "z" | "roll" | "lateralOffsetCm">;
+
+/**
+ * 车道带内（或带外）的一个点。
+ * left / right 是这条车道的左、右边缘采样点；ratio 0 = 右边缘，1 = 左边缘，
+ * 超出 0～1 用于生成墙体；lift 是相对该点路面的抬升（米）。
+ * 纵向高度按 HEIGHT_SCALE 放大，横坡的横向高差保持真实比例。
+ */
+function pointAt(left: EdgeSample, right: EdgeSample, ratio: number, halfWidthCm: number, lift: number): Vec3 {
+  const x = right.x + (left.x - right.x) * ratio;
+  const y = right.y + (left.y - right.y) * ratio;
+  const lateralCm = (right.lateralOffsetCm ?? 0) + (ratio * 2 - 1) * halfWidthCm;
+  const bankMm = lateralCm * 10 * Math.sin((right.roll * Math.PI) / 180);
+  const height = (right.z / 1000) * HEIGHT_SCALE + (bankMm / 1000) * ROLL_SCALE + lift;
+  return [x / 100, height, -y / 100];
+}
+
+/** 把一个点垂直投到地面 */
+function toGround(p: Vec3): Vec3 {
+  return [p[0], -ROAD_THICKNESS, p[2]];
+}
+
+/** 把一个点垂直下移一段距离 */
+function lower(p: Vec3, distance: number): Vec3 {
+  return [p[0], p[1] - distance, p[2]];
+}
+
+/** 采样点处的横向高差（毫米，不放大） */
+function bankMmAt(sample: EdgeSample): number {
+  return (sample.lateralOffsetCm ?? 0) * 10 * Math.sin((sample.roll * Math.PI) / 180);
+}
+
+/** 一面墙的横向范围：ratio 从 r0（靠右）到 r1（靠左） */
+interface WallSpan {
+  r0: number;
+  r1: number;
+  /** 是否是赛道最外侧：外侧要从路面落到地面形成底座 */
+  outer: boolean;
+  /** 外侧竖直面在 r0 还是 r1 上 */
+  outerSide: 0 | 1;
+}
+
+// ---------- 面生成 ----------
+
+function pushFace(faces: Face[], type: FaceType, points: [Vec3, Vec3, Vec3, Vec3], color: string, pieceUid: string): void {
+  faces.push({ type, points, color, pieceUid });
+}
+
+/** 在一段采样区间上生成一面墙：内外两个竖直面 + 白色顶面；外侧墙再追加落到地面的底座 */
+function addWall(
+  faces: Face[],
+  span: WallSpan,
+  left: EdgeSample,
+  right: EdgeSample,
+  nextLeft: EdgeSample,
+  nextRight: EdgeSample,
+  halfWidthCm: number,
+  wallColor: string,
+  pieceUid: string,
+): void {
+  const { r0, r1, outer, outerSide } = span;
+  const bottomI0 = pointAt(left, right, r0, halfWidthCm, 0);
+  const bottomI1 = pointAt(left, right, r1, halfWidthCm, 0);
+  const topI0 = pointAt(left, right, r0, halfWidthCm, WALL_HEIGHT);
+  const topI1 = pointAt(left, right, r1, halfWidthCm, WALL_HEIGHT);
+  const bottomJ0 = pointAt(nextLeft, nextRight, r0, halfWidthCm, 0);
+  const bottomJ1 = pointAt(nextLeft, nextRight, r1, halfWidthCm, 0);
+  const topJ0 = pointAt(nextLeft, nextRight, r0, halfWidthCm, WALL_HEIGHT);
+  const topJ1 = pointAt(nextLeft, nextRight, r1, halfWidthCm, WALL_HEIGHT);
+
+  // 两个竖直面
+  pushFace(faces, "wall", [bottomI0, topI0, topJ0, bottomJ0], wallColor, pieceUid);
+  pushFace(faces, "wall", [bottomI1, bottomJ1, topJ1, topI1], wallColor, pieceUid);
+  // 顶面白色细线
+  pushFace(faces, "rail", [topI1, topI0, topJ0, topJ1], RAIL_WHITE, pieceUid);
+
+  if (!outer) return;
+  // 底座：从路面一直落到地面。抬高的模块因此露出整段侧面，坡道成为实心楔形。
+  const sideColor = darken(BASE_GRAY, 0.86);
+  const outerBottomI = outerSide === 0 ? bottomI0 : bottomI1;
+  const outerBottomJ = outerSide === 0 ? bottomJ0 : bottomJ1;
+  pushFace(faces, "base", [outerBottomI, toGround(outerBottomI), toGround(outerBottomJ), outerBottomJ], sideColor, pieceUid);
+}
+
+/** 一根落到地面的方柱，截面按行进方向摆正 */
+function addPillar(faces: Face[], center: Vec3, headingRad: number, pieceUid: string): void {
+  const half = PILLAR_SIZE / 2;
+  const cos = Math.cos(headingRad);
+  const sin = Math.sin(headingRad);
+  // 行进方向 d 与横向 n（three 坐标里世界 y 取反）
+  const dx = cos;
+  const dz = -sin;
+  const nx = -sin;
+  const nz = -cos;
+  const corner = (a: number, b: number): Vec3 => [center[0] + dx * a + nx * b, center[1], center[2] + dz * a + nz * b];
+  const ground = -ROAD_THICKNESS;
+  const top = [corner(half, half), corner(half, -half), corner(-half, -half), corner(-half, half)] as Vec3[];
+  for (let i = 0; i < 4; i++) {
+    const a = top[i]!;
+    const b = top[(i + 1) % 4]!;
+    pushFace(faces, "pillar", [a, [a[0], ground, a[2]], [b[0], ground, b[2]], b], PILLAR_GRAY, pieceUid);
+  }
+}
+
+/** 从赛道布局生成全部面 */
+export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): TrackFaces {
+  const faces: Face[] = [];
+  const labels: FaceLabel[] = [];
+  const bounds: FaceBounds = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, maxY: -Infinity };
+
+  layout.pieces.forEach((piece) => {
+    const def = piece.def;
+    if (!def || piece.samples.centerline.length < 2) return;
+    const uid = piece.piece.uid;
+    const tone = def.tone;
+    // 特殊零件（彩虹换道器）带自己的分层车道面，不砌墙、不生成落到地面的底座（否则会把拱洞填实）；
+    // 其余模块把整块路面按车道拆开并砌墙
+    const custom = piece.samples.surfaces !== undefined;
+    const surfaces = piece.samples.surfaces ?? splitLaneSurfaces(piece.samples, layout.trackWidth);
+    const laneCount = surfaces.length;
+    const laneWidthCm = layout.trackWidth / laneCount;
+    const halfWidthCm = laneWidthCm / 2;
+    // 墙厚换算成车道带内的横向比例
+    const wallRatio = WALL_THICKNESS * 100 / (laneWidthCm - LANE_GAP_CM);
+
+    // 本模块相对入口的最高抬升（含横坡），决定渐变的终点
+    let peakMm = 0;
+    for (const surface of surfaces) {
+      for (const sample of surface.centerline) {
+        peakMm = Math.max(peakMm, sample.z - piece.entry.z + Math.max(0, bankMmAt(sample)));
+      }
+    }
+
+    const isBridge = def.height.kind === "hump" || def.height.kind === "wave" || def.height.kind === "profile";
+    let pieceMaxY = -Infinity;
+
+    surfaces.forEach((surface, lane) => {
+      const { centerline, left, right } = surface;
+      // 右侧墙每条车道都有（外侧墙在车道 0 的右侧）；最左侧车道的左墙是赛道另一侧的外侧墙。
+      const spans: WallSpan[] = [{ r0: -wallRatio, r1: 0, outer: lane === 0, outerSide: 0 }];
+      if (lane === laneCount - 1) spans.push({ r0: 1, r1: 1 + wallRatio, outer: true, outerSide: 1 });
+
+      for (let i = 0; i < centerline.length - 1; i++) {
+        const li = left[i]!;
+        const ri = right[i]!;
+        const lj = left[i + 1]!;
+        const rj = right[i + 1]!;
+        const heightMm = (centerline[i]!.z + centerline[i + 1]!.z) / 2 - piece.entry.z + Math.max(0, bankMmAt(centerline[i]!));
+        const color = roadColor(def, tone, mode, heightMm, peakMm, lane, laneCount);
+        const wallColor = mode === "family" ? WALL_GRAY : mixColor(color, WALL_GRAY, 0.55);
+
+        // 路面
+        const l0 = pointAt(li, ri, 1, halfWidthCm, 0);
+        const r0 = pointAt(li, ri, 0, halfWidthCm, 0);
+        const l1 = pointAt(lj, rj, 1, halfWidthCm, 0);
+        const r1 = pointAt(lj, rj, 0, halfWidthCm, 0);
+        pushFace(faces, "road", [l0, r0, r1, l1], color, uid);
+        pieceMaxY = Math.max(pieceMaxY, l0[1], r0[1]);
+
+        // 离地超过板厚的路段是悬空桥面：补一块底面
+        const lowest = Math.min(l0[1], r0[1], l1[1], r1[1]);
+        if (lowest > ROAD_THICKNESS + 0.005) {
+          pushFace(faces, "underside", [lower(l0, ROAD_THICKNESS), lower(r0, ROAD_THICKNESS), lower(r1, ROAD_THICKNESS), lower(l1, ROAD_THICKNESS)], UNDERSIDE_GRAY, uid);
+        }
+
+        // 墙与底座；分层零件（彩虹换道器）的拱面不砌墙，像参考图那样只画白色车道分隔线
+        if (custom) {
+          const line = Math.min(0.06, 1.2 / laneWidthCm);
+          const strip = (from: number, to: number) =>
+            pushFace(
+              faces,
+              "paint",
+              [
+                pointAt(li, ri, to, halfWidthCm, PAINT_LIFT),
+                pointAt(li, ri, from, halfWidthCm, PAINT_LIFT),
+                pointAt(lj, rj, from, halfWidthCm, PAINT_LIFT),
+                pointAt(lj, rj, to, halfWidthCm, PAINT_LIFT),
+              ],
+              RAIL_WHITE,
+              uid,
+            );
+          strip(1 - line, 1);
+          if (lane === 0) strip(0, line);
+        } else {
+          for (const span of spans) addWall(faces, span, li, ri, lj, rj, halfWidthCm, wallColor, uid);
+        }
+
+        // 起点模块入口处的起跑线
+        if (def.id === "start" && i === 0) {
+          pushFace(
+            faces,
+            "paint",
+            [
+              pointAt(li, ri, 1, halfWidthCm, PAINT_LIFT),
+              pointAt(li, ri, 0, halfWidthCm, PAINT_LIFT),
+              pointAt(lj, rj, 0, halfWidthCm, PAINT_LIFT),
+              pointAt(lj, rj, 1, halfWidthCm, PAINT_LIFT),
+            ],
+            START_LINE,
+            uid,
+          );
+        }
+      }
+    });
+
+    // 桥形模块（拱、起伏、龙背）在两侧外侧边缘的中点各立一根支柱，从地面撑到桥面
+    if (isBridge) {
+      const whole = piece.samples;
+      const mid = Math.floor((whole.centerline.length - 1) / 2);
+      const wholeHalfWidthCm = layout.trackWidth / 2;
+      const leftEdge = pointAt(whole.left[mid]!, whole.right[mid]!, 1, wholeHalfWidthCm, 0);
+      const rightEdge = pointAt(whole.left[mid]!, whole.right[mid]!, 0, wholeHalfWidthCm, 0);
+      const heading = (whole.centerline[mid]!.heading * Math.PI) / 180;
+      for (const edge of [leftEdge, rightEdge]) {
+        if (edge[1] > ROAD_THICKNESS + 0.05) addPillar(faces, edge, heading, uid);
+      }
+    }
+
+    if (def.challenge && Number.isFinite(pieceMaxY)) {
+      const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
+      if (middle) {
+        labels.push({ pieceUid: uid, text: def.name, anchor: [middle.x / 100, pieceMaxY + WALL_HEIGHT + 0.06, -middle.y / 100] });
+      }
+    }
+  });
+
+  for (const face of faces) {
+    for (const p of face.points) {
+      bounds.minX = Math.min(bounds.minX, p[0]);
+      bounds.maxX = Math.max(bounds.maxX, p[0]);
+      bounds.minZ = Math.min(bounds.minZ, p[2]);
+      bounds.maxZ = Math.max(bounds.maxZ, p[2]);
+      bounds.maxY = Math.max(bounds.maxY, p[1]);
+    }
+  }
+  if (!Number.isFinite(bounds.minX)) Object.assign(bounds, { minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
+
+  return { faces, labels, bounds };
+}
+
+// ---------- 面 → three.js 网格 ----------
 
 /** three.js 顶点色按线性空间解释，把 #rrggbb 转成线性 0～1 通道 */
-function colorChannels(hex: string): RGB {
-  const value = Number.parseInt(hex.slice(1), 16);
+export function colorChannels(hex: string): RGB {
+  const [r, g, b] = hexToRgb(hex);
   const encode = (channel: number) => {
     const srgb = channel / 255;
     return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
   };
-  return [encode((value >> 16) & 255), encode((value >> 8) & 255), encode(value & 255)];
+  return [encode(r), encode(g), encode(b)];
 }
 
 class MeshBuilder {
@@ -88,14 +455,18 @@ class MeshBuilder {
     return this.indices.length === 0;
   }
 
-  /** 追加一个四边形：a/b 在同一横截面，c/d 在下一横截面 */
+  /**
+   * 追加一个四边形：a、b、c、d 按循环顺序给出（a→b→c→d 绕一圈）。
+   * 两个三角形必须同向剖分 (a,b,c) + (a,c,d)，否则法线一正一反，
+   * 带阴影时会出现一半发黑的三角齿。
+   */
   quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, color: RGB): void {
     const base = this.positions.length / 3;
     for (const point of [a, b, c, d]) {
       this.positions.push(point[0], point[1], point[2]);
       this.colors.push(...color);
     }
-    this.indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
   build(): MeshBuffers {
@@ -107,191 +478,42 @@ class MeshBuilder {
   }
 }
 
-/**
- * 采样点横向偏移后的 three.js 坐标。
- * ratio：0 = 右边缘，1 = 左边缘（可超出该范围生成护墙外侧）；
- * lift：相对该点路面高度的抬升（米）。
- */
-function offsetPoint(
-  left: { x: number; y: number; z: number; roll: number },
-  right: { x: number; y: number; z: number },
-  ratio: number,
-  halfWidthCm: number,
-  lift: number,
-): Vec3 {
-  const x = right.x + (left.x - right.x) * ratio;
-  const y = right.y + (left.y - right.y) * ratio;
-  const lateralCm = (ratio * 2 - 1) * halfWidthCm;
-  const z = left.z + lateralCm * 10 * Math.sin((left.roll * Math.PI) / 180);
-  return [x / 100, (z / 1000) * HEIGHT_SCALE + lift, -y / 100];
-}
-
-/** 把一个路面点垂直投影到地面 */
-function toGround(p: Vec3): Vec3 {
-  return [p[0], -ROAD_THICKNESS, p[2]];
-}
-
-function surfaceColor(piece: PieceLayout, mode: MeshColorMode, z: number): RGB {
-  const hex = mode === "height" ? heightColor(z) : TONE_FILL[piece.def?.tone ?? "base"];
-  return colorChannels(hex);
-}
-
-function darken(color: RGB, factor: number): RGB {
-  return [color[0] * factor, color[1] * factor, color[2] * factor];
-}
-
-/** 道路主面 + 从路面延伸到地面的侧壁（实体底座） */
-function addRoad(builder: MeshBuilder, piece: PieceLayout, mode: MeshColorMode, halfWidthCm: number): void {
-  const { centerline, left, right } = piece.samples;
-  if (centerline.length < 2) return;
-  for (let i = 0; i < centerline.length - 1; i++) {
-    const a = offsetPoint(left[i]!, right[i]!, 1, halfWidthCm, 0);
-    const b = offsetPoint(left[i]!, right[i]!, 0, halfWidthCm, 0);
-    const c = offsetPoint(left[i + 1]!, right[i + 1]!, 1, halfWidthCm, 0);
-    const d = offsetPoint(left[i + 1]!, right[i + 1]!, 0, halfWidthCm, 0);
-    const color = surfaceColor(piece, mode, (centerline[i]!.z + centerline[i + 1]!.z) / 2);
-    builder.quad(a, b, c, d, color);
-
-    // 侧壁一直落到地面：地面模块只露出板厚，抬高的模块露出整段侧面，坡道成为实心楔形。
-    // 顶点必须按「当前截面的上/下、下一截面的上/下」传入，否则两个三角形绕序相反、
-    // 法线一正一负，侧壁上会出现明暗交替的锯齿。
-    // 逐段轻微交替明暗，模拟真实坡道件侧面的一排加强筋，避免一大片光滑斜面显得假。
-    const raised = centerline[i]!.z > 10;
-    const rib = raised && i % 2 === 0 ? 0.68 : 0.78;
-    const sideColor = darken(surfaceColor(piece, mode, centerline[i]!.z), rib);
-    builder.quad(a, toGround(a), c, toGround(c), sideColor);
-    builder.quad(b, toGround(b), d, toGround(d), sideColor);
-  }
-}
-
-/** 两侧凸起护墙：内侧面、外侧面、顶面，沿路面高度一起抬升 */
-function addWalls(builder: MeshBuilder, piece: PieceLayout, halfWidthCm: number, widthM: number): void {
-  const { left, right } = piece.samples;
-  if (left.length < 2) return;
-  const outerRatio = RAIL_WIDTH / widthM;
-  const innerColor = colorChannels("#e8eef5");
-  const topColor = colorChannels("#ffffff");
-  const outerColor = colorChannels("#d7e0ea");
-
-  for (const side of [0, 1]) {
-    const innerR = side;
-    const outerR = side === 1 ? 1 + outerRatio : -outerRatio;
-    for (let i = 0; i < left.length - 1; i++) {
-      const li = left[i]!;
-      const ri = right[i]!;
-      const lj = left[i + 1]!;
-      const rj = right[i + 1]!;
-      const bi = offsetPoint(li, ri, innerR, halfWidthCm, 0);
-      const ti = offsetPoint(li, ri, innerR, halfWidthCm, RAIL_HEIGHT);
-      const bo = offsetPoint(li, ri, outerR, halfWidthCm, 0);
-      const to = offsetPoint(li, ri, outerR, halfWidthCm, RAIL_HEIGHT);
-      const bj = offsetPoint(lj, rj, innerR, halfWidthCm, 0);
-      const tj = offsetPoint(lj, rj, innerR, halfWidthCm, RAIL_HEIGHT);
-      const boj = offsetPoint(lj, rj, outerR, halfWidthCm, 0);
-      const toj = offsetPoint(lj, rj, outerR, halfWidthCm, RAIL_HEIGHT);
-      builder.quad(bi, ti, bj, tj, innerColor);
-      builder.quad(bo, to, boj, toj, outerColor);
-      builder.quad(ti, to, tj, toj, topColor);
-    }
-  }
-}
-
-/** 沿路面横向比例画一条细带（车道线或护边） */
-function addStrip(
-  builder: MeshBuilder,
-  piece: PieceLayout,
-  ratio: number,
-  halfWidthRatio: number,
-  halfWidthCm: number,
-  color: RGB,
-): void {
-  const { left, right } = piece.samples;
-  if (left.length < 2) return;
-  const lo = Math.max(0, ratio - halfWidthRatio);
-  const hi = Math.min(1, ratio + halfWidthRatio);
-  for (let i = 0; i < left.length - 1; i++) {
-    builder.quad(
-      offsetPoint(left[i]!, right[i]!, lo, halfWidthCm, LINE_LIFT),
-      offsetPoint(left[i]!, right[i]!, hi, halfWidthCm, LINE_LIFT),
-      offsetPoint(left[i + 1]!, right[i + 1]!, lo, halfWidthCm, LINE_LIFT),
-      offsetPoint(left[i + 1]!, right[i + 1]!, hi, halfWidthCm, LINE_LIFT),
-      color,
-    );
-  }
-}
-
-/** 坡道横向防滑纹：让上坡/下坡从任何角度都能辨认出来 */
-function addSlopeStripes(builder: MeshBuilder, piece: PieceLayout, halfWidthCm: number): void {
-  const kind = piece.def?.height.kind;
-  if (kind !== "slope" && kind !== "hump" && kind !== "wave" && kind !== "profile") return;
-  const { left, right } = piece.samples;
-  const segments = left.length - 1;
-  if (segments < 2) return;
-  const stride = Math.max(2, Math.round(segments / 9));
-  const color = colorChannels("#fffdf5");
-  for (let i = 0; i < segments; i += stride) {
-    builder.quad(
-      offsetPoint(left[i]!, right[i]!, 0.03, halfWidthCm, LINE_LIFT * 1.6),
-      offsetPoint(left[i]!, right[i]!, 0.97, halfWidthCm, LINE_LIFT * 1.6),
-      offsetPoint(left[i + 1]!, right[i + 1]!, 0.03, halfWidthCm, LINE_LIFT * 1.6),
-      offsetPoint(left[i + 1]!, right[i + 1]!, 0.97, halfWidthCm, LINE_LIFT * 1.6),
-      color,
-    );
-  }
-}
-
-/** 起跑线：起点模块入口处一条深色横线 */
-function addStartLine(builder: MeshBuilder, piece: PieceLayout, halfWidthCm: number): void {
-  const { left, right } = piece.samples;
-  if (left.length < 2) return;
-  const color = colorChannels("#1e293b");
-  builder.quad(
-    offsetPoint(left[0]!, right[0]!, 0, halfWidthCm, LINE_LIFT * 2),
-    offsetPoint(left[0]!, right[0]!, 1, halfWidthCm, LINE_LIFT * 2),
-    offsetPoint(left[1]!, right[1]!, 0, halfWidthCm, LINE_LIFT * 2),
-    offsetPoint(left[1]!, right[1]!, 1, halfWidthCm, LINE_LIFT * 2),
-    color,
-  );
-}
-
-/** 从赛道布局构建全部 3D 网格 */
-export function buildTrackMesh(layout: TrackLayout, mode: MeshColorMode, selectedUid?: string | null): TrackMesh {
+/** 把面列表按类型合并成几组网格；选中模块的路面与标线单独一组 */
+export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null): TrackMesh {
   const road = new MeshBuilder();
   const selected = new MeshBuilder();
   const walls = new MeshBuilder();
-  const laneLines = new MeshBuilder();
-  const edges = new MeshBuilder();
-  const stripes = new MeshBuilder();
-  const startLine = new MeshBuilder();
-  const laneColor = colorChannels("#8ea0b5");
-  const edgeColor = colorChannels("#f8fafc");
-  const halfWidthCm = layout.trackWidth / 2;
-  const widthM = layout.trackWidth / 100;
-  const lineHalfRatio = LANE_LINE_HALF_WIDTH / widthM;
-  const edgeHalfRatio = EDGE_HALF_WIDTH / widthM;
+  const rails = new MeshBuilder();
+  const paint = new MeshBuilder();
 
-  layout.pieces.forEach((piece, index) => {
-    if (!piece.def || piece.samples.centerline.length < 2) return;
-    const isSelected = piece.piece.uid === selectedUid;
-    // 选中的模块单独放到高亮网格，其他网格照常绘制
-    addRoad(isSelected ? selected : road, piece, mode, halfWidthCm);
-    addWalls(walls, piece, halfWidthCm, widthM);
-    for (let lane = 1; lane < 5; lane++) {
-      addStrip(laneLines, piece, lane / 5, lineHalfRatio, halfWidthCm, laneColor);
+  for (const face of faces.faces) {
+    const color = colorChannels(face.color);
+    const isSelected = face.pieceUid === selectedUid;
+    const [a, b, c, d] = face.points;
+    switch (face.type) {
+      case "road":
+      case "base":
+      case "underside":
+      case "pillar":
+        (isSelected && face.type === "road" ? selected : road).quad(a, b, c, d, color);
+        break;
+      case "wall":
+        walls.quad(a, b, c, d, color);
+        break;
+      case "rail":
+        rails.quad(a, b, c, d, color);
+        break;
+      case "paint":
+        (isSelected ? selected : paint).quad(a, b, c, d, color);
+        break;
     }
-    addStrip(edges, piece, 0, edgeHalfRatio, halfWidthCm, edgeColor);
-    addStrip(edges, piece, 1, edgeHalfRatio, halfWidthCm, edgeColor);
-    addSlopeStripes(stripes, piece, halfWidthCm);
-    if (index === 0) addStartLine(startLine, piece, halfWidthCm);
-  });
+  }
 
   return {
     road: road.build(),
     selected: selected.empty ? null : selected.build(),
     walls: walls.build(),
-    laneLines: laneLines.build(),
-    edges: edges.build(),
-    stripes: stripes.build(),
-    startLine: startLine.build(),
+    rails: rails.build(),
+    paint: paint.build(),
   };
 }

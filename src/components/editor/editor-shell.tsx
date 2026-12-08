@@ -110,11 +110,11 @@ export function EditorShell() {
           </Button>
         </div>
         <div className="flex items-center gap-1">
+          <Toggle size="sm" variant="outline" pressed={showLabels} onPressedChange={toggleLabels} title="标出难点模块的名称">
+            难点说明
+          </Toggle>
           {viewMode === "2d" ? (
             <>
-              <Toggle size="sm" variant="outline" pressed={showLabels} onPressedChange={toggleLabels} title="在画布上标出难点模块的名称">
-                难点说明
-              </Toggle>
               <Button
                 size="icon"
                 variant="ghost"
@@ -154,7 +154,7 @@ export function EditorShell() {
               <SelectionInfo layout={analysis.layout} />
             </>
           ) : (
-            <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} />
+            <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} />
           )}
         </main>
         <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
