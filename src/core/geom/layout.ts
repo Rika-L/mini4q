@@ -13,8 +13,11 @@ import {
 } from "./sample";
 
 /**
- * 摆放算法：从起点开始，依次算出每个模块的入口位姿、出口位姿和采样点，
- * 再判断赛道是否闭合并统计长度与占地。
+ * 摆放算法：从起点开始，依次算出每个模块的平面位姿与采样点；再按端口连接关系
+ * 传播高度并重新采样，最后判断赛道是否成环、统计长度与占地。
+ *
+ * 数组顺序只决定平面位姿的初始推导。删除留空、单模块拖动后，数组顺序不再等于
+ * 视觉连接顺序，因此闭合、高度、接缝判断一律按端口位置，不能看数组相邻。
  */
 
 /** 单位厘米。五轨 60 cm 来自零件规范；三轨按车道宽 11.5 cm × 3 加护墙取 36 cm */
@@ -50,7 +53,11 @@ export interface PieceLayout {
   def: PieceDef | undefined;
   entry: Pose;
   exit: Pose;
-  /** 与序列中前一个模块的接缝：入口相对前一个出口的偏差。第一个模块与自身比较，偏差为 0 */
+  /**
+   * 入口相对「数组前一个模块出口」的偏差，仅用于诊断数组拼接结果。
+   * 删除留空、单模块拖动后数组顺序不再等于连接顺序，接缝/闭合/高度判断都按端口位置，
+   * 不要用它判断是否接上（见 isEntryConnected）。第一个模块与自身比较，偏差为 0。
+   */
   joint: { gap: number; headingDiff: number };
   /** 实际使用的镜像：弯道开启自动转向时由 resolveAutoTurn 决定，否则等于 piece.flip */
   flip: boolean;
@@ -104,7 +111,8 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
 
   track.pieces.forEach((piece, index) => {
     const def = lookup(piece.defId);
-    // 自由摆放的模块用保存的位置，否则接在前一个模块的出口上；高度与横坡始终沿用前一个模块的出口
+    // 平面位姿：自由摆放的模块用保存的位置，否则接在数组前一个模块的出口上。
+    // 这里的 z 只是初值，稍后 propagateHeights 会按实际连接重算。
     const anchored: Pose = piece.free ? { ...pose, x: piece.free.x, y: piece.free.y, heading: piece.free.heading } : pose;
     // 顺旋、逆旋产生的附加转角作用在模块入口
     const entry: Pose = { ...anchored, heading: anchored.heading + piece.turn };
@@ -147,6 +155,63 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
   };
 }
 
+interface Port {
+  /** 所属模块在序列中的位置 */
+  index: number;
+  end: "entry" | "exit";
+  x: number;
+  y: number;
+}
+
+interface PortGraph {
+  ports: Port[];
+  /** 端口编号 → 合并后的节点 */
+  merged: DisjointSet;
+  /** 模块下标 → 入口/出口端口编号 */
+  entryId: Map<number, number>;
+  exitId: Map<number, number>;
+  /** 节点 → 入口/出口落在这个节点上的模块下标 */
+  entriesAt: Map<number, number[]>;
+  exitsAt: Map<number, number[]>;
+}
+
+/**
+ * 收集所有可用模块的端口，并把位置重合（≤ PORT_JOIN_DISTANCE）的端口合并成同一节点。
+ * 高度传播与闭合判定共用这份连接关系，避免两处各写一遍导致行为不一致。
+ */
+function buildPortGraph(pieces: PieceLayout[]): PortGraph {
+  const ports: Port[] = [];
+  const entryId = new Map<number, number>();
+  const exitId = new Map<number, number>();
+  for (const piece of pieces) {
+    if (!piece.def || piece.samples.outline.length === 0) continue;
+    entryId.set(piece.index, ports.length);
+    ports.push({ index: piece.index, end: "entry", x: piece.entry.x, y: piece.entry.y });
+    exitId.set(piece.index, ports.length);
+    ports.push({ index: piece.index, end: "exit", x: piece.exit.x, y: piece.exit.y });
+  }
+
+  const merged = new DisjointSet(ports.length);
+  for (let i = 0; i < ports.length; i++) {
+    for (let j = i + 1; j < ports.length; j++) {
+      if (distance(ports[i]!.x, ports[i]!.y, ports[j]!.x, ports[j]!.y) <= PORT_JOIN_DISTANCE) {
+        merged.union(i, j);
+      }
+    }
+  }
+
+  const entriesAt = new Map<number, number[]>();
+  const exitsAt = new Map<number, number[]>();
+  ports.forEach((port, id) => {
+    const node = merged.find(id);
+    const table = port.end === "entry" ? entriesAt : exitsAt;
+    const list = table.get(node) ?? [];
+    list.push(port.index);
+    table.set(node, list);
+  });
+  return { ports, merged, entryId, exitId, entriesAt, exitsAt };
+}
+
 /**
  * 把每个模块的高度沿「端口实际连在一起」的关系传播。
  *
@@ -158,37 +223,8 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
  * 拆开后孤立的分量也回到地面。已经赋值的端口不再改写，避免闭环里的高度反复累加。
  */
 function propagateHeights(pieces: PieceLayout[], width: number): void {
-  const ports: Array<{ index: number; end: "entry" | "exit"; x: number; y: number }> = [];
-  const entryId = new Map<number, number>();
-  const exitId = new Map<number, number>();
-  for (const piece of pieces) {
-    if (!piece.def || piece.samples.outline.length === 0) continue;
-    entryId.set(piece.index, ports.length);
-    ports.push({ index: piece.index, end: "entry", x: piece.entry.x, y: piece.entry.y });
-    exitId.set(piece.index, ports.length);
-    ports.push({ index: piece.index, end: "exit", x: piece.exit.x, y: piece.exit.y });
-  }
-  if (ports.length === 0) return;
-
-  const merged = new DisjointSet(ports.length);
-  for (let i = 0; i < ports.length; i++) {
-    for (let j = i + 1; j < ports.length; j++) {
-      if (distance(ports[i]!.x, ports[i]!.y, ports[j]!.x, ports[j]!.y) <= PORT_JOIN_DISTANCE) {
-        merged.union(i, j);
-      }
-    }
-  }
-
-  // 按节点索引「入口在这里」和「出口在这里」的模块，分别用于正向传播和反向推导
-  const entriesAt = new Map<number, number[]>();
-  const exitsAt = new Map<number, number[]>();
-  ports.forEach((port, id) => {
-    const node = merged.find(id);
-    const table = port.end === "entry" ? entriesAt : exitsAt;
-    const list = table.get(node) ?? [];
-    list.push(port.index);
-    table.set(node, list);
-  });
+  const { merged, entryId, exitId, entriesAt } = buildPortGraph(pieces);
+  if (entryId.size === 0) return;
 
   const heights = new Map<number, number>();
   const queue: number[] = [];
@@ -287,11 +323,6 @@ export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: P
 }
 
 /**
- * 闭合判定：把每个模块看成一条从入口连到出口的边，端口位置重合就连成同一个节点。
- * 独立环数 = 边数 - 节点数 + 连通分量数；有且仅有一个环时赛道闭合。
- * 朝向和高度只作为提示信息返回，不影响闭合，用户要的只是「成环」。
- */
-/**
  * 模块的入口是否接到了其他模块的端口。
  *
  * 数组顺序只是添加顺序，删除、拖动后不再等于视觉连接顺序；不能再用「前一个模块」
@@ -310,31 +341,23 @@ export function isEntryConnected(pieces: PieceLayout[], index: number): boolean 
   });
 }
 
+/**
+ * 闭合判定：把每个模块看成一条从入口连到出口的边，端口位置重合就连成同一个节点。
+ * 独立环数 = 边数 - 节点数 + 连通分量数；有且仅有一个环时赛道闭合。
+ * 朝向和高度只作为提示信息返回，不影响闭合，用户要的只是「成环」。
+ */
 export function checkClosure(pieces: PieceLayout[]): Closure {
   const usable = pieces.filter((piece) => piece.def && piece.samples.outline.length > 0);
-  const ports: Array<{ pieceIndex: number; end: "entry" | "exit"; x: number; y: number }> = [];
-  for (const piece of usable) {
-    ports.push({ pieceIndex: piece.index, end: "entry", x: piece.entry.x, y: piece.entry.y });
-    ports.push({ pieceIndex: piece.index, end: "exit", x: piece.exit.x, y: piece.exit.y });
-  }
-
-  // 端口重合的连成同一个节点
-  const joinedPorts = new DisjointSet(ports.length);
-  for (let i = 0; i < ports.length; i++) {
-    for (let j = i + 1; j < ports.length; j++) {
-      if (Math.hypot(ports[i]!.x - ports[j]!.x, ports[i]!.y - ports[j]!.y) <= PORT_JOIN_DISTANCE) {
-        joinedPorts.union(i, j);
-      }
-    }
-  }
+  const { ports, merged, entryId, exitId } = buildPortGraph(pieces);
 
   const edges: Array<{ a: number; b: number }> = [];
   const vertices = new Set<number>();
   for (const piece of usable) {
-    const entryId = ports.findIndex((port) => port.pieceIndex === piece.index && port.end === "entry");
-    const exitId = ports.findIndex((port) => port.pieceIndex === piece.index && port.end === "exit");
-    const a = joinedPorts.find(entryId);
-    const b = joinedPorts.find(exitId);
+    const entry = entryId.get(piece.index);
+    const exit = exitId.get(piece.index);
+    if (entry === undefined || exit === undefined) continue;
+    const a = merged.find(entry);
+    const b = merged.find(exit);
     edges.push({ a, b });
     vertices.add(a);
     vertices.add(b);
@@ -350,9 +373,9 @@ export function checkClosure(pieces: PieceLayout[]): Closure {
   const joined = new Set<string>();
   for (let i = 0; i < ports.length; i++) {
     for (let j = i + 1; j < ports.length; j++) {
-      const a = ports[i]!.pieceIndex;
-      const b = ports[j]!.pieceIndex;
-      if (a === b || joinedPorts.find(i) !== joinedPorts.find(j)) continue;
+      const a = ports[i]!.index;
+      const b = ports[j]!.index;
+      if (a === b || merged.find(i) !== merged.find(j)) continue;
       joined.add(`${Math.min(a, b)}-${Math.max(a, b)}`);
     }
   }

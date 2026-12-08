@@ -77,9 +77,8 @@ export interface PieceDef {
 
 /**
  * 自由摆放的入口位姿（世界坐标，厘米）。
- * 设置后模块不再接在前一个模块的出口上，而是放在这个位置；
- * 高度与横坡仍按顺序从前一个模块继承，后续模块从它的出口继续。
- * heading 不含 turn，turn 仍然叠加在它上面。
+ * 设置后模块放在这个位置，不再由数组顺序决定；高度按端口连接关系传播，
+ * 因此断开的模块会从地面重新算起。heading 不含 turn，turn 仍然叠加在它上面。
  */
 export interface FreePose {
   x: number;
