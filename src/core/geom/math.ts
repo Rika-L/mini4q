@@ -1,0 +1,30 @@
+/** 角度换算与二维向量运算。角度对外一律用「度」，逆时针为正 */
+
+export const DEG_TO_RAD = Math.PI / 180;
+
+export function degToRad(deg: number): number {
+  return deg * DEG_TO_RAD;
+}
+
+export function radToDeg(rad: number): number {
+  return rad / DEG_TO_RAD;
+}
+
+/** 把角度归一到 (-180, 180] */
+export function normalizeAngle(deg: number): number {
+  let a = deg % 360;
+  if (a > 180) a -= 360;
+  if (a <= -180) a += 360;
+  return a;
+}
+
+/** 把局部坐标按朝向旋转到世界坐标 */
+export function rotate(x: number, y: number, headingDeg: number): [number, number] {
+  const c = Math.cos(degToRad(headingDeg));
+  const s = Math.sin(degToRad(headingDeg));
+  return [x * c - y * s, x * s + y * c];
+}
+
+export function distance(ax: number, ay: number, bx: number, by: number): number {
+  return Math.hypot(bx - ax, by - ay);
+}
