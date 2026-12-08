@@ -12,7 +12,7 @@
 每完成一步就在这里勾选。步骤按「每一步都能独立运行、独立提交」划分，步内每个独立功能单独提交一次。
 
 - [x] S0. 仓库与计划：初始化 Git，写入设计文档与本计划
-- [ ] S1. 项目脚手架：创建 Next.js 工程，接入 shadcn/ui，安装依赖，保证构建通过
+- [x] S1. 项目脚手架：创建 Next.js 工程，接入 shadcn/ui，安装依赖，保证构建通过
 - [ ] S2. 数据模型与零件目录：赛道 JSON 的类型与校验，五轨零件规范数据
 - [ ] S3. 几何内核：模块摆放、闭合检测、高度校验、重叠检测、统计
 - [ ] S4. 2D 渲染器：网格、模块与车道线绘制、缩放与平移
@@ -35,4 +35,28 @@
 
 ## 本地开发
 
-脚手架搭建完成后补充启动命令。
+需要 Node.js 22 或更高版本，包管理器使用 pnpm。
+
+```bash
+pnpm install        # 安装依赖
+pnpm dev            # 启动开发服务器，默认 http://localhost:3000
+pnpm typecheck      # 类型检查
+pnpm lint           # 代码规范检查
+pnpm test           # 单元测试（Vitest）
+pnpm build          # 生产构建
+pnpm start          # 启动生产服务
+```
+
+## 依赖版本（2026-12-08）
+
+| 用途 | 依赖 | 版本 |
+| --- | --- | --- |
+| 框架 | next / react | 16.5.1 / 19.3.1 |
+| 界面 | shadcn/ui（base-nova 风格，neutral 配色）、tailwindcss | 4.24.1 / 4.3.5 |
+| 状态 | zustand / immer / zundo | 5.1.0 / 11.2.14 / 2.3.0 |
+| 数据校验 | zod | 4.6.7 |
+| 本地存储 | dexie | 4.4.7 |
+| 3D | three / @react-three/fiber / @react-three/drei | 0.187.0 / 9.8.2 / 10.7.9 |
+| 测试 | vitest / @playwright/test | 5.1.2 / 1.65.2 |
+
+TypeScript 保持 5.9：脚手架默认使用 5.x，7.0 是全新的原生版本，等框架官方支持后再升级。
