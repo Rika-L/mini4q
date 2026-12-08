@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildLayout } from "@/core/geom";
 import { createTrack } from "@/core/model/factory";
 import { createPiece } from "@/core/model/factory";
-import { buildTrackMesh, ROAD_THICKNESS } from "./geometry";
+import { buildTrackMesh, HEIGHT_SCALE, RAIL_HEIGHT, ROAD_THICKNESS } from "./geometry";
 
 function layoutOf(...defIds: string[]) {
   const base = createTrack();
@@ -10,13 +10,29 @@ function layoutOf(...defIds: string[]) {
 }
 
 describe("3D 几何构建", () => {
-  it("直道生成路面、车道线、护边和起跑线", () => {
+  it("直道生成路面、护墙、车道线、护边和起跑线", () => {
     const mesh = buildTrackMesh(layoutOf("start", "straight-full"), "height");
     expect(mesh.road.indices.length).toBeGreaterThan(0);
+    expect(mesh.walls.indices.length).toBeGreaterThan(0);
     expect(mesh.laneLines.indices.length).toBeGreaterThan(0);
     expect(mesh.edges.indices.length).toBeGreaterThan(0);
     expect(mesh.startLine.indices.length).toBeGreaterThan(0);
     expect(mesh.selected).toBeNull();
+  });
+
+  it("护墙高出路面 50 mm，坡道才有实体侧壁", () => {
+    const mesh = buildTrackMesh(layoutOf("start"), "height");
+    const ys = Array.from(mesh.walls.positions).filter((_, index) => index % 3 === 1);
+    // 起点在地面（y=0），护墙顶部约 RAIL_HEIGHT，底部约 0
+    expect(Math.max(...ys)).toBeCloseTo(RAIL_HEIGHT, 3);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(-0.001);
+  });
+
+  it("坡道生成横向防滑纹，平路不生成", () => {
+    const flat = buildTrackMesh(layoutOf("start", "straight-full"), "height");
+    expect(flat.stripes.indices.length).toBe(0);
+    const sloped = buildTrackMesh(layoutOf("start", "slope-full-up"), "height");
+    expect(sloped.stripes.indices.length).toBeGreaterThan(0);
   });
 
   it("坐标从厘米/毫米换算成米，并让 y 轴向上", () => {
@@ -33,11 +49,17 @@ describe("3D 几何构建", () => {
     expect(Math.min(...zs)).toBeLessThan(-0.1);
   });
 
-  it("侧壁让路面具有厚度", () => {
+  it("侧壁一直落到地面，让抬高的模块露出实体支座", () => {
     const mesh = buildTrackMesh(layoutOf("start"), "height");
-    const values = Array.from(mesh.road.positions);
-    const ys = values.filter((_, index) => index % 3 === 1);
-    expect(Math.min(...ys)).toBeLessThan(-ROAD_THICKNESS / 2);
+    const ys = Array.from(mesh.road.positions).filter((_, index) => index % 3 === 1);
+    expect(Math.min(...ys)).toBeCloseTo(-ROAD_THICKNESS, 4);
+  });
+
+  it("高度按 HEIGHT_SCALE 放大，上坡顶点明显高于地面", () => {
+    const mesh = buildTrackMesh(layoutOf("start", "slope-full-up"), "height");
+    const ys = Array.from(mesh.road.positions).filter((_, index) => index % 3 === 1);
+    expect(Math.max(...ys)).toBeGreaterThan(0.2);
+    expect(Math.max(...ys)).toBeCloseTo((75 / 1000) * HEIGHT_SCALE, 2);
   });
 
   it("选中的模块单独高亮，其余模块仍在路面网格里", () => {
