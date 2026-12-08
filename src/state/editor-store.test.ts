@@ -23,6 +23,15 @@ describe("编辑动作", () => {
     expect(state.track.pieces[1].uid).toBe(first);
   });
 
+  it("新加入的弯道默认自动转向，可以改成固定方向", () => {
+    useEditorStore.getState().addPiece("corner-90");
+    expect(useEditorStore.getState().track.pieces[1]).toMatchObject({ autoTurn: true, flip: false });
+    useEditorStore.getState().setTurnMode("right");
+    expect(useEditorStore.getState().track.pieces[1]).toMatchObject({ autoTurn: false, flip: true });
+    useEditorStore.getState().setTurnMode("left");
+    expect(useEditorStore.getState().track.pieces[1]).toMatchObject({ autoTurn: false, flip: false });
+  });
+
   it("没有选中项时追加到末尾", () => {
     useEditorStore.getState().select(null);
     useEditorStore.getState().addPiece("wave");

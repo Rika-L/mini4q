@@ -1,6 +1,7 @@
 import { getPieceDef } from "../catalog";
 import type { Piece, PieceDef, RailCount, Track } from "../model/types";
 import { distance, normalizeAngle } from "./math";
+import { pointInPolygon } from "./polygon";
 import { originPose, samplePiece, type PieceSamples, type Pose, type Point } from "./sample";
 
 /**
@@ -35,6 +36,8 @@ export interface PieceLayout {
   def: PieceDef | undefined;
   entry: Pose;
   exit: Pose;
+  /** 实际使用的镜像：弯道开启自动转向时由 resolveAutoTurn 决定，否则等于 piece.flip */
+  flip: boolean;
   samples: PieceSamples;
   bounds: Bounds;
 }
@@ -90,14 +93,16 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
         def,
         entry,
         exit: entry,
+        flip: piece.flip,
         samples: { entry, exit: entry, centerline: [], left: [], right: [], outline: [] },
         bounds: boundsOf([entry]),
       });
       return;
     }
-    const samples = samplePiece(def, entry, piece.flip, width);
+    const flip = piece.autoTurn && def.path.kind === "arc" ? resolveAutoTurn(pieces, def, entry, width) : piece.flip;
+    const samples = samplePiece(def, entry, flip, width);
     pose = samples.exit;
-    pieces.push({ index, piece, def, entry, exit: samples.exit, samples, bounds: boundsOf(samples.outline) });
+    pieces.push({ index, piece, def, entry, exit: samples.exit, flip, samples, bounds: boundsOf(samples.outline) });
   });
 
   return {
@@ -106,6 +111,35 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
     stats: computeStats(track, pieces),
     trackWidth: width,
   };
+}
+
+/**
+ * 自动转向：为弯道挑选向左还是向右。
+ * 1. 避开已经摆好的赛道（紧邻的前一个模块除外，它与弯道共用边界）；
+ * 2. 两个方向都不冲突时，选出口离起点更近的一侧，让赛道自然绕回起点；
+ * 3. 仍然分不出时向左。
+ * 返回值与 Piece.flip 含义相同：false 向左，true 向右。
+ */
+export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: Pose, width: number): boolean {
+  const start = previous[0]?.entry ?? originPose();
+  const earlier = previous.slice(0, -1);
+  const candidates = [false, true].map((flip) => ({ flip, samples: samplePiece(def, entry, flip, width) }));
+  const rank = (samples: PieceSamples) => {
+    let overlaps = 0;
+    for (const other of earlier) {
+      if (!other.def || other.samples.outline.length === 0) continue;
+      const own = [samples.centerline, samples.left, samples.right];
+      const theirs = [other.samples.centerline, other.samples.left, other.samples.right];
+      if (own.some((line) => line.some((s) => pointInPolygon(s, other.samples.outline)))) overlaps += 1;
+      else if (theirs.some((line) => line.some((s) => pointInPolygon(s, samples.outline)))) overlaps += 1;
+    }
+    return { overlaps, toStart: distance(samples.exit.x, samples.exit.y, start.x, start.y) };
+  };
+  const left = rank(candidates[0].samples);
+  const right = rank(candidates[1].samples);
+  if (left.overlaps !== right.overlaps) return right.overlaps < left.overlaps;
+  if (Math.abs(left.toStart - right.toStart) > 0.5) return right.toStart < left.toStart;
+  return false;
 }
 
 /** 末尾出口回到起点入口，且朝向和高度一致，视为闭合 */

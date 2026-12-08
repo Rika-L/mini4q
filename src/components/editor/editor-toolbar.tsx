@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { TURN_STEP } from "@/core/model/types";
 import { pairingHint } from "@/lib/piece-format";
-import { useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
+import { TURN_MODES, TURN_MODE_LABELS, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
 import { useSelectedDef } from "./piece-library";
 
 /**
@@ -31,6 +31,7 @@ export function EditorToolbar() {
   const removeSelected = useEditorStore((state) => state.removeSelected);
   const rotateSelected = useEditorStore((state) => state.rotateSelected);
   const toggleFlipSelected = useEditorStore((state) => state.toggleFlipSelected);
+  const setTurnMode = useEditorStore((state) => state.setTurnMode);
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
   const selectedDef = useSelectedDef();
@@ -42,6 +43,9 @@ export function EditorToolbar() {
 
   const selectionText = selected && selectedDef ? `第 ${selectedIndex + 1} 个 · ${selectedDef.name}` : null;
   const hint = selectedDef ? pairingHint(selectedDef) ?? selectedDef.note ?? null : null;
+  const isCorner = selectedDef?.path.kind === "arc";
+  const turnMode = selected ? turnModeOf(selected) : "auto";
+  const nextTurnMode = TURN_MODES[(TURN_MODES.indexOf(turnMode) + 1) % TURN_MODES.length];
 
   return (
     <div className="border-b px-3 py-2">
@@ -116,16 +120,29 @@ export function EditorToolbar() {
           >
             <RotateCcw className="size-4" />
           </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="左右镜像"
-            title="左右镜像"
-            disabled={!hasSelection}
-            onClick={toggleFlipSelected}
-          >
-            <FlipHorizontal2 className="size-4" />
-          </Button>
+          {isCorner && selected ? (
+            <Button
+              size="xs"
+              variant="outline"
+              aria-label={`弯道转向：${TURN_MODE_LABELS[turnMode]}，点击切换`}
+              title="弯道转向：在自动、向右、向左之间切换"
+              disabled={!hasSelection}
+              onClick={() => setTurnMode(nextTurnMode)}
+            >
+              转向 {TURN_MODE_LABELS[turnMode]}
+            </Button>
+          ) : (
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="左右镜像"
+              title="左右镜像"
+              disabled={!hasSelection}
+              onClick={toggleFlipSelected}
+            >
+              <FlipHorizontal2 className="size-4" />
+            </Button>
+          )}
           <Button
             size="icon-sm"
             variant="ghost"

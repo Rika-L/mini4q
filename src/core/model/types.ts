@@ -82,8 +82,10 @@ export interface Piece {
   defId: string;
   /** 入口处的附加转角（度），由顺旋、逆旋产生 */
   turn: number;
-  /** 左右镜像 */
+  /** 左右镜像。弯道未开启自动转向时，false 向左、true 向右 */
   flip: boolean;
+  /** 弯道的转向由编辑器自动决定（避开已有赛道、尽量绕回起点），此时忽略 flip */
+  autoTurn?: boolean;
 }
 
 export interface Track {

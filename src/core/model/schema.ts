@@ -37,6 +37,7 @@ const pieceSchema = z.object({
   defId: z.string().min(1),
   turn: z.number().int(),
   flip: z.boolean(),
+  autoTurn: z.boolean().optional(),
 });
 
 const trackSchema = z.object({

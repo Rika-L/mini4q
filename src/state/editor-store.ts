@@ -1,6 +1,7 @@
 import { buildLayout } from "@/core/geom";
 import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePiece } from "@/core/edit";
 import { defaultTrack } from "@/core/presets";
+import { getPieceDef } from "@/core/catalog";
 import type { Piece, Track } from "@/core/model/types";
 import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
 import { create, useStore } from "zustand";
@@ -15,6 +16,19 @@ import { temporal } from "zundo";
 
 /** 撤销与重做的最大步数 */
 export const HISTORY_LIMIT = 50;
+
+export type TurnMode = "auto" | "right" | "left";
+
+/** 弯道的转向三态，按「自动 → 右 → 左」循环 */
+export const TURN_MODES: TurnMode[] = ["auto", "right", "left"];
+
+export const TURN_MODE_LABELS: Record<TurnMode, string> = { auto: "自动", right: "右", left: "左" };
+
+/** 模块当前的转向模式 */
+export function turnModeOf(piece: Piece): TurnMode {
+  if (piece.autoTurn) return "auto";
+  return piece.flip ? "right" : "left";
+}
 
 interface Viewport {
   width: number;
@@ -49,6 +63,8 @@ interface EditorState {
   toggleFlipSelected: () => void;
   /** 修改选中模块的属性 */
   updateSelected: (patch: Partial<Omit<Piece, "uid">>) => void;
+  /** 弯道的转向：auto 由编辑器决定，right / left 手动指定 */
+  setTurnMode: (mode: TurnMode) => void;
   /** 清空赛道，只保留起点 */
   clear: () => void;
   /** 撤销与重做只针对赛道内容；视图变化不进入历史 */
@@ -94,7 +110,9 @@ export const useEditorStore = create<EditorState>()(
 
       addPiece: (defId, partial = {}) => {
         const { track, selectedUid } = get();
-        const result = insertPiece(track, defId, selectedUid, partial);
+        // 新加入的弯道默认自动转向，用户可以在工具栏里改成固定向左或向右
+        const auto = getPieceDef(defId)?.path.kind === "arc" ? { autoTurn: true } : {};
+        const result = insertPiece(track, defId, selectedUid, { ...auto, ...partial });
         if (!result) return;
         set({ track: result.track, selectedUid: result.piece.uid });
       },
@@ -121,6 +139,13 @@ export const useEditorStore = create<EditorState>()(
       },
 
       clear: () => set({ track: clearTrack(get().track), selectedUid: null }),
+
+      setTurnMode: (mode) => {
+        const { track, selectedUid } = get();
+        if (!selectedUid) return;
+        const flip = mode === "right";
+        set({ track: updatePiece(track, selectedUid, { autoTurn: mode === "auto", flip }) });
+      },
 
       undo: () => {
         useEditorStore.temporal.getState().undo();

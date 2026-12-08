@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "../model/factory";
 import type { Track } from "../model/types";
-import { buildLayout, CLOSE_TOLERANCE, TRACK_WIDTH } from "../geom/layout";
+import { buildLayout, CLOSE_TOLERANCE, resolveAutoTurn, TRACK_WIDTH } from "../geom/layout";
 
 const near = (a: number, b: number, eps = 1e-6) => expect(Math.abs(a - b)).toBeLessThanOrEqual(eps);
 
@@ -112,5 +112,40 @@ describe("模块摆放", () => {
   it("不同轨数的赛道宽度不同", () => {
     expect(TRACK_WIDTH[5]).toBe(60);
     expect(TRACK_WIDTH[3]).toBe(36);
+  });
+});
+
+describe("弯道自动转向", () => {
+  const corner = () => createPiece("corner-90", { autoTurn: true });
+
+  it("连续添加自动转向的弯道会一路向左绕回起点", () => {
+    const base = createTrack();
+    const side = [corner(), createPiece("straight-full"), createPiece("straight-full")];
+    const layout = buildLayout({ ...base, pieces: [createPiece("start"), createPiece("straight-full"), ...side, ...side, ...side, corner()] });
+    expect(layout.closure.closed).toBe(true);
+    expect(layout.pieces.filter((p) => p.def?.path.kind === "arc").every((p) => p.flip === false)).toBe(true);
+  });
+
+  it("手动指定方向后不再自动决定", () => {
+    const base = createTrack();
+    const track = { ...base, pieces: [createPiece("start"), createPiece("straight-full"), createPiece("corner-90", { flip: true })] };
+    expect(buildLayout(track).pieces[2].flip).toBe(true);
+  });
+
+  it("自动转向会避开已经摆好的赛道", () => {
+    // 只有起点（沿 x 轴 0～120 cm）时，在 (30, 60) 处朝北进入弯道：
+    // 向右的出口离起点更近，但弯道会压在起点直道上，所以应当向左
+    const previous = buildLayout({ ...createTrack(), pieces: [createPiece("start")] }).pieces;
+    const cornerDef = buildLayout({ ...createTrack(), pieces: [createPiece("corner-90")] }).pieces[0].def!;
+    const entry = { x: 30, y: 60, heading: 90, z: 0, roll: 0 };
+    expect(resolveAutoTurn(previous, cornerDef, entry, TRACK_WIDTH[5])).toBe(false);
+  });
+
+  it("两个方向都不冲突时，选出口离起点更近的一侧", () => {
+    const previous = buildLayout({ ...createTrack(), pieces: [createPiece("start")] }).pieces;
+    const cornerDef = buildLayout({ ...createTrack(), pieces: [createPiece("corner-90")] }).pieces[0].def!;
+    // 在 (300, 300) 处朝南：向左的出口在 (360, 240)，向右的出口在 (240, 240)，右侧更靠近起点
+    const entry = { x: 300, y: 300, heading: -90, z: 0, roll: 0 };
+    expect(resolveAutoTurn(previous, cornerDef, entry, TRACK_WIDTH[5])).toBe(true);
   });
 });
