@@ -61,7 +61,6 @@ const COLORS = {
   arrow: "rgba(51, 65, 85, 0.5)",
   selected: "#0f172a",
   start: "#0f172a",
-  turn: "#7c3aed",
   entry: "#16a34a",
   exit: "#2563eb",
   snap: "#16a34a",
@@ -107,10 +106,6 @@ export function drawTrack(
     drawPiece(ctx, layout, piece, toScreen, camera.scale, state, options.colorMode ?? DEFAULT_COLOR_MODE);
   }
   drawStart(ctx, layout, toScreen);
-  // 顺旋、逆旋产生的转角标记画在赛道之上
-  for (const piece of layout.pieces) {
-    if (piece.piece.turn !== 0) drawTurnMark(ctx, piece, toScreen);
-  }
   if (options.showLabels ?? true) drawChallengeLabels(ctx, layout, toScreen, camera.scale, size);
   if (options.snapPoint) {
     const at = toScreen(options.snapPoint);
@@ -410,41 +405,6 @@ function drawStart(ctx: CanvasRenderingContext2D, layout: TrackLayout, toScreen:
   ctx.strokeText("START", x, y);
   ctx.fillStyle = COLORS.start;
   ctx.fillText("START", x, y);
-}
-
-/**
- * 转角标记：在模块入口处画一小段圆弧和角度，表示顺旋或逆旋在这里转了多少。
- * 圆弧从上一段的朝向扫到本段的朝向；屏幕坐标 y 轴向下，所以角度取反。
- */
-function drawTurnMark(ctx: CanvasRenderingContext2D, piece: PieceLayout, toScreen: (p: Point) => Point) {
-  const turn = piece.piece.turn;
-  if (!piece.def || Math.abs(turn) < 0.5) return;
-  const at = toScreen(piece.entry);
-  const radius = 16;
-  const from = (-piece.entry.heading * Math.PI) / 180;
-  const to = (-(piece.entry.heading - turn) * Math.PI) / 180;
-  ctx.beginPath();
-  ctx.arc(at.x, at.y, radius, Math.min(from, to), Math.max(from, to));
-  ctx.strokeStyle = COLORS.turn;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  const text = `${turn > 0 ? "逆旋" : "顺旋"} ${Math.abs(turn)}°`;
-  ctx.font = `11px ${FONT}`;
-  const width = ctx.measureText(text).width;
-  const middle = (from + to) / 2;
-  const labelAt = { x: at.x + Math.cos(middle) * (radius + 14), y: at.y + Math.sin(middle) * (radius + 14) };
-  ctx.fillStyle = COLORS.labelBg;
-  ctx.strokeStyle = COLORS.labelBorder;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(labelAt.x - width / 2 - 4, labelAt.y - 9, width + 8, 18, 4);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = COLORS.turn;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, labelAt.x, labelAt.y + 0.5);
 }
 
 /** 难点说明：每个难点模块旁一个带引线的名称标签，位置由 layoutLabels 计算 */
