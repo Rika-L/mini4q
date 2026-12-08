@@ -36,6 +36,8 @@ export interface PieceLayout {
   def: PieceDef | undefined;
   entry: Pose;
   exit: Pose;
+  /** 与序列中前一个模块的接缝：入口相对前一个出口的偏差。第一个模块与自身比较，偏差为 0 */
+  joint: { gap: number; headingDiff: number };
   /** 实际使用的镜像：弯道开启自动转向时由 resolveAutoTurn 决定，否则等于 piece.flip */
   flip: boolean;
   samples: PieceSamples;
@@ -84,8 +86,18 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
 
   track.pieces.forEach((piece, index) => {
     const def = lookup(piece.defId);
+    // 自由摆放的模块用保存的位置，否则接在前一个模块的出口上；高度与横坡始终沿用前一个模块的出口
+    const anchored: Pose = piece.free ? { ...pose, x: piece.free.x, y: piece.free.y, heading: piece.free.heading } : pose;
     // 顺旋、逆旋产生的附加转角作用在模块入口
-    const entry: Pose = { ...pose, heading: pose.heading + piece.turn };
+    const entry: Pose = { ...anchored, heading: anchored.heading + piece.turn };
+    // 与前一个模块的接缝：自由摆放后两者可能分开
+    const previousExit = pieces[pieces.length - 1]?.exit;
+    const joint = previousExit
+      ? {
+          gap: distance(entry.x, entry.y, previousExit.x, previousExit.y),
+          headingDiff: normalizeAngle(entry.heading - previousExit.heading),
+        }
+      : { gap: 0, headingDiff: 0 };
     if (!def) {
       pieces.push({
         index,
@@ -93,6 +105,7 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
         def,
         entry,
         exit: entry,
+        joint,
         flip: piece.flip,
         samples: { entry, exit: entry, centerline: [], left: [], right: [], outline: [] },
         bounds: boundsOf([entry]),
@@ -102,7 +115,7 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
     const flip = piece.autoTurn && def.path.kind === "arc" ? resolveAutoTurn(pieces, def, entry, width) : piece.flip;
     const samples = samplePiece(def, entry, flip, width);
     pose = samples.exit;
-    pieces.push({ index, piece, def, entry, exit: samples.exit, flip, samples, bounds: boundsOf(samples.outline) });
+    pieces.push({ index, piece, def, entry, exit: samples.exit, joint, flip, samples, bounds: boundsOf(samples.outline) });
   });
 
   return {

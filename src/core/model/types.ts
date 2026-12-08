@@ -75,6 +75,19 @@ export interface PieceDef {
   note?: string;
 }
 
+/**
+ * 自由摆放的入口位姿（世界坐标，厘米）。
+ * 设置后模块不再接在前一个模块的出口上，而是放在这个位置；
+ * 高度与横坡仍按顺序从前一个模块继承，后续模块从它的出口继续。
+ * heading 不含 turn，turn 仍然叠加在它上面。
+ */
+export interface FreePose {
+  x: number;
+  y: number;
+  /** 入口朝向（度） */
+  heading: number;
+}
+
 /** 赛道中的一个模块实例 */
 export interface Piece {
   /** 实例唯一标识 */
@@ -86,6 +99,8 @@ export interface Piece {
   flip: boolean;
   /** 弯道的转向由编辑器自动决定（避开已有赛道、尽量绕回起点），此时忽略 flip */
   autoTurn?: boolean;
+  /** 自由摆放的位置；没有设置时模块接在前一个模块的出口上 */
+  free?: FreePose;
 }
 
 export interface Track {

@@ -25,6 +25,7 @@ export type IssueCode =
   | "drop-too-high"
   | "overlap"
   | "clearance"
+  | "joint-gap"
   | "slope-unbalanced"
   | "bank-unpaired"
   | "roll-not-level";
@@ -87,6 +88,7 @@ export function validateLayout(layout: TrackLayout): Issue[] {
     }
   }
 
+  issues.push(...checkJoints(pieces));
   issues.push(...checkDrops(pieces));
   issues.push(...checkOverlaps(pieces, layout.closure.closed, layout.trackWidth));
   issues.push(...checkSlopes(pieces));
@@ -102,6 +104,25 @@ function describeGap(layout: TrackLayout): string {
   if (Math.abs(closure.headingDiff) > 1) parts.push(`朝向相差 ${closure.headingDiff.toFixed(1)}°`);
   if (Math.abs(closure.heightDiff) > 2) parts.push(`高度相差 ${closure.heightDiff.toFixed(0)} mm`);
   return `赛道尚未闭合：${parts.join("，")}`;
+}
+
+/** 自由摆放后，模块可能没有接到前一个模块的出口上 */
+function checkJoints(pieces: PieceRow[]): Issue[] {
+  const issues: Issue[] = [];
+  for (const p of pieces) {
+    if (p.index === 0 || !p.def) continue;
+    if (p.joint.gap > CLOSE_TOLERANCE.position || Math.abs(p.joint.headingDiff) > CLOSE_TOLERANCE.heading) {
+      const parts = [`相距 ${p.joint.gap.toFixed(1)} cm`];
+      if (Math.abs(p.joint.headingDiff) > CLOSE_TOLERANCE.heading) parts.push(`朝向相差 ${p.joint.headingDiff.toFixed(0)}°`);
+      issues.push({
+        code: "joint-gap",
+        level: "warning",
+        message: `第 ${p.index + 1} 个模块（${p.def.name}）没有接到前一个模块上：${parts.join("，")}`,
+        pieceIndex: p.index,
+      });
+    }
+  }
+  return issues;
 }
 
 /** 断崖：当前高度必须不低于落差，否则会落到地面以下 */
