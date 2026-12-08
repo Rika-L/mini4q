@@ -27,7 +27,6 @@ export function EditorShell() {
   const { stats, closure } = analysis.layout;
   const errors = analysis.issues.filter((issue) => issue.level === "error");
   const warnings = analysis.issues.filter((issue) => issue.level === "warning");
-  const firstIssue = errors[0] ?? warnings[0];
 
   const closureText = closure.closed
     ? "已闭合"
@@ -123,10 +122,13 @@ export function EditorShell() {
             </div>
           ))}
         </dl>
-        {errors.length > 1 && <p className="text-xs text-red-600">另有 {errors.length - 1} 个错误</p>}
-        {firstIssue && (
-          <p className={cn("mt-1 text-xs", errors.length ? "text-red-600" : "text-amber-600")}>{firstIssue.message}</p>
+        {errors[0] && (
+          <p className="mt-1 text-xs text-red-600">
+            {errors[0].message}
+            {errors.length > 1 && `（另有 ${errors.length - 1} 个错误）`}
+          </p>
         )}
+        {warnings[0] && warnings[0] !== errors[0] && <p className="mt-1 text-xs text-amber-600">{warnings[0].message}</p>}
       </footer>
     </div>
   );
