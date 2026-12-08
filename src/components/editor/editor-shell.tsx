@@ -3,6 +3,7 @@
 import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { analyzeTrack } from "@/core/geom";
 import { useEditorStore } from "@/state/editor-store";
@@ -24,6 +25,8 @@ export function EditorShell() {
   const fitToView = useEditorStore((state) => state.fitToView);
   const showGrid = useEditorStore((state) => state.showGrid);
   const toggleGrid = useEditorStore((state) => state.toggleGrid);
+  const showLabels = useEditorStore((state) => state.showLabels);
+  const toggleLabels = useEditorStore((state) => state.toggleLabels);
   const colorMode = useEditorStore((state) => state.colorMode);
   const setColorMode = useEditorStore((state) => state.setColorMode);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
@@ -72,6 +75,9 @@ export function EditorShell() {
           </Button>
         </div>
         <div className="flex items-center gap-1">
+          <Toggle size="sm" variant="outline" pressed={showLabels} onPressedChange={toggleLabels} title="在画布上标出难点模块的名称">
+            难点说明
+          </Toggle>
           <Button
             size="icon"
             variant="ghost"

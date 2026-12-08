@@ -70,6 +70,8 @@ interface EditorState {
   viewport: Viewport;
   /** 是否显示网格 */
   showGrid: boolean;
+  /** 是否显示难点说明（画布上的难点名称标签） */
+  showLabels: boolean;
   /** 正在拖动的模块 */
   drag: DragState | null;
   /** 鼠标悬停的模块 */
@@ -89,6 +91,7 @@ interface EditorState {
   setCamera: (camera: Camera) => void;
   setViewport: (width: number, height: number) => void;
   toggleGrid: () => void;
+  toggleLabels: () => void;
   /** 让整条赛道适应窗口 */
   fitToView: () => void;
   /** 以画布中心为基准缩放，factor 大于 1 为放大 */
@@ -124,6 +127,7 @@ export const useEditorStore = create<EditorState>()(
       camera: { scale: 1, x: 0, y: 0 },
       viewport: { width: 0, height: 0 },
       showGrid: true,
+      showLabels: true,
       drag: null,
       hoverUid: null,
       colorMode: "family",
@@ -178,6 +182,7 @@ export const useEditorStore = create<EditorState>()(
       select: (uid) => set({ selectedUid: uid }),
       setCamera: (camera) => set({ camera }),
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
+      toggleLabels: () => set((state) => ({ showLabels: !state.showLabels })),
       setViewport: (width, height) => {
         const prev = get().viewport;
         if (prev.width === width && prev.height === height) return;

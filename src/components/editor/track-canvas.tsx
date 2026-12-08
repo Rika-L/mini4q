@@ -18,6 +18,7 @@ export function TrackCanvas() {
   const selectedUid = useEditorStore((state) => state.selectedUid);
   const hoverUid = useEditorStore((state) => state.hoverUid);
   const showGrid = useEditorStore((state) => state.showGrid);
+  const showLabels = useEditorStore((state) => state.showLabels);
   const colorMode = useEditorStore((state) => state.colorMode);
   const setViewport = useEditorStore((state) => state.setViewport);
   const displayTrack = useMemo(() => trackWithDrag(track, drag), [track, drag]);
@@ -113,7 +114,7 @@ export function TrackCanvas() {
       unsubscribe();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [layout, selectedUid, hoverUid, showGrid, colorMode, snapPoint, draggingUid]);
+  }, [layout, selectedUid, hoverUid, showGrid, showLabels, colorMode, snapPoint, draggingUid]);
 
   const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
 
