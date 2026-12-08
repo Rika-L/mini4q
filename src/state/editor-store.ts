@@ -1,12 +1,12 @@
 import { buildLayout } from "@/core/geom";
+import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePiece } from "@/core/edit";
 import { defaultTrack } from "@/core/presets";
-import type { Track } from "@/core/model/types";
+import type { Piece, Track } from "@/core/model/types";
 import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
 import { create } from "zustand";
 
 /**
  * 编辑器状态：赛道数据、选中项和 2D 视图。
- * 编辑动作与撤销重做在后续步骤里加入。
  *
  * 约定：画布拖动、缩放时只改这里的 camera，画布组件通过订阅来重绘，
  * 不让 React 跟着每一次指针移动重新渲染。
@@ -34,36 +34,79 @@ interface EditorState {
   fitToView: () => void;
   /** 以画布中心为基准缩放，factor 大于 1 为放大 */
   zoomBy: (factor: number) => void;
+
+  /** 添加模块：插在选中模块后面，没有选中项时追加到末尾；新模块成为选中项 */
+  addPiece: (defId: string, partial?: Partial<Piece>) => void;
+  /** 删除选中模块（起点不可删除） */
+  removeSelected: () => void;
+  /** 选中模块入口处的附加转角，delta 为正数逆旋、负数顺旋 */
+  rotateSelected: (delta: number) => void;
+  /** 左右镜像选中模块 */
+  toggleFlipSelected: () => void;
+  /** 修改选中模块的属性 */
+  updateSelected: (patch: Partial<Omit<Piece, "uid">>) => void;
+  /** 清空赛道，只保留起点 */
+  clear: () => void;
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
-  track: defaultTrack(),
-  selectedUid: null,
-  camera: { scale: 1, x: 0, y: 0 },
-  viewport: { width: 0, height: 0 },
-  showGrid: true,
+    track: defaultTrack(),
+    selectedUid: null,
+    camera: { scale: 1, x: 0, y: 0 },
+    viewport: { width: 0, height: 0 },
+    showGrid: true,
 
-  setTrack: (track) => set({ track, selectedUid: null }),
-  select: (uid) => set({ selectedUid: uid }),
-  setCamera: (camera) => set({ camera }),
-  toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
-  setViewport: (width, height) => {
-    const prev = get().viewport;
-    if (prev.width === width && prev.height === height) return;
-    set({ viewport: { width, height } });
-  },
+    setTrack: (track) => set({ track, selectedUid: null }),
+    select: (uid) => set({ selectedUid: uid }),
+    setCamera: (camera) => set({ camera }),
+    toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
+    setViewport: (width, height) => {
+      const prev = get().viewport;
+      if (prev.width === width && prev.height === height) return;
+      set({ viewport: { width, height } });
+    },
 
-  fitToView: () => {
-    const { viewport, track } = get();
-    if (viewport.width === 0 || viewport.height === 0) return;
-    const bounds = buildLayout(track).stats.bounds;
-    set({ camera: fitCamera(bounds, viewport.width, viewport.height) });
-  },
+    fitToView: () => {
+      const { viewport, track } = get();
+      if (viewport.width === 0 || viewport.height === 0) return;
+      const bounds = buildLayout(track).stats.bounds;
+      set({ camera: fitCamera(bounds, viewport.width, viewport.height) });
+    },
 
-  zoomBy: (factor) => {
-    const { camera, viewport } = get();
-    if (viewport.width === 0 || viewport.height === 0) return;
-    const center = { x: viewport.width / 2, y: viewport.height / 2 };
-    set({ camera: zoomCamera(camera, factor, center, viewport) });
-  },
+    zoomBy: (factor) => {
+      const { camera, viewport } = get();
+      if (viewport.width === 0 || viewport.height === 0) return;
+      const center = { x: viewport.width / 2, y: viewport.height / 2 };
+      set({ camera: zoomCamera(camera, factor, center, viewport) });
+    },
+
+    addPiece: (defId, partial = {}) => {
+      const { track, selectedUid } = get();
+      const result = insertPiece(track, defId, selectedUid, partial);
+      if (!result) return;
+      set({ track: result.track, selectedUid: result.piece.uid });
+    },
+
+    removeSelected: () => {
+      const { track, selectedUid } = get();
+      if (!selectedUid) return;
+      set({ track: removePiece(track, selectedUid), selectedUid: null });
+    },
+
+    rotateSelected: (delta) => {
+      const { track, selectedUid } = get();
+      if (selectedUid) set({ track: rotatePiece(track, selectedUid, delta) });
+    },
+
+    toggleFlipSelected: () => {
+      const { track, selectedUid } = get();
+      if (selectedUid) set({ track: toggleFlip(track, selectedUid) });
+    },
+
+    updateSelected: (patch) => {
+      const { track, selectedUid } = get();
+      if (selectedUid) set({ track: updatePiece(track, selectedUid, patch) });
+    },
+
+    clear: () => set({ track: clearTrack(get().track), selectedUid: null }),
 }));
