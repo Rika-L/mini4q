@@ -27,6 +27,8 @@ export interface Sample {
   y: number;
   z: number;
   roll: number;
+  /** 该点处路径的切线方向（度，世界坐标） */
+  heading: number;
   /** 沿模块长度方向的位置比例 0～1 */
   t: number;
 }
@@ -164,9 +166,10 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const normal = p.angle + 90;
     const z = entry.z + heightAt(def.height, t, entry.z);
     const roll = entry.roll + rollAt(def.roll, t) * sign;
-    centerline.push({ x: entry.x + wx, y: entry.y + wy, z, roll, t });
-    left.push(edgePoint(p, normal, half, entry, sign, z, roll, t));
-    right.push(edgePoint(p, normal, -half, entry, sign, z, roll, t));
+    const heading = entry.heading + p.angle * sign;
+    centerline.push({ x: entry.x + wx, y: entry.y + wy, z, roll, heading, t });
+    left.push(edgePoint(p, normal, half, entry, sign, z, roll, heading, t));
+    right.push(edgePoint(p, normal, -half, entry, sign, z, roll, heading, t));
   }
 
   return {
@@ -187,6 +190,7 @@ function edgePoint(
   sign: number,
   z: number,
   roll: number,
+  heading: number,
   t: number,
 ): Sample {
   // 先在未镜像的局部坐标里沿法线偏移，再整体镜像并旋转到世界坐标；
@@ -195,7 +199,7 @@ function edgePoint(
   const lx = p.x + offset * Math.cos(a);
   const ly = p.y + offset * Math.sin(a);
   const [wx, wy] = rotate(lx, ly * sign, entry.heading);
-  return { x: entry.x + wx, y: entry.y + wy, z, roll, t };
+  return { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };
 }
 
 function toPoint(s: Sample): Point {
