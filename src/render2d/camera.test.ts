@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { fitCamera, panCamera, screenToWorld, worldToScreen, zoomCamera } from "./camera";
+
+const size = { width: 800, height: 600 };
+const square = { minX: -30, maxX: 390, minY: -30, maxY: 390 };
+
+describe("2D 相机", () => {
+  it("缩放比例为 1 时，1 厘米对应 1 像素，向上为正", () => {
+    const camera = { scale: 1, x: 0, y: 0 };
+    expect(worldToScreen(camera, { x: 100, y: 50 }, size)).toEqual({ x: 500, y: 250 });
+  });
+
+  it("世界坐标与屏幕坐标可以互相转换", () => {
+    const camera = { scale: 1.5, x: 120, y: -60 };
+    const p = { x: 33, y: 77 };
+    const screen = worldToScreen(camera, p, size);
+    expect(screenToWorld(camera, screen, size)).toEqual(p);
+  });
+
+  it("适应窗口时范围完整可见并居中", () => {
+    const camera = fitCamera(square, size.width, size.height, 50);
+    const minX = worldToScreen(camera, { x: square.minX, y: 0 }, size).x;
+    const maxX = worldToScreen(camera, { x: square.maxX, y: 0 }, size).x;
+    const minY = worldToScreen(camera, { x: 0, y: square.minY }, size).y;
+    const maxY = worldToScreen(camera, { x: 0, y: square.maxY }, size).y;
+    expect(minX).toBeGreaterThanOrEqual(50);
+    expect(maxX).toBeLessThanOrEqual(750);
+    expect(minY).toBeGreaterThanOrEqual(50);
+    expect(maxY).toBeLessThanOrEqual(550);
+    expect(camera.x).toBe(180);
+    expect(camera.y).toBe(180);
+  });
+
+  it("以鼠标位置为中心缩放时，鼠标下的世界坐标不动", () => {
+    const camera = { scale: 1, x: 0, y: 0 };
+    const anchor = { x: 600, y: 200 };
+    const before = screenToWorld(camera, anchor, size);
+    const after = screenToWorld(zoomCamera(camera, 2, anchor, size), anchor, size);
+    expect(after.x).toBeCloseTo(before.x);
+    expect(after.y).toBeCloseTo(before.y);
+  });
+
+  it("缩放范围有上下限", () => {
+    const camera = { scale: 1, x: 0, y: 0 };
+    const anchor = { x: 0, y: 0 };
+    expect(zoomCamera(camera, 1e6, anchor, size).scale).toBe(20);
+    expect(zoomCamera(camera, 1e-6, anchor, size).scale).toBe(0.05);
+  });
+
+  it("向右拖动时画面内容向右移动", () => {
+    const camera = { scale: 2, x: 0, y: 0 };
+    const next = panCamera(camera, 20, -10);
+    // 拖动 20 像素，相当于世界中心向左移动 10 厘米
+    expect(next.x).toBe(-10);
+    expect(next.y).toBe(-5);
+    expect(worldToScreen(next, { x: 0, y: 0 }, size).x).toBeGreaterThan(size.width / 2);
+  });
+});

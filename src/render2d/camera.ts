@@ -1,0 +1,77 @@
+import type { Bounds } from "@/core/geom";
+import type { Point } from "@/core/geom";
+
+/**
+ * 2D 画布的相机：描述「世界坐标（厘米）→ 屏幕像素」的变换。
+ *
+ * 世界坐标 y 轴向上，屏幕坐标 y 轴向下，渲染时翻转。
+ * 这里全是纯函数，方便单元测试；状态保存在 Zustand 里。
+ */
+
+export interface Camera {
+  /** 缩放比例：每厘米对应的像素数。1 表示 1 米 = 100 像素 */
+  scale: number;
+  /** 画布中心对应的世界坐标（厘米） */
+  x: number;
+  y: number;
+}
+
+/** 缩放范围：最小约 20 米宽可见，最大约 5 厘米占满屏幕 */
+export const MIN_SCALE = 0.05;
+export const MAX_SCALE = 20;
+
+export function clampScale(scale: number): number {
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+}
+
+/** 让给定的世界范围完整地落在画布内，四周留出边距（像素） */
+export function fitCamera(bounds: Bounds, width: number, height: number, padding = 32): Camera {
+  const w = Math.max(1, bounds.maxX - bounds.minX);
+  const h = Math.max(1, bounds.maxY - bounds.minY);
+  const availableW = Math.max(1, width - padding * 2);
+  const availableH = Math.max(1, height - padding * 2);
+  return {
+    scale: clampScale(Math.min(availableW / w, availableH / h)),
+    x: (bounds.minX + bounds.maxX) / 2,
+    y: (bounds.minY + bounds.maxY) / 2,
+  };
+}
+
+export interface ScreenSize {
+  width: number;
+  height: number;
+}
+
+export function worldToScreen(camera: Camera, p: Point, size: ScreenSize): Point {
+  return {
+    x: size.width / 2 + (p.x - camera.x) * camera.scale,
+    y: size.height / 2 - (p.y - camera.y) * camera.scale,
+  };
+}
+
+export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point {
+  return {
+    x: camera.x + (p.x - size.width / 2) / camera.scale,
+    y: camera.y - (p.y - size.height / 2) / camera.scale,
+  };
+}
+
+/**
+ * 以屏幕上的某一点为中心缩放。
+ * 缩放前后，这个屏幕点对应的世界坐标保持不变（滚轮和双指捏合都用它）。
+ */
+export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: ScreenSize): Camera {
+  const before = screenToWorld(camera, anchor, size);
+  const scale = clampScale(camera.scale * factor);
+  if (scale === camera.scale) return camera;
+  const next: Camera = { ...camera, scale };
+  const after = screenToWorld(next, anchor, size);
+  next.x += before.x - after.x;
+  next.y += before.y - after.y;
+  return next;
+}
+
+/** 拖动画布：内容跟随手指移动 dx、dy 个像素 */
+export function panCamera(camera: Camera, dx: number, dy: number): Camera {
+  return { ...camera, x: camera.x - dx / camera.scale, y: camera.y + dy / camera.scale };
+}
