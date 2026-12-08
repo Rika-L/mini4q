@@ -1,0 +1,33 @@
+import type { PieceDef, RailCount } from "../model/types";
+import { FIVE_LANE_PIECES } from "./five-lane";
+
+/** 三轨零件目录尚未录入，留待后续版本 */
+const THREE_LANE_PIECES: PieceDef[] = [];
+
+const CATALOGS: Record<RailCount, PieceDef[]> = {
+  3: THREE_LANE_PIECES,
+  5: FIVE_LANE_PIECES,
+};
+
+export type Catalog = ReturnType<typeof getCatalog>;
+
+/** 取某个轨数的零件目录（返回副本，防止被意外修改） */
+export function getCatalog(rails: RailCount): PieceDef[] {
+  return [...CATALOGS[rails]];
+}
+
+const DEFS_BY_ID = new Map(CATALOGS[5].map((def) => [def.id, def]));
+
+/** 按 defId 查找模块定义 */
+export function getPieceDef(id: string): PieceDef | undefined {
+  return DEFS_BY_ID.get(id);
+}
+
+/** 快捷栏模块 */
+export function getQuickPieces(rails: RailCount): PieceDef[] {
+  return CATALOGS[rails].filter((def) => def.quick);
+}
+
+export function isKnownPiece(id: string): boolean {
+  return DEFS_BY_ID.has(id);
+}
