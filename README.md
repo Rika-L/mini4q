@@ -5,6 +5,7 @@
 - 设计文档：[docs/track-editor-design.md](docs/track-editor-design.md)
 - 零件规范依据：[Mini4WD Online Track Editor](https://mini4wd-track-editor.pimentoso.com/)
 - 外部规范调研：[docs/research/track-spec-sources.md](docs/research/track-spec-sources.md)（来源清单与可用于校准的数据）
+- 对标产品调研：[docs/research/lane5-reference.md](docs/research/lane5-reference.md)（Lane5 编辑器的界面、零件数据、差距与路线；原始数据在 `docs/research/data/`）
 
 技术栈：Next.js（App Router）+ React + TypeScript、shadcn/ui、Tailwind CSS、Zustand、Canvas 2D、three.js / React Three Fiber、IndexedDB（Dexie），包管理使用 pnpm。
 
@@ -31,7 +32,11 @@
 - [ ] S10. 3D 预览（进阶）：换道、断崖、立体起伏、旋转类模块
 - [ ] S11. 移动端完善：手势、安全区、性能优化
 - [ ] S12. 测试与部署：几何单元测试、移动端视口测试、构建与上线
-- [ ] S13. 后续：三轨支持、后端与账号、分享链接
+- [ ] S13. 后端与账号：云端保存赛道、分享链接、三轨支持
+- [ ] S14. 对标 Lane5 · 编辑器增强：弯道转向三态、零件配对提示、零件序列列表与拖拽排序、预设赛道、自由摆放模式，用 Lane5 的数据校准零件目录
+- [ ] S15. 简化物理模拟：赛车调校参数，逐段速度、弯道飞出、跳跃落地、刹车余量、圈速
+- [ ] S16. 模拟回放：模拟过程中在赛道上显示车辆位置、速度曲线、飞出位置
+- [ ] S17. 进阶：AI 调校建议、多车对比、可靠性测试
 
 ## Git 规范
 
