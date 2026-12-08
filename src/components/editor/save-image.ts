@@ -1,0 +1,55 @@
+import type { Track } from "@/core/model/types";
+import { canvasToBlob, renderTrackImage } from "@/render2d/export";
+import { safeFileName } from "@/lib/file-name";
+import { analyzeTrack } from "@/core/geom";
+
+/**
+ * 保存图片：把当前 2D 画布导出为带水印的 PNG。
+ * 手机端优先调用系统分享面板，不支持时改为下载。
+ */
+
+/** 图片右下角的水印文字，做成常量方便以后换成品牌文字或 Logo */
+export const WATERMARK = "迷你四驱车赛道编辑器";
+
+export interface SaveImageOptions {
+  showLabels?: boolean;
+  colorMode?: "family" | "height";
+  /** 是否优先尝试系统分享（手机端） */
+  share?: boolean;
+}
+
+export async function saveTrackImage(track: Track, options: SaveImageOptions = {}): Promise<"shared" | "downloaded"> {
+  const { stats } = analyzeTrack(track).layout;
+  const caption = `${track.name} · ${stats.pieceCount} 个模块 · 总长 ${stats.totalLength.toFixed(2)} m · 场地 ${(stats.footprint.w / 100).toFixed(2)} × ${(stats.footprint.h / 100).toFixed(2)} m`;
+  const canvas = renderTrackImage(track, {
+    width: 1600,
+    watermark: WATERMARK,
+    caption,
+    showLabels: options.showLabels ?? true,
+    colorMode: options.colorMode ?? "family",
+  });
+  if (!canvas) throw new Error("当前浏览器无法生成图片");
+  const blob = await canvasToBlob(canvas);
+  if (!blob) throw new Error("图片生成失败");
+  const file = new File([blob], `${safeFileName(track.name)}.png`, { type: "image/png" });
+
+  if (options.share !== false && typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: track.name });
+      return "shared";
+    } catch (error) {
+      // 用户取消分享时不下载
+      if (error instanceof DOMException && error.name === "AbortError") return "shared";
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = file.name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  return "downloaded";
+}
