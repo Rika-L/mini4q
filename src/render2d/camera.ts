@@ -24,14 +24,17 @@ export function clampScale(scale: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 }
 
-/** 让给定的世界范围完整地落在画布内，四周留出边距（像素） */
-export function fitCamera(bounds: Bounds, width: number, height: number, padding = 32): Camera {
+/**
+ * 让给定的世界范围完整地落在画布内，四周留出边距（像素）。
+ * maxScale 限制放大上限，避免只有一个模块时把它放到铺满屏幕。
+ */
+export function fitCamera(bounds: Bounds, width: number, height: number, padding = 32, maxScale = MAX_SCALE): Camera {
   const w = Math.max(1, bounds.maxX - bounds.minX);
   const h = Math.max(1, bounds.maxY - bounds.minY);
   const availableW = Math.max(1, width - padding * 2);
   const availableH = Math.max(1, height - padding * 2);
   return {
-    scale: clampScale(Math.min(availableW / w, availableH / h)),
+    scale: clampScale(Math.min(availableW / w, availableH / h, maxScale)),
     x: (bounds.minX + bounds.maxX) / 2,
     y: (bounds.minY + bounds.maxY) / 2,
   };

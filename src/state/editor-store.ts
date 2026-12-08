@@ -228,7 +228,9 @@ export const useEditorStore = create<EditorState>()(
         const { viewport, track } = get();
         if (viewport.width === 0 || viewport.height === 0) return;
         const bounds = buildLayout(track).stats.bounds;
-        set({ camera: fitCamera(bounds, viewport.width, viewport.height) });
+        // 只有起点时把视图控制在 1:1 附近，方便看清起点并继续添加模块
+        const maxScale = track.pieces.length <= 1 ? 1 : undefined;
+        set({ camera: fitCamera(bounds, viewport.width, viewport.height, 32, maxScale) });
       },
 
       zoomBy: (factor) => {
