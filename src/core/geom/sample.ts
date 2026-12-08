@@ -31,11 +31,25 @@ export interface Sample {
   heading: number;
   /** 沿模块长度方向的位置比例 0～1 */
   t: number;
+  /** 车道中心相对赛道中心的横向偏移（厘米），横坡换算用 */
+  lateralOffsetCm?: number;
 }
 
 export interface Point {
   x: number;
   y: number;
+}
+
+/**
+ * 单独的一条车道面。路面本身是一整块，但 3D 渲染时每条车道是一条独立的带：
+ * 车道之间有矮墙分隔，横坡、坡道也让每条车道的高度各不相同。
+ */
+export interface LaneSurface {
+  lane: number;
+  centerline: Sample[];
+  left: Sample[];
+  right: Sample[];
+  outline: Point[];
 }
 
 export interface PieceSamples {
@@ -49,6 +63,86 @@ export interface PieceSamples {
   right: Sample[];
   /** 模块占地轮廓（左边缘正向 + 右边缘反向），用于绘制和重叠检测 */
   outline: Point[];
+  /** 特殊零件按车道单独生成的车道面；存在时 3D 渲染优先使用 */
+  surfaces?: LaneSurface[];
+}
+
+/**
+ * 彩虹换道器拱顶高度（毫米）。昆仑四驱赛道数据库里这件零件的最高路面约 900 mm，
+ * 我们按参考图的拱高与拱宽比例取 500 mm，待实物校准。
+ */
+export const RAINBOW_RISE = 500;
+/** 拱腿占据掉头路径的比例：从 LEG_START 到 LEG_END 平滑翘到拱顶，中间一段是平缓的拱顶 */
+const RAINBOW_LEG_START = 0.02;
+const RAINBOW_LEG_END = 0.38;
+/** 穹面横截面是圆弧：最外侧车道在拱顶处的倾斜角（度），圆弧半径由车道组半宽反推 */
+const RAINBOW_DOME_EDGE_DEG = 35;
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+
+/** 五次平滑过渡：两端的速度和加速度都为 0，拱脚贴地、拱肩圆润 */
+function smootherstep(value: number): number {
+  const x = clamp01(value);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+}
+
+/** 拱形高度剖面（0～1）：两条拱腿各用一段 S 形曲线平滑翘起，拱顶一段保持最高 */
+export function rainbowArch(t: number): number {
+  const legLength = RAINBOW_LEG_END - RAINBOW_LEG_START;
+  const up = smootherstep((t - RAINBOW_LEG_START) / legLength);
+  const down = smootherstep((1 - t - RAINBOW_LEG_START) / legLength);
+  return up * down;
+}
+
+/**
+ * 彩虹换道器的车道面（对标昆仑四驱的彩虹换道器）：
+ * - 4 条车道并排翻过一座竖立的圆润高拱：沿 180° 掉头路径，拱脚贴地，以 S 形曲线平滑翘起，
+ *   中间是平缓的拱顶；横截面是左右对称的穹面（中间车道高、两侧低），每条车道按穹面斜率倾斜；
+ * - 剩下 1 条车道在拱洞里沿同一条掉头路径贴地穿过，位于弯道内侧。
+ * 入口和出口仍在地面上，与普通 180° 掉头一致。
+ */
+function sampleRainbowSurfaces(def: PieceDef, entry: Pose, flip: boolean, trackWidth: number): LaneSurface[] {
+  const laneWidth = trackWidth / 5;
+  const groupHalf = laneWidth * 2;
+  // 拱腿弯曲得厉害，长度加倍只为让采样密度翻倍（路径仍由 t 决定），拱面因此更圆滑
+  const flatDef: PieceDef = { ...def, length: def.length * 2, height: { kind: "flat" }, roll: undefined, special: undefined };
+  const side = flip ? -1 : 1;
+  const surfaces: LaneSurface[] = [];
+  // 上层四车道整体位于弯道外侧（未镜像时靠右），给内侧的下层车道让出拱洞
+  for (let k = 0; k < 4; k++) {
+    // lateral 是车道中心相对上层数组中心的横向偏移（左为正），镜像时跟着翻到另一侧
+    const lateral = side * (k - 2) * laneWidth;
+    const domeRadius = groupHalf / Math.sin(degToRad(RAINBOW_DOME_EDGE_DEG));
+    const lane = samplePiece(flatDef, entry, flip, laneWidth);
+    for (const list of [lane.centerline, lane.left, lane.right]) {
+      for (const s of list) {
+        // 穹面与拱形同步出现：拱脚处路面保持水平，与地面车道平顺衔接
+        const dome = rainbowArch(s.t);
+        // 圆弧穹面左右对称：离中心越远越低、越倾斜；左侧车道左低右高（roll 为负），右侧车道相反
+        const arc = lateral / domeRadius;
+        s.z = entry.z + RAINBOW_RISE * rainbowArch(s.t) - domeRadius * 10 * (1 - Math.cos(arc)) * dome;
+        s.roll = -radToDeg(arc) * dome;
+      }
+    }
+    shiftLateral(lane, lateral - (side * laneWidth) / 2);
+    surfaces.push(...splitLaneSurfaces(lane, laneWidth, 1, 0));
+  }
+  // 下层一条车道：贴地的 180° 掉头，从拱洞里穿过
+  const lower = samplePiece(flatDef, entry, flip, laneWidth);
+  shiftLateral(lower, side * laneWidth * 2);
+  surfaces.push(...splitLaneSurfaces(lower, laneWidth, 1, 0));
+  return surfaces;
+}
+
+/** 把一组采样点沿行进方向的左侧法线整体平移若干厘米 */
+function shiftLateral(samples: PieceSamples, offsetCm: number): void {
+  for (const list of [samples.centerline, samples.left, samples.right]) {
+    for (const s of list) {
+      const a = degToRad(s.heading + 90);
+      s.x += offsetCm * Math.cos(a);
+      s.y += offsetCm * Math.sin(a);
+    }
+  }
+  samples.outline = [...samples.left.map(toPoint), ...samples.right.map(toPoint).reverse()];
 }
 
 /** 赛道起点的位姿 */
@@ -181,6 +275,8 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     right.push(edgePoint(p, normal, -half, entry, sign, z, roll, heading, t));
   }
 
+  const surfaces = def.special === "rainbow" ? sampleRainbowSurfaces(def, entry, flip, trackWidth) : undefined;
+
   return {
     entry,
     exit: advance(entry, def, flip),
@@ -188,6 +284,7 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     left,
     right,
     outline: [...left.map(toPoint), ...right.map(toPoint).reverse()],
+    surfaces,
   };
 }
 
@@ -213,4 +310,54 @@ function edgePoint(
 
 function toPoint(s: Sample): Point {
   return { x: s.x, y: s.y };
+}
+
+/** 五条车道之间的视觉间隙（厘米）。真实赛道车道紧贴，这里留出细缝让分层和相邻车道一眼可辨。 */
+export const LANE_GAP_CM = 0.5;
+
+function lerpSample(right: Sample, left: Sample, ratio: number, trackWidth: number, centerRatio = ratio): Sample {
+  const roll = right.roll + (left.roll - right.roll) * ratio;
+  return {
+    x: right.x + (left.x - right.x) * ratio,
+    y: right.y + (left.y - right.y) * ratio,
+    z: right.z + (left.z - right.z) * ratio,
+    roll,
+    heading: right.heading + (left.heading - right.heading) * ratio,
+    t: right.t + (left.t - right.t) * ratio,
+    // 记录车道中心在整块赛道里的横向位置，横坡高差由渲染器按真实比例换算
+    lateralOffsetCm: (centerRatio * 2 - 1) * (trackWidth / 2),
+  };
+}
+
+/**
+ * 把一整块五轨路面拆成五条带间隙的独立车道面（gapCm 为 0 时车道紧贴，由白色分隔线区分）。
+ * 车道之间留出细缝，参考图里相邻赛道与上下层的分隔才能看清。
+ */
+export function splitLaneSurfaces(
+  samples: PieceSamples,
+  trackWidth: number,
+  laneCount = 5,
+  gapCm = LANE_GAP_CM,
+): LaneSurface[] {
+  const laneWidth = trackWidth / laneCount;
+  const gap = Math.min(gapCm, laneWidth * 0.2);
+  const surfaces: LaneSurface[] = [];
+  for (let lane = 0; lane < laneCount; lane++) {
+    const lo = (lane * laneWidth + gap / 2) / trackWidth;
+    const hi = ((lane + 1) * laneWidth - gap / 2) / trackWidth;
+    const centerRatio = (lo + hi) / 2;
+    const centerline: Sample[] = [];
+    const left: Sample[] = [];
+    const right: Sample[] = [];
+    for (let i = 0; i < samples.centerline.length; i++) {
+      const r = samples.right[i]!;
+      const l = samples.left[i]!;
+      centerline.push(lerpSample(r, l, centerRatio, trackWidth, centerRatio));
+      right.push(lerpSample(r, l, lo, trackWidth, centerRatio));
+      left.push(lerpSample(r, l, hi, trackWidth, centerRatio));
+    }
+    // 注意不能原地 reverse：right 本身要保持「沿行进方向」的点序，供 3D 逐截面取点
+    surfaces.push({ lane, centerline, left, right, outline: [...left, ...[...right].reverse()] });
+  }
+  return surfaces;
 }

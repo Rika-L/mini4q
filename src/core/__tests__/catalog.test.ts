@@ -41,7 +41,7 @@ describe("五轨零件目录", () => {
 
   it("圆弧模块的中心线长度与半径、角度一致", () => {
     for (const def of catalog) {
-      if (def.path.kind !== "arc") continue;
+      if (def.special || def.path.kind !== "arc") continue;
       const expected = def.path.radius * ((def.path.angle * Math.PI) / 180);
       expect(def.length, def.id).toBeCloseTo(expected, 0);
     }
@@ -71,5 +71,21 @@ describe("五轨零件目录", () => {
     const down = getPieceDef("slope-full-down");
     expect(up?.height.kind === "slope" && up.height.rise).toBe(75);
     expect(down?.height.kind === "slope" && down.height.rise).toBe(-75);
+  });
+
+  it("马鞍是单峰起伏，龙背是三连坡，峰值高度参考昆仑四驱赛道数据库", () => {
+    const saddle = getPieceDef("saddle-9");
+    expect(saddle?.height).toEqual({ kind: "hump", height: 150, peaks: 1 });
+    const xlSaddle = getPieceDef("xl-saddle");
+    expect(xlSaddle?.height).toEqual({ kind: "hump", height: 300, peaks: 1 });
+    const dragonback = getPieceDef("dragonback");
+    expect(dragonback?.height).toEqual({ kind: "profile", samples: [0, 75, 0, 75, 0, 75, 0] });
+  });
+
+  it("彩虹换道器：180° 掉头占地，分层车道由专用生成器提供", () => {
+    const rainbow = getPieceDef("rainbow-changer");
+    expect(rainbow?.path).toEqual({ kind: "arc", radius: 60, angle: 180 });
+    expect(rainbow?.height).toEqual({ kind: "flat" });
+    expect(rainbow?.special).toBe("rainbow");
   });
 });

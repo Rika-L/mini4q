@@ -171,7 +171,22 @@ const hump = (id: string, name: string, height: number, peaks: 1 | 2, tone: Piec
     note,
   });
 
+/**
+ * 马鞍 = 两节坡道背对背拼接（先上后下），是单峰；
+ * 龙背 = 三个连续坡，用自定义剖面表示三峰。
+ */
+const threeHumps = (height: number): PieceDef["height"] => ({ kind: "profile", samples: [0, height, 0, height, 0, height, 0] });
+
 const BANK_ANGLES = [20, 30, 45, 60] as const;
+
+/** 昆仑四驱「赛道数据库」里起伏类零件的最高路面（毫米），用于校准估算值 */
+export const HUMP_PEAKS = {
+  "saddle-9": 150,
+  "saddle-11": 150,
+  "xl-saddle": 300,
+  mountain: 450,
+  "mountain-waterfall": 450,
+} as const;
 
 export const FIVE_LANE_PIECES: PieceDef[] = [
   // ---------- 直道 ----------
@@ -232,10 +247,10 @@ export const FIVE_LANE_PIECES: PieceDef[] = [
     length: 188.5,
     path: arc(CORNER_RADIUS, 180),
     height: flat,
-    roll: 45,
     tone: "changer",
     challenge: true,
-    note: "规范站点没有对应数据，按 180° 弯道加 45° 横坡估算，待校准。",
+    special: "rainbow",
+    note: "180° 掉头换道：4 条车道并排翻过一座竖立的高拱（拱顶约 600 mm，横截面为左右对称的圆润穹面），另 1 条车道贴地从拱脚下穿过；尺寸参考昆仑四驱赛道数据库，拱高为近似值。",
   }),
   changer("lightning-dragon-changer", "闪电飞龙换道器", 240, LANE_PITCH * 2),
   changer("small-ab", "小 a-b", 120, LANE_PITCH),
@@ -280,12 +295,23 @@ export const FIVE_LANE_PIECES: PieceDef[] = [
     challenge: true,
     note: "形状未知，暂按单个起伏估算，待校准。",
   }),
-  hump("saddle-9", "9°马鞍", 30, 2, "wave", "高度按名称估算，待校准。"),
-  hump("saddle-11", "11°马鞍", 40, 2, "wave", "高度按名称估算，待校准。"),
-  hump("xl-saddle", "XL马鞍", SLOPE_RISE, 2, "wave", "高度按名称估算，待校准。"),
-  hump("dragonback", "龙背", SLOPE_RISE, 1, "twist", "高度按坡道高差估算，待校准。"),
-  hump("mountain", "大山", 200, 1, "changer", "高度按名称估算，待校准。"),
-  hump("mountain-waterfall", "大山瀑布坡", 150, 1, "changer", "高度按名称估算，待校准。"),
+  hump("saddle-9", "9°马鞍", HUMP_PEAKS["saddle-9"], 1, "wave", "马鞍是两节坡道背对背拼接的单峰起伏；最高路面参考昆仑四驱赛道数据库（150 mm）。"),
+  hump("saddle-11", "11°马鞍", HUMP_PEAKS["saddle-11"], 1, "wave", "马鞍是两节坡道背对背拼接的单峰起伏；最高路面参考昆仑四驱赛道数据库（150 mm）。"),
+  hump("xl-saddle", "XL马鞍", HUMP_PEAKS["xl-saddle"], 1, "wave", "马鞍是两节坡道背对背拼接的单峰起伏；最高路面参考昆仑四驱赛道数据库（300 mm）。"),
+  estimate({
+    id: "dragonback",
+    name: "龙背",
+    category: "challenge",
+    size: { w: 120, h: FIVE_LANE_WIDTH },
+    length: 120,
+    path: line(120),
+    height: threeHumps(SLOPE_RISE),
+    tone: "twist",
+    challenge: true,
+    note: "龙背由三个连续坡组成；高度按坡道高差估算，待校准。",
+  }),
+  hump("mountain", "大山", HUMP_PEAKS.mountain, 1, "changer", "最高路面参考昆仑四驱赛道数据库（450 mm）。"),
+  hump("mountain-waterfall", "大山瀑布坡", HUMP_PEAKS["mountain-waterfall"], 1, "changer", "最高路面参考昆仑四驱赛道数据库（450 mm）。"),
   estimate({
     id: "s-slope",
     name: "S坡",

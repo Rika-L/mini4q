@@ -50,6 +50,9 @@ export type HeightSpec =
 /** 横坡（路面绕行进方向的翻滚角，度）。数字表示固定角度；对象表示从入口到出口线性渐变 */
 export type RollSpec = number | { from: number; to: number };
 
+/** 需要按车道单独生成几何的特殊零件（常规 path/height/roll 只有一条路面） */
+export type PieceSpecial = "rainbow";
+
 export interface PieceDef {
   /** 目录内唯一，如 corner-90 */
   id: string;
@@ -73,6 +76,8 @@ export interface PieceDef {
   challenge?: boolean;
   /** 名称来源的补充说明 */
   note?: string;
+  /** 特殊几何生成器；不设置时整块路面按 path/height/roll 生成 */
+  special?: PieceSpecial;
 }
 
 /**

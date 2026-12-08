@@ -30,6 +30,7 @@ const pieceDefSchema = z.object({
   quick: z.boolean().optional(),
   challenge: z.boolean().optional(),
   note: z.string().optional(),
+  special: z.enum(["rainbow"]).optional(),
 });
 
 const pieceSchema = z.object({
