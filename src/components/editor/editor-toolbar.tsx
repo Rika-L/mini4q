@@ -52,9 +52,9 @@ export function EditorToolbar() {
   const hint = selectedDef ? pairingHint(selectedDef) ?? selectedDef.note ?? null : null;
 
   return (
-    <div className="shrink-0 border-b px-2 py-1.5">
+    <div className="min-w-0 shrink-0 overflow-hidden border-b px-2 py-1.5">
       {/* 历史 + 整体：与选中项无关 */}
-      <div className="flex items-center gap-0.5">
+      <div className="flex min-w-0 items-center gap-0.5">
         <ToolButton label="清空赛道" title="清空赛道（可撤销）" disabled={pieceCount <= 1} onClick={() => setConfirmClear(true)}>
           <Eraser className="size-3.5" />
         </ToolButton>
@@ -74,7 +74,7 @@ export function EditorToolbar() {
       </div>
 
       {/* 选中模块操作 */}
-      <div className="mt-1 flex items-center gap-0.5">
+      <div className="mt-1 flex min-w-0 items-center gap-0.5">
         <ToolButton label="顺旋15°" title={`顺时针旋转选中模块 ${TURN_STEP}° (Q)`} disabled={!hasSelection} onClick={() => rotateSelected(-TURN_STEP)}>
           <RotateCw className="size-3.5" />
         </ToolButton>

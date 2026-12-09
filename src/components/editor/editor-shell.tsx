@@ -192,7 +192,7 @@ export function EditorShell() {
 
         {/* 编辑面板只在 2D 视图渲染：3D / Canvas 预览时画布占满宽度 */}
         {is2d && (
-          <aside className="hidden w-60 shrink-0 flex-col border-l md:flex">
+          <aside style={{ width: 240, minWidth: 240, maxWidth: 240 }} className="hidden shrink-0 flex-col overflow-hidden border-l md:flex">
             <EditorToolbar />
             <div className="min-h-0 flex-1 overflow-y-auto">
               <PiecePanel />
