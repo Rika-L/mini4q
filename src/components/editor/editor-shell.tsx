@@ -183,7 +183,7 @@ export function EditorShell() {
               <SelectionInfo layout={analysis.layout} />
             </>
           ) : viewMode === "3d" ? (
-            <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} />
+            <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} trackId={track.id} />
           ) : (
             <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
           )}

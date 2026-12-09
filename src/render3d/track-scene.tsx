@@ -222,14 +222,14 @@ function GroundPlate({ bounds }: { bounds: FaceBounds }) {
 
 type OrbitControlsRef = ElementRef<typeof OrbitControls>;
 
-/** 相机定位：首次进入 3D 时把整条赛道放进视野；用户旋转后不再自动干预 */
-function CameraRig({ bounds, controls, archHeading }: { bounds: FaceBounds; controls: React.RefObject<OrbitControlsRef | null>; archHeading?: number }) {
+/** 相机定位：首次进入 3D 或切换到另一条赛道时取景；同一赛道内编辑与用户旋转都不打扰 */
+function CameraRig({ bounds, controls, archHeading, trackId }: { bounds: FaceBounds; controls: React.RefObject<OrbitControlsRef | null>; archHeading?: number; trackId: string }) {
   const { camera } = useThree();
-  const fitted = useRef(false);
+  const fittedId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (fitted.current) return;
-    fitted.current = true;
+    if (fittedId.current === trackId) return;
+    fittedId.current = trackId;
     const target = boundsCenter(bounds);
     if (archHeading !== undefined) target[1] = bounds.maxY * 0.45;
     const [x, y, z] = initialCamera(bounds, target, archHeading);
@@ -242,7 +242,7 @@ function CameraRig({ bounds, controls, archHeading }: { bounds: FaceBounds; cont
     } else {
       camera.lookAt(center);
     }
-  }, [archHeading, bounds, camera, controls]);
+  }, [archHeading, bounds, camera, controls, trackId]);
 
   return null;
 }
@@ -253,10 +253,12 @@ export interface TrackSceneProps {
   selectedUid: string | null;
   /** 是否显示难点模块的名称标注 */
   showLabels?: boolean;
+  /** 赛道标识：切换赛道时相机重新取景 */
+  trackId: string;
 }
 
 /** 3D 预览视图：深蓝背景、深灰地台、柔和光照与可自由环绕的相机 */
-export function TrackScene({ layout, colorMode, selectedUid, showLabels = true }: TrackSceneProps) {
+export function TrackScene({ layout, colorMode, selectedUid, showLabels = true, trackId }: TrackSceneProps) {
   const controls = useRef<OrbitControlsRef>(null);
   const faces = useMemo(() => buildTrackFaces(layout, colorMode), [layout, colorMode]);
   const singlePiece = layout.pieces.length === 1 ? layout.pieces[0] : undefined;
@@ -302,7 +304,7 @@ export function TrackScene({ layout, colorMode, selectedUid, showLabels = true }
           maxPolarAngle={Math.PI / 2 - 0.02}
           target={[cx, 0, cz]}
         />
-        <CameraRig bounds={faces.bounds} controls={controls} archHeading={archHeading} />
+        <CameraRig bounds={faces.bounds} controls={controls} archHeading={archHeading} trackId={trackId} />
       </Canvas>
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-slate-900/70 px-2.5 py-1.5 text-[11px] leading-tight text-slate-300">
         3D 高度已放大 {HEIGHT_SCALE} 倍，便于看清上坡与立体交叉（赛道数据不变）

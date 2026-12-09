@@ -16,7 +16,7 @@ export function PieceScene({ defId, colorMode = "height" }: { defId: string; col
   if (!layout) return null;
   return (
     <div className="absolute inset-0">
-      <TrackScene layout={layout} colorMode={colorMode} selectedUid={null} />
+      <TrackScene layout={layout} colorMode={colorMode} selectedUid={null} trackId={defId} />
     </div>
   );
 }
