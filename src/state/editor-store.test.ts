@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { createPiece, createTrack } from "@/core/model/factory";
 import { buildLayout } from "@/core/geom/layout";
 import { HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
 
@@ -154,6 +155,36 @@ describe("拖动单个模块", () => {
     const origin = buildLayout(track).pieces[1]!.entry;
     useEditorStore.getState().beginDrag(track.pieces[1]!.uid, origin);
     expect(useEditorStore.getState().drag?.following).toBeUndefined();
+  });
+
+  it("自动转向的弯道吸附后形状不翻转，出口与拖动预览一致", () => {
+    const base = createTrack();
+    const track = {
+      ...base,
+      pieces: [
+        base.pieces[0]!,
+        createPiece("corner-90", { free: { x: 1000, y: 1000, heading: 0 }, autoTurn: true }),
+      ],
+    };
+    useEditorStore.getState().setTrack(track);
+    const uid = track.pieces[1]!.uid;
+    const before = buildLayout(track).pieces[1]!;
+    // 起点出口是 (60, 0)；把弯道入口拖到它附近触发吸附
+    useEditorStore.getState().beginDrag(uid, { x: 1000, y: 1000 });
+    useEditorStore.getState().moveDrag({ x: 64, y: 2 });
+    const dragging = useEditorStore.getState();
+    expect(dragging.drag?.target).toMatchObject({ index: 0, end: "entry" });
+    const preview = buildLayout(trackWithDrag(dragging.track, dragging.drag)).pieces[1]!;
+
+    useEditorStore.getState().endDrag();
+    const after = buildLayout(useEditorStore.getState().track).pieces[1]!;
+    expect(after.entry.x).toBeCloseTo(60, 6);
+    expect(after.entry.y).toBeCloseTo(0, 6);
+    expect(after.exit.x).toBeCloseTo(preview.exit.x, 6);
+    expect(after.exit.y).toBeCloseTo(preview.exit.y, 6);
+    expect(after.exit.heading).toBeCloseTo(preview.exit.heading, 6);
+    // 手工摆放后固定方向，避免之后自动转向又翻过去
+    expect(useEditorStore.getState().track.pieces[1]).toMatchObject({ autoTurn: false, flip: before.flip });
   });
 });
 

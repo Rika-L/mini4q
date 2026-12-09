@@ -43,6 +43,12 @@ export interface DragState {
   target: SnapTarget | null;
   /** 按下时模块的入口位姿（不含附加转角） */
   start: FreePose;
+  /**
+   * 按下时模块实际使用的镜像（autoTurn 已解析）。
+   * 拖动期间固定它：否则自动转向会随位置反复翻转，吸附算出的出口与画面上的模块不是同一块，
+   * 松手后还会再翻一次，看起来「吸不准」。
+   */
+  flip: boolean;
   /** 按下处的世界坐标 */
   origin: { x: number; y: number };
   /**
@@ -70,7 +76,8 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   const index = track.pieces.findIndex((piece) => piece.uid === drag.uid);
   if (index < 0) return track;
   const pieces = [...track.pieces];
-  pieces[index] = { ...pieces[index], free: drag.pose };
+  // 显示时同样固定镜像，保证预览、吸附计算与松手后的形状是同一块模块
+  pieces[index] = { ...pieces[index], free: drag.pose, autoTurn: false, flip: drag.flip };
   if (drag.following) {
     const at = pieces.findIndex((piece) => piece.uid === drag.following!.uid);
     if (at >= 0) pieces[at] = { ...pieces[at], free: drag.following.pose };
@@ -232,7 +239,7 @@ export const useEditorStore = create<EditorState>()(
         // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
         const next = layout.pieces[index + 1];
         const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
-        set({ drag: { uid, start, origin: world, pose: start, target: null, following }, selectedUid: uid });
+        set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, following }, selectedUid: uid });
       },
 
       moveDrag: (world) => {
@@ -248,7 +255,8 @@ export const useEditorStore = create<EditorState>()(
           x: drag.start.x + (world.x - drag.origin.x),
           y: drag.start.y + (world.y - drag.origin.y),
         };
-        const { exit } = samplePiece(piece.def, entry, piece.flip, layout.trackWidth, piece.piece.reverse);
+        // 用按下时的镜像采样：吸附时算出的出口才与画布上显示的出口一致
+        const { exit } = samplePiece(piece.def, entry, drag.flip, layout.trackWidth, piece.piece.reverse);
         const snap = snapFreePose(layout, {
           index: piece.index,
           turn: piece.piece.turn,
@@ -261,7 +269,8 @@ export const useEditorStore = create<EditorState>()(
       endDrag: () => {
         const drag = get().drag;
         if (!drag) return;
-        let track = updatePiece(get().track, drag.uid, { free: drag.pose });
+        // 手工拖动视为用户接管了弯道方向，固定镜像，避免之后自动转向又把它翻过去
+        let track = updatePiece(get().track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
         if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
         set({ drag: null, track });
       },

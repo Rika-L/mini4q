@@ -172,6 +172,22 @@ describe("吸附", () => {
     near(after.pieces[2]!.exit.heading, target.heading, 1e-6);
   });
 
+  it("带附加转角时，吸附后入口朝向与端口对齐且 turn 不被重复叠加", () => {
+    const layout = buildLayout(track({ id: "start" }, { id: "straight-full", turn: 15, free: { x: 1000, y: 1000, heading: -10 } }));
+    const target = layout.pieces[0]!.exit;
+    const result = snapFreePose(layout, {
+      index: 1,
+      turn: 15,
+      entry: { x: target.x + 4, y: target.y + 2, heading: 5, z: 0, roll: 0 },
+      exit: { x: target.x + 124, y: target.y + 2, heading: 5, z: 0, roll: 0 },
+    });
+    expect(result.target).toMatchObject({ index: 0, end: "entry" });
+    const after = buildLayout(track({ id: "start" }, { id: "straight-full", turn: 15, free: result.pose }));
+    near(after.pieces[1]!.entry.x, target.x);
+    near(after.pieces[1]!.entry.y, target.y);
+    near(after.pieces[1]!.entry.heading, target.heading);
+  });
+
   it("吸到端口后摆放结果与端口完全接上", () => {
     const snapped = snapFreePose(layout, {
       index: 1,
