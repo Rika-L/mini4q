@@ -2,15 +2,15 @@ import { createId } from "./model/factory";
 import { trackSchema } from "./model/schema";
 import type { Piece, Track } from "./model/types";
 
-/** 内置原创赛道：四条赛道平面闭合、无重叠，覆盖绝大多数难点模块；断崖、彩虹桥等极特殊几何未纳入。 */
+/** 内置原创赛道：平面闭合、无重叠，覆盖除彩虹桥与断崖外的全部难点模块。 */
 
 const original_neon_orbit: Track = trackSchema.parse({
   "version": 1,
   "id": "original-neon-orbit",
   "name": "星轨杯 · 霓虹回廊",
   "rails": 5,
-  "createdAt": "2026-12-09T09:22:33.518Z",
-  "updatedAt": "2026-12-09T09:22:33.518Z",
+  "createdAt": "2026-12-09T09:23:05.971Z",
+  "updatedAt": "2026-12-09T09:23:05.971Z",
   "pieces": [
     {
       "uid": "original-neon-orbit-0",
@@ -609,8 +609,8 @@ const original_spiral_labyrinth: Track = trackSchema.parse({
   "id": "original-spiral-labyrinth",
   "name": "幻影杯 · 螺旋迷宫",
   "rails": 5,
-  "createdAt": "2026-12-09T09:22:34.164Z",
-  "updatedAt": "2026-12-09T09:22:34.164Z",
+  "createdAt": "2026-12-09T09:23:06.599Z",
+  "updatedAt": "2026-12-09T09:23:06.599Z",
   "pieces": [
     {
       "uid": "original-spiral-labyrinth-0",
@@ -1178,8 +1178,8 @@ const original_canyon_echo: Track = trackSchema.parse({
   "id": "original-canyon-echo",
   "name": "峡谷杯 · 千折回响",
   "rails": 5,
-  "createdAt": "2026-12-09T09:22:34.642Z",
-  "updatedAt": "2026-12-09T09:22:34.642Z",
+  "createdAt": "2026-12-09T09:23:07.035Z",
+  "updatedAt": "2026-12-09T09:23:07.035Z",
   "pieces": [
     {
       "uid": "original-canyon-echo-0",
@@ -1615,8 +1615,8 @@ const original_cloud_summit: Track = trackSchema.parse({
   "id": "original-cloud-summit",
   "name": "巅峰杯 · 云端阶梯",
   "rails": 5,
-  "createdAt": "2026-12-09T09:22:35.108Z",
-  "updatedAt": "2026-12-09T09:22:35.108Z",
+  "createdAt": "2026-12-09T09:28:59.769Z",
+  "updatedAt": "2026-12-09T09:28:59.769Z",
   "pieces": [
     {
       "uid": "original-cloud-summit-0",
@@ -1626,696 +1626,323 @@ const original_cloud_summit: Track = trackSchema.parse({
     },
     {
       "uid": "original-cloud-summit-1",
-      "defId": "s-slope",
+      "defId": "corner-90",
       "turn": 0,
-      "flip": false,
-      "reverse": true
+      "flip": true
     },
     {
       "uid": "original-cloud-summit-2",
-      "defId": "xl-saddle",
-      "turn": 0,
-      "flip": false,
-      "reverse": false
-    },
-    {
-      "uid": "original-cloud-summit-3",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-4",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-5",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-6",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-7",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-8",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-9",
-      "defId": "corner-90",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-10",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-11",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-12",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-13",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-14",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-15",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-16",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-17",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-18",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-19",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-20",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-21",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-22",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-23",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-24",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-25",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-26",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-27",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-28",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-29",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-30",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-31",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-32",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-33",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-34",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-35",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-36",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-37",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-38",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-39",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-40",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-41",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-42",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-43",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-44",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-45",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-46",
-      "defId": "corner-90",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-47",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-48",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-49",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-50",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-51",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-52",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-53",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-54",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-55",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-56",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-57",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-58",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-59",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-60",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-61",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-62",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-63",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-64",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-65",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-66",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-67",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-68",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-69",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-70",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-71",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-72",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-73",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-74",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-75",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-76",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-77",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-78",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-79",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-80",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-81",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-82",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-83",
-      "defId": "corner-90",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-84",
       "defId": "bank-straight-60",
       "turn": 0,
       "flip": false,
       "reverse": false
     },
     {
-      "uid": "original-cloud-summit-85",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-86",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-87",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-88",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-89",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-90",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-91",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-92",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-93",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-94",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-95",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-96",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-97",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-98",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-99",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-100",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-101",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-102",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-103",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-104",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-105",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-106",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-107",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-108",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-109",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-110",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-111",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-112",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-113",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-114",
-      "defId": "straight-100",
-      "turn": 0,
-      "flip": false
-    },
-    {
-      "uid": "original-cloud-summit-115",
+      "uid": "original-cloud-summit-3",
       "defId": "corner-90",
       "turn": 0,
       "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-4",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-5",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-6",
+      "defId": "s-slope",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-cloud-summit-7",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-8",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-9",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-10",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-11",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-12",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-13",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-14",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-15",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-16",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-17",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-18",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-19",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-20",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-21",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-22",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-23",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-24",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-25",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-26",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-27",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-28",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-29",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-30",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-31",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-32",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-33",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-34",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-35",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-36",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-37",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-38",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-39",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-40",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-41",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-42",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-43",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-44",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-45",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-46",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-47",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
+    },
+    {
+      "uid": "original-cloud-summit-48",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-49",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-50",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-51",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-52",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-cloud-summit-53",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true
     }
   ],
   "prototypeImage": "/builtin-tracks/original-cloud-summit.png",

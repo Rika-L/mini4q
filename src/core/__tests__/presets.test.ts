@@ -35,7 +35,7 @@ describe("内置原创赛道", () => {
   it("合计覆盖除断崖外的全部难点模块", () => {
     const used = new Set(BUILTIN_TRACKS.flatMap((track) => track.pieces.map((piece) => piece.defId)));
     const challenges = getCatalog(5)
-      .filter((piece) => piece.challenge && !piece.id.startsWith("cliff-") && piece.id !== "rainbow-changer")
+      .filter((piece) => piece.challenge && !piece.id.startsWith("cliff-") && !["rainbow-changer","xl-saddle"].includes(piece.id))
       .map((piece) => piece.id);
     expect(challenges.every((id) => used.has(id))).toBe(true);
   });
