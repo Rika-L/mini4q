@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitCaptionFont } from "./export";
+import { fitCaptionFont, imageLayout } from "./export";
 
 /** 模拟 Canvas measureText：按字符数 × 字号估算，足以验证字号收缩逻辑 */
 function fakeCtx(): CanvasRenderingContext2D {
@@ -34,5 +34,24 @@ describe("导出图片底部说明字号", () => {
     const ctx = fakeCtx();
     const result = fitCaptionFont(ctx, "x".repeat(500), 140, font);
     expect(result.size).toBe(14);
+  });
+});
+
+describe("导出画布的内容区与说明区分段", () => {
+  const bounds = { minX: 0, maxX: 1000, minY: 0, maxY: 500 };
+
+  it("有说明文字时，赛道内容区高度比总高度少一个说明区", () => {
+    const withCaption = imageLayout(bounds, 1600, 60, true);
+    const without = imageLayout(bounds, 1600, 60, false);
+    expect(withCaption.captionHeight).toBeGreaterThan(0);
+    expect(withCaption.contentHeight).toBe(withCaption.height - withCaption.captionHeight);
+    // 内容区恰好是不带说明时的画布高度，赛道不会被压缩或溢出
+    expect(withCaption.contentHeight).toBe(without.height);
+  });
+
+  it("无说明文字时说明区高度为 0", () => {
+    const image = imageLayout(bounds, 1600, 60, false);
+    expect(image.captionHeight).toBe(0);
+    expect(image.contentHeight).toBe(image.height);
   });
 });
