@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPiece, createTrack } from "@/core/model/factory";
+import { createPiece } from "@/core/model/factory";
 import { analyzeTrack } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
 import { fitCamera, type Camera } from "@/render2d/camera";
@@ -14,17 +14,27 @@ const PIECES = [
   { id: "bank-30", label: "30° 横坡" },
 ] as const;
 
-/** 固定的预渲染时间：避免 Client Component 初始化时用 new Date() 触发 Next.js 不稳定值错误 */
-const DEMO_TIME = new Date("2026-01-01T00:00:00.000Z");
+/** 固定 id/uid/时间：避免 Client Component 预渲染时 new Date / randomUUID 被判为不稳定值 */
+const DEMO_TIME = "2026-01-01T00:00:00.000Z";
 
 function makeDemoTrack(): Track {
-  const base = createTrack({ now: DEMO_TIME });
   const demoDefs = ["straight-full", "corner-90", "straight-full", "corner-90", "straight-full"];
   return {
-    ...base,
+    version: 1,
+    id: "demo-track",
+    name: "演示赛道",
+    rails: 5,
+    createdAt: DEMO_TIME,
+    updatedAt: DEMO_TIME,
     pieces: [
-      { ...base.pieces[0]!, uid: "demo-start" },
-      ...demoDefs.map((defId, i) => createPiece(defId, { uid: `demo-${i}`, autoTurn: defId === "corner-90" })),
+      { uid: "demo-start", defId: "start", turn: 0, flip: false },
+      ...demoDefs.map((defId, i) => ({
+        uid: `demo-${i}`,
+        defId,
+        turn: 0,
+        flip: false,
+        autoTurn: defId === "corner-90",
+      })),
     ],
   };
 }
@@ -66,8 +76,7 @@ export function HomeTrackDemo() {
   }, []);
 
   const reset = useCallback(() => {
-    const base = createTrack();
-    setTrack({ ...base, pieces: [base.pieces[0]!, createPiece("straight-full"), createPiece("corner-90")] });
+    setTrack(makeDemoTrack());
     setPulse((n) => n + 1);
   }, []);
 
