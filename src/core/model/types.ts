@@ -126,6 +126,8 @@ export interface Track {
   version: 1;
   id: string;
   name: string;
+  /** 内置赛道对应的真实赛事/赛段名称；用户赛道可保留来源信息 */
+  competition?: string;
   rails: RailCount;
   createdAt: string;
   updatedAt: string;

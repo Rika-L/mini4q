@@ -1,10 +1,11 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Copy, Pencil, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { BUILTIN_TRACKS, copyBuiltinTrack } from "@/core/builtin-tracks";
 import { formatDateTime } from "@/lib/file-name";
 import { getRepository } from "@/storage/local-repository";
 import type { SavedTrackMeta } from "@/storage/repository";
@@ -51,6 +52,15 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
     toast.success(`已载入「${track.name}」`);
   };
 
+  const duplicate = (index: number) => {
+    const template = BUILTIN_TRACKS[index];
+    if (!template) return;
+    const copy = copyBuiltinTrack(template);
+    useEditorStore.getState().loadTrack(copy);
+    onOpenChange(false);
+    toast.success(`已复制「${template.name}」，可自由编辑`);
+  };
+
   const rename = async (id: string) => {
     const trimmed = name.trim();
     const track = await repository.get(id);
@@ -75,9 +85,31 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
       <SheetContent side="right" className="flex w-80 flex-col gap-0">
         <SheetHeader>
           <SheetTitle>已保存赛道</SheetTitle>
-          <SheetDescription>保存在这台设备的浏览器里，清理浏览器数据会丢失，建议同时导出文件备份。</SheetDescription>
+          <SheetDescription>内置赛道按真实赛事赛段制作，只读；复制后即可修改。个人赛道保存在本机浏览器里。</SheetDescription>
         </SheetHeader>
-        <ul className="min-h-0 flex-1 list-none overflow-y-auto px-4 pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+          <h3 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">内置赛事赛道 · 只读</h3>
+          <ul className="list-none">
+            {BUILTIN_TRACKS.map((track, index) => (
+              <li key={track.id} className="flex items-start gap-2 border-b py-3 last:border-b-0">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium" title={track.name}>{track.name}</p>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground" title={track.competition}>{track.competition}</p>
+                </div>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={`复制并编辑 ${track.name}`}
+                  title="复制并编辑"
+                  onClick={() => duplicate(index)}
+                >
+                  <Copy className="size-3.5" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <h3 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-muted-foreground">已保存赛道</h3>
+          <ul className="list-none">
           {items.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">还没有保存过赛道</li>}
           {items.map((item) => (
             <li key={item.id} className="flex items-center gap-3 border-b py-3 last:border-b-0">
@@ -144,7 +176,8 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
               </div>
             </li>
           ))}
-        </ul>
+          </ul>
+        </div>
       </SheetContent>
     </Sheet>
   );

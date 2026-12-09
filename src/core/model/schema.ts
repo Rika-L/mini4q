@@ -49,6 +49,7 @@ const trackSchema = z.object({
   version: z.literal(1),
   id: z.string().min(1),
   name: z.string().min(1).max(40),
+  competition: z.string().min(1).max(80).optional(),
   rails: z.union([z.literal(3), z.literal(5)]),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
