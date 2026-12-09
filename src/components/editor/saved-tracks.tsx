@@ -48,6 +48,11 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
         void reload();
         return;
       }
+      // 点击当前已载入的赛道时不要重复载入，否则会白白清空撤销历史
+      if (track.id === currentId) {
+        onOpenChange(false);
+        return;
+      }
       useEditorStore.getState().loadTrack(track);
       onOpenChange(false);
       toast.success(`已载入「${track.name}」`);
