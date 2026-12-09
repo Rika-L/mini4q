@@ -1,0 +1,27 @@
+import raw from "./footprints.json";
+
+/** 昆仑坐标点：[x, y, z]，单位 1 = 0.12 mm，y 轴向下 */
+export type FootprintPoint = [number, number, number];
+
+export interface PieceFootprint {
+  kunlunId: string;
+  kind: string;
+  key: string;
+  peak: number;
+  delta: number;
+  originZ: number;
+  color?: string;
+  heightPalette?: string;
+  heightColor?: boolean;
+  lanes: Array<{ left: FootprintPoint[]; right: FootprintPoint[] }>;
+}
+
+/**
+ * 45 个零件的真实逐车道足迹。数据一次性从昆仑解包模块导出，
+ * 之后作为本项目的静态资产维护，自研渲染器不再依赖解包代码。
+ */
+export const footprints = raw as unknown as Record<string, PieceFootprint>;
+
+export function getFootprint(defId: string): PieceFootprint | undefined {
+  return footprints[defId];
+}
