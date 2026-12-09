@@ -44,8 +44,12 @@ function recallTrack(): string | null {
 export function useTrackPersistence() {
   const timer = useRef<number | undefined>(undefined);
   const repo = useRef(getRepository());
+  const saving = useRef(false);
 
   const save = useCallback(async () => {
+    // 连点保存按钮时跳过重复请求：保存是幂等的，同时避免重复生成缩略图与 toast
+    if (saving.current) return;
+    saving.current = true;
     const store = useEditorStore.getState();
     const track = store.track;
     try {
@@ -60,6 +64,8 @@ export function useTrackPersistence() {
       toast.success(`已保存「${track.name}」`);
     } catch (error) {
       toast.error("保存失败", { description: error instanceof Error ? error.message : undefined });
+    } finally {
+      saving.current = false;
     }
   }, []);
 
