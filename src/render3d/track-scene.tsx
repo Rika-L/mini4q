@@ -269,7 +269,7 @@ export function TrackScene({ layout, colorMode, selectedUid, showLabels = true, 
   const shadowHalf = Math.min(40, span * 0.9 + 2);
 
   return (
-    <div className="absolute inset-0" style={{ backgroundColor: SCENE_BACKGROUND }}>
+    <div className="absolute inset-0 touch-none" style={{ backgroundColor: SCENE_BACKGROUND }}>
       <Canvas shadows camera={{ fov: 45, near: 0.05, far: 500 }} dpr={[1, 2]}>
         <color attach="background" args={[SCENE_BACKGROUND]} />
         <fog attach="fog" args={[SCENE_BACKGROUND, span * 6, span * 16]} />
