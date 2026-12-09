@@ -119,7 +119,23 @@ export function buildTrackLayout(layout: TrackLayout, defs: Record<string, KLCat
 }
 
 /** 构建可绘制场景：地台、面、线、标注与路印 */
+/**
+ * 场景构建缓存：96 模块赛道构建一次约 460ms，切换视图或重复渲染时不应重算。
+ * layout 是不可变对象，内容变化会产生新对象，WeakMap 键自然失效；
+ * 场景对象不被下游修改（LOD 只读取并生成新对象）。
+ */
+const visualSceneCache = new WeakMap<TrackLayout, Map<string, KLVisualScene>>();
+
 export function buildVisualScene(layout: TrackLayout, colorMode: "family" | "height" = "height"): KLVisualScene {
+  let byMode = visualSceneCache.get(layout);
+  if (byMode) {
+    const cached = byMode.get(colorMode);
+    if (cached) return cached;
+  } else {
+    byMode = new Map();
+    visualSceneCache.set(layout, byMode);
+  }
+
   const solved = buildTrackLayout(layout);
   // 用 Map 索引模块，避免每条连接都线性查找（96 模块 × 95 连接原本要做近 2 万次比较）
   const moduleById = new Map(solved.modules.map((m) => [m.id, m]));
@@ -140,5 +156,7 @@ export function buildVisualScene(layout: TrackLayout, colorMode: "family" | "hei
         return heightColor(z);
       };
 
-  return buildTrackVisualSceneTS(solved, TRACK_CATALOG, { projectHeightColor }) as KLVisualScene;
+  const scene = buildTrackVisualSceneTS(solved, TRACK_CATALOG, { projectHeightColor }) as KLVisualScene;
+  byMode.set(colorMode, scene);
+  return scene;
 }
