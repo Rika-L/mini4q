@@ -123,7 +123,7 @@
 - [x] S96. **闭合判定支持头头/尾尾相接**：用户「2222」赛道诊断出模块 8 被误设 reverse+flip（断 120cm）、模块 13 turn=180 尾尾相接被 `buildPortGraph` 判断点。改为允许同类型端口合并，仅当两模块入口与出口同时重合（完全重叠伪环）时跳过。修复模块 8 后赛道 `closed:true, loops:1`。补尾尾相接回归测试。
 - [x] S97. **吸附提示环**：用户反馈 U 弯拖拽时只弹一边连接符号。新增 SNAP_HINT_DISTANCE=18cm 宽松提示范围：超出 6cm 吸附范围但朝向兼容的端口返回为 `hints`（active=false），画布画虚线空心环引导；实心环仍是真正吸附点。数据链 DragState.hints → track-canvas.snapHints → drawTrack。正常 U 弯模块拖 8cm 后 targets=0/hints=2，两端都提示。
 - [ ] S99. **P0 多选交互重做（用户：现在多选不好用）**：Shift+点击选连续区间的方式不直观。需要重新设计更顺手的多选交互（框选？拖拽选区？明确的进入/退出多选方式？），并确保整体旋转/拖动真正好用。
-- [ ] S100. **P0 首页去 AI 味重构（用户：主页 AI 味太浓）**：加载一个相对知名的设计 skill（如 frontend-design / UI 设计类技能）后重构首页，避免 AI 生成感（过度渐变/光晕/套路文案），追求真实产品质感。
+- [x] S100. **P0 首页去 AI 味重构**：先后用 frontend-skill、design-taste（页面设计品味助手 v3）两个 skill 重构。最终采用 design-taste 的 product-performs 方向：真实可交互编辑器片段作视觉主体（HomeTrackDemo 直接调用 analyzeTrack/drawTrack），白底 + 墨黑 + signal red 套色，Figtree/League Spartan 字体入全局，删 eyebrow/mono/编号/分隔线，加克制入场动效与一条结构摄影氛围带。inspect 评审从 6 FAIL 降到 0 FAIL。
 
 - [ ] S98. **P0 连接模型无向化（用户架构洞察）**：用户指出「不需要区分入口和出口，只需区分断点；方向只从起点出发成环时确定；单独组件没有方向，反过来用应和正着一样」。当前 entry/exit 有向假设导致翻转模块连接失败。需让连接判定/高度传播/接缝判定无向化，仅在从起点遍历时动态确定行进方向。
   - 部分完成：S96 连接判定已无向（任意两端合并）；本轮信息面板改为显示模块入口/出口两端连接状态（`isPortConnected`），断点一眼可见。
