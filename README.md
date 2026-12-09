@@ -84,6 +84,7 @@
 - [x] S60. 移除昆仑解包引擎：删除 `src/kunlun/` 与导入脚本，目录数据、适配器、类型与绘制器全部迁入 `src/jiangmen/`，工程不再引用外部引擎代码
 - [x] S61. 回滚并重新机械翻译：从原 `canvas-renderer.js` 逐行生成 2D 绘制器，保留原函数、参数、控制流与导出，所有高度色注入留在适配层；同赛道同视角像素对比仅剩起跑线文字附近 417 像素差异（字体栅格化）
 - [x] S62. 内置赛事赛道：按田宫官方赛道图与官方全长重建日本杯 2023～2026 四条五轨赛道，每条使用独立模块序列、转角与反接设置，平面与高度均闭合；附官方原型图、全长说明与来源链接，只读、复制后可编辑。官方未逐段公布厘米尺寸，几何按官方图比例与昆仑零件库真实尺寸排布
+- [x] S63. 精简桌面包体：网页依赖改为 `devDependencies`，打包配置排除 `node_modules`，`app.asar` 从 352 MB 降到 12 KB，安装包从 204 MB 降到约 118 MB
 
 ## Git 规范
 
@@ -94,7 +95,11 @@
 
 ## 桌面应用
 
-桌面端把 Next.js 静态导出（`out/`）交给 Electron 加载，渲染层与网页版完全一致。先执行一次静态导出，网页开发流程不受影响。打包配置直接复用本地 `node_modules/electron/dist` 并关闭原生依赖重建，避免构建时再次联网下载 Electron。当前 Windows NSIS 安装包约 204 MB，产物在 `release/`。
+桌面端把 Next.js 静态导出（`out/`）交给 Electron 加载，渲染层与网页版完全一致。先执行一次静态导出，网页开发流程不受影响。打包配置直接复用本地 `node_modules/electron/dist` 并关闭原生依赖重建，避免构建时再次联网下载 Electron。
+
+网页依赖全部放在 `devDependencies`，构建配置显式排除 `node_modules`，因此 `app.asar` 只有约 12 KB，只包含 Electron 壳代码，不包含 Next / React / three.js 等仅在构建期需要的包。Windows NSIS 安装包从 204 MB 降到约 118 MB，产物在 `release/`。
+
+若 `pnpm install` 后 `node_modules/electron/dist` 消失，用国内镜像恢复运行时：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ node node_modules/electron/install.js`。
 
 ```bash
 pnpm desktop:build   # 静态导出到 out/
