@@ -1,0 +1,366 @@
+/**
+ * 江门四驱联盟 Canvas 3D 绘制器：严格按原 canvas-renderer.js 的 drawTrack3D 分支逐行移植。
+ * 只把极简压缩变量改为可读名称；投影、自动选角、遮挡顺序、路印、标注与断崖文字均保持原写法。
+ */
+import { drawDifficultyLabels } from "./draw-2d";
+import type { KLDrawOptions, KLPoint, KLVisualScene } from "./types";
+
+type ScreenPoint = { x: number; y: number };
+type Drawable = {
+  points: KLPoint[];
+  moduleId?: string;
+  color?: string;
+  paintLayer?: number;
+  depthBias?: number;
+  strokeEdges?: boolean[];
+  type?: string;
+};
+type CrossingZone = { lower?: string; upper?: string; minX: number; maxX: number; minY: number; maxY: number };
+
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 2;
+
+const zOf = (point: KLPoint) => Number(point.z) || 0;
+
+/** 原 ee()：缩放 1 时不允许平移，放大后按画布尺寸夹紧 */
+function clampPreviewViewport(width: number, height: number, zoom: number, viewport: { x: number; y: number }): ScreenPoint {
+  const scale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(zoom) || MIN_ZOOM));
+  if (scale === MIN_ZOOM) return { x: 0, y: 0 };
+  const maxX = (width * (scale - 1)) / 2;
+  const maxY = (height * (scale - 1)) / 2;
+  return {
+    x: Math.max(-maxX, Math.min(maxX, Number(viewport.x) || 0)),
+    y: Math.max(-maxY, Math.min(maxY, Number(viewport.y) || 0)),
+  };
+}
+
+/** 原 te()：跨层交叉区排序，下层模块的面排到上层之前 */
+function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[] {
+  let result = faces;
+  for (const raw of crossings || []) {
+    const zone = raw as CrossingZone;
+    let lowerIndex = -1;
+    let upperIndex = -1;
+    for (let index = 0; index < result.length; index++) {
+      const face = result[index]!;
+      const touches = face.points.some((point) =>
+        point.x >= zone.minX - 3 && point.x <= zone.maxX + 3 && point.y >= zone.minY - 3 && point.y <= zone.maxY + 3);
+      if (face.moduleId === zone.lower && touches) lowerIndex = index;
+      if (upperIndex < 0 && face.moduleId === zone.upper && touches) upperIndex = index;
+    }
+    if (lowerIndex < 0 || lowerIndex >= upperIndex) continue;
+    const before: Drawable[] = [];
+    const rest: Drawable[] = [];
+    for (let index = 0; index < result.length; index++) {
+      const face = result[index]!;
+      const touches = face.points.some((point) =>
+        point.x >= zone.minX - 3 && point.x <= zone.maxX + 3 && point.y >= zone.minY - 3 && point.y <= zone.maxY + 3);
+      if (index < lowerIndex && face.moduleId === zone.upper && touches) before.push(face);
+      else rest.push(face);
+      if (index === lowerIndex) rest.push(...before.splice(0));
+    }
+    result = rest;
+  }
+  return result;
+}
+
+/** 原 drawTrack3D 内部的断崖切线拆分 */
+function splitFacesByCut(faces: Drawable[], cuts: KLPoint[], yaw: number): Drawable[] {
+  let result = faces;
+  for (const cut of cuts || []) {
+    const angle = (cut.heading || 0) * Math.PI / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const side = Math.sin(yaw) * cos + Math.cos(yaw) * sin;
+    if (Math.abs(side) < 1e-8) continue;
+    const sign = Math.sign(side);
+    const before: Drawable[] = [];
+    const on: Drawable[] = [];
+    const after: Drawable[] = [];
+    for (const face of result) {
+      const points = face.points;
+      const distances = points.map((point) => {
+        const value = ((point.x - cut.x) * cos + (point.y - cut.y) * sin) * sign;
+        return Math.abs(value) < 1e-7 ? 0 : value;
+      });
+      const positive = distances.some((value) => value > 0);
+      const negative = distances.some((value) => value < 0);
+      if (!positive && !negative) {
+        on.push(face);
+        continue;
+      }
+      if (!positive || !negative) {
+        (positive ? after : before).push(face);
+        continue;
+      }
+      const split: KLPoint[][] = [[], []];
+      const edges: boolean[][] = [[], []];
+      for (let index = 0; index < points.length; index++) {
+        const next = (index + 1) % points.length;
+        const from = points[index]!;
+        const to = points[next]!;
+        const fromDistance = distances[index]!;
+        const toDistance = distances[next]!;
+        const edge = face.strokeEdges?.[index] !== false;
+        for (let half = 0; half < 2; half++) {
+          if (half === 0 ? fromDistance <= 0 : fromDistance >= 0) {
+            split[half]!.push(from);
+            edges[half]!.push(edge && !(fromDistance === 0 && (half === 0 ? toDistance > 0 : toDistance < 0)));
+          }
+        }
+        if (fromDistance * toDistance >= 0 || (points.length === 2 && index === 1)) continue;
+        const ratio = fromDistance / (fromDistance - toDistance);
+        const intersection: KLPoint = {
+          x: from.x + (to.x - from.x) * ratio,
+          y: from.y + (to.y - from.y) * ratio,
+          z: zOf(from) + (zOf(to) - zOf(from)) * ratio,
+        };
+        for (let half = 0; half < 2; half++) {
+          split[half]!.push(intersection);
+          edges[half]!.push(edge && (half === 0 ? toDistance < 0 : toDistance > 0));
+        }
+      }
+      before.push({ ...face, points: split[0]!, strokeEdges: points.length === 2 ? undefined : edges[0] });
+      after.push({ ...face, points: split[1]!, strokeEdges: points.length === 2 ? undefined : edges[1] });
+    }
+    result = [...before, ...on, ...after];
+  }
+  return result;
+}
+
+/** 原 ae()：投影并绘制一个面或折线 */
+function drawFace(
+  ctx: CanvasRenderingContext2D,
+  points: KLPoint[],
+  fill: string | null,
+  stroke: string | null,
+  strokeEdges: boolean[] | undefined,
+  shouldStroke: boolean,
+  project: (point: KLPoint) => ScreenPoint,
+): void {
+  if (!points || !points.length) return;
+  ctx.beginPath();
+  const first = project(points[0]!);
+  ctx.moveTo(first.x, first.y);
+  for (let index = 1; index < points.length; index++) {
+    const at = project(points[index]!);
+    ctx.lineTo(at.x, at.y);
+  }
+  if (points.length > 2) {
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (strokeEdges && shouldStroke) {
+      ctx.strokeStyle = stroke!;
+      ctx.lineWidth = 1.2;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 0.8;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    if (strokeEdges) {
+      ctx.beginPath();
+      for (let index = 0; index < points.length; index++) {
+        if (!strokeEdges[index]) continue;
+        const from = project(points[index]!);
+        const to = project(points[(index + 1) % points.length]!);
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+      }
+      ctx.stroke();
+    } else {
+      ctx.stroke();
+    }
+  }
+}
+
+/** 原 drawTrack3D() */
+export function drawTrack3D(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  scene: KLVisualScene,
+  options: KLDrawOptions,
+): void {
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = "#101B2B";
+  ctx.fillRect(0, 0, width, height);
+
+  const yaw0 = scene.previewYaw ?? Math.PI / 5;
+  const pitch = scene.previewYaw != null && scene.moduleCount > 1 ? (25 * Math.PI) / 180 : Math.PI / 6;
+  const points = [
+    ...(scene.ground || []).flat(),
+    ...(scene.faces || []).flatMap((face) => face.points),
+    ...(scene.lines || []).flatMap((line) => line.points),
+    ...(scene.supports || []).flatMap((support) => [support.from, support.to]),
+  ];
+  if (!points.length) return;
+
+  let yaw = yaw0;
+  const padding = scene.moduleCount > 1 && scene.previewYaw == null ? 1 : 16;
+  if (scene.moduleCount > 2 && scene.previewYaw == null) {
+    let best = -Infinity;
+    for (let degrees = -85; degrees <= 85; degrees += 5) {
+      if (Math.abs(degrees) < 25 || Math.abs(degrees) > 70) continue;
+      const angle = (degrees * Math.PI) / 180;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const point of points) {
+        const x = cos * point.x - sin * point.y;
+        const y = (sin * point.x + cos * point.y) * Math.sin(pitch) - Math.cos(pitch) * zOf(point);
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+      const spanX = Math.max(maxX - minX, 1);
+      const spanY = Math.max(maxY - minY, 1);
+      const scale = Math.min((width - 2 * padding) / spanX, (height - 64) / spanY);
+      const area = spanX * spanY * scale * scale;
+      if (area > best + 1e-6 || (Math.abs(area - best) <= 1e-6 && Math.abs(angle - yaw0) < Math.abs(yaw - yaw0))) {
+        best = area;
+        yaw = angle;
+      }
+    }
+  }
+
+  const projectRaw = (point: KLPoint) => ({
+    x: Math.cos(yaw) * point.x - Math.sin(yaw) * point.y,
+    y: Math.sin(yaw) * Math.sin(pitch) * point.x + Math.cos(yaw) * Math.sin(pitch) * point.y - Math.cos(pitch) * zOf(point),
+  });
+  const projected = points.map(projectRaw);
+  const bounds = {
+    minX: Math.min(...projected.map((point) => point.x)),
+    maxX: Math.max(...projected.map((point) => point.x)),
+    minY: Math.min(...projected.map((point) => point.y)),
+    maxY: Math.max(...projected.map((point) => point.y)),
+  };
+  const fit = Math.min(
+    (width - 2 * padding) / Math.max(bounds.maxX - bounds.minX, 1),
+    (height - 64) / Math.max(bounds.maxY - bounds.minY, 1),
+  );
+  const baseScale = scene.moduleCount > 2 ? fit : Math.max(0.02, fit);
+  const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(options.zoom) || MIN_ZOOM));
+  const viewport = clampPreviewViewport(width, height, zoom, options.viewport ?? { x: 0, y: 0 });
+  const scale = baseScale * zoom;
+  const centerX = width / 2 + viewport.x;
+  const centerY = height * (scene.moduleCount > 1 && scene.previewYaw == null ? 0.5 : 0.56) + viewport.y;
+  const project = (point: KLPoint): ScreenPoint => {
+    const at = projectRaw(point);
+    return {
+      x: centerX + (at.x - (bounds.minX + bounds.maxX) / 2) * scale,
+      y: centerY + (at.y - (bounds.minY + bounds.maxY) / 2) * scale,
+    };
+  };
+  const depthCache = new WeakMap<Drawable, number>();
+  const depthOf = (item: Drawable) => {
+    const cached = depthCache.get(item);
+    if (cached !== undefined) return cached;
+    const value = item.points.reduce((total, point) => {
+      return total + Math.sin(yaw) * Math.cos(pitch) * point.x + Math.cos(yaw) * Math.cos(pitch) * point.y + Math.sin(pitch) * zOf(point);
+    }, 0) / item.points.length + (item.depthBias || 0);
+    depthCache.set(item, value);
+    return value;
+  };
+
+  drawFace(ctx, scene.ground, "#263440", null, undefined, true, project);
+
+  const segments: Drawable[] = (scene.lines || []).flatMap((line) =>
+    line.points.slice(1).map((point, index) => ({
+      moduleId: line.moduleId,
+      color: line.color || "#ffffff",
+      points: [line.points[index]!, point],
+      paintLayer: line.paintLayer || 0,
+      depthBias: line.depthBias || 0,
+      type: line.type,
+    })),
+  );
+  const faces: Drawable[] = [...(scene.faces || []), ...segments] as Drawable[];
+  const ordered = orderCrossingFaces(faces, scene.crossings || []);
+  const drawables = splitFacesByCut(ordered, scene.cliffCuts || [], yaw).sort((a, b) => {
+    const layerA = a.paintLayer || 0;
+    const layerB = b.paintLayer || 0;
+    return layerA !== layerB ? layerA - layerB : depthOf(a) - depthOf(b);
+  });
+  for (const face of drawables) {
+    drawFace(ctx, face.points, face.color || "#d7d9d7", face.color || "#7d888e", face.strokeEdges, face.type !== "road-paint", project);
+  }
+
+  const roadPrints = scene.roadPrints || [];
+  if (roadPrints.length) {
+    ctx.beginPath();
+    for (const print of roadPrints) {
+      print.points.forEach((point, index) => {
+        const at = project(point);
+        if (index) ctx.lineTo(at.x, at.y);
+        else ctx.moveTo(at.x, at.y);
+      });
+      ctx.closePath();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    const modules = new Set(roadPrints.map((print) => print.moduleId));
+    for (const line of scene.lines || []) {
+      if (line.moduleId && modules.has(line.moduleId)) drawFace(ctx, line.points, null, line.color || null, undefined, true, project);
+    }
+    ctx.restore();
+  }
+
+  for (const support of scene.supports || []) {
+    const from = project(support.from);
+    const to = project(support.to);
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.strokeStyle = "#9eabb0";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  for (const face of scene.faces || []) {
+    if (face.type !== "drop-face") continue;
+    const zs = face.points.map(zOf);
+    const label = `${Math.round((Math.max(...zs) - Math.min(...zs)) / 0.12 / 10)}cm`;
+    let [a, b, c, d] = face.points as [KLPoint, KLPoint, KLPoint, KLPoint];
+    if (project(b).x < project(a).x) {
+      [a, b] = [b, a];
+      [c, d] = [d, c];
+    }
+    const span = Math.hypot(b.x - a.x, b.y - a.y);
+    const drop = a.z! - d.z!;
+    if (span > 0 && drop > 0) {
+      const from = project(a);
+      const to = project(b);
+      const bottom = project(d);
+      const size = Math.min(0.58 * drop, 0.16 * span);
+      ctx.save();
+      ctx.transform((to.x - from.x) / span, (to.y - from.y) / span, (bottom.x - from.x) / drop, (bottom.y - from.y) / drop, from.x, from.y);
+      ctx.font = `700 ${size}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#E8E5DF";
+      ctx.fillText(label, span / 2, drop / 2 + 0.04 * size);
+      ctx.restore();
+    }
+  }
+
+  if (options.showDifficultyLabels) {
+    drawDifficultyLabels(ctx, width, height, scene as unknown as {
+      difficultyLabels: typeof scene.difficultyLabels;
+      faces: Array<{ type: string; points: KLPoint[] }>;
+    }, project, { toggleTop: 45 });
+  }
+}

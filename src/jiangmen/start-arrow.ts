@@ -2,9 +2,9 @@
  * TypeScript 忠实移植：昆仑 track-start-arrow.js。
  * 起跑线箭头由模块入口/出口边界上的 7 个点构成，路面按箭头多边形裁剪。
  */
-import type { KLPoint } from "@/kunlun";
+import type { KLPoint } from "./types";
 
-type Point = KLPoint & { x: number; y: number; z: number };
+type Point = KLPoint & { x: number; y: number };
 
 const ARROW_OUTLINE: Array<[number, number]> = [
   [0, 0.34],
@@ -40,7 +40,7 @@ export function startArrow(module: { boundaries: Point[][] }) {
   const at = ([t, u]: [number, number]): Point => ({
     x: a.x + t * (b.x - a.x) + u * (c.x - a.x),
     y: a.y + t * (b.y - a.y) + u * (c.y - a.y),
-    z: a.z + t * (b.z - a.z) + u * (c.z - a.z),
+    z: (a.z || 0) + t * ((b.z || 0) - (a.z || 0)) + u * ((c.z || 0) - (a.z || 0)),
   });
 
   return {
@@ -75,7 +75,7 @@ export function clipRoadToArrow(road: Point[], arrow: Point[]): Point[] {
         output.push({
           x: previous.x + ratio * (point.x - previous.x),
           y: previous.y + ratio * (point.y - previous.y),
-          z: previous.z + ratio * (point.z - previous.z),
+          z: (previous.z || 0) + ratio * ((point.z || 0) - (previous.z || 0)),
         });
       }
       if (currentSide >= 0) output.push(point);

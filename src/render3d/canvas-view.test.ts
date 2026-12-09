@@ -11,15 +11,15 @@ import {
   zoomCanvasViewport,
 } from "./canvas-view";
 
-describe("Canvas 昆仑画法自由视角", () => {
-  it("缩放限制在昆仑渲染器允许的范围内", () => {
+describe("Canvas 自由视角", () => {
+  it("缩放限制在渲染器允许的范围内", () => {
     expect(clampCanvasZoom(0.2)).toBe(CANVAS_MIN_ZOOM);
     expect(clampCanvasZoom(1.5)).toBe(1.5);
     expect(clampCanvasZoom(9)).toBe(CANVAS_MAX_ZOOM);
     expect(clampCanvasZoom(Number.NaN)).toBe(CANVAS_MIN_ZOOM);
   });
 
-  it("缩放为 1 时忽略平移，放大后按昆仑边界夹紧", () => {
+  it("缩放为 1 时忽略平移，放大后按画布边界夹紧", () => {
     expect(clampCanvasViewport(800, 600, 1, { x: 100, y: -100 })).toEqual({ x: 0, y: 0 });
     expect(clampCanvasViewport(800, 600, 2, { x: 1000, y: -1000 })).toEqual({ x: 400, y: -300 });
   });

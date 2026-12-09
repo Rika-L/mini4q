@@ -1,4 +1,4 @@
-import type { KLVisualFace, KLVisualScene } from "@/kunlun";
+import type { KLVisualFace, KLVisualScene } from "@/jiangmen";
 
 /** 简化绘制配置：交互期间跳过细碎的面与线，只保留路面、护墙与地台轮廓。 */
 export interface CanvasLodOptions {
@@ -18,9 +18,9 @@ const KEEP_FIRST = new Set(["road", "wall", "base", "underside", "ground"]);
 /**
  * 生成交互期间的简化场景。
  *
- * 昆仑把每个面切成 4 点小四边形（渐变色多达上千种），完整场景一次要 2.7 万个面、
+ * 场景会把每个面切成 4 点小四边形（渐变色多达上千种），完整赛道一次要 2.7 万个面、
  * 近 7 万次 Canvas 路径调用。拖动时逐帧全绘会明显卡顿。这里按类型保留主体面，
- * 控制总量后交给同一个昆仑渲染器，画法与配色不变，只是省略了部分细节。
+ * 控制总量后交给同一个渲染器，画法与配色不变，只是省略了部分细节。
  *
  * 不修改传入的 visual，避免影响固定视角的完整缓存。
  */

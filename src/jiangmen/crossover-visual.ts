@@ -1,6 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
-// 由 tools/import-kunlun.cjs 从昆仑四驱小程序代码机械转换，请勿手工编辑。源模块：packages__track__data__track-crossover-visual.js
+// 由 tools/import-kunlun.cjs 从昆仑四驱小程序代码机械转换，请勿手工编辑。源模块：track-crossover-visual.js，机械翻译
 import * as _babel from "./babel-helpers";
 const module = { exports: {} };
 const exports = module.exports;

@@ -1,4 +1,4 @@
-/** 昆仑 Canvas 预览的自由视角参数。缩放范围与昆仑渲染器的 MIN/MAX_PREVIEW_ZOOM 一致。 */
+/** Canvas 预览的自由视角参数。缩放范围与江门四驱联盟渲染器一致。 */
 export const CANVAS_MIN_ZOOM = 1;
 export const CANVAS_MAX_ZOOM = 2;
 /** 拖动旋转灵敏度：0.004 弧度/px ≈ 0.23°/px，300 px 拖动约转 69° */
@@ -31,7 +31,7 @@ export function normalizeCanvasYaw(yaw: number): number {
   return ((yaw % turn) + turn) % turn;
 }
 
-/** 与昆仑渲染器 clampPreviewViewport 相同的边界：缩放为 1 时不允许平移 */
+/** 视口边界：缩放为 1 时不允许平移，放大后按画布尺寸夹紧 */
 export function clampCanvasViewport(width: number, height: number, zoom: number, viewport: CanvasViewport): CanvasViewport {
   const scale = clampCanvasZoom(zoom);
   if (scale === CANVAS_MIN_ZOOM) return { x: 0, y: 0 };

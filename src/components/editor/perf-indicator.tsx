@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { usePerfStore } from "@/state/perf-store";
 
 const VIEW_LABEL: Record<string, string> = { "2d": "2D", "3d": "3D", canvas: "Canvas" };
-const RENDERER_LABEL: Record<string, string> = { native: "TS 移植版", kunlun: "昆仑引擎" };
+const RENDERER_LABEL: Record<string, string> = { jiangmen: "江门四驱联盟" };
 
 /** 帧率健康度：50fps 以上为绿色，30fps 以上为黄色，低于 30fps 为红色 */
 function fpsColor(fps: number) {

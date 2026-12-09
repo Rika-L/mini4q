@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { KLVisualFace, KLVisualScene } from "@/kunlun";
+import type { KLVisualFace, KLVisualScene } from "@/jiangmen";
 import { CANVAS_INTERACTIVE_LOD, createInteractiveLod } from "./canvas-lod";
 
 function face(type: string, index: number): KLVisualFace {

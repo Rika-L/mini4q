@@ -2,10 +2,10 @@
  * TypeScript 忠实移植：昆仑 track-road-print.js。
  * 难度零件路面上的汉字/字母由字形矩形裁剪到每条车道的参数网格上。
  */
-import type { KLPoint } from "@/kunlun";
+import type { KLPoint } from "./types";
 import glyphs from "./data/road-print-glyphs.json";
 
-type Point = KLPoint & { x: number; y: number; z: number };
+type Point = KLPoint & { x: number; y: number };
 type UV = { t: number; v: number };
 type Glyph = [number, number, number, number];
 
@@ -97,7 +97,7 @@ export function roadPrintFaces(
     return {
       x: left.x + (right.x - left.x) * laneT,
       y: left.y + (right.y - left.y) * laneT,
-      z: left.z + (right.z - left.z) * laneT,
+      z: (left.z || 0) + ((right.z || 0) - (left.z || 0)) * laneT,
     };
   };
 

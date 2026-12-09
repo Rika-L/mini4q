@@ -1,5 +1,5 @@
 import raw from "./data/catalog.json";
-import type { KLCatalogDef } from "@/kunlun";
+import type { KLCatalogDef } from "./types";
 
 /** 从昆仑原始目录导出的 45 个五轨定义，字段保持原样 */
 export const catalog = raw as unknown as Record<string, KLCatalogDef>;

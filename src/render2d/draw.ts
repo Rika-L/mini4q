@@ -6,9 +6,9 @@ import { layoutLabels, type LabelBox, type Rect } from "./labels";
 import { getRenderer, type RendererId } from "@/renderers";
 
 /**
- * 2D 渲染器：赛道本体直接调用昆仑的 drawTrack2D，联系我们自己的相机与交互叠加层。
+ * 2D 渲染器：赛道本体交给江门四驱联盟绘制器，联系我们自己的相机与交互叠加层。
  *
- * 昆仑原版按自己的「逐车道足迹」绘制模块，坡道、横坡、换道器、彩虹弯等都有
+ * 绘制内核按逐车道足迹绘制模块，坡道、横坡、换道器、彩虹弯等都有
  * 各自的真实形状；我们只叠加难点标注、吸附提示和水印。导出图片复用同一个函数。
  */
 
@@ -22,7 +22,7 @@ export interface DrawOptions {
   selectedUid?: string | null;
   /** 右下角的水印文字 */
   watermark?: string;
-  /** 鼠标悬停的模块（昆仑 2D 画法不支持悬停高亮，保留参数兼容调用方） */
+  /** 鼠标悬停的模块（当前画法不支持悬停高亮，保留参数兼容调用方） */
   hoverUid?: string | null;
   /** 正在拖动的模块 */
   draggingUid?: string | null;
@@ -30,9 +30,9 @@ export interface DrawOptions {
   snapPoint?: Point | null;
   /** 配色：family 按模块家族，height 按路面高度 */
   colorMode?: "family" | "height";
-  /** 渲染器：默认昆仑，可切换为自研渲染器 */
+  /** 渲染器：江门四驱联盟 */
   rendererId?: RendererId;
-  /** 平面图鉴用标准足迹替代昆仑三维倾斜面的俯视投影；编辑器画布不使用 */
+  /** 平面图鉴用标准足迹替代三维倾斜面的俯视投影；编辑器画布不使用 */
   planFootprint?: boolean;
   /** 是否绘制难点说明：带引线的难点模块名称标签，默认绘制 */
   showLabels?: boolean;

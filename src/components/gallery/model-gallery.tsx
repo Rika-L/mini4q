@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { PieceDef } from "@/core/model/types";
 import { categoryLabel, heightLabel, lengthLabel, rollLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
-import { PieceKunlunCanvas } from "./piece-kunlun-canvas";
+import { PieceJiangmenCanvas } from "./piece-jiangmen-canvas";
 import { PiecePreview } from "./piece-preview";
 
 type Filter = "all" | PieceDef["category"];
@@ -87,9 +87,9 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
                   </div>
                   <div className="relative h-28">
                     <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                      昆仑画法
+                      江门四驱联盟
                     </span>
-                    <PieceKunlunCanvas defId={def.id} />
+                    <PieceJiangmenCanvas defId={def.id} />
                   </div>
                 </div>
                 <div className="p-4">

@@ -24,12 +24,14 @@ export const HISTORY_LIMIT = 50;
 const RENDERER_STORAGE_KEY = "mini4qu.rendererId";
 
 /** 渲染器选择的默认值。SSR 与客户端首屏必须一致，否则 hydration 会不匹配 */
-const DEFAULT_RENDERER_ID: RendererId = "kunlun";
+const DEFAULT_RENDERER_ID: RendererId = "jiangmen";
 
 /** 渲染器选择只存在浏览器本地，不进入赛道 JSON；只在客户端挂载后调用 */
 function readRendererId(): RendererId {
   if (typeof window === "undefined") return DEFAULT_RENDERER_ID;
-  return window.localStorage.getItem(RENDERER_STORAGE_KEY) === "native" ? "native" : DEFAULT_RENDERER_ID;
+  // 旧版本存过 kunlun / native，两者都已合并到江门四驱联盟内核。
+  window.localStorage.setItem(RENDERER_STORAGE_KEY, DEFAULT_RENDERER_ID);
+  return DEFAULT_RENDERER_ID;
 }
 
 /** 拖动模块过程中的状态。拖动只改变显示，松手时才写入赛道，所以撤销一步就是一个完整的拖动 */
@@ -78,8 +80,8 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
 
 export type ColorMode = "family" | "height";
 
-/** 赛道渲染器：默认昆仑，可切换到自研渲染器 */
-export type RendererId = "kunlun" | "native";
+/** 赛道渲染器：当前唯一的内核为江门四驱联盟 */
+export type RendererId = "jiangmen";
 
 /** 编辑器的显示视图：2D 用来编辑，3D 是可自由环绕的 three.js 预览，canvas 默认固定视角、可切换自由视角 */
 export type ViewMode = "2d" | "3d" | "canvas";
@@ -120,9 +122,9 @@ interface EditorState {
   colorMode: ColorMode;
   /** 当前视图：2d 编辑，3d 预览 */
   viewMode: ViewMode;
-  /** Canvas 昆仑画法是否处于自由视角（拖动旋转、缩放、平移） */
+  /** Canvas 画法是否处于自由视角（拖动旋转、缩放、平移） */
   canvasFreeView: boolean;
-  /** 渲染器：默认昆仑，可切换到自研渲染器 */
+  /** 渲染器：江门四驱联盟 */
   rendererId: RendererId;
   setHover: (uid: string | null) => void;
   setColorMode: (mode: ColorMode) => void;

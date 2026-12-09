@@ -1,7 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
 // 忠实移植阶段先保留与昆仑生成代码一致的结构；行为由对比测试约束，类型在对齐完成后收紧。
-import type { KLCatalogDef, KLLayout, KLModuleInput, KLPoint } from "@/kunlun";
+import type { KLCatalogDef, KLLayout, KLModuleInput, KLPoint } from "./types";
 
 type Any = any;
 import { catalog } from "./catalog";

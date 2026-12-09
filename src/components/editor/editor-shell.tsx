@@ -44,7 +44,6 @@ export function EditorShell() {
   const colorMode = useEditorStore((state) => state.colorMode);
   const setColorMode = useEditorStore((state) => state.setColorMode);
   const rendererId = useEditorStore((state) => state.rendererId);
-  const setRendererId = useEditorStore((state) => state.setRendererId);
   const hydrateRendererId = useEditorStore((state) => state.hydrateRendererId);
   const viewMode = useEditorStore((state) => state.viewMode);
   const setViewMode = useEditorStore((state) => state.setViewMode);
@@ -121,11 +120,8 @@ export function EditorShell() {
             高度色
           </Button>
           <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-          <Button size="xs" variant={rendererId === "kunlun" ? "secondary" : "ghost"} aria-pressed={rendererId === "kunlun"} title="使用昆仑原版渲染器（默认）" onClick={() => setRendererId("kunlun")}>
-            昆仑引擎
-          </Button>
-          <Button size="xs" variant={rendererId === "native" ? "secondary" : "ghost"} aria-pressed={rendererId === "native"} title="使用昆仑原始逻辑的 TypeScript 移植版" onClick={() => setRendererId("native")}>
-            TS 移植版
+          <Button size="xs" variant="secondary" title="江门四驱联盟赛道渲染内核" disabled>
+            江门四驱联盟
           </Button>
           <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
           <Button size="sm" variant={viewMode === "2d" ? "default" : "outline"} aria-pressed={viewMode === "2d"} onClick={() => setViewMode("2d")}>
@@ -134,7 +130,7 @@ export function EditorShell() {
           <Button size="sm" variant={viewMode === "3d" ? "default" : "outline"} aria-pressed={viewMode === "3d"} title="3D 预览（three.js）：拖动 360° 环绕，滚轮缩放，右键平移" onClick={() => setViewMode("3d")}>
             3D
           </Button>
-          <Button size="sm" variant={viewMode === "canvas" ? "default" : "outline"} aria-pressed={viewMode === "canvas"} title="Canvas 预览：昆仑四驱平面画法，默认固定视角，可切换自由视角" onClick={() => setViewMode("canvas")}>
+          <Button size="sm" variant={viewMode === "canvas" ? "default" : "outline"} aria-pressed={viewMode === "canvas"} title="Canvas 预览：江门四驱联盟画法，默认固定视角，可切换自由视角" onClick={() => setViewMode("canvas")}>
             Canvas
           </Button>
         </div>
@@ -148,7 +144,7 @@ export function EditorShell() {
               variant="outline"
               pressed={canvasFreeView}
               onPressedChange={toggleCanvasFreeView}
-              title="昆仑画法自由视角：拖动旋转、滚轮缩放、右键或双指平移"
+              title="江门四驱联盟自由视角：拖动旋转、滚轮缩放、右键或双指平移"
             >
               自由视角
             </Toggle>

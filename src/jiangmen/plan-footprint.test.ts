@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KUNLUN_CATALOG } from "./adapter";
+import { TRACK_CATALOG } from "./adapter";
 import { PLAN_CATALOG } from "./plan-footprint";
 
 const BANK_IDS = [
@@ -30,7 +30,7 @@ describe("PLAN_CATALOG", () => {
     for (const id of BANK_IDS) {
       const angle = Number(id.slice(-2));
       const bankSin = Math.sin((angle * Math.PI) / 180);
-      const original = KUNLUN_CATALOG[id]!.databaseShape!.lanes;
+      const original = TRACK_CATALOG[id]!.databaseShape!.lanes;
       const planned = PLAN_CATALOG[id]!.databaseShape!.lanes;
 
       for (let lane = 0; lane < 5; lane++) {
@@ -51,15 +51,15 @@ describe("PLAN_CATALOG", () => {
         expect(Math.max(...originalHeights) - Math.min(...originalHeights)).toBeGreaterThan(1);
       }
 
-      // 昆仑的语义色与基准高度仍由原定义承载，只有足迹和高度场被替换。
-      expect(PLAN_CATALOG[id]!.databaseShape!.originZ).toBe(KUNLUN_CATALOG[id]!.databaseShape!.originZ);
+      // 数据库的语义色与基准高度仍由原定义承载，只有足迹和高度场被替换。
+      expect(PLAN_CATALOG[id]!.databaseShape!.originZ).toBe(TRACK_CATALOG[id]!.databaseShape!.originZ);
       expect(PLAN_CATALOG[id]!.databaseShape!.heightColor).toBe(false);
     }
   });
 
   it("keeps non-bank catalog definitions untouched", () => {
     for (const id of ["curve-90", "straight-full", "slope-45"]) {
-      expect(PLAN_CATALOG[id]).toBe(KUNLUN_CATALOG[id]);
+      expect(PLAN_CATALOG[id]).toBe(TRACK_CATALOG[id]);
     }
   });
 });

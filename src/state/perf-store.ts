@@ -65,7 +65,7 @@ const initial: PerfSample = {
   faces: 0,
   viewMode: "2d",
   metricsViewMode: "canvas",
-  rendererId: "kunlun",
+  rendererId: "jiangmen",
   active: false,
 };
 

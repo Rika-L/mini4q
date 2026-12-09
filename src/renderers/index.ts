@@ -1,17 +1,15 @@
-import { kunlunRenderer } from "./kunlun";
-import { nativeRenderer } from "./native";
+import { jiangmenRenderer } from "./jiangmen";
 import type { RendererId, TrackRenderer } from "./types";
 
-/** 渲染器注册表：默认昆仑，自研渲染器通过切换按钮启用 */
+/** 渲染器注册表：当前只保留江门四驱联盟内核，接口保持可扩展 */
 export const RENDERERS: Record<RendererId, TrackRenderer<unknown>> = {
-  kunlun: kunlunRenderer as unknown as TrackRenderer<unknown>,
-  native: nativeRenderer as unknown as TrackRenderer<unknown>,
+  jiangmen: jiangmenRenderer as unknown as TrackRenderer<unknown>,
 };
 
-export const RENDERER_IDS: RendererId[] = ["kunlun", "native"];
+export const RENDERER_IDS: RendererId[] = ["jiangmen"];
 
 export function getRenderer(id: RendererId | undefined): TrackRenderer<unknown> {
-  return RENDERERS[id ?? "kunlun"] ?? RENDERERS.kunlun;
+  return RENDERERS[id ?? "jiangmen"] ?? RENDERERS.jiangmen;
 }
 
 export type {

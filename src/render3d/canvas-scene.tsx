@@ -22,11 +22,11 @@ export interface CanvasTrackSceneProps {
   selectedUid: string | null;
   /** 是否显示难点模块的名称标注 */
   showLabels?: boolean;
-  /** 开启后可拖动旋转、缩放和平移昆仑画法 */
+  /** 开启后可拖动旋转、缩放和平移江门四驱联盟画法 */
   freeView?: boolean;
-  /** 高度色用项目全局海拔着色；家族色恢复昆仑原版取色 */
+  /** 高度色用项目全局海拔着色；家族色恢复数据库取色 */
   colorMode?: MeshColorMode;
-  /** 渲染器：默认昆仑，可切换为自研渲染器 */
+  /** 渲染器：江门四驱联盟 */
   rendererId?: RendererId;
 }
 
@@ -44,17 +44,17 @@ interface CanvasRect {
 }
 
 /**
- * Canvas 视图：直接运行昆仑四驱小程序的 Canvas 渲染管线。
+ * Canvas 视图：运行江门四驱联盟的 Canvas 渲染管线。
  *
  * 性能要点：
  * 1. 所有重绘合并到 requestAnimationFrame，快速拖动时每帧最多绘制一次；
  * 2. 指针坐标从缓存的画布矩形换算，pointermove 不再触发浏览器强制回流；
- * 3. 固定视角结果缓存到离屏画布，选中不变时直接贴图，跳过昆仑的自动选角与逐面绘制；
+ * 3. 固定视角结果缓存到离屏画布，选中不变时直接贴图，跳过自动选角与逐面绘制；
  * 4. 选中/标注等高频 props 走 ref，避免重建事件监听与 ResizeObserver。
  *
- * 自由视角只接管 previewYaw / zoom / viewport，不修改昆仑引擎，俯仰角仍由昆仑画法决定。
+ * 自由视角只接管 previewYaw / zoom / viewport，不改渲染内核，俯仰角仍由画法决定。
  */
-export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeView = false, colorMode = "height", rendererId = "kunlun" }: CanvasTrackSceneProps) {
+export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeView = false, colorMode = "height", rendererId = "jiangmen" }: CanvasTrackSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef<() => void>(() => {});
   const viewRef = useRef<CanvasFreeView>(createCanvasFreeView());
@@ -319,10 +319,10 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
         ref={canvasRef}
         className="block h-full w-full"
         style={{ touchAction: freeView ? "none" : "auto", cursor: freeView ? "grab" : "default" }}
-        aria-label={freeView ? "拖动旋转赛道，滚轮缩放，右键或双指平移" : "昆仑画法固定视角赛道"}
+        aria-label={freeView ? "拖动旋转赛道，滚轮缩放，右键或双指平移" : "江门四驱联盟画法固定视角赛道"}
       />
       <div className="pointer-events-none absolute bottom-3 left-3 hidden rounded-md bg-slate-900/70 px-2.5 py-1.5 text-[11px] leading-tight text-slate-300 md:block">
-        {freeView ? "昆仑画法 · 自由视角 · 拖动旋转 · 滚轮缩放 · 右键/双指平移" : "昆仑画法 · Canvas 2D 固定视角"}
+        {freeView ? "江门四驱联盟 · 自由视角 · 拖动旋转 · 滚轮缩放 · 右键/双指平移" : "江门四驱联盟 · Canvas 2D 固定视角"}
       </div>
       {freeView && (
         <Button

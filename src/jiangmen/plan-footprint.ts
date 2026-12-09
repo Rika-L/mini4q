@@ -1,6 +1,6 @@
-import type { KLCatalogDef, KLPoint } from "./index";
-import { KUNLUN_CATALOG } from "./adapter";
-import { angleFamilyFromCatalogId } from "../kunlun-ts/runtime";
+import type { KLCatalogDef, KLPoint } from "./types";
+import { TRACK_CATALOG } from "./adapter";
+import { angleFamilyFromCatalogId } from "./runtime";
 
 /**
  * 横坡模块（bank-straight-* / bank-curve-*）在昆仑数据库里存的是三维倾斜路面
@@ -80,9 +80,9 @@ const PLAN_SHAPE: Record<string, "curve" | "straight"> = {
   "bank-straight-60": "straight",
 };
 
-/** 供 2D 平面绘制使用的目录：横坡模块换成标准足迹，其余零件完全复用昆仑定义 */
+/** 供 2D 平面绘制使用的目录：横坡模块换成标准足迹，其余零件完全复用赛道数据库定义 */
 export const PLAN_CATALOG: Record<string, KLCatalogDef> = Object.fromEntries(
-  Object.entries(KUNLUN_CATALOG).map(([id, def]) => {
+  Object.entries(TRACK_CATALOG).map(([id, def]) => {
     const shape = PLAN_SHAPE[id];
     const angle = angleFamilyFromCatalogId(id);
     if (!shape || !angle || !def.databaseShape) return [id, def];

@@ -79,6 +79,11 @@
 - [x] S55. 桌面打包（静态导出）：`BUILD_TARGET=desktop` 开关启用 `output: 'export'` 并关闭 Cache Components / Partial Prefetching，详情页补 `dynamicParams = false`，52 个页面全部预渲染
 - [x] S56. 桌面打包（Electron 壳）：`mini4qu://local` 安全协议加载 `out/`，`.html` 回退与目录穿越防护，单实例、窗口位置记忆、外链拦截，6 项路径单测
 - [x] S57. 桌面打包（安装包）：electron-builder NSIS x64 配置与 `desktop:build` / `desktop:start` / `desktop:dist` 跨平台脚本，产出免安装目录版与 Windows 安装包
+- [x] S58. 绘制层 TypeScript 化：严格按原 Canvas 绘制器的写法逐行移植 2D 底图与 3D 预览，包含折线简化、逐车道渐变、起跑线裁剪、接缝盖片、路印、遮挡排序、断崖切线与难点标注避让；绘制逻辑不再依赖任何外部引擎
+- [x] S59. 渲染器改名江门四驱联盟：统一 2D / Canvas / 图鉴 / 性能监视器的名称与渲染器 id，移除旧渲染器切换，仅保留单一 TypeScript 内核
+- [x] S60. 移除昆仑解包引擎：删除 `src/kunlun/` 与导入脚本，目录数据、适配器、类型与绘制器全部迁入 `src/jiangmen/`，工程不再引用外部引擎代码
+- [x] S61. 修正 2D 严格移植遗漏：恢复原参数顺序与模块数据库形状取色，补齐起跑线白底/描边、`local-ab` 峰值配色、彩虹接缝、连接点状态色、难点标注、浮层与拖动预览
+- [x] S62. 移除 2D 移植中的私自适配：公开签名恢复为原版 6 参，内部 `H()` 恢复 `catalog / 空对象` 的第 5/6 参数，去掉自作主张的 2D 标注生成与回退色注入，恢复无 `databaseShape` 模块的原版灰色分支
 
 ## Git 规范
 

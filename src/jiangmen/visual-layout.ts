@@ -4,7 +4,7 @@
  * TypeScript 忠实移植：昆仑 track-scene.js 中 buildTrackVisualScene 使用的视觉布局辅助。
  * 包含横坡弯道重新求解、端口缝旋转对齐、断崖掉落端口与跨层交叉区检测。
  */
-import type { KLCatalogDef, KLLayout } from "@/kunlun";
+import type { KLCatalogDef, KLLayout } from "./types";
 import { catalog } from "./catalog";
 import { solveTrackLayoutTS } from "./geometry";
 import { ROAD_PRINT_LABELS } from "./road-print";

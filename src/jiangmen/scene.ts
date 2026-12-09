@@ -5,7 +5,7 @@
  * 按原版顺序生成路面、墙面、底座、护栏、接缝、端盖、路印与标注；
  * 高度色通过显式 projectHeightColor 参数注入，不再修改生成文件。
  */
-import type { KLLayout, KLVisualScene } from "@/kunlun";
+import type { KLLayout, KLVisualScene } from "./types";
 import { catalog } from "./catalog";
 import { mix, surfaceColor, type SurfaceShape } from "./colors";
 import { ROAD_PRINT_LABELS, roadPrintFaces } from "./road-print";
@@ -73,7 +73,7 @@ export interface SceneOptions {
 }
 
 /** 昆仑 x()：连续同类弯道只保留一节标注 */
-function difficultyLabelModules(layout: any, defs: Record<string, any> = catalog) {
+export function difficultyLabelModules(layout: any, defs: Record<string, any> = catalog) {
   const candidates = (layout.modules || []).filter((module: Module) => defs[module.catalogId]?.category === "难点" && defs[module.catalogId]?.label);
   const byId = new Map(candidates.map((module: Module) => [module.id, module]));
   const adjacency = new Map(candidates.map((module: Module) => [module.id, [] as string[]]));

@@ -78,14 +78,14 @@ export default async function PieceDetailPage({ params }: { params: Promise<{ id
             <div>
               <p className="text-sm font-medium">three.js 预览暂已禁用</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                模型尚未完善，图鉴页暂时只展示 2D 平面图与昆仑画法 Canvas。
+                模型尚未完善，图鉴页暂时只展示 2D 平面图与江门四驱联盟画法 Canvas。
               </p>
             </div>
           </div>
         </div>
         <div className="overflow-hidden rounded-lg border">
           <div className="flex items-center justify-between border-b bg-card px-4 py-2.5 text-sm font-medium">
-            <span>昆仑画法 Canvas</span>
+            <span>江门四驱联盟画法 Canvas</span>
             <span className="text-xs font-normal text-muted-foreground">编辑器同款画法</span>
           </div>
           <div className="relative h-72 bg-[#101B2B] sm:h-80">
@@ -130,7 +130,7 @@ export default async function PieceDetailPage({ params }: { params: Promise<{ id
               {def.source === "estimate" && (
                 <p>规范站点没有这个零件的精确几何，当前模型按名称和同类零件估算，拿到实物或实测数据后可以校准。</p>
               )}
-              <p>昆仑画法 Canvas 按昆仑原始尺寸绘制，不放大高度；three.js 预览完善前暂以 WIP 占位显示。</p>
+              <p>江门四驱联盟画法 Canvas 按赛道数据库尺寸绘制，不放大高度；three.js 预览完善前暂以 WIP 占位显示。</p>
             </CardContent>
           </Card>
           <Button render={<Link href="/editor" />} className="mt-4 w-full">
@@ -160,6 +160,6 @@ function pathLabel(def: PieceDef): string {
     case "s":
       return `S 形横移 ${def.path.shift} cm`;
     case "bezier":
-      return `昆仑端口 ${def.path.out.x} / ${def.path.out.y} cm，转角 ${def.path.turn}°`;
+      return `端口位移 ${def.path.out.x} / ${def.path.out.y} cm，转角 ${def.path.turn}°`;
   }
 }
