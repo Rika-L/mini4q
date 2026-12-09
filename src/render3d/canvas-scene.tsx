@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { TrackLayout } from "@/core/geom";
 import { getRenderer, type RendererId } from "@/renderers";
+import { recordFrame, recordPrepare } from "@/state/perf-store";
 import { Button } from "@/components/ui/button";
 import {
   CANVAS_YAW_DRAG_SCALE,
@@ -61,7 +62,12 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
   const rectRef = useRef<CanvasRect>({ left: 0, top: 0, width: 0, height: 0 });
   const staticCacheRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
   const renderer = getRenderer(rendererId);
-  const visual = useMemo(() => renderer.canvas.prepare(layout, colorMode), [renderer, layout, colorMode]);
+  const visual = useMemo(() => {
+    const start = performance.now();
+    const result = renderer.canvas.prepare(layout, colorMode);
+    recordPrepare(performance.now() - start, (result as unknown as { faces?: unknown[] }).faces?.length ?? 0, rendererId);
+    return result;
+  }, [renderer, layout, colorMode, rendererId]);
   /** 拖动期间的简化场景：把 2.7 万面压到千级，避免每帧 7 万次路径调用 */
   const interactiveVisual = useMemo(() => renderer.canvas.createInteractiveScene(visual), [renderer, visual]);
 
@@ -146,13 +152,17 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
         const offCtx = offscreen.getContext("2d");
         if (offCtx) {
           offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const start = performance.now();
           renderer.canvas.draw(offCtx, scene, width, height, options);
+          recordFrame(performance.now() - start);
           staticCacheRef.current = { canvas: offscreen, key };
           ctx.drawImage(offscreen, 0, 0, width, height);
           return;
         }
       }
+      const start = performance.now();
       renderer.canvas.draw(ctx, scene, width, height, options);
+      recordFrame(performance.now() - start);
     };
 
     // 高频指针事件合并到下一帧，避免每个 pointermove 同步重绘整条赛道

@@ -18,6 +18,7 @@ import { useTrackPersistence, exportTrackFile, importTrackFile } from "./use-tra
 import { saveTrackImage } from "./save-image";
 import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
+import { PerfIndicator } from "./perf-indicator";
 import { useEditorShortcuts } from "./use-editor-shortcuts";
 
 /** 3D 场景依赖 WebGL，只在浏览器端加载 */
@@ -192,7 +193,10 @@ export function EditorShell() {
           ) : viewMode === "3d" ? (
             <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} />
           ) : (
-            <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
+            <>
+              <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
+              <PerfIndicator visible />
+            </>
           )}
         </main>
         <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
