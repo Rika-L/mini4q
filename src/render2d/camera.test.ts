@@ -56,3 +56,14 @@ describe("2D 相机", () => {
     expect(worldToScreen(next, { x: 0, y: 0 }, size).x).toBeGreaterThan(size.width / 2);
   });
 });
+
+describe("相机非法包围盒", () => {
+  it("无穷大bounds不产生NaN相机", () => {
+    const camera = fitCamera({ minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }, 800, 600);
+    expect(Number.isFinite(camera.scale)).toBe(true);
+    expect(Number.isFinite(camera.x)).toBe(true);
+    expect(Number.isFinite(camera.y)).toBe(true);
+    expect(camera.x).toBe(0);
+    expect(camera.y).toBe(0);
+  });
+});

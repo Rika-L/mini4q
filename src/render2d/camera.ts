@@ -30,14 +30,16 @@ export function clampScale(scale: number): number {
  * maxScale 限制放大上限，避免只有一个模块时把它放到铺满屏幕。
  */
 export function fitCamera(bounds: Bounds, width: number, height: number, padding = 32, maxScale = MAX_SCALE): Camera {
-  const w = Math.max(1, bounds.maxX - bounds.minX);
-  const h = Math.max(1, bounds.maxY - bounds.minY);
+  // 空/非法包围盒（例如所有模块都被过滤掉）会算出 NaN 中心，导致画布全白；回退到原点
+  const finite = [bounds.minX, bounds.maxX, bounds.minY, bounds.maxY].every(Number.isFinite);
+  const w = finite ? Math.max(1, bounds.maxX - bounds.minX) : 1;
+  const h = finite ? Math.max(1, bounds.maxY - bounds.minY) : 1;
   const availableW = Math.max(1, width - padding * 2);
   const availableH = Math.max(1, height - padding * 2);
   return {
     scale: clampScale(Math.min(availableW / w, availableH / h, maxScale)),
-    x: (bounds.minX + bounds.maxX) / 2,
-    y: (bounds.minY + bounds.maxY) / 2,
+    x: finite ? (bounds.minX + bounds.maxX) / 2 : 0,
+    y: finite ? (bounds.minY + bounds.maxY) / 2 : 0,
   };
 }
 
