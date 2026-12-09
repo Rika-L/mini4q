@@ -51,21 +51,27 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
   const elevationT = elevation.map((item) => item.t);
   const samples = [...new Set([...pathT, ...elevationT])].sort((a, b) => a - b);
 
-  const interpolate = <T extends Record<string, number>>(points: T[], ts: number[], at: number): T => {
+  // 插值只用于两种固定结构：平面点 {x,y} 与高度点 {z}。直接构造字段，避免每个采样点都
+  // 走 Object.keys + Object.fromEntries 的通用反射路径。
+  const interpolatePoint = (points: PathPoint[], ts: number[], at: number): PathPoint => {
     let index = 1;
     while (index < ts.length - 1 && ts[index]! < at) index++;
     const ratio = (at - ts[index - 1]!) / (ts[index]! - ts[index - 1]! || 1);
-    return Object.fromEntries(
-      Object.keys(points[0]!).map((key) => [
-        key,
-        points[index - 1]![key]! + (points[index]![key]! - points[index - 1]![key]!) * ratio,
-      ]),
-    ) as T;
+    const from = points[index - 1]!;
+    const to = points[index]!;
+    return { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio };
+  };
+  const interpolateHeight = (points: Array<{ z: number }>, ts: number[], at: number): number => {
+    let index = 1;
+    while (index < ts.length - 1 && ts[index]! < at) index++;
+    const ratio = (at - ts[index - 1]!) / (ts[index]! - ts[index - 1]! || 1);
+    const from = points[index - 1]!.z;
+    return from + (points[index]!.z - from) * ratio;
   };
 
   const result = {
-    path: samples.map((t) => interpolate(localPath as unknown as Record<string, number>[], pathT, t) as PathPoint),
-    heights: samples.map((t) => interpolate(elevation as unknown as Record<string, number>[], elevationT, t).z!),
+    path: samples.map((t) => interpolatePoint(localPath as unknown as PathPoint[], pathT, t)),
+    heights: samples.map((t) => interpolateHeight(elevation as unknown as Array<{ z: number }>, elevationT, t)),
   };
   pathCache.set(def, result);
   return result;
@@ -330,12 +336,13 @@ export function solveTrackLayoutTS(
   }
 
   candidates.sort((a, b) => a.separation - b.separation);
+  const moduleById = new Map(layout.modules.map((module) => [module.id, module]));
   const occupied = new Set(
     layout.dropConnections.flatMap((connection: Any) => [`${connection.from}:${connection.fromPort}`, `${connection.to}:${connection.toPort}`]),
   );
   for (const candidate of candidates) {
-    const a = layout.modules.find((module) => module.id === candidate.from)!;
-    const b = layout.modules.find((module) => module.id === candidate.to)!;
+    const a = moduleById.get(candidate.from)!;
+    const b = moduleById.get(candidate.to)!;
     const alreadyOccupied = occupied.has(`${candidate.from}:${candidate.fromPort}`) || occupied.has(`${candidate.to}:${candidate.toPort}`);
     const issue = candidate.reason || (alreadyOccupied ? "port-occupied" : null);
     const fromRole = connectionDirection(a, candidate.fromPort);
