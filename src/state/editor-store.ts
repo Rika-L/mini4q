@@ -1,4 +1,4 @@
-import { buildLayout, snapFreePose, type SnapTarget } from "@/core/geom";
+import { buildLayout, snapFreePose, type SnapTarget, type TrackLayout } from "@/core/geom";
 import { samplePiece } from "@/core/geom/sample";
 import { clearTrack, insertPiece, removePiece, rotatePiece, rotateTrack, toggleFlip, updatePiece } from "@/core/edit";
 import { createTrack } from "@/core/model/factory";
@@ -56,6 +56,11 @@ export interface DragState {
    * 所以按下时先把这个模块固定在原位，避免它被新的出口带着走。
    */
   following?: { uid: string; pose: FreePose };
+  /**
+   * 按下时算好的布局：拖拽期间 track 不变，吸附只需要这份静态布局。
+   * 缓存它避免 moveDrag 每帧重建整条赛道的采样。
+   */
+  layout: TrackLayout;
 }
 
 /**
@@ -243,14 +248,14 @@ export const useEditorStore = create<EditorState>()(
         // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
         const next = layout.pieces[index + 1];
         const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
-        set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, following }, selectedUid: uid });
+        set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, following, layout }, selectedUid: uid });
       },
 
       moveDrag: (world) => {
         const drag = get().drag;
         if (!drag) return;
-        const { track } = get();
-        const layout = buildLayout(track);
+        // 复用按下时的布局：拖拽期间其它模块不动，吸附只需要这份静态数据
+        const layout = drag.layout;
         const piece = layout.pieces.find((p) => p.piece.uid === drag.uid);
         if (!piece?.def) return;
         // 先按指针移动的位移摆出一个未吸附的位置，再让吸附决定最终位置
