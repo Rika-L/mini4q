@@ -232,8 +232,6 @@ interface EditorState {
   toggleFlipSelected: () => void;
   /** 反接选中模块：坡道正接上坡、反接下坡 */
   toggleReverseSelected: () => void;
-  /** 修改选中模块的属性 */
-  updateSelected: (patch: Partial<Omit<Piece, "uid">>) => void;
   /** 弯道的转向：auto 由编辑器决定，right / left 手动指定 */
   setTurnMode: (mode: TurnMode) => void;
   /** 清空赛道，只保留起点 */
@@ -572,12 +570,6 @@ export const useEditorStore = create<EditorState>()(
         const piece = track.pieces.find((item) => item.uid === selectedUid);
         if (!piece) return;
         set({ track: updatePiece(track, selectedUid, { reverse: !piece.reverse }) });
-      },
-
-      updateSelected: (patch) => {
-        finishDragOfSelected(get);
-        const { track, selectedUid } = get();
-        if (selectedUid) set({ track: updatePiece(track, selectedUid, patch) });
       },
 
       clear: () => set({ track: clearTrack(get().track), selectedUid: null, selection: null, drag: null }),
