@@ -24,6 +24,15 @@ const DRAFT_DELAY = 2000;
 /** 本地记录最近打开的已保存赛道，刷新后自动打开它 */
 const LAST_TRACK_KEY = "mini4qu.lastTrackId";
 
+/** localStorage 在隐私模式或配额满时会抛异常；记住最近赛道是辅助功能，失败不影响主流程 */
+function rememberTrack(id: string): void {
+  try {
+    window.localStorage.setItem(LAST_TRACK_KEY, id);
+  } catch {
+    // 忽略：赛道本身已保存到 IndexedDB
+  }
+}
+
 export function useTrackPersistence() {
   const timer = useRef<number | undefined>(undefined);
   const repo = useRef(getRepository());
@@ -39,7 +48,7 @@ export function useTrackPersistence() {
       useEditorStore.getState().markSaved(track);
       // 保存成功后立即记住这条赛道：markSaved 不改变 track 引用，草稿订阅不会触发，
       // 若只靠订阅写 LAST_TRACK_KEY，关闭浏览器后可能恢复不到刚保存的赛道。
-      window.localStorage.setItem(LAST_TRACK_KEY, track.id);
+      rememberTrack(track.id);
       toast.success(`已保存「${track.name}」`);
     } catch (error) {
       toast.error("保存失败", { description: error instanceof Error ? error.message : undefined });
@@ -94,7 +103,7 @@ export function useTrackPersistence() {
       window.clearTimeout(timer.current);
       if (state.track === state.savedSnapshot) {
         void repo.current.clearDraft().catch(() => undefined);
-        if (state.persisted) window.localStorage.setItem(LAST_TRACK_KEY, state.track.id);
+        if (state.persisted) rememberTrack(state.track.id);
         return;
       }
       timer.current = window.setTimeout(() => {
