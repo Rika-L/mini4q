@@ -34,6 +34,7 @@ function rectangle(firstStraight = "straight-full"): Track {
 describe("结构校验", () => {
   it("只有起点时不报告问题", () => {
     expect(codes(withPieces("start"))).toEqual([]);
+    expect(codes(withPieces("start-120"))).toEqual([]);
   });
 
   it("第一个模块不是起点时报告错误", () => {

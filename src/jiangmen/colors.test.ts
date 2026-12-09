@@ -5,7 +5,7 @@ import { mix, surfaceColor, type SurfaceShape } from "./colors";
 
 describe("赛道数据层与取色", () => {
   it("目录与足迹数据覆盖同样 45 个零件", () => {
-    expect(catalogIds).toHaveLength(45);
+    expect(catalogIds).toHaveLength(46);
     const mappedIds = new Set(Object.values(footprints).map((footprint) => footprint.kunlunId));
     for (const id of catalogIds) {
       expect(catalog[id]!.databaseShape, id).toBeDefined();

@@ -1,3 +1,4 @@
+import { isStartPiece } from "../catalog";
 import type { Track } from "../model/types";
 import { TURN_STEP } from "../model/types";
 import { buildLayout, CLOSE_TOLERANCE, isEntryConnected, type PieceLookup, type TrackLayout } from "./layout";
@@ -33,8 +34,6 @@ export const CLEARANCE = 75;
 /** 高度差小于此值视为同一高度重叠 */
 export const SAME_HEIGHT = 25;
 
-const START_DEF_ID = "start";
-
 /** 摆放并校验 */
 export function analyzeTrack(track: Track, lookup?: PieceLookup) {
   const layout = buildLayout(track, lookup);
@@ -47,7 +46,7 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   const pieces = layout.pieces;
 
   const first = pieces[0];
-  if (!first || first.piece.defId !== START_DEF_ID) {
+  if (!first || !isStartPiece(first.piece.defId)) {
     issues.push({
       code: "first-not-start",
       level: "error",

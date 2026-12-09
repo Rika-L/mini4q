@@ -26,11 +26,12 @@ export interface KunlunPieceSpec {
   elev: number[];
 }
 
-/** 昆仑五轨零件规格（45 个），只保留与本工程对齐需要的字段 */
+/** 零件规格（45 个昆仑模块 + 1 个编辑器扩展起点），只保留与本工程对齐需要的字段 */
 export const KUNLUN_PIECES = kunlunPieceData as unknown as Record<string, KunlunPieceSpec>;
 
 const MATCHES: Record<string, KunlunMatch> = {
   start: { id: "start" },
+  "start-120": { id: "start-120" },
   "straight-quarter": { id: "straight-quarter" },
   "straight-half": { id: "straight-half" },
   "straight-full": { id: "straight-full" },

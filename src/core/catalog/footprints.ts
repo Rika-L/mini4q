@@ -19,7 +19,7 @@ export interface PieceFootprint {
 }
 
 /**
- * 45 个零件的真实逐车道足迹。数据一次性从昆仑解包模块导出，
+ * 46 个零件的逐车道足迹（45 个昆仑模块 + 1 个编辑器扩展起点）。数据一次性从昆仑解包模块导出，
  * 之后作为本项目的静态资产维护，自研渲染器不再依赖解包代码。
  */
 export const footprints = raw as unknown as Record<string, PieceFootprint>;

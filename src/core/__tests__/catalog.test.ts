@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCatalog, getPieceDef, getQuickPieces } from "../catalog";
+import { getCatalog, getPieceDef, getQuickPieces, isStartPiece } from "../catalog";
 import { KUNLUN_PIECES } from "../catalog/kunlun-map";
 import { normalizeAngle } from "../geom/math";
 import { advance, originPose } from "../geom/sample";
@@ -14,11 +14,11 @@ describe("五轨零件目录", () => {
     return KUNLUN_PIECES[def.kunlunId!]!;
   };
 
-  it("与昆仑五轨数据库的 45 个模块一一对应", () => {
+  it("覆盖昆仑五轨数据库的 45 个模块及 1 个扩展起点", () => {
     const names = new Set(catalog.map((def) => def.name));
     const missing = Object.values(KUNLUN_PIECES).map((spec) => spec.label).filter((name) => !names.has(name));
     expect(missing).toEqual([]);
-    expect(catalog).toHaveLength(45);
+    expect(catalog).toHaveLength(46);
   });
 
   it("每个模块定义都符合数据结构", () => {
@@ -66,11 +66,27 @@ describe("五轨零件目录", () => {
   it("快捷栏包含起点、全长直道、90° 弯道、30°坡道、波浪道", () => {
     expect(getQuickPieces(5).map((def) => def.name)).toEqual([
       "起点 Start",
+      "起点 120 Start 120",
       "全长直道",
       "90°弯道",
       "30°坡道",
       "波浪道",
     ]);
+  });
+
+  it("120cm 起点由 60cm 起点延长一倍，并标注为编辑器扩展", () => {
+    const def = getPieceDef("start-120")!;
+    expect(def.name).toBe("起点 120 Start 120");
+    expect(def.size).toEqual({ w: 120, h: 59 });
+    expect(def.length).toBeCloseTo(120, 2);
+    expect(def.lapLength).toBeCloseTo(6, 2);
+    expect(def.note).toContain("编辑器扩展零件");
+    expect(isStartPiece(def.id)).toBe(true);
+
+    const exit = advance(originPose(), def, false);
+    expect(exit.x).toBeCloseTo(120, 1);
+    expect(exit.y).toBeCloseTo(0, 1);
+    expect(exit.heading).toBeCloseTo(0, 1);
   });
 
   it("圈长使用昆仑五车道总长", () => {

@@ -1,3 +1,4 @@
+import { isStartPiece } from "@/core/catalog";
 import { LANE_GAP_CM, splitLaneSurfaces, type Sample, type TrackLayout } from "@/core/geom";
 import type { PieceDef, PieceTone } from "@/core/model/types";
 import { TONE_FILL } from "@/render2d/draw";
@@ -185,7 +186,7 @@ export function roadColor(
   laneCount: number,
 ): string {
   if (mode === "family") return TONE_FILL[tone];
-  if (def.id === "start") return startLaneColor(lane, laneCount);
+  if (isStartPiece(def.id)) return startLaneColor(lane, laneCount);
   if (def.height.kind === "drop") return CLIFF_RED;
   if (peakMm <= 0) return BASE_COLOR;
   const family = tone === "slope" || tone === "bank" ? "yellow" : def.id === "rainbow-changer" ? "purple" : null;
@@ -400,7 +401,7 @@ export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): Track
         }
 
         // 起点模块入口处的起跑线
-        if (def.id === "start" && i === 0) {
+        if (isStartPiece(def.id) && i === 0) {
           pushFace(
             faces,
             "paint",

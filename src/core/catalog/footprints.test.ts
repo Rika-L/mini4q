@@ -9,7 +9,7 @@ describe("自有足迹数据", () => {
       expect(footprint, def.id).toBeDefined();
       expect(footprint!.lanes, def.id).toHaveLength(5);
     }
-    expect(Object.keys(footprints)).toHaveLength(45);
+    expect(Object.keys(footprints)).toHaveLength(46);
   });
 
   it("每条车道都是闭合多边形所需的点列", () => {

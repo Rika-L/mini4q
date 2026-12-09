@@ -31,3 +31,10 @@ export function getQuickPieces(rails: RailCount): PieceDef[] {
 export function isKnownPiece(id: string): boolean {
   return DEFS_BY_ID.has(id);
 }
+
+/** 起点类模块：可作为赛道首件，并带起跑线与五车道语义色 */
+const START_DEF_IDS = new Set(["start", "start-120"]);
+
+export function isStartPiece(id: string): boolean {
+  return START_DEF_IDS.has(id);
+}

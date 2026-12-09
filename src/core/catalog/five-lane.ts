@@ -41,6 +41,7 @@ interface PieceMeta {
 
 const META: Record<string, PieceMeta> = {
   start: { category: "straight", tone: "base", quick: true },
+  "start-120": { category: "straight", tone: "base", quick: true },
   "straight-quarter": { category: "straight", tone: "base" },
   "straight-half": { category: "straight", tone: "base" },
   "straight-full": { category: "straight", tone: "base", quick: true },
@@ -131,7 +132,9 @@ function buildPiece(defId: string, meta: PieceMeta): PieceDef {
   const height = heightFromKunlun(defId, spec.peak, spec.delta, spec.elev, meta.drop);
   const approximateHeight = spec.kind !== "cliff" && height.kind === "hump" && !hasProfile;
   const note = [
-    `昆仑四驱赛道数据库 ${spec.db}（${spec.label}）`,
+    spec.db.startsWith("EXT-")
+      ? `编辑器扩展零件（起点 Start 延长至 ${round2(spec.lenMm / 10)} cm）`
+      : `昆仑四驱赛道数据库 ${spec.db}（${spec.label}）`,
     `端口 ${spec.out.map((value) => round2(value)).join(" / ")} mm`,
     `五车道总长 ${spec.trackMm} mm`,
     approximateHeight ? "昆仑仅给出峰值，剖面按单峰近似" : undefined,
@@ -159,5 +162,5 @@ function buildPiece(defId: string, meta: PieceMeta): PieceDef {
   };
 }
 
-/** 全部 45 个五轨模块，尺寸与几何由昆仑原始数据生成 */
+/** 45 个昆仑五轨模块 + 1 个编辑器扩展起点，尺寸与几何由规格数据生成 */
 export const FIVE_LANE_PIECES: PieceDef[] = Object.entries(META).map(([defId, meta]) => buildPiece(defId, meta));
