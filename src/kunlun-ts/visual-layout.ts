@@ -777,14 +777,26 @@ function polygonsOverlap(a: Point[], b: Point[]) {
 
 /** 昆仑 Y()：检测不属于同一连接的跨层交叉区 */
 export function findCrossingZones(meshes: Mesh[], connections: any[]) {
-  const connected = new Set(
-    (connections || [])
-      .filter((item: any) => item.connected)
-      .flatMap((item: any) => [`${item.from}|${item.to}`, `${item.to}|${item.from}`]),
-  );
+  // moduleId 映射为数字索引，避免配对循环里反复拼接字符串键
+  const moduleIndex = new Map<string, number>();
+  const indexOf = (id: string) => {
+    let index = moduleIndex.get(id);
+    if (index === undefined) {
+      index = moduleIndex.size;
+      moduleIndex.set(id, index);
+    }
+    return index;
+  };
+  const modulePairCode = (a: number, b: number) => (a < b ? a * 1e6 + b : b * 1e6 + a);
+  const connected = new Set<number>();
+  for (const item of connections || []) {
+    if (!item.connected) continue;
+    connected.add(modulePairCode(indexOf(item.from), indexOf(item.to)));
+  }
   const buckets = new Map<string, number[]>();
   const zones: any[] = [];
   for (const mesh of meshes || []) {
+    const moduleIdx = indexOf(mesh.moduleId);
     for (let index = 1; index < mesh.left.length; index++) {
       const points = [mesh.left[index - 1]!, mesh.left[index]!, mesh.right[index]!, mesh.right[index - 1]!];
       let minX = Infinity;
@@ -799,32 +811,37 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
         maxY = Math.max(maxY, point.y);
         z += (point.z || 0) / 4;
       }
-      const id = zones.push({ moduleId: mesh.moduleId, points, minX, maxX, minY, maxY, z }) - 1;
+      const id = zones.push({ moduleId: mesh.moduleId, moduleIdx, points, minX, maxX, minY, maxY, z }) - 1;
       for (let x = Math.floor(minX / 40); x <= Math.floor(maxX / 40); x++) {
         for (let y = Math.floor(minY / 40); y <= Math.floor(maxY / 40); y++) {
           const key = `${x},${y}`;
-          if (!buckets.has(key)) buckets.set(key, []);
-          buckets.get(key)!.push(id);
+          let bucket = buckets.get(key);
+          if (!bucket) buckets.set(key, (bucket = []));
+          bucket.push(id);
         }
       }
     }
   }
 
   const pairs = new Map<string, any[]>();
+  // 一个 zone 对会落入多个网格桶；原版用 zone id 拼 key 查询 pairs（其键实为 moduleId 对），
+  // 格式不同导致去重失效，同一对在不同桶里被反复做 polygonsOverlap。此处显式按 zone 对去重。
   for (const bucket of buckets.values()) {
     for (let i = 0; i < bucket.length; i++) {
+      const zi = bucket[i]!;
+      const first = zones[zi]!;
       for (let j = i + 1; j < bucket.length; j++) {
-        const first = zones[bucket[i]!]!;
-        const second = zones[bucket[j]!]!;
-        if (first.moduleId === second.moduleId || connected.has(`${first.moduleId}|${second.moduleId}`)) continue;
+        const zj = bucket[j]!;
+        const second = zones[zj]!;
+        if (first.moduleIdx === second.moduleIdx || connected.has(modulePairCode(first.moduleIdx, second.moduleIdx))) continue;
         if (Math.abs(first.z - second.z) < 2 || first.maxX <= second.minX || second.maxX <= first.minX || first.maxY <= second.minY || second.maxY <= first.minY) continue;
-        const key = bucket[i]! < bucket[j]! ? `${bucket[i]}:${bucket[j]}` : `${bucket[j]}:${bucket[i]}`;
-        if (pairs.has(key) || !polygonsOverlap(first.points, second.points)) continue;
+        if (!polygonsOverlap(first.points, second.points)) continue;
         const upper = first.z > second.z ? first : second;
         const lower = upper === first ? second : first;
         const pairKey = `${upper.moduleId}|${lower.moduleId}`;
-        if (!pairs.has(pairKey)) pairs.set(pairKey, []);
-        pairs.get(pairKey)!.push({
+        let list = pairs.get(pairKey);
+        if (!list) pairs.set(pairKey, (list = []));
+        list.push({
           minX: Math.min(first.minX, second.minX),
           maxX: Math.max(first.maxX, second.maxX),
           minY: Math.min(first.minY, second.minY),

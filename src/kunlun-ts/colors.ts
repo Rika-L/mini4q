@@ -30,15 +30,24 @@ const HEIGHT_TABLE: Array<[number, string]> = [
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
-/** 昆仑原版颜色插值：按 16 进制通道线性插值 */
+/** 十六进制颜色的 RGB 三元组缓存：色板是有限常量集，避免每次插值重复 parseInt */
+const rgbCache = new Map<string, [number, number, number]>();
+function rgbOf(hex: string): [number, number, number] {
+  let cached = rgbCache.get(hex);
+  if (!cached) {
+    cached = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+    rgbCache.set(hex, cached);
+  }
+  return cached;
+}
+
+const toHex = (value: number) => Math.round(value).toString(16).padStart(2, "0");
+
+/** 昆仑原版颜色插值：按 16 进制通道线性插值。缓存解析结果后输出与逐通道 parseInt 版本逐字符一致 */
 export function mix(from: string, to: string, ratio: number): string {
-  return `#${[1, 3, 5]
-    .map((offset) => {
-      const a = parseInt(from.slice(offset, offset + 2), 16);
-      const b = parseInt(to.slice(offset, offset + 2), 16);
-      return Math.round(a * (1 - ratio) + b * ratio).toString(16).padStart(2, "0");
-    })
-    .join("")}`;
+  const a = rgbOf(from);
+  const b = rgbOf(to);
+  return `#${toHex(a[0] * (1 - ratio) + b[0] * ratio)}${toHex(a[1] * (1 - ratio) + b[1] * ratio)}${toHex(a[2] * (1 - ratio) + b[2] * ratio)}`;
 }
 
 function paletteColor(value: number): string {
