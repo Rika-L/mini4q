@@ -9,6 +9,14 @@ describe("safeFileName", () => {
   it("空名称回退为默认名", () => {
     expect(safeFileName("   ")).toBe("赛道");
   });
+
+  it("避开 Windows 保留设备名（含带扩展名与大小写）", () => {
+    for (const name of ["CON", "prn", "AUX", "nul", "COM1", "LPT9", "con.txt", "  CON  "]) {
+      expect(safeFileName(name)).toMatch(/^_/);
+    }
+    expect(safeFileName("CONSOLE")).toBe("CONSOLE");
+    expect(safeFileName("COM0")).toBe("COM0");
+  });
 });
 
 describe("formatDateTime", () => {
