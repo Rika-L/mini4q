@@ -273,7 +273,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         onDragEnd?.();
       }
       if (g?.mode === "box") {
-        // 取消挂起的框选帧，立即用最终矩形选中
+        // 取消挂起的框选帧
         if (boxFrame.current) {
           cancelAnimationFrame(boxFrame.current);
           boxFrame.current = 0;
@@ -281,7 +281,8 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         const rect = pendingBox.current;
         pendingBox.current = null;
         onBoxChange?.(null);
-        if (rect && rect.w > 2 && rect.h > 2) {
+        // pointercancel 是系统中断，不应改变选区
+        if (allowTap && rect && rect.w > 2 && rect.h > 2) {
           const { viewport } = useEditorStore.getState();
           const a = screenToWorld(g.camera, { x: rect.x, y: rect.y }, viewport);
           const b = screenToWorld(g.camera, { x: rect.x + rect.w, y: rect.y + rect.h }, viewport);
