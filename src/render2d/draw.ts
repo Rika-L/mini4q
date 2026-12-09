@@ -129,11 +129,19 @@ function drawChallengeLabels(
   if (items.length === 0) return;
 
   const obstacles: Rect[] = layout.pieces.map((piece) => {
-    const xs = piece.samples.outline.map((p) => toScreen(p).x);
-    const ys = piece.samples.outline.map((p) => toScreen(p).y);
-    const minX = Math.min(...xs);
-    const minY = Math.min(...ys);
-    return { x: minX, y: minY, w: Math.max(...xs) - minX, h: Math.max(...ys) - minY };
+    const bounds = piece.samples.outline.reduce(
+      (acc, p) => {
+        const screen = toScreen(p);
+        return {
+          minX: Math.min(acc.minX, screen.x),
+          maxX: Math.max(acc.maxX, screen.x),
+          minY: Math.min(acc.minY, screen.y),
+          maxY: Math.max(acc.maxY, screen.y),
+        };
+      },
+      { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
+    );
+    return { x: bounds.minX, y: bounds.minY, w: bounds.maxX - bounds.minX, h: bounds.maxY - bounds.minY };
   });
   ctx.font = `12px ${FONT}`;
   const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, {

@@ -240,12 +240,16 @@ export function drawTrack3D(
     y: Math.sin(yaw) * Math.sin(pitch) * point.x + Math.cos(yaw) * Math.sin(pitch) * point.y - Math.cos(pitch) * zOf(point),
   });
   const projected = points.map(projectRaw);
-  const bounds = {
-    minX: Math.min(...projected.map((point) => point.x)),
-    maxX: Math.max(...projected.map((point) => point.x)),
-    minY: Math.min(...projected.map((point) => point.y)),
-    maxY: Math.max(...projected.map((point) => point.y)),
-  };
+  // 复杂赛道会投影出上万个点，不能用 Math.min(...array) 展开，否则会爆栈。
+  const bounds = projected.reduce(
+    (acc, point) => ({
+      minX: Math.min(acc.minX, point.x),
+      maxX: Math.max(acc.maxX, point.x),
+      minY: Math.min(acc.minY, point.y),
+      maxY: Math.max(acc.maxY, point.y),
+    }),
+    { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
+  );
   const fit = Math.min(
     (width - 2 * padding) / Math.max(bounds.maxX - bounds.minX, 1),
     (height - 64) / Math.max(bounds.maxY - bounds.minY, 1),
@@ -332,8 +336,11 @@ export function drawTrack3D(
 
   for (const face of scene.faces || []) {
     if (face.type !== "drop-face") continue;
-    const zs = face.points.map(zOf);
-    const label = `${Math.round((Math.max(...zs) - Math.min(...zs)) / 0.12 / 10)}cm`;
+    const { min: minZ, max: maxZ } = face.points.reduce(
+      (acc, point) => ({ min: Math.min(acc.min, zOf(point)), max: Math.max(acc.max, zOf(point)) }),
+      { min: Infinity, max: -Infinity },
+    );
+    const label = `${Math.round((maxZ - minZ) / 0.12 / 10)}cm`;
     let [a, b, c, d] = face.points as [KLPoint, KLPoint, KLPoint, KLPoint];
     if (project(b).x < project(a).x) {
       [a, b] = [b, a];
