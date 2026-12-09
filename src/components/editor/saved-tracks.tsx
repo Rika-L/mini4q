@@ -1,8 +1,9 @@
 "use client";
 
 import { Copy, Pencil, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BUILTIN_TRACKS, copyBuiltinTrack } from "@/core/builtin-tracks";
@@ -21,7 +22,17 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [confirming, setConfirming] = useState<string | null>(null);
+  // 有待载入操作且当前有未保存编辑时，先确认再执行，避免丢失用户修改
+  const [pending, setPending] = useState<{ label: string; run: () => void } | null>(null);
   const currentId = useEditorStore((state) => state.track.id);
+  const track = useEditorStore((state) => state.track);
+  const savedSnapshot = useEditorStore((state) => state.savedSnapshot);
+  const dirty = track !== savedSnapshot;
+
+  const guardLoad = (label: string, run: () => void) => {
+    if (dirty && track.pieces.length > 1) setPending({ label, run });
+    else run();
+  };
 
   const repository = getRepository();
   const reload = useCallback(async () => {
@@ -101,6 +112,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   };
 
   return (
+    <Fragment>
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-80 flex-col gap-0">
         <SheetHeader>
@@ -133,7 +145,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
                   variant="ghost"
                   aria-label={`复制并编辑 ${track.name}`}
                   title="复制并编辑"
-                  onClick={() => duplicate(index)}
+                  onClick={() => guardLoad(`复制「${track.name}」`, () => duplicate(index))}
                 >
                   <Copy className="size-3.5" />
                 </Button>
@@ -176,7 +188,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
                   <button
                     type="button"
                     className="block w-full truncate text-left text-sm font-medium hover:underline"
-                    onClick={() => load(item.id)}
+                    onClick={() => guardLoad(`载入「${item.name}」`, () => load(item.id))}
                     title="载入这条赛道"
                   >
                     {item.name}
@@ -212,5 +224,21 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
         </div>
       </SheetContent>
     </Sheet>
+
+    <AlertDialog open={pending !== null} onOpenChange={(open) => { if (!open) setPending(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>放弃当前的修改？</AlertDialogTitle>
+          <AlertDialogDescription>{pending?.label ?? "载入其他赛道"}会替换当前赛道，未保存的修改将丢失。</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>继续编辑</AlertDialogCancel>
+          <AlertDialogAction onClick={() => { pending?.run(); setPending(null); }}>
+            确认
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </Fragment>
   );
 }
