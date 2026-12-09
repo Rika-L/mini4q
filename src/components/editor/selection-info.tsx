@@ -79,6 +79,9 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
           ))}
         </dl>
         {hint && <p className="mt-2 border-t pt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p>}
+        <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+          Shift+点击连选 · Shift+拖动空白框选
+        </p>
       </div>
     </section>
   );

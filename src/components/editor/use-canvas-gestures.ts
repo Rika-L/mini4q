@@ -16,6 +16,13 @@ import { useEditorStore } from "@/state/editor-store";
  * 统一用 Pointer Events，同时兼容鼠标和触摸。
  */
 
+export interface ScreenRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface GestureOptions {
   /** 点击（没有拖动）时触发，参数是点击处的世界坐标（厘米） */
   onTap?: (point: Point, shiftKey: boolean) => void;
@@ -27,6 +34,10 @@ export interface GestureOptions {
   onDragEnd?: () => void;
   /** 鼠标悬停的模块变化时触发 */
   onHover?: (uid: string | null) => void;
+  /** 框选结束：参数是世界坐标矩形 */
+  onBoxSelect?: (rect: { x: number; y: number; w: number; h: number }) => void;
+  /** 框选进行中：屏幕坐标矩形，用于绘制选框；null 表示不在框选 */
+  onBoxChange?: (rect: ScreenRect | null) => void;
   /** 当前的摆放结果，用来判断按在了哪个模块上 */
   layout: TrackLayout;
 }
@@ -37,7 +48,7 @@ interface PointerSpot {
 }
 
 interface Gesture {
-  mode: "pending" | "pan" | "pinch" | "piece";
+  mode: "pending" | "pan" | "pinch" | "piece" | "box";
   /** 手势开始时的相机 */
   camera: ReturnType<typeof useEditorStore.getState>["camera"];
   /** 平移：起始点；捏合：两个手指的中点 */
@@ -55,7 +66,7 @@ interface Gesture {
 /** 超过这个像素距离才算拖动，否则视为点击 */
 export const TAP_SLOP = 4;
 
-export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement | null>, { onTap, onDragStart, onDragMove, onDragEnd, onHover, layout }: GestureOptions) {
+export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement | null>, { onTap, onDragStart, onDragMove, onDragEnd, onHover, onBoxSelect, onBoxChange, layout }: GestureOptions) {
   const pointers = useRef(new Map<number, PointerSpot>());
   const gesture = useRef<Gesture | null>(null);
   /** 本次按下后移动过的距离，用来区分点击与拖动 */
@@ -68,6 +79,9 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
   /** 悬停命中检测每帧最多一次，避免快速移动时反复做 O(n) 检测 */
   const hoverFrame = useRef(0);
   const pendingHoverPoint = useRef<PointerSpot | null>(null);
+  /** 框选矩形的屏幕坐标，按帧合并后上报 */
+  const pendingBox = useRef<ScreenRect | null>(null);
+  const boxFrame = useRef(0);
 
   /** 拖动过程中摆放结果会变，用 ref 让事件回调总能读到最新的 */
   const layoutRef = useRef(layout);
@@ -172,12 +186,16 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       if (g.uid) {
         gesture.current = { ...g, mode: "piece" };
         onDragStart?.(g.uid, g.world);
+      } else if (g.shiftKey) {
+        // 空白 + Shift 拖动 = 框选；普通空白拖动仍是平移画布
+        gesture.current = { ...g, mode: "box" };
+        onBoxChange?.({ x: g.origin.x, y: g.origin.y, w: 0, h: 0 });
       } else {
         gesture.current = { ...g, mode: "pan" };
       }
       return gesture.current;
     },
-    [onDragStart],
+    [onBoxChange, onDragStart],
   );
 
   const onPointerMove = useCallback(
@@ -216,6 +234,22 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         return;
       }
 
+      if (active.mode === "box") {
+        // 框选矩形（屏幕坐标），按帧更新避免高频回调
+        pendingBox.current = {
+          x: Math.min(active.origin.x, current.x),
+          y: Math.min(active.origin.y, current.y),
+          w: Math.abs(current.x - active.origin.x),
+          h: Math.abs(current.y - active.origin.y),
+        };
+        if (boxFrame.current) return;
+        boxFrame.current = requestAnimationFrame(() => {
+          boxFrame.current = 0;
+          onBoxChange?.(pendingBox.current);
+        });
+        return;
+      }
+
       const [a, b] = [...pointers.current.values()];
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
@@ -223,7 +257,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       const zoomed = zoomCamera(active.camera, distance / active.distance, active.origin, viewport);
       setCamera(panCamera(zoomed, mid.x - active.origin.x, mid.y - active.origin.y));
     },
-    [applyDrag, localPoint, onHover, resolve, toWorld],
+    [applyDrag, localPoint, onBoxChange, onHover, resolve, toWorld],
   );
 
   const endPointer = useCallback(
@@ -236,6 +270,22 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         // 先同步应用最后一帧位置，再结束拖动，避免落盘位置落后于指针
         flushDrag();
         onDragEnd?.();
+      }
+      if (g?.mode === "box") {
+        // 取消挂起的框选帧，立即用最终矩形选中
+        if (boxFrame.current) {
+          cancelAnimationFrame(boxFrame.current);
+          boxFrame.current = 0;
+        }
+        const rect = pendingBox.current;
+        pendingBox.current = null;
+        onBoxChange?.(null);
+        if (rect && rect.w > 2 && rect.h > 2) {
+          const { viewport } = useEditorStore.getState();
+          const a = screenToWorld(g.camera, { x: rect.x, y: rect.y }, viewport);
+          const b = screenToWorld(g.camera, { x: rect.x + rect.w, y: rect.y + rect.h }, viewport);
+          onBoxSelect?.({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) });
+        }
       }
       // 单指点击（没有拖动、没有出现过第二根手指）用来选中或取消选中。
       // pointercancel 是系统中断（来电、手势切换），不是用户点击，不能触发选中。
@@ -259,7 +309,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         };
       }
     },
-    [flushDrag, onDragEnd, onTap],
+    [flushDrag, onBoxChange, onBoxSelect, onDragEnd, onTap],
   );
 
   const onPointerUp = useCallback((event: ReactPointerEvent<HTMLCanvasElement>) => endPointer(event, true), [endPointer]);
@@ -269,6 +319,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
   useEffect(() => () => {
     if (hoverFrame.current) cancelAnimationFrame(hoverFrame.current);
     if (frame.current) cancelAnimationFrame(frame.current);
+    if (boxFrame.current) cancelAnimationFrame(boxFrame.current);
   }, []);
 
   // 滚轮缩放要以鼠标所在位置为中心，并且阻止页面滚动，所以用原生事件监听

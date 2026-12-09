@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ScreenRect } from "./use-canvas-gestures";
 import { buildLayout, pickPiece } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
 import { screenToWorld } from "@/render2d/camera";
@@ -48,11 +49,13 @@ export function TrackCanvas() {
 
   const select = useEditorStore((state) => state.select);
   const selectRange = useEditorStore((state) => state.selectRange);
+  const selectBox = useEditorStore((state) => state.selectBox);
   const beginDrag = useEditorStore((state) => state.beginDrag);
   const moveDrag = useEditorStore((state) => state.moveDrag);
   const endDrag = useEditorStore((state) => state.endDrag);
   const setHover = useEditorStore((state) => state.setHover);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; uid: string } | null>(null);
+  const [boxRect, setBoxRect] = useState<ScreenRect | null>(null);
   // 稳定关闭回调，避免右键菜单的文档级监听器反复绑定
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
 
@@ -72,6 +75,8 @@ export function TrackCanvas() {
     onDragMove: moveDrag,
     onDragEnd: endDrag,
     onHover: setHover,
+    onBoxSelect: selectBox,
+    onBoxChange: setBoxRect,
   });
 
   /** 最新布局与绘制选项：事件回调与渲染循环都从这里读取，避免重复绑定 */
@@ -85,12 +90,13 @@ export function TrackCanvas() {
     rendererId,
     snapPoints,
     snapHints,
+    boxRect,
     draggingUid,
   });
   // hoverUid 只影响光标样式，不参与绘制，不放在这里以免触发无谓重绘
   useEffect(() => {
-    renderRef.current = { layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid };
-  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid]);
+    renderRef.current = { layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, boxRect, draggingUid };
+  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, boxRect, draggingUid]);
 
   /** 请求重绘的函数，供 store 订阅与组件更新共用 */
   const scheduleRef = useRef<() => void>(() => {});
@@ -177,6 +183,18 @@ export function TrackCanvas() {
           }),
         "2d",
       );
+      // 框选框：屏幕坐标虚线矩形
+      if (state.boxRect) {
+        const { x, y, w, h } = state.boxRect;
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "#16a34a";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, w, h);
+        ctx.fillStyle = "rgba(22,163,74,0.08)";
+        ctx.fillRect(x, y, w, h);
+        ctx.restore();
+      }
     };
     const schedule = () => {
       if (frame) return;
@@ -197,7 +215,7 @@ export function TrackCanvas() {
   // 布局或绘制选项变化时请求重绘；悬停只改光标，不重绘赛道
   useEffect(() => {
     scheduleRef.current();
-  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid]);
+  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, boxRect, draggingUid]);
 
   const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
 

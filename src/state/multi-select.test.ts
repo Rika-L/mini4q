@@ -96,3 +96,25 @@ describe("多选与撤销", () => {
     expect(Math.max(...indices)).toBeLessThan(useEditorStore.getState().track.pieces.length);
   });
 });
+
+describe("框选", () => {
+  beforeEach(() => setup());
+
+  it("框选覆盖的模块形成连续选区", () => {
+    const store = useEditorStore.getState();
+    // 起点在 (0,0)，后续全长直道依次向右；框选覆盖前 3 个模块
+    store.selectBox({ x: -20, y: -30, w: 200, h: 60 });
+    const indices = useEditorStore.getState().selectedIndices();
+    expect(indices.length).toBeGreaterThanOrEqual(2);
+    expect(indices[0]).toBe(0);
+  });
+
+  it("框选空白区域清空选区", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    store.select(useEditorStore.getState().track.pieces[1]!.uid);
+    store.selectBox({ x: 5000, y: 5000, w: 10, h: 10 });
+    expect(useEditorStore.getState().selection).toBeNull();
+    expect(useEditorStore.getState().selectedIndices()).toEqual([]);
+  });
+});

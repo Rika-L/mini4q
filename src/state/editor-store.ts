@@ -201,6 +201,8 @@ interface EditorState {
   select: (uid: string | null) => void;
   /** Shift+点击：以当前 head 为锚点扩展/收缩连续选区 */
   selectRange: (uid: string) => void;
+  /** 框选：选中世界坐标矩形内的所有模块（取连续区间，与当前选区模型一致） */
+  selectBox: (rect: { x: number; y: number; w: number; h: number }) => void;
   /** 当前连续选区覆盖的模块下标（升序） */
   selectedIndices: () => number[];
   /** 整体旋转选区内的模块 */
@@ -421,6 +423,27 @@ export const useEditorStore = create<EditorState>()(
         const anchor = selection?.anchor ?? track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
         const start = anchor >= 0 ? anchor : index;
         set({ selection: { anchor: start, head: index }, selectedUid: uid });
+      },
+
+      selectBox: (rect) => {
+        const { track } = get();
+        const layout = buildLayout(track);
+        // 与矩形相交的模块：包围盒有重叠即命中
+        const hits = layout.pieces.filter(
+          (p) =>
+            p.def &&
+            p.bounds.maxX >= rect.x &&
+            p.bounds.minX <= rect.x + rect.w &&
+            p.bounds.maxY >= rect.y &&
+            p.bounds.minY <= rect.y + rect.h,
+        );
+        if (hits.length === 0) {
+          set({ selection: null, selectedUid: null });
+          return;
+        }
+        const indices = hits.map((p) => p.index).sort((a, b) => a - b);
+        const head = indices[indices.length - 1]!;
+        set({ selection: { anchor: indices[0]!, head }, selectedUid: track.pieces[head]!.uid });
       },
 
       selectedIndices: () => {
