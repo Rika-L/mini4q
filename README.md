@@ -76,6 +76,9 @@
 - [x] S52. 2D 画布右键菜单：右键模块即可选中并旋转 ±15°/±90°、镜像、反接坡道、切换弯道转向或删除，点击外部 / Esc 关闭
 - [x] S53. 模块编辑快捷键：Q/E 顺逆旋 15°、Shift+Q/E 顺逆旋 90°、F 镜像、R 反接；原有 Delete/Ctrl+Z/Ctrl+S/Esc 保留
 - [x] S54. 3D 难点标注改用 Sprite + CanvasTexture：移除 drei `Html` 创建的 DOM portal，修复赛道/标注变化时 React 渲染期同步卸载 root 与 `removeChild` 节点不存在错误
+- [x] S55. 桌面打包（静态导出）：`BUILD_TARGET=desktop` 开关启用 `output: 'export'` 并关闭 Cache Components / Partial Prefetching，详情页补 `dynamicParams = false`，52 个页面全部预渲染
+- [x] S56. 桌面打包（Electron 壳）：`mini4qu://local` 安全协议加载 `out/`，`.html` 回退与目录穿越防护，单实例、窗口位置记忆、外链拦截，6 项路径单测
+- [x] S57. 桌面打包（安装包）：electron-builder NSIS x64 配置与 `desktop:build` / `desktop:start` / `desktop:dist` 跨平台脚本，产出免安装目录版与 Windows 安装包
 
 ## Git 规范
 
@@ -83,6 +86,19 @@
 - 提交说明格式：`类型(范围): 说明`，说明用中文。例如 `feat(editor): 支持撤销与重做`。
 - 常用类型：`feat` 新功能、`fix` 修复、`docs` 文档、`style` 界面样式、`refactor` 重构、`test` 测试、`chore` 工程配置。
 - 每完成一步，更新上面的计划勾选。
+
+## 桌面应用
+
+桌面端把 Next.js 静态导出（`out/`）交给 Electron 加载，渲染层与网页版完全一致。先执行一次静态导出，网页开发流程不受影响。打包配置直接复用本地 `node_modules/electron/dist` 并关闭原生依赖重建，避免构建时再次联网下载 Electron。当前 Windows NSIS 安装包约 204 MB，产物在 `release/`。
+
+```bash
+pnpm desktop:build   # 静态导出到 out/
+pnpm desktop:start   # 用 Electron 窗口打开 out/，本地验证
+pnpm desktop:dist    # 构建并生成 Windows NSIS 安装包到 release/
+pnpm test:electron   # Electron 路径解析单测
+```
+
+快速验证可跳过 NSIS 下载与压缩：`pnpm exec electron-builder --win --dir`，产物在 `release/win-unpacked/`。首次安装依赖若官方源不可达，可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`；electron-builder 工具链用 `ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`。未签名安装包首次运行会触发 SmartScreen 提示。
 
 ## 本地开发
 

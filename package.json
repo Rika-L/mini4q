@@ -1,14 +1,21 @@
 {
   "name": "mini4qu",
   "version": "0.1.0",
+  "description": "迷你四驱车五轨赛道编辑器，支持 2D 编辑、3D 预览与本地保存",
+  "author": "Rika",
   "private": true,
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:electron": "node --test electron/resolve-path.test.cjs",
+    "desktop:build": "node scripts/build-desktop.cjs",
+    "desktop:start": "node scripts/electron-start.cjs",
+    "desktop:dist": "node scripts/build-desktop.cjs && electron-builder --win"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -37,6 +44,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^10.16.0",
     "eslint-config-next": "16.5.1",
     "shadcn": "^4.24.1",

@@ -1,0 +1,23 @@
+appId: com.mini4qu.track-editor
+productName: 迷你四驱赛道编辑器
+electronDist: node_modules/electron/dist
+npmRebuild: false
+directories:
+  output: release
+files:
+  - electron/**/*
+  - package.json
+extraResources:
+  - from: out
+    to: out
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true

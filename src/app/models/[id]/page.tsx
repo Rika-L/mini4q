@@ -23,6 +23,9 @@ export function generateStaticParams() {
   return getCatalog(5).map((def) => ({ id: def.id }));
 }
 
+/** 静态导出只渲染目录内的零件，不接受运行时动态参数 */
+export const dynamicParams = false;
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const def = getPieceDef(id);
