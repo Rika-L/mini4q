@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { analyzeTrack, pickPiece } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
+import { measureDraw } from "@/state/perf-store";
 import { trackWithDrag, useEditorStore } from "@/state/editor-store";
 import { useCanvasGestures } from "./use-canvas-gestures";
 
@@ -93,17 +94,21 @@ export function TrackCanvas() {
         canvas.width = width;
         canvas.height = height;
       }
-      drawTrack(ctx, layout, camera, viewport, dpr, {
-        selectedUid,
-        showGrid,
-        showLabels,
-        snapPoint,
-        draggingUid,
-        colorMode,
-        rendererId,
-        // 选中的模块已经高亮，不再叠加悬停效果
-        hoverUid: hoverUid === selectedUid || hoverUid === draggingUid ? null : hoverUid,
-      });
+      measureDraw(
+        () =>
+          drawTrack(ctx, layout, camera, viewport, dpr, {
+            selectedUid,
+            showGrid,
+            showLabels,
+            snapPoint,
+            draggingUid,
+            colorMode,
+            rendererId,
+            // 选中的模块已经高亮，不再叠加悬停效果
+            hoverUid: hoverUid === selectedUid || hoverUid === draggingUid ? null : hoverUid,
+          }),
+        "2d",
+      );
     };
     const schedule = () => {
       if (frame) return;

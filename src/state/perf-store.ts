@@ -26,6 +26,8 @@ export interface PerfSample {
   avgDrawMs: number;
   /** 最近 FRAME_WINDOW 次绘制耗时的 P95 */
   p95DrawMs: number;
+  /** 累计绘制次数，用于直观确认切换是否触发重绘 */
+  drawCount: number;
   /** 场景面数 */
   faces: number;
   /** 当前视图 */
@@ -43,7 +45,7 @@ const FRAME_WINDOW = 60;
 interface PerfState extends PerfSample {
   drawTimes: number[];
   setPrepare: (ms: number, faces: number, rendererId: string, viewMode: PerfSample["viewMode"]) => void;
-  pushDraw: (ms: number) => void;
+  pushDraw: (ms: number, viewMode: PerfSample["viewMode"]) => void;
   reportFrames: (intervals: number[]) => void;
   setViewMode: (mode: PerfSample["viewMode"]) => void;
   setRendererId: (rendererId: string) => void;
@@ -59,6 +61,7 @@ const initial: PerfSample = {
   drawMs: 0,
   avgDrawMs: 0,
   p95DrawMs: 0,
+  drawCount: 0,
   faces: 0,
   viewMode: "2d",
   metricsViewMode: "canvas",
@@ -83,11 +86,19 @@ export const usePerfStore = create<PerfState>((set) => ({
   setPrepare: (prepareMs, faces, rendererId, metricsViewMode) =>
     set({ prepareMs, faces, rendererId, metricsViewMode, active: true }),
 
-  pushDraw: (drawMs) =>
+  pushDraw: (drawMs, viewMode) =>
     set((state) => {
       const drawTimes = [...state.drawTimes, drawMs].slice(-FRAME_WINDOW);
       const { avg, p95 } = summarize(drawTimes);
-      return { drawMs, drawTimes, avgDrawMs: avg, p95DrawMs: p95, active: true };
+      return {
+        drawMs,
+        drawTimes,
+        avgDrawMs: avg,
+        p95DrawMs: p95,
+        drawCount: state.drawCount + 1,
+        metricsViewMode: viewMode,
+        active: true,
+      };
     }),
 
   /** 批量上报 rAF 帧间隔，由采样器节流调用 */
@@ -110,9 +121,17 @@ export const usePerfStore = create<PerfState>((set) => ({
   reset: () => set({ ...initial, drawTimes: [] }),
 }));
 
-/** 视图渲染器在绘制后调用，记录单次绘制耗时 */
-export function recordDraw(ms: number) {
-  usePerfStore.getState().pushDraw(ms);
+/** 视图渲染器在绘制后调用，记录单次绘制耗时与来源视图 */
+export function recordDraw(ms: number, viewMode: PerfSample["viewMode"]) {
+  usePerfStore.getState().pushDraw(ms, viewMode);
+}
+
+/** 包装绘制并采样耗时，供 2D / Canvas 视图在 effect 内调用 */
+export function measureDraw<T>(draw: () => T, viewMode: PerfSample["viewMode"]): T {
+  const start = performance.now();
+  const result = draw();
+  recordDraw(performance.now() - start, viewMode);
+  return result;
 }
 
 /** 场景构建后调用 */

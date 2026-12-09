@@ -29,6 +29,7 @@ export function PerfIndicator() {
   const drawMs = usePerfStore((state) => state.drawMs);
   const avgDrawMs = usePerfStore((state) => state.avgDrawMs);
   const p95DrawMs = usePerfStore((state) => state.p95DrawMs);
+  const drawCount = usePerfStore((state) => state.drawCount);
   const faces = usePerfStore((state) => state.faces);
   const viewMode = usePerfStore((state) => state.viewMode);
   const metricsViewMode = usePerfStore((state) => state.metricsViewMode);
@@ -42,7 +43,7 @@ export function PerfIndicator() {
   return (
     <div
       className={cn(
-        "absolute right-2 top-2 z-20 rounded-md border border-border/70 bg-background/85 shadow-sm backdrop-blur-sm",
+        "absolute left-2 top-2 z-20 rounded-md border border-border/70 bg-background/85 shadow-sm backdrop-blur-sm",
         "font-mono text-[10px] leading-relaxed text-muted-foreground",
       )}
       data-testid="perf-indicator"
@@ -80,6 +81,8 @@ export function PerfIndicator() {
             </span>
             <span>面数</span>
             <span className="text-right text-foreground">{metricsMatch && faces > 0 ? faces.toLocaleString() : "--"}</span>
+            <span>累计重绘</span>
+            <span className="text-right text-foreground">{drawCount.toLocaleString()}</span>
           </div>
         </div>
       ) : (
