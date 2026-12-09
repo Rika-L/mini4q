@@ -515,8 +515,35 @@ class MeshBuilder {
   }
 }
 
+/**
+ * 网格构建缓存：选中变化会重建上万个面的缓冲（约 15ms），但 faces 不变时结果只取决于 uid。
+ * 每份 faces 最多缓存 8 个 uid（含 null），足够覆盖反复选中/取消选中的常见路径。
+ */
+const meshCache = new WeakMap<TrackFaces, Map<string, TrackMesh>>();
+const MESH_CACHE_LIMIT = 8;
+
 /** 把面列表按类型合并成几组网格；选中模块的路面与标线单独一组 */
 export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null): TrackMesh {
+  const key = selectedUid ?? "";
+  let byUid = meshCache.get(faces);
+  if (byUid) {
+    const cached = byUid.get(key);
+    if (cached) return cached;
+  } else {
+    byUid = new Map();
+    meshCache.set(faces, byUid);
+  }
+  const built = buildTrackMeshUncached(faces, selectedUid);
+  if (byUid.size >= MESH_CACHE_LIMIT) {
+    // 淘汰最早插入的一项（Map 保持插入顺序）
+    const oldest = byUid.keys().next().value;
+    if (oldest !== undefined) byUid.delete(oldest);
+  }
+  byUid.set(key, built);
+  return built;
+}
+
+function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null): TrackMesh {
   const road = new MeshBuilder();
   const selected = new MeshBuilder();
   const walls = new MeshBuilder();

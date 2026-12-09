@@ -21,4 +21,12 @@ describe("3D 面集合缓存", () => {
     expect(mesh2.selected).toBeNull();
     expect(buildTrackFaces(layout, "height")).toBe(faces);
   });
+
+  it("同一 faces 上重复选中同一模块会复用网格", () => {
+    const layout = buildLayout(BUILTIN_TRACKS[0]!);
+    const faces = buildTrackFaces(layout, "height");
+    const uid = layout.pieces[5]!.piece.uid;
+    expect(buildTrackMesh(faces, uid)).toBe(buildTrackMesh(faces, uid));
+    expect(buildTrackMesh(faces, null)).toBe(buildTrackMesh(faces, null));
+  });
 });
