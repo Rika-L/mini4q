@@ -39,14 +39,14 @@ const FAMILY_FILL: Record<string, string> = {
 
 /**
  * 昆仑在 2D 绘制中按 `databaseShape.lanes` 的局部高度调用 surfaceColor。
- * 这里给每个模块补一份带世界基准高度的 databaseShape，绘制时临时接管取色，
- * 让高度色使用项目自己的连续渐变；绘制结束立刻恢复，不影响 3D 视图和缩略图。
+ * 这里给每个模块补一份带世界基准高度的 databaseShape，绘制时临时接管取色：
+ * 每个顶点的 z 是该点的真实局部高度（横坡外侧高、内侧低），加上板块入口
+ * 的世界海拔后得到「每点真实海拔」，再映射到项目自己的连续渐变。
+ * 绘制结束立刻恢复，不影响 3D 视图和 Canvas 画法。
  */
 type PaintShape = {
   key?: string;
   kind?: string;
-  heightColor?: boolean;
-  color?: string;
   worldBaseZ?: number;
 };
 type SurfaceColorFn = (shape: PaintShape, z: number, t: number) => string;
@@ -87,9 +87,9 @@ function withHeightSurfaceColor<T>(draw: () => T): T {
   colorModule.surfaceColor = (shape, z, t) => {
     // 起跑线彩虹、断崖红色是语义标识，保持昆仑原样
     if (shape.key === "start" || shape.kind === "cliff") return original(shape, z, t);
-    // 昆仑把横坡等家族件标为 heightColor:false 并指定纯色；高度色模式必须保留该语义。
-    // 否则横坡路面「横向倾斜造成的高差」会被当成海拔，出现与图例不符的渐变。
-    if (shape.heightColor === false && shape.color) return shape.color;
+    // 每点真实海拔 = 模块入口世界海拔 + 该点相对入口的局部高度。
+    // 横坡弯道的 z 是横向倾斜高差（外侧高、内侧低），因此会呈现由内到外的色带；
+    // 坡道的 z 是沿行进方向的抬升，因此沿行进方向渐变。二者口径一致，都与图例对应。
     return heightColor((shape.worldBaseZ ?? 0) + z);
   };
   try {
