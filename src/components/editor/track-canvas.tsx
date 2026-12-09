@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { analyzeTrack, pickPiece } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
+import { screenToWorld } from "@/render2d/camera";
 import { measureDraw } from "@/state/perf-store";
 import { trackWithDrag, useEditorStore } from "@/state/editor-store";
+import { CanvasContextMenu } from "./canvas-context-menu";
 import { useCanvasGestures } from "./use-canvas-gestures";
 
 /**
@@ -32,6 +34,7 @@ export function TrackCanvas() {
   const moveDrag = useEditorStore((state) => state.moveDrag);
   const endDrag = useEditorStore((state) => state.endDrag);
   const setHover = useEditorStore((state) => state.setHover);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; uid: string } | null>(null);
 
   const onTap = useCallback(
     (point: { x: number; y: number }) => {
@@ -48,6 +51,27 @@ export function TrackCanvas() {
     onDragEnd: endDrag,
     onHover: setHover,
   });
+
+  // 右键命中模块：先选中，再在指针处打开快捷菜单；空白处关闭菜单。
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onContextMenu = (event: MouseEvent) => {
+      event.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const local = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      const { camera, viewport } = useEditorStore.getState();
+      const hit = pickPiece(layout, screenToWorld(camera, local, viewport));
+      if (!hit) {
+        setContextMenu(null);
+        return;
+      }
+      select(hit.piece.uid);
+      setContextMenu({ x: local.x, y: local.y, uid: hit.piece.uid });
+    };
+    canvas.addEventListener("contextmenu", onContextMenu);
+    return () => canvas.removeEventListener("contextmenu", onContextMenu);
+  }, [layout, select]);
 
   /** 已经为哪条赛道做过「适应窗口」 */
   const fittedTrackId = useRef<string | null>(null);
@@ -134,6 +158,14 @@ export function TrackCanvas() {
         style={{ cursor }}
         {...gestures.handlers}
       />
+      {contextMenu && (
+        <CanvasContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          uid={contextMenu.uid}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
     </div>
   );
 }
