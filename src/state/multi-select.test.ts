@@ -73,3 +73,26 @@ describe("连续多选", () => {
     expect(after[3]!.x).toBeCloseTo(before[3]!.x, 3);
   });
 });
+
+describe("多选与撤销", () => {
+  beforeEach(() => setup());
+
+  it("撤销导致模块减少时，选区收缩而不是整段丢失", () => {
+    // 用 addPiece 逐个添加，让每次添加都进撤销历史
+    useEditorStore.getState().newTrack();
+    for (let i = 0; i < 3; i++) useEditorStore.getState().addPiece("straight-full");
+    const uids = useEditorStore.getState().track.pieces.map((p) => p.uid);
+    expect(uids).toHaveLength(4);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().selectRange(uids[3]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2, 3]);
+
+    // 撤销最后一次添加（模块 3 消失）
+    useEditorStore.getState().undo();
+    const indices = useEditorStore.getState().selectedIndices();
+    // 选区应收缩为仍存在的下标，而不是变空
+    expect(indices.length).toBeGreaterThan(0);
+    expect(indices.length).toBeLessThan(3);
+    expect(Math.max(...indices)).toBeLessThan(useEditorStore.getState().track.pieces.length);
+  });
+});

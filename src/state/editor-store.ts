@@ -583,8 +583,28 @@ function finishDragOfSelected(get: () => EditorState): void {
 
 /** 撤销或重做后，选中/拖拽的模块可能已经不存在，这时取消选中并结束拖拽 */
 function dropMissingSelection() {
-  const { selectedUid, track, drag, select } = useEditorStore.getState();
-  if (selectedUid && !track.pieces.some((piece) => piece.uid === selectedUid)) select(null);
+  const state = useEditorStore.getState();
+  const { selectedUid, track, drag, selection } = state;
+  const exists = (uid: string) => track.pieces.some((piece) => piece.uid === uid);
+
+  if (selection) {
+    // 多选：选区下标越界时收缩到有效范围，而不是整段丢失。
+    // 撤销可能改变数组长度，此时无法精确对应原来的模块，只保证下标合法、选区部分保留。
+    const last = track.pieces.length - 1;
+    if (last < 0) {
+      useEditorStore.setState({ selection: null, selectedUid: null });
+    } else {
+      const anchor = Math.min(selection.anchor, last);
+      const head = Math.min(selection.head, last);
+      useEditorStore.setState({
+        selection: { anchor, head },
+        selectedUid: track.pieces[head]?.uid ?? null,
+      });
+    }
+  } else if (selectedUid && !exists(selectedUid)) {
+    state.select(null);
+  }
+
   // 撤销会改变赛道内容，拖拽里缓存的布局一定过期；此时结束拖拽，避免继续移动已变化的模块
   if (drag) useEditorStore.setState({ drag: null });
 }
