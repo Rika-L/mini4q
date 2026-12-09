@@ -51,7 +51,11 @@ export function CanvasContextMenu({ x, y, uid, onClose }: CanvasContextMenuProps
       if (!ref.current?.contains(event.target as Node)) onClose();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        // 只关菜单，不让全局快捷键同时取消选中
+        event.stopPropagation();
+        onClose();
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
