@@ -8,6 +8,7 @@ import { isTurningPath, type FreePose, type Piece, type Track } from "@/core/mod
 import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { normalizeAngle } from "@/core/geom/math";
+import { sanitizeTrackName } from "@/lib/file-name";
 import { create, useStore } from "zustand";
 import { temporal } from "zundo";
 
@@ -375,13 +376,13 @@ export const useEditorStore = create<EditorState>()(
       },
 
       rename: (name) => {
-        const trimmed = name.trim();
+        const trimmed = sanitizeTrackName(name);
         if (!trimmed || trimmed === get().track.name) return;
         set({ track: { ...get().track, name: trimmed } });
       },
 
       renameSaved: (name) => {
-        const trimmed = name.trim();
+        const trimmed = sanitizeTrackName(name);
         if (!trimmed) return;
         const { track, savedSnapshot } = get();
         set({

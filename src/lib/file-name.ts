@@ -4,6 +4,11 @@
  */
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
 
+/** 清理用户输入名称中的控制字符（换行、制表、零宽字符），保持单行显示与文件名安全 */
+export function sanitizeTrackName(name: string): string {
+  return name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
+}
+
 /** 从文件名里去掉操作系统不允许的字符，并避开 Windows 保留设备名 */
 export function safeFileName(name: string): string {
   const cleaned = name.replace(/[\\/:*?"<>|\r\n]+/g, "_").trim();

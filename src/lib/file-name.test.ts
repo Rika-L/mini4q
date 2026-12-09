@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, safeFileName } from "./file-name";
+import { formatDateTime, safeFileName, sanitizeTrackName } from "./file-name";
 
 describe("safeFileName", () => {
   it("替换操作系统不允许的字符", () => {
@@ -26,5 +26,16 @@ describe("formatDateTime", () => {
 
   it("无效日期返回空字符串", () => {
     expect(formatDateTime("not a date")).toBe("");
+  });
+});
+
+describe("赛道名称清理", () => {
+  it("移除换行与零宽字符", () => {
+    expect(sanitizeTrackName("赛道\n第二行")).toBe("赛道第二行");
+    expect(sanitizeTrackName("名\u200B称\t")).toBe("名称");
+  });
+
+  it("保留正常名称", () => {
+    expect(sanitizeTrackName("  星轨杯 · 霓虹回廊  ")).toBe("星轨杯 · 霓虹回廊");
   });
 });
