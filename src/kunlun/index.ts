@@ -10,6 +10,7 @@ import runtime from "./track-database-runtime";
 import geometry from "./track-geometry";
 import scene from "./track-scene";
 import renderer from "./canvas-renderer";
+import surfaceColors from "./track-database-colors";
 
 export interface KLPoint {
   x: number;
@@ -166,6 +167,48 @@ export function buildTrackVisualScene(layout: KLLayout, catalog?: Record<string,
 
 export function drawTrack3D(ctx: CanvasRenderingContext2D, width: number, height: number, visual: KLVisualScene, options: KLDrawOptions): void {
   renderer.drawTrack3D(ctx, width, height, visual, options);
+}
+
+/**
+ * 昆仑 3D 场景取色时传入的是模块局部高度 + originZ，瀑布坡整段都会贴着 peak
+ * 而被判成紫色。这里给昆仑场景构建注入「全局海拔取色」，与编辑器 2D 高度色
+ * 使用同一套口径；起跑线、断崖仍是语义颜色，保持昆仑原样。
+ */
+export interface KLSurfaceShape {
+  key?: string;
+  kind?: string;
+  heightColor?: boolean;
+  color?: string;
+  peak?: number;
+  originZ?: number;
+  heightPalette?: string;
+}
+
+export type KLProjectHeightColor = (
+  worldZMm: number,
+  shape: KLSurfaceShape,
+  localZMm: number,
+  t: number,
+) => string;
+
+const colorModule = surfaceColors as unknown as {
+  projectHeightColor: KLProjectHeightColor | null;
+  surfaceColor: (shape: KLSurfaceShape, z: number, t: number) => string;
+};
+
+export function withKunlunHeightColor<T>(heightColor: (zMm: number) => string, draw: () => T): T {
+  const previous = colorModule.projectHeightColor;
+  colorModule.projectHeightColor = (worldZMm, shape, localZMm, t) => {
+    if (shape.key === "start" || shape.kind === "cliff") {
+      return colorModule.surfaceColor(shape, localZMm, t);
+    }
+    return heightColor(worldZMm);
+  };
+  try {
+    return draw();
+  } finally {
+    colorModule.projectHeightColor = previous;
+  }
 }
 
 /**

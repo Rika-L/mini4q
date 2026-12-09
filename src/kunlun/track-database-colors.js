@@ -11,6 +11,7 @@ const exports = module.exports;
   function r(e,t,r){
   return"#"+[1,3,5].map((function(a){
     return Math.round(parseInt(e.slice(a,a+2),16)*(1-r)+parseInt(t.slice(a,a+2),16)*r).toString(16).padStart(2,"0")})).join("")}module.exports={
+  projectHeightColor:null,
   surfaceColor:function(a,n,F){
     if(!1===a.heightColor&&a.color)return a.color;
       if("start"===a.key){

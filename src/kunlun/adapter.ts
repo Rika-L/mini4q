@@ -1,9 +1,11 @@
 import type { TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
+import { heightColor } from "@/render2d/height-color";
 import {
   catalog5,
   solveTrackLayout,
   buildTrackVisualScene,
+  withKunlunHeightColor,
   type KLConnection,
   type KLCatalogDef,
   type KLLayout,
@@ -133,5 +135,5 @@ export function buildKunlunVisual(layout: TrackLayout): KLVisualScene {
     const other = connection.toPort === "outlet" ? to?.outlet : to?.inlet;
     if (port && other && Math.hypot(port.x - other.x, port.y - other.y) < 0.01) connection.connected = true;
   }
-  return buildTrackVisualScene(solved, KUNLUN_CATALOG);
+  return withKunlunHeightColor(heightColor, () => buildTrackVisualScene(solved, KUNLUN_CATALOG));
 }

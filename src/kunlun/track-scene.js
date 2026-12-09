@@ -604,7 +604,7 @@ length:C+1},(function(t,e){
 return e})),V=1;
 V<H.length;
 V++){
-var $=H[V-1],_=H[V],U=0===$&&!W.has("".concat(r.moduleId,":inlet")),G=_===r.left.length-1&&!W.has("".concat(r.moduleId,":outlet")),K=[!0,G,!0,U],Q=[U,!0,G,!0],tt=[r.left[$],r.left[_],r.right[_],r.right[$]],et=(s.left[$].z+s.left[_].z+s.right[_].z+s.right[$].z)/4/.12+c.originZ,nt="rainbow-changer"===c.key&&3===c.lanes.length?0===r.laneIndex?"#FFBF00":"#F7F6F2":M(c,et,(_-.5)/(r.left.length-1));
+var $=H[V-1],_=H[V],U=0===$&&!W.has("".concat(r.moduleId,":inlet")),G=_===r.left.length-1&&!W.has("".concat(r.moduleId,":outlet")),K=[!0,G,!0,U],Q=[U,!0,G,!0],tt=[r.left[$],r.left[_],r.right[_],r.right[$]],et=(s.left[$].z+s.left[_].z+s.right[_].z+s.right[$].z)/4/.12+c.originZ,nt="rainbow-changer"===c.key&&3===c.lanes.length?0===r.laneIndex?"#FFBF00":"#F7F6F2":z.projectHeightColor?z.projectHeightColor(u.inlet.z/.12+et,c,et,(_-.5)/(r.left.length-1)):M(c,et,(_-.5)/(r.left.length-1));
   if(D.push({
   type:"road",moduleId:r.moduleId,laneIndex:r.laneIndex,points:tt,color:"start"===c.key?"#F7F6F2":nt,paintLayer:x,strokeEdges:K}),"start"===c.key){
   var rt,at=a(R.get(u.id));

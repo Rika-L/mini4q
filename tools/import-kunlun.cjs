@@ -42,6 +42,21 @@ const FILES = {
  * 这里让显式 visual.previewYaw 作为最终角度，未传入时仍保持原版自动取景。
  */
 const PATCHES = {
+  // 昆仑 2D/3D 画法都用 track-database-colors 的 surfaceColor 取色。
+  // 暴露一个可选注入点，让编辑器能把取色统一到自己的全局高度色，
+  // 同时给 3D 场景补上模块入口的世界基准高度（原版只看模块局部高度 + originZ）。
+  "track-database-colors.js": [
+    {
+      from: "}module.exports={\n  surfaceColor:function(a,n,F){",
+      to: "}module.exports={\n  projectHeightColor:null,\n  surfaceColor:function(a,n,F){",
+    },
+  ],
+  "track-scene.js": [
+    {
+      from: ":M(c,et,(_-.5)/(r.left.length-1));",
+      to: ":z.projectHeightColor?z.projectHeightColor(u.inlet.z/.12+et,c,et,(_-.5)/(r.left.length-1)):M(c,et,(_-.5)/(r.left.length-1));",
+    },
+  ],
   "canvas-renderer.js": [
     {
       from: "if(o.moduleCount>2)for(var m=-1,g=-85;",
