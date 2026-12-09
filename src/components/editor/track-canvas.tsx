@@ -55,7 +55,8 @@ export function TrackCanvas() {
   const endDrag = useEditorStore((state) => state.endDrag);
   const setHover = useEditorStore((state) => state.setHover);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; uid: string } | null>(null);
-  const [boxRect, setBoxRect] = useState<ScreenRect | null>(null);
+  // 框选矩形用 ref + 直接重绘，避免每次移动都触发 React 重渲染
+  const boxRectRef = useRef<ScreenRect | null>(null);
   // 稳定关闭回调，避免右键菜单的文档级监听器反复绑定
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
 
@@ -76,7 +77,10 @@ export function TrackCanvas() {
     onDragEnd: endDrag,
     onHover: setHover,
     onBoxSelect: selectBox,
-    onBoxChange: setBoxRect,
+    onBoxChange: (rect: ScreenRect | null) => {
+      boxRectRef.current = rect;
+      scheduleRef.current();
+    },
   });
 
   /** 最新布局与绘制选项：事件回调与渲染循环都从这里读取，避免重复绑定 */
@@ -90,13 +94,12 @@ export function TrackCanvas() {
     rendererId,
     snapPoints,
     snapHints,
-    boxRect,
     draggingUid,
   });
   // hoverUid 只影响光标样式，不参与绘制，不放在这里以免触发无谓重绘
   useEffect(() => {
-    renderRef.current = { layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, boxRect, draggingUid };
-  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, boxRect, draggingUid]);
+    renderRef.current = { layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid };
+  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid]);
 
   /** 请求重绘的函数，供 store 订阅与组件更新共用 */
   const scheduleRef = useRef<() => void>(() => {});
@@ -184,8 +187,9 @@ export function TrackCanvas() {
         "2d",
       );
       // 框选框：屏幕坐标虚线矩形
-      if (state.boxRect) {
-        const { x, y, w, h } = state.boxRect;
+      const boxRect = boxRectRef.current;
+      if (boxRect) {
+        const { x, y, w, h } = boxRect;
         ctx.save();
         ctx.setLineDash([5, 4]);
         ctx.strokeStyle = "#16a34a";
@@ -215,7 +219,7 @@ export function TrackCanvas() {
   // 布局或绘制选项变化时请求重绘；悬停只改光标，不重绘赛道
   useEffect(() => {
     scheduleRef.current();
-  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, boxRect, draggingUid]);
+  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid]);
 
   const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
 
