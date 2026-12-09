@@ -30,6 +30,18 @@ describe("内置赛事赛道", () => {
     }
   });
 
+  it("每条赛道有独立模块序列，且平面与高度都闭合", () => {
+    const sequences = new Set(BUILTIN_TRACKS.map((track) => track.pieces.map((piece) => `${piece.defId}:${piece.reverse ? "r" : "f"}`).join(",")));
+    expect(sequences.size).toBe(BUILTIN_TRACKS.length);
+    for (const track of BUILTIN_TRACKS) {
+      const { layout } = analyzeTrack(track);
+      expect(layout.closure.closed).toBe(true);
+      expect(layout.closure.offset).toBeLessThan(1);
+      expect(Math.abs(layout.closure.headingDiff)).toBeLessThan(1);
+      expect(Math.abs(layout.closure.heightDiff)).toBeLessThan(1);
+    }
+  });
+
   it("复制件拥有新 id 与 uid，且不会修改模板", () => {
     const template = BUILTIN_TRACKS[0]!;
     const copy = copyBuiltinTrack(template);
