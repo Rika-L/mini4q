@@ -362,7 +362,8 @@ export const useEditorStore = create<EditorState>()(
       removeSelected: () => {
         const { track, selectedUid } = get();
         if (!selectedUid) return;
-        set({ track: removePiece(track, selectedUid), selectedUid: null });
+        // 被删的模块可能正在拖拽，删除后 drag 必须一起清掉
+        set({ track: removePiece(track, selectedUid), selectedUid: null, drag: null });
       },
 
       rotateSelected: (delta) => {
