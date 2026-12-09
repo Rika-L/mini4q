@@ -284,10 +284,13 @@ export const useEditorStore = create<EditorState>()(
         set({ drag: null, track });
       },
 
-      setTrack: (track) =>
+      setTrack: (track) => {
         // 外部载入的赛道（导入、草稿恢复）都是未保存内容，必须清掉旧快照，
         // 否则会沿用上一条赛道的「已保存」状态。
-        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: null, persisted: false }),
+        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: null, persisted: false });
+        // 赛道是一次全新载入，撤销不能跳回上一条赛道
+        clearHistory();
+      },
 
       rename: (name) => {
         const trimmed = name.trim();
@@ -306,13 +309,16 @@ export const useEditorStore = create<EditorState>()(
         });
       },
 
-      loadTrack: (track) =>
-        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: true }),
+      loadTrack: (track) => {
+        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: true });
+        clearHistory();
+      },
 
       newTrack: () => {
         const track = createTrack();
         // 新赛道内容是干净的，但还没有保存过
         set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: false });
+        clearHistory();
       },
 
       markSaved: (savedTrack) => {
@@ -427,6 +433,11 @@ export const useEditorStore = create<EditorState>()(
     },
   ),
 );
+
+/** 载入/新建赛道时清空撤销历史，避免 Ctrl+Z 跳回上一条完全不同的赛道 */
+function clearHistory(): void {
+  useEditorStore.temporal.getState().clear();
+}
 
 /**
  * 编辑选中模块前，若该模块正在被拖拽，先把拖拽位置落盘并清掉 drag。

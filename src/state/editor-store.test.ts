@@ -421,3 +421,37 @@ describe("拖拽中编辑选中模块", () => {
     expect(useEditorStore.getState().track.pieces).toHaveLength(1);
   });
 });
+
+describe("载入赛道时清空撤销历史", () => {
+  beforeEach(() => {
+    reset();
+    useEditorStore.setState({ savedSnapshot: null, persisted: false });
+  });
+
+  it("导入赛道后撤销不会跳回上一条赛道", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    const oldId = useEditorStore.getState().track.pieces[0]!.uid;
+    const imported = createTrack();
+    imported.name = "导入的赛道";
+    useEditorStore.getState().setTrack(imported);
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().track.pieces[0]!.uid).not.toBe(oldId);
+    expect(useEditorStore.getState().track.name).toBe("导入的赛道");
+  });
+
+  it("新建赛道后撤销历史为空", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    useEditorStore.getState().newTrack();
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
+  });
+
+  it("载入已保存赛道后撤销历史为空", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    useEditorStore.getState().loadTrack(createTrack());
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
+  });
+});
