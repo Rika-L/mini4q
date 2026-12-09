@@ -154,14 +154,21 @@ export function setPerfRendererId(id: string) {
   usePerfStore.getState().setRendererId(id);
 }
 
+export interface PrepareSample<T> {
+  result: T;
+  prepareMs: number;
+  faces: number;
+}
+
 /**
- * 包装场景构建并采样耗时。性能计时与 store 写入封装在非 React 模块内，
- * 避免在 useMemo 中直接调用 performance.now() 触发 react-hooks/purity 规则。
- * 当前仅在 Canvas 视图调用，指标来源固定为 canvas。
+ * 包装场景构建并只做计时，不写 store。
+ *
+ * 计时封装在非 React 模块内，避免在 useMemo 中直接调用 performance.now()
+ * 触发 react-hooks/purity 规则；store 写入交给调用方在 useEffect 中完成，
+ * 否则会在 CanvasTrackScene 渲染期间更新 PerfIndicator，触发 React 警告。
  */
-export function measurePrepare<T>(build: () => T, facesOf: (result: T) => number, rendererId: string): T {
+export function measurePrepare<T>(build: () => T, facesOf: (result: T) => number): PrepareSample<T> {
   const start = performance.now();
   const result = build();
-  recordPrepare(performance.now() - start, facesOf(result), rendererId);
-  return result;
+  return { result, prepareMs: performance.now() - start, faces: facesOf(result) };
 }
