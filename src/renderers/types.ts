@@ -1,0 +1,54 @@
+import type { TrackLayout } from "@/core/geom";
+import type { Camera, ScreenSize } from "@/render2d/camera";
+import type { ColorMode, RendererId } from "@/state/editor-store";
+
+export type { RendererId };
+
+export interface Render2DOptions {
+  selectedUid?: string | null;
+  showGrid?: boolean;
+  colorMode?: ColorMode;
+}
+
+export interface RenderCanvasOptions {
+  colorMode: ColorMode;
+  selectedUid: string | null;
+  showLabels: boolean;
+  zoom: number;
+  viewport: { x: number; y: number };
+  /** 自由视角的水平角；不传时用渲染器默认取景 */
+  previewYaw?: number;
+  /** 交互中允许渲染器降低细节 */
+  interactive?: boolean;
+}
+
+export interface CanvasRendererAdapter<Scene = unknown> {
+  prepare(layout: TrackLayout, colorMode: ColorMode): Scene;
+  createInteractiveScene(scene: Scene): Scene;
+  draw(
+    ctx: CanvasRenderingContext2D,
+    scene: Scene,
+    width: number,
+    height: number,
+    options: RenderCanvasOptions,
+  ): void;
+}
+
+export interface TrackRenderer<Scene = unknown> {
+  id: RendererId;
+  label: string;
+  description: string;
+  capabilities: {
+    freeView: boolean;
+    thumbnails: boolean;
+  };
+  draw2D(
+    ctx: CanvasRenderingContext2D,
+    layout: TrackLayout,
+    camera: Camera,
+    size: ScreenSize,
+    dpr: number,
+    options: Render2DOptions,
+  ): void;
+  canvas: CanvasRendererAdapter<Scene>;
+}

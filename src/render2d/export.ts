@@ -1,5 +1,6 @@
 import { analyzeTrack, type TrackLayout } from "@/core/geom";
 import type { Track } from "@/core/model/types";
+import type { RendererId } from "@/state/editor-store";
 import { fitCamera } from "./camera";
 import { drawTrack } from "./draw";
 import { DEFAULT_COLOR_MODE } from "./height-color";
@@ -21,6 +22,7 @@ export interface RenderImageOptions {
   showGrid?: boolean;
   showLabels?: boolean;
   colorMode?: "family" | "height";
+  rendererId?: RendererId;
 }
 
 /** 底部说明区域的高度（像素） */
@@ -53,6 +55,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
     showGrid: options.showGrid ?? false,
     showLabels: options.showLabels ?? true,
     colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,
+    rendererId: options.rendererId,
     watermark: options.watermark,
   });
 

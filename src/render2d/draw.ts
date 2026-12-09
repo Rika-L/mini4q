@@ -3,7 +3,7 @@ import type { PieceTone } from "@/core/model/types";
 import { worldToScreen, type Camera, type ScreenSize } from "./camera";
 import { DEFAULT_COLOR_MODE } from "./height-color";
 import { layoutLabels, type LabelBox, type Rect } from "./labels";
-import { drawKunlunTrack2D } from "./kunlun-2d";
+import { getRenderer, type RendererId } from "@/renderers";
 
 /**
  * 2D 渲染器：赛道本体直接调用昆仑的 drawTrack2D，联系我们自己的相机与交互叠加层。
@@ -28,8 +28,10 @@ export interface DrawOptions {
   draggingUid?: string | null;
   /** 拖动时吸附到的端口，画一个圆环提示 */
   snapPoint?: Point | null;
-  /** 配色：family 按模块家族，height 按昆仑高度色 */
+  /** 配色：family 按模块家族，height 按路面高度 */
   colorMode?: "family" | "height";
+  /** 渲染器：默认昆仑，可切换为自研渲染器 */
+  rendererId?: RendererId;
   /** 是否绘制难点说明：带引线的难点模块名称标签，默认绘制 */
   showLabels?: boolean;
 }
@@ -75,7 +77,7 @@ export function drawTrack(
   dpr: number,
   options: DrawOptions = {},
 ): void {
-  drawKunlunTrack2D(ctx, layout, camera, size, dpr, {
+  getRenderer(options.rendererId).draw2D(ctx, layout, camera, size, dpr, {
     selectedUid: options.draggingUid ?? options.selectedUid,
     showGrid: options.showGrid ?? true,
     colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,

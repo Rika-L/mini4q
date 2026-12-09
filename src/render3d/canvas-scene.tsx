@@ -3,7 +3,7 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { TrackLayout } from "@/core/geom";
-import { drawTrack3D } from "@/kunlun";
+import { getRenderer, type RendererId } from "@/renderers";
 import { Button } from "@/components/ui/button";
 import {
   CANVAS_YAW_DRAG_SCALE,
@@ -14,8 +14,6 @@ import {
   zoomCanvasViewport,
   type CanvasFreeView,
 } from "./canvas-view";
-import { createInteractiveLod } from "./canvas-lod";
-import { buildKunlunVisual } from "./kunlun-engine";
 import type { MeshColorMode } from "./geometry";
 
 export interface CanvasTrackSceneProps {
@@ -27,6 +25,8 @@ export interface CanvasTrackSceneProps {
   freeView?: boolean;
   /** 高度色用项目全局海拔着色；家族色恢复昆仑原版取色 */
   colorMode?: MeshColorMode;
+  /** 渲染器：默认昆仑，可切换为自研渲染器 */
+  rendererId?: RendererId;
 }
 
 interface PointerRecord {
@@ -53,16 +53,17 @@ interface CanvasRect {
  *
  * 自由视角只接管 previewYaw / zoom / viewport，不修改昆仑引擎，俯仰角仍由昆仑画法决定。
  */
-export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeView = false, colorMode = "height" }: CanvasTrackSceneProps) {
+export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeView = false, colorMode = "height", rendererId = "kunlun" }: CanvasTrackSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef<() => void>(() => {});
   const viewRef = useRef<CanvasFreeView>(createCanvasFreeView());
   const previousFreeViewRef = useRef(freeView);
   const rectRef = useRef<CanvasRect>({ left: 0, top: 0, width: 0, height: 0 });
   const staticCacheRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
-  const visual = useMemo(() => buildKunlunVisual(layout, colorMode), [layout, colorMode]);
+  const renderer = getRenderer(rendererId);
+  const visual = useMemo(() => renderer.canvas.prepare(layout, colorMode), [renderer, layout, colorMode]);
   /** 拖动期间的简化场景：把 2.7 万面压到千级，避免每帧 7 万次路径调用 */
-  const interactiveVisual = useMemo(() => createInteractiveLod(visual), [visual]);
+  const interactiveVisual = useMemo(() => renderer.canvas.createInteractiveScene(visual), [renderer, visual]);
 
   const stateRef = useRef({ selectedUid, showLabels, freeView });
   /** 交互中或交互刚结束的短暂窗口内使用简化场景；静止后恢复完整精绘 */
@@ -118,25 +119,22 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
       canvas.style.cursor = free ? (pointers.size ? "grabbing" : "grab") : "default";
 
       const view = viewRef.current;
-      // 拖动中用简化场景保证流畅，停下后恢复完整精绘；昆仑渲染器从 previewYaw 读取视角
-      const baseVisual = free && interactingRef.current ? interactiveVisual : visual;
-      const scene = free ? { ...baseVisual, previewYaw: view.yaw } : baseVisual;
+      // 拖动中用简化场景保证流畅，停下后恢复完整精绘；渲染器自己决定如何使用视角
+      const interactive = free && interactingRef.current;
+      const scene = interactive ? interactiveVisual : visual;
       const options = {
-        moduleCount: visual.moduleCount,
-        selectedModuleId: uid ?? "",
-        showDifficultyLabels: labels,
-        // 昆仑编辑器专用的缩放浮层、免责声明与开关不是本编辑器的 UI，不绘制
-        overlay: false,
-        difficultyToggle: false,
-        zoomControls: false,
-        showConnections: false,
+        colorMode,
+        selectedUid: uid,
+        showLabels: labels,
         zoom: free ? view.zoom : 1,
         viewport: free ? view.viewport : { x: 0, y: 0 },
+        previewYaw: free ? view.yaw : undefined,
+        interactive,
       };
 
       // 固定视角内容完全静态：缓存离屏结果，跳过自动选角与逐面绘制
       if (!free) {
-        const key = `${width}x${height}x${dpr}|${uid}|${labels}|${colorMode}`;
+        const key = `${width}x${height}x${dpr}|${uid}|${labels}|${colorMode}|${rendererId}`;
         const cached = staticCacheRef.current;
         if (cached?.key === key) {
           ctx.drawImage(cached.canvas, 0, 0, width, height);
@@ -148,13 +146,13 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
         const offCtx = offscreen.getContext("2d");
         if (offCtx) {
           offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          drawTrack3D(offCtx, width, height, scene, options);
+          renderer.canvas.draw(offCtx, scene, width, height, options);
           staticCacheRef.current = { canvas: offscreen, key };
           ctx.drawImage(offscreen, 0, 0, width, height);
           return;
         }
       }
-      drawTrack3D(ctx, width, height, scene, options);
+      renderer.canvas.draw(ctx, scene, width, height, options);
     };
 
     // 高频指针事件合并到下一帧，避免每个 pointermove 同步重绘整条赛道
@@ -293,7 +291,7 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
       canvas.removeEventListener("contextmenu", onContextMenu);
       drawRef.current = () => {};
     };
-  }, [visual, interactiveVisual, colorMode]);
+  }, [renderer, visual, interactiveVisual, colorMode, rendererId]);
 
   const resetView = () => {
     viewRef.current = createCanvasFreeView();

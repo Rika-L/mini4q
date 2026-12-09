@@ -1,4 +1,5 @@
 import type { Track } from "@/core/model/types";
+import type { RendererId } from "@/state/editor-store";
 import { canvasToBlob, renderTrackImage } from "@/render2d/export";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { safeFileName } from "@/lib/file-name";
@@ -15,6 +16,7 @@ export const WATERMARK = "迷你四驱车赛道编辑器";
 export interface SaveImageOptions {
   showLabels?: boolean;
   colorMode?: "family" | "height";
+  rendererId?: RendererId;
   /** 是否优先尝试系统分享（手机端） */
   share?: boolean;
 }
@@ -28,6 +30,7 @@ export async function saveTrackImage(track: Track, options: SaveImageOptions = {
     caption,
     showLabels: options.showLabels ?? true,
     colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,
+    rendererId: options.rendererId,
   });
   if (!canvas) throw new Error("当前浏览器无法生成图片");
   const blob = await canvasToBlob(canvas);

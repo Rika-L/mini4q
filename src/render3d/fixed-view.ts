@@ -103,7 +103,7 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width:
 }
 
 /** 难点模块的名称标注：从模块最高处引一条短线，顶端是名称标签 */
-function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[], toScreen: (point: Projected) => { x: number; y: number }): void {
+export function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[], toScreen: (point: Projected) => { x: number; y: number }): void {
   ctx.font = LABEL_FONT;
   ctx.textBaseline = "middle";
   labels.forEach((label, index) => {
