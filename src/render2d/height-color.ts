@@ -39,13 +39,19 @@ const STOPS = HEIGHT_BANDS.map((band) => ({
   color: band.color,
 }));
 
+/** 预解析的 RGB 锚点：场景构建会对数万个面逐点取色，避免每次 parseInt */
+const RGB_STOPS = STOPS.map((stop) => hexToRgb(stop.color));
+
+/** 把 0~255 的分量转成两位十六进制，避免 Math.round + padStart 的分配 */
+const HEX_DIGITS = "0123456789abcdef";
+function byteToHex(value: number): string {
+  const byte = Math.max(0, Math.min(255, Math.round(value)));
+  return HEX_DIGITS[byte >> 4]! + HEX_DIGITS[byte & 15]!;
+}
+
 function hexToRgb(hex: string): [number, number, number] {
   const value = Number.parseInt(hex.slice(1), 16);
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-}
-
-function rgbToHex(rgb: [number, number, number]): string {
-  return `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** 高度所在档位的序号；低于地面的高度按地面处理 */
@@ -67,13 +73,9 @@ export function heightColor(z: number): string {
     const upper = STOPS[i]!;
     if (z > upper.z) continue;
     const ratio = (z - lower.z) / (upper.z - lower.z);
-    const a = hexToRgb(lower.color);
-    const b = hexToRgb(upper.color);
-    return rgbToHex([
-      a[0] + (b[0] - a[0]) * ratio,
-      a[1] + (b[1] - a[1]) * ratio,
-      a[2] + (b[2] - a[2]) * ratio,
-    ]);
+    const a = RGB_STOPS[i - 1]!;
+    const b = RGB_STOPS[i]!;
+    return `#${byteToHex(a[0] + (b[0] - a[0]) * ratio)}${byteToHex(a[1] + (b[1] - a[1]) * ratio)}${byteToHex(a[2] + (b[2] - a[2]) * ratio)}`;
   }
   return last.color;
 }
