@@ -4,7 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { TrackLayout } from "@/core/geom";
 import { getRenderer, type RendererId } from "@/renderers";
-import { measurePrepare, recordFrame } from "@/state/perf-store";
+import { measurePrepare, recordDraw } from "@/state/perf-store";
 import { Button } from "@/components/ui/button";
 import {
   CANVAS_YAW_DRAG_SCALE,
@@ -157,7 +157,7 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
           offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
           const start = performance.now();
           renderer.canvas.draw(offCtx, scene, width, height, options);
-          recordFrame(performance.now() - start);
+          recordDraw(performance.now() - start);
           staticCacheRef.current = { canvas: offscreen, key };
           ctx.drawImage(offscreen, 0, 0, width, height);
           return;
@@ -165,7 +165,7 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
       }
       const start = performance.now();
       renderer.canvas.draw(ctx, scene, width, height, options);
-      recordFrame(performance.now() - start);
+      recordDraw(performance.now() - start);
     };
 
     // 高频指针事件合并到下一帧，避免每个 pointermove 同步重绘整条赛道

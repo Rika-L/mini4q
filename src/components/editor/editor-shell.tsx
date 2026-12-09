@@ -20,6 +20,8 @@ import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
 import { PerfIndicator } from "./perf-indicator";
 import { useEditorShortcuts } from "./use-editor-shortcuts";
+import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
+import { usePerfSampler } from "@/state/use-perf-sampler";
 
 /** 3D 场景依赖 WebGL，只在浏览器端加载 */
 const TrackScene = dynamic(() => import("@/render3d/track-scene").then((module) => module.TrackScene), {
@@ -53,10 +55,17 @@ export function EditorShell() {
   const { save } = useTrackPersistence();
   const newTrack = useEditorStore((state) => state.newTrack);
   useEditorShortcuts({ onSave: () => void save() });
+  usePerfSampler();
   // 客户端挂载后再恢复渲染器选择，避免首屏 SSR/CSR 属性不一致触发 hydration mismatch
   useEffect(() => {
     hydrateRendererId();
   }, [hydrateRendererId]);
+  useEffect(() => {
+    setPerfViewMode(viewMode);
+  }, [viewMode]);
+  useEffect(() => {
+    setPerfRendererId(rendererId);
+  }, [rendererId]);
   const { stats, closure } = analysis.layout;
   const errors = analysis.issues.filter((issue) => issue.level === "error");
   const warnings = analysis.issues.filter((issue) => issue.level === "warning");
@@ -193,11 +202,9 @@ export function EditorShell() {
           ) : viewMode === "3d" ? (
             <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} />
           ) : (
-            <>
-              <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
-              <PerfIndicator visible />
-            </>
+            <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
           )}
+          <PerfIndicator />
         </main>
         <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
           <div className="md:hidden">

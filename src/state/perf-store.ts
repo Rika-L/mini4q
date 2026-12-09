@@ -1,84 +1,144 @@
 import { create } from "zustand";
 
 /**
- * Canvas 渲染性能采样：独立于编辑器主 store，避免高频更新触发赛道重算。
- * 帧耗时采用环形缓冲计算均值与 P95，指标只保留最近 FRAME_WINDOW 帧。
+ * 全局性能采样：独立于编辑器主 store，避免高频更新触发赛道重算。
+ *
+ * 两类指标口径不同，不可混用：
+ * - 帧率/fps 来自 rAF 相邻帧的真实时间间隔，反映页面整体流畅度；
+ * - 绘制耗时来自各视图渲染器上报，反映单次绘制成本。
+ *
+ * rAF 采样在 usePerfSampler 中节流批量上报，本 store 只在收到批次时更新。
  */
 export interface PerfSample {
+  /** 真实帧率（1000 / 平均帧间隔），全局口径 */
+  fps: number;
+  /** 最近一帧间隔（ms） */
+  frameMs: number;
+  /** 最近 FRAME_WINDOW 帧的平均间隔 */
+  avgFrameMs: number;
+  /** 最近 FRAME_WINDOW 帧间隔的 P95，反映卡顿 */
+  p95FrameMs: number;
   /** 场景构建耗时（ms），layout / colorMode / rendererId 变化时重算 */
   prepareMs: number;
-  /** 最近一帧绘制耗时（ms） */
+  /** 最近一次绘制耗时（ms），视图渲染器上报 */
   drawMs: number;
-  /** 最近 FRAME_WINDOW 帧的平均绘制耗时 */
+  /** 最近 FRAME_WINDOW 次绘制耗时的均值 */
   avgDrawMs: number;
-  /** 最近 FRAME_WINDOW 帧绘制耗时的 P95 */
+  /** 最近 FRAME_WINDOW 次绘制耗时的 P95 */
   p95DrawMs: number;
-  /** 实测帧率（fps） */
-  fps: number;
   /** 场景面数 */
   faces: number;
+  /** 当前视图 */
+  viewMode: "2d" | "3d" | "canvas";
+  /** 构建/绘制/面数指标来自哪个视图，用于避免跨视图展示过期数据 */
+  metricsViewMode: "2d" | "3d" | "canvas";
   /** 当前渲染器 */
   rendererId: string;
-  /** 是否有采样数据 */
+  /** 是否已有采样数据 */
   active: boolean;
 }
 
 const FRAME_WINDOW = 60;
 
 interface PerfState extends PerfSample {
-  frameTimes: number[];
-  setPrepare: (ms: number, faces: number, rendererId: string) => void;
-  pushFrame: (ms: number) => void;
+  drawTimes: number[];
+  setPrepare: (ms: number, faces: number, rendererId: string, viewMode: PerfSample["viewMode"]) => void;
+  pushDraw: (ms: number) => void;
+  reportFrames: (intervals: number[]) => void;
+  setViewMode: (mode: PerfSample["viewMode"]) => void;
+  setRendererId: (rendererId: string) => void;
   reset: () => void;
 }
 
 const initial: PerfSample = {
+  fps: 0,
+  frameMs: 0,
+  avgFrameMs: 0,
+  p95FrameMs: 0,
   prepareMs: 0,
   drawMs: 0,
   avgDrawMs: 0,
   p95DrawMs: 0,
-  fps: 0,
   faces: 0,
+  viewMode: "2d",
+  metricsViewMode: "canvas",
   rendererId: "kunlun",
   active: false,
 };
 
 function summarize(times: number[]) {
-  if (!times.length) return { avgDrawMs: 0, p95DrawMs: 0, fps: 0 };
+  if (!times.length) return { avg: 0, p95: 0 };
   const sorted = [...times].sort((a, b) => a - b);
   const sum = times.reduce((total, value) => total + value, 0);
   return {
-    avgDrawMs: sum / times.length,
-    p95DrawMs: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]!,
-    fps: sum > 0 ? (times.length * 1000) / sum : 0,
+    avg: sum / times.length,
+    p95: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]!,
   };
 }
 
 export const usePerfStore = create<PerfState>((set) => ({
   ...initial,
-  frameTimes: [],
-  setPrepare: (prepareMs, faces, rendererId) => set({ prepareMs, faces, rendererId, active: true }),
-  pushFrame: (ms) =>
+  drawTimes: [],
+
+  setPrepare: (prepareMs, faces, rendererId, metricsViewMode) =>
+    set({ prepareMs, faces, rendererId, metricsViewMode, active: true }),
+
+  pushDraw: (drawMs) =>
     set((state) => {
-      const frameTimes = [...state.frameTimes, ms].slice(-FRAME_WINDOW);
-      return { drawMs: ms, frameTimes, ...summarize(frameTimes), active: true };
+      const drawTimes = [...state.drawTimes, drawMs].slice(-FRAME_WINDOW);
+      const { avg, p95 } = summarize(drawTimes);
+      return { drawMs, drawTimes, avgDrawMs: avg, p95DrawMs: p95, active: true };
     }),
-  reset: () => set({ ...initial, frameTimes: [] }),
+
+  /** 批量上报 rAF 帧间隔，由采样器节流调用 */
+  reportFrames: (intervals) =>
+    set((state) => {
+      if (!intervals.length) return state;
+      const window = intervals.slice(-FRAME_WINDOW);
+      const { avg, p95 } = summarize(window);
+      return {
+        frameMs: window[window.length - 1]!,
+        avgFrameMs: avg,
+        p95FrameMs: p95,
+        fps: avg > 0 ? 1000 / avg : 0,
+        active: true,
+      };
+    }),
+
+  setViewMode: (viewMode) => set({ viewMode }),
+  setRendererId: (rendererId) => set({ rendererId }),
+  reset: () => set({ ...initial, drawTimes: [] }),
 }));
 
-/** 供渲染组件在绘制后调用，避免直接依赖 store 的 setter 类型 */
-export function recordFrame(ms: number) {
-  usePerfStore.getState().pushFrame(ms);
+/** 视图渲染器在绘制后调用，记录单次绘制耗时 */
+export function recordDraw(ms: number) {
+  usePerfStore.getState().pushDraw(ms);
 }
 
-/** 供渲染组件在场景构建后调用 */
+/** 场景构建后调用 */
 export function recordPrepare(ms: number, faces: number, rendererId: string) {
-  usePerfStore.getState().setPrepare(ms, faces, rendererId);
+  usePerfStore.getState().setPrepare(ms, faces, rendererId, "canvas");
+}
+
+/** 批量上报全局帧间隔 */
+export function reportFrameIntervals(intervals: number[]) {
+  usePerfStore.getState().reportFrames(intervals);
+}
+
+/** 同步当前视图上下文 */
+export function setPerfViewMode(mode: PerfSample["viewMode"]) {
+  usePerfStore.getState().setViewMode(mode);
+}
+
+/** 同步当前渲染器上下文（2D/3D 视图下无 prepare 上报，需显式同步） */
+export function setPerfRendererId(id: string) {
+  usePerfStore.getState().setRendererId(id);
 }
 
 /**
  * 包装场景构建并采样耗时。性能计时与 store 写入封装在非 React 模块内，
  * 避免在 useMemo 中直接调用 performance.now() 触发 react-hooks/purity 规则。
+ * 当前仅在 Canvas 视图调用，指标来源固定为 canvas。
  */
 export function measurePrepare<T>(build: () => T, facesOf: (result: T) => number, rendererId: string): T {
   const start = performance.now();
