@@ -21,6 +21,9 @@
 /build
 /release/
 /release-slim/
+/release-tauri/
+/src-tauri/target/
+/src-tauri/gen/
 
 # misc
 .DS_Store

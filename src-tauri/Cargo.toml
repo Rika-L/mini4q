@@ -1,0 +1,17 @@
+[package]
+name = "mini4qu"
+version = "0.1.0"
+description = "迷你四驱车五轨赛道编辑器"
+authors = ["Rika"]
+edition = "2021"
+rust-version = "1.90"
+
+[lib]
+name = "mini4qu_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
