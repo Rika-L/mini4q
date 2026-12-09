@@ -264,7 +264,9 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
     const onWheel = (event: WheelEvent) => {
       if (!stateRef.current.freeView) return;
       event.preventDefault();
-      const rect = measure();
+      // 触控板惯性滚动会高频触发，复用缓存矩形避免每次都强制重排；
+      // 首帧渲染前缓存还是 0，此时才现场测量一次。
+      const rect = rectRef.current.width > 0 ? rectRef.current : measure();
       const view = viewRef.current;
       const nextZoom = clampCanvasZoom(view.zoom * Math.exp(-event.deltaY * 0.0015));
       view.viewport = zoomCanvasViewport(
