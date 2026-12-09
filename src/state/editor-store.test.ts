@@ -392,3 +392,32 @@ describe("拖拽中撤销的状态清理", () => {
     expect(useEditorStore.getState().drag).toBeNull();
   });
 });
+
+describe("拖拽中编辑选中模块", () => {
+  beforeEach(() => {
+    reset();
+    useEditorStore.setState({ savedSnapshot: null, persisted: false });
+  });
+
+  it("拖拽中镜像不会被松手时的旧 flip 覆盖", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    const uid = useEditorStore.getState().track.pieces[1]!.uid;
+    useEditorStore.getState().beginDrag(uid, { x: 0, y: 0 });
+    useEditorStore.getState().moveDrag({ x: 100, y: 0 });
+    useEditorStore.getState().toggleFlipSelected();
+    expect(useEditorStore.getState().drag).toBeNull();
+    useEditorStore.getState().endDrag();
+    expect(useEditorStore.getState().track.pieces[1]!.flip).toBe(true);
+  });
+
+  it("拖拽中清空赛道会同时结束拖拽", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    const uid = useEditorStore.getState().track.pieces[1]!.uid;
+    useEditorStore.getState().beginDrag(uid, { x: 0, y: 0 });
+    useEditorStore.getState().clear();
+    expect(useEditorStore.getState().drag).toBeNull();
+    expect(useEditorStore.getState().track.pieces).toHaveLength(1);
+  });
+});

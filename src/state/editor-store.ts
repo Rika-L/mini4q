@@ -366,6 +366,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       rotateSelected: (delta) => {
+        finishDragOfSelected(get);
         const { track, selectedUid } = get();
         if (selectedUid) set({ track: rotatePiece(track, selectedUid, delta) });
       },
@@ -378,11 +379,13 @@ export const useEditorStore = create<EditorState>()(
       },
 
       toggleFlipSelected: () => {
+        finishDragOfSelected(get);
         const { track, selectedUid } = get();
         if (selectedUid) set({ track: toggleFlip(track, selectedUid) });
       },
 
       toggleReverseSelected: () => {
+        finishDragOfSelected(get);
         const { track, selectedUid } = get();
         if (!selectedUid) return;
         const piece = track.pieces.find((item) => item.uid === selectedUid);
@@ -391,13 +394,15 @@ export const useEditorStore = create<EditorState>()(
       },
 
       updateSelected: (patch) => {
+        finishDragOfSelected(get);
         const { track, selectedUid } = get();
         if (selectedUid) set({ track: updatePiece(track, selectedUid, patch) });
       },
 
-      clear: () => set({ track: clearTrack(get().track), selectedUid: null }),
+      clear: () => set({ track: clearTrack(get().track), selectedUid: null, drag: null }),
 
       setTurnMode: (mode) => {
+        finishDragOfSelected(get);
         const { track, selectedUid } = get();
         if (!selectedUid) return;
         const flip = mode === "right";
@@ -421,6 +426,18 @@ export const useEditorStore = create<EditorState>()(
     },
   ),
 );
+
+/**
+ * 编辑选中模块前，若该模块正在被拖拽，先把拖拽位置落盘并清掉 drag。
+ * 否则 drag 里按下时固定的 flip/pose 会在松手时覆盖这次编辑（镜像/旋转/反接被吞）。
+ */
+function finishDragOfSelected(get: () => EditorState): void {
+  const { drag } = get();
+  if (!drag) return;
+  let track = updatePiece(get().track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
+  if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
+  useEditorStore.setState({ drag: null, track });
+}
 
 /** 撤销或重做后，选中/拖拽的模块可能已经不存在，这时取消选中并结束拖拽 */
 function dropMissingSelection() {
