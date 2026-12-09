@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { isEntryConnected, type TrackLayout } from "@/core/geom";
+import { isPortConnected, type TrackLayout } from "@/core/geom";
 import { isTurningPath } from "@/core/model/types";
 import { heightBandLabel, heightColor } from "@/render2d/height-color";
 import { categoryLabel, heightLabel, lengthLabel, pairingHint, rollLabel, sizeLabel } from "@/lib/piece-format";
@@ -20,7 +20,9 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const def = piece.def;
 
   const maxZ = piece.samples.centerline.reduce((max, s) => Math.max(max, s.z), piece.entry.z);
-  const connected = piece.index === 0 || isEntryConnected(layout.pieces, piece.index);
+  // 模块不分头尾：分别显示两端的连接状态，断点一眼可见
+  const entryConnected = isPortConnected(layout.pieces, piece.index, "entry");
+  const exitConnected = isPortConnected(layout.pieces, piece.index, "exit");
   const rows: { label: string; value: string }[] = [
     { label: "占地", value: sizeLabel(def) },
     { label: "中心线", value: lengthLabel(def) },
@@ -33,7 +35,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   if (isTurningPath(def.path)) rows.push({ label: "转向", value: TURN_MODE_LABELS[turnModeOf(piece.piece)] });
   // 弯道用转向三态，但用户仍可手动镜像；两者分开显示，避免镜像状态被转向信息吞掉
   if (piece.flip) rows.push({ label: "镜像", value: "已镜像" });
-  if (piece.index > 0) rows.push({ label: "摆放", value: connected ? "入口已接到其他模块" : "入口悬空，未接到任何端口" });
+  rows.push({ label: "入口", value: entryConnected ? "已接到其他模块" : "悬空，未接到任何端口" });
+  rows.push({ label: "出口", value: exitConnected ? "已接到其他模块" : "悬空，未接到任何端口" });
   rows.push({ label: "数据来源", value: def.source === "spec" ? "零件规范" : "估算，待校准" });
 
   const hint = pairingHint(def) ?? def.note ?? null;
@@ -71,7 +74,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
           {rows.map((row) => (
             <div key={row.label} className="contents">
               <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className={row.label === "摆放" && !connected ? "font-medium text-amber-600" : undefined}>{row.value}</dd>
+              <dd className={(row.label === "入口" && !entryConnected) || (row.label === "出口" && !exitConnected) ? "font-medium text-amber-600" : undefined}>{row.value}</dd>
             </div>
           ))}
         </dl>

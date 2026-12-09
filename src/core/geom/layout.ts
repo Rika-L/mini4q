@@ -365,13 +365,23 @@ export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: P
  * 与闭合判定使用同一个距离。
  */
 export function isEntryConnected(pieces: PieceLayout[], index: number): boolean {
+  return isPortConnected(pieces, index, "entry");
+}
+
+/**
+ * 模块不分头尾：检查指定端是否接到其他模块的任意一端。
+ * entry/exit 只是几何上的两个端点，谁当入口由从起点出发的行进方向决定。
+ * 供 UI 显示两端连接状态使用；校验的接缝警告仍只看入口，避免开放赛道末端误报。
+ */
+export function isPortConnected(pieces: PieceLayout[], index: number, end: "entry" | "exit"): boolean {
   const own = pieces[index];
   if (!own?.def || own.samples.outline.length === 0) return true;
+  const port = end === "entry" ? own.entry : own.exit;
   return pieces.some((other) => {
     if (other.index === index || !other.def || other.samples.outline.length === 0) return false;
     return (
-      distance(own.entry.x, own.entry.y, other.entry.x, other.entry.y) <= PORT_JOIN_DISTANCE ||
-      distance(own.entry.x, own.entry.y, other.exit.x, other.exit.y) <= PORT_JOIN_DISTANCE
+      distance(port.x, port.y, other.entry.x, other.entry.y) <= PORT_JOIN_DISTANCE ||
+      distance(port.x, port.y, other.exit.x, other.exit.y) <= PORT_JOIN_DISTANCE
     );
   });
 }
