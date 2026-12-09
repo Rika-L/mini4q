@@ -21,12 +21,14 @@ export interface HeightBand {
 }
 
 /** 渐变锚点，max 同时表示该锚点对应的高度 */
+// 标签只用高度本身描述：零件已对齐昆仑（20/30/45/60° 坡 = 105.8/160.8/248.5/346.4 mm），
+// 旧的「一层/两层/四层」是按 75mm 一层的旧规范写的，与现在的实际模块高度对不上。
 export const HEIGHT_BANDS: HeightBand[] = [
   { max: 0, short: "0", label: "0 mm · 地面", color: "#e2e8f0" },
-  { max: 75, short: "75", label: "75 mm · 一层", color: "#fde68a" },
-  { max: 150, short: "150", label: "150 mm · 两层", color: "#fdba74" },
-  { max: 300, short: "300", label: "300 mm · 四层", color: "#fb923c" },
-  { max: 600, short: "600", label: "600 mm", color: "#f87171" },
+  { max: 75, short: "75", label: "0～75 mm", color: "#fde68a" },
+  { max: 150, short: "150", label: "75～150 mm", color: "#fdba74" },
+  { max: 300, short: "300", label: "150～300 mm", color: "#fb923c" },
+  { max: 600, short: "600", label: "300～600 mm", color: "#f87171" },
   { max: Number.POSITIVE_INFINITY, short: ">600", label: "600 mm 以上", color: "#a78bfa" },
 ];
 

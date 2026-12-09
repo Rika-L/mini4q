@@ -42,7 +42,9 @@ describe("高度着色", () => {
 
   it("图例文字给出高度所在的参考档位", () => {
     expect(heightBandLabel(0)).toContain("地面");
-    expect(heightBandLabel(75)).toContain("一层");
-    expect(heightBandLabel(150)).toContain("两层");
+    // 标签用高度区间描述，不再用旧 75mm 规范的「几层」说法
+    expect(heightBandLabel(75)).toContain("75");
+    expect(heightBandLabel(150)).toContain("150");
+    expect(heightBandLabel(160.77)).toContain("150～300");
   });
 });
