@@ -46,28 +46,28 @@ export function EditorHeader({ actions }: { actions: HeaderActions }) {
   };
 
   return (
-    <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+    <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b px-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <TrackNameInput key={`${track.id}:${track.name}`} />
-        <Badge variant={dirty ? "secondary" : "outline"} className="shrink-0">
-          {dirty ? (persisted ? "编辑中 · 未保存" : "未保存") : persisted ? "已保存" : "未保存"}
+        <Badge variant={dirty ? "secondary" : "outline"} className="shrink-0 px-1.5 py-0 text-[10px]">
+          {dirty ? (persisted ? "未保存" : "未保存") : persisted ? "已保存" : "未保存"}
         </Badge>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
-        <Button size="sm" onClick={actions.save} title="保存到浏览器本地 (Ctrl+S)">
+      <div className="flex shrink-0 items-center gap-0.5">
+        <Button size="xs" onClick={actions.save} title="保存到浏览器本地 (Ctrl+S)">
           <Save className="size-3.5" data-icon="inline-start" />
           <span className="max-sm:sr-only">保存</span>
         </Button>
-        <Button size="icon-sm" variant="ghost" aria-label="已保存赛道" title="已保存赛道" onClick={() => setSavedOpen(true)}>
-          <FolderOpen className="size-4" />
+        <Button size="icon-xs" variant="ghost" aria-label="已保存赛道" title="已保存赛道" onClick={() => setSavedOpen(true)}>
+          <FolderOpen className="size-3.5" />
         </Button>
 
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger
-            render={<Button size="icon-sm" variant="ghost" aria-label="更多操作" title="更多操作" />}
+            render={<Button size="icon-xs" variant="ghost" aria-label="更多操作" title="更多操作" />}
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal className="size-3.5" />
           </SheetTrigger>
           <SheetContent side="right" className="w-72">
             <SheetHeader>
@@ -158,7 +158,7 @@ function TrackNameInput() {
       value={name}
       maxLength={40}
       aria-label="赛道名称"
-      className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-base font-semibold outline-none hover:border-border focus:border-ring focus:ring-3 focus:ring-ring/50"
+      className="h-7 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-sm font-semibold outline-none hover:border-border focus:border-ring focus:ring-3 focus:ring-ring/50"
       onChange={(event) => setName(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {

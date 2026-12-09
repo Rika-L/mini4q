@@ -42,13 +42,13 @@ function PieceButton({ def, onPick, className }: { def: PieceDef; onPick: (def: 
     <Button
       variant="outline"
       size="sm"
-      className={`h-auto flex-col gap-1 px-2 py-2 ${className ?? ""}`}
+      className={`h-auto flex-col gap-0.5 px-1 py-1.5 ${className ?? ""}`}
       title={describe(def)}
       aria-label={`添加${def.name}`}
       onClick={() => onPick(def)}
     >
       <PieceGlyph def={def} />
-      <span className="text-xs leading-tight">{def.name}</span>
+      <span className="truncate text-[10px] leading-tight">{def.name}</span>
     </Button>
   );
 }
@@ -65,11 +65,11 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
   }, []);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {groups.map((group) => (
         <section key={group.category} aria-label={group.label}>
-          <h3 className="mb-2 text-xs font-medium text-muted-foreground">{group.label}</h3>
-          <div className="grid grid-cols-2 gap-2">
+          <h3 className="mb-1 text-[10px] font-medium tracking-wide text-muted-foreground">{group.label}</h3>
+          <div className="grid grid-cols-3 gap-1">
             {group.pieces.map((def) => (
               <PieceButton key={def.id} def={def} onPick={onPick} />
             ))}
@@ -123,7 +123,7 @@ export function QuickBar() {
 export function PiecePanel() {
   const addPiece = useEditorStore((state) => state.addPiece);
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+    <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
       <PieceGrid onPick={(def) => addPiece(def.id)} />
     </div>
   );

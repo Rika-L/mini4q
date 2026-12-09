@@ -11,18 +11,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isTurningPath, TURN_STEP } from "@/core/model/types";
 import { pairingHint } from "@/lib/piece-format";
 import { TURN_MODES, TURN_MODE_LABELS, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
 import { useSelectedDef } from "./piece-library";
 
 /**
- * 编辑工具栏：历史、整条赛道旋转、选中模块的旋转/镜像/转向/反接/删除。
- * 每个按钮都带可见文字，避免纯图标难以理解；需要选中模块的操作在没有选中项时禁用。
+ * 编辑工具栏（紧凑）：历史 / 整体 / 选中模块三组，图标为主、文字精简。
+ * 按钮用 tooltip 显示完整说明与快捷键，节省侧栏纵向空间。
  */
 export function EditorToolbar() {
   const selectedUid = useEditorStore((state) => state.selectedUid);
@@ -41,192 +40,109 @@ export function EditorToolbar() {
   const selectedDef = useSelectedDef();
 
   const hasSelection = selectedUid !== null;
-  /** 清空前二次确认的开关。这个 AlertDialogAction 只是普通按钮，需要手动关闭对话框 */
   const [confirmClear, setConfirmClear] = useState(false);
   const selectedIndex = useEditorStore((state) => state.track.pieces.findIndex((piece) => piece.uid === state.selectedUid));
   const selected = useEditorStore((state) => state.track.pieces.find((piece) => piece.uid === state.selectedUid) ?? null);
   const isStart = selectedIndex === 0;
 
-  const selectionText = selected && selectedDef ? `第 ${selectedIndex + 1} 个 · ${selectedDef.name}` : null;
-  const hint = selectedDef ? pairingHint(selectedDef) ?? selectedDef.note ?? null : null;
   const isCorner = selectedDef ? isTurningPath(selectedDef.path) : false;
-  /** 只有带高度剖面的模块需要反接：同一块昆仑坡道正接上坡、反接下坡 */
   const canReverse = selectedDef?.height.kind === "profile" || selectedDef?.height.kind === "slope";
   const turnMode = selected ? turnModeOf(selected) : "auto";
   const nextTurnMode = TURN_MODES[(TURN_MODES.indexOf(turnMode) + 1) % TURN_MODES.length];
+  const hint = selectedDef ? pairingHint(selectedDef) ?? selectedDef.note ?? null : null;
 
   return (
-    <div className="border-b px-3 py-2">
-      <div className="flex flex-col gap-2">
-        {/* 历史与整体操作：这两组与是否选中模块无关 */}
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="mr-0.5 text-[10px] tracking-wide text-muted-foreground">历史</span>
-          <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
-            <AlertDialogTrigger
-              render={<Button size="xs" variant="ghost" aria-label="清空赛道" title="清空赛道（可撤销）" disabled={pieceCount <= 1} />}
-            >
-              <Eraser className="size-3.5" />
-              清空
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>清空赛道？</AlertDialogTitle>
-                <AlertDialogDescription>
-                  将删除起点以外的全部 {pieceCount - 1} 个模块。清空后可以用「撤销」恢复。
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>取消</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    setConfirmClear(false);
-                    clear();
-                  }}
-                >
-                  清空
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-
-          <Button size="xs" variant="ghost" aria-label="撤销" title="撤销 (Ctrl+Z)" disabled={!canUndo} onClick={undo}>
-            <Undo2 className="size-3.5" />
-            撤销
-          </Button>
-          <Button size="xs" variant="ghost" aria-label="重做" title="重做 (Ctrl+Shift+Z)" disabled={!canRedo} onClick={redo}>
-            <Redo2 className="size-3.5" />
-            重做
-          </Button>
-
-          <Separator orientation="vertical" className="mx-1 h-5" />
-          <span className="mr-0.5 text-[10px] tracking-wide text-muted-foreground">整体</span>
-          <Button
-            size="xs"
-            variant="outline"
-            aria-label="整条赛道逆时针旋转90°"
-            title="整条赛道逆时针旋转 90°，所有模块相对位置不变"
-            onClick={() => rotateTrack(90)}
-          >
-            <RotateCcw className="size-3.5" />
-            逆90°
-          </Button>
-          <Button
-            size="xs"
-            variant="outline"
-            aria-label="整条赛道顺时针旋转90°"
-            title="整条赛道顺时针旋转 90°，所有模块相对位置不变"
-            onClick={() => rotateTrack(-90)}
-          >
-            <RotateCw className="size-3.5" />
-            顺90°
-          </Button>
-        </div>
-
-        {/* 单模块操作 */}
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="mr-0.5 text-[10px] tracking-wide text-muted-foreground">选中模块</span>
-          <Button
-            size="xs"
-            variant="ghost"
-            aria-label="顺旋15°"
-            title={`顺时针旋转选中模块 ${TURN_STEP}° (Q)`}
-            disabled={!hasSelection}
-            onClick={() => rotateSelected(-TURN_STEP)}
-          >
-            <RotateCw className="size-3.5" />
-            顺{TURN_STEP}°
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            aria-label="逆旋15°"
-            title={`逆时针旋转选中模块 ${TURN_STEP}° (E)`}
-            disabled={!hasSelection}
-            onClick={() => rotateSelected(TURN_STEP)}
-          >
-            <RotateCcw className="size-3.5" />
-            逆{TURN_STEP}°
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            aria-label="顺旋90°"
-            title="顺时针旋转选中模块 90° (Shift+Q)"
-            disabled={!hasSelection}
-            onClick={() => rotateSelected(-90)}
-          >
-            顺90°
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            aria-label="逆旋90°"
-            title="逆时针旋转选中模块 90° (Shift+E)"
-            disabled={!hasSelection}
-            onClick={() => rotateSelected(90)}
-          >
-            逆90°
-          </Button>
-          {isCorner && selected ? (
-            <Button
-              size="xs"
-              variant="outline"
-              aria-label={`弯道转向：${TURN_MODE_LABELS[turnMode]}，点击切换`}
-              title="弯道转向：在自动、向右、向左之间切换"
-              disabled={!hasSelection}
-              onClick={() => setTurnMode(nextTurnMode)}
-            >
-              转向 {TURN_MODE_LABELS[turnMode]}
-            </Button>
-          ) : (
-            <Button
-              size="xs"
-              variant="ghost"
-              aria-label="左右镜像"
-              title="左右镜像选中模块 (F)"
-              disabled={!hasSelection}
-              onClick={toggleFlipSelected}
-            >
-              <FlipHorizontal2 className="size-3.5" />
-              镜像
-            </Button>
-          )}
-          <Button
-            size="xs"
-            variant={selected?.reverse ? "secondary" : "outline"}
-            aria-label="反接坡道"
-            title={canReverse ? "反接坡道 (R)：从出口进入，上坡变下坡" : "选中 20/30/45/60° 坡道后可反接"}
-            disabled={!hasSelection || !canReverse}
-            onClick={toggleReverseSelected}
-          >
-            <ArrowLeftRight className="size-3.5" />
-            {selected?.reverse ? "已反接" : "反接"}
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            aria-label="删除"
-            title="删除选中模块 (Delete)"
-            disabled={!hasSelection || isStart}
-            onClick={removeSelected}
-          >
-            <Trash2 className="size-3.5" />
-            删除
-          </Button>
-        </div>
+    <div className="shrink-0 border-b px-2 py-1.5">
+      {/* 历史 + 整体：与选中项无关 */}
+      <div className="flex items-center gap-0.5">
+        <ToolButton label="清空赛道" title="清空赛道（可撤销）" disabled={pieceCount <= 1} onClick={() => setConfirmClear(true)}>
+          <Eraser className="size-3.5" />
+        </ToolButton>
+        <ToolButton label="撤销" title="撤销 (Ctrl+Z)" disabled={!canUndo} onClick={undo}>
+          <Undo2 className="size-3.5" />
+        </ToolButton>
+        <ToolButton label="重做" title="重做 (Ctrl+Shift+Z)" disabled={!canRedo} onClick={redo}>
+          <Redo2 className="size-3.5" />
+        </ToolButton>
+        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+        <ToolButton label="整条赛道逆时针旋转90°" title="整条赛道逆时针旋转 90°" onClick={() => rotateTrack(90)}>
+          <RotateCcw className="size-3.5" />
+        </ToolButton>
+        <ToolButton label="整条赛道顺时针旋转90°" title="整条赛道顺时针旋转 90°" onClick={() => rotateTrack(-90)}>
+          <RotateCw className="size-3.5" />
+        </ToolButton>
       </div>
 
-      <p className="mt-2 min-w-0 truncate text-xs text-muted-foreground" aria-live="polite">
-        {selectionText ? (
-          <>
-            已选中 <span className="text-foreground">{selectionText}</span>
-            {selected && selected.turn !== 0 && <span className="text-foreground"> · 转角 {selected.turn}°</span>}
-          </>
+      {/* 选中模块操作 */}
+      <div className="mt-1 flex items-center gap-0.5">
+        <ToolButton label="顺旋15°" title={`顺时针旋转选中模块 ${TURN_STEP}° (Q)`} disabled={!hasSelection} onClick={() => rotateSelected(-TURN_STEP)}>
+          <RotateCw className="size-3.5" />
+        </ToolButton>
+        <ToolButton label="逆旋15°" title={`逆时针旋转选中模块 ${TURN_STEP}° (E)`} disabled={!hasSelection} onClick={() => rotateSelected(TURN_STEP)}>
+          <RotateCcw className="size-3.5" />
+        </ToolButton>
+        <ToolButton label="顺旋90°" title="顺时针旋转 90° (Shift+Q)" disabled={!hasSelection} onClick={() => rotateSelected(-90)}>
+          <span className="text-[10px] leading-none">顺90°</span>
+        </ToolButton>
+        <ToolButton label="逆旋90°" title="逆时针旋转 90° (Shift+E)" disabled={!hasSelection} onClick={() => rotateSelected(90)}>
+          <span className="text-[10px] leading-none">逆90°</span>
+        </ToolButton>
+        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+        {isCorner && selected ? (
+          <Button size="xs" variant="outline" className="h-6 px-1.5 text-[10px]" aria-label={`弯道转向：${TURN_MODE_LABELS[turnMode]}`} title="弯道转向：自动 → 右 → 左" disabled={!hasSelection} onClick={() => setTurnMode(nextTurnMode)}>
+            转向{turnMode === "auto" ? "自动" : turnMode === "right" ? "右" : "左"}
+          </Button>
         ) : (
-          "点击模块库添加，点击画布上的模块选中；右键模块可快捷操作"
+          <ToolButton label="左右镜像" title="左右镜像选中模块 (F)" disabled={!hasSelection} onClick={toggleFlipSelected}>
+            <FlipHorizontal2 className="size-3.5" />
+          </ToolButton>
         )}
-      </p>
-      {hint && <p className="mt-1 truncate text-xs text-muted-foreground">{hint}</p>}
+        <ToolButton label="反接坡道" title={canReverse ? "反接坡道 (R)：从出口进入，上坡变下坡" : "选中 20/30/45/60° 坡道后可反接"} disabled={!hasSelection || !canReverse} onClick={toggleReverseSelected} active={selected?.reverse}>
+          <ArrowLeftRight className="size-3.5" />
+        </ToolButton>
+        <ToolButton label="删除" title="删除选中模块 (Delete)" disabled={!hasSelection || isStart} onClick={removeSelected}>
+          <Trash2 className="size-3.5" />
+        </ToolButton>
+      </div>
+
+      {selected ? (
+        <p className="mt-1 truncate text-[10px] text-muted-foreground" aria-live="polite">
+          第 {selectedIndex + 1} 个 · {selectedDef?.name ?? selected.defId}
+          {selected.turn !== 0 && ` · 转角 ${selected.turn}°`}
+          {hint && ` · ${hint}`}
+        </p>
+      ) : (
+        <p className="mt-1 truncate text-[10px] text-muted-foreground">点击模块添加 · 拖动模块排序 · 右键快捷操作</p>
+      )}
+
+      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>清空赛道？</AlertDialogTitle>
+            <AlertDialogDescription>将删除起点以外的全部 {pieceCount - 1} 个模块。清空后可以用「撤销」恢复。</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setConfirmClear(false); clear(); }}>清空</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+  );
+}
+
+/** 紧凑图标按钮：tooltip 展示完整说明与快捷键 */
+function ToolButton({ label, title, disabled, active, onClick, children }: { label: string; title: string; disabled?: boolean; active?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button size="icon-xs" variant={active ? "secondary" : "ghost"} aria-label={label} title={title} disabled={disabled} onClick={onClick} />
+        }
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side="bottom" className="text-xs">{title}</TooltipContent>
+    </Tooltip>
   );
 }
