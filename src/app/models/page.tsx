@@ -13,7 +13,7 @@ export default function ModelsPage() {
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">零件模型图鉴</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          每个五轨零件的 2D 平面图与等轴测立体图并排展示，均为 Canvas 2D 绘制。点击进入详情查看昆仑画法 Canvas、参数与高度剖面。
+          每个五轨零件的 2D 平面图与昆仑画法 Canvas 并排展示，均为 Canvas 2D 绘制，不启用 WebGL。点击进入详情查看放大画法、参数与高度剖面。
         </p>
       </header>
       <ModelGallery defs={defs} />
