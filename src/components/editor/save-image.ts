@@ -57,6 +57,8 @@ export async function saveTrackImage(track: Track, options: SaveImageOptions = {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // 立刻 revoke 会让 Safari/Firefox 在真正读取 blob 前就丢失 URL，导致下载失败；
+  // 延后到下一帧再释放，既保证下载开始又不长期占用内存。
+  setTimeout(() => URL.revokeObjectURL(url), 0);
   return "downloaded";
 }
