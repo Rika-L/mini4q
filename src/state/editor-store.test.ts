@@ -250,3 +250,53 @@ describe("撤销与重做", () => {
     expect(useEditorStore.temporal.getState().pastStates).toHaveLength(HISTORY_LIMIT);
   });
 });
+
+describe("赛道名称与保存状态", () => {
+  beforeEach(() => {
+    reset();
+    useEditorStore.setState({ savedSnapshot: null, persisted: false });
+  });
+
+  it("已保存后普通重命名会标记为未保存", () => {
+    const store = useEditorStore.getState();
+    store.rename("原名");
+    store.markSaved();
+    expect(useEditorStore.getState().savedSnapshot?.name).toBe("原名");
+    useEditorStore.getState().rename("新名");
+    expect(useEditorStore.getState().track.name).toBe("新名");
+    expect(useEditorStore.getState().savedSnapshot?.name).toBe("原名");
+    expect(useEditorStore.getState().track).not.toBe(useEditorStore.getState().savedSnapshot);
+  });
+
+  it("数据库重命名后同步快照名称，保持已保存状态", () => {
+    const store = useEditorStore.getState();
+    store.rename("原名");
+    store.markSaved();
+    useEditorStore.getState().renameSaved("新名");
+    const state = useEditorStore.getState();
+    expect(state.track.name).toBe("新名");
+    expect(state.savedSnapshot?.name).toBe("新名");
+    // 快照与当前仍指向不同对象，但内容一致：以字段比较确认没有误报
+    expect(state.track).toEqual(state.savedSnapshot);
+  });
+
+  it("数据库重命名时保留未保存的编辑内容", () => {
+    const store = useEditorStore.getState();
+    store.rename("原名");
+    store.markSaved();
+    store.addPiece("wave"); // 产生未保存编辑
+    useEditorStore.getState().renameSaved("新名");
+    const state = useEditorStore.getState();
+    expect(state.track.name).toBe("新名");
+    expect(state.savedSnapshot?.name).toBe("新名");
+    // 未保存的编辑仍在：当前比快照多一个模块
+    expect(state.track.pieces.length).toBe(state.savedSnapshot!.pieces.length + 1);
+    expect(state.track).not.toBe(state.savedSnapshot);
+  });
+
+  it("从未保存的赛道执行数据库重命名不会凭空生成快照", () => {
+    useEditorStore.getState().renameSaved("新名");
+    expect(useEditorStore.getState().track.name).toBe("新名");
+    expect(useEditorStore.getState().savedSnapshot).toBeNull();
+  });
+});

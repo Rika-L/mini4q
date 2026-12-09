@@ -66,7 +66,10 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
     const track = await repository.get(id);
     if (track && trimmed) {
       await repository.save({ ...track, name: trimmed });
-      if (id === currentId) useEditorStore.getState().rename(trimmed);
+      if (id === currentId) {
+        // 数据库已写入新名称，同步当前赛道与快照的名称，保留其他编辑的「未保存」状态
+        useEditorStore.getState().renameSaved(trimmed);
+      }
     }
     setEditing(null);
     void reload();

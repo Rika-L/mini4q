@@ -149,6 +149,8 @@ interface EditorState {
   setTrack: (track: Track) => void;
   /** 修改赛道名称 */
   rename: (name: string) => void;
+  /** 已保存赛道的名称在数据库里被改动：同步当前与快照的名称，不触碰其他编辑状态 */
+  renameSaved: (name: string) => void;
   /** 打开一条已保存的赛道：载入并记为「已保存」 */
   loadTrack: (track: Track) => void;
   /** 新建只有起点的赛道 */
@@ -281,6 +283,17 @@ export const useEditorStore = create<EditorState>()(
         const trimmed = name.trim();
         if (!trimmed || trimmed === get().track.name) return;
         set({ track: { ...get().track, name: trimmed } });
+      },
+
+      renameSaved: (name) => {
+        const trimmed = name.trim();
+        if (!trimmed) return;
+        const { track, savedSnapshot } = get();
+        set({
+          track: { ...track, name: trimmed },
+          // 快照可能不存在（从未保存），此时不要凭空造一个快照，否则会误报「已保存」
+          savedSnapshot: savedSnapshot ? { ...savedSnapshot, name: trimmed } : null,
+        });
       },
 
       loadTrack: (track) =>
