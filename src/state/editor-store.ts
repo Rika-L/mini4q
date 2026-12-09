@@ -159,8 +159,8 @@ interface EditorState {
   savedSnapshot: Track | null;
   /** 当前赛道是否已经存在于存储中（区分「已保存」「编辑中 · 未保存」「从未保存」） */
   persisted: boolean;
-  /** 标记当前内容已保存 */
-  markSaved: () => void;
+  /** 标记当前内容已保存。传入 track 时只在该版本仍未变化时才标记，避免异步保存期间的新编辑被误标为已保存 */
+  markSaved: (savedTrack?: Track) => void;
   /** 标记当前内容尚未保存（例如已保存的那份被删除后） */
   markUnsaved: () => void;
   /** 草稿恢复：内容未保存，但对应的赛道已存在于存储中 */
@@ -310,7 +310,12 @@ export const useEditorStore = create<EditorState>()(
         set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: false });
       },
 
-      markSaved: () => set({ savedSnapshot: get().track, persisted: true }),
+      markSaved: (savedTrack) => {
+        const current = get().track;
+        // 保存是异步的；期间用户可能继续编辑，此时不能把新内容标记为已保存
+        if (savedTrack && current !== savedTrack) return;
+        set({ savedSnapshot: current, persisted: true });
+      },
       markUnsaved: () => set({ persisted: false }),
       markUnsavedButPersisted: () => set({ persisted: true }),
       select: (uid) => set({ selectedUid: uid }),

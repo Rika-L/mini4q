@@ -35,7 +35,8 @@ export function useTrackPersistence() {
       const thumbnail = renderTrackImage(track, { width: 320, showLabels: false })?.toDataURL("image/png");
       await repo.current.save(track, thumbnail);
       await repo.current.clearDraft();
-      store.markSaved();
+      // 只标记实际被保存的那份内容；异步期间的新编辑仍保持「未保存」
+      useEditorStore.getState().markSaved(track);
       toast.success(`已保存「${track.name}」`);
     } catch (error) {
       toast.error("保存失败", { description: error instanceof Error ? error.message : undefined });

@@ -330,3 +330,30 @@ describe("外部载入赛道的保存状态", () => {
     expect(useEditorStore.getState().savedSnapshot).toBeNull();
   });
 });
+
+describe("异步保存的竞态防护", () => {
+  beforeEach(() => {
+    reset();
+    useEditorStore.setState({ savedSnapshot: null, persisted: false });
+  });
+
+  it("保存期间内容被修改时不误标为已保存", () => {
+    const store = useEditorStore.getState();
+    const savedVersion = useEditorStore.getState().track;
+    // 模拟保存期间用户继续编辑
+    store.addPiece("wave");
+    const editedVersion = useEditorStore.getState().track;
+    expect(editedVersion).not.toBe(savedVersion);
+
+    useEditorStore.getState().markSaved(savedVersion);
+    expect(useEditorStore.getState().savedSnapshot).toBeNull();
+    expect(useEditorStore.getState().persisted).toBe(false);
+  });
+
+  it("保存的版本仍是当前内容时正常标记已保存", () => {
+    const current = useEditorStore.getState().track;
+    useEditorStore.getState().markSaved(current);
+    expect(useEditorStore.getState().savedSnapshot).toBe(current);
+    expect(useEditorStore.getState().persisted).toBe(true);
+  });
+});
