@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "release/**",
+    "release-slim/**",
     "next-env.d.ts",
   ]),
   {
