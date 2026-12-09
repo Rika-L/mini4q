@@ -121,11 +121,13 @@ export function buildTrackLayout(layout: TrackLayout, defs: Record<string, KLCat
 /** 构建可绘制场景：地台、面、线、标注与路印 */
 export function buildVisualScene(layout: TrackLayout, colorMode: "family" | "height" = "height"): KLVisualScene {
   const solved = buildTrackLayout(layout);
+  // 用 Map 索引模块，避免每条连接都线性查找（96 模块 × 95 连接原本要做近 2 万次比较）
+  const moduleById = new Map(solved.modules.map((m) => [m.id, m]));
   // 编辑器允许高度不闭合的闭环；端口重合时按接上处理，避免闭环出现假断口。
   for (const connection of solved.connections as KLConnection[]) {
     if (connection.connected || connection.reason !== "height-mismatch") continue;
-    const from = solved.modules.find((m) => m.id === connection.from);
-    const to = solved.modules.find((m) => m.id === connection.to);
+    const from = moduleById.get(connection.from);
+    const to = moduleById.get(connection.to);
     const port = connection.fromPort === "outlet" ? from?.outlet : from?.inlet;
     const other = connection.toPort === "outlet" ? to?.outlet : to?.inlet;
     if (port && other && Math.hypot(port.x - other.x, port.y - other.y) < 0.01) connection.connected = true;
