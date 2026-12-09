@@ -28,10 +28,19 @@ const RENDERER_STORAGE_KEY = "mini4qu.rendererId";
 const DEFAULT_RENDERER_ID: RendererId = "jiangmen";
 
 /** 渲染器选择只存在浏览器本地，不进入赛道 JSON；只在客户端挂载后调用 */
+/** 渲染器偏好写入失败（隐私模式/配额满）不应影响应用初始化 */
+function writeRendererId(id: RendererId): void {
+  try {
+    window.localStorage.setItem(RENDERER_STORAGE_KEY, id);
+  } catch {
+    // 忽略：仅影响刷新后 remembered 偏好
+  }
+}
+
 function readRendererId(): RendererId {
   if (typeof window === "undefined") return DEFAULT_RENDERER_ID;
   // 旧版本存过 kunlun / native，两者都已合并到江门四驱联盟内核。
-  window.localStorage.setItem(RENDERER_STORAGE_KEY, DEFAULT_RENDERER_ID);
+  writeRendererId(DEFAULT_RENDERER_ID);
   return DEFAULT_RENDERER_ID;
 }
 
@@ -269,7 +278,7 @@ export const useEditorStore = create<EditorState>()(
       },
       setColorMode: (colorMode) => set({ colorMode }),
       setRendererId: (rendererId) => {
-        if (typeof window !== "undefined") window.localStorage.setItem(RENDERER_STORAGE_KEY, rendererId);
+        if (typeof window !== "undefined") writeRendererId(rendererId);
         set({ rendererId });
       },
       hydrateRendererId: () => {
