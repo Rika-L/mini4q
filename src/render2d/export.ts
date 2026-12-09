@@ -27,16 +27,26 @@ export interface RenderImageOptions {
 
 /** 底部说明区域的高度（像素） */
 const CAPTION_HEIGHT = 64;
+/** 导出画布最大高度：极端高宽比的赛道按比例整体缩小，避免生成上亿像素导致浏览器内存溢出 */
+const MAX_IMAGE_HEIGHT = 4000;
 
 /** 导出画布的尺寸分段：赛道内容区 + 底部说明区 */
 export function imageLayout(bounds: { minX: number; maxX: number; minY: number; maxY: number }, width: number, padding: number, hasCaption: boolean) {
   const w = Math.max(1, bounds.maxX - bounds.minX);
   const h = Math.max(1, bounds.maxY - bounds.minY);
   const captionHeight = hasCaption ? CAPTION_HEIGHT : 0;
-  const contentW = width - padding * 2;
-  const contentH = contentW * (h / w);
+  let contentW = width - padding * 2;
+  let contentH = contentW * (h / w);
+  // 内容区过高时，按比例缩小内容区（宽度也缩），总高不超过上限
+  const maxContentH = MAX_IMAGE_HEIGHT - captionHeight - padding * 2;
+  if (contentH > maxContentH) {
+    const scale = maxContentH / contentH;
+    contentH = maxContentH;
+    contentW *= scale;
+  }
+  const contentWidth = Math.round(contentW + padding * 2);
   const total = Math.round(contentH + captionHeight + padding * 2);
-  return { width, height: total, contentHeight: total - captionHeight, captionHeight };
+  return { width: contentWidth, height: total, contentHeight: total - captionHeight, captionHeight };
 }
 
 /**
@@ -61,18 +71,18 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   const width = options.width ?? 1600;
   const padding = options.padding ?? 60;
   const image = imageLayout(bounds, width, padding, !!options.caption);
-  const { height, contentHeight: contentAreaHeight } = image;
+  const { width: imageWidth, height, contentHeight: contentAreaHeight } = image;
   // 赛道只画在上方的内容区，caption 占底部一条。若把相机按完整高度居中，
   // 赛道底部会压到 caption 上，所以绘制用「扣掉 caption」的虚拟画布高度。
-  const size = { width, height: contentAreaHeight };
+  const size = { width: imageWidth, height: contentAreaHeight };
 
   const canvas = document.createElement("canvas");
-  canvas.width = width;
+  canvas.width = imageWidth;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  const camera = fitCamera(bounds, width, contentAreaHeight, padding);
+  const camera = fitCamera(bounds, imageWidth, contentAreaHeight, padding);
   drawTrack(ctx, layout, camera, size, 1, {
     showGrid: options.showGrid ?? false,
     showLabels: options.showLabels ?? true,
@@ -83,14 +93,14 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
 
   if (options.caption) {
     const fontFamily = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-    fitCaptionFont(ctx, options.caption, width - padding * 2, fontFamily);
+    fitCaptionFont(ctx, options.caption, imageWidth - padding * 2, fontFamily);
     ctx.fillStyle = "#0f172a";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     // 字号降到最小时仍放不下的极长文本，按像素宽度截断并加省略号
     let text = options.caption;
-    if (ctx.measureText(text).width > width - padding * 2) {
-      while (text.length > 1 && ctx.measureText(`${text}…`).width > width - padding * 2) text = text.slice(0, -1);
+    if (ctx.measureText(text).width > imageWidth - padding * 2) {
+      while (text.length > 1 && ctx.measureText(`${text}…`).width > imageWidth - padding * 2) text = text.slice(0, -1);
       text += "…";
     }
     ctx.fillText(text, padding, height - padding - CAPTION_HEIGHT / 2 + 10);

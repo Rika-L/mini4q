@@ -55,3 +55,19 @@ describe("导出画布的内容区与说明区分段", () => {
     expect(image.contentHeight).toBe(image.height);
   });
 });
+
+describe("导出画布尺寸上限", () => {
+  it("极端高宽比赛道不会生成超大画布", () => {
+    const tall = imageLayout({ minX: 0, maxX: 10, minY: 0, maxY: 1000 }, 1600, 60, true);
+    expect(tall.height).toBeLessThanOrEqual(4000);
+    expect(tall.width).toBeLessThanOrEqual(1600);
+    // 宽高比应保持（内容区 10:1000）
+    expect(tall.width).toBeLessThan(300);
+  });
+
+  it("普通比例赛道保持请求宽度", () => {
+    const square = imageLayout({ minX: 0, maxX: 1000, minY: 0, maxY: 1000 }, 1600, 60, true);
+    expect(square.width).toBe(1600);
+    expect(square.height).toBeLessThanOrEqual(4000);
+  });
+});
