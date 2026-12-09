@@ -33,6 +33,14 @@ function rememberTrack(id: string): void {
   }
 }
 
+function recallTrack(): string | null {
+  try {
+    return window.localStorage.getItem(LAST_TRACK_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function useTrackPersistence() {
   const timer = useRef<number | undefined>(undefined);
   const repo = useRef(getRepository());
@@ -79,7 +87,7 @@ export function useTrackPersistence() {
         return;
       }
       // 没有草稿时，重新打开上次保存的赛道
-      const lastId = window.localStorage.getItem(LAST_TRACK_KEY);
+      const lastId = recallTrack();
       if (lastId && lastId !== current.id) {
         const last = await repository.get(lastId);
         if (cancelled) return;
