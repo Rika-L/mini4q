@@ -357,3 +357,38 @@ describe("异步保存的竞态防护", () => {
     expect(useEditorStore.getState().persisted).toBe(true);
   });
 });
+
+describe("拖拽中撤销的状态清理", () => {
+  beforeEach(() => {
+    reset();
+    useEditorStore.setState({ savedSnapshot: null, persisted: false });
+  });
+
+  it("撤销时结束正在进行的拖拽，避免用过期的缓存布局继续移动", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    store.addPiece("straight-full");
+    const uid = useEditorStore.getState().track.pieces[1]!.uid;
+    useEditorStore.getState().beginDrag(uid, { x: 0, y: 0 });
+    useEditorStore.getState().moveDrag({ x: 100, y: 0 });
+    expect(useEditorStore.getState().drag).not.toBeNull();
+
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().drag).toBeNull();
+    // 撤销后继续移动不应产生任何效果
+    useEditorStore.getState().moveDrag({ x: 200, y: 0 });
+    expect(useEditorStore.getState().drag).toBeNull();
+  });
+
+  it("重做时同样结束拖拽", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    store.undo();
+    store.redo();
+    const uid = useEditorStore.getState().track.pieces[1]!.uid;
+    useEditorStore.getState().beginDrag(uid, { x: 0, y: 0 });
+    expect(useEditorStore.getState().drag).not.toBeNull();
+    useEditorStore.getState().redo();
+    expect(useEditorStore.getState().drag).toBeNull();
+  });
+});

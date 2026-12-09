@@ -422,10 +422,12 @@ export const useEditorStore = create<EditorState>()(
   ),
 );
 
-/** 撤销或重做后，选中的模块可能已经不存在，这时取消选中 */
+/** 撤销或重做后，选中/拖拽的模块可能已经不存在，这时取消选中并结束拖拽 */
 function dropMissingSelection() {
-  const { selectedUid, track, select } = useEditorStore.getState();
+  const { selectedUid, track, drag, select } = useEditorStore.getState();
   if (selectedUid && !track.pieces.some((piece) => piece.uid === selectedUid)) select(null);
+  // 撤销会改变赛道内容，拖拽里缓存的布局一定过期；此时结束拖拽，避免继续移动已变化的模块
+  if (drag) useEditorStore.setState({ drag: null });
 }
 
 /** 是否可以撤销 */
