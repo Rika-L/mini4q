@@ -47,6 +47,23 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track.pieces[0]).toMatchObject({ turn: 0, flip: false });
   });
 
+  it("整条赛道旋转改变起点朝向并可以撤销", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    const before = buildLayout(useEditorStore.getState().track).pieces[1]!.entry;
+
+    useEditorStore.getState().rotateTrack(90);
+    const after = buildLayout(useEditorStore.getState().track).pieces[1]!.entry;
+    expect(after.x).toBeCloseTo(-before.y, 6);
+    expect(after.y).toBeCloseTo(before.x, 6);
+    expect(after.heading - before.heading).toBeCloseTo(90, 6);
+
+    useEditorStore.temporal.getState().undo();
+    const restored = buildLayout(useEditorStore.getState().track).pieces[1]!.entry;
+    expect(restored.x).toBeCloseTo(before.x, 6);
+    expect(restored.y).toBeCloseTo(before.y, 6);
+    expect(restored.heading).toBeCloseTo(before.heading, 6);
+  });
+
   it("没有选中项时旋转、镜像、删除都不改变赛道", () => {
     const before = useEditorStore.getState().track;
     const store = useEditorStore.getState();

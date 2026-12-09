@@ -1,6 +1,6 @@
 import { buildLayout, snapFreePose, type SnapTarget } from "@/core/geom";
 import { samplePiece } from "@/core/geom/sample";
-import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePiece } from "@/core/edit";
+import { clearTrack, insertPiece, removePiece, rotatePiece, rotateTrack, toggleFlip, updatePiece } from "@/core/edit";
 import { createTrack } from "@/core/model/factory";
 import { defaultTrack } from "@/core/presets";
 import { getPieceDef } from "@/core/catalog";
@@ -168,6 +168,8 @@ interface EditorState {
   removeSelected: () => void;
   /** 选中模块入口处的附加转角，delta 为正数逆旋、负数顺旋 */
   rotateSelected: (delta: number) => void;
+  /** 整条赛道绕起点旋转，delta 为正数逆旋、负数顺旋 */
+  rotateTrack: (delta: number) => void;
   /** 左右镜像选中模块 */
   toggleFlipSelected: () => void;
   /** 反接选中模块：坡道正接上坡、反接下坡 */
@@ -326,6 +328,13 @@ export const useEditorStore = create<EditorState>()(
       rotateSelected: (delta) => {
         const { track, selectedUid } = get();
         if (selectedUid) set({ track: rotatePiece(track, selectedUid, delta) });
+      },
+
+      rotateTrack: (delta) => {
+        if (!delta) return;
+        set({ track: rotateTrack(get().track, delta) });
+        // 旋转后包围盒方向变化，自动重新取景，避免赛道跑到画布外
+        get().fitToView();
       },
 
       toggleFlipSelected: () => {

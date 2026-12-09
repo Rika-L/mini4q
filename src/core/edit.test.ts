@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createTrack } from "./model/factory";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, insertPiece, removePiece, rotatePiece, toggleFlip, updatePiece } from "./edit";
+import { clearTrack, insertPiece, removePiece, rotatePiece, rotateTrack, toggleFlip, updatePiece } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
@@ -140,5 +140,33 @@ describe("clearTrack", () => {
   it("顺旋过起点后，清空会把起点转回复位", () => {
     const track = rotatePiece(build(), build().pieces[0].uid, 15);
     expect(clearTrack(track).pieces[0].turn).toBe(0);
+  });
+});
+
+describe("rotateTrack", () => {
+  it("绕起点旋转所有顺序拼接模块和自由摆放模块", () => {
+    const base = insertPiece(build("straight-full"), "corner-90")!.track;
+    const withFree = insertPiece(base, "straight-full", null, { free: { x: 100, y: 40, heading: 30 } })!.track;
+    const before = buildLayout(withFree).pieces;
+
+    const afterTrack = rotateTrack(withFree, 90, context);
+    const after = buildLayout(afterTrack).pieces;
+
+    for (let index = 0; index < before.length; index++) {
+      expect(after[index]!.entry.x).toBeCloseTo(-before[index]!.entry.y, 6);
+      expect(after[index]!.entry.y).toBeCloseTo(before[index]!.entry.x, 6);
+      expect(after[index]!.entry.heading - before[index]!.entry.heading).toBeCloseTo(90, 6);
+    }
+
+    const free = afterTrack.pieces[3]!.free!;
+    expect(free.x).toBeCloseTo(-40, 6);
+    expect(free.y).toBeCloseTo(100, 6);
+    expect(free.heading).toBeCloseTo(120, 6);
+    expect(afterTrack.updatedAt).toBe(NOW.toISOString());
+  });
+
+  it("零度不产生新赛道", () => {
+    const track = build("straight-full");
+    expect(rotateTrack(track, 0)).toBe(track);
   });
 });

@@ -94,6 +94,35 @@ export function rotatePiece(track: Track, uid: string, delta: number, context: E
   return updatePiece(track, uid, { turn: normalizeAngle((findPiece(track, uid)?.turn ?? 0) + delta) }, context);
 }
 
+/**
+ * 整条赛道绕起点旋转。delta 为正数逆时针、负数顺时针（度）。
+ *
+ * 顺序拼接的模块由起点朝向串联，因此只需把起点转角加上 delta；
+ * 自由摆放的模块使用绝对坐标，必须把位置与朝向都绕原点旋转。
+ * 各模块之间的相对关系与高度保持不变。
+ */
+export function rotateTrack(track: Track, delta: number, context: EditContext = {}): Track {
+  if (!delta) return track;
+  const radians = (delta * Math.PI) / 180;
+  const cosine = Math.cos(radians);
+  const sine = Math.sin(radians);
+  const pieces = track.pieces.map((piece, index) => {
+    if (index === 0) return { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+    if (!piece.free) return piece;
+    const { x, y, heading } = piece.free;
+    return {
+      ...piece,
+      free: {
+        ...piece.free,
+        x: x * cosine - y * sine,
+        y: x * sine + y * cosine,
+        heading: normalizeAngle(heading + delta),
+      },
+    };
+  });
+  return commit(track, pieces, context.now);
+}
+
 /** 左右镜像选中的模块 */
 export function toggleFlip(track: Track, uid: string, context: EditContext = {}): Track {
   const pieces = mapPiece(track, uid, (piece) => ({ ...piece, flip: !piece.flip }));
