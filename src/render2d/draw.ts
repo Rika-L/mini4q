@@ -28,8 +28,10 @@ export interface DrawOptions {
   draggingUid?: string | null;
   /** 拖动时吸附到的端口，画一个圆环提示（单个，兼容旧调用） */
   snapPoint?: Point | null;
-  /** 拖动时吸附到的所有端口：两端同时可吸时画两个圆环 */
+  /** 拖动时吸附到的所有端口：两端同时可吸时画两个实心圆环 */
   snapPoints?: Point[] | null;
+  /** 提示范围内但未精确吸附的端口：画空心圆环引导 */
+  snapHints?: Point[] | null;
   /** 配色：family 按模块家族，height 按路面高度 */
   colorMode?: "family" | "height";
   /** 渲染器：江门四驱联盟 */
@@ -107,6 +109,18 @@ export function drawTrack(
     ctx.arc(at.x, at.y, 4, 0, Math.PI * 2);
     ctx.fillStyle = COLORS.snap;
     ctx.fill();
+  }
+  // 提示范围内尚未精确吸附的端口：空心虚线环，告诉用户「这里能接，再靠近一点」
+  for (const point of options.snapHints ?? []) {
+    if (snapPoints.some((p) => p.x === point.x && p.y === point.y)) continue;
+    const at = toScreen(point);
+    ctx.beginPath();
+    ctx.setLineDash([4, 3]);
+    ctx.arc(at.x, at.y, 11, 0, Math.PI * 2);
+    ctx.strokeStyle = COLORS.snap;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
   if (options.watermark) {
     ctx.font = `13px ${FONT}`;

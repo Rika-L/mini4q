@@ -76,3 +76,31 @@ describe("P0 吸附端到端：吸附后确实接上", () => {
     expect(Math.abs(rawDiff - 180)).toBeLessThan(0.01);
   });
 });
+
+describe("连接提示范围", () => {
+  const hintLayout = buildLayout(track(["start"]));
+
+  it("超出吸附范围但在提示范围内时，返回 hint 而非 target", () => {
+    // 起点 entry (0,0)。让被拖模块入口距 (0,0) 约 12cm（>6cm 吸附、<18cm 提示），朝向相反可头头相接
+    const result = snapFreePose(hintLayout, {
+      index: 1,
+      turn: 0,
+      entry: { x: 12, y: 0, heading: 180, z: 0, roll: 0 },
+      exit: { x: -108, y: 0, heading: 180, z: 0, roll: 0 },
+    });
+    expect(result.targets).toHaveLength(0);
+    expect(result.hints.length).toBeGreaterThan(0);
+    expect(result.hints.every((h) => !h.active)).toBe(true);
+  });
+
+  it("在吸附范围内时 target.active 为 true", () => {
+    const result = snapFreePose(hintLayout, {
+      index: 1,
+      turn: 0,
+      entry: { x: 3, y: 0, heading: 180, z: 0, roll: 0 },
+      exit: { x: -117, y: 0, heading: 180, z: 0, roll: 0 },
+    });
+    expect(result.targets.length).toBeGreaterThan(0);
+    expect(result.targets.every((t) => t.active)).toBe(true);
+  });
+});

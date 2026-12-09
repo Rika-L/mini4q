@@ -41,8 +41,10 @@ export interface DragState {
   pose: FreePose;
   /** 主吸附点（决定最终位姿），没有吸附时为 null */
   target: SnapTarget | null;
-  /** 本次命中的所有吸附点：两端同时可吸时有两个，用于画布同时高亮 */
+  /** 本次真正吸附命中的所有端口：两端同时可吸时有两个，用于画布同时高亮 */
   targets: SnapTarget[];
+  /** 提示范围内但未吸附的端口：画布画空心环引导用户精确对齐 */
+  hints: SnapTarget[];
   /** 多选整组拖动时，选区各模块在按下时的初始位姿 */
   groupOrigins?: Map<string, FreePose>;
   /** 多选整组拖动时，选区各模块的当前位姿（随指针更新） */
@@ -294,14 +296,14 @@ export const useEditorStore = create<EditorState>()(
           const following = afterPiece?.def && !afterPiece.piece.free
             ? { uid: afterPiece.piece.uid, pose: freePoseOf(afterPiece) }
             : undefined;
-          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], groupOrigins, following, layout } });
+          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, following, layout } });
           return;
         }
 
         // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
         const next = layout.pieces[index + 1];
         const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
-        set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], following, layout }, selectedUid: uid });
+        set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], following, layout }, selectedUid: uid });
       },
 
       moveDrag: (world) => {
@@ -335,7 +337,7 @@ export const useEditorStore = create<EditorState>()(
           entry,
           exit,
         });
-        set({ drag: { ...drag, pose: snap.pose, target: snap.target ?? null, targets: snap.targets } });
+        set({ drag: { ...drag, pose: snap.pose, target: snap.target ?? null, targets: snap.targets, hints: snap.hints } });
       },
 
       endDrag: () => {

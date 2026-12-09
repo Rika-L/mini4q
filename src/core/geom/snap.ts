@@ -13,6 +13,8 @@ import type { Pose } from "./sample";
 
 /** 端口吸附的范围（厘米），与闭合判定使用同一个连接距离 */
 export const SNAP_DISTANCE = PORT_JOIN_DISTANCE;
+/** 连接提示范围（厘米）：比吸附范围大，靠近时先显示空心提示环，引导用户精确对齐 */
+export const SNAP_HINT_DISTANCE = 18;
 /** 朝向相差不超过一个旋转步长（15°）才允许吸附，吸附后朝向完全对齐 */
 export const SNAP_HEADING = TURN_STEP;
 /** 没有端口可吸时，位置吸附到的网格间距（厘米） */
@@ -29,14 +31,18 @@ export interface SnapTarget {
   index: number;
   /** 吸附后端点对齐到的朝向（已考虑头头/尾尾相对时的 180° 翻转） */
   heading: number;
+  /** 是否真正吸附（false 表示只是在提示范围内，画空心环引导） */
+  active: boolean;
 }
 
 export interface SnapResult {
   pose: FreePose;
   /** 决定最终位姿的主吸附点，兼容旧调用 */
   target?: SnapTarget;
-  /** 本次吸附命中的所有端口：两端同时可吸时有两个，用于同时高亮 */
+  /** 本次真正吸附命中的所有端口：两端同时可吸时有两个，用于同时高亮 */
   targets: SnapTarget[];
+  /** 提示范围内的所有端口（含未吸附的），用于提前显示连接位置 */
+  hints: SnapTarget[];
 }
 
 export interface SnapInput {
@@ -59,6 +65,7 @@ interface SnapCandidate {
 export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_GRID): SnapResult {
   const { index, turn, entry, exit } = input;
   const candidates: SnapCandidate[] = [];
+  const hints: SnapTarget[] = [];
 
   const own = (end: "entry" | "exit") => (end === "entry" ? entry : exit);
 
@@ -73,13 +80,12 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     const flippedDiff = Math.abs(normalizeAngle(ownHeading - flipped));
     const heading = straightDiff <= flippedDiff ? straight : flipped;
     const diff = Math.abs(normalizeAngle(ownHeading - heading));
-    // 朝向完全对不上时不吸附，避免把模块吸到一个方向截然不同的端口上
+    // 朝向完全对不上时不提示也不吸附，避免把模块吸到一个方向截然不同的端口上
     if (diff > SNAP_HEADING) return;
-    candidates.push({
-      distance,
-      headingTurn: normalizeAngle(heading - ownHeading),
-      target: { point: { x: port.x, y: port.y }, end, otherEnd, index: other.index, heading },
-    });
+    const active = distance <= SNAP_DISTANCE;
+    const target: SnapTarget = { point: { x: port.x, y: port.y }, end, otherEnd, index: other.index, heading, active };
+    if (active) candidates.push({ distance, headingTurn: normalizeAngle(heading - ownHeading), target });
+    else hints.push(target);
   };
 
   for (const other of layout.pieces) {
@@ -88,7 +94,8 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     for (const end of ["entry", "exit"] as const) {
       for (const otherEnd of ["entry", "exit"] as const) {
         const distance = Math.hypot(own(end).x - (otherEnd === "entry" ? other.entry.x : other.exit.x), own(end).y - (otherEnd === "entry" ? other.entry.y : other.exit.y));
-        if (distance <= SNAP_DISTANCE) consider(distance, end, other, otherEnd);
+        // 提示范围比吸附范围大：靠近时先显示空心提示环，让用户知道这里能接
+        if (distance <= SNAP_HINT_DISTANCE) consider(distance, end, other, otherEnd);
       }
     }
   }
@@ -113,9 +120,10 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
       },
       target: best.target,
       targets: candidates.map((candidate) => candidate.target),
+      hints,
     };
   }
 
   const snap = (value: number) => (grid > 0 ? Math.round(value / grid) * grid : value);
-  return { pose: { x: snap(entry.x), y: snap(entry.y), heading: normalizeAngle(entry.heading - turn) }, targets: [] };
+  return { pose: { x: snap(entry.x), y: snap(entry.y), heading: normalizeAngle(entry.heading - turn) }, targets: [], hints };
 }
