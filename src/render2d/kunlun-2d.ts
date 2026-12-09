@@ -64,7 +64,10 @@ function withWorldBaseZ(layout: KLLayout): KLLayout {
               left: [...lane.left],
               right: [...lane.right],
             })),
-            worldBaseZ: module.inlet.z / MM_TO_UNITS,
+            // 昆仑给 z 已含 databaseShape.originZ。只有模块被垫到高于自身基准时才补差值；
+            // 瀑布坡(originZ=450)放在赛道 450mm 处补偿为 0，保持 450→0 的下坡渐变，
+            // 单模型放地面时也不会被减成负高度。
+            worldBaseZ: Math.max(0, module.inlet.z / MM_TO_UNITS - (module.databaseShape?.originZ ?? 0)),
           } as KLCatalogDef["databaseShape"])
         : undefined,
     })),

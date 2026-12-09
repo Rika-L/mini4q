@@ -54,7 +54,9 @@ const PATCHES = {
   "track-scene.js": [
     {
       from: ":M(c,et,(_-.5)/(r.left.length-1));",
-      to: ":z.projectHeightColor?z.projectHeightColor(u.inlet.z/.12+et,c,et,(_-.5)/(r.left.length-1)):M(c,et,(_-.5)/(r.left.length-1));",
+      // et 已含 c.originZ，只有模块被垫到高于自身基准时才补差值；瀑布坡在赛道 450mm 处
+      // 补偿为 0，保持 450→0 的下坡渐变，不会从 900mm 的紫色档起色
+      to: ":z.projectHeightColor?z.projectHeightColor(et+Math.max(0,u.inlet.z/.12-c.originZ),c,et,(_-.5)/(r.left.length-1)):M(c,et,(_-.5)/(r.left.length-1));",
     },
   ],
   "canvas-renderer.js": [
