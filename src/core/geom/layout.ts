@@ -150,12 +150,14 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
     pieces.push({ index, piece, def, entry, exit: samples.exit, joint, flip, samples, bounds: boundsOf(samples.outline) });
   });
 
+  // 高度传播与闭合判定共用同一份端口图：原本各构建一次，96 模块赛道要重复做两轮 O(n²) 端口配对
+  const portGraph = buildPortGraph(pieces);
   // 高度按实际端口连接传播，而不是按数组顺序传递；自由摆放或拆开后才能实时更新颜色
-  propagateHeights(pieces, width);
+  propagateHeights(pieces, width, portGraph);
 
   return {
     pieces,
-    closure: checkClosure(pieces),
+    closure: checkClosure(pieces, portGraph),
     stats: computeStats(track, pieces),
     trackWidth: width,
   };
@@ -198,16 +200,32 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
   }
 
   const merged = new DisjointSet(ports.length);
-  for (let i = 0; i < ports.length; i++) {
-    for (let j = i + 1; j < ports.length; j++) {
-      // 只有「出口接入口」才算连接：同类型端口重合（两个模块完全叠在一起）不是赛道连接，
-      // 若也合并会把两个平行模块误判成一个 2 边闭环。
-      if (ports[i]!.end === ports[j]!.end) continue;
-      if (distance(ports[i]!.x, ports[i]!.y, ports[j]!.x, ports[j]!.y) <= PORT_JOIN_DISTANCE) {
-        merged.union(i, j);
+  // 空间哈希：距离 ≤ PORT_JOIN_DISTANCE 的端口必然落在同一桶或相邻桶，
+  // 用网格代替 O(n²) 双重循环。桶大小取容差本身，只需检查 3×3 邻域。
+  const buckets = new Map<string, number[]>();
+  const key = (gx: number, gy: number) => `${gx},${gy}`;
+  ports.forEach((port, id) => {
+    const k = key(Math.floor(port.x / PORT_JOIN_DISTANCE), Math.floor(port.y / PORT_JOIN_DISTANCE));
+    const list = buckets.get(k) ?? [];
+    list.push(id);
+    buckets.set(k, list);
+  });
+  ports.forEach((a, i) => {
+    const gx = Math.floor(a.x / PORT_JOIN_DISTANCE);
+    const gy = Math.floor(a.y / PORT_JOIN_DISTANCE);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const j of buckets.get(key(gx + dx, gy + dy)) ?? []) {
+          if (j <= i) continue; // 每对只处理一次
+          const b = ports[j]!;
+          // 只有「出口接入口」才算连接：同类型端口重合（两个模块完全叠在一起）不是赛道连接，
+          // 若也合并会把两个平行模块误判成一个 2 边闭环。
+          if (a.end === b.end) continue;
+          if (distance(a.x, a.y, b.x, b.y) <= PORT_JOIN_DISTANCE) merged.union(i, j);
+        }
       }
     }
-  }
+  });
 
   const entriesAt = new Map<number, number[]>();
   const exitsAt = new Map<number, number[]>();
@@ -231,8 +249,8 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
  * 每个连通分量从其中第一个模块的入口、高度 0 开始扩散；起点所在分量自然从地面开始，
  * 拆开后孤立的分量也回到地面。已经赋值的端口不再改写，避免闭环里的高度反复累加。
  */
-function propagateHeights(pieces: PieceLayout[], width: number): void {
-  const { merged, entryId, exitId, entriesAt } = buildPortGraph(pieces);
+function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGraph): void {
+  const { merged, entryId, exitId, entriesAt } = graph ?? buildPortGraph(pieces);
   if (entryId.size === 0) return;
 
   const heights = new Map<number, number>();
@@ -355,9 +373,9 @@ export function isEntryConnected(pieces: PieceLayout[], index: number): boolean 
  * 独立环数 = 边数 - 节点数 + 连通分量数；有且仅有一个环时赛道闭合。
  * 朝向和高度只作为提示信息返回，不影响闭合，用户要的只是「成环」。
  */
-export function checkClosure(pieces: PieceLayout[]): Closure {
+export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure {
   const usable = pieces.filter((piece) => piece.def && piece.samples.outline.length > 0);
-  const { ports, merged, entryId, exitId } = buildPortGraph(pieces);
+  const { ports, merged, entryId, exitId } = graph ?? buildPortGraph(pieces);
 
   const edges: Array<{ a: number; b: number }> = [];
   const vertices = new Set<number>();
