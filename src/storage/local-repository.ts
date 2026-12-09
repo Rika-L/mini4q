@@ -49,7 +49,9 @@ export class LocalTrackRepository implements TrackRepository {
   }
 
   async save(track: Track, thumbnail?: string): Promise<void> {
-    await this.db?.tracks.put({ id: track.id, name: track.name, updatedAt: track.updatedAt, thumbnail, track });
+    // 未提供缩略图时保留原值：重命名等场景只改赛道内容，不应清空已有缩略图
+    const previous = thumbnail === undefined ? (await this.db?.tracks.get(track.id))?.thumbnail : undefined;
+    await this.db?.tracks.put({ id: track.id, name: track.name, updatedAt: track.updatedAt, thumbnail: thumbnail ?? previous, track });
   }
 
   async remove(id: string): Promise<void> {

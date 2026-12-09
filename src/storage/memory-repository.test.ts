@@ -57,3 +57,19 @@ describe("内存存储", () => {
     expect(trackSchema.parse(await repo.get(track.id))).toEqual(track);
   });
 });
+
+describe("保存时保留缩略图", () => {
+  beforeEach(async () => {
+    for (const item of await repo.list()) await repo.remove(item.id);
+    await repo.clearDraft();
+  });
+
+  it("只更新赛道内容时不清空已有缩略图（重命名场景）", async () => {
+    const track = await named("带缩略图", 3);
+    const thumb = "data:image/png;base64,THUMB";
+    await repo.save(track, thumb);
+    // 重命名时只传 track，不传 thumbnail
+    await repo.save({ ...track, name: "改名后" });
+    expect((await repo.list())[0]?.thumbnail).toBe(thumb);
+  });
+});

@@ -18,7 +18,9 @@ export class MemoryTrackRepository implements TrackRepository {
   }
 
   async save(track: Track, thumbnail?: string): Promise<void> {
-    this.tracks.set(track.id, { track, thumbnail });
+    // 未提供缩略图时保留原值：重命名等场景只改赛道内容，不应清空已有缩略图
+    const previous = this.tracks.get(track.id)?.thumbnail;
+    this.tracks.set(track.id, { track, thumbnail: thumbnail ?? previous });
   }
 
   async remove(id: string): Promise<void> {
