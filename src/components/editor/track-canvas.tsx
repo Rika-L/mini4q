@@ -40,6 +40,8 @@ export function TrackCanvas() {
   const endDrag = useEditorStore((state) => state.endDrag);
   const setHover = useEditorStore((state) => state.setHover);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; uid: string } | null>(null);
+  // 稳定关闭回调，避免右键菜单的文档级监听器反复绑定
+  const closeContextMenu = useCallback(() => setContextMenu(null), []);
 
   const onTap = useCallback(
     (point: { x: number; y: number }) => {
@@ -192,7 +194,7 @@ export function TrackCanvas() {
           x={contextMenu.x}
           y={contextMenu.y}
           uid={contextMenu.uid}
-          onClose={() => setContextMenu(null)}
+          onClose={closeContextMenu}
         />
       )}
     </div>
