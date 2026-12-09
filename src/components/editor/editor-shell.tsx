@@ -2,7 +2,7 @@
 
 import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Toggle } from "@/components/ui/toggle";
@@ -42,6 +42,7 @@ export function EditorShell() {
   const setColorMode = useEditorStore((state) => state.setColorMode);
   const rendererId = useEditorStore((state) => state.rendererId);
   const setRendererId = useEditorStore((state) => state.setRendererId);
+  const hydrateRendererId = useEditorStore((state) => state.hydrateRendererId);
   const viewMode = useEditorStore((state) => state.viewMode);
   const setViewMode = useEditorStore((state) => state.setViewMode);
   const canvasFreeView = useEditorStore((state) => state.canvasFreeView);
@@ -51,6 +52,10 @@ export function EditorShell() {
   const { save } = useTrackPersistence();
   const newTrack = useEditorStore((state) => state.newTrack);
   useEditorShortcuts({ onSave: () => void save() });
+  // 客户端挂载后再恢复渲染器选择，避免首屏 SSR/CSR 属性不一致触发 hydration mismatch
+  useEffect(() => {
+    hydrateRendererId();
+  }, [hydrateRendererId]);
   const { stats, closure } = analysis.layout;
   const errors = analysis.issues.filter((issue) => issue.level === "error");
   const warnings = analysis.issues.filter((issue) => issue.level === "warning");
@@ -109,7 +114,7 @@ export function EditorShell() {
           <Button size="xs" variant={rendererId === "kunlun" ? "secondary" : "ghost"} aria-pressed={rendererId === "kunlun"} title="使用昆仑原版渲染器（默认）" onClick={() => setRendererId("kunlun")}>
             昆仑引擎
           </Button>
-          <Button size="xs" variant={rendererId === "native" ? "secondary" : "ghost"} aria-pressed={rendererId === "native"} title="使用自研渲染器，不依赖昆仑解包代码" onClick={() => setRendererId("native")}>
+          <Button size="xs" variant={rendererId === "native" ? "secondary" : "ghost"} aria-pressed={rendererId === "native"} title="使用昆仑原始逻辑的 TypeScript 移植版" onClick={() => setRendererId("native")}>
             TS 移植版
           </Button>
           <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />

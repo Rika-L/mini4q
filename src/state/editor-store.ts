@@ -23,10 +23,13 @@ export const HISTORY_LIMIT = 50;
 
 const RENDERER_STORAGE_KEY = "mini4qu.rendererId";
 
-/** 渲染器选择只存在浏览器本地，不进入赛道 JSON */
+/** 渲染器选择的默认值。SSR 与客户端首屏必须一致，否则 hydration 会不匹配 */
+const DEFAULT_RENDERER_ID: RendererId = "kunlun";
+
+/** 渲染器选择只存在浏览器本地，不进入赛道 JSON；只在客户端挂载后调用 */
 function readRendererId(): RendererId {
-  if (typeof window === "undefined") return "kunlun";
-  return window.localStorage.getItem(RENDERER_STORAGE_KEY) === "native" ? "native" : "kunlun";
+  if (typeof window === "undefined") return DEFAULT_RENDERER_ID;
+  return window.localStorage.getItem(RENDERER_STORAGE_KEY) === "native" ? "native" : DEFAULT_RENDERER_ID;
 }
 
 /** 拖动模块过程中的状态。拖动只改变显示，松手时才写入赛道，所以撤销一步就是一个完整的拖动 */
@@ -124,6 +127,8 @@ interface EditorState {
   setHover: (uid: string | null) => void;
   setColorMode: (mode: ColorMode) => void;
   setRendererId: (id: RendererId) => void;
+  /** 客户端挂载后从 localStorage 恢复渲染器选择；首屏仍用默认值以避免 hydration 不匹配 */
+  hydrateRendererId: () => void;
   setViewMode: (mode: ViewMode) => void;
   toggleCanvasFreeView: () => void;
   /** 开始拖动模块 */
@@ -197,7 +202,7 @@ export const useEditorStore = create<EditorState>()(
       colorMode: DEFAULT_COLOR_MODE,
       viewMode: "2d",
       canvasFreeView: false,
-      rendererId: readRendererId(),
+      rendererId: DEFAULT_RENDERER_ID,
 
       setHover: (uid) => {
         if (get().hoverUid !== uid) set({ hoverUid: uid });
@@ -206,6 +211,10 @@ export const useEditorStore = create<EditorState>()(
       setRendererId: (rendererId) => {
         if (typeof window !== "undefined") window.localStorage.setItem(RENDERER_STORAGE_KEY, rendererId);
         set({ rendererId });
+      },
+      hydrateRendererId: () => {
+        const saved = readRendererId();
+        if (get().rendererId !== saved) set({ rendererId: saved });
       },
       setViewMode: (viewMode) => set({ viewMode }),
       toggleCanvasFreeView: () => set((state) => ({ canvasFreeView: !state.canvasFreeView })),
