@@ -208,9 +208,10 @@ export function EditorShell() {
         )}
       </div>
 
-      {/* 手机端模块快捷栏：仅 2D 视图 */}
+      {/* 手机端：工具栏 + 模块快捷栏。手机没有键盘和右键，必须提供编辑操作按钮 */}
       {is2d && (
         <div className="shrink-0 border-t md:hidden">
+          <EditorToolbar />
           <QuickBar />
         </div>
       )}
