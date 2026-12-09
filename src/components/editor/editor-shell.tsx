@@ -2,7 +2,7 @@
 
 import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { toast } from "sonner";
@@ -55,7 +55,9 @@ export function EditorShell() {
   const analysis = useMemo(() => analyzeTrack(track), [track]);
   const { save } = useTrackPersistence();
   const newTrack = useEditorStore((state) => state.newTrack);
-  useEditorShortcuts({ onSave: () => void save() });
+  // 稳定回调：包装成新箭头函数会让快捷键 effect 每次渲染都重绑监听器
+  const handleSaveShortcut = useCallback(() => { void save(); }, [save]);
+  useEditorShortcuts({ onSave: handleSaveShortcut });
   usePerfSampler();
   // 客户端挂载后再恢复渲染器选择，避免首屏 SSR/CSR 属性不一致触发 hydration mismatch
   useEffect(() => {
