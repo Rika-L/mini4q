@@ -37,6 +37,9 @@ export function useTrackPersistence() {
       await repo.current.clearDraft();
       // 只标记实际被保存的那份内容；异步期间的新编辑仍保持「未保存」
       useEditorStore.getState().markSaved(track);
+      // 保存成功后立即记住这条赛道：markSaved 不改变 track 引用，草稿订阅不会触发，
+      // 若只靠订阅写 LAST_TRACK_KEY，关闭浏览器后可能恢复不到刚保存的赛道。
+      window.localStorage.setItem(LAST_TRACK_KEY, track.id);
       toast.success(`已保存「${track.name}」`);
     } catch (error) {
       toast.error("保存失败", { description: error instanceof Error ? error.message : undefined });
