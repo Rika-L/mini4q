@@ -14,14 +14,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import { isTurningPath, TURN_STEP } from "@/core/model/types";
 import { pairingHint } from "@/lib/piece-format";
 import { TURN_MODES, TURN_MODE_LABELS, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
 import { useSelectedDef } from "./piece-library";
 
 /**
- * 编辑工具栏：清空、撤销、重做、顺旋、逆旋、90° 旋转、镜像、反接、删除。
- * 需要选中模块的操作在没有选中项时禁用；起点不能删除。
+ * 编辑工具栏：历史、整条赛道旋转、选中模块的旋转/镜像/转向/反接/删除。
+ * 每个按钮都带可见文字，避免纯图标难以理解；需要选中模块的操作在没有选中项时禁用。
  */
 export function EditorToolbar() {
   const selectedUid = useEditorStore((state) => state.selectedUid);
@@ -31,6 +32,7 @@ export function EditorToolbar() {
   const redo = useEditorStore((state) => state.redo);
   const removeSelected = useEditorStore((state) => state.removeSelected);
   const rotateSelected = useEditorStore((state) => state.rotateSelected);
+  const rotateTrack = useEditorStore((state) => state.rotateTrack);
   const toggleFlipSelected = useEditorStore((state) => state.toggleFlipSelected);
   const toggleReverseSelected = useEditorStore((state) => state.toggleReverseSelected);
   const setTurnMode = useEditorStore((state) => state.setTurnMode);
@@ -55,16 +57,16 @@ export function EditorToolbar() {
 
   return (
     <div className="border-b px-3 py-2">
-      {/* 工具栏挂在右侧窄边栏里，按钮较多时自动换行，避免右侧按钮被裁掉 */}
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+      <div className="flex flex-col gap-2">
+        {/* 历史与整体操作：这两组与是否选中模块无关 */}
         <div className="flex flex-wrap items-center gap-1">
+          <span className="mr-0.5 text-[10px] tracking-wide text-muted-foreground">历史</span>
           <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
             <AlertDialogTrigger
-              render={
-                <Button size="icon-sm" variant="ghost" aria-label="清空赛道" title="清空赛道" disabled={pieceCount <= 1} />
-              }
+              render={<Button size="xs" variant="ghost" aria-label="清空赛道" title="清空赛道（可撤销）" disabled={pieceCount <= 1} />}
             >
-              <Eraser className="size-4" />
+              <Eraser className="size-3.5" />
+              清空
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -87,58 +89,69 @@ export function EditorToolbar() {
             </AlertDialogContent>
           </AlertDialog>
 
-          <Button size="icon-sm" variant="ghost" aria-label="撤销" title="撤销 (Ctrl+Z)" disabled={!canUndo} onClick={undo}>
-            <Undo2 className="size-4" />
+          <Button size="xs" variant="ghost" aria-label="撤销" title="撤销 (Ctrl+Z)" disabled={!canUndo} onClick={undo}>
+            <Undo2 className="size-3.5" />
+            撤销
+          </Button>
+          <Button size="xs" variant="ghost" aria-label="重做" title="重做 (Ctrl+Shift+Z)" disabled={!canRedo} onClick={redo}>
+            <Redo2 className="size-3.5" />
+            重做
+          </Button>
+
+          <Separator orientation="vertical" className="mx-1 h-5" />
+          <span className="mr-0.5 text-[10px] tracking-wide text-muted-foreground">整体</span>
+          <Button
+            size="xs"
+            variant="outline"
+            aria-label="整条赛道逆时针旋转90°"
+            title="整条赛道逆时针旋转 90°，所有模块相对位置不变"
+            onClick={() => rotateTrack(90)}
+          >
+            <RotateCcw className="size-3.5" />
+            逆90°
           </Button>
           <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="重做"
-            title="重做 (Ctrl+Shift+Z)"
-            disabled={!canRedo}
-            onClick={redo}
+            size="xs"
+            variant="outline"
+            aria-label="整条赛道顺时针旋转90°"
+            title="整条赛道顺时针旋转 90°，所有模块相对位置不变"
+            onClick={() => rotateTrack(-90)}
           >
-            <Redo2 className="size-4" />
+            <RotateCw className="size-3.5" />
+            顺90°
           </Button>
         </div>
 
-        <p className="order-last w-full min-w-0 truncate text-xs text-muted-foreground" aria-live="polite">
-          {selectionText ? (
-            <>
-              已选中 <span className="text-foreground">{selectionText}</span>
-              {selected && selected.turn !== 0 && <span className="text-foreground"> · 转角 {selected.turn}°</span>}
-            </>
-          ) : (
-            "点击模块库添加，点击画布上的模块选中"
-          )}
-        </p>
-
+        {/* 单模块操作 */}
         <div className="flex flex-wrap items-center gap-1">
+          <span className="mr-0.5 text-[10px] tracking-wide text-muted-foreground">选中模块</span>
           <Button
-            size="icon-sm"
+            size="xs"
             variant="ghost"
-            aria-label="顺旋"
-            title={`顺旋：顺时针转 ${TURN_STEP}°`}
+            aria-label="顺旋15°"
+            title={`顺时针旋转选中模块 ${TURN_STEP}° (Q)`}
             disabled={!hasSelection}
             onClick={() => rotateSelected(-TURN_STEP)}
           >
-            <RotateCw className="size-4" />
+            <RotateCw className="size-3.5" />
+            顺{TURN_STEP}°
           </Button>
           <Button
-            size="icon-sm"
+            size="xs"
             variant="ghost"
-            aria-label="逆旋"
-            title={`逆旋：逆时针转 ${TURN_STEP}°`}
+            aria-label="逆旋15°"
+            title={`逆时针旋转选中模块 ${TURN_STEP}° (E)`}
             disabled={!hasSelection}
             onClick={() => rotateSelected(TURN_STEP)}
           >
-            <RotateCcw className="size-4" />
+            <RotateCcw className="size-3.5" />
+            逆{TURN_STEP}°
           </Button>
           <Button
             size="xs"
             variant="ghost"
             aria-label="顺旋90°"
-            title="顺时针旋转 90°"
+            title="顺时针旋转选中模块 90° (Shift+Q)"
             disabled={!hasSelection}
             onClick={() => rotateSelected(-90)}
           >
@@ -148,7 +161,7 @@ export function EditorToolbar() {
             size="xs"
             variant="ghost"
             aria-label="逆旋90°"
-            title="逆时针旋转 90°"
+            title="逆时针旋转选中模块 90° (Shift+E)"
             disabled={!hasSelection}
             onClick={() => rotateSelected(90)}
           >
@@ -167,39 +180,52 @@ export function EditorToolbar() {
             </Button>
           ) : (
             <Button
-              size="icon-sm"
+              size="xs"
               variant="ghost"
               aria-label="左右镜像"
-              title="左右镜像"
+              title="左右镜像选中模块 (F)"
               disabled={!hasSelection}
               onClick={toggleFlipSelected}
             >
-              <FlipHorizontal2 className="size-4" />
+              <FlipHorizontal2 className="size-3.5" />
+              镜像
             </Button>
           )}
           <Button
             size="xs"
             variant={selected?.reverse ? "secondary" : "outline"}
-            aria-label="反向连接"
-            title={canReverse ? "反接：从出口进入，坡道由下坡变上坡（或反向）" : "选中 20/30/45/60° 坡道后可反接上下坡"}
+            aria-label="反接坡道"
+            title={canReverse ? "反接坡道 (R)：从出口进入，上坡变下坡" : "选中 20/30/45/60° 坡道后可反接"}
             disabled={!hasSelection || !canReverse}
             onClick={toggleReverseSelected}
           >
             <ArrowLeftRight className="size-3.5" />
-            {selected?.reverse ? "已反接" : "反接坡道"}
+            {selected?.reverse ? "已反接" : "反接"}
           </Button>
           <Button
-            size="icon-sm"
+            size="xs"
             variant="ghost"
             aria-label="删除"
-            title="删除 (Delete)"
+            title="删除选中模块 (Delete)"
             disabled={!hasSelection || isStart}
             onClick={removeSelected}
           >
-            <Trash2 className="size-4" />
+            <Trash2 className="size-3.5" />
+            删除
           </Button>
         </div>
       </div>
+
+      <p className="mt-2 min-w-0 truncate text-xs text-muted-foreground" aria-live="polite">
+        {selectionText ? (
+          <>
+            已选中 <span className="text-foreground">{selectionText}</span>
+            {selected && selected.turn !== 0 && <span className="text-foreground"> · 转角 {selected.turn}°</span>}
+          </>
+        ) : (
+          "点击模块库添加，点击画布上的模块选中；右键模块可快捷操作"
+        )}
+      </p>
       {hint && <p className="mt-1 truncate text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
