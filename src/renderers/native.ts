@@ -1,5 +1,5 @@
 import type { TrackFaces } from "@/render3d/geometry";
-import { drawTrackLegacy } from "./native/draw2d-legacy";
+import { drawNativeTrack2D } from "./native/draw2d";
 import { createNativeInteractiveScene, drawNativeCanvas, prepareNativeScene } from "./native/canvas";
 import type { TrackRenderer } from "./types";
 
@@ -14,15 +14,7 @@ export const nativeRenderer: TrackRenderer<TrackFaces> = {
   capabilities: { freeView: true, thumbnails: false },
 
   draw2D: (ctx, layout, camera, size, dpr, options) => {
-    drawTrackLegacy(ctx, layout, camera, size, dpr, {
-      showGrid: options.showGrid,
-      selectedUid: options.selectedUid,
-      colorMode: options.colorMode,
-      hoverUid: null,
-      draggingUid: options.selectedUid ?? null,
-      snapPoint: null,
-      showLabels: false,
-    });
+    drawNativeTrack2D(ctx, layout, camera, size, dpr, options);
   },
 
   canvas: {
