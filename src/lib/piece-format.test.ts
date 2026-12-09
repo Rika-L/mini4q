@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { getPieceDef } from "@/core/catalog";
+import { categoryLabel, heightLabel, lengthLabel, pairingHint, rollLabel, sizeLabel, toneLabel } from "./piece-format";
+
+describe("零件文字格式化", () => {
+  it("类别与家族标签", () => {
+    expect(categoryLabel("straight")).toBe("直道");
+    expect(categoryLabel("corner")).toBe("弯道");
+    expect(categoryLabel("challenge")).toBe("难点");
+    expect(toneLabel("bank")).toBe("横坡");
+  });
+
+  it("尺寸与长度", () => {
+    const def = getPieceDef("straight-full")!;
+    expect(sizeLabel(def)).toContain("cm");
+    expect(lengthLabel(def)).toMatch(/cm$/);
+  });
+
+  it("高度描述各类型", () => {
+    // 昆仑坡道带 97 点精确剖面，归为 profile 类型
+    expect(heightLabel(getPieceDef("bank-30")!)).toBe("自定义起伏");
+    expect(heightLabel(getPieceDef("cliff-15")!)).toContain("落差");
+    expect(heightLabel(getPieceDef("straight-full")!)).toBe("平");
+  });
+
+  it("横坡描述", () => {
+    expect(rollLabel(getPieceDef("bank-straight-30")!)).toBe("横坡 30°");
+    expect(rollLabel(getPieceDef("bank-30")!)).toContain("→");
+    expect(rollLabel(getPieceDef("straight-full")!)).toBeNull();
+  });
+
+  it("坡道提示覆盖全部昆仑坡度模块", () => {
+    for (const id of ["bank-20", "bank-30", "bank-45", "bank-60"]) {
+      expect(pairingHint(getPieceDef(id)!)).toContain("反接");
+    }
+  });
+
+  it("有昆仑 id 的坡道优先给反接提示，不重复给横坡配对提示", () => {
+    const hint = pairingHint(getPieceDef("bank-30")!);
+    expect(hint).toContain("反接");
+    expect(hint).not.toContain("横坡引入");
+  });
+});
