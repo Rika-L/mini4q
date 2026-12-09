@@ -35,7 +35,9 @@ describe("五轨零件目录", () => {
   it("占地尺寸、中心线长度和圈长逐项取自昆仑原始数据", () => {
     for (const def of catalog) {
       const spec = KUNLUN_PIECES[def.kunlunId!]!;
-      expect(def.name, def.id).toBe(spec.label);
+      // 同名横坡弯道在显示层加「横坡」标识以区分，几何与源数据仍来自昆仑
+      const expectedName = def.id === "bank-corner-45" ? spec.label.replace("弯道", "横坡弯") : spec.label;
+      expect(def.name, def.id).toBe(expectedName);
       expect(def.size.w, def.id).toBeCloseTo(spec.lenMm / 10, 2);
       expect(def.size.h, def.id).toBeCloseTo(spec.widMm / 10, 2);
       expect(def.length, def.id).toBeCloseTo(spec.trackMm / 50, 2);
@@ -123,5 +125,15 @@ describe("五轨零件目录", () => {
     expect(rainbow?.path).toEqual({ kind: "arc", radius: 60.5, angle: 180 });
     expect(rainbow?.height).toEqual({ kind: "flat" });
     expect(rainbow?.special).toBe("rainbow");
+  });
+});
+
+describe("零件名称唯一性", () => {
+  it("模块库里没有同名零件，避免用户混淆", () => {
+    const names = new Set<string>();
+    for (const def of getCatalog(5)) {
+      expect(names.has(def.name), `重复名称: ${def.name}`).toBe(false);
+      names.add(def.name);
+    }
   });
 });

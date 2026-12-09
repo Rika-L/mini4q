@@ -144,7 +144,11 @@ function buildPiece(defId: string, meta: PieceMeta): PieceDef {
 
   return {
     id: defId,
-    name: spec.label,
+    // 昆仑数据里部分普通弯道与横坡弯道同名（都叫「N°弯道」），模块库无法区分；
+    // 仅当该 label 在昆仑数据中重复时，才给横坡版加标识。几何与源数据不变。
+    name: meta.roll && defId.startsWith("bank-corner") && Object.values(KUNLUN_PIECES).filter((s) => s.label === spec.label).length > 1
+      ? spec.label.replace("弯道", "横坡弯")
+      : spec.label,
     category: meta.category,
     size: { w: round2(spec.lenMm / 10), h: round2(spec.widMm / 10) },
     length: round2(spec.trackMm / 50),
