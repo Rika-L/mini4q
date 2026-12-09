@@ -147,3 +147,57 @@ export function findPiece(track: Track, uid: string | null): Piece | undefined {
   if (!uid) return undefined;
   return track.pieces.find((piece) => piece.uid === uid);
 }
+
+/**
+ * 批量旋转：只对 uid 集合内的模块生效。
+ * - 顺序拼接模块（无 free）：叠加 turn，跟随整条链路的朝向变化；
+ * - 自由摆放模块：位置绕选区枢轴旋转、朝向叠加 delta。
+ * 枢轴取选区第一个模块的入口，整体绕它转动，选区外模块不受影响。
+ */
+export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: number, context: EditContext = {}): Track {
+  if (!delta || uids.size === 0) return track;
+  const layout = buildLayout(track);
+  const selected = layout.pieces.filter((piece) => uids.has(piece.piece.uid) && piece.def);
+  if (selected.length === 0) return track;
+  const pivot = selected[0]!.entry;
+  const radians = (delta * Math.PI) / 180;
+  const cosine = Math.cos(radians);
+  const sine = Math.sin(radians);
+  const pieces = track.pieces.map((piece) => {
+    if (!uids.has(piece.uid)) return piece;
+    if (!piece.free) return { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+    const dx = piece.free.x - pivot.x;
+    const dy = piece.free.y - pivot.y;
+    return {
+      ...piece,
+      free: {
+        ...piece.free,
+        x: pivot.x + dx * cosine - dy * sine,
+        y: pivot.y + dx * sine + dy * cosine,
+        heading: normalizeAngle(piece.free.heading + delta),
+      },
+    };
+  });
+  return commit(track, pieces, context.now);
+}
+
+/**
+ * 批量平移：把选区模块整体移动 (dx, dy)。
+ * 顺序拼接模块会被转成自由摆放（记录其当前入口），从而脱离上游、整组一起移动。
+ */
+export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: number, dy: number, context: EditContext = {}): Track {
+  if ((dx === 0 && dy === 0) || uids.size === 0) return track;
+  const layout = buildLayout(track);
+  const byUid = new Map(layout.pieces.map((p) => [p.piece.uid, p]));
+  const pieces = track.pieces.map((piece) => {
+    if (!uids.has(piece.uid)) return piece;
+    const laidOut = byUid.get(piece.uid)!;
+    const positioned = piece.free ?? {
+      x: laidOut.entry.x,
+      y: laidOut.entry.y,
+      heading: normalizeAngle(laidOut.entry.heading - (piece.turn ?? 0)),
+    };
+    return { ...piece, autoTurn: false, free: { ...positioned, x: positioned.x + dx, y: positioned.y + dy } };
+  });
+  return commit(track, pieces, context.now);
+}

@@ -1,6 +1,6 @@
 import { buildLayout, snapFreePose, type SnapTarget, type TrackLayout } from "@/core/geom";
 import { samplePiece } from "@/core/geom/sample";
-import { clearTrack, insertPiece, removePiece, rotatePiece, rotateTrack, toggleFlip, updatePiece } from "@/core/edit";
+import { clearTrack, insertPiece, removePiece, rotatePiece, rotatePieces, rotateTrack, toggleFlip, updatePiece } from "@/core/edit";
 import { createTrack } from "@/core/model/factory";
 import { defaultTrack } from "@/core/presets";
 import { getPieceDef } from "@/core/catalog";
@@ -43,6 +43,10 @@ export interface DragState {
   target: SnapTarget | null;
   /** 本次命中的所有吸附点：两端同时可吸时有两个，用于画布同时高亮 */
   targets: SnapTarget[];
+  /** 多选整组拖动时，选区各模块在按下时的初始位姿 */
+  groupOrigins?: Map<string, FreePose>;
+  /** 多选整组拖动时，选区各模块的当前位姿（随指针更新） */
+  groupPoses?: Map<string, FreePose>;
   /** 按下时模块的入口位姿（不含附加转角） */
   start: FreePose;
   /**
@@ -83,6 +87,18 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   const index = track.pieces.findIndex((piece) => piece.uid === drag.uid);
   if (index < 0) return track;
   const pieces = [...track.pieces];
+  // 多选整组：预览时把所有选中模块都换成当前位姿
+  if (drag.groupPoses) {
+    drag.groupPoses.forEach((pose, uid) => {
+      const at = pieces.findIndex((piece) => piece.uid === uid);
+      if (at >= 0) pieces[at] = { ...pieces[at]!, free: pose, autoTurn: false };
+    });
+    if (drag.following) {
+      const at = pieces.findIndex((piece) => piece.uid === drag.following!.uid);
+      if (at >= 0) pieces[at] = { ...pieces[at]!, free: drag.following.pose };
+    }
+    return { ...track, pieces };
+  }
   // 显示时同样固定镜像，保证预览、吸附计算与松手后的形状是同一块模块
   pieces[index] = { ...pieces[index], free: drag.pose, autoTurn: false, flip: drag.flip };
   if (drag.following) {
@@ -118,9 +134,17 @@ interface Viewport {
   height: number;
 }
 
+/** 连续选区：数组下标的锚点与当前端；anchor===head 即单选 */
+export interface Selection {
+  anchor: number;
+  head: number;
+}
+
 interface EditorState {
   track: Track;
   selectedUid: string | null;
+  /** 连续多选区间，null 表示无选区；selectedUid 始终指向 head，保持旧调用兼容 */
+  selection: Selection | null;
   camera: Camera;
   /** 画布的像素尺寸（CSS 像素） */
   viewport: Viewport;
@@ -173,6 +197,12 @@ interface EditorState {
   /** 草稿恢复：内容未保存，但对应的赛道已存在于存储中 */
   markUnsavedButPersisted: () => void;
   select: (uid: string | null) => void;
+  /** Shift+点击：以当前 head 为锚点扩展/收缩连续选区 */
+  selectRange: (uid: string) => void;
+  /** 当前连续选区覆盖的模块下标（升序） */
+  selectedIndices: () => number[];
+  /** 整体旋转选区内的模块 */
+  rotateSelection: (delta: number) => void;
   setCamera: (camera: Camera) => void;
   setViewport: (width: number, height: number) => void;
   toggleGrid: () => void;
@@ -213,6 +243,7 @@ export const useEditorStore = create<EditorState>()(
     (set, get) => ({
       track: defaultTrack(),
       selectedUid: null,
+      selection: null,
       camera: { scale: 1, x: 0, y: 0 },
       viewport: { width: 0, height: 0 },
       showGrid: true,
@@ -242,11 +273,31 @@ export const useEditorStore = create<EditorState>()(
       toggleCanvasFreeView: () => set((state) => ({ canvasFreeView: !state.canvasFreeView })),
 
       beginDrag: (uid, world) => {
-        const layout = buildLayout(get().track);
+        const { track, selection } = get();
+        const layout = buildLayout(track);
         const index = layout.pieces.findIndex((p) => p.piece.uid === uid);
         const piece = layout.pieces[index];
         if (!piece?.def) return;
         const start = freePoseOf(piece);
+
+        // 多选：被拖模块在选区内且选区 > 1 时，整组一起移动
+        const selectedIdx = selectedIndicesOf(track, selection, uid);
+        if (selectedIdx.length > 1) {
+          const groupOrigins = new Map<string, FreePose>();
+          for (const i of selectedIdx) {
+            const p = layout.pieces[i]!;
+            groupOrigins.set(p.piece.uid, freePoseOf(p));
+          }
+          // 选区后紧邻的模块若未自由摆放，整组移动会带动它；先固定它的位置
+          const afterIndex = Math.max(...selectedIdx) + 1;
+          const afterPiece = layout.pieces[afterIndex];
+          const following = afterPiece?.def && !afterPiece.piece.free
+            ? { uid: afterPiece.piece.uid, pose: freePoseOf(afterPiece) }
+            : undefined;
+          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], groupOrigins, following, layout } });
+          return;
+        }
+
         // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
         const next = layout.pieces[index + 1];
         const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
@@ -256,6 +307,16 @@ export const useEditorStore = create<EditorState>()(
       moveDrag: (world) => {
         const drag = get().drag;
         if (!drag) return;
+        // 多选整组拖动：按指针位移平移所有选中模块，落盘 pose 供 endDrag 使用
+        if (drag.groupOrigins) {
+          const dx = world.x - drag.origin.x;
+          const dy = world.y - drag.origin.y;
+          const origins = drag.groupOrigins;
+          const moved = new Map<string, FreePose>();
+          origins.forEach((pose, uid) => moved.set(uid, { ...pose, x: pose.x + dx, y: pose.y + dy }));
+          set({ drag: { ...drag, pose: moved.get(drag.uid) ?? drag.pose, groupPoses: moved } });
+          return;
+        }
         // 复用按下时的布局：拖拽期间其它模块不动，吸附只需要这份静态数据
         const layout = drag.layout;
         const piece = layout.pieces.find((p) => p.piece.uid === drag.uid);
@@ -280,6 +341,16 @@ export const useEditorStore = create<EditorState>()(
       endDrag: () => {
         const drag = get().drag;
         if (!drag) return;
+        // 多选整组：把所有选中模块的当前位姿一次性写回
+        if (drag.groupPoses) {
+          let track = get().track;
+          drag.groupPoses.forEach((pose, uid) => {
+            track = updatePiece(track, uid, { free: pose, autoTurn: false });
+          });
+          if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
+          set({ drag: null, track });
+          return;
+        }
         // 手工拖动视为用户接管了弯道方向，固定镜像，避免之后自动转向又把它翻过去
         let track = updatePiece(get().track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
         if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
@@ -289,7 +360,7 @@ export const useEditorStore = create<EditorState>()(
       setTrack: (track) => {
         // 外部载入的赛道（导入、草稿恢复）都是未保存内容，必须清掉旧快照，
         // 否则会沿用上一条赛道的「已保存」状态。
-        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: null, persisted: false });
+        set({ track, selectedUid: null, selection: null, drag: null, hoverUid: null, savedSnapshot: null, persisted: false });
         // 赛道是一次全新载入，撤销不能跳回上一条赛道
         clearHistory();
       },
@@ -312,14 +383,14 @@ export const useEditorStore = create<EditorState>()(
       },
 
       loadTrack: (track) => {
-        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: true });
+        set({ track, selectedUid: null, selection: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: true });
         clearHistory();
       },
 
       newTrack: () => {
         const track = createTrack();
         // 新赛道内容是干净的，但还没有保存过
-        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: false });
+        set({ track, selectedUid: null, selection: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: false });
         clearHistory();
       },
 
@@ -331,7 +402,45 @@ export const useEditorStore = create<EditorState>()(
       },
       markUnsaved: () => set({ persisted: false }),
       markUnsavedButPersisted: () => set({ persisted: true }),
-      select: (uid) => set({ selectedUid: uid }),
+      select: (uid) => {
+        if (!uid) {
+          set({ selectedUid: null, selection: null });
+          return;
+        }
+        const index = get().track.pieces.findIndex((piece) => piece.uid === uid);
+        set({ selectedUid: uid, selection: index >= 0 ? { anchor: index, head: index } : null });
+      },
+
+      selectRange: (uid) => {
+        const { track, selection } = get();
+        const index = track.pieces.findIndex((piece) => piece.uid === uid);
+        if (index < 0) return;
+        // 已有选区时以原锚点扩展；否则以当前选中项为锚点
+        const anchor = selection?.anchor ?? track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
+        const start = anchor >= 0 ? anchor : index;
+        set({ selection: { anchor: start, head: index }, selectedUid: uid });
+      },
+
+      selectedIndices: () => {
+        const { selection, track } = get();
+        if (!selection) {
+          const index = track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
+          return index >= 0 ? [index] : [];
+        }
+        const from = Math.min(selection.anchor, selection.head);
+        const to = Math.max(selection.anchor, selection.head);
+        return Array.from({ length: to - from + 1 }, (_, offset) => from + offset).filter(
+          (index) => index >= 0 && index < track.pieces.length,
+        );
+      },
+
+      rotateSelection: (delta) => {
+        const indices = get().selectedIndices();
+        if (indices.length === 0) return;
+        const uids = new Set(indices.map((index) => get().track.pieces[index]!.uid));
+        set({ track: rotatePieces(get().track, uids, delta) });
+      },
+
       setCamera: (camera) => set({ camera }),
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
       toggleLabels: () => set((state) => ({ showLabels: !state.showLabels })),
@@ -371,11 +480,16 @@ export const useEditorStore = create<EditorState>()(
         const { track, selectedUid } = get();
         if (!selectedUid) return;
         // 被删的模块可能正在拖拽，删除后 drag 必须一起清掉
-        set({ track: removePiece(track, selectedUid), selectedUid: null, drag: null });
+        set({ track: removePiece(track, selectedUid), selectedUid: null, selection: null, drag: null });
       },
 
       rotateSelected: (delta) => {
         finishDragOfSelected(get);
+        const indices = get().selectedIndices();
+        if (indices.length > 1) {
+          get().rotateSelection(delta);
+          return;
+        }
         const { track, selectedUid } = get();
         if (selectedUid) set({ track: rotatePiece(track, selectedUid, delta) });
       },
@@ -408,7 +522,7 @@ export const useEditorStore = create<EditorState>()(
         if (selectedUid) set({ track: updatePiece(track, selectedUid, patch) });
       },
 
-      clear: () => set({ track: clearTrack(get().track), selectedUid: null, drag: null }),
+      clear: () => set({ track: clearTrack(get().track), selectedUid: null, selection: null, drag: null }),
 
       setTurnMode: (mode) => {
         finishDragOfSelected(get);
@@ -435,6 +549,18 @@ export const useEditorStore = create<EditorState>()(
     },
   ),
 );
+
+/** 给定 uid 返回应一起操作的连续下标：有选区且包含该 uid 时用选区，否则只用该模块 */
+function selectedIndicesOf(track: Track, selection: Selection | null, uid: string): number[] {
+  const index = track.pieces.findIndex((piece) => piece.uid === uid);
+  if (index < 0) return [];
+  if (!selection || (selection.anchor !== index && selection.head !== index && (index < Math.min(selection.anchor, selection.head) || index > Math.max(selection.anchor, selection.head)))) {
+    return [index];
+  }
+  const from = Math.min(selection.anchor, selection.head);
+  const to = Math.max(selection.anchor, selection.head);
+  return Array.from({ length: to - from + 1 }, (_, offset) => from + offset).filter((i) => i >= 0 && i < track.pieces.length);
+}
 
 /** 载入/新建赛道时清空撤销历史，避免 Ctrl+Z 跳回上一条完全不同的赛道 */
 function clearHistory(): void {

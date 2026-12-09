@@ -18,7 +18,7 @@ import { useEditorStore } from "@/state/editor-store";
 
 export interface GestureOptions {
   /** 点击（没有拖动）时触发，参数是点击处的世界坐标（厘米） */
-  onTap?: (point: Point) => void;
+  onTap?: (point: Point, shiftKey: boolean) => void;
   /** 开始拖动模块 */
   onDragStart?: (uid: string, world: Point) => void;
   /** 拖动模块到某个世界坐标 */
@@ -48,6 +48,8 @@ interface Gesture {
   world: Point;
   /** 按下处所在的模块 */
   uid: string | null;
+  /** 按下时是否按住 Shift，用于连续多选 */
+  shiftKey: boolean;
 }
 
 /** 超过这个像素距离才算拖动，否则视为点击 */
@@ -101,6 +103,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
       world: { x: 0, y: 0 },
       uid: null,
+      shiftKey: false,
     };
   }, []);
 
@@ -147,6 +150,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
           distance: 0,
           world,
           uid: pickPiece(layoutRef.current, world)?.piece.uid ?? null,
+          shiftKey: event.shiftKey,
         };
       } else if (pointers.current.size === 2) {
         // 第二根手指按下时结束模块拖动，转为缩放
@@ -236,7 +240,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       // 单指点击（没有拖动、没有出现过第二根手指）用来选中或取消选中。
       // pointercancel 是系统中断（来电、手势切换），不是用户点击，不能触发选中。
       if (allowTap && wasSingle && g?.mode === "pending" && !multiTouch.current && moved.current <= TAP_SLOP) {
-        onTap?.(g.world);
+        onTap?.(g.world, g.shiftKey);
       }
 
       if (pointers.current.size === 0) {
@@ -251,6 +255,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
           distance: 0,
           world: { x: 0, y: 0 },
           uid: null,
+          shiftKey: false,
         };
       }
     },

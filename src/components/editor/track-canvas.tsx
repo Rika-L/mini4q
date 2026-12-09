@@ -37,6 +37,7 @@ export function TrackCanvas() {
   const draggingUid = drag?.uid ?? null;
 
   const select = useEditorStore((state) => state.select);
+  const selectRange = useEditorStore((state) => state.selectRange);
   const beginDrag = useEditorStore((state) => state.beginDrag);
   const moveDrag = useEditorStore((state) => state.moveDrag);
   const endDrag = useEditorStore((state) => state.endDrag);
@@ -46,10 +47,12 @@ export function TrackCanvas() {
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
 
   const onTap = useCallback(
-    (point: { x: number; y: number }) => {
-      select(pickPiece(layout, point)?.piece.uid ?? null);
+    (point: { x: number; y: number }, shiftKey: boolean) => {
+      const uid = pickPiece(layout, point)?.piece.uid ?? null;
+      if (shiftKey && uid) selectRange(uid);
+      else select(uid);
     },
-    [layout, select],
+    [layout, select, selectRange],
   );
 
   const gestures = useCanvasGestures(canvasRef, {
