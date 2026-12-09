@@ -21,5 +21,27 @@ export function buildPiecePreviewLayout(def: PieceDef, flip = false): TrackLayou
     updatedAt: PREVIEW_TIME,
     pieces: [{ uid: PREVIEW_PIECE_UID, defId: def.id, turn: 0, flip }],
   };
-  return buildLayout(track, (id) => (id === def.id ? def : getPieceDef(id)));
+  const layout = buildLayout(track, (id) => (id === def.id ? def : getPieceDef(id)));
+
+  // 反接坡道的高度剖面沿行进方向倒放，入口 0 → 出口负值，单独预览时会沉到地台下。
+  // 预览是纯展示：整体抬升让最低点落在地面 0，不改变赛道数据。
+  let minZ = 0;
+  for (const piece of layout.pieces) {
+    for (const sample of piece.samples.centerline) minZ = Math.min(minZ, sample.z);
+  }
+  if (minZ < 0) {
+    const lift = -minZ;
+    for (const piece of layout.pieces) {
+      piece.entry = { ...piece.entry, z: piece.entry.z + lift };
+      piece.exit = { ...piece.exit, z: piece.exit.z + lift };
+      const shift = (s: { x: number; y: number; z: number; roll: number; heading: number; t: number }) => ({ ...s, z: s.z + lift });
+      piece.samples = {
+        ...piece.samples,
+        centerline: piece.samples.centerline.map(shift),
+        left: piece.samples.left.map(shift),
+        right: piece.samples.right.map(shift),
+      };
+    }
+  }
+  return layout;
 }
