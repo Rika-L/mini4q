@@ -198,3 +198,4 @@ TypeScript 保持 5.9：脚手架默认使用 5.x，7.0 是全新的原生版本
 - [x] S103. 3D 多选高亮：buildTrackMesh 接受额外选中 uid，3D 预览中整个选区一起高亮；Canvas 画法本身无选中高亮，保持原样。
 - [x] S104. 修复保存成功后未记录最近赛道（markSaved 不改 track 引用导致草稿订阅不触发），刷新后可能恢复不到刚保存的赛道。
 - [x] S105. 数据健壮性：校验拒绝含控制字符的赛道名与模块标识；用户 renaming 时清理控制字符，避免破坏单行显示、文件名与图片说明。
+- [x] S106. 代码清理：移除未使用的 updateSelected action 与 canvasToDataUrl 导出函数。
