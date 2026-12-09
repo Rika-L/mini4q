@@ -63,6 +63,9 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
   /** 拖动中每帧最多处理一次移动 */
   const frame = useRef(0);
   const pendingWorld = useRef<Point | null>(null);
+  /** 悬停命中检测每帧最多一次，避免快速移动时反复做 O(n) 检测 */
+  const hoverFrame = useRef(0);
+  const pendingHoverPoint = useRef<PointerSpot | null>(null);
 
   /** 拖动过程中摆放结果会变，用 ref 让事件回调总能读到最新的 */
   const layoutRef = useRef(layout);
@@ -159,11 +162,16 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
   const onPointerMove = useCallback(
     (event: ReactPointerEvent<HTMLCanvasElement>) => {
       const previous = pointers.current.get(event.pointerId);
-      // 没有按下时只做悬停提示
+      // 没有按下时只做悬停提示，按帧合并
       if (!previous) {
         if (event.buttons === 0 && pointers.current.size === 0) {
-          const hit = pickPiece(layoutRef.current, toWorld(localPoint(event)));
-          onHover?.(hit?.piece.uid ?? null);
+          pendingHoverPoint.current = localPoint(event);
+          if (hoverFrame.current) return;
+          hoverFrame.current = requestAnimationFrame(() => {
+            hoverFrame.current = 0;
+            const point = pendingHoverPoint.current;
+            if (point) onHover?.(pickPiece(layoutRef.current, toWorld(point))?.piece.uid ?? null);
+          });
         }
         return;
       }
@@ -197,15 +205,16 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
     [applyDrag, localPoint, onHover, resolve, toWorld],
   );
 
-  const onPointerUp = useCallback(
-    (event: ReactPointerEvent<HTMLCanvasElement>) => {
+  const endPointer = useCallback(
+    (event: ReactPointerEvent<HTMLCanvasElement>, allowTap: boolean) => {
       const wasSingle = pointers.current.size === 1;
       const g = gesture.current;
       pointers.current.delete(event.pointerId);
 
       if (g?.mode === "piece") onDragEnd?.();
-      // 单指点击（没有拖动、没有出现过第二根手指）用来选中或取消选中
-      if (wasSingle && g?.mode === "pending" && !multiTouch.current && moved.current <= TAP_SLOP) {
+      // 单指点击（没有拖动、没有出现过第二根手指）用来选中或取消选中。
+      // pointercancel 是系统中断（来电、手势切换），不是用户点击，不能触发选中。
+      if (allowTap && wasSingle && g?.mode === "pending" && !multiTouch.current && moved.current <= TAP_SLOP) {
         onTap?.(g.world);
       }
 
@@ -226,6 +235,14 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
     },
     [onDragEnd, onTap],
   );
+
+  const onPointerUp = useCallback((event: ReactPointerEvent<HTMLCanvasElement>) => endPointer(event, true), [endPointer]);
+  const onPointerCancel = useCallback((event: ReactPointerEvent<HTMLCanvasElement>) => endPointer(event, false), [endPointer]);
+
+  // 组件卸载时取消未执行的悬停检测，避免回调写入已卸载组件
+  useEffect(() => () => {
+    if (hoverFrame.current) cancelAnimationFrame(hoverFrame.current);
+  }, []);
 
   // 滚轮缩放要以鼠标所在位置为中心，并且阻止页面滚动，所以用原生事件监听
   useEffect(() => {
@@ -254,7 +271,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
   }, [canvasRef, onHover]);
 
   return useMemo(
-    () => ({ handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp } }),
-    [onPointerDown, onPointerMove, onPointerUp],
+    () => ({ handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel } }),
+    [onPointerDown, onPointerMove, onPointerUp, onPointerCancel],
   );
 }
