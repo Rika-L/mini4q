@@ -13,6 +13,8 @@ export interface PieceFootprint {
   color?: string;
   heightPalette?: string;
   heightColor?: boolean;
+  inlet: { x: number; y: number; z: number; heading: number };
+  outlet: { x: number; y: number; z: number; heading: number };
   lanes: Array<{ left: FootprintPoint[]; right: FootprintPoint[] }>;
 }
 
