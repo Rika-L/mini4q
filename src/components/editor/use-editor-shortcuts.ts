@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { TURN_STEP } from "@/core/model/types";
 import { useEditorStore } from "@/state/editor-store";
 
 /**
@@ -8,6 +9,8 @@ import { useEditorStore } from "@/state/editor-store";
  * - Delete / Backspace：删除选中模块
  * - Ctrl/Cmd + Z：撤销；Ctrl/Cmd + Shift + Z 或 Ctrl + Y：重做
  * - Ctrl/Cmd + S：保存
+ * - Q / E：顺 / 逆旋选中模块 15°；Shift + Q / E：顺 / 逆旋 90°
+ * - F：左右镜像；R：反接坡道
  * - Esc：取消选中
  * 焦点在输入框里时不处理，避免影响输入。
  */
@@ -37,7 +40,30 @@ export function useEditorShortcuts({ onSave }: { onSave?: () => void } = {}) {
         store.redo();
         return;
       }
-      if (modifier) return;
+      if (modifier || event.altKey) return;
+
+      if (store.selectedUid) {
+        if (key === "q") {
+          event.preventDefault();
+          store.rotateSelected(event.shiftKey ? -90 : -TURN_STEP);
+          return;
+        }
+        if (key === "e") {
+          event.preventDefault();
+          store.rotateSelected(event.shiftKey ? 90 : TURN_STEP);
+          return;
+        }
+        if (key === "f") {
+          event.preventDefault();
+          store.toggleFlipSelected();
+          return;
+        }
+        if (key === "r") {
+          event.preventDefault();
+          store.toggleReverseSelected();
+          return;
+        }
+      }
 
       if ((event.key === "Delete" || event.key === "Backspace") && store.selectedUid) {
         // 起点不能删除；Backspace 还要拦住，避免浏览器后退
