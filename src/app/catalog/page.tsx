@@ -25,10 +25,10 @@ export default function CatalogPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">五轨零件规范</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            尺寸依据 Mini4WD Online Track Editor 的零件规范；规范中没有的模块按名称估算，标注为「待校准」。
+            尺寸与高度剖面依据昆仑四驱「赛道数据库正式版 V2」；昆仑未给出的剖面按单峰近似，标注为「待校准」。
           </p>
         </div>
-        <Button variant="outline" render={<Link href="/models" />}>
+        <Button variant="outline" nativeButton={false} render={<Link href="/models" />}>
           查看零件模型图鉴
         </Button>
       </header>

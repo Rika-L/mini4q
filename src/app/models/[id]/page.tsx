@@ -133,7 +133,7 @@ export default async function PieceDetailPage({ params }: { params: Promise<{ id
               <p>江门四驱联盟画法 Canvas 按赛道数据库尺寸绘制，不放大高度；three.js 预览完善前暂以 WIP 占位显示。</p>
             </CardContent>
           </Card>
-          <Button render={<Link href="/editor" />} className="mt-4 w-full">
+          <Button nativeButton={false} render={<Link href="/editor" />} className="mt-4 w-full">
             在编辑器中使用
           </Button>
         </div>
