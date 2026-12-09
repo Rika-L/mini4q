@@ -92,9 +92,21 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
           <ul className="list-none">
             {BUILTIN_TRACKS.map((track, index) => (
               <li key={track.id} className="flex items-start gap-2 border-b py-3 last:border-b-0">
+                {track.prototypeImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- 本地官方原型图，不需要图片优化
+                  <img src={track.prototypeImage} alt={`${track.name} 官方原型图`} className="h-12 w-20 shrink-0 rounded border object-contain bg-white" />
+                ) : (
+                  <div className="h-12 w-20 shrink-0 rounded border bg-muted" />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium" title={track.name}>{track.name}</p>
                   <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground" title={track.competition}>{track.competition}</p>
+                  {track.officialLength && <p className="mt-0.5 text-xs text-muted-foreground">{track.officialLength}</p>}
+                  {track.prototypeSource && (
+                    <a href={track.prototypeSource} target="_blank" rel="noreferrer" className="mt-0.5 inline-block text-xs text-primary hover:underline">
+                      原型图来源
+                    </a>
+                  )}
                 </div>
                 <Button
                   size="icon-xs"

@@ -128,6 +128,12 @@ export interface Track {
   name: string;
   /** 内置赛道对应的真实赛事/赛段名称；用户赛道可保留来源信息 */
   competition?: string;
+  /** 官方公布的全长说明，原样保留 */
+  officialLength?: string;
+  /** 官方赛道原型图（本地资源路径） */
+  prototypeImage?: string;
+  /** 原型图来源链接 */
+  prototypeSource?: string;
   rails: RailCount;
   createdAt: string;
   updatedAt: string;

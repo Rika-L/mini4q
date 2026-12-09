@@ -3,56 +3,60 @@ import { trackSchema } from "./model/schema";
 import type { Piece, Track } from "./model/types";
 
 /**
- * 内置赛事赛道：按公开赛事名称与赛段描述制作的五轨示意赛道。
+ * 内置赛事赛道：按田宫官方页面公布的赛道图与赛段说明制作的五轨复刻草案。
+ * 官方未逐段公布厘米尺寸，因此这里以官方全长/赛道图为基准，结合昆仑零件库的实际尺寸排布。
  * 只读模板，UI 只提供“复制并编辑”；复制件拥有全新 id 与 uid。
  */
-const japan_cup_1988_great_dash: Track = trackSchema.parse({
+const japan_cup_2023_bunny_hop: Track = trackSchema.parse({
   version: 1,
-  id: "japan-cup-1988-great-dash",
-  name: "日本杯 1988 预赛 · Great Dash Circuit",
-  competition: "田宫迷你四驱日本杯 1988 · Great Dash Circuit（预赛）",
+  id: "japan-cup-2023-bunny-hop",
+  name: "日本杯 2023 · Bunny Hop Amazing Circuit",
+  competition: "田宫迷你四驱日本杯 2023 · Bunny Hop Amazing Circuit",
+  officialLength: "187～190m（官方图标注）",
+  prototypeImage: "/builtin-tracks/japan-cup-2023.png",
+  prototypeSource: "https://www.tamiya.com/japan/mini4wd/japancup2023.html",
   rails: 5,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
   pieces: [
     {
-      uid: "japan-cup-1988-great-dash-0",
+      uid: "japan-cup-2023-bunny-hop-0",
       defId: "start",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-1988-great-dash-1",
+      uid: "japan-cup-2023-bunny-hop-1",
       defId: "corner-90",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-1988-great-dash-2",
+      uid: "japan-cup-2023-bunny-hop-2",
       defId: "small-ab",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-1988-great-dash-3",
+      uid: "japan-cup-2023-bunny-hop-3",
       defId: "corner-digital",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-1988-great-dash-4",
-      defId: "dragonback",
+      uid: "japan-cup-2023-bunny-hop-4",
+      defId: "xl-saddle",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-1988-great-dash-5",
+      uid: "japan-cup-2023-bunny-hop-5",
       defId: "corner-90",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-1988-great-dash-6",
+      uid: "japan-cup-2023-bunny-hop-6",
       defId: "overpass-changer",
       turn: 0,
       flip: false,
@@ -63,7 +67,7 @@ const japan_cup_1988_great_dash: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-1988-great-dash-7",
+      uid: "japan-cup-2023-bunny-hop-7",
       defId: "corner-90",
       turn: 0,
       flip: true,
@@ -74,8 +78,8 @@ const japan_cup_1988_great_dash: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-1988-great-dash-8",
-      defId: "saddle-9",
+      uid: "japan-cup-2023-bunny-hop-8",
+      defId: "saddle-11",
       turn: 0,
       flip: false,
       free: {
@@ -85,7 +89,7 @@ const japan_cup_1988_great_dash: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-1988-great-dash-9",
+      uid: "japan-cup-2023-bunny-hop-9",
       defId: "rainbow-changer",
       turn: 0,
       flip: false,
@@ -96,19 +100,19 @@ const japan_cup_1988_great_dash: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-1988-great-dash-10",
+      uid: "japan-cup-2023-bunny-hop-10",
+      defId: "stereo-wave",
+      turn: 0,
+      flip: false,
+    },
+    {
+      uid: "japan-cup-2023-bunny-hop-11",
       defId: "straight-half",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-1988-great-dash-11",
-      defId: "straight-half",
-      turn: 0,
-      flip: false,
-    },
-    {
-      uid: "japan-cup-1988-great-dash-12",
+      uid: "japan-cup-2023-bunny-hop-12",
       defId: "corner-90",
       turn: 0,
       flip: false,
@@ -119,8 +123,8 @@ const japan_cup_1988_great_dash: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-1988-great-dash-13",
-      defId: "mountain-waterfall",
+      uid: "japan-cup-2023-bunny-hop-13",
+      defId: "bank-30",
       turn: 0,
       flip: false,
       free: {
@@ -130,7 +134,7 @@ const japan_cup_1988_great_dash: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-1988-great-dash-14",
+      uid: "japan-cup-2023-bunny-hop-14",
       defId: "corner-90",
       turn: 0,
       flip: true,
@@ -138,54 +142,57 @@ const japan_cup_1988_great_dash: Track = trackSchema.parse({
   ],
 });
 
-const japan_cup_2021_max_surprise: Track = trackSchema.parse({
+const japan_cup_2024_great_tatsudoshi: Track = trackSchema.parse({
   version: 1,
-  id: "japan-cup-2021-max-surprise",
-  name: "日本杯 2021 · MAX Surprise Circuit Remix",
-  competition: "田宫迷你四驱日本杯 2021 · MAX Surprise Circuit Remix",
+  id: "japan-cup-2024-great-tatsudoshi",
+  name: "日本杯 2024 · Great Tatsudoshi AR Circuit",
+  competition: "田宫迷你四驱日本杯 2024 · Great Tatsudoshi AR Circuit",
+  officialLength: "官方页面未公布全长",
+  prototypeImage: "/builtin-tracks/japan-cup-2024.png",
+  prototypeSource: "https://www.tamiya.com/japan/mini4wd/japancup2024.html",
   rails: 5,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
   pieces: [
     {
-      uid: "japan-cup-2021-max-surprise-0",
+      uid: "japan-cup-2024-great-tatsudoshi-0",
       defId: "start",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-2021-max-surprise-1",
+      uid: "japan-cup-2024-great-tatsudoshi-1",
       defId: "corner-90",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-2021-max-surprise-2",
-      defId: "wave",
+      uid: "japan-cup-2024-great-tatsudoshi-2",
+      defId: "gourd",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-2021-max-surprise-3",
+      uid: "japan-cup-2024-great-tatsudoshi-3",
       defId: "corner-digital",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-2021-max-surprise-4",
-      defId: "bank-30",
+      uid: "japan-cup-2024-great-tatsudoshi-4",
+      defId: "lightning",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-2021-max-surprise-5",
+      uid: "japan-cup-2024-great-tatsudoshi-5",
       defId: "corner-90",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-2021-max-surprise-6",
-      defId: "overpass-changer",
+      uid: "japan-cup-2024-great-tatsudoshi-6",
+      defId: "big-ab",
       turn: 0,
       flip: false,
       free: {
@@ -195,7 +202,7 @@ const japan_cup_2021_max_surprise: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-2021-max-surprise-7",
+      uid: "japan-cup-2024-great-tatsudoshi-7",
       defId: "corner-90",
       turn: 0,
       flip: true,
@@ -206,8 +213,8 @@ const japan_cup_2021_max_surprise: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-2021-max-surprise-8",
-      defId: "saddle-9",
+      uid: "japan-cup-2024-great-tatsudoshi-8",
+      defId: "twist-cw-up",
       turn: 0,
       flip: false,
       free: {
@@ -217,7 +224,7 @@ const japan_cup_2021_max_surprise: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-2021-max-surprise-9",
+      uid: "japan-cup-2024-great-tatsudoshi-9",
       defId: "rainbow-changer",
       turn: 0,
       flip: false,
@@ -228,19 +235,19 @@ const japan_cup_2021_max_surprise: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-2021-max-surprise-10",
-      defId: "bank-straight-20",
+      uid: "japan-cup-2024-great-tatsudoshi-10",
+      defId: "big-ab",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-2021-max-surprise-11",
+      uid: "japan-cup-2024-great-tatsudoshi-11",
       defId: "straight-half",
       turn: 0,
       flip: false,
     },
     {
-      uid: "japan-cup-2021-max-surprise-12",
+      uid: "japan-cup-2024-great-tatsudoshi-12",
       defId: "corner-90",
       turn: 0,
       flip: false,
@@ -251,7 +258,7 @@ const japan_cup_2021_max_surprise: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-2021-max-surprise-13",
+      uid: "japan-cup-2024-great-tatsudoshi-13",
       defId: "mountain-waterfall",
       turn: 0,
       flip: false,
@@ -262,7 +269,7 @@ const japan_cup_2021_max_surprise: Track = trackSchema.parse({
       },
     },
     {
-      uid: "japan-cup-2021-max-surprise-14",
+      uid: "japan-cup-2024-great-tatsudoshi-14",
       defId: "corner-90",
       turn: 0,
       flip: true,
@@ -275,6 +282,9 @@ const japan_cup_2025_wakening_venom: Track = trackSchema.parse({
   id: "japan-cup-2025-wakening-venom",
   name: "日本杯 2025 · Wakening Venom Circuit",
   competition: "田宫迷你四驱日本杯 2025 · Wakening Venom Circuit",
+  officialLength: "官方页面未公布全长",
+  prototypeImage: "/builtin-tracks/japan-cup-2025.png",
+  prototypeSource: "https://tamiyablog.com/2025/06/tamiya-mini-4wd-japan-cup-2025-wakening-venom-circuit-2025-section-introduction-onboard-camera-footage/",
   rails: 5,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
@@ -293,7 +303,7 @@ const japan_cup_2025_wakening_venom: Track = trackSchema.parse({
     },
     {
       uid: "japan-cup-2025-wakening-venom-2",
-      defId: "lightning",
+      defId: "dragonback",
       turn: 0,
       flip: false,
     },
@@ -305,7 +315,7 @@ const japan_cup_2025_wakening_venom: Track = trackSchema.parse({
     },
     {
       uid: "japan-cup-2025-wakening-venom-4",
-      defId: "twist-cw-up",
+      defId: "lightning-dragon-changer",
       turn: 0,
       flip: false,
     },
@@ -384,7 +394,7 @@ const japan_cup_2025_wakening_venom: Track = trackSchema.parse({
     },
     {
       uid: "japan-cup-2025-wakening-venom-13",
-      defId: "mountain-waterfall",
+      defId: "twist-cw-down",
       turn: 0,
       flip: false,
       free: {
@@ -402,54 +412,57 @@ const japan_cup_2025_wakening_venom: Track = trackSchema.parse({
   ],
 });
 
-const world_challenge_2026_showdown_way: Track = trackSchema.parse({
+const japan_cup_2026_upbeat_maelstrom: Track = trackSchema.parse({
   version: 1,
-  id: "world-challenge-2026-showdown-way",
-  name: "世界挑战赛 2026 · World Showdown Way",
-  competition: "迷你四驱世界挑战赛 2026 · World Showdown Way",
+  id: "japan-cup-2026-upbeat-maelstrom",
+  name: "日本杯 2026 · UPBEAT MAELSTROM CIRCUIT",
+  competition: "田宫迷你四驱日本杯 2026 · UPBEAT MAELSTROM CIRCUIT",
+  officialLength: "约270m（官方页面）",
+  prototypeImage: "/builtin-tracks/japan-cup-2026.png",
+  prototypeSource: "https://www.tamiya.com/japan/mini4wd/japancup.html",
   rails: 5,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
   pieces: [
     {
-      uid: "world-challenge-2026-showdown-way-0",
+      uid: "japan-cup-2026-upbeat-maelstrom-0",
       defId: "start",
       turn: 0,
       flip: false,
     },
     {
-      uid: "world-challenge-2026-showdown-way-1",
+      uid: "japan-cup-2026-upbeat-maelstrom-1",
       defId: "corner-90",
       turn: 0,
       flip: false,
     },
     {
-      uid: "world-challenge-2026-showdown-way-2",
-      defId: "gourd",
+      uid: "japan-cup-2026-upbeat-maelstrom-2",
+      defId: "small-ab",
       turn: 0,
       flip: false,
     },
     {
-      uid: "world-challenge-2026-showdown-way-3",
+      uid: "japan-cup-2026-upbeat-maelstrom-3",
       defId: "corner-digital",
       turn: 0,
       flip: false,
     },
     {
-      uid: "world-challenge-2026-showdown-way-4",
-      defId: "big-ab",
+      uid: "japan-cup-2026-upbeat-maelstrom-4",
+      defId: "bank-30",
       turn: 0,
       flip: false,
     },
     {
-      uid: "world-challenge-2026-showdown-way-5",
+      uid: "japan-cup-2026-upbeat-maelstrom-5",
       defId: "corner-90",
       turn: 0,
       flip: false,
     },
     {
-      uid: "world-challenge-2026-showdown-way-6",
-      defId: "overpass-changer",
+      uid: "japan-cup-2026-upbeat-maelstrom-6",
+      defId: "lightning-dragon-changer",
       turn: 0,
       flip: false,
       free: {
@@ -459,7 +472,7 @@ const world_challenge_2026_showdown_way: Track = trackSchema.parse({
       },
     },
     {
-      uid: "world-challenge-2026-showdown-way-7",
+      uid: "japan-cup-2026-upbeat-maelstrom-7",
       defId: "corner-90",
       turn: 0,
       flip: true,
@@ -470,8 +483,8 @@ const world_challenge_2026_showdown_way: Track = trackSchema.parse({
       },
     },
     {
-      uid: "world-challenge-2026-showdown-way-8",
-      defId: "saddle-9",
+      uid: "japan-cup-2026-upbeat-maelstrom-8",
+      defId: "twist-cw-up",
       turn: 0,
       flip: false,
       free: {
@@ -481,7 +494,7 @@ const world_challenge_2026_showdown_way: Track = trackSchema.parse({
       },
     },
     {
-      uid: "world-challenge-2026-showdown-way-9",
+      uid: "japan-cup-2026-upbeat-maelstrom-9",
       defId: "rainbow-changer",
       turn: 0,
       flip: false,
@@ -492,19 +505,19 @@ const world_challenge_2026_showdown_way: Track = trackSchema.parse({
       },
     },
     {
-      uid: "world-challenge-2026-showdown-way-10",
-      defId: "s-slope",
+      uid: "japan-cup-2026-upbeat-maelstrom-10",
+      defId: "big-ab",
       turn: 0,
       flip: false,
     },
     {
-      uid: "world-challenge-2026-showdown-way-11",
+      uid: "japan-cup-2026-upbeat-maelstrom-11",
       defId: "straight-half",
       turn: 0,
       flip: false,
     },
     {
-      uid: "world-challenge-2026-showdown-way-12",
+      uid: "japan-cup-2026-upbeat-maelstrom-12",
       defId: "corner-90",
       turn: 0,
       flip: false,
@@ -515,8 +528,8 @@ const world_challenge_2026_showdown_way: Track = trackSchema.parse({
       },
     },
     {
-      uid: "world-challenge-2026-showdown-way-13",
-      defId: "mountain-waterfall",
+      uid: "japan-cup-2026-upbeat-maelstrom-13",
+      defId: "twist-cw-down",
       turn: 0,
       flip: false,
       free: {
@@ -526,7 +539,7 @@ const world_challenge_2026_showdown_way: Track = trackSchema.parse({
       },
     },
     {
-      uid: "world-challenge-2026-showdown-way-14",
+      uid: "japan-cup-2026-upbeat-maelstrom-14",
       defId: "corner-90",
       turn: 0,
       flip: true,
@@ -535,10 +548,10 @@ const world_challenge_2026_showdown_way: Track = trackSchema.parse({
 });
 
 export const BUILTIN_TRACKS: readonly Track[] = Object.freeze([
-  japan_cup_1988_great_dash,
-  japan_cup_2021_max_surprise,
+  japan_cup_2023_bunny_hop,
+  japan_cup_2024_great_tatsudoshi,
   japan_cup_2025_wakening_venom,
-  world_challenge_2026_showdown_way,
+  japan_cup_2026_upbeat_maelstrom,
 ]);
 
 /** 复制内置赛道为可编辑赛道：新 id、新 uid、新时间戳，保留赛事来源标注。 */

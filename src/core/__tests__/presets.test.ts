@@ -22,6 +22,8 @@ describe("内置赛事赛道", () => {
     expect(BUILTIN_TRACKS).toHaveLength(4);
     for (const track of BUILTIN_TRACKS) {
       expect(track.competition).toBeTruthy();
+      expect(track.prototypeImage).toMatch(/^\/builtin-tracks\//);
+      expect(track.prototypeSource).toMatch(/^https:\/\//);
       expect(track.pieces.length).toBeGreaterThan(10);
       const { issues } = analyzeTrack(track);
       expect(issues.filter((issue) => issue.level === "error")).toEqual([]);
