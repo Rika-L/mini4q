@@ -15,7 +15,7 @@ export const kunlunRenderer: TrackRenderer<KLVisualScene> = {
   capabilities: { freeView: true, thumbnails: true },
 
   draw2D: (ctx, layout, camera, size, dpr, options) => {
-    drawKunlunTrack2D(ctx, layout, camera, size, dpr, options);
+    drawKunlunTrack2D(ctx, layout, camera, size, dpr, { ...options, planFootprint: true });
   },
 
   canvas: {
