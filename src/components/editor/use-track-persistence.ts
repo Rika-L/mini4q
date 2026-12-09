@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { createId } from "@/core/model/factory";
 import { trackSchema } from "@/core/model/schema";
 import type { Track } from "@/core/model/types";
 import { renderTrackImage } from "@/render2d/export";
@@ -130,5 +131,5 @@ export async function importTrackFile(file: File): Promise<Track> {
     throw new Error("文件不是本编辑器的赛道格式");
   }
   // 导入的赛道当作一条新赛道，避免覆盖本地同名的已保存赛道
-  return { ...result.data, id: crypto.randomUUID(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  return { ...result.data, id: createId(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
 }
