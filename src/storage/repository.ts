@@ -33,5 +33,7 @@ export function formatBytes(bytes: number): string {
 }
 
 export function sortByNewest(items: SavedTrackMeta[]): SavedTrackMeta[] {
-  return [...items].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+  // 时间相等时必须返回 0：Array.prototype.sort 自 ES2019 起保证稳定，
+  // 返回 -1 会把同一时间戳的赛道反序，导致列表在每次读取时顺序跳变。
+  return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }

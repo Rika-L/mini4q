@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { formatBytes, sortByNewest, type SavedTrackMeta } from "./repository";
+
+const meta = (id: string, updatedAt: string): SavedTrackMeta => ({ id, name: id, updatedAt });
+
+describe("赛道列表排序", () => {
+  it("按更新时间从新到旧排列，且不修改原数组", () => {
+    const items = [meta("旧", "2026-12-01T00:00:00Z"), meta("新", "2026-12-03T00:00:00Z"), meta("中", "2026-12-02T00:00:00Z")];
+    const sorted = sortByNewest(items);
+    expect(sorted.map((item) => item.id)).toEqual(["新", "中", "旧"]);
+    expect(items.map((item) => item.id)).toEqual(["旧", "新", "中"]);
+  });
+
+  it("时间戳相同时保持原顺序（稳定排序）", () => {
+    const same = "2026-12-01T00:00:00Z";
+    const items = [meta("a", same), meta("b", same), meta("c", same)];
+    expect(sortByNewest(items).map((item) => item.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("混合相同时间戳时，相同时间的条目保持输入顺序", () => {
+    const old = "2026-12-01T00:00:00Z";
+    const items = [meta("a", old), meta("新", "2026-12-05T00:00:00Z"), meta("b", old)];
+    expect(sortByNewest(items).map((item) => item.id)).toEqual(["新", "a", "b"]);
+  });
+
+  it("空数组与单项数组保持不变", () => {
+    expect(sortByNewest([])).toEqual([]);
+    const one = [meta("a", "2026-12-01T00:00:00Z")];
+    expect(sortByNewest(one)).toEqual(one);
+  });
+});
+
+describe("文件大小格式化", () => {
+  it("按 B / KB / MB 分档并保留一位小数", () => {
+    expect(formatBytes(0)).toBe("0 B");
+    expect(formatBytes(1023)).toBe("1023 B");
+    expect(formatBytes(1024)).toBe("1.0 KB");
+    expect(formatBytes(1536)).toBe("1.5 KB");
+    expect(formatBytes(1024 * 1024)).toBe("1.0 MB");
+  });
+});
