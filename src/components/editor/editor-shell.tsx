@@ -57,6 +57,14 @@ export function EditorShell() {
   const canvasFreeView = useEditorStore((state) => state.canvasFreeView);
   const toggleCanvasFreeView = useEditorStore((state) => state.toggleCanvasFreeView);
   const selectedUid = useEditorStore((state) => state.selectedUid);
+  const selection = useEditorStore((state) => state.selection);
+  // 多选时其余选中模块，传给 3D 视图一起高亮
+  const selectedUids = useMemo(() => {
+    if (!selection || selection.anchor === selection.head) return [];
+    const from = Math.min(selection.anchor, selection.head);
+    const to = Math.max(selection.anchor, selection.head);
+    return track.pieces.slice(from, to + 1).map((piece) => piece.uid).filter((uid) => uid !== selectedUid);
+  }, [selection, track.pieces, selectedUid]);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
   const { save } = useTrackPersistence();
   const newTrack = useEditorStore((state) => state.newTrack);
@@ -190,7 +198,7 @@ export function EditorShell() {
               <SelectionInfo layout={analysis.layout} />
             </>
           ) : viewMode === "3d" ? (
-            <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} trackId={track.id} />
+            <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} selectedUids={selectedUids} showLabels={showLabels} trackId={track.id} />
           ) : (
             <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
           )}

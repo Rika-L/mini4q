@@ -523,8 +523,8 @@ const meshCache = new WeakMap<TrackFaces, Map<string, TrackMesh>>();
 const MESH_CACHE_LIMIT = 8;
 
 /** 把面列表按类型合并成几组网格；选中模块的路面与标线单独一组 */
-export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null): TrackMesh {
-  const key = selectedUid ?? "";
+export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, selectedUids?: readonly string[]): TrackMesh {
+  const key = `${selectedUid ?? ""}|${selectedUids?.length ? [...selectedUids].sort().join(",") : ""}`;
   let byUid = meshCache.get(faces);
   if (byUid) {
     const cached = byUid.get(key);
@@ -533,7 +533,7 @@ export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null): 
     byUid = new Map();
     meshCache.set(faces, byUid);
   }
-  const built = buildTrackMeshUncached(faces, selectedUid);
+  const built = buildTrackMeshUncached(faces, selectedUid, selectedUids);
   if (byUid.size >= MESH_CACHE_LIMIT) {
     // 淘汰最早插入的一项（Map 保持插入顺序）
     const oldest = byUid.keys().next().value;
@@ -543,16 +543,18 @@ export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null): 
   return built;
 }
 
-function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null): TrackMesh {
+function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, selectedUids?: readonly string[]): TrackMesh {
   const road = new MeshBuilder();
   const selected = new MeshBuilder();
   const walls = new MeshBuilder();
   const rails = new MeshBuilder();
   const paint = new MeshBuilder();
 
-  const selectedHasArch = selectedUid != null && faces.archUids.has(selectedUid);
+  const extraSelected = selectedUids?.length ? new Set(selectedUids) : undefined;
+  const isUidSelected = (uid: string) => uid === selectedUid || !!extraSelected?.has(uid);
+  const selectedHasArch = (selectedUid != null && faces.archUids.has(selectedUid)) || !!extraSelected && [...extraSelected].some((uid) => faces.archUids.has(uid));
   for (const face of faces.faces) {
-    const isSelected = face.pieceUid === selectedUid;
+    const isSelected = isUidSelected(face.pieceUid);
     const preservePalette = isSelected && selectedHasArch;
     const color = colorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
     const [a, b, c, d] = face.points;

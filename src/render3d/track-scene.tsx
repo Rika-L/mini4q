@@ -82,11 +82,13 @@ function Mesh({ buffers, color, opacity = 1 }: { buffers: MeshBuffers; color?: s
 function TrackModel({
   faces,
   selectedUid,
+  selectedUids,
 }: {
   faces: ReturnType<typeof buildTrackFaces>;
   selectedUid: string | null;
+  selectedUids?: readonly string[];
 }) {
-  const mesh = useMemo(() => buildTrackMesh(faces, selectedUid), [faces, selectedUid]);
+  const mesh = useMemo(() => buildTrackMesh(faces, selectedUid, selectedUids), [faces, selectedUid, selectedUids]);
   const selectedHasArch = selectedUid !== null && faces.archUids.has(selectedUid);
   return (
     <group>
@@ -251,6 +253,8 @@ export interface TrackSceneProps {
   layout: TrackLayout;
   colorMode: MeshColorMode;
   selectedUid: string | null;
+  /** 多选时其余选中模块，3D 中一起高亮 */
+  selectedUids?: readonly string[];
   /** 是否显示难点模块的名称标注 */
   showLabels?: boolean;
   /** 赛道标识：切换赛道时相机重新取景 */
@@ -258,7 +262,7 @@ export interface TrackSceneProps {
 }
 
 /** 3D 预览视图：深蓝背景、深灰地台、柔和光照与可自由环绕的相机 */
-export function TrackScene({ layout, colorMode, selectedUid, showLabels = true, trackId }: TrackSceneProps) {
+export function TrackScene({ layout, colorMode, selectedUid, selectedUids, showLabels = true, trackId }: TrackSceneProps) {
   const controls = useRef<OrbitControlsRef>(null);
   const faces = useMemo(() => buildTrackFaces(layout, colorMode), [layout, colorMode]);
   const singlePiece = layout.pieces.length === 1 ? layout.pieces[0] : undefined;
@@ -292,7 +296,7 @@ export function TrackScene({ layout, colorMode, selectedUid, showLabels = true, 
         />
         <directionalLight position={[cx - 8, 6, cz - 7]} intensity={0.3} color="#bcd2ff" />
         <GroundPlate bounds={faces.bounds} />
-        <TrackModel faces={faces} selectedUid={selectedUid} />
+        <TrackModel faces={faces} selectedUid={selectedUid} selectedUids={selectedUids} />
         {showLabels && faces.labels.map((label, index) => <DifficultyLabel key={label.pieceUid} label={label} stagger={index % 2 === 1} />)}
         <OrbitControls
           ref={controls}
