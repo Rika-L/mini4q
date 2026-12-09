@@ -28,6 +28,21 @@ export interface RenderImageOptions {
 /** 底部说明区域的高度（像素） */
 const CAPTION_HEIGHT = 64;
 
+/**
+ * 底部说明的自适应字号：保证长赛道名与统计文字一起也能放进可用宽度。
+ * 用 28px 实测字符宽度估算，倍数与实际渲染接近；最小降到 14px 再截断。
+ */
+export function fitCaptionFont(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, fontFamily: string): { font: string; size: number } {
+  let size = 28;
+  while (size > 14) {
+    ctx.font = `600 ${size}px ${fontFamily}`;
+    if (ctx.measureText(text).width <= maxWidth) break;
+    size -= 2;
+  }
+  ctx.font = `600 ${size}px ${fontFamily}`;
+  return { font: ctx.font, size };
+}
+
 export function renderTrackImage(track: Track, options: RenderImageOptions = {}): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
   const layout: TrackLayout = analyzeTrack(track).layout;
@@ -60,11 +75,18 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   });
 
   if (options.caption) {
-    ctx.font = '600 28px ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+    const fontFamily = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+    fitCaptionFont(ctx, options.caption, width - padding * 2, fontFamily);
     ctx.fillStyle = "#0f172a";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(options.caption, padding, height - padding - CAPTION_HEIGHT / 2 + 10);
+    // 字号降到最小时仍放不下的极长文本，按像素宽度截断并加省略号
+    let text = options.caption;
+    if (ctx.measureText(text).width > width - padding * 2) {
+      while (text.length > 1 && ctx.measureText(`${text}…`).width > width - padding * 2) text = text.slice(0, -1);
+      text += "…";
+    }
+    ctx.fillText(text, padding, height - padding - CAPTION_HEIGHT / 2 + 10);
   }
 
   return canvas;
