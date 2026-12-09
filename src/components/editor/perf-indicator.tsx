@@ -43,7 +43,7 @@ export function PerfIndicator() {
   return (
     <div
       className={cn(
-        "absolute left-2 top-2 z-20 rounded-md border border-border/70 bg-background/85 shadow-sm backdrop-blur-sm",
+        "absolute left-2 top-2 z-20 rounded-md border border-border bg-background shadow-md",
         "font-mono text-[10px] leading-relaxed text-muted-foreground",
       )}
       data-testid="perf-indicator"
