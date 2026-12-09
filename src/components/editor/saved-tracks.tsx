@@ -41,15 +41,19 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   }, [open, repository]);
 
   const load = async (id: string) => {
-    const track = await repository.get(id);
-    if (!track) {
-      toast.error("这条赛道已经不存在");
-      void reload();
-      return;
+    try {
+      const track = await repository.get(id);
+      if (!track) {
+        toast.error("这条赛道已经不存在");
+        void reload();
+        return;
+      }
+      useEditorStore.getState().loadTrack(track);
+      onOpenChange(false);
+      toast.success(`已载入「${track.name}」`);
+    } catch {
+      toast.error("载入失败，请重试");
     }
-    useEditorStore.getState().loadTrack(track);
-    onOpenChange(false);
-    toast.success(`已载入「${track.name}」`);
   };
 
   const duplicate = (index: number) => {
@@ -63,24 +67,32 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
 
   const rename = async (id: string) => {
     const trimmed = name.trim();
-    const track = await repository.get(id);
-    if (track && trimmed) {
-      await repository.save({ ...track, name: trimmed });
-      if (id === currentId) {
-        // 数据库已写入新名称，同步当前赛道与快照的名称，保留其他编辑的「未保存」状态
-        useEditorStore.getState().renameSaved(trimmed);
+    try {
+      const track = await repository.get(id);
+      if (track && trimmed) {
+        await repository.save({ ...track, name: trimmed });
+        if (id === currentId) {
+          // 数据库已写入新名称，同步当前赛道与快照的名称，保留其他编辑的「未保存」状态
+          useEditorStore.getState().renameSaved(trimmed);
+        }
       }
+      setEditing(null);
+      void reload();
+    } catch {
+      toast.error("重命名失败，请重试");
     }
-    setEditing(null);
-    void reload();
   };
 
   const remove = async (id: string) => {
-    await repository.remove(id);
-    if (id === currentId) useEditorStore.getState().markUnsaved();
-    setConfirming(null);
-    void reload();
-    toast.success("已删除");
+    try {
+      await repository.remove(id);
+      if (id === currentId) useEditorStore.getState().markUnsaved();
+      setConfirming(null);
+      void reload();
+      toast.success("已删除");
+    } catch {
+      toast.error("删除失败，请重试");
+    }
   };
 
   return (
