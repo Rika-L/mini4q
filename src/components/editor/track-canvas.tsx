@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { analyzeTrack, pickPiece } from "@/core/geom";
+import { buildLayout, pickPiece } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
 import { screenToWorld } from "@/render2d/camera";
 import { measureDraw } from "@/state/perf-store";
@@ -10,8 +10,11 @@ import { CanvasContextMenu } from "./canvas-context-menu";
 import { useCanvasGestures } from "./use-canvas-gestures";
 
 /**
- * 2D 画布。赛道、选中项、悬停或拖动变化时重绘；相机变化通过订阅 store 重绘，不经过 React 渲染。
- * 拖动模块时显示的是「把被拖动模块换成当前位置」的赛道，松手后才真正写入。
+ * 2D 画布：绘制赛道与交互叠加层。
+ *
+ * 拖动时每帧都会生成新的显示赛道，这里只调用 buildLayout（不跑重叠校验），
+ * 避免每帧做 O(n²) 的校验。相机与画布尺寸变化通过 store 订阅直接触发重绘，
+ * 不经过 React 渲染；绘制参数放在 ref 里，让订阅只建立一次。
  */
 export function TrackCanvas() {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -25,10 +28,12 @@ export function TrackCanvas() {
   const colorMode = useEditorStore((state) => state.colorMode);
   const rendererId = useEditorStore((state) => state.rendererId);
   const setViewport = useEditorStore((state) => state.setViewport);
-  const displayTrack = useMemo(() => trackWithDrag(track, drag), [track, drag]);
-  const analysis = useMemo(() => analyzeTrack(displayTrack), [displayTrack]);
 
-  const { layout } = analysis;
+  const displayTrack = useMemo(() => trackWithDrag(track, drag), [track, drag]);
+  const layout = useMemo(() => buildLayout(displayTrack), [displayTrack]);
+  const snapPoint = drag?.target?.point ?? null;
+  const draggingUid = drag?.uid ?? null;
+
   const select = useEditorStore((state) => state.select);
   const beginDrag = useEditorStore((state) => state.beginDrag);
   const moveDrag = useEditorStore((state) => state.moveDrag);
@@ -52,7 +57,27 @@ export function TrackCanvas() {
     onHover: setHover,
   });
 
+  /** 最新布局与绘制选项：事件回调与渲染循环都从这里读取，避免重复绑定 */
+  const renderRef = useRef({
+    layout,
+    selectedUid,
+    hoverUid,
+    showGrid,
+    showLabels,
+    colorMode,
+    rendererId,
+    snapPoint,
+    draggingUid,
+  });
+  useEffect(() => {
+    renderRef.current = { layout, selectedUid, hoverUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid };
+  }, [layout, selectedUid, hoverUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid]);
+
+  /** 请求重绘的函数，供 store 订阅与组件更新共用 */
+  const scheduleRef = useRef<() => void>(() => {});
+
   // 右键命中模块：先选中，再在指针处打开快捷菜单；空白处关闭菜单。
+  // 用 renderRef 读取最新布局，事件只绑定一次。
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -61,7 +86,7 @@ export function TrackCanvas() {
       const rect = canvas.getBoundingClientRect();
       const local = { x: event.clientX - rect.left, y: event.clientY - rect.top };
       const { camera, viewport } = useEditorStore.getState();
-      const hit = pickPiece(layout, screenToWorld(camera, local, viewport));
+      const hit = pickPiece(renderRef.current.layout, screenToWorld(camera, local, viewport));
       if (!hit) {
         setContextMenu(null);
         return;
@@ -71,7 +96,7 @@ export function TrackCanvas() {
     };
     canvas.addEventListener("contextmenu", onContextMenu);
     return () => canvas.removeEventListener("contextmenu", onContextMenu);
-  }, [layout, select]);
+  }, [select]);
 
   /** 已经为哪条赛道做过「适应窗口」 */
   const fittedTrackId = useRef<string | null>(null);
@@ -98,9 +123,7 @@ export function TrackCanvas() {
     useEditorStore.getState().fitToView();
   }, [hasSize, track.id]);
 
-  // 重绘：赛道、选中项、悬停、拖动变化时直接重绘，相机和画布尺寸变化时通过订阅重绘
-  const snapPoint = drag?.target?.point ?? null;
-  const draggingUid = drag?.uid ?? null;
+  // 绘制循环只建立一次：相机、尺寸变化由订阅触发，其余变化由下面的 effect 触发
   useEffect(() => {
     let frame = 0;
     const render = () => {
@@ -118,18 +141,19 @@ export function TrackCanvas() {
         canvas.width = width;
         canvas.height = height;
       }
+      const state = renderRef.current;
       measureDraw(
         () =>
-          drawTrack(ctx, layout, camera, viewport, dpr, {
-            selectedUid,
-            showGrid,
-            showLabels,
-            snapPoint,
-            draggingUid,
-            colorMode,
-            rendererId,
+          drawTrack(ctx, state.layout, camera, viewport, dpr, {
+            selectedUid: state.selectedUid,
+            showGrid: state.showGrid,
+            showLabels: state.showLabels,
+            snapPoint: state.snapPoint,
+            draggingUid: state.draggingUid,
+            colorMode: state.colorMode,
+            rendererId: state.rendererId,
             // 选中的模块已经高亮，不再叠加悬停效果
-            hoverUid: hoverUid === selectedUid || hoverUid === draggingUid ? null : hoverUid,
+            hoverUid: state.hoverUid === state.selectedUid || state.hoverUid === state.draggingUid ? null : state.hoverUid,
           }),
         "2d",
       );
@@ -138,14 +162,21 @@ export function TrackCanvas() {
       if (frame) return;
       frame = requestAnimationFrame(render);
     };
+    scheduleRef.current = schedule;
     schedule();
-    const unsubscribe = useEditorStore.subscribe((state, previous) => {
-      if (state.camera !== previous.camera || state.viewport !== previous.viewport) schedule();
+    const unsubscribe = useEditorStore.subscribe((current, previous) => {
+      if (current.camera !== previous.camera || current.viewport !== previous.viewport) schedule();
     });
     return () => {
       unsubscribe();
+      scheduleRef.current = () => {};
       if (frame) cancelAnimationFrame(frame);
     };
+  }, []);
+
+  // 布局或绘制选项变化时请求重绘；订阅本身不重建
+  useEffect(() => {
+    scheduleRef.current();
   }, [layout, selectedUid, hoverUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid]);
 
   const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
