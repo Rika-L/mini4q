@@ -61,7 +61,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   const width = options.width ?? 1600;
   const padding = options.padding ?? 60;
   const image = imageLayout(bounds, width, padding, !!options.caption);
-  const { height, contentHeight: contentAreaHeight, captionHeight } = image;
+  const { height, contentHeight: contentAreaHeight } = image;
   // 赛道只画在上方的内容区，caption 占底部一条。若把相机按完整高度居中，
   // 赛道底部会压到 caption 上，所以绘制用「扣掉 caption」的虚拟画布高度。
   const size = { width, height: contentAreaHeight };
