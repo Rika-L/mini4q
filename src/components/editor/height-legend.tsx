@@ -11,8 +11,8 @@ export function HeightLegend() {
   const colorMode = useEditorStore((state) => state.colorMode);
   if (colorMode !== "height") return null;
 
-  // 色带自下而上由地面(0)升到封顶层；刻度必须按高度定位，否则「高处深色」会被读成反的。
-  // 地面到 300 mm 是常见叠坡范围，另外标出 600 mm 让上方深色调有参照。
+  // 色带自下而上由地面(0)升到封顶层（HEIGHT_SCALE_MAX）；刻度必须按高度定位，
+  // 否则「高处深色」会被读成反的。顶端单独标封顶值，避免与 600 刻度混淆。
   const marks = [0, 300, 600];
 
   return (
