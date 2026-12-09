@@ -121,6 +121,7 @@
 - [x] S94. **多选连续组件整体操作**：`selection:{anchor,head}` 表示连续区间，Shift+点击扩展选区（`selectRange`/`selectedIndices`）；`core/edit.ts` 加 `rotatePieces`/`translatePieces`；整体旋转复用工具栏旋转按钮（多选时走批量），整体拖动用 `DragState.groupOrigins/groupPoses` 整组平移，`trackWithDrag` 与 `endDrag` 同步预览与落盘，并固定选区后紧邻模块避免带动选区外。补 4 项测试。（多选高亮暂沿用主选中模块，待细化）
 - [x] S95. **首页视觉美化**：改为深色渐变落地页（深蓝底 + 蓝紫光晕），渐变标题与主 CTA，装饰性五轨赛道 SVG，四张彩色图标功能卡片，编辑器入口前置为第一张卡。浏览器截图确认效果。
 - [x] S96. **闭合判定支持头头/尾尾相接**：用户「2222」赛道诊断出模块 8 被误设 reverse+flip（断 120cm）、模块 13 turn=180 尾尾相接被 `buildPortGraph` 判断点。改为允许同类型端口合并，仅当两模块入口与出口同时重合（完全重叠伪环）时跳过。修复模块 8 后赛道 `closed:true, loops:1`。补尾尾相接回归测试。
+- [x] S97. **吸附提示环**：用户反馈 U 弯拖拽时只弹一边连接符号。新增 SNAP_HINT_DISTANCE=18cm 宽松提示范围：超出 6cm 吸附范围但朝向兼容的端口返回为 `hints`（active=false），画布画虚线空心环引导；实心环仍是真正吸附点。数据链 DragState.hints → track-canvas.snapHints → drawTrack。正常 U 弯模块拖 8cm 后 targets=0/hints=2，两端都提示。
 
 ## Git 规范
 
