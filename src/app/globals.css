@@ -5,7 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
+    --font-heading: var(--font-display);
+    --font-display: var(--font-display);
     --font-sans: var(--font-sans);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -126,4 +127,34 @@
   html {
     @apply font-sans;
     }
+}
+/* 首页入场动效：克制、快速、transform + opacity，尊重减少动态偏好 */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes home-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-copy > * {
+    animation: home-rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .hero-copy > :nth-child(2) { animation-delay: 70ms; }
+  .hero-copy > :nth-child(3) { animation-delay: 140ms; }
+  .hero-stage {
+    animation: home-rise 640ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms both;
+  }
+  @keyframes home-shutter {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+  .hero-stage [data-ui] {
+    animation: home-shutter 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 260ms both;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes home-reveal {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  .reveal { animation: home-reveal 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 }
