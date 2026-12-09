@@ -10,7 +10,6 @@ import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { analyzeTrack } from "@/core/geom";
 import { useEditorStore } from "@/state/editor-store";
-import { CanvasTrackScene } from "@/render3d/canvas-scene";
 import { EditorToolbar } from "./editor-toolbar";
 import { HeightLegend } from "./height-legend";
 import { SelectionInfo } from "./selection-info";
@@ -28,6 +27,12 @@ import { usePerfSampler } from "@/state/use-perf-sampler";
 const TrackScene = dynamic(() => import("@/render3d/track-scene").then((module) => module.TrackScene), {
   ssr: false,
   loading: () => <div className="absolute inset-0 grid place-items-center bg-[#0f172a] text-xs text-slate-400">正在加载 3D 预览…</div>,
+});
+
+/** Canvas 预览复用江门渲染内核，按需加载以免拖慢默认 2D 视图的首屏 */
+const CanvasTrackScene = dynamic(() => import("@/render3d/canvas-scene").then((module) => module.CanvasTrackScene), {
+  ssr: false,
+  loading: () => <div className="absolute inset-0 grid place-items-center bg-white text-xs text-slate-400">正在加载 Canvas 预览…</div>,
 });
 
 /**
