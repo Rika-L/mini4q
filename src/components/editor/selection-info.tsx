@@ -31,7 +31,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   if (roll) rows.push({ label: "横坡", value: roll });
   if (piece.piece.turn !== 0) rows.push({ label: "入口转角", value: `${piece.piece.turn}°` });
   if (isTurningPath(def.path)) rows.push({ label: "转向", value: TURN_MODE_LABELS[turnModeOf(piece.piece)] });
-  else if (piece.flip) rows.push({ label: "镜像", value: "已镜像" });
+  // 弯道用转向三态，但用户仍可手动镜像；两者分开显示，避免镜像状态被转向信息吞掉
+  if (piece.flip) rows.push({ label: "镜像", value: "已镜像" });
   if (piece.index > 0) rows.push({ label: "摆放", value: connected ? "入口已接到其他模块" : "入口悬空，未接到任何端口" });
   rows.push({ label: "数据来源", value: def.source === "spec" ? "零件规范" : "估算，待校准" });
 
