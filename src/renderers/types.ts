@@ -6,6 +6,8 @@ export type { RendererId };
 
 export interface Render2DOptions {
   selectedUid?: string | null;
+  /** 多选时的其它选中模块，画虚线高亮 */
+  selectedUids?: readonly string[];
   showGrid?: boolean;
   colorMode?: ColorMode;
   /** 平面图鉴用标准足迹替代三维倾斜面的俯视投影；编辑器画布不使用 */

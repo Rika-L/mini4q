@@ -22,6 +22,7 @@ export function TrackCanvas() {
   const track = useEditorStore((state) => state.track);
   const drag = useEditorStore((state) => state.drag);
   const selectedUid = useEditorStore((state) => state.selectedUid);
+  const selection = useEditorStore((state) => state.selection);
   const hoverUid = useEditorStore((state) => state.hoverUid);
   const showGrid = useEditorStore((state) => state.showGrid);
   const showLabels = useEditorStore((state) => state.showLabels);
@@ -37,6 +38,13 @@ export function TrackCanvas() {
   const snapPoints = useMemo(() => (dragTargets?.length ? dragTargets.map((target) => target.point) : []), [dragTargets]);
   const snapHints = useMemo(() => (dragHints?.length ? dragHints.map((target) => target.point) : []), [dragHints]);
   const draggingUid = drag?.uid ?? null;
+  // 多选时，主选中画实线、其余画虚线高亮
+  const selectedUids = useMemo(() => {
+    if (!selection || selection.anchor === selection.head) return [];
+    const from = Math.min(selection.anchor, selection.head);
+    const to = Math.max(selection.anchor, selection.head);
+    return track.pieces.slice(from, to + 1).map((piece) => piece.uid).filter((uid) => uid !== selectedUid);
+  }, [selection, track.pieces, selectedUid]);
 
   const select = useEditorStore((state) => state.select);
   const selectRange = useEditorStore((state) => state.selectRange);
@@ -70,6 +78,7 @@ export function TrackCanvas() {
   const renderRef = useRef({
     layout,
     selectedUid,
+    selectedUids,
     showGrid,
     showLabels,
     colorMode,
@@ -80,8 +89,8 @@ export function TrackCanvas() {
   });
   // hoverUid 只影响光标样式，不参与绘制，不放在这里以免触发无谓重绘
   useEffect(() => {
-    renderRef.current = { layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid };
-  }, [layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid]);
+    renderRef.current = { layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid };
+  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid]);
 
   /** 请求重绘的函数，供 store 订阅与组件更新共用 */
   const scheduleRef = useRef<() => void>(() => {});
@@ -156,6 +165,7 @@ export function TrackCanvas() {
         () =>
           drawTrack(ctx, state.layout, camera, viewport, dpr, {
             selectedUid: state.selectedUid,
+            selectedUids: state.selectedUids,
             showGrid: state.showGrid,
             // 拖拽时隐藏难点标签：引线跟着模块乱抖，且省掉每帧的标签避让计算
             showLabels: state.showLabels && !state.draggingUid,
@@ -187,7 +197,7 @@ export function TrackCanvas() {
   // 布局或绘制选项变化时请求重绘；悬停只改光标，不重绘赛道
   useEffect(() => {
     scheduleRef.current();
-  }, [layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid]);
+  }, [layout, selectedUid, selectedUids, showGrid, showLabels, colorMode, rendererId, snapPoints, snapHints, draggingUid]);
 
   const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
 

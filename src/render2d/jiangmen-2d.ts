@@ -17,6 +17,8 @@ import { heightColor } from "./height-color";
 
 interface JiangmenDrawInput {
   selectedUid?: string | null;
+  /** 多选时的其它选中模块：江门画法用虚线高亮，与主选中的实线区分 */
+  selectedUids?: readonly string[];
   showGrid?: boolean;
   colorMode?: "family" | "height";
   /** 使用标准平面足迹（图鉴、缩略图与编辑器 2D 画布均已启用） */
@@ -171,7 +173,7 @@ export function drawJiangmenTrack2D(
       showDifficultyLabels: false,
       overlay: false,
       emptyState: false,
-      replacementTargetIds: [],
+      replacementTargetIds: input.selectedUids?.length ? [...input.selectedUids] : [],
       selectedModuleId: input.selectedUid ?? "",
     },
   );

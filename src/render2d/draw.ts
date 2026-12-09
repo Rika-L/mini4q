@@ -20,6 +20,8 @@ export interface DrawOptions {
   showGrid?: boolean;
   /** 当前选中的模块 */
   selectedUid?: string | null;
+  /** 多选时的其它选中模块 */
+  selectedUids?: readonly string[];
   /** 右下角的水印文字 */
   watermark?: string;
   /** 鼠标悬停的模块（当前画法不支持悬停高亮，保留参数兼容调用方） */
@@ -85,6 +87,7 @@ export function drawTrack(
 ): void {
   getRenderer(options.rendererId).draw2D(ctx, layout, camera, size, dpr, {
     selectedUid: options.draggingUid ?? options.selectedUid,
+    selectedUids: options.selectedUids,
     showGrid: options.showGrid ?? true,
     colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,
     planFootprint: options.planFootprint,
