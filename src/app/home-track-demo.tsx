@@ -47,24 +47,35 @@ export function HomeTrackDemo() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (!width || !height) return;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const draw = () => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      // 尺寸变化后必须同步 canvas 像素尺寸，否则窗口缩放会拉伸模糊
+      const pixelWidth = Math.round(width * dpr);
+      const pixelHeight = Math.round(height * dpr);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const layout = analyzeTrack(track).layout;
-    const camera: Camera = fitCamera(layout.stats.bounds, width, height, 36, 1.6);
-    drawTrack(ctx, layout, camera, { width, height }, dpr, {
-      showGrid: false,
-      showLabels: false,
-      colorMode: "height",
-      planFootprint: true,
-    });
+      const layout = analyzeTrack(track).layout;
+      const camera: Camera = fitCamera(layout.stats.bounds, width, height, 36, 1.6);
+      drawTrack(ctx, layout, camera, { width, height }, dpr, {
+        showGrid: false,
+        showLabels: false,
+        colorMode: "height",
+        planFootprint: true,
+      });
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(canvas);
+    return () => observer.disconnect();
   }, [track, pulse]);
 
   const add = useCallback((id: string) => {
