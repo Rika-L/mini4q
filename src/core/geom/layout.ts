@@ -218,10 +218,18 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
         for (const j of buckets.get(key(gx + dx, gy + dy)) ?? []) {
           if (j <= i) continue; // 每对只处理一次
           const b = ports[j]!;
-          // 只有「出口接入口」才算连接：同类型端口重合（两个模块完全叠在一起）不是赛道连接，
-          // 若也合并会把两个平行模块误判成一个 2 边闭环。
-          if (a.end === b.end) continue;
-          if (distance(a.x, a.y, b.x, b.y) <= PORT_JOIN_DISTANCE) merged.union(i, j);
+          if (distance(a.x, a.y, b.x, b.y) > PORT_JOIN_DISTANCE) continue;
+          // 模块不分头尾：entry↔exit 顺接、entry↔entry 头头相对、exit↔exit 尾尾相对都算连接。
+          // 但两个模块「完全重叠」（入口与入口重合且出口与出口重合）不是赛道连接，
+          // 若合并会把两个平行模块误判成一个 2 边闭环，需排除。
+          if (a.end === b.end && a.index !== b.index) {
+            const pa = pieces[a.index]!;
+            const pb = pieces[b.index]!;
+            const entryOverlap = distance(pa.entry.x, pa.entry.y, pb.entry.x, pb.entry.y) <= PORT_JOIN_DISTANCE;
+            const exitOverlap = distance(pa.exit.x, pa.exit.y, pb.exit.x, pb.exit.y) <= PORT_JOIN_DISTANCE;
+            if (entryOverlap && exitOverlap) continue;
+          }
+          merged.union(i, j);
         }
       }
     }

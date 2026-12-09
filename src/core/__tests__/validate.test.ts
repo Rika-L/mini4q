@@ -179,3 +179,23 @@ describe("完全重叠的模块不形成伪闭环", () => {
     expect(analyzeTrack(rectangle()).layout.closure.closed).toBe(true);
   });
 });
+
+describe("头头/尾尾相接的闭合判定", () => {
+  it("尾尾相接（turn=180）也算赛道连接，能形成闭环", () => {
+    const base = createTrack();
+    // 构造：起点 → 直道 → 回头直道(turn 180，尾尾相接) → 回到起点
+    // 用一条短赛道验证同类型端口合并不受伪环保护误伤
+    const track = {
+      ...base,
+      pieces: [
+        base.pieces[0]!,
+        createPiece("straight-full", { turn: 0 }),
+        createPiece("straight-full", { turn: 180, free: { x: 60, y: 0, heading: 0 } }),
+      ],
+    };
+    const { layout } = analyzeTrack(track);
+    // 至少 second 的出口与 third 的出口应被识别为同一节点（尾尾相接）
+    const joined = layout.closure.joinedPairs.some(([a, b]) => (a === 1 && b === 2) || (a === 2 && b === 1));
+    expect(joined).toBe(true);
+  });
+});
