@@ -30,9 +30,12 @@ export const HEIGHT_BANDS: HeightBand[] = [
   { max: Number.POSITIVE_INFINITY, short: ">600", label: "600 mm 以上", color: "#a78bfa" },
 ];
 
-/** 渐变用的实心锚点：Infinity 换成 900 mm，超过后保持最后一档颜色 */
-const STOPS = HEIGHT_BANDS.map((band, index) => ({
-  z: Number.isFinite(band.max) ? band.max : Math.max(900, HEIGHT_BANDS[index - 1]?.max ?? 0),
+/** 色带顶端高度（mm）：最后一档封顶到这里，超过后保持最后一档颜色 */
+export const HEIGHT_SCALE_MAX = 900;
+
+/** 渐变用的实心锚点：Infinity 换成 HEIGHT_SCALE_MAX，超过后保持最后一档颜色 */
+const STOPS = HEIGHT_BANDS.map((band) => ({
+  z: Number.isFinite(band.max) ? band.max : HEIGHT_SCALE_MAX,
   color: band.color,
 }));
 
