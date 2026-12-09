@@ -152,3 +152,33 @@ describe("多选模式开关", () => {
     expect(useEditorStore.getState().multiSelectMode).toBe(false);
   });
 });
+
+describe("多选批量镜像与反接", () => {
+  beforeEach(() => setup());
+
+  it("多选时镜像作用于整个选区", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((p) => p.uid);
+    store.select(uids[1]!);
+    store.selectRange(uids[2]!);
+    const before = useEditorStore.getState().track.pieces.map((p) => p.flip);
+    useEditorStore.getState().toggleFlipSelected();
+    const after = useEditorStore.getState().track.pieces.map((p) => p.flip);
+    expect(after[1]).toBe(!before[1]);
+    expect(after[2]).toBe(!before[2]);
+    expect(after[0]).toBe(before[0]);
+    expect(after[3]).toBe(before[3]);
+  });
+
+  it("多选时反接作用于整个选区", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((p) => p.uid);
+    store.select(uids[1]!);
+    store.selectRange(uids[2]!);
+    useEditorStore.getState().toggleReverseSelected();
+    const reversed = useEditorStore.getState().track.pieces.map((p) => !!p.reverse);
+    expect(reversed[1]).toBe(true);
+    expect(reversed[2]).toBe(true);
+    expect(reversed[0]).toBe(false);
+  });
+});

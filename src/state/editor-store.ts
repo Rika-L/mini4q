@@ -538,12 +538,34 @@ export const useEditorStore = create<EditorState>()(
 
       toggleFlipSelected: () => {
         finishDragOfSelected(get);
+        const indices = get().selectedIndices();
+        if (indices.length > 1) {
+          const { track } = get();
+          let next = track;
+          for (const i of indices) {
+            const piece = next.pieces[i]!;
+            next = updatePiece(next, piece.uid, { flip: !piece.flip, autoTurn: false });
+          }
+          set({ track: next });
+          return;
+        }
         const { track, selectedUid } = get();
         if (selectedUid) set({ track: toggleFlip(track, selectedUid) });
       },
 
       toggleReverseSelected: () => {
         finishDragOfSelected(get);
+        const indices = get().selectedIndices();
+        if (indices.length > 1) {
+          const { track } = get();
+          let next = track;
+          for (const i of indices) {
+            const piece = next.pieces[i]!;
+            next = updatePiece(next, piece.uid, { reverse: !piece.reverse });
+          }
+          set({ track: next });
+          return;
+        }
         const { track, selectedUid } = get();
         if (!selectedUid) return;
         const piece = track.pieces.find((item) => item.uid === selectedUid);
