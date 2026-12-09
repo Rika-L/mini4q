@@ -60,6 +60,8 @@ export function useTrackPersistence() {
           return;
         }
         useEditorStore.getState().setTrack(draft);
+        // 草稿若对应一条已保存赛道，恢复后标记为「编辑中·未保存」
+        if (saved) useEditorStore.getState().markUnsavedButPersisted();
         toast.success("已恢复上次未保存的编辑", { description: draft.name });
         return;
       }

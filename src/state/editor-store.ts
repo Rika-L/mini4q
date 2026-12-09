@@ -163,6 +163,8 @@ interface EditorState {
   markSaved: () => void;
   /** 标记当前内容尚未保存（例如已保存的那份被删除后） */
   markUnsaved: () => void;
+  /** 草稿恢复：内容未保存，但对应的赛道已存在于存储中 */
+  markUnsavedButPersisted: () => void;
   select: (uid: string | null) => void;
   setCamera: (camera: Camera) => void;
   setViewport: (width: number, height: number) => void;
@@ -277,7 +279,10 @@ export const useEditorStore = create<EditorState>()(
         set({ drag: null, track });
       },
 
-      setTrack: (track) => set({ track, selectedUid: null, drag: null, hoverUid: null }),
+      setTrack: (track) =>
+        // 外部载入的赛道（导入、草稿恢复）都是未保存内容，必须清掉旧快照，
+        // 否则会沿用上一条赛道的「已保存」状态。
+        set({ track, selectedUid: null, drag: null, hoverUid: null, savedSnapshot: null, persisted: false }),
 
       rename: (name) => {
         const trimmed = name.trim();
@@ -307,6 +312,7 @@ export const useEditorStore = create<EditorState>()(
 
       markSaved: () => set({ savedSnapshot: get().track, persisted: true }),
       markUnsaved: () => set({ persisted: false }),
+      markUnsavedButPersisted: () => set({ persisted: true }),
       select: (uid) => set({ selectedUid: uid }),
       setCamera: (camera) => set({ camera }),
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),

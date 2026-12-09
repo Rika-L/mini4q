@@ -300,3 +300,33 @@ describe("赛道名称与保存状态", () => {
     expect(useEditorStore.getState().savedSnapshot).toBeNull();
   });
 });
+
+describe("外部载入赛道的保存状态", () => {
+  beforeEach(() => {
+    reset();
+    useEditorStore.setState({ savedSnapshot: null, persisted: false });
+  });
+
+  it("setTrack 清掉旧快照，避免导入后沿用已保存状态", () => {
+    const store = useEditorStore.getState();
+    store.rename("已保存赛道");
+    store.markSaved();
+    expect(useEditorStore.getState().savedSnapshot?.name).toBe("已保存赛道");
+
+    const imported = { ...createTrack({ name: "导入赛道" }) };
+    useEditorStore.getState().setTrack(imported);
+    const state = useEditorStore.getState();
+    expect(state.track.name).toBe("导入赛道");
+    expect(state.savedSnapshot).toBeNull();
+    expect(state.persisted).toBe(false);
+  });
+
+  it("草稿恢复后可标记为编辑中但未丢失存储记录", () => {
+    useEditorStore.getState().markSaved();
+    const draft = { ...createTrack({ name: "草稿" }) };
+    useEditorStore.getState().setTrack(draft);
+    useEditorStore.getState().markUnsavedButPersisted();
+    expect(useEditorStore.getState().persisted).toBe(true);
+    expect(useEditorStore.getState().savedSnapshot).toBeNull();
+  });
+});
