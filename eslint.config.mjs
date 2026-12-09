@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "release/**",
     "release-slim/**",
+    "src-tauri/target/**",
     "next-env.d.ts",
   ]),
   {

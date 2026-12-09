@@ -83,7 +83,7 @@
 - [x] S59. 渲染器改名江门四驱联盟：统一 2D / Canvas / 图鉴 / 性能监视器的名称与渲染器 id，移除旧渲染器切换，仅保留单一 TypeScript 内核
 - [x] S60. 移除昆仑解包引擎：删除 `src/kunlun/` 与导入脚本，目录数据、适配器、类型与绘制器全部迁入 `src/jiangmen/`，工程不再引用外部引擎代码
 - [x] S61. 回滚并重新机械翻译：从原 `canvas-renderer.js` 逐行生成 2D 绘制器，保留原函数、参数、控制流与导出，所有高度色注入留在适配层；同赛道同视角像素对比仅剩起跑线文字附近 417 像素差异（字体栅格化）
-- [x] S62. 内置赛事赛道：按田宫官方赛道图的多段折线走向重建日本杯 2023～2026 四条五轨赛道，每条 22～29 个模块、独立转角与难点分布，平面与高度均闭合；附官方原型图、全长说明与来源链接，只读、复制后可编辑。官方未逐段公布厘米尺寸，几何按官方图比例与昆仑零件库真实尺寸排布
+- [x] S62. 内置原创赛道：不再依赖官方参考图，直接生成四条 36～53 模块的高复杂度五轨赛道（星轨杯/幻影杯/峡谷杯/巅峰杯），独立多段折线、折返与难点分布，平面与高度均闭合；附自有渲染预览图，只读、复制后可编辑
 - [x] S63. 精简桌面包体：网页依赖改为 `devDependencies`，打包配置排除 `node_modules`，`app.asar` 从 352 MB 降到 12 KB，安装包从 204 MB 降到约 118 MB
 
 ## Git 规范
@@ -97,7 +97,7 @@
 
 桌面端把 Next.js 静态导出（`out/`）交给 Electron 加载，渲染层与网页版完全一致。先执行一次静态导出，网页开发流程不受影响。打包配置直接复用本地 `node_modules/electron/dist` 并关闭原生依赖重建，避免构建时再次联网下载 Electron。
 
-网页依赖全部放在 `devDependencies`，构建配置显式排除 `node_modules`，因此 `app.asar` 只有约 12 KB，只包含 Electron 壳代码，不包含 Next / React / three.js 等仅在构建期需要的包。Windows NSIS 安装包从 204 MB 降到约 118 MB，产物在 `release/`。
+打包配置显式排除 `node_modules`，因此 `app.asar` 只有约 12 KB，只包含 Electron 壳代码，不包含 Next / React / three.js 等仅在构建期需要的包。Windows NSIS 安装包从 204 MB 降到约 118 MB，产物在 `release/`。
 
 若 `pnpm install` 后 `node_modules/electron/dist` 消失，用国内镜像恢复运行时：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ node node_modules/electron/install.js`。
 
@@ -109,6 +109,18 @@ pnpm test:electron   # Electron 路径解析单测
 ```
 
 快速验证可跳过 NSIS 下载与压缩：`pnpm exec electron-builder --win --dir`，产物在 `release/win-unpacked/`。首次安装依赖若官方源不可达，可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`；electron-builder 工具链用 `ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`。未签名安装包首次运行会触发 SmartScreen 提示。
+
+### Tauri 共存方案
+
+Tauri 壳在 `src-tauri/`，与 Electron 并存且共用同一份 `out/` 静态导出；Electron 的配置、脚本和产物均不受影响。需要 WebView2 运行时（Windows 11 已内置）。
+
+```bash
+pnpm desktop:build # 先生成 out/
+pnpm tauri:dev     # Tauri 开发窗口
+pnpm tauri:build   # 复用 out/，Rust 编译 + NSIS 安装包
+```
+
+本机没有安装 MSVC C++ 生成工具，构建时使用 Rust 自带链接器：`RUSTFLAGS="-C linker=rust-lld" pnpm tauri:build`。
 
 ## 本地开发
 
