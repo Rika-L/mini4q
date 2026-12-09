@@ -90,12 +90,13 @@ export function useTrackPersistence() {
       if (state.track === previous.track) return;
       window.clearTimeout(timer.current);
       if (state.track === state.savedSnapshot) {
-        void repo.current.clearDraft();
+        void repo.current.clearDraft().catch(() => undefined);
         if (state.persisted) window.localStorage.setItem(LAST_TRACK_KEY, state.track.id);
         return;
       }
       timer.current = window.setTimeout(() => {
-        void repo.current.saveDraft(useEditorStore.getState().track);
+        // 草稿是辅助功能，索引库不可用时静默失败即可，但不能留下未处理的 Promise rejection
+        void repo.current.saveDraft(useEditorStore.getState().track).catch(() => undefined);
       }, DRAFT_DELAY);
     });
     return () => {
