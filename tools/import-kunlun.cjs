@@ -58,6 +58,14 @@ const PATCHES = {
       // 补偿为 0，保持 450→0 的下坡渐变，不会从 900mm 的紫色档起色
       to: ":z.projectHeightColor?z.projectHeightColor(et+Math.max(0,u.inlet.z/.12-c.originZ),c,et,(_-.5)/(r.left.length-1)):M(c,et,(_-.5)/(r.left.length-1));",
     },
+    {
+      // 横坡件的 3D 几何被 visualBank 展平后整体倾斜，颜色应取这段道路的真实视觉高度
+      // （mesh 顶点 z），而不是数据库里按车道横向倾斜的建模高度；否则 Canvas 会显示内外侧色带，
+      // 与 2D 标准足迹的整体高度场不一致。这里先把 et 扣掉世界基准补偿，后面统一的
+      // et + Math.max(0, inlet - originZ) 仍得到正确海拔；家族色不注入高度色，保持昆仑原样。
+      from: "et=(s.left[$].z+s.left[_].z+s.right[_].z+s.right[$].z)/4/.12+c.originZ,",
+      to: "et=(z.projectHeightColor&&u.visualBank&&/^bank-(?:straight|curve)-(?:20|30|45|60)$/.test(u.catalogId)?(tt[0].z+tt[1].z+tt[2].z+tt[3].z)/4/.12-Math.max(0,u.inlet.z/.12-c.originZ):(s.left[$].z+s.left[_].z+s.right[_].z+s.right[$].z)/4/.12+c.originZ),",
+    },
   ],
   "canvas-renderer.js": [
     {

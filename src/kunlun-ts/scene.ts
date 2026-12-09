@@ -260,16 +260,24 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const strokeEdges = [true, outletEdge, true, inletEdge];
       const undersideEdges = [inletEdge, true, outletEdge, true];
       const quad = [mesh.left[from]!, mesh.left[to]!, mesh.right[to]!, mesh.right[from]!];
-      const localZ =
+      const dbLocalZ =
         (laneShape.left[from]!.z + laneShape.left[to]!.z + laneShape.right[to]!.z + laneShape.right[from]!.z) / 4 / MM_TO_UNITS +
         (shape.originZ || 0);
+      // 横坡件的 3D 几何已由 visualBank 展平再整体倾斜，颜色应取这段道路的真实视觉高度，
+      // 而不是数据库按车道横向倾斜的建模高度；这样与 2D 标准足迹的高度场一致。
+      const worldBaseZ = Math.max(0, module.inlet.z / MM_TO_UNITS - (shape.originZ || 0));
+      const visualBankZ =
+        options.projectHeightColor && module.visualBank && isAngleBankCatalogId(module.catalogId)
+          ? (quad[0]!.z + quad[1]!.z + quad[2]!.z + quad[3]!.z) / 4 / MM_TO_UNITS
+          : null;
+      const colorLocalZ = visualBankZ === null ? dbLocalZ : visualBankZ - worldBaseZ;
       const colorT = (to - 0.5) / lastIndex;
       const roadColor =
         isRainbowCenter
           ? "#FFBF00"
           : options.projectHeightColor
-            ? options.projectHeightColor(localZ + Math.max(0, module.inlet.z / MM_TO_UNITS - (shape.originZ || 0)), shape, localZ, colorT)
-            : surfaceColor(shape, localZ, colorT);
+            ? options.projectHeightColor(colorLocalZ + worldBaseZ, shape, colorLocalZ, colorT)
+            : surfaceColor(shape, dbLocalZ, colorT);
 
       faces.push({
         type: "road",

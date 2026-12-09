@@ -109,4 +109,33 @@ describe("昆仑场景构建 TS 移植", () => {
       ),
     ).toBe("");
   });
+
+  it("横坡件的 Canvas 高度色沿整体倾斜平面变化", () => {
+    const def = getCatalog(5).find((item) => item.id === "bank-corner-45")!;
+    const visual = buildKunlunVisual(buildPiecePreviewLayout(def), "height");
+    const roads = visual.faces.filter((face) => face.type === "road") as unknown as Array<{
+      laneIndex: number;
+      color: string;
+    }>;
+    const lanes = Array.from({ length: 5 }, (_, lane) => roads.filter((face) => face.laneIndex === lane));
+
+    // 入口附近各车道颜色接近（同一倾斜截面）；沿行进方向每条车道都会明显变色。
+    const rgb = (hex: string) => [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
+    const distance = (a: string, b: string) => Math.max(...rgb(a).map((value, index) => Math.abs(value - rgb(b)[index]!)));
+    expect(distance(lanes[0]![0]!.color, lanes[4]![0]!.color)).toBeLessThan(8);
+    for (const faces of lanes) {
+      expect(new Set(faces.map((face) => face.color)).size).toBeGreaterThan(1);
+      expect(distance(faces[0]!.color, faces.at(-1)!.color)).toBeGreaterThan(40);
+    }
+
+    const tsVisual = nativeRenderer.canvas.prepare(buildPiecePreviewLayout(def), "height") as {
+      faces: Array<{ color: string }>;
+    };
+    expect(
+      firstDiff(
+        stable(visual.faces.map((face) => face.color)),
+        stable(tsVisual.faces.map((face) => face.color)),
+      ),
+    ).toBe("");
+  });
 });
