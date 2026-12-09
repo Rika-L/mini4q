@@ -32,7 +32,7 @@ export function HeightLegend() {
               {z}
             </li>
           ))}
-          <li className="absolute right-0 top-0 leading-none tabular-nums text-muted-foreground">600+</li>
+          <li className="absolute right-0 top-0 leading-none tabular-nums text-muted-foreground">{HEIGHT_SCALE_MAX}+</li>
         </ul>
       </div>
     </div>
