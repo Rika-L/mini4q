@@ -126,7 +126,11 @@ export function exportTrackFile(track: Track): void {
 }
 
 /** 从 JSON 文件导入，格式不正确时抛出错误 */
+/** 赛道 JSON 通常几十 KB；限制 5MB 避免误选大文件把浏览器读卡死 */
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+
 export async function importTrackFile(file: File): Promise<Track> {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error("文件过大，请选择赛道 JSON 文件（小于 5 MB）");
   const text = await file.text();
   let json: unknown;
   try {
