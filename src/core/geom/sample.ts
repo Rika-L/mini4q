@@ -255,6 +255,7 @@ export function entryZFromExit(height: HeightSpec, exitZ: number, reverse = fals
 
 /** 采样点数量：约每 5 厘米一个，限制在 8～60 个 */
 export function sampleCount(length: number): number {
+  if (!Number.isFinite(length) || length <= 0) return 8;
   return Math.min(60, Math.max(8, Math.ceil(length / 5)));
 }
 

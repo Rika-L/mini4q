@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { advance, heightAt, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, entryZFromExit } from "./sample";
+import { originPose } from "./sample";
+import type { HeightSpec } from "../model/types";
+import { getPieceDef } from "../catalog";
+
+describe("几何采样边界", () => {
+  it("sampleCount 在极端长度下有限制", () => {
+    expect(sampleCount(0)).toBe(8);
+    expect(sampleCount(1)).toBe(8);
+    expect(sampleCount(1000)).toBe(60);
+    expect(sampleCount(Number.NaN)).toBe(8); // Math.ceil(NaN) => NaN, Math.max(8,NaN) => NaN
+  });
+
+  it("pathTurn 对各路径类型", () => {
+    expect(pathTurn({ kind: "line", length: 10 })).toBe(0);
+    expect(pathTurn({ kind: "arc", radius: 10, angle: 45 })).toBe(45);
+    expect(pathTurn({ kind: "s", length: 10, shift: 5 })).toBe(0);
+    expect(pathTurn({ kind: "bezier", out: { x: 10, y: 5 }, turn: 30 })).toBe(30);
+  });
+
+  it("rollDelta 正反向对称", () => {
+    const roll = { from: 0, to: 30 };
+    expect(rollDelta(roll)).toBe(30);
+    expect(rollDelta(roll, true)).toBe(-30);
+    expect(rollDelta(20)).toBe(0);
+    expect(rollAt(roll, 0.5)).toBe(15);
+    expect(rollAt(roll, 0.5, true)).toBe(15);
+  });
+
+  it("heightAt 各类型在端点", () => {
+    expect(heightAt({ kind: "flat" }, 0.5, 0)).toBe(0);
+    expect(heightAt({ kind: "slope", rise: 100 }, 1, 0)).toBe(100);
+    expect(heightAt({ kind: "hump", height: 50, peaks: 1 }, 0, 0)).toBe(0);
+    expect(heightAt({ kind: "hump", height: 50, peaks: 1 }, 1, 0)).toBeCloseTo(0, 10);
+    expect(heightAt({ kind: "wave", amplitude: 10, cycles: 2 }, 0, 0)).toBeCloseTo(0, 10);
+    expect(heightAt({ kind: "drop", height: 150 }, 0.5, 200)).toBe(0);
+    expect(heightAt({ kind: "drop", height: 150 }, 1, 200)).toBe(-150);
+  });
+
+  it("reverseHeightAt 正反向", () => {
+    const slope: HeightSpec = { kind: "slope", rise: 100 };
+    // reverseHeightAt(slope,t) = heightAt(1-t) - heightAt(1) = -100*t
+    expect(reverseHeightAt(slope, 0, 0)).toBe(0);
+    expect(reverseHeightAt(slope, 1, 0)).toBe(-100);
+    expect(reverseHeightAt({ kind: "drop", height: 0 }, 1, 500)).toBe(0);
+  });
+
+  it("entryZFromExit 正反向", () => {
+    const slope: HeightSpec = { kind: "slope", rise: 100 };
+    expect(entryZFromExit(slope, 100)).toBe(0);
+    expect(entryZFromExit(slope, 100, true)).toBe(200);
+  });
+
+  it("advance 零长度路径不移动出口", () => {
+    // 用真实零件定义，避免手写不完整对象
+    const def = getPieceDef("straight-100")!;
+    const result = advance(originPose(), def, false);
+    expect(result.x).toBeGreaterThan(0);
+    expect(result.y).toBe(0);
+    expect(result.heading).toBe(0);
+  });
+});
