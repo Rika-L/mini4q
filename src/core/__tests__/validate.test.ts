@@ -157,3 +157,25 @@ describe("自由摆放后的重叠检测", () => {
     expect(codes(withPieces("start", "straight-full", "straight-full"))).not.toContain("overlap");
   });
 });
+
+describe("完全重叠的模块不形成伪闭环", () => {
+  it("两个模块完全叠在一起时闭合判定为 false", () => {
+    const base = createTrack();
+    const track = {
+      ...base,
+      pieces: [
+        base.pieces[0]!,
+        createPiece("straight-full", { free: { x: 20, y: 0, heading: 0 } }),
+        createPiece("straight-full", { free: { x: 20, y: 0, heading: 0 } }),
+      ],
+    };
+    const layout = analyzeTrack(track).layout;
+    expect(layout.closure.closed).toBe(false);
+    expect(layout.closure.loops).toBe(0);
+  });
+
+  it("正常首尾相接的闭环仍然闭合", () => {
+    // 复用已有的矩形赛道场景，确认端口合并规则收紧后真实闭环不受影响
+    expect(analyzeTrack(rectangle()).layout.closure.closed).toBe(true);
+  });
+});

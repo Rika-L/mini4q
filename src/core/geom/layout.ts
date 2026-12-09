@@ -200,6 +200,9 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
   const merged = new DisjointSet(ports.length);
   for (let i = 0; i < ports.length; i++) {
     for (let j = i + 1; j < ports.length; j++) {
+      // 只有「出口接入口」才算连接：同类型端口重合（两个模块完全叠在一起）不是赛道连接，
+      // 若也合并会把两个平行模块误判成一个 2 边闭环。
+      if (ports[i]!.end === ports[j]!.end) continue;
       if (distance(ports[i]!.x, ports[i]!.y, ports[j]!.x, ports[j]!.y) <= PORT_JOIN_DISTANCE) {
         merged.union(i, j);
       }
