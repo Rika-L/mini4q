@@ -98,7 +98,10 @@ export function useTrackPersistence() {
       }
       const saved = await repository.get(current.id);
       if (!cancelled && saved?.updatedAt === current.updatedAt) useEditorStore.getState().markSaved();
-    })();
+    })().catch(() => {
+      // 浏览器禁用 IndexedDB（如 Safari 隐私模式）时，跳过草稿/历史恢复；
+      // 编辑器本身仍可正常创建和编辑赛道，保存失败会在按钮处提示。
+    });
     return () => {
       cancelled = true;
     };
