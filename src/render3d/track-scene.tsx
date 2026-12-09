@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useThree } from "@react-three/fiber";
-import { Html, Line, OrbitControls } from "@react-three/drei";
+import { Line, OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, type ElementRef } from "react";
 import * as THREE from "three";
 import type { TrackLayout } from "@/core/geom";
@@ -101,17 +101,100 @@ function TrackModel({
   );
 }
 
+interface LabelTexture {
+  texture: THREE.Texture;
+  width: number;
+  height: number;
+}
+
+/** 世界单位 / 标签像素；文字仍保持清晰，但不会随相机距离改变大小 */
+const LABEL_PIXEL_SCALE = 0.0055;
+
+/** 用 Canvas 生成标注贴图，避免 drei Html 的 DOM portal 在渲染期同步卸载 */
+function createLabelTexture(text: string): LabelTexture {
+  const fallback: LabelTexture = { texture: new THREE.Texture(), width: 1, height: 1 };
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return fallback;
+
+  const font = '600 26px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+  const paddingX = 18;
+  const height = 44;
+  ctx.font = font;
+  const width = Math.ceil(ctx.measureText(text).width + paddingX * 2);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const radius = height / 2;
+  ctx.beginPath();
+  ctx.moveTo(radius, 0);
+  ctx.lineTo(width - radius, 0);
+  ctx.quadraticCurveTo(width, 0, width, radius);
+  ctx.lineTo(width, height - radius);
+  ctx.quadraticCurveTo(width, height, width - radius, height);
+  ctx.lineTo(radius, height);
+  ctx.quadraticCurveTo(0, height, 0, height - radius);
+  ctx.lineTo(0, radius);
+  ctx.quadraticCurveTo(0, 0, radius, 0);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(15, 30, 51, 0.92)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(125, 211, 252, 0.85)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.font = font;
+  ctx.fillStyle = "#e0f2fe";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, paddingX, height / 2 + 1);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return { texture, width, height };
+}
+
 /** 难点模块的名称标注：从模块最高处引一条短线，顶端是名称标签；相邻标注高低错开避免重叠 */
 function DifficultyLabel({ label, stagger }: { label: FaceLabel; stagger: boolean }) {
   const lift = stagger ? 0.42 : 0.22;
+  const image = useMemo(() => createLabelTexture(label.text), [label.text]);
+  const mountedRef = useRef(false);
+  const currentTextureRef = useRef<THREE.Texture | null>(null);
+  const previousTextureRef = useRef<THREE.Texture | null>(null);
+
+  // StrictMode 会「卸载再挂载」一次：延迟到微任务再释放，避免把仍在使用的贴图销毁。
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const texture = currentTextureRef.current;
+      queueMicrotask(() => {
+        if (!mountedRef.current) texture?.dispose();
+      });
+    };
+  }, []);
+
+  useEffect(() => {
+    const previous = previousTextureRef.current;
+    if (previous && previous !== image.texture) previous.dispose();
+    previousTextureRef.current = image.texture;
+    currentTextureRef.current = image.texture;
+  }, [image]);
+
   return (
     <group position={label.anchor}>
       <Line points={[[0, -0.03, 0], [0, lift, 0]]} color="#7dd3fc" lineWidth={1.4} />
-      <Html position={[0, lift + 0.05, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: "none" }}>
-        <div className="whitespace-nowrap rounded-full border border-sky-300/80 bg-[#0f1e33]/90 px-2 py-0.5 text-xs leading-5 text-sky-50 shadow-md">
-          {label.text}
-        </div>
-      </Html>
+      {image && (
+        <sprite
+          position={[0, lift + 0.18, 0]}
+          scale={[image.width * LABEL_PIXEL_SCALE, image.height * LABEL_PIXEL_SCALE, 1]}
+          renderOrder={20}
+        >
+          <spriteMaterial map={image.texture} transparent depthTest={false} depthWrite={false} toneMapped={false} />
+        </sprite>
+      )}
     </group>
   );
 }

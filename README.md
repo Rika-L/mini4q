@@ -75,6 +75,7 @@
 - [x] S51. 编辑工具栏重做：按「历史 / 整体 / 选中模块」分组，所有按钮带可见文字与快捷键提示，消除纯图标歧义
 - [x] S52. 2D 画布右键菜单：右键模块即可选中并旋转 ±15°/±90°、镜像、反接坡道、切换弯道转向或删除，点击外部 / Esc 关闭
 - [x] S53. 模块编辑快捷键：Q/E 顺逆旋 15°、Shift+Q/E 顺逆旋 90°、F 镜像、R 反接；原有 Delete/Ctrl+Z/Ctrl+S/Esc 保留
+- [x] S54. 3D 难点标注改用 Sprite + CanvasTexture：移除 drei `Html` 创建的 DOM portal，修复赛道/标注变化时 React 渲染期同步卸载 root 与 `removeChild` 节点不存在错误
 
 ## Git 规范
 
