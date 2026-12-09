@@ -25,6 +25,16 @@ describe("昆仑 Canvas 引擎适配", () => {
     expect(visual.ground.length).toBeGreaterThan(0);
   });
 
+  it("家族色保留昆仑原版取色，高度色改用项目全局海拔着色", () => {
+    const layout = layoutOf("start", "straight-full", "bank-30", "bank-straight-30", "straight-full");
+    const roadColors = (mode: "family" | "height") =>
+      buildKunlunVisual(layout, mode).faces.filter((face) => face.type === "road").map((face) => face.color);
+    const family = roadColors("family");
+    const height = roadColors("height");
+    expect(family).not.toEqual(height);
+    expect(family.some((color) => color.toLowerCase() === "#f6f5f0")).toBe(true);
+  });
+
   it("图鉴里的每个零件都能单独生成昆仑画法场景", () => {
     for (const def of getCatalog(5)) {
       const visual = buildKunlunVisual(buildPiecePreviewLayout(def));

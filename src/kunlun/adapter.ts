@@ -123,7 +123,7 @@ export function buildKunlunLayout(layout: TrackLayout): KLLayout {
 }
 
 /** 昆仑 3D 场景构建：地台、面、线、标注都由昆仑代码生成 */
-export function buildKunlunVisual(layout: TrackLayout): KLVisualScene {
+export function buildKunlunVisual(layout: TrackLayout, colorMode: "family" | "height" = "height"): KLVisualScene {
   const solved = buildKunlunLayout(layout);
   // 编辑器允许高度不闭合的闭环（底部会提示高度差）。昆仑会因此拒绝接缝，
   // 但只要端口位置重合，画面上仍应按接上处理，否则闭环会出现一道假断口。
@@ -135,5 +135,9 @@ export function buildKunlunVisual(layout: TrackLayout): KLVisualScene {
     const other = connection.toPort === "outlet" ? to?.outlet : to?.inlet;
     if (port && other && Math.hypot(port.x - other.x, port.y - other.y) < 0.01) connection.connected = true;
   }
-  return withKunlunHeightColor(heightColor, () => buildTrackVisualScene(solved, KUNLUN_CATALOG));
+  // 家族色模式保持昆仑原版取色；高度色模式才注入项目全局海拔取色。
+  // 颜色在 buildTrackVisualScene 阶段就写进 faces[].color，必须在构建时决定。
+  return colorMode === "family"
+    ? buildTrackVisualScene(solved, KUNLUN_CATALOG)
+    : withKunlunHeightColor(heightColor, () => buildTrackVisualScene(solved, KUNLUN_CATALOG));
 }

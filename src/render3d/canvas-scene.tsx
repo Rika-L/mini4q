@@ -16,6 +16,7 @@ import {
 } from "./canvas-view";
 import { createInteractiveLod } from "./canvas-lod";
 import { buildKunlunVisual } from "./kunlun-engine";
+import type { MeshColorMode } from "./geometry";
 
 export interface CanvasTrackSceneProps {
   layout: TrackLayout;
@@ -24,6 +25,8 @@ export interface CanvasTrackSceneProps {
   showLabels?: boolean;
   /** 开启后可拖动旋转、缩放和平移昆仑画法 */
   freeView?: boolean;
+  /** 高度色用项目全局海拔着色；家族色恢复昆仑原版取色 */
+  colorMode?: MeshColorMode;
 }
 
 interface PointerRecord {
@@ -50,14 +53,14 @@ interface CanvasRect {
  *
  * 自由视角只接管 previewYaw / zoom / viewport，不修改昆仑引擎，俯仰角仍由昆仑画法决定。
  */
-export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeView = false }: CanvasTrackSceneProps) {
+export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeView = false, colorMode = "height" }: CanvasTrackSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef<() => void>(() => {});
   const viewRef = useRef<CanvasFreeView>(createCanvasFreeView());
   const previousFreeViewRef = useRef(freeView);
   const rectRef = useRef<CanvasRect>({ left: 0, top: 0, width: 0, height: 0 });
   const staticCacheRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
-  const visual = useMemo(() => buildKunlunVisual(layout), [layout]);
+  const visual = useMemo(() => buildKunlunVisual(layout, colorMode), [layout, colorMode]);
   /** 拖动期间的简化场景：把 2.7 万面压到千级，避免每帧 7 万次路径调用 */
   const interactiveVisual = useMemo(() => createInteractiveLod(visual), [visual]);
 
@@ -133,7 +136,7 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
 
       // 固定视角内容完全静态：缓存离屏结果，跳过自动选角与逐面绘制
       if (!free) {
-        const key = `${width}x${height}x${dpr}|${uid}|${labels}`;
+        const key = `${width}x${height}x${dpr}|${uid}|${labels}|${colorMode}`;
         const cached = staticCacheRef.current;
         if (cached?.key === key) {
           ctx.drawImage(cached.canvas, 0, 0, width, height);
@@ -290,7 +293,7 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
       canvas.removeEventListener("contextmenu", onContextMenu);
       drawRef.current = () => {};
     };
-  }, [visual, interactiveVisual]);
+  }, [visual, interactiveVisual, colorMode]);
 
   const resetView = () => {
     viewRef.current = createCanvasFreeView();
