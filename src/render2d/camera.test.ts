@@ -5,9 +5,9 @@ const size = { width: 800, height: 600 };
 const square = { minX: -30, maxX: 390, minY: -30, maxY: 390 };
 
 describe("2D 相机", () => {
-  it("缩放比例为 1 时，1 厘米对应 1 像素，向上为正", () => {
+  it("缩放比例为 1 时，1 厘米对应 1 像素，y 向下与昆仑原生一致", () => {
     const camera = { scale: 1, x: 0, y: 0 };
-    expect(worldToScreen(camera, { x: 100, y: 50 }, size)).toEqual({ x: 500, y: 250 });
+    expect(worldToScreen(camera, { x: 100, y: 50 }, size)).toEqual({ x: 500, y: 350 });
   });
 
   it("世界坐标与屏幕坐标可以互相转换", () => {
@@ -50,9 +50,9 @@ describe("2D 相机", () => {
   it("向右拖动时画面内容向右移动", () => {
     const camera = { scale: 2, x: 0, y: 0 };
     const next = panCamera(camera, 20, -10);
-    // 拖动 20 像素，相当于世界中心向左移动 10 厘米
+    // 拖动 20 像素，相当于世界中心向左移动 10 厘米；y 向下，拖动 -10 使中心上移 5 厘米
     expect(next.x).toBe(-10);
-    expect(next.y).toBe(-5);
+    expect(next.y).toBe(5);
     expect(worldToScreen(next, { x: 0, y: 0 }, size).x).toBeGreaterThan(size.width / 2);
   });
 });

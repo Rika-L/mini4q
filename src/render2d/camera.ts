@@ -4,7 +4,8 @@ import type { Point } from "@/core/geom";
 /**
  * 2D 画布的相机：描述「世界坐标（厘米）→ 屏幕像素」的变换。
  *
- * 世界坐标 y 轴向上，屏幕坐标 y 轴向下，渲染时翻转。
+ * 与昆仑原生画法一致：世界坐标 y 增大对应屏幕下方（y 向下），不做翻转。
+ * 这样 2D 与 Canvas（昆仑 3D 投影）手性一致，非对称零件不会左右颠倒。
  * 这里全是纯函数，方便单元测试；状态保存在 Zustand 里。
  */
 
@@ -48,14 +49,14 @@ export interface ScreenSize {
 export function worldToScreen(camera: Camera, p: Point, size: ScreenSize): Point {
   return {
     x: size.width / 2 + (p.x - camera.x) * camera.scale,
-    y: size.height / 2 - (p.y - camera.y) * camera.scale,
+    y: size.height / 2 + (p.y - camera.y) * camera.scale,
   };
 }
 
 export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point {
   return {
     x: camera.x + (p.x - size.width / 2) / camera.scale,
-    y: camera.y - (p.y - size.height / 2) / camera.scale,
+    y: camera.y + (p.y - size.height / 2) / camera.scale,
   };
 }
 
@@ -76,5 +77,5 @@ export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: 
 
 /** 拖动画布：内容跟随手指移动 dx、dy 个像素 */
 export function panCamera(camera: Camera, dx: number, dy: number): Camera {
-  return { ...camera, x: camera.x - dx / camera.scale, y: camera.y + dy / camera.scale };
+  return { ...camera, x: camera.x - dx / camera.scale, y: camera.y - dy / camera.scale };
 }

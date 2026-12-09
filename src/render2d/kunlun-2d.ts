@@ -131,13 +131,16 @@ export function drawKunlunTrack2D(
     layoutCache.set(layout, klLayout);
   }
 
+  // 昆仑原生 2D 坐标系 y 向下（toScreen: y = u + p.y·f）。编辑器世界坐标 y 也按昆仑方向
+  // 解释，因此这里直接用正号映射，保证 2D 与 Canvas（昆仑 3D 投影）手性一致，
+  // 彩虹换道器等非对称零件的贴地车道不会因多翻一次 y 而跑到另一侧。
   const toScreen = (p: { x: number; y: number; z?: number }) => ({
     x: size.width / 2 + (p.x / CM_TO_UNITS - camera.x) * camera.scale,
-    y: size.height / 2 - (p.y / CM_TO_UNITS - camera.y) * camera.scale,
+    y: size.height / 2 + (p.y / CM_TO_UNITS - camera.y) * camera.scale,
   });
   const toWorld = (p: { x: number; y: number }) => ({
     x: ((p.x - size.width / 2) / camera.scale) * CM_TO_UNITS,
-    y: (-(p.y - size.height / 2) / camera.scale) * CM_TO_UNITS,
+    y: ((p.y - size.height / 2) / camera.scale) * CM_TO_UNITS,
   });
 
   const heightMode = input.colorMode !== "family";
