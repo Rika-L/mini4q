@@ -61,7 +61,6 @@ export function TrackCanvas() {
   const renderRef = useRef({
     layout,
     selectedUid,
-    hoverUid,
     showGrid,
     showLabels,
     colorMode,
@@ -69,9 +68,10 @@ export function TrackCanvas() {
     snapPoint,
     draggingUid,
   });
+  // hoverUid 只影响光标样式，不参与绘制，不放在这里以免触发无谓重绘
   useEffect(() => {
-    renderRef.current = { layout, selectedUid, hoverUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid };
-  }, [layout, selectedUid, hoverUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid]);
+    renderRef.current = { layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid };
+  }, [layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid]);
 
   /** 请求重绘的函数，供 store 订阅与组件更新共用 */
   const scheduleRef = useRef<() => void>(() => {});
@@ -152,8 +152,6 @@ export function TrackCanvas() {
             draggingUid: state.draggingUid,
             colorMode: state.colorMode,
             rendererId: state.rendererId,
-            // 选中的模块已经高亮，不再叠加悬停效果
-            hoverUid: state.hoverUid === state.selectedUid || state.hoverUid === state.draggingUid ? null : state.hoverUid,
           }),
         "2d",
       );
@@ -174,10 +172,10 @@ export function TrackCanvas() {
     };
   }, []);
 
-  // 布局或绘制选项变化时请求重绘；订阅本身不重建
+  // 布局或绘制选项变化时请求重绘；悬停只改光标，不重绘赛道
   useEffect(() => {
     scheduleRef.current();
-  }, [layout, selectedUid, hoverUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid]);
+  }, [layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid]);
 
   const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
 
