@@ -164,6 +164,8 @@ interface EditorState {
   viewMode: ViewMode;
   /** Canvas 画法是否处于自由视角（拖动旋转、缩放、平移） */
   canvasFreeView: boolean;
+  /** 多选模式：开启后点击即扩展选区、空白拖动即框选，无需按住 Shift（移动端友好） */
+  multiSelectMode: boolean;
   /** 渲染器：江门四驱联盟 */
   rendererId: RendererId;
   setHover: (uid: string | null) => void;
@@ -173,6 +175,7 @@ interface EditorState {
   hydrateRendererId: () => void;
   setViewMode: (mode: ViewMode) => void;
   toggleCanvasFreeView: () => void;
+  toggleMultiSelectMode: () => void;
   /** 开始拖动模块 */
   beginDrag: (uid: string, world: { x: number; y: number }) => void;
   /** 拖动到某个世界坐标 */
@@ -259,6 +262,7 @@ export const useEditorStore = create<EditorState>()(
       colorMode: DEFAULT_COLOR_MODE,
       viewMode: "2d",
       canvasFreeView: false,
+      multiSelectMode: false,
       rendererId: DEFAULT_RENDERER_ID,
 
       setHover: (uid) => {
@@ -275,6 +279,7 @@ export const useEditorStore = create<EditorState>()(
       },
       setViewMode: (viewMode) => set({ viewMode }),
       toggleCanvasFreeView: () => set((state) => ({ canvasFreeView: !state.canvasFreeView })),
+      toggleMultiSelectMode: () => set((state) => ({ multiSelectMode: !state.multiSelectMode })),
 
       beginDrag: (uid, world) => {
         const { track, selection } = get();

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Eraser, FlipHorizontal2, Redo2, RotateCcw, RotateCw, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeftRight, Eraser, FlipHorizontal2, MousePointer2, Redo2, RotateCcw, RotateCw, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import {
   AlertDialog,
@@ -36,6 +36,8 @@ export function EditorToolbar() {
   const toggleReverseSelected = useEditorStore((state) => state.toggleReverseSelected);
   const setTurnMode = useEditorStore((state) => state.setTurnMode);
   const canUndo = useCanUndo();
+  const multiSelectMode = useEditorStore((state) => state.multiSelectMode);
+  const toggleMultiSelectMode = useEditorStore((state) => state.toggleMultiSelectMode);
   const canRedo = useCanRedo();
   const selectedDef = useSelectedDef();
 
@@ -65,6 +67,14 @@ export function EditorToolbar() {
           <Redo2 className="size-3.5" />
         </ToolButton>
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+        <ToolButton
+          label="多选模式"
+          title="多选模式：点选多个模块，或在空白处拖动框选（手机端无需按 Shift）"
+          active={multiSelectMode}
+          onClick={toggleMultiSelectMode}
+        >
+          <MousePointer2 className="size-3.5" />
+        </ToolButton>
         <ToolButton label="整条赛道逆时针旋转90°" title="整条赛道逆时针旋转 90°" onClick={() => rotateTrack(90)}>
           <RotateCcw className="size-3.5" />
         </ToolButton>

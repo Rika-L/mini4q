@@ -140,3 +140,15 @@ describe("框选后整体拖动", () => {
     expect(after[2]!.x - before[2]!.x).toBeCloseTo(40, 3);
   });
 });
+
+describe("多选模式开关", () => {
+  beforeEach(() => setup());
+
+  it("可切换多选模式，开关状态独立保存", () => {
+    expect(useEditorStore.getState().multiSelectMode).toBe(false);
+    useEditorStore.getState().toggleMultiSelectMode();
+    expect(useEditorStore.getState().multiSelectMode).toBe(true);
+    useEditorStore.getState().toggleMultiSelectMode();
+    expect(useEditorStore.getState().multiSelectMode).toBe(false);
+  });
+});

@@ -164,7 +164,8 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
           distance: 0,
           world,
           uid: pickPiece(layoutRef.current, world)?.piece.uid ?? null,
-          shiftKey: event.shiftKey,
+          // 多选模式下等价于一直按住 Shift：点选扩展、空白拖动框选
+          shiftKey: event.shiftKey || useEditorStore.getState().multiSelectMode,
         };
       } else if (pointers.current.size === 2) {
         // 第二根手指按下时结束模块拖动，转为缩放
