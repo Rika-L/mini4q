@@ -151,7 +151,11 @@ function MenuButton({ onClick, children }: { onClick: () => void; children: Reac
 function TrackNameInput() {
   const rename = useEditorStore((state) => state.rename);
   const [name, setName] = useState(useEditorStore.getState().track.name);
-  const commit = () => rename(name);
+  const commit = () => {
+    rename(name);
+    // rename 可能拒绝（空名/仅空白/未变化），从 store 读回实际名称保持一致
+    setName(useEditorStore.getState().track.name);
+  };
 
   return (
     <input
