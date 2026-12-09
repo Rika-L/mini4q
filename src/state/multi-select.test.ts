@@ -170,15 +170,28 @@ describe("多选批量镜像与反接", () => {
     expect(after[3]).toBe(before[3]);
   });
 
-  it("多选时反接作用于整个选区", () => {
-    const store = useEditorStore.getState();
-    const uids = store.track.pieces.map((p) => p.uid);
-    store.select(uids[1]!);
-    store.selectRange(uids[2]!);
+  it("多选时反接作用于整个选区中的坡道", () => {
+    // 反接只对坡道（profile/slope）生效，直道保持不变
+    const base = useEditorStore.getState().track;
+    useEditorStore.getState().setTrack({
+      ...base,
+      pieces: [base.pieces[0]!, createPiece("bank-30"), createPiece("bank-30")],
+    });
+    const uids = useEditorStore.getState().track.pieces.map((p) => p.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().selectRange(uids[2]!);
     useEditorStore.getState().toggleReverseSelected();
     const reversed = useEditorStore.getState().track.pieces.map((p) => !!p.reverse);
     expect(reversed[1]).toBe(true);
     expect(reversed[2]).toBe(true);
     expect(reversed[0]).toBe(false);
+  });
+
+  it("反接忽略非坡道模块", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((p) => p.uid);
+    store.select(uids[1]!);
+    useEditorStore.getState().toggleReverseSelected();
+    expect(useEditorStore.getState().track.pieces[1]!.reverse).toBeUndefined();
   });
 });

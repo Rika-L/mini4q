@@ -563,22 +563,25 @@ export const useEditorStore = create<EditorState>()(
 
       toggleReverseSelected: () => {
         finishDragOfSelected(get);
+        const { track: current } = get();
+        const reversible = (uid: string) => {
+          const piece = current.pieces.find((p) => p.uid === uid);
+          const kind = piece ? getPieceDef(piece.defId)?.height.kind : undefined;
+          return kind === "profile" || kind === "slope";
+        };
         const indices = get().selectedIndices();
         if (indices.length > 1) {
-          const { track } = get();
-          let next = track;
+          let next = current;
           for (const i of indices) {
             const piece = next.pieces[i]!;
-            next = updatePiece(next, piece.uid, { reverse: !piece.reverse });
+            if (reversible(piece.uid)) next = updatePiece(next, piece.uid, { reverse: !piece.reverse });
           }
           set({ track: next });
           return;
         }
-        const { track, selectedUid } = get();
-        if (!selectedUid) return;
-        const piece = track.pieces.find((item) => item.uid === selectedUid);
-        if (!piece) return;
-        set({ track: updatePiece(track, selectedUid, { reverse: !piece.reverse }) });
+        const { selectedUid } = get();
+        if (!selectedUid || !reversible(selectedUid)) return;
+        set({ track: updatePiece(current, selectedUid, { reverse: !current.pieces.find((p) => p.uid === selectedUid)!.reverse }) });
       },
 
       clear: () => set({ track: clearTrack(get().track), selectedUid: null, selection: null, drag: null }),
