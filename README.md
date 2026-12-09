@@ -212,3 +212,4 @@ TypeScript 保持 5.9：脚手架默认使用 5.x，7.0 是全新的原生版本
 - [x] S117. 右键菜单打开时 Esc 只关闭菜单，不再连带取消模块选中。
 - [x] S118. 保存按钮加防重入保护，连点不会重复生成缩略图与写入数据库。
 - [x] S119. 运行时修复：首页 demo 消除 new Date 预渲染错误与 LCP 图片 eager；Link 渲染的 Button 加 nativeButton=false 消除可访问性警告。
+- [x] S120. 首页 demo 赛道完全静态化（固定 id/uid/时间），消除 randomUUID 预渲染不稳定错误；五个页面渲染零错误零警告。
