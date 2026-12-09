@@ -120,6 +120,7 @@
 - [x] S93. **2D 吸附不分头尾**：`snapFreePose` 遍历被拖两端 × 目标两端（头头/头尾/尾头/尾尾四种组合），朝向相同或相反（倒转 180°）都允许对齐；两端同时落在吸附范围时返回全部 target，`DragState.targets` 经 `track-canvas` 传给 `drawTrack` 的 `snapPoints`，画布同时画多个吸附圆环。保留旧 `target`/`snapPoint` 单值兼容。补 4 项测试（头头相对、尾尾相对、双端高亮、端到端接上）。
 - [x] S94. **多选连续组件整体操作**：`selection:{anchor,head}` 表示连续区间，Shift+点击扩展选区（`selectRange`/`selectedIndices`）；`core/edit.ts` 加 `rotatePieces`/`translatePieces`；整体旋转复用工具栏旋转按钮（多选时走批量），整体拖动用 `DragState.groupOrigins/groupPoses` 整组平移，`trackWithDrag` 与 `endDrag` 同步预览与落盘，并固定选区后紧邻模块避免带动选区外。补 4 项测试。（多选高亮暂沿用主选中模块，待细化）
 - [x] S95. **首页视觉美化**：改为深色渐变落地页（深蓝底 + 蓝紫光晕），渐变标题与主 CTA，装饰性五轨赛道 SVG，四张彩色图标功能卡片，编辑器入口前置为第一张卡。浏览器截图确认效果。
+- [x] S96. **闭合判定支持头头/尾尾相接**：用户「2222」赛道诊断出模块 8 被误设 reverse+flip（断 120cm）、模块 13 turn=180 尾尾相接被 `buildPortGraph` 判断点。改为允许同类型端口合并，仅当两模块入口与出口同时重合（完全重叠伪环）时跳过。修复模块 8 后赛道 `closed:true, loops:1`。补尾尾相接回归测试。
 
 ## Git 规范
 
