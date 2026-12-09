@@ -6,6 +6,7 @@
 - 零件规范依据：[Mini4WD Online Track Editor](https://mini4wd-track-editor.pimentoso.com/)
 - 外部规范调研：[docs/research/track-spec-sources.md](docs/research/track-spec-sources.md)（来源清单与可用于校准的数据）
 - 对标产品调研：[docs/research/lane5-reference.md](docs/research/lane5-reference.md)（Lane5 编辑器的界面、零件数据、差距与路线；原始数据在 `docs/research/data/`）
+- 2D 小车模拟方案调研：[docs/research/simulation-approach.md](docs/research/simulation-approach.md)（轨道约束模型、物理分层、渲染方案与分期实施建议）
 
 技术栈：Next.js（App Router）+ React + TypeScript、shadcn/ui、Tailwind CSS、Zustand、Canvas 2D、three.js / React Three Fiber、IndexedDB（Dexie），包管理使用 pnpm。
 
