@@ -36,16 +36,21 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
 
   const repository = getRepository();
   const reload = useCallback(async () => {
-    setItems(await repository.list());
+    try {
+      setItems(await repository.list());
+    } catch {
+      // 存储不可用时显示空列表，不让未处理的 rejection 冒出
+      setItems([]);
+    }
   }, [repository]);
 
   // 打开列表时读取本地数据库
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void repository.list().then((list) => {
-      if (!cancelled) setItems(list);
-    });
+    void repository.list()
+      .then((list) => { if (!cancelled) setItems(list); })
+      .catch(() => { if (!cancelled) setItems([]); });
     return () => {
       cancelled = true;
     };
