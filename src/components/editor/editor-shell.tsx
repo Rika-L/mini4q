@@ -110,7 +110,7 @@ export function EditorShell() {
             昆仑引擎
           </Button>
           <Button size="xs" variant={rendererId === "native" ? "secondary" : "ghost"} aria-pressed={rendererId === "native"} title="使用自研渲染器，不依赖昆仑解包代码" onClick={() => setRendererId("native")}>
-            自研引擎
+            TS 移植版
           </Button>
           <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
           <Button size="sm" variant={viewMode === "2d" ? "default" : "outline"} aria-pressed={viewMode === "2d"} onClick={() => setViewMode("2d")}>

@@ -1,25 +1,16 @@
-import type { TrackFaces } from "@/render3d/geometry";
-import { drawNativeTrack2D } from "./native/draw2d";
-import { createNativeInteractiveScene, drawNativeCanvas, prepareNativeScene } from "./native/canvas";
+import { kunlunRenderer } from "./kunlun";
 import type { TrackRenderer } from "./types";
 
 /**
- * 自研渲染器：2D 先复用项目自己的几何画法，Canvas 走自研投影。
- * 后续用自有足迹数据替换 2D 的方块画法，不触碰昆仑适配器。
+ * TypeScript 移植版的渲染器入口。
+ *
+ * 当前阶段先复用昆仑适配器的输出，保证切换按钮不会改变画面；
+ * 后续把昆仑原始数据层、几何求解、场景构建与绘制逐层改写成可维护的 TS，
+ * 每一层都通过和昆仑原始输出对比后再切换过来。
  */
-export const nativeRenderer: TrackRenderer<TrackFaces> = {
+export const nativeRenderer: TrackRenderer = {
+  ...kunlunRenderer,
   id: "native",
-  label: "自研引擎",
-  description: "不依赖昆仑解包代码的渐进替代渲染器",
-  capabilities: { freeView: true, thumbnails: false },
-
-  draw2D: (ctx, layout, camera, size, dpr, options) => {
-    drawNativeTrack2D(ctx, layout, camera, size, dpr, options);
-  },
-
-  canvas: {
-    prepare: prepareNativeScene,
-    createInteractiveScene: createNativeInteractiveScene,
-    draw: drawNativeCanvas,
-  },
+  label: "TS 移植版",
+  description: "昆仑原始逻辑的 TypeScript 移植（渐进替换中）",
 };
