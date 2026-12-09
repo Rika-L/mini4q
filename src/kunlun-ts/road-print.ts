@@ -1,0 +1,175 @@
+/**
+ * TypeScript 忠实移植：昆仑 track-road-print.js。
+ * 难度零件路面上的汉字/字母由字形矩形裁剪到每条车道的参数网格上。
+ */
+import type { KLPoint } from "@/kunlun";
+import glyphs from "./data/road-print-glyphs.json";
+
+type Point = KLPoint & { x: number; y: number; z: number };
+type UV = { t: number; v: number };
+type Glyph = [number, number, number, number];
+
+export const ROAD_PRINT_LABELS: Record<string, Array<[string, number]>> = {
+  "local-longji": [
+    ["缓", 0.18],
+    ["陡", 0.82],
+  ],
+  "local-small-ba": [
+    ["A", 0.203125],
+    ["B", 0.828125],
+  ],
+  "local-ab": [
+    ["A", 0.203125],
+    ["B", 0.828125],
+  ],
+  "ab-3": [
+    ["B", 0.15625],
+    ["A", 0.65625],
+  ],
+};
+
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+const GLYPHS = glyphs as unknown as Record<string, Glyph[]>;
+
+/** 昆仑 l()：按 u/v 的阈值裁剪字形多边形 */
+function clipAxis(polygon: UV[], axis: "t" | "v", limit: number, keepGreater: boolean): UV[] {
+  const result: UV[] = [];
+  for (let index = 0; index < polygon.length; index++) {
+    const current = polygon[index]!;
+    const next = polygon[(index + 1) % polygon.length]!;
+    const currentInside = keepGreater ? current[axis] >= limit : current[axis] <= limit;
+    const nextInside = keepGreater ? next[axis] >= limit : next[axis] <= limit;
+    if (currentInside) result.push(current);
+    if (currentInside !== nextInside) {
+      const ratio = (limit - current[axis]) / (next[axis] - current[axis]);
+      result.push({
+        t: current.t + (next.t - current.t) * ratio,
+        v: current.v + (next.v - current.v) * ratio,
+      });
+    }
+  }
+  return result;
+}
+
+export function roadPrintFaces(
+  key: string,
+  meshes: Array<{ left: Point[]; right: Point[] }>,
+  mode = "2d",
+): Array<{ text: string; laneIndex: number; color: string; points: Point[] }> {
+  const labels = ROAD_PRINT_LABELS[key];
+  if (!labels || !meshes?.length) return [];
+
+  const last = meshes[0]!.left.length - 1;
+  if (last < 1) return [];
+
+  const origin = meshes[0]!.left[0]!;
+  const end = meshes[0]!.left[last]!;
+  const forwardLength = Math.hypot(end.x - origin.x, end.y - origin.y);
+  const sideEnd = meshes.at(-1)!.right[0]!;
+  const sideLength = Math.hypot(sideEnd.x - origin.x, sideEnd.y - origin.y);
+  if (!forwardLength || !sideLength) return [];
+
+  const px = (end.x - origin.x) / forwardLength;
+  const py = (end.y - origin.y) / forwardLength;
+  const gx = (sideEnd.x - origin.x) / sideLength;
+  const gy = (sideEnd.y - origin.y) / sideLength;
+  const halfWidth = 0.46 * sideLength;
+
+  const sample = (t: number, v: number): Point => {
+    const along = clamp01(t);
+    const across = clamp01(v);
+    const segment = Math.min(last - 1, Math.floor(along * last));
+    const segmentT = along * last - segment;
+    const lane = Math.min(meshes.length - 1, Math.floor(across * meshes.length));
+    const laneT = across * meshes.length - lane;
+
+    const at = (side: "left" | "right") => {
+      const a = meshes[lane]![side][segment]!;
+      const b = meshes[lane]![side][segment + 1]!;
+      return {
+        x: a.x + (b.x - a.x) * segmentT,
+        y: a.y + (b.y - a.y) * segmentT,
+        z: (a.z || 0) + ((b.z || 0) - (a.z || 0)) * segmentT,
+      };
+    };
+    const left = at("left");
+    const right = at("right");
+    return {
+      x: left.x + (right.x - left.x) * laneT,
+      y: left.y + (right.y - left.y) * laneT,
+      z: left.z + (right.z - left.z) * laneT,
+    };
+  };
+
+  const result: Array<{ text: string; laneIndex: number; color: string; points: Point[] }> = [];
+
+  for (const [text, labelPosition] of labels) {
+    const glyph = GLYPHS[text];
+    if (!glyph?.length) continue;
+    const position = mode === "3d" && (key === "local-ab" || key === "local-small-ba") && text === "B" ? 51 / 96 : labelPosition;
+
+    const bounds = glyph.reduce(
+      (acc, rect) => ({
+        x0: Math.min(acc.x0, rect[0]),
+        y0: Math.min(acc.y0, rect[1]),
+        x1: Math.max(acc.x1, rect[2]),
+        y1: Math.max(acc.y1, rect[3]),
+      }),
+      { x0: 1, y0: 1, x1: 0, y1: 0 },
+    );
+    const corners = [
+      [bounds.x0, bounds.y0],
+      [bounds.x1, bounds.y0],
+      [bounds.x1, bounds.y1],
+      [bounds.x0, bounds.y1],
+    ].map(([x, y]) => (((x - 0.5) * px + (y - 0.5) * py) * halfWidth) / forwardLength);
+    const offset = Math.max(
+      -Math.min(...corners),
+      Math.min(1 - Math.max(...corners), position),
+    );
+
+    for (const rect of glyph) {
+      const outline: UV[] = [
+        [rect[0], rect[1]],
+        [rect[2], rect[1]],
+        [rect[2], rect[3]],
+        [rect[0], rect[3]],
+      ].map(([x, y]) => ({
+        t: offset + (((x - 0.5) * px + (y - 0.5) * py) * halfWidth) / forwardLength,
+        v: 0.5 + (((x - 0.5) * gx + (y - 0.5) * gy) * halfWidth) / sideLength,
+      }));
+
+      const fromSegment = Math.max(0, Math.floor(Math.min(...outline.map((point) => point.t)) * last));
+      const toSegment = Math.min(last, Math.ceil(Math.max(...outline.map((point) => point.t)) * last));
+      const fromLane = Math.max(0, Math.floor(Math.min(...outline.map((point) => point.v)) * meshes.length));
+      const toLane = Math.min(meshes.length, Math.ceil(Math.max(...outline.map((point) => point.v)) * meshes.length));
+
+      for (let segment = fromSegment; segment < toSegment; segment++) {
+        const alongBand = clipAxis(
+          clipAxis(outline, "t", segment / last, true),
+          "t",
+          (segment + 1) / last,
+          false,
+        );
+        for (let lane = fromLane; lane < toLane; lane++) {
+          const cell = clipAxis(
+            clipAxis(alongBand, "v", lane / meshes.length, true),
+            "v",
+            (lane + 1) / meshes.length,
+            false,
+          );
+          if (cell.length > 2) {
+            result.push({
+              text,
+              laneIndex: lane,
+              color: "rgba(255,255,255,0.5)",
+              points: cell.map((point) => sample(point.t, point.v)),
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return result;
+}

@@ -1,0 +1,86 @@
+/**
+ * TypeScript 忠实移植：昆仑 track-start-arrow.js。
+ * 起跑线箭头由模块入口/出口边界上的 7 个点构成，路面按箭头多边形裁剪。
+ */
+import type { KLPoint } from "@/kunlun";
+
+type Point = KLPoint & { x: number; y: number; z: number };
+
+const ARROW_OUTLINE: Array<[number, number]> = [
+  [0, 0.34],
+  [0.46, 0.34],
+  [0.46, 0.05],
+  [1, 0.5],
+  [0.46, 0.95],
+  [0.46, 0.66],
+  [0, 0.66],
+];
+
+const ARROW_PIECES: Array<Array<[number, number]>> = [
+  [
+    [0, 0.34],
+    [0.46, 0.34],
+    [0.46, 0.66],
+    [0, 0.66],
+  ],
+  [
+    [0.46, 0.05],
+    [1, 0.5],
+    [0.46, 0.95],
+  ],
+];
+
+export function startArrow(module: { boundaries: Point[][] }) {
+  const first = module.boundaries[0]!;
+  const last = module.boundaries.at(-1)!;
+  const a = first[0]!;
+  const b = first.at(-1)!;
+  const c = last[0]!;
+
+  const at = ([t, u]: [number, number]): Point => ({
+    x: a.x + t * (b.x - a.x) + u * (c.x - a.x),
+    y: a.y + t * (b.y - a.y) + u * (c.y - a.y),
+    z: a.z + t * (b.z - a.z) + u * (c.z - a.z),
+  });
+
+  return {
+    outline: ARROW_OUTLINE.map(at),
+    pieces: ARROW_PIECES.map((piece) => piece.map(at)),
+  };
+}
+
+/** Sutherland–Hodgman 裁剪，保持昆仑的顶点顺序与插值方式 */
+export function clipRoadToArrow(road: Point[], arrow: Point[]): Point[] {
+  let output = road;
+  const winding = arrow.reduce((sum, point, index) => {
+    const next = arrow[(index + 1) % arrow.length]!;
+    return sum + point.x * next.y - next.x * point.y;
+  }, 0);
+  const sign = winding >= 0 ? 1 : -1;
+
+  for (let edge = 0; edge < arrow.length && output.length; edge++) {
+    const from = arrow[edge]!;
+    const to = arrow[(edge + 1) % arrow.length]!;
+    const side = (point: Point) => sign * ((to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x));
+    const input = output;
+    output = [];
+
+    for (let index = 0; index < input.length; index++) {
+      const point = input[index]!;
+      const previous = input[(index + input.length - 1) % input.length]!;
+      const currentSide = side(point);
+      const previousSide = side(previous);
+      if ((currentSide >= 0) !== (previousSide >= 0)) {
+        const ratio = previousSide / (previousSide - currentSide);
+        output.push({
+          x: previous.x + ratio * (point.x - previous.x),
+          y: previous.y + ratio * (point.y - previous.y),
+          z: previous.z + ratio * (point.z - previous.z),
+        });
+      }
+      if (currentSide >= 0) output.push(point);
+    }
+  }
+
+  return output.length >= 3 ? output : [];
+}

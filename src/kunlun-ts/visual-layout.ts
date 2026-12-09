@@ -1,0 +1,967 @@
+/* eslint-disable */
+// @ts-nocheck
+/**
+ * TypeScript 忠实移植：昆仑 track-scene.js 中 buildTrackVisualScene 使用的视觉布局辅助。
+ * 包含横坡弯道重新求解、端口缝旋转对齐、断崖掉落端口与跨层交叉区检测。
+ */
+import type { KLCatalogDef, KLLayout } from "@/kunlun";
+import { catalog } from "./catalog";
+import { solveTrackLayoutTS } from "./geometry";
+import { ROAD_PRINT_LABELS } from "./road-print";
+import {
+  angleFamilyFromCatalogId,
+  isAngleBankCatalogId,
+  isAngleCurveCatalogId,
+  isAngleSlopeCatalogId,
+} from "./runtime";
+
+type Point = any;
+type Module = any;
+type Mesh = any;
+
+const BANK_BASE: Record<string, string> = {
+  "bank-straight-20": "straight-full",
+  "bank-straight-30": "straight-half",
+  "bank-straight-45": "straight-half",
+  "bank-curve-20": "curve-45",
+  "bank-curve-30": "curve-90",
+  "bank-curve-45": "curve-90",
+  "bank-straight-60": "straight-half",
+  "bank-curve-60": "curve-90",
+};
+const BANK_BASE_5: Record<string, string> = {
+  "bank-straight-20": "straight-half",
+  "bank-curve-20": "curve-90",
+};
+
+const clonePoint = (point: Point) => (point ? { ...point } : point);
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+const cross3 = (a: Point, b: Point) => ({
+  x: a.y * b.z - a.z * b.y,
+  y: a.z * b.x - a.x * b.z,
+  z: a.x * b.y - a.y * b.x,
+});
+const rotateAxis = (point: Point, transform: Point) => {
+  const axis = transform.axis;
+  const cosine = transform.cosine;
+  const sine = transform.sine;
+  const dot = point.x * axis.x + point.y * axis.y + point.z * axis.z;
+  const rotated = cross3(axis, point);
+  return {
+    x: point.x * cosine + rotated.x * sine + axis.x * dot * (1 - cosine),
+    y: point.y * cosine + rotated.y * sine + axis.y * dot * (1 - cosine),
+    z: point.z * cosine + rotated.z * sine + axis.z * dot * (1 - cosine),
+  };
+};
+const angleDelta = (deg: number) => ((deg % 360) + 540) % 360 - 180;
+
+/** 昆仑 chainFromPort()：从锚点端口沿连接追踪一串模块 */
+function chainFromPort(layout: any, connections: any[], anchor: { module: Module; port: string }) {
+  const chain: Array<{ module: Module; entry: string }> = [];
+  const visited = new Set<string>();
+  let module = anchor.module;
+  let port = anchor.port;
+
+  while (module && !visited.has(module.id)) {
+    visited.add(module.id);
+    chain.push({ module, entry: port });
+    const opposite = port === "inlet" ? "outlet" : "inlet";
+    const connection = connections.find(
+      (item) =>
+        (item.from === module.id && (item.fromPort || "outlet") === opposite) ||
+        (item.to === module.id && (item.toPort || "inlet") === opposite),
+    );
+    if (!connection) break;
+    const nextId = connection.from === module.id ? connection.to : connection.from;
+    port = connection.from === module.id ? connection.toPort || "inlet" : connection.fromPort || "outlet";
+    module = layout.modules.find((item: Module) => item.id === nextId);
+  }
+
+  const lengths = chain.map(({ module: item }) =>
+    Math.max(
+      (item.centerline || []).reduce((sum: number, point: Point, index: number, list: Point[]) => {
+        if (!index) return sum;
+        return sum + Math.hypot(point.x - list[index - 1]!.x, point.y - list[index - 1]!.y);
+      }, 0),
+      1e-6,
+    ),
+  );
+  return { chain, lengths, total: lengths.reduce((sum: number, value: number) => sum + value, 0) };
+}
+
+/** 昆仑 K()：把一串模块整体旋转、平移到目标端口 */
+function alignChain(layout: any, anchor: { module: Module; port: string }, target: { module: Module; port: string }, chain: Array<{ module: Module; entry: string }>, lengths: number[], total: number) {
+  const seen = new Set<Point>();
+  const from = anchor.module[anchor.port];
+  const to = target.module[target.port];
+  const delta = angleDelta(to.heading + (anchor.port === target.port ? 180 : 0) - from.heading);
+
+  const rotatePoint = (point: Point, t: number) => {
+    if (!point || seen.has(point)) return;
+    seen.add(point);
+    const angle = delta * (anchor.port === "inlet" ? 1 - t : t) * (Math.PI / 180);
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    const x = point.x - from.x;
+    const y = point.y - from.y;
+    point.x = from.x + x * cosine - y * sine;
+    point.y = from.y + x * sine + y * cosine;
+  };
+  const rotateList = (list: Point[]) => Array.isArray(list) && list.forEach((point, index) => rotatePoint(point, list.length > 1 ? index / (list.length - 1) : 0));
+
+  if (Math.abs(delta) > 1e-9) {
+    rotateList(anchor.module.centerline);
+    for (const boundary of anchor.module.boundaries || []) rotateList(boundary);
+    for (const mesh of layout.meshes) {
+      if (mesh.moduleId !== anchor.module.id) continue;
+      rotateList(mesh.left);
+      rotateList(mesh.right);
+      rotateList(mesh.points);
+    }
+    from.heading += delta;
+    seen.clear();
+  }
+
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  let travelled = 0;
+
+  chain.forEach(({ module: item, entry }, index) => {
+    const length = lengths[index]!;
+    const factor = (t: number) => 1 - (travelled + (entry === "inlet" ? t : 1 - t) * length) / total;
+    const moved = new Set<Point>();
+    const shift = (point: Point, t: number) => {
+      if (!point || moved.has(point)) return;
+      moved.add(point);
+      const ratio = factor(t);
+      point.x += dx * ratio;
+      point.y += dy * ratio;
+    };
+    const shiftList = (list: Point[]) => Array.isArray(list) && list.forEach((point, i) => shift(point, list.length > 1 ? i / (list.length - 1) : 0));
+    shiftList(item.centerline);
+    for (const boundary of item.boundaries || []) shiftList(boundary);
+    for (const mesh of layout.meshes) {
+      if (mesh.moduleId !== item.id) continue;
+      shiftList(mesh.left);
+      shiftList(mesh.right);
+      shiftList(mesh.points);
+    }
+    shift(item.inlet, 0);
+    shift(item.outlet, 1);
+    if (item.pose) {
+      const ratio = factor(0.5);
+      item.pose = { ...item.pose, x: item.pose.x + dx * ratio, y: item.pose.y + dy * ratio };
+    }
+    delete item.aabb;
+    item.aabb = boundsOf(item);
+    travelled += length;
+  });
+
+  to.x = from.x;
+  to.y = from.y;
+}
+
+function boundsOf(module: Module) {
+  const points = module.boundaries?.flat() || [];
+  return points.reduce(
+    (acc: any, point: Point) => ({
+      minX: Math.min(acc.minX, point.x),
+      maxX: Math.max(acc.maxX, point.x),
+      minY: Math.min(acc.minY, point.y),
+      maxY: Math.max(acc.maxY, point.y),
+    }),
+    { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
+  );
+}
+
+/** 昆仑 buildTrack2DLayout()：横坡件换成基础件后重新求 2D 平面 */
+function buildFlatLayout(layout: any) {
+  const laneCount = layout.lanes?.length || 5;
+  if (!layout.modules.some((module: Module) => BANK_BASE[module.catalogId] || BANK_BASE_5[module.catalogId])) {
+    return {
+      modules: layout.modules.map((module: Module) => ({
+        ...module,
+        inlet: clonePoint(module.inlet),
+        outlet: clonePoint(module.outlet),
+        centerline: module.centerline.map(clonePoint),
+        boundaries: module.boundaries.map((boundary: Point[]) => boundary.map(clonePoint)),
+        aabb: module.aabb ? { ...module.aabb } : undefined,
+      })),
+      meshes: layout.meshes.map((mesh: Mesh) => ({
+        ...mesh,
+        left: mesh.left.map(clonePoint),
+        right: mesh.right.map(clonePoint),
+        points: (mesh.points || []).map(clonePoint),
+      })),
+    };
+  }
+
+  const moduleMap = new Map<string, Module>(
+    layout.modules.map((module: Module) => [
+      module.id,
+      {
+        ...module,
+        inlet: clonePoint(module.inlet),
+        outlet: clonePoint(module.outlet),
+        centerline: module.centerline.map(clonePoint),
+        boundaries: module.boundaries.map((boundary: Point[]) => boundary.map(clonePoint)),
+        aabb: module.aabb ? { ...module.aabb } : undefined,
+      },
+    ]),
+  );
+  const meshMap = new Map<string, Mesh[]>(
+    layout.modules.map((module: Module) => [
+      module.id,
+      layout.meshes
+        .filter((mesh: Mesh) => mesh.moduleId === module.id)
+        .map((mesh: Mesh) => ({ ...mesh, left: mesh.left.map(clonePoint), right: mesh.right.map(clonePoint), points: (mesh.points || []).map(clonePoint) })),
+    ]),
+  );
+
+  for (const module of layout.modules) {
+    const replacement = (laneCount === 5 && BANK_BASE_5[module.catalogId]) || BANK_BASE[module.catalogId];
+    if (!replacement || !moduleMap.has(module.id)) continue;
+    const solved = solveTrackLayoutTS({
+      laneCount,
+      layoutMode: "spatial",
+      modules: [
+        {
+          id: module.id,
+          catalogId: replacement,
+          x: module.pose.x,
+          y: module.pose.y,
+          rotation: module.pose.angle,
+          mirrored: module.mirrored,
+        },
+      ],
+    });
+    const copyXY = (point: Point, source: Point) => ({ ...point, x: source.x, y: source.y });
+    const current = moduleMap.get(module.id)!;
+    const solvedModule = solved.modules[0]!;
+    const meshes = meshMap.get(module.id)!;
+    moduleMap.set(module.id, {
+      ...current,
+      inlet: copyXY(current.inlet, solvedModule.inlet),
+      outlet: copyXY(current.outlet, solvedModule.outlet),
+      centerline: current.centerline.map((point: Point, index: number) => copyXY(point, solvedModule.centerline[index])),
+      boundaries: current.boundaries.map((boundary: Point[], i: number) =>
+        boundary.map((point: Point, j: number) => copyXY(point, solvedModule.boundaries[i]?.[j] ?? point)),
+      ),
+      aabb: solvedModule.aabb,
+    });
+    meshMap.set(
+      module.id,
+      meshes.map((mesh: Mesh, index: number) => ({
+        ...mesh,
+        left: mesh.left.map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.left[i] ?? point)),
+        right: mesh.right.map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.right[i] ?? point)),
+        points: (mesh.points || []).map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.points[i] ?? point)),
+      })),
+    );
+  }
+
+  const adjacency = new Map<string, any[]>(layout.modules.map((module: Module) => [module.id, []]));
+  for (const connection of layout.connections.filter((item: any) => item.connected)) {
+    const ownPort = connection.fromPort || "outlet";
+    const otherPort = connection.toPort || "inlet";
+    adjacency.get(connection.from)?.push({ id: connection.to, ownPort, otherPort });
+    adjacency.get(connection.to)?.push({ id: connection.from, ownPort: otherPort, otherPort: ownPort });
+  }
+
+  for (const module of layout.modules.filter((item: Module) => item.databaseShape?.kind === "cliff")) {
+    for (const port of ["inlet", "outlet"]) {
+      const portPoint = module[port];
+      if (!portPoint) continue;
+      for (const other of layout.modules) {
+        if (other.id === module.id) continue;
+        for (const otherPort of ["inlet", "outlet"]) {
+          const otherPoint = other[otherPort];
+          if (!otherPoint || Math.hypot(portPoint.x - otherPoint.x, portPoint.y - otherPoint.y) > 0.001) continue;
+          if (!adjacency.get(module.id)!.some((item) => item.id === other.id && item.ownPort === port)) {
+            adjacency.get(module.id)!.push({ id: other.id, ownPort: port, otherPort });
+            adjacency.get(other.id)!.push({ id: module.id, ownPort: otherPort, otherPort: port });
+          }
+        }
+      }
+    }
+  }
+
+  const visited = new Set<string>();
+  for (const module of layout.modules) {
+    if (visited.has(module.id)) continue;
+    visited.add(module.id);
+    const queue = [module.id];
+    for (let index = 0; index < queue.length; index++) {
+      const current = moduleMap.get(queue[index]!)!;
+      for (const link of adjacency.get(queue[index]!) || []) {
+        if (visited.has(link.id)) continue;
+        visited.add(link.id);
+        queue.push(link.id);
+        const neighbor = moduleMap.get(link.id)!;
+        const dx = current[link.ownPort].x - neighbor[link.otherPort].x;
+        const dy = current[link.ownPort].y - neighbor[link.otherPort].y;
+        if (Math.abs(dx) + Math.abs(dy) < 1e-9) continue;
+        const translate = (point: Point) => ({ ...point, x: point.x + dx, y: point.y + dy });
+        const updated = {
+          ...neighbor,
+          pose: translate(neighbor.pose),
+          inlet: translate(neighbor.inlet),
+          outlet: translate(neighbor.outlet),
+          centerline: neighbor.centerline.map(translate),
+          boundaries: neighbor.boundaries.map((boundary: Point[]) => boundary.map(translate)),
+          aabb: neighbor.aabb
+            ? {
+                ...neighbor.aabb,
+                minX: neighbor.aabb.minX + dx,
+                maxX: neighbor.aabb.maxX + dx,
+                minY: neighbor.aabb.minY + dy,
+                maxY: neighbor.aabb.maxY + dy,
+              }
+            : neighbor.aabb,
+        };
+        moduleMap.set(link.id, updated);
+        meshMap.set(
+          link.id,
+          meshMap.get(link.id)!.map((mesh: Mesh) => ({
+            ...mesh,
+            left: mesh.left.map(translate),
+            right: mesh.right.map(translate),
+            points: (mesh.points || []).map(translate),
+          })),
+        );
+      }
+    }
+  }
+
+  const result = {
+    modules: layout.modules.map((module: Module) => {
+      const value = moduleMap.get(module.id)!;
+      return {
+        ...value,
+        inlet: clonePoint(value.inlet),
+        outlet: clonePoint(value.outlet),
+        centerline: value.centerline.map(clonePoint),
+        boundaries: value.boundaries.map((boundary: Point[]) => boundary.map(clonePoint)),
+        aabb: value.aabb ? { ...value.aabb } : undefined,
+      };
+    }),
+    meshes: layout.modules.flatMap((module: Module) =>
+      meshMap.get(module.id)!.map((mesh: Mesh) => ({
+        ...mesh,
+        left: mesh.left.map(clonePoint),
+        right: mesh.right.map(clonePoint),
+        points: (mesh.points || []).map(clonePoint),
+      })),
+    ),
+  };
+  const moduleOrder = new Map(layout.modules.map((module: Module, index: number) => [module.id, index]));
+  const connected = layout.connections.filter((item: any) => item.connected);
+  for (const connection of connected) {
+    const anchor = {
+      module: result.modules.find((module: Module) => module.id === connection.from)!,
+      port: connection.fromPort || "outlet",
+    };
+    const target = {
+      module: result.modules.find((module: Module) => module.id === connection.to)!,
+      port: connection.toPort || "inlet",
+    };
+    if (!anchor.module || !target.module) continue;
+    const headingDifference = angleDelta(
+      target.module[target.port].heading + (anchor.port === target.port ? 180 : 0) - anchor.module[anchor.port].heading,
+    );
+    if (distance(anchor.module[anchor.port], target.module[target.port]) < 1e-9 && Math.abs(headingDifference) < 1e-9) continue;
+    const fromIsEarlier = (moduleOrder.get(anchor.module.id) ?? 0) >= (moduleOrder.get(target.module.id) ?? 0);
+    const first = fromIsEarlier ? anchor : target;
+    const second = fromIsEarlier ? target : anchor;
+    const chainInfo = chainFromPort(result, connected.filter((item: any) => item !== connection), first);
+    alignChain(result, first, second, chainInfo.chain, chainInfo.lengths, chainInfo.total);
+  }
+  return result;
+}
+
+/** 昆仑 z()：起跑/跳台模块的 A/B 路面标注文字 */
+export function difficultyLabelText(layout: any, module: Module, defs: Record<string, KLCatalogDef> = catalog): string | undefined {
+  const labels = ROAD_PRINT_LABELS[module.catalogId];
+  if (!labels?.length) return (defs[module.catalogId] as any)?.label;
+  const moduleMap = new Map((layout.modules || []).map((item: Module) => [item.id, item]));
+  const starts = (layout.modules || []).filter((item: Module) => item.catalogId === "start");
+  if (starts.length !== 1) return (defs[module.catalogId] as any)?.label;
+  const start = starts[0]!;
+  const firstBoundary = start.boundaries[0]![0]!;
+  const lastBoundary = start.boundaries.at(-1)![0]!;
+  const midpoint = { x: (firstBoundary.x + lastBoundary.x) / 2, y: (firstBoundary.y + lastBoundary.y) / 2 };
+  const nearStartPort = distance(midpoint, start.inlet) < distance(midpoint, start.outlet) ? "inlet" : "outlet";
+  const startLetter = labels.some(([text]: [string, number]) => text === "A") ? "A" : "B";
+  const letterMap = new Map<string, string>();
+  const adjacency = new Map<string, any[]>((layout.modules || []).map((item: Module) => [item.id, []]));
+  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
+    adjacency.get(connection.from)?.push(connection.to);
+    adjacency.get(connection.to)?.push(connection.from);
+  }
+  letterMap.set(start.id, nearStartPort === "inlet" ? startLetter : startLetter === "A" ? "B" : "A");
+  const visited = new Set<string>();
+  const queue = [start.id];
+  while (queue.length) {
+    const id = queue.shift()!;
+    if (visited.has(id)) continue;
+    visited.add(id);
+    const current = moduleMap.get(id);
+    if (!current || current.catalogId !== module.catalogId || !isAngleCurveCatalogId(current.catalogId)) continue;
+    for (const next of adjacency.get(id) || []) {
+      if (visited.has(next) || !letterMap.has(id)) continue;
+      const nextModule = moduleMap.get(next);
+      if (!nextModule || nextModule.catalogId !== module.catalogId) continue;
+      const letter = letterMap.get(id)!;
+      letterMap.set(next, letter === "A" ? "B" : "A");
+      queue.push(next);
+    }
+  }
+  return letterMap.get(module.id) ?? (defs[module.catalogId] as any)?.label;
+}
+
+const bankedVisualCache = new WeakMap<any, any>();
+
+/** 昆仑 w()：横坡弯道视觉修正 */
+export function bankedCurveVisuals(layout: any, defs: Record<string, KLCatalogDef> = catalog) {
+  const run = (target: any) => {
+    const cached = bankedVisualCache.get(target);
+    if (cached) return cached;
+    if (!target.modules.some((module: Module) => isAngleBankCatalogId(module.catalogId))) {
+      const plain = { modules: target.modules, meshes: target.meshes };
+      bankedVisualCache.set(target, plain);
+      return plain;
+    }
+
+    const flat = buildFlatLayout(target);
+    const moduleIds = new Map<string, Module>(flat.modules.map((module: Module) => [module.id, module]));
+    const oldModuleIds = new Map<string, Module>(target.modules.map((module: Module) => [module.id, module]));
+    const flatMeshes = new Map<string, Mesh[]>(
+      flat.modules.map((module: Module) => [module.id, flat.meshes.filter((mesh: Mesh) => mesh.moduleId === module.id)]),
+    );
+    const transformedModules = new Map<string, Module>();
+    const transformedMeshes = new Map<string, Mesh[]>();
+    const adjacency = new Map<string, any[]>(target.modules.map((module: Module) => [module.id, []]));
+    for (const connection of target.connections.filter((item: any) => item.connected)) {
+      const ownPort = connection.fromPort || "outlet";
+      const otherPort = connection.toPort || "inlet";
+      adjacency.get(connection.from)?.push({ id: connection.to, ownPort, otherPort });
+      adjacency.get(connection.to)?.push({ id: connection.from, ownPort: otherPort, otherPort: ownPort });
+    }
+
+    const components = new Map<string, string[]>();
+    const componentVisited = new Set<string>();
+    for (const module of target.modules.filter((item: Module) => isAngleBankCatalogId(item.catalogId))) {
+      if (componentVisited.has(module.id)) continue;
+      const group = [module.id];
+      componentVisited.add(module.id);
+      for (let index = 0; index < group.length; index++) {
+        for (const link of adjacency.get(group[index]!) || []) {
+          if (componentVisited.has(link.id)) continue;
+          const neighbor = oldModuleIds.get(link.id)!;
+          const current = oldModuleIds.get(group[index]!)!;
+          if (
+            neighbor.catalogId === current.catalogId &&
+            isAngleCurveCatalogId(neighbor.catalogId) &&
+            angleFamilyFromCatalogId(neighbor.catalogId) === angleFamilyFromCatalogId(current.catalogId)
+          ) {
+            componentVisited.add(link.id);
+            group.push(link.id);
+          }
+        }
+      }
+      for (const id of group) components.set(id, group);
+    }
+
+    for (const [id, group] of components) {
+      const leading = group[0] === id;
+      if (!leading) continue;
+      const anchorConnection = target.connections
+        .filter((item: any) => item.connected && group.includes(item.from) !== group.includes(item.to) && isAngleSlopeCatalogId(oldModuleIds.get(group.includes(item.from) ? item.to : item.from)!.catalogId))
+        .sort((a: any, b: any) => {
+          const order = new Map(target.modules.map((module: Module, index: number) => [module.id, index]));
+          return (order.get(group.includes(a.from) ? a.from : a.to) ?? 0) - (order.get(group.includes(b.from) ? b.from : b.to) ?? 0);
+        })[0];
+      const memberId = anchorConnection ? (group.includes(anchorConnection.from) ? anchorConnection.from : anchorConnection.to) : id;
+      const portName = anchorConnection ? (group.includes(anchorConnection.from) ? anchorConnection.fromPort || "outlet" : anchorConnection.toPort || "inlet") : "inlet";
+      const anchor = moduleIds.get(memberId)![portName];
+      const heading = (anchor.heading + (portName === "outlet" ? 180 : 0)) * (Math.PI / 180);
+      const bank = Number(angleFamilyFromCatalogId(oldModuleIds.get(id)!.catalogId)) * (Math.PI / 180);
+      const forward = { x: Math.cos(heading), y: Math.sin(heading) };
+      const side = { x: -forward.y, y: forward.x };
+      const baseZ = oldModuleIds.get(memberId)![portName].z;
+      const transform = (point: Point) => {
+        const x = point.x - anchor.x;
+        const y = point.y - anchor.y;
+        const along = x * forward.x + y * forward.y;
+        const across = x * side.x + y * side.y;
+        return {
+          ...point,
+          x: anchor.x + along * Math.cos(bank) * forward.x + across * side.x,
+          y: anchor.y + along * Math.cos(bank) * forward.y + across * side.y,
+          z: baseZ + along * Math.sin(bank),
+        };
+      };
+      for (const member of group) {
+        const original = moduleIds.get(member)!;
+        transformedModules.set(member, {
+          ...original,
+          inlet: transform(original.inlet),
+          outlet: transform(original.outlet),
+          boundaries: original.boundaries.map((boundary: Point[]) => boundary.map(transform)),
+          visualBank: { heading, bank, baseZ },
+        });
+        transformedMeshes.set(
+          member,
+          flatMeshes.get(member)!.map((mesh: Mesh) => ({
+            ...mesh,
+            left: mesh.left.map(transform),
+            right: mesh.right.map(transform),
+            points: (mesh.points || []).map(transform),
+          })),
+        );
+      }
+      for (const connection of target.connections.filter((item: any) => item.connected && group.includes(item.from) && group.includes(item.to))) {
+        const fromPort = connection.fromPort || "outlet";
+        const toPort = connection.toPort || "inlet";
+        const fromIndex = fromPort === "inlet" ? 0 : -1;
+        const toIndex = toPort === "outlet" ? -1 : 0;
+        const mirrored = fromPort === toPort !== (Boolean(oldModuleIds.get(connection.from)!.mirrored) !== Boolean(oldModuleIds.get(connection.to)!.mirrored));
+        const fromMeshes = transformedMeshes.get(connection.from)!;
+        const toMeshes = transformedMeshes.get(connection.to)!;
+        for (let lane = 0; lane < fromMeshes.length; lane++) {
+          for (const sideName of ["left", "right"]) {
+            const oppositeSide = sideName === "left" ? "right" : "left";
+            const endpoint = fromMeshes[lane]![sideName].at(fromIndex);
+            const targetMesh = toMeshes[mirrored ? toMeshes.length - 1 - lane : lane]!;
+            const targetSide = mirrored ? oppositeSide : sideName;
+            const targetPoint = targetMesh[targetSide].at(toIndex);
+            targetPoint[toIndex === -1 ? targetPoint.length - 1 : 0] = endpoint;
+          }
+        }
+      }
+    }
+
+    const moved = new Set<string>();
+    const moduleAt = (id: string) => transformedModules.get(id) ?? moduleIds.get(id)!;
+    const meshesAt = (id: string) => transformedMeshes.get(id) ?? flatMeshes.get(id)!;
+    const moduleOrder = new Map(target.modules.map((module: Module, index: number) => [module.id, index]));
+    const connections = target.connections
+      .filter((item: any) => item.connected)
+      .sort((a: any, b: any) => Math.min(moduleOrder.get(a.from) ?? 0, moduleOrder.get(a.to) ?? 0) - Math.min(moduleOrder.get(b.from) ?? 0, moduleOrder.get(b.to) ?? 0));
+
+    for (let pass = 0; pass < target.modules.length; pass++) {
+      let changed = false;
+      for (const connection of connections) {
+        let from = connection.from;
+        let to = connection.to;
+        let fromPort = connection.fromPort || "outlet";
+        let toPort = connection.toPort || "inlet";
+        const fromIsMoved = moved.has(from) && !moved.has(to);
+        const fromIsUnmovedSlope = !isAngleBankCatalogId(oldModuleIds.get(from)!.catalogId) && !moved.has(from) && isAngleBankCatalogId(oldModuleIds.get(to)!.catalogId);
+        if (fromIsMoved || fromIsUnmovedSlope) {
+          [from, to] = [to, from];
+          [fromPort, toPort] = [toPort, fromPort];
+        }
+        const fromModule = oldModuleIds.get(from)!;
+        const toModule = oldModuleIds.get(to)!;
+        if (isAngleBankCatalogId(fromModule.catalogId) && isAngleBankCatalogId(toModule.catalogId)) {
+          if (components.get(from) === components.get(to)) continue;
+        }
+        if (isAngleBankCatalogId(toModule.catalogId)) {
+          if (isAngleSlopeCatalogId(fromModule.catalogId)) {
+            const current = moduleAt(from);
+            transformedModules.set(from, {
+              ...current,
+              visualSeamBank: {
+                ...(current.visualSeamBank || {}),
+                [fromPort]: moduleAt(to).visualBank,
+              },
+            });
+          }
+          if (!moved.has(from)) continue;
+        }
+        if (!isAngleBankCatalogId(fromModule.catalogId) && !moved.has(from)) continue;
+        if (moved.has(to)) continue;
+
+        const fromMeshes = meshesAt(from);
+        const toMeshes = meshesAt(to);
+        const fromIndex = fromPort === "inlet" ? 0 : -1;
+        const toIndex = toPort === "outlet" ? -1 : 0;
+        const isCrossing = [fromModule, toModule].some((item) => ["rainbow-changer", "crossover"].includes(item.catalogId));
+        const mirrored = fromPort === toPort !== (Boolean(fromModule.mirrored) !== Boolean(toModule.mirrored));
+        const pairings = isCrossing
+          ? fromMeshes.map((mesh: Mesh) =>
+              toMeshes
+                .flatMap((other: Mesh, lane: number) =>
+                  ["left", "right"].map((side) => ({
+                    lane,
+                    side,
+                    distance:
+                      distance(mesh.left.at(fromIndex), other[side].at(toIndex)) +
+                      distance(mesh.right.at(fromIndex), other[side === "left" ? "right" : "left"].at(toIndex)),
+                  })),
+                )
+                .sort((a: any, b: any) => a.distance - b.distance)[0],
+            )
+          : fromMeshes.map((_: Mesh, lane: number) => ({
+              lane: mirrored ? toMeshes.length - 1 - lane : lane,
+              side: mirrored ? "right" : "left",
+            }));
+
+        const firstLeft = fromMeshes[0]!.left.at(fromIndex)!;
+        const firstRight = fromMeshes[0]!.right.at(fromIndex)!;
+        const before = { x: firstRight.x - firstLeft.x, y: firstRight.y - firstLeft.y, z: firstRight.z - firstLeft.z };
+        const chosen = toMeshes[pairings[0]!.lane]![pairings[0]!.side].at(toIndex)!;
+        const chosenOther = toMeshes[pairings[0]!.lane]![pairings[0]!.side === "left" ? "right" : "left"].at(toIndex)!;
+        const after = { x: chosenOther.x - chosen.x, y: chosenOther.y - chosen.y, z: chosenOther.z - chosen.z };
+        const beforeLength = Math.hypot(before.x, before.y, before.z);
+        const afterLength = Math.hypot(after.x, after.y, after.z);
+        if (Math.abs(beforeLength - afterLength) > 0.001) continue;
+        const unit = (point: Point) => ({ x: point.x / Math.hypot(point.x, point.y, point.z), y: point.y / Math.hypot(point.x, point.y, point.z), z: point.z / Math.hypot(point.x, point.y, point.z) });
+        const a = unit(before);
+        const b = unit(after);
+        const normal = cross3(b, a);
+        const normalLength = Math.hypot(normal.x, normal.y, normal.z);
+        const cosine = b.x * a.x + b.y * a.y + b.z * a.z;
+        if (cosine < -0.999) continue;
+        const frame = normalLength
+          ? { axis: { x: normal.x / normalLength, y: normal.y / normalLength, z: normal.z / normalLength }, sine: normalLength, cosine }
+          : { axis: { x: 0, y: 0, z: 1 }, sine: 0, cosine: 1 };
+        const rotate = (point: Point) => {
+          const rotated = rotateAxis(
+            { x: point.x - chosen.x, y: point.y - chosen.y, z: point.z - chosen.z },
+            frame,
+          );
+          return { ...point, x: firstLeft.x + rotated.x, y: firstLeft.y + rotated.y, z: firstLeft.z + rotated.z };
+        };
+        const aligned = fromMeshes.every((mesh: Mesh, lane: number) =>
+          ["left", "right"].every((side) => {
+            const source = mesh[side].at(fromIndex)!;
+            const pairing = pairings[lane]!;
+            const other = toMeshes[pairing.lane]![side === pairing.side ? "left" : "right"].at(toIndex)!;
+            const target = rotate(other);
+            return distance(source, target) < 0.001;
+          }),
+        );
+        if (!aligned) continue;
+
+        const movedIds = isAngleBankCatalogId(toModule.catalogId) ? components.get(to) || [to] : [to];
+        for (const id of movedIds) moved.add(id);
+        if (isAngleBankCatalogId(toModule.catalogId) && isAngleSlopeCatalogId(fromModule.catalogId)) {
+          const current = moduleAt(from);
+          transformedModules.set(from, {
+            ...current,
+            visualSeamBank: { ...(current.visualSeamBank || {}), [toPort]: moduleAt(to).visualBank },
+          });
+        }
+        for (const id of movedIds) {
+          const current = moduleAt(id);
+          transformedModules.set(id, {
+            ...current,
+            visualFrame: frame,
+            visualBank: current.visualBank ? { ...current.visualBank, frame } : undefined,
+            inlet: rotate(current.inlet),
+            outlet: rotate(current.outlet),
+            boundaries: current.boundaries.map((boundary: Point[]) => boundary.map(rotate)),
+          });
+          transformedMeshes.set(
+            id,
+            meshesAt(id).map((mesh: Mesh) => ({
+              ...mesh,
+              left: mesh.left.map(rotate),
+              right: mesh.right.map(rotate),
+              points: (mesh.points || []).map(rotate),
+            })),
+          );
+        }
+        if (isAngleBankCatalogId(fromModule.catalogId) && isAngleSlopeCatalogId(toModule.catalogId)) {
+          const current = moduleAt(from);
+          transformedModules.set(from, {
+            ...current,
+            visualSeamBank: { ...(current.visualSeamBank || {}), [fromPort]: moduleAt(to).visualBank },
+          });
+        }
+        changed = true;
+      }
+      if (!changed) break;
+    }
+
+    const result = {
+      modules: target.modules.map((module: Module) => moduleAt(module.id)),
+      meshes: target.modules.flatMap((module: Module) => meshesAt(module.id)),
+    };
+
+    for (const connection of target.connections.filter((item: any) => item.connected)) {
+      const anchor = {
+        module: result.modules.find((module: Module) => module.id === connection.from)!,
+        port: connection.fromPort || "outlet",
+      };
+      const targetRef = {
+        module: result.modules.find((module: Module) => module.id === connection.to)!,
+        port: connection.toPort || "inlet",
+      };
+      if (!anchor.module || !targetRef.module) continue;
+      if (distance(anchor.module[anchor.port], targetRef.module[targetRef.port]) < 1e-6) continue;
+      const fromIsEarlier = (moduleOrder.get(anchor.module.id) ?? 0) >= (moduleOrder.get(targetRef.module.id) ?? 0);
+      const first = fromIsEarlier ? anchor : targetRef;
+      const second = fromIsEarlier ? targetRef : anchor;
+      const chainInfo = chainFromPort(result, target.connections.filter((item: any) => item.connected && item !== connection), first);
+      alignChain(result, first, second, chainInfo.chain, chainInfo.lengths, chainInfo.total);
+    }
+
+    bankedVisualCache.set(target, result);
+    return result;
+  };
+  return run(layout);
+}
+
+/** 昆仑 k()：断崖模块视觉连接的端口 */
+export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) {
+  const groups = new Map<string, Mesh[]>();
+  for (const mesh of meshes || []) {
+    if (!groups.has(mesh.moduleId)) groups.set(mesh.moduleId, []);
+    groups.get(mesh.moduleId)!.push(mesh);
+  }
+  const edges = (moduleId: string, port: string) => {
+    const list = (groups.get(moduleId) || []).slice().sort((a: Mesh, b: Mesh) => a.laneIndex - b.laneIndex);
+    if (!list.length) return null;
+    const index = port === "inlet" ? 0 : -1;
+    return [list[0]!.left.at(index), list.at(-1)!.right.at(index)];
+  };
+  const sameEdge = (a: Point[] | null, b: Point[] | null) => {
+    if (!a || !b) return false;
+    return Math.min(Math.max(distance(a[0]!, b[0]!), distance(a[1]!, b[1]!)), Math.max(distance(a[0]!, b[1]!), distance(a[1]!, b[0]!))) < 0.001;
+  };
+  const result = new Set<string>();
+  const cliffs = (modules || []).filter((module: Module) => module.databaseShape?.kind === "cliff");
+  for (const module of cliffs) {
+    for (const port of ["inlet", "outlet"]) {
+      const edge = edges(module.id, port);
+      if ((modules || []).some((other: Module) => other.id !== module.id && (sameEdge(edge, edges(other.id, "inlet")) || sameEdge(edge, edges(other.id, "outlet"))))) {
+        result.add(`${module.id}:${port}`);
+      }
+    }
+  }
+  return result;
+}
+
+/** 昆仑 B()：两个四边形是否真正相交 */
+function polygonsOverlap(a: Point[], b: Point[]) {
+  for (const polygon of [a, b]) {
+    for (let i = 0; i < polygon.length; i++) {
+      const from = polygon[i]!;
+      const to = polygon[(i + 1) % polygon.length]!;
+      const dx = to.y - from.y;
+      const dy = from.x - to.x;
+      const length = Math.hypot(dx, dy);
+      if (length < 1e-9) continue;
+      let aMin = Infinity;
+      let aMax = -Infinity;
+      let bMin = Infinity;
+      let bMax = -Infinity;
+      for (const point of a) {
+        const projection = (point.x * dx + point.y * dy) / length;
+        aMin = Math.min(aMin, projection);
+        aMax = Math.max(aMax, projection);
+      }
+      for (const point of b) {
+        const projection = (point.x * dx + point.y * dy) / length;
+        bMin = Math.min(bMin, projection);
+        bMax = Math.max(bMax, projection);
+      }
+      if (aMax <= bMin + 1e-6 || bMax <= aMin + 1e-6) return false;
+    }
+  }
+  return true;
+}
+
+/** 昆仑 Y()：检测不属于同一连接的跨层交叉区 */
+export function findCrossingZones(meshes: Mesh[], connections: any[]) {
+  const connected = new Set(
+    (connections || [])
+      .filter((item: any) => item.connected)
+      .flatMap((item: any) => [`${item.from}|${item.to}`, `${item.to}|${item.from}`]),
+  );
+  const buckets = new Map<string, number[]>();
+  const zones: any[] = [];
+  for (const mesh of meshes || []) {
+    for (let index = 1; index < mesh.left.length; index++) {
+      const points = [mesh.left[index - 1]!, mesh.left[index]!, mesh.right[index]!, mesh.right[index - 1]!];
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let z = 0;
+      for (const point of points) {
+        minX = Math.min(minX, point.x);
+        maxX = Math.max(maxX, point.x);
+        minY = Math.min(minY, point.y);
+        maxY = Math.max(maxY, point.y);
+        z += (point.z || 0) / 4;
+      }
+      const id = zones.push({ moduleId: mesh.moduleId, points, minX, maxX, minY, maxY, z }) - 1;
+      for (let x = Math.floor(minX / 40); x <= Math.floor(maxX / 40); x++) {
+        for (let y = Math.floor(minY / 40); y <= Math.floor(maxY / 40); y++) {
+          const key = `${x},${y}`;
+          if (!buckets.has(key)) buckets.set(key, []);
+          buckets.get(key)!.push(id);
+        }
+      }
+    }
+  }
+
+  const pairs = new Map<string, any[]>();
+  for (const bucket of buckets.values()) {
+    for (let i = 0; i < bucket.length; i++) {
+      for (let j = i + 1; j < bucket.length; j++) {
+        const first = zones[bucket[i]!]!;
+        const second = zones[bucket[j]!]!;
+        if (first.moduleId === second.moduleId || connected.has(`${first.moduleId}|${second.moduleId}`)) continue;
+        if (Math.abs(first.z - second.z) < 2 || first.maxX <= second.minX || second.maxX <= first.minX || first.maxY <= second.minY || second.maxY <= first.minY) continue;
+        const key = bucket[i]! < bucket[j]! ? `${bucket[i]}:${bucket[j]}` : `${bucket[j]}:${bucket[i]}`;
+        if (pairs.has(key) || !polygonsOverlap(first.points, second.points)) continue;
+        const upper = first.z > second.z ? first : second;
+        const lower = upper === first ? second : first;
+        const pairKey = `${upper.moduleId}|${lower.moduleId}`;
+        if (!pairs.has(pairKey)) pairs.set(pairKey, []);
+        pairs.get(pairKey)!.push({
+          minX: Math.min(first.minX, second.minX),
+          maxX: Math.max(first.maxX, second.maxX),
+          minY: Math.min(first.minY, second.minY),
+          maxY: Math.max(first.maxY, second.maxY),
+        });
+      }
+    }
+  }
+
+  const result: any[] = [];
+  for (const [key, regions] of pairs) {
+    const [upper, lower] = key.split("|");
+    const merged: any[] = [];
+    for (const region of regions) {
+      const existing = merged.find((item) => region.minX <= item.maxX + 6 && item.minX <= region.maxX + 6 && region.minY <= item.maxY + 6 && item.minY <= region.maxY + 6);
+      if (!existing) {
+        merged.push({ ...region });
+        continue;
+      }
+      existing.minX = Math.min(existing.minX, region.minX);
+      existing.maxX = Math.max(existing.maxX, region.maxX);
+      existing.minY = Math.min(existing.minY, region.minY);
+      existing.maxY = Math.max(existing.maxY, region.maxY);
+    }
+    for (const region of merged) {
+      result.push({
+        upper,
+        lower,
+        minX: region.minX - 6,
+        maxX: region.maxX + 6,
+        minY: region.minY - 6,
+        maxY: region.maxY + 6,
+      });
+    }
+  }
+  return result;
+}
+
+/** 昆仑 c()：按连接摆放、处理掉落断崖后的最终视觉布局 */
+export function prepareVisualLayout(layout: any, defs: Record<string, KLCatalogDef> = catalog) {
+  const visitedModules = bankedCurveVisuals(layout, defs);
+  const moduleMap = new Map<string, Module>(visitedModules.modules.map((module: Module) => [module.id, module]));
+  const meshMap = new Map<string, Mesh[]>(
+    visitedModules.modules.map((module: Module) => [module.id, visitedModules.meshes.filter((mesh: Mesh) => mesh.moduleId === module.id)]),
+  );
+  const adjacency = new Map<string, any[]>(visitedModules.modules.map((module: Module) => [module.id, []]));
+  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
+    const ownPort = connection.fromPort || "outlet";
+    const otherPort = connection.toPort || "inlet";
+    adjacency.get(connection.from)?.push({ id: connection.to, ownPort, otherPort });
+    adjacency.get(connection.to)?.push({ id: connection.from, ownPort: otherPort, otherPort: ownPort });
+  }
+
+  const cliffCuts: any[] = [];
+  const dropped = new Set<string>();
+  for (const connection of layout.dropConnections || []) {
+    adjacency.get(connection.from)?.push({ id: connection.to, ownPort: connection.fromPort, otherPort: connection.toPort, drop: true });
+    dropped.add(connection.to);
+    const isCliff = moduleMap.get(connection.to)?.databaseShape?.kind === "cliff";
+    cliffCuts.push({ id: isCliff ? connection.to : connection.from, port: isCliff ? connection.toPort : connection.fromPort });
+  }
+  for (const id of [...dropped]) {
+    for (const link of adjacency.get(id) || []) dropped.add(link.id);
+  }
+
+  const ordered = dropped.size
+    ? visitedModules.modules.slice().sort((a: Module, b: Module) => Number(dropped.has(a.id)) - Number(dropped.has(b.id)))
+    : visitedModules.modules;
+  const seen = new Set<string>();
+  for (const root of ordered) {
+    if (seen.has(root.id)) continue;
+    seen.add(root.id);
+    const queue = [root.id];
+    for (let index = 0; index < queue.length; index++) {
+      const currentId = queue[index]!;
+      const current = moduleMap.get(currentId)!;
+      for (const link of adjacency.get(currentId) || []) {
+        if (seen.has(link.id)) continue;
+        seen.add(link.id);
+        queue.push(link.id);
+        const neighbor = moduleMap.get(link.id)!;
+        if (!link.drop && (current.visualBank || current.visualFrame) || neighbor.visualBank || neighbor.visualFrame) continue;
+
+        const fromPort = current[link.ownPort]!;
+        const toPort = neighbor[link.otherPort]!;
+        let ownHeading = fromPort.heading;
+        if (link.drop && (current.visualBank || current.visualFrame)) {
+          const meshes = meshMap.get(currentId)!;
+          const edgeIndex = link.ownPort === "inlet" ? 0 : -1;
+          const first = meshes[0]!.left.at(edgeIndex)!;
+          const last = meshes.at(-1)!.right.at(edgeIndex)!;
+          ownHeading = (Math.atan2(first.x - last.x, last.y - first.y) * 180) / Math.PI;
+          if (Math.cos(((ownHeading - fromPort.heading) * Math.PI) / 180) < 0) ownHeading += 180;
+        }
+        const delta = (ownHeading + (link.ownPort === link.otherPort ? 180 : 0) - toPort.heading + 540) % 360 - 180;
+        const deltaRad = (delta * Math.PI) / 180;
+        const cosine = Math.cos(deltaRad);
+        const sine = Math.sin(deltaRad);
+        const place = (point: Point) => {
+          const x = point.x - toPort.x;
+          const y = point.y - toPort.y;
+          return {
+            ...point,
+            x: fromPort.x + x * cosine - y * sine,
+            y: fromPort.y + x * sine + y * cosine,
+            z: link.drop ? point.z : fromPort.z + (point.z - toPort.z),
+          };
+        };
+        const withHeading = (point: Point) => ({ ...place(point), heading: point.heading + delta });
+        if (Math.hypot(fromPort.x - toPort.x, fromPort.y - toPort.y, link.drop ? 0 : fromPort.z - toPort.z) < 1e-9 && Math.abs(delta) < 1e-9) continue;
+
+        moduleMap.set(link.id, {
+          ...neighbor,
+          pose: { ...place(neighbor.pose), angle: neighbor.pose.angle + delta },
+          inlet: withHeading(neighbor.inlet),
+          outlet: withHeading(neighbor.outlet),
+          centerline: neighbor.centerline.map(place),
+          boundaries: neighbor.boundaries.map((boundary: Point[]) => boundary.map(place)),
+        });
+        meshMap.set(
+          link.id,
+          meshMap.get(link.id)!.map((mesh: Mesh) => ({
+            ...mesh,
+            left: mesh.left.map(place),
+            right: mesh.right.map(place),
+            points: (mesh.points || []).map(place),
+          })),
+        );
+      }
+    }
+  }
+
+  const modules = visitedModules.modules.map((module: Module) => moduleMap.get(module.id) ?? module);
+  const meshes = modules.flatMap((module: Module) => meshMap.get(module.id) ?? visitedModules.meshes.filter((mesh: Mesh) => mesh.moduleId === module.id));
+  return {
+    cliffCuts: cliffCuts.map(({ id, port }) => moduleMap.get(id)?.[port]),
+    modules,
+    meshes,
+  };
+}
