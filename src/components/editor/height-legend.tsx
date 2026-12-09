@@ -15,8 +15,9 @@ export function HeightLegend() {
   // 否则「高处深色」会被读成反的。顶端单独标封顶值，避免与 600 刻度混淆。
   const marks = [0, 300, 600];
 
+  // 性能监视器固定在左上，窄屏时图例保持右上，否则两者重叠
   return (
-    <div className="pointer-events-none absolute right-3 top-3 z-10 rounded-lg border bg-background/90 px-3 py-2 shadow-sm backdrop-blur max-md:left-3 max-md:px-2 max-md:py-1.5">
+    <div className="pointer-events-none absolute right-3 top-3 z-10 rounded-lg border bg-background/90 px-3 py-2 shadow-sm backdrop-blur max-md:px-2 max-md:py-1.5">
       <p className="mb-1.5 text-xs font-medium max-md:mb-1">
         路面高度 <span className="text-muted-foreground">mm</span>
       </p>
