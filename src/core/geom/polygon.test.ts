@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { distanceToPolyline, distanceToSegment, pointInPolygon } from "./polygon";
+import type { Point } from "./sample";
+
+const square: Point[] = [
+  { x: 0, y: 0 },
+  { x: 10, y: 0 },
+  { x: 10, y: 10 },
+  { x: 0, y: 10 },
+];
+
+describe("点在多边形内", () => {
+  it("内部与外部正确区分", () => {
+    expect(pointInPolygon({ x: 5, y: 5 }, square)).toBe(true);
+    expect(pointInPolygon({ x: 15, y: 5 }, square)).toBe(false);
+    expect(pointInPolygon({ x: 5, y: -1 }, square)).toBe(false);
+  });
+
+  it("凹多边形（L 形）内外正确区分", () => {
+    // 去掉右上角的 L 形：水平臂 y∈[0,4]、垂直臂 x∈[0,4]
+    const concave: Point[] = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 4 },
+      { x: 4, y: 4 },
+      { x: 4, y: 10 },
+      { x: 0, y: 10 },
+    ];
+    expect(pointInPolygon({ x: 2, y: 2 }, concave)).toBe(true);
+    expect(pointInPolygon({ x: 8, y: 2 }, concave)).toBe(true);
+    expect(pointInPolygon({ x: 2, y: 8 }, concave)).toBe(true);
+    expect(pointInPolygon({ x: 8, y: 8 }, concave)).toBe(false);
+  });
+
+  it("少于三个顶点时返回 false", () => {
+    expect(pointInPolygon({ x: 0, y: 0 }, [])).toBe(false);
+    expect(pointInPolygon({ x: 0, y: 0 }, [{ x: 0, y: 0 }, { x: 1, y: 1 }])).toBe(false);
+  });
+
+  it("顶点未重复与首尾重复两种写法都支持", () => {
+    const closed = [...square, square[0]!];
+    expect(pointInPolygon({ x: 5, y: 5 }, closed)).toBe(true);
+    expect(pointInPolygon({ x: 15, y: 5 }, closed)).toBe(false);
+  });
+});
+
+describe("点到线段距离", () => {
+  const a: Point = { x: 0, y: 0 };
+  const b: Point = { x: 10, y: 0 };
+
+  it("垂足在线段内取垂直距离", () => {
+    expect(distanceToSegment({ x: 5, y: 3 }, a, b)).toBe(3);
+  });
+
+  it("垂足在线段外取端点距离", () => {
+    expect(distanceToSegment({ x: -4, y: 3 }, a, b)).toBe(5);
+    expect(distanceToSegment({ x: 14, y: 3 }, a, b)).toBe(5);
+  });
+
+  it("重合端点按点距离处理", () => {
+    expect(distanceToSegment({ x: 3, y: 4 }, a, a)).toBe(5);
+  });
+
+  it("斜线段上的投影", () => {
+    const end: Point = { x: 3, y: 4 };
+    expect(distanceToSegment({ x: 3, y: 0 }, a, end)).toBeCloseTo(2.4, 10);
+  });
+});
+
+describe("点到折线距离", () => {
+  const polyline: Point[] = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 10, y: 10 },
+  ];
+
+  it("取所有线段中的最小值", () => {
+    expect(distanceToPolyline({ x: 5, y: 2 }, polyline)).toBe(2);
+    expect(distanceToPolyline({ x: 12, y: 5 }, polyline)).toBe(2);
+    expect(distanceToPolyline({ x: 5, y: 8 }, polyline)).toBe(5);
+  });
+
+  it("单点折线与空折线", () => {
+    expect(distanceToPolyline({ x: 3, y: 4 }, [{ x: 0, y: 0 }])).toBe(Infinity);
+    expect(distanceToPolyline({ x: 3, y: 4 }, [])).toBe(Infinity);
+  });
+});

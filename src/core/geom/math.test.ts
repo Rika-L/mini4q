@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { DEG_TO_RAD, degToRad, distance, normalizeAngle, radToDeg, rotate } from "./math";
+
+const near = (a: number, b: number, eps = 1e-12) => expect(Math.abs(a - b)).toBeLessThanOrEqual(eps);
+
+describe("角度换算", () => {
+  it("度与弧度互逆", () => {
+    near(degToRad(180), Math.PI);
+    near(radToDeg(Math.PI), 180);
+    near(DEG_TO_RAD * 180, Math.PI);
+    for (const deg of [-270, -45, 0, 37, 90, 360]) near(radToDeg(degToRad(deg)), deg);
+  });
+});
+
+describe("角度归一化到 (-180, 180]", () => {
+  it("区间内保持不变", () => {
+    for (const deg of [-179.9, -90, 0, 45, 180]) expect(normalizeAngle(deg)).toBe(deg);
+  });
+
+  it("-180 归一到 180，保持区间左开右闭", () => {
+    expect(normalizeAngle(-180)).toBe(180);
+    expect(normalizeAngle(-540)).toBe(180);
+  });
+
+  it("超过一圈的角度折叠到区间内", () => {
+    expect(normalizeAngle(181)).toBe(-179);
+    expect(normalizeAngle(360)).toBe(0);
+    expect(normalizeAngle(540)).toBe(180);
+    expect(normalizeAngle(-181)).toBe(179);
+    expect(normalizeAngle(-360)).toBe(0);
+  });
+
+  it("大幅角度不会因浮点累积而漂移", () => {
+    near(normalizeAngle(360 * 1000 + 30), 30);
+    near(normalizeAngle(-(360 * 1000) - 30), -30);
+  });
+});
+
+describe("向量旋转", () => {
+  it("零角度保持原坐标", () => {
+    expect(rotate(3, 4, 0)).toEqual([3, 4]);
+  });
+
+  it("90° 逆时针把 +x 转到 +y", () => {
+    const [x, y] = rotate(10, 0, 90);
+    near(x, 0);
+    near(y, 10);
+  });
+
+  it("旋转不改变长度", () => {
+    const [x, y] = rotate(3, 4, 37);
+    near(Math.hypot(x, y), 5);
+  });
+
+  it("相反角度互逆", () => {
+    const [x1, y1] = rotate(2, -5, 63);
+    const [x2, y2] = rotate(x1, y1, -63);
+    near(x2, 2);
+    near(y2, -5);
+  });
+});
+
+describe("距离", () => {
+  it("支持任意方向且对称", () => {
+    expect(distance(0, 0, 3, 4)).toBe(5);
+    expect(distance(3, 4, 0, 0)).toBe(5);
+    expect(distance(2, 7, 2, 7)).toBe(0);
+  });
+});

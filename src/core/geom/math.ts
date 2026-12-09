@@ -15,7 +15,8 @@ export function normalizeAngle(deg: number): number {
   let a = deg % 360;
   if (a > 180) a -= 360;
   if (a <= -180) a += 360;
-  return a;
+  // -360 % 360 === -0；-0 与 0 在 Object.is 下不相等，会污染比较与序列化结果
+  return a === 0 ? 0 : a;
 }
 
 /** 把局部坐标按朝向旋转到世界坐标 */
