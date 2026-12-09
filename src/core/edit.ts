@@ -123,9 +123,13 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
   return commit(track, pieces, context.now);
 }
 
-/** 左右镜像选中的模块 */
+/**
+ * 左右镜像选中的模块。
+ * 自动转向的弯道由 resolveAutoTurn 决定镜像，直接改 flip 不会改变形状；
+ * 所以手动镜像时一并退出自动转向，让这次操作立即生效。
+ */
 export function toggleFlip(track: Track, uid: string, context: EditContext = {}): Track {
-  const pieces = mapPiece(track, uid, (piece) => ({ ...piece, flip: !piece.flip }));
+  const pieces = mapPiece(track, uid, (piece) => ({ ...piece, flip: !piece.flip, autoTurn: false }));
   return pieces ? commit(track, pieces, context.now) : track;
 }
 

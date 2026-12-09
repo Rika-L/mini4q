@@ -116,6 +116,25 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(toggleFlip(toggleFlip(track, uid), uid).pieces[1].flip).toBe(false);
   });
 
+  it("自动转向弯道镜像后形状真的改变，而不是被自动转向覆盖", () => {
+    const base = build();
+    const track = insertPiece(base, "corner-90", null, { autoTurn: true })!.track;
+    const uid = track.pieces[1].uid;
+    const before = buildLayout(track).pieces[1]!;
+    const flipped = toggleFlip(track, uid, context);
+    const after = buildLayout(flipped).pieces[1]!;
+    expect(flipped.pieces[1]).toMatchObject({ autoTurn: false, flip: !before.flip });
+    expect(after.exit.y).toBeCloseTo(-before.exit.y, 6);
+    expect(after.exit.heading).toBeCloseTo(-before.exit.heading, 6);
+  });
+
+  it("手动镜像固定方向的弯道只翻转 flip", () => {
+    const base = build();
+    const track = insertPiece(base, "corner-90", null, { autoTurn: false })!.track;
+    const result = toggleFlip(track, track.pieces[1].uid, context);
+    expect(result.pieces[1]).toMatchObject({ autoTurn: false, flip: true });
+  });
+
   it("updatePiece 合并属性", () => {
     const track = build("corner-90");
     const result = updatePiece(track, track.pieces[1].uid, { turn: 45 });
