@@ -3,9 +3,8 @@ import { getCatalog } from "@/core/catalog";
 import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { buildTrackVisualScene, withKunlunHeightColor, type KLVisualScene } from "@/kunlun";
+import { buildTrackVisualScene, withKunlunHeightColor } from "@/kunlun";
 import { buildKunlunLayout, buildKunlunVisual } from "@/kunlun/adapter";
-import { mirrorVisualY } from "@/kunlun/mirror-visual";
 import { nativeRenderer } from "@/renderers/native";
 import { heightColor } from "@/render2d/height-color";
 import { surfaceColor } from "./colors";
@@ -83,9 +82,8 @@ describe("昆仑场景构建 TS 移植", () => {
   it("TS 移植版渲染器场景与昆仑适配器一致", () => {
     const track = buildLayout(complexTrack);
     for (const colorMode of ["family", "height"] as const) {
-      // prepare 会在绘制前镜像 y 以对齐 2D；这里比较的是镜像前的场景构建结果。
       const original = buildKunlunVisual(track, colorMode);
-      const ported = mirrorVisualY(nativeRenderer.canvas.prepare(track, colorMode) as KLVisualScene);
+      const ported = nativeRenderer.canvas.prepare(track, colorMode);
       expect(firstDiff(stable(original), stable(ported)), colorMode).toBe("");
     }
   });
