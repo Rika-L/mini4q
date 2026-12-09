@@ -118,3 +118,25 @@ describe("框选", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([]);
   });
 });
+
+describe("框选后整体拖动", () => {
+  beforeEach(() => setup());
+
+  it("框选的多个模块一起平移", () => {
+    const track = useEditorStore.getState().track;
+    useEditorStore.getState().selectBox({ x: -20, y: -30, w: 200, h: 60 });
+    const indices = useEditorStore.getState().selectedIndices();
+    expect(indices.length).toBeGreaterThanOrEqual(2);
+
+    const uid = track.pieces[1]!.uid;
+    const before = buildLayout(track).pieces.map((p) => ({ x: p.entry.x, y: p.entry.y }));
+    useEditorStore.getState().beginDrag(uid, { x: before[1]!.x, y: before[1]!.y });
+    expect(useEditorStore.getState().drag?.groupOrigins?.size).toBe(indices.length);
+    useEditorStore.getState().moveDrag({ x: before[1]!.x + 40, y: before[1]!.y + 20 });
+    useEditorStore.getState().endDrag();
+
+    const after = buildLayout(useEditorStore.getState().track).pieces.map((p) => ({ x: p.entry.x, y: p.entry.y }));
+    expect(after[1]!.x - before[1]!.x).toBeCloseTo(40, 3);
+    expect(after[2]!.x - before[2]!.x).toBeCloseTo(40, 3);
+  });
+});
