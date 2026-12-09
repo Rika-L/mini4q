@@ -19,6 +19,8 @@ export function useEditorShortcuts({ onSave }: { onSave?: () => void } = {}) {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const inTextField = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      // 模态对话框（删除确认、新建确认、赛道列表、更多操作）打开时，不响应赛道编辑快捷键
+      const inModal = !!document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]');
 
       const store = useEditorStore.getState();
       const key = event.key.toLowerCase();
@@ -30,8 +32,8 @@ export function useEditorShortcuts({ onSave }: { onSave?: () => void } = {}) {
         onSave?.();
         return;
       }
-      if (inTextField) return;
-      // 文本输入框内的 Ctrl+Z/Y 交给浏览器撤销文本编辑，不干预赛道历史
+      if (inTextField || inModal) return;
+      // 文本输入框内的 Ctrl+Z/Y 交给浏览器撤销文本编辑；对话框打开时同样不干预赛道
 
       if (modifier && key === "z") {
         event.preventDefault();
