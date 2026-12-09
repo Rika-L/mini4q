@@ -1,6 +1,6 @@
 import { buildLayout, snapFreePose, type SnapTarget, type TrackLayout } from "@/core/geom";
 import { samplePiece } from "@/core/geom/sample";
-import { clearTrack, insertPiece, removePiece, rotatePiece, rotatePieces, rotateTrack, toggleFlip, updatePiece } from "@/core/edit";
+import { clearTrack, insertPiece, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, updatePiece } from "@/core/edit";
 import { createTrack } from "@/core/model/factory";
 import { defaultTrack } from "@/core/presets";
 import { getPieceDef } from "@/core/catalog";
@@ -481,8 +481,13 @@ export const useEditorStore = create<EditorState>()(
       removeSelected: () => {
         const { track, selectedUid } = get();
         if (!selectedUid) return;
+        // 多选：删除整个选区；单选：保持原逻辑
+        const indices = get().selectedIndices();
+        const nextTrack = indices.length > 1
+          ? removePieces(track, new Set(indices.map((i) => track.pieces[i]!.uid)))
+          : removePiece(track, selectedUid);
         // 被删的模块可能正在拖拽，删除后 drag 必须一起清掉
-        set({ track: removePiece(track, selectedUid), selectedUid: null, selection: null, drag: null });
+        set({ track: nextTrack, selectedUid: null, selection: null, drag: null });
       },
 
       rotateSelected: (delta) => {

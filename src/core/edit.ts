@@ -77,6 +77,38 @@ export function removePiece(track: Track, uid: string, context: EditContext = {}
   return commit(track, pieces, context.now);
 }
 
+/**
+ * 批量删除模块（多选）：起点不可删。
+ * 与 removePiece 一样，删除后把选区之后紧邻的模块固定在删除前的位置，
+ * 避免后面的赛道整体前移补缺口。
+ */
+export function removePieces(track: Track, uids: ReadonlySet<string>, context: EditContext = {}): Track {
+  if (uids.size === 0) return track;
+  const removable = track.pieces.filter((piece) => uids.has(piece.uid) && track.pieces.indexOf(piece) > 0);
+  if (removable.length === 0) return track;
+
+  const indices = removable.map((piece) => track.pieces.indexOf(piece));
+  const lastIndex = Math.max(...indices);
+  // 只需固定选区后紧邻的一个模块：它原本接在被删模块上
+  const following = buildLayout(track).pieces[lastIndex + 1];
+  const pieces = track.pieces.filter((piece) => !uids.has(piece.uid) || track.pieces.indexOf(piece) === 0);
+  if (following && !following.piece.free && !uids.has(following.piece.uid)) {
+    const at = pieces.findIndex((piece) => piece.uid === following.piece.uid);
+    const piece = pieces[at];
+    if (piece) {
+      pieces[at] = {
+        ...piece,
+        free: {
+          x: following.entry.x,
+          y: following.entry.y,
+          heading: normalizeAngle(following.entry.heading - (piece.turn ?? 0)),
+        },
+      };
+    }
+  }
+  return commit(track, pieces, context.now);
+}
+
 /** 修改模块的属性（转角、镜像等） */
 export function updatePiece(
   track: Track,
