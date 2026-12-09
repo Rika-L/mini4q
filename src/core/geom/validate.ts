@@ -145,10 +145,12 @@ function checkOverlaps(pieces: PieceRow[], joinedPairs: Array<[number, number]>,
   for (let i = 0; i < pieces.length; i++) {
     const a = pieces[i];
     if (!a.def) continue;
-    for (let j = i + 2; j < pieces.length; j++) {
+    for (let j = i + 1; j < pieces.length; j++) {
       const b = pieces[j];
       if (!b.def) continue;
-      // 端口接上的模块共用边界，不算重叠；闭合处未必是第 1 个和最后 1 个
+      // 端口接上的模块共用边界，不算重叠。
+      // 不能按数组距离跳过「相邻」模块：数组顺序只是添加顺序，自由拖动后相邻项可能
+      // 完全分家却仍重叠；只有真正端口相连的才应豁免。
       if (joined.has(`${i}-${j}`)) continue;
       if (!overlapsBounds(a.bounds, b.bounds)) continue;
       const gap = minHeightGap(a, b, trackWidth);

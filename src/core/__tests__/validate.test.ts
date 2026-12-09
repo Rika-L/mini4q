@@ -136,3 +136,24 @@ describe("横坡校验", () => {
   });
 });
 
+
+describe("自由摆放后的重叠检测", () => {
+  it("数组中相邻但未端口相连的两个模块重叠时报错", () => {
+    const base = createTrack();
+    const track = {
+      ...base,
+      pieces: [
+        base.pieces[0]!,
+        createPiece("straight-full", { free: { x: 20, y: 0, heading: 0 } }),
+        // 错位 20cm：路面仍重叠，但端口相距 20cm > 6cm 连接容差，不会被误判为相连
+        createPiece("straight-full", { free: { x: 40, y: 0, heading: 0 } }),
+      ],
+    };
+    const issues = analyzeTrack(track).issues;
+    expect(issues.some((i) => i.code === "overlap" && i.pieceIndex === 1 && i.otherIndex === 2)).toBe(true);
+  });
+
+  it("端口相连的相邻模块仍不算重叠", () => {
+    expect(codes(withPieces("start", "straight-full", "straight-full"))).not.toContain("overlap");
+  });
+});
