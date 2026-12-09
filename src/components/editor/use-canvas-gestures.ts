@@ -104,6 +104,33 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
     };
   }, []);
 
+  const applyDrag = useCallback(
+    (current: PointerSpot) => {
+      pendingWorld.current = toWorld(current);
+      if (frame.current) return;
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        if (pendingWorld.current) onDragMove?.(pendingWorld.current);
+      });
+    },
+    [onDragMove, toWorld],
+  );
+
+  /**
+   * 松手时把最后一帧位置同步应用：若 rAF 还没执行就先取消并立即更新，
+   * 否则 endDrag 会用上一帧的 pose 落盘，快速拖拽会看到模块回跳。
+   */
+  const flushDrag = useCallback(() => {
+    if (frame.current) {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    }
+    if (pendingWorld.current) {
+      onDragMove?.(pendingWorld.current);
+      pendingWorld.current = null;
+    }
+  }, [onDragMove]);
+
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLCanvasElement>) => {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -124,11 +151,14 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       } else if (pointers.current.size === 2) {
         // 第二根手指按下时结束模块拖动，转为缩放
         multiTouch.current = true;
-        if (gesture.current?.mode === "piece") onDragEnd?.();
+        if (gesture.current?.mode === "piece") {
+          flushDrag();
+          onDragEnd?.();
+        }
         startPinch();
       }
     },
-    [localPoint, onDragEnd, startPinch, toWorld],
+    [flushDrag, localPoint, onDragEnd, startPinch, toWorld],
   );
 
   /** 把「待定」的手势变成拖动模块或平移画布 */
@@ -144,19 +174,6 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       return gesture.current;
     },
     [onDragStart],
-  );
-
-  const applyDrag = useCallback(
-    (current: PointerSpot) => {
-      const world = toWorld(current);
-      pendingWorld.current = world;
-      if (frame.current) return;
-      frame.current = requestAnimationFrame(() => {
-        frame.current = 0;
-        if (pendingWorld.current) onDragMove?.(pendingWorld.current);
-      });
-    },
-    [onDragMove, toWorld],
   );
 
   const onPointerMove = useCallback(
@@ -211,7 +228,11 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       const g = gesture.current;
       pointers.current.delete(event.pointerId);
 
-      if (g?.mode === "piece") onDragEnd?.();
+      if (g?.mode === "piece") {
+        // 先同步应用最后一帧位置，再结束拖动，避免落盘位置落后于指针
+        flushDrag();
+        onDragEnd?.();
+      }
       // 单指点击（没有拖动、没有出现过第二根手指）用来选中或取消选中。
       // pointercancel 是系统中断（来电、手势切换），不是用户点击，不能触发选中。
       if (allowTap && wasSingle && g?.mode === "pending" && !multiTouch.current && moved.current <= TAP_SLOP) {
@@ -233,15 +254,16 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         };
       }
     },
-    [onDragEnd, onTap],
+    [flushDrag, onDragEnd, onTap],
   );
 
   const onPointerUp = useCallback((event: ReactPointerEvent<HTMLCanvasElement>) => endPointer(event, true), [endPointer]);
   const onPointerCancel = useCallback((event: ReactPointerEvent<HTMLCanvasElement>) => endPointer(event, false), [endPointer]);
 
-  // 组件卸载时取消未执行的悬停检测，避免回调写入已卸载组件
+  // 组件卸载时取消未执行的检测，避免回调写入已卸载组件
   useEffect(() => () => {
     if (hoverFrame.current) cancelAnimationFrame(hoverFrame.current);
+    if (frame.current) cancelAnimationFrame(frame.current);
   }, []);
 
   // 滚轮缩放要以鼠标所在位置为中心，并且阻止页面滚动，所以用原生事件监听
