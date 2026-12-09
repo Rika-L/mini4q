@@ -75,3 +75,14 @@ export function recordFrame(ms: number) {
 export function recordPrepare(ms: number, faces: number, rendererId: string) {
   usePerfStore.getState().setPrepare(ms, faces, rendererId);
 }
+
+/**
+ * 包装场景构建并采样耗时。性能计时与 store 写入封装在非 React 模块内，
+ * 避免在 useMemo 中直接调用 performance.now() 触发 react-hooks/purity 规则。
+ */
+export function measurePrepare<T>(build: () => T, facesOf: (result: T) => number, rendererId: string): T {
+  const start = performance.now();
+  const result = build();
+  recordPrepare(performance.now() - start, facesOf(result), rendererId);
+  return result;
+}

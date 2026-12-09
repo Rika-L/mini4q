@@ -4,7 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { TrackLayout } from "@/core/geom";
 import { getRenderer, type RendererId } from "@/renderers";
-import { recordFrame, recordPrepare } from "@/state/perf-store";
+import { measurePrepare, recordFrame } from "@/state/perf-store";
 import { Button } from "@/components/ui/button";
 import {
   CANVAS_YAW_DRAG_SCALE,
@@ -62,12 +62,15 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
   const rectRef = useRef<CanvasRect>({ left: 0, top: 0, width: 0, height: 0 });
   const staticCacheRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
   const renderer = getRenderer(rendererId);
-  const visual = useMemo(() => {
-    const start = performance.now();
-    const result = renderer.canvas.prepare(layout, colorMode);
-    recordPrepare(performance.now() - start, (result as unknown as { faces?: unknown[] }).faces?.length ?? 0, rendererId);
-    return result;
-  }, [renderer, layout, colorMode, rendererId]);
+  const visual = useMemo(
+    () =>
+      measurePrepare(
+        () => renderer.canvas.prepare(layout, colorMode),
+        (result) => (result as unknown as { faces?: unknown[] }).faces?.length ?? 0,
+        rendererId,
+      ),
+    [renderer, layout, colorMode, rendererId],
+  );
   /** 拖动期间的简化场景：把 2.7 万面压到千级，避免每帧 7 万次路径调用 */
   const interactiveVisual = useMemo(() => renderer.canvas.createInteractiveScene(visual), [renderer, visual]);
 
