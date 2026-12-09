@@ -18,21 +18,25 @@ export function useEditorShortcuts({ onSave }: { onSave?: () => void } = {}) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const inTextField = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
 
       const store = useEditorStore.getState();
       const key = event.key.toLowerCase();
       const modifier = event.ctrlKey || event.metaKey;
 
+      // Ctrl/Cmd+S 始终保存：用户常在编辑赛道名称后直接按保存
+      if (modifier && key === "s") {
+        event.preventDefault();
+        onSave?.();
+        return;
+      }
+      if (inTextField) return;
+      // 文本输入框内的 Ctrl+Z/Y 交给浏览器撤销文本编辑，不干预赛道历史
+
       if (modifier && key === "z") {
         event.preventDefault();
         if (event.shiftKey) store.redo();
         else store.undo();
-        return;
-      }
-      if (modifier && key === "s") {
-        event.preventDefault();
-        onSave?.();
         return;
       }
       if (modifier && key === "y") {
