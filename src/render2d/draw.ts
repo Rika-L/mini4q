@@ -26,8 +26,10 @@ export interface DrawOptions {
   hoverUid?: string | null;
   /** 正在拖动的模块 */
   draggingUid?: string | null;
-  /** 拖动时吸附到的端口，画一个圆环提示 */
+  /** 拖动时吸附到的端口，画一个圆环提示（单个，兼容旧调用） */
   snapPoint?: Point | null;
+  /** 拖动时吸附到的所有端口：两端同时可吸时画两个圆环 */
+  snapPoints?: Point[] | null;
   /** 配色：family 按模块家族，height 按路面高度 */
   colorMode?: "family" | "height";
   /** 渲染器：江门四驱联盟 */
@@ -88,8 +90,14 @@ export function drawTrack(
 
   const toScreen = (p: Point) => worldToScreen(camera, p, size);
   if (options.showLabels ?? true) drawChallengeLabels(ctx, layout, toScreen, camera.scale, size);
-  if (options.snapPoint) {
-    const at = toScreen(options.snapPoint);
+  // 两端同时吸附时画多个圆环，让用户看清接到了哪些端口
+  const snapPoints = options.snapPoints?.length
+    ? options.snapPoints
+    : options.snapPoint
+      ? [options.snapPoint]
+      : [];
+  for (const point of snapPoints) {
+    const at = toScreen(point);
     ctx.beginPath();
     ctx.arc(at.x, at.y, 13, 0, Math.PI * 2);
     ctx.strokeStyle = COLORS.snap;

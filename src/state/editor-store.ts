@@ -39,8 +39,10 @@ export interface DragState {
   uid: string;
   /** 当前摆放位置（已经吸附） */
   pose: FreePose;
-  /** 吸附到的端口，没有吸附时为 null */
+  /** 主吸附点（决定最终位姿），没有吸附时为 null */
   target: SnapTarget | null;
+  /** 本次命中的所有吸附点：两端同时可吸时有两个，用于画布同时高亮 */
+  targets: SnapTarget[];
   /** 按下时模块的入口位姿（不含附加转角） */
   start: FreePose;
   /**
@@ -248,7 +250,7 @@ export const useEditorStore = create<EditorState>()(
         // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
         const next = layout.pieces[index + 1];
         const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
-        set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, following, layout }, selectedUid: uid });
+        set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], following, layout }, selectedUid: uid });
       },
 
       moveDrag: (world) => {
@@ -272,7 +274,7 @@ export const useEditorStore = create<EditorState>()(
           entry,
           exit,
         });
-        set({ drag: { ...drag, pose: snap.pose, target: snap.target ?? null } });
+        set({ drag: { ...drag, pose: snap.pose, target: snap.target ?? null, targets: snap.targets } });
       },
 
       endDrag: () => {

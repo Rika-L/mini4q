@@ -5,7 +5,9 @@ import { PORT_JOIN_DISTANCE, type PieceLayout, type TrackLayout } from "./layout
 import type { Pose } from "./sample";
 
 /**
- * 自由摆放的吸附：拖动模块时，把它的入口或出口吸到其他模块的端口上；
+ * 自由摆放的吸附：拖动模块时，把它的任意一端吸到其他模块的任意一端。
+ * 模块不分头尾——头→尾、头→头、尾→尾都能接；朝向相同或相反（倒转 180°）都算对齐。
+ * 两端同时落在可吸附范围内时，两个吸附点都会返回，画布上同时高亮。
  * 附近没有端口时吸到网格上，方便摆得整齐。
  */
 
@@ -21,14 +23,20 @@ export interface SnapTarget {
   point: { x: number; y: number };
   /** 吸附的是被拖动模块的哪一端 */
   end: "entry" | "exit";
+  /** 吸附到目标模块的哪一端：entry↔exit 为顺接，entry↔entry / exit↔exit 为头头或尾尾相对 */
+  otherEnd: "entry" | "exit";
   /** 端口所属模块在序列中的位置 */
   index: number;
+  /** 吸附后端点对齐到的朝向（已考虑头头/尾尾相对时的 180° 翻转） */
+  heading: number;
 }
 
 export interface SnapResult {
   pose: FreePose;
-  /** 吸附到了端口时给出，用于在画布上提示 */
+  /** 决定最终位姿的主吸附点，兼容旧调用 */
   target?: SnapTarget;
+  /** 本次吸附命中的所有端口：两端同时可吸时有两个，用于同时高亮 */
+  targets: SnapTarget[];
 }
 
 export interface SnapInput {
@@ -41,47 +49,73 @@ export interface SnapInput {
   exit: Pose;
 }
 
+interface SnapCandidate {
+  distance: number;
+  target: SnapTarget;
+  /** 该端点为对齐端口需要旋转的角度 */
+  headingTurn: number;
+}
+
 export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_GRID): SnapResult {
   const { index, turn, entry, exit } = input;
-  let best: { distance: number; target: SnapTarget; heading: number } | undefined;
+  const candidates: SnapCandidate[] = [];
 
-  const consider = (distance: number, end: "entry" | "exit", other: PieceLayout, port: Pose) => {
-    const ownHeading = end === "entry" ? entry.heading : exit.heading;
-    // 朝向相近才吸附，避免模块被吸到一个方向完全不同的端口上
-    if (Math.abs(normalizeAngle(ownHeading - port.heading)) > SNAP_HEADING) return;
-    if (best && best.distance <= distance) return;
-    best = { distance, target: { point: { x: port.x, y: port.y }, end, index: other.index }, heading: port.heading };
+  const own = (end: "entry" | "exit") => (end === "entry" ? entry : exit);
+
+  const consider = (distance: number, end: "entry" | "exit", other: PieceLayout, otherEnd: "entry" | "exit") => {
+    const port = otherEnd === "entry" ? other.entry : other.exit;
+    const ownHeading = own(end).heading;
+    // 同类端相接（头头/尾尾）时两个模块面对面，朝向相差 180°；异类端相接（头尾）时朝向相同。
+    // 不分头尾：两种朝向都允许，取偏差小的那个作为对齐目标。
+    const straight = port.heading;
+    const flipped = normalizeAngle(port.heading + 180);
+    const straightDiff = Math.abs(normalizeAngle(ownHeading - straight));
+    const flippedDiff = Math.abs(normalizeAngle(ownHeading - flipped));
+    const heading = straightDiff <= flippedDiff ? straight : flipped;
+    const diff = Math.abs(normalizeAngle(ownHeading - heading));
+    // 朝向完全对不上时不吸附，避免把模块吸到一个方向截然不同的端口上
+    if (diff > SNAP_HEADING) return;
+    candidates.push({
+      distance,
+      headingTurn: normalizeAngle(heading - ownHeading),
+      target: { point: { x: port.x, y: port.y }, end, otherEnd, index: other.index, heading },
+    });
   };
 
   for (const other of layout.pieces) {
     if (other.index === index || !other.def) continue;
-    const toEntry = Math.hypot(entry.x - other.exit.x, entry.y - other.exit.y);
-    if (toEntry <= SNAP_DISTANCE) consider(toEntry, "entry", other, other.exit);
-    const toExit = Math.hypot(exit.x - other.entry.x, exit.y - other.entry.y);
-    if (toExit <= SNAP_DISTANCE) consider(toExit, "exit", other, other.entry);
+    // 被拖模块的两端 × 目标模块的两端：头头、头尾、尾头、尾尾都能吸
+    for (const end of ["entry", "exit"] as const) {
+      for (const otherEnd of ["entry", "exit"] as const) {
+        const distance = Math.hypot(own(end).x - (otherEnd === "entry" ? other.entry.x : other.exit.x), own(end).y - (otherEnd === "entry" ? other.entry.y : other.exit.y));
+        if (distance <= SNAP_DISTANCE) consider(distance, end, other, otherEnd);
+      }
+    }
   }
 
-  if (best) {
-    const headingTurn = normalizeAngle(best.heading - (best.target.end === "entry" ? entry.heading : exit.heading));
-    // 模块会先旋转到与端口一致，再平移；所以 entry→exit 向量也要跟着旋转。
-    // 弯道尤其明显：不旋转这个向量，出口会偏离目标端口，看起来吸不准。
-    const angle = (headingTurn * Math.PI) / 180;
+  if (candidates.length > 0) {
+    // 主吸附点取距离最近的，它决定最终位姿；其余命中也返回用于同时高亮
+    candidates.sort((a, b) => a.distance - b.distance);
+    const best = candidates[0]!;
+    const angle = (best.headingTurn * Math.PI) / 180;
+    // 模块先旋转到与端口一致再平移；entry→exit 向量也要跟着旋转，弯道才不会吸偏
     const dx = exit.x - entry.x;
     const dy = exit.y - entry.y;
     const rotatedDx = dx * Math.cos(angle) - dy * Math.sin(angle);
     const rotatedDy = dx * Math.sin(angle) + dy * Math.cos(angle);
     const fromExit = best.target.end === "exit";
     return {
-      // 吸附后模块整体平移到端口上，并转到与端口一致的朝向；turn 仍然叠加在入口
+      // 吸附后模块整体平移到端口上并转到对齐朝向；turn 仍叠加在入口
       pose: {
         x: best.target.point.x - (fromExit ? rotatedDx : 0),
         y: best.target.point.y - (fromExit ? rotatedDy : 0),
-        heading: normalizeAngle(entry.heading + headingTurn - turn),
+        heading: normalizeAngle(entry.heading + best.headingTurn - turn),
       },
       target: best.target,
+      targets: candidates.map((candidate) => candidate.target),
     };
   }
 
   const snap = (value: number) => (grid > 0 ? Math.round(value / grid) * grid : value);
-  return { pose: { x: snap(entry.x), y: snap(entry.y), heading: normalizeAngle(entry.heading - turn) } };
+  return { pose: { x: snap(entry.x), y: snap(entry.y), heading: normalizeAngle(entry.heading - turn) }, targets: [] };
 }

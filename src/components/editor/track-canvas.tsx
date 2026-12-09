@@ -31,7 +31,9 @@ export function TrackCanvas() {
 
   const displayTrack = useMemo(() => trackWithDrag(track, drag), [track, drag]);
   const layout = useMemo(() => buildLayout(displayTrack), [displayTrack]);
-  const snapPoint = drag?.target?.point ?? null;
+  // 依赖 drag.targets 引用（存在 store 中，稳定），映射结果用 useMemo 稳定以免每次渲染重建数组
+  const dragTargets = drag?.targets;
+  const snapPoints = useMemo(() => (dragTargets?.length ? dragTargets.map((target) => target.point) : []), [dragTargets]);
   const draggingUid = drag?.uid ?? null;
 
   const select = useEditorStore((state) => state.select);
@@ -67,13 +69,13 @@ export function TrackCanvas() {
     showLabels,
     colorMode,
     rendererId,
-    snapPoint,
+    snapPoints,
     draggingUid,
   });
   // hoverUid 只影响光标样式，不参与绘制，不放在这里以免触发无谓重绘
   useEffect(() => {
-    renderRef.current = { layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid };
-  }, [layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid]);
+    renderRef.current = { layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoints, draggingUid };
+  }, [layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoints, draggingUid]);
 
   /** 请求重绘的函数，供 store 订阅与组件更新共用 */
   const scheduleRef = useRef<() => void>(() => {});
@@ -151,7 +153,7 @@ export function TrackCanvas() {
             showGrid: state.showGrid,
             // 拖拽时隐藏难点标签：引线跟着模块乱抖，且省掉每帧的标签避让计算
             showLabels: state.showLabels && !state.draggingUid,
-            snapPoint: state.snapPoint,
+            snapPoints: state.snapPoints,
             draggingUid: state.draggingUid,
             colorMode: state.colorMode,
             rendererId: state.rendererId,
@@ -178,7 +180,7 @@ export function TrackCanvas() {
   // 布局或绘制选项变化时请求重绘；悬停只改光标，不重绘赛道
   useEffect(() => {
     scheduleRef.current();
-  }, [layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid]);
+  }, [layout, selectedUid, showGrid, showLabels, colorMode, rendererId, snapPoints, draggingUid]);
 
   const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
 
