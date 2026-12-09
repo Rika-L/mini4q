@@ -35,8 +35,11 @@ const pieceDefSchema = z.object({
   kunlunId: z.string().optional(),
 });
 
+/** 控制字符（换行/制表/零宽等）会破坏顶栏单行显示、文件名和图片说明 */
+const SAFE_TEXT = /^[^\p{Cc}\p{Cf}]+$/u;
+
 const pieceSchema = z.object({
-  uid: z.string().min(1),
+  uid: z.string().min(1).regex(SAFE_TEXT, "标识不能包含控制字符"),
   defId: z.string().min(1),
   turn: z.number().int(),
   flip: z.boolean(),
@@ -48,7 +51,7 @@ const pieceSchema = z.object({
 const trackSchema = z.object({
   version: z.literal(1),
   id: z.string().min(1),
-  name: z.string().min(1).max(40),
+  name: z.string().min(1).max(40).regex(SAFE_TEXT, "名称不能包含控制字符"),
   competition: z.string().min(1).max(80).optional(),
   officialLength: z.string().min(1).max(40).optional(),
   prototypeImage: z.string().min(1).max(200).optional(),
