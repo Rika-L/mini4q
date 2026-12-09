@@ -149,7 +149,8 @@ export function TrackCanvas() {
           drawTrack(ctx, state.layout, camera, viewport, dpr, {
             selectedUid: state.selectedUid,
             showGrid: state.showGrid,
-            showLabels: state.showLabels,
+            // 拖拽时隐藏难点标签：引线跟着模块乱抖，且省掉每帧的标签避让计算
+            showLabels: state.showLabels && !state.draggingUid,
             snapPoint: state.snapPoint,
             draggingUid: state.draggingUid,
             colorMode: state.colorMode,
