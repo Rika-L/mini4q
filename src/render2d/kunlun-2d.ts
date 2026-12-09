@@ -41,6 +41,8 @@ const FAMILY_FILL: Record<string, string> = {
 type PaintShape = {
   key?: string;
   kind?: string;
+  heightColor?: boolean;
+  color?: string;
   worldBaseZ?: number;
 };
 type SurfaceColorFn = (shape: PaintShape, z: number, t: number) => string;
@@ -81,6 +83,9 @@ function withHeightSurfaceColor<T>(draw: () => T): T {
   colorModule.surfaceColor = (shape, z, t) => {
     // 起跑线彩虹、断崖红色是语义标识，保持昆仑原样
     if (shape.key === "start" || shape.kind === "cliff") return original(shape, z, t);
+    // 昆仑把横坡等家族件标为 heightColor:false 并指定纯色；高度色模式必须保留该语义。
+    // 否则横坡路面「横向倾斜造成的高差」会被当成海拔，出现与图例不符的渐变。
+    if (shape.heightColor === false && shape.color) return shape.color;
     return heightColor((shape.worldBaseZ ?? 0) + z);
   };
   try {
