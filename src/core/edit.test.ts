@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTrack } from "./model/factory";
+import { createPiece, createTrack } from "./model/factory";
 import { buildLayout } from "./geom/layout";
 import { clearTrack, insertPiece, removePiece, rotatePiece, rotateTrack, toggleFlip, updatePiece } from "./edit";
 
@@ -187,5 +187,26 @@ describe("rotateTrack", () => {
   it("零度不产生新赛道", () => {
     const track = build("straight-full");
     expect(rotateTrack(track, 0)).toBe(track);
+  });
+});
+
+describe("清空赛道时起点复位", () => {
+  it("起点被自由拖动后清空会回到原点", () => {
+    const base = createTrack();
+    const track = {
+      ...base,
+      pieces: [
+        { ...base.pieces[0]!, free: { x: 500, y: 300, heading: 90 } },
+        createPiece("straight-full"),
+      ],
+    };
+    const cleared = clearTrack(track, context);
+    expect(cleared.pieces).toHaveLength(1);
+    expect(cleared.pieces[0]!.free).toBeUndefined();
+    expect(cleared.pieces[0]!.turn).toBe(0);
+    const entry = buildLayout(cleared).pieces[0]!.entry;
+    expect(entry.x).toBe(0);
+    expect(entry.y).toBe(0);
+    expect(entry.heading).toBe(0);
   });
 });

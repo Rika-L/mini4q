@@ -137,8 +137,10 @@ export function toggleFlip(track: Track, uid: string, context: EditContext = {})
 export function clearTrack(track: Track, context: EditContext = {}): Track {
   const start = track.pieces[0];
   if (!start) return track;
-  if (track.pieces.length === 1 && start.turn === 0) return track;
-  return commit(track, [{ ...start, turn: 0 }], context.now);
+  // 起点也可能被自由拖动过，清空时连同位置和朝向一起复位到原点
+  const alreadyReset = start.turn === 0 && !start.free;
+  if (track.pieces.length === 1 && alreadyReset) return track;
+  return commit(track, [{ ...start, turn: 0, free: undefined }], context.now);
 }
 
 export function findPiece(track: Track, uid: string | null): Piece | undefined {
