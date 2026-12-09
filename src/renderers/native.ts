@@ -1,5 +1,6 @@
 import type { TrackLayout } from "@/core/geom";
 import { buildKunlunModules, KUNLUN_CATALOG } from "@/kunlun/adapter";
+import { mirrorVisualY } from "@/kunlun/mirror-visual";
 import type { KLLayout, KLVisualScene } from "@/kunlun";
 import { surfaceColor } from "@/kunlun-ts/colors";
 import { solveTrackLayoutTS } from "@/kunlun-ts/geometry";
@@ -33,7 +34,7 @@ function prepareNativeVisual(layout: TrackLayout, colorMode: "family" | "height"
     if (port && other && Math.hypot(port.x - other.x, port.y - other.y) < 0.01) connection.connected = true;
   }
 
-  return buildTrackVisualSceneTS(solved as KLLayout, KUNLUN_CATALOG, {
+  const visual = buildTrackVisualSceneTS(solved as KLLayout, KUNLUN_CATALOG, {
     projectHeightColor:
       colorMode === "family"
         ? undefined
@@ -42,6 +43,9 @@ function prepareNativeVisual(layout: TrackLayout, colorMode: "family" | "height"
             return heightColor(z);
           },
   }) as unknown as KLVisualScene;
+
+  // 与昆仑渲染器一致：Canvas 绘制前镜像 y，保持与 2D 视图同向。
+  return mirrorVisualY(visual);
 }
 
 export const nativeRenderer: TrackRenderer = {

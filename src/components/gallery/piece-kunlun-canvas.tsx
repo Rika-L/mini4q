@@ -5,6 +5,7 @@ import { getPieceDef } from "@/core/catalog";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
 import { drawTrack3D, type KLVisualScene } from "@/kunlun";
 import { buildKunlunVisual } from "@/kunlun/adapter";
+import { mirrorVisualY } from "@/kunlun/mirror-visual";
 
 /**
  * 图鉴列表页的单模型预览：直接运行昆仑 Canvas 画法，与详情页「昆仑画法 Canvas」同源。
@@ -15,7 +16,7 @@ const visualCache = new Map<string, KLVisualScene | null>();
 function getVisual(defId: string): KLVisualScene | null {
   if (visualCache.has(defId)) return visualCache.get(defId)!;
   const def = getPieceDef(defId);
-  const visual = def ? buildKunlunVisual(buildPiecePreviewLayout(def)) : null;
+  const visual = def ? mirrorVisualY(buildKunlunVisual(buildPiecePreviewLayout(def))) : null;
   visualCache.set(defId, visual);
   return visual;
 }

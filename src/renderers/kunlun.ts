@@ -1,5 +1,6 @@
 import { drawTrack3D, type KLVisualScene } from "@/kunlun";
 import { buildKunlunVisual } from "@/kunlun/adapter";
+import { mirrorVisualY } from "@/kunlun/mirror-visual";
 import { createInteractiveLod } from "@/render3d/canvas-lod";
 import { drawKunlunTrack2D } from "@/render2d/kunlun-2d";
 import type { RenderCanvasOptions, TrackRenderer } from "./types";
@@ -19,7 +20,8 @@ export const kunlunRenderer: TrackRenderer<KLVisualScene> = {
   },
 
   canvas: {
-    prepare: (layout, colorMode) => buildKunlunVisual(layout, colorMode),
+    // Canvas 的昆仑投影 y 向下，与 2D 视图（y 向上）左右相反；绘制前镜像场景对齐 2D。
+    prepare: (layout, colorMode) => mirrorVisualY(buildKunlunVisual(layout, colorMode)),
     createInteractiveScene: (scene) => createInteractiveLod(scene),
     draw: (ctx, scene: KLVisualScene, width: number, height: number, options: RenderCanvasOptions) => {
       const sceneToDraw = options.previewYaw === undefined ? scene : { ...scene, previewYaw: options.previewYaw };
