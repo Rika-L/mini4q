@@ -1,7 +1,8 @@
 import type { PieceDef } from "@/core/model/types";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
 import { drawTrack2DPreview } from "@/kunlun";
-import { buildKunlunLayout, KUNLUN_CATALOG } from "@/kunlun/adapter";
+import { buildKunlunLayout } from "@/kunlun/adapter";
+import { PLAN_CATALOG } from "@/kunlun/plan-footprint";
 import type { KLLayout } from "@/kunlun";
 
 /**
@@ -22,11 +23,11 @@ export function drawKunlunPieceThumbnail(
   const key = `${def.id}:${flip}`;
   let layout = cache.get(key);
   if (!layout) {
-    layout = buildKunlunLayout(buildPiecePreviewLayout(def, flip));
+    layout = buildKunlunLayout(buildPiecePreviewLayout(def, flip), PLAN_CATALOG);
     cache.set(key, layout);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawTrack2DPreview(ctx, width, height, layout, KUNLUN_CATALOG, {
+  drawTrack2DPreview(ctx, width, height, layout, PLAN_CATALOG, {
     showGrid: false,
     showConnections: false,
     showDifficultyLabels: false,

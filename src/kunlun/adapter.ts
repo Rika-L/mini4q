@@ -118,8 +118,8 @@ export const KUNLUN_CATALOG: Record<string, KLCatalogDef> = Object.fromEntries(
 );
 
 /** 昆仑求解：模块足迹、连接关系、车道网格都由昆仑几何代码生成 */
-export function buildKunlunLayout(layout: TrackLayout): KLLayout {
-  return solveTrackLayout(buildKunlunModules(layout), KUNLUN_CATALOG);
+export function buildKunlunLayout(layout: TrackLayout, catalog: Record<string, KLCatalogDef> = KUNLUN_CATALOG): KLLayout {
+  return solveTrackLayout(buildKunlunModules(layout), catalog);
 }
 
 /** 昆仑 3D 场景构建：地台、面、线、标注都由昆仑代码生成 */

@@ -8,6 +8,8 @@ export interface Render2DOptions {
   selectedUid?: string | null;
   showGrid?: boolean;
   colorMode?: ColorMode;
+  /** 平面图鉴用标准足迹替代昆仑三维倾斜面的俯视投影；编辑器画布不使用 */
+  planFootprint?: boolean;
 }
 
 export interface RenderCanvasOptions {

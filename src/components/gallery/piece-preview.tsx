@@ -52,6 +52,7 @@ export function PiecePreview({ defId, view, colorMode = "height", className }: P
           showGrid: false,
           showLabels: false,
           colorMode,
+          planFootprint: true,
         });
       } else {
         drawPieceIsometric(ctx, layout, width, height, dpr, colorMode);

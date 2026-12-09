@@ -2,6 +2,7 @@ import type { TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { drawTrack2D, type KLCatalogDef, type KLLayout } from "@/kunlun";
 import { buildKunlunLayout, KUNLUN_CATALOG, CM_TO_UNITS, MM_TO_UNITS } from "@/kunlun/adapter";
+import { PLAN_CATALOG } from "@/kunlun/plan-footprint";
 import surfaceColors from "@/kunlun/track-database-colors";
 import type { Camera, ScreenSize } from "./camera";
 import { heightColor } from "./height-color";
@@ -18,9 +19,12 @@ interface KunlunDrawInput {
   selectedUid?: string | null;
   showGrid?: boolean;
   colorMode?: "family" | "height";
+  /** 平面图鉴用标准足迹，编辑器画布保持昆仑原始投影足迹 */
+  planFootprint?: boolean;
 }
 
 const layoutCache = new WeakMap<TrackLayout, KLLayout>();
+const planLayoutCache = new WeakMap<TrackLayout, KLLayout>();
 const familyCatalogCache = new WeakMap<TrackLayout, Record<string, KLCatalogDef>>();
 
 const FAMILY_FILL: Record<string, string> = {
@@ -130,11 +134,13 @@ export function drawKunlunTrack2D(
 ): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  let klLayout = layoutCache.get(layout);
+  const cache = input.planFootprint ? planLayoutCache : layoutCache;
+  let klLayout = cache.get(layout);
   if (!klLayout) {
-    klLayout = buildKunlunLayout(layout);
-    layoutCache.set(layout, klLayout);
+    klLayout = input.planFootprint ? buildKunlunLayout(layout, PLAN_CATALOG) : buildKunlunLayout(layout);
+    cache.set(layout, klLayout);
   }
+  const drawCatalog = input.planFootprint ? PLAN_CATALOG : KUNLUN_CATALOG;
 
   // 昆仑原生 2D 坐标系 y 向下（toScreen: y = u + p.y·f）。编辑器世界坐标 y 也按昆仑方向
   // 解释，因此这里直接用正号映射，保证 2D 与 Canvas（昆仑 3D 投影）手性一致，
@@ -154,7 +160,7 @@ export function drawKunlunTrack2D(
     size.width,
     size.height,
     heightMode ? withWorldBaseZ(klLayout) : klLayout,
-    heightMode ? KUNLUN_CATALOG : familyCatalog(layout),
+    heightMode ? drawCatalog : familyCatalog(layout),
     {
       transform: { scale: camera.scale / CM_TO_UNITS, toScreen, toWorld },
       zoom: camera.scale,

@@ -32,6 +32,8 @@ export interface DrawOptions {
   colorMode?: "family" | "height";
   /** 渲染器：默认昆仑，可切换为自研渲染器 */
   rendererId?: RendererId;
+  /** 平面图鉴用标准足迹替代昆仑三维倾斜面的俯视投影；编辑器画布不使用 */
+  planFootprint?: boolean;
   /** 是否绘制难点说明：带引线的难点模块名称标签，默认绘制 */
   showLabels?: boolean;
 }
@@ -81,6 +83,7 @@ export function drawTrack(
     selectedUid: options.draggingUid ?? options.selectedUid,
     showGrid: options.showGrid ?? true,
     colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,
+    planFootprint: options.planFootprint,
   });
 
   const toScreen = (p: Point) => worldToScreen(camera, p, size);
