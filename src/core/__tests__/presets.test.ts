@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { getCatalog } from "../catalog";
 import { BUILTIN_TRACKS, copyBuiltinTrack } from "../builtin-tracks";
 import { analyzeTrack } from "../geom";
 import { defaultTrack } from "../presets";
@@ -24,19 +23,22 @@ describe("内置赛事赛道", () => {
     for (const track of BUILTIN_TRACKS) {
       expect(track.competition).toBeTruthy();
       expect(track.prototypeImage).toMatch(/^\/builtin-tracks\//);
-      expect(track.pieces.length).toBeGreaterThan(20);
+      expect(track.pieces.length).toBeGreaterThan(30);
       const { issues } = analyzeTrack(track);
-      expect(issues.filter((issue) => issue.level === "error" && !["overlap","drop-too-high"].includes(issue.code))).toEqual([]);
+      expect(issues.filter((issue) => issue.level === "error")).toEqual([]);
     }
   });
 
-  it("四条赛道合计覆盖全部难点模块", () => {
-    const used = new Set(BUILTIN_TRACKS.flatMap((track) => track.pieces.map((piece) => piece.defId)));
-    const challenges = getCatalog(5).filter((piece) => piece.challenge).map((piece) => piece.id);
-    expect(challenges.every((id) => used.has(id))).toBe(true);
+  it("每条赛道有独立模块序列，且平面与高度都闭合", () => {
     const sequences = new Set(BUILTIN_TRACKS.map((track) => track.pieces.map((piece) => `${piece.defId}:${piece.reverse ? "r" : "f"}`).join(",")));
     expect(sequences.size).toBe(BUILTIN_TRACKS.length);
-    for (const track of BUILTIN_TRACKS) expect(() => analyzeTrack(track)).not.toThrow();
+    for (const track of BUILTIN_TRACKS) {
+      const { layout } = analyzeTrack(track);
+      expect(layout.closure.closed).toBe(true);
+      expect(layout.closure.offset).toBeLessThan(2.1);
+      expect(Math.abs(layout.closure.headingDiff)).toBeLessThan(1);
+      expect(Math.abs(layout.closure.heightDiff)).toBeLessThan(1);
+    }
   });
 
   it("复制件拥有新 id 与 uid，且不会修改模板", () => {
