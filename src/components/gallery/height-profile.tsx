@@ -18,7 +18,7 @@ export function HeightProfile({ def }: { def: PieceDef }) {
         <line x1="0" y1="70" x2="300" y2="70" stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 4" />
         <polyline points={points} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" />
         <text x="2" y="88" fontSize="10" fill="#64748b">
-          入口 {Math.round(min)} mm
+          入口 {Math.round(values[0]!)} mm
         </text>
         <text x="298" y="88" fontSize="10" fill="#64748b" textAnchor="end">
           出口 {Math.round(values[values.length - 1]!)} mm
