@@ -87,7 +87,7 @@ export default function Home() {
             alt="钢桁架结构的曲线屋顶"
             width={1600}
             height={900}
-            loading="lazy"
+            loading="eager"
             className="h-full w-full object-cover opacity-70"
           />
           <div className="absolute inset-0 flex items-end p-8 sm:p-12">

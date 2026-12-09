@@ -14,22 +14,24 @@ const PIECES = [
   { id: "bank-30", label: "30° 横坡" },
 ] as const;
 
+/** 固定的预渲染时间：避免 Client Component 初始化时用 new Date() 触发 Next.js 不稳定值错误 */
+const DEMO_TIME = new Date("2026-01-01T00:00:00.000Z");
+
+function makeDemoTrack(): Track {
+  const base = createTrack({ now: DEMO_TIME });
+  const demoDefs = ["straight-full", "corner-90", "straight-full", "corner-90", "straight-full"];
+  return {
+    ...base,
+    pieces: [
+      { ...base.pieces[0]!, uid: "demo-start" },
+      ...demoDefs.map((defId, i) => createPiece(defId, { uid: `demo-${i}`, autoTurn: defId === "corner-90" })),
+    ],
+  };
+}
+
 export function HomeTrackDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [track, setTrack] = useState<Track>(() => {
-    const base = createTrack();
-    return {
-      ...base,
-      pieces: [
-        base.pieces[0]!,
-        createPiece("straight-full"),
-        createPiece("corner-90"),
-        createPiece("straight-full"),
-        createPiece("corner-90"),
-        createPiece("straight-full"),
-      ],
-    };
-  });
+  const [track, setTrack] = useState<Track>(makeDemoTrack);
   const [pulse, setPulse] = useState(0);
 
   useEffect(() => {
