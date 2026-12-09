@@ -20,6 +20,7 @@ export function TrackCanvas() {
   const showGrid = useEditorStore((state) => state.showGrid);
   const showLabels = useEditorStore((state) => state.showLabels);
   const colorMode = useEditorStore((state) => state.colorMode);
+  const rendererId = useEditorStore((state) => state.rendererId);
   const setViewport = useEditorStore((state) => state.setViewport);
   const displayTrack = useMemo(() => trackWithDrag(track, drag), [track, drag]);
   const analysis = useMemo(() => analyzeTrack(displayTrack), [displayTrack]);
@@ -99,6 +100,7 @@ export function TrackCanvas() {
         snapPoint,
         draggingUid,
         colorMode,
+        rendererId,
         // 选中的模块已经高亮，不再叠加悬停效果
         hoverUid: hoverUid === selectedUid || hoverUid === draggingUid ? null : hoverUid,
       });
@@ -115,7 +117,7 @@ export function TrackCanvas() {
       unsubscribe();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [layout, selectedUid, hoverUid, showGrid, showLabels, colorMode, snapPoint, draggingUid]);
+  }, [layout, selectedUid, hoverUid, showGrid, showLabels, colorMode, rendererId, snapPoint, draggingUid]);
 
   const cursor = drag ? "grabbing" : hoverUid ? "pointer" : "grab";
 

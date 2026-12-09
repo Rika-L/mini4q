@@ -40,6 +40,8 @@ export function EditorShell() {
   const toggleLabels = useEditorStore((state) => state.toggleLabels);
   const colorMode = useEditorStore((state) => state.colorMode);
   const setColorMode = useEditorStore((state) => state.setColorMode);
+  const rendererId = useEditorStore((state) => state.rendererId);
+  const setRendererId = useEditorStore((state) => state.setRendererId);
   const viewMode = useEditorStore((state) => state.viewMode);
   const setViewMode = useEditorStore((state) => state.setViewMode);
   const canvasFreeView = useEditorStore((state) => state.canvasFreeView);
@@ -76,7 +78,7 @@ export function EditorShell() {
           save: () => void save(),
           newTrack,
           saveImage: () => {
-            void saveTrackImage(track, { showLabels, colorMode })
+            void saveTrackImage(track, { showLabels, colorMode, rendererId })
               .then((result) => toast.success(result === "shared" ? "已打开系统分享" : "图片已保存"))
               .catch((error: unknown) => toast.error("保存图片失败", { description: error instanceof Error ? error.message : undefined }));
           },
@@ -102,6 +104,13 @@ export function EditorShell() {
           </Button>
           <Button size="xs" variant={colorMode === "height" ? "secondary" : "ghost"} aria-pressed={colorMode === "height"} title="按路面高度着色（默认），右侧显示图例" onClick={() => setColorMode("height")}>
             高度色
+          </Button>
+          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          <Button size="xs" variant={rendererId === "kunlun" ? "secondary" : "ghost"} aria-pressed={rendererId === "kunlun"} title="使用昆仑原版渲染器（默认）" onClick={() => setRendererId("kunlun")}>
+            昆仑引擎
+          </Button>
+          <Button size="xs" variant={rendererId === "native" ? "secondary" : "ghost"} aria-pressed={rendererId === "native"} title="使用自研渲染器，不依赖昆仑解包代码" onClick={() => setRendererId("native")}>
+            自研引擎
           </Button>
           <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
           <Button size="sm" variant={viewMode === "2d" ? "default" : "outline"} aria-pressed={viewMode === "2d"} onClick={() => setViewMode("2d")}>
@@ -178,7 +187,7 @@ export function EditorShell() {
           ) : viewMode === "3d" ? (
             <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} showLabels={showLabels} />
           ) : (
-            <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} />
+            <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
           )}
         </main>
         <aside className="flex shrink-0 flex-col border-t md:w-72 md:border-t-0 md:border-l">
