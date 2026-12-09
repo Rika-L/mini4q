@@ -305,7 +305,25 @@ function addPillar(faces: Face[], center: Vec3, headingRad: number, pieceUid: st
 }
 
 /** 从赛道布局生成全部面 */
+/** 面集合缓存：layout 不可变，切换视图重挂载时复用，避免重复构建上万面 */
+const facesCache = new WeakMap<TrackLayout, Map<MeshColorMode, TrackFaces>>();
+
 export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): TrackFaces {
+  let byMode = facesCache.get(layout);
+  if (byMode) {
+    const cached = byMode.get(mode);
+    if (cached) return cached;
+  } else {
+    byMode = new Map();
+    facesCache.set(layout, byMode);
+  }
+
+  const built = buildTrackFacesUncached(layout, mode);
+  byMode.set(mode, built);
+  return built;
+}
+
+function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): TrackFaces {
   const faces: Face[] = [];
   const labels: FaceLabel[] = [];
   const archUids = new Set<string>();
