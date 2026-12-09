@@ -583,10 +583,14 @@ export const useEditorStore = create<EditorState>()(
 
       setTurnMode: (mode) => {
         finishDragOfSelected(get);
-        const { track, selectedUid } = get();
-        if (!selectedUid) return;
+        const indices = get().selectedIndices();
+        if (indices.length === 0) return;
+        const { track } = get();
         const flip = mode === "right";
-        set({ track: updatePiece(track, selectedUid, { autoTurn: mode === "auto", flip }) });
+        // 多选：统一设置整个选区的转向模式
+        let next = track;
+        for (const i of indices) next = updatePiece(next, track.pieces[i]!.uid, { autoTurn: mode === "auto", flip });
+        set({ track: next });
       },
 
       undo: () => {
