@@ -20,7 +20,9 @@ export function useEditorShortcuts({ onSave }: { onSave?: () => void } = {}) {
       const target = event.target as HTMLElement | null;
       const inTextField = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       // 模态对话框与右键菜单打开时，不响应赛道编辑快捷键
-      const inModal = !!document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"]');
+      const inModal = !!document.querySelector(
+        '[role="dialog"][data-open], [role="alertdialog"][data-open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"]',
+      );
 
       const store = useEditorStore.getState();
       const key = event.key.toLowerCase();
