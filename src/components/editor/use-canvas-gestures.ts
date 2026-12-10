@@ -40,6 +40,8 @@ export interface GestureOptions {
   onBoxChange?: (rect: ScreenRect | null) => void;
   /** 当前的摆放结果，用来判断按在了哪个模块上 */
   layout: TrackLayout;
+  /** 自定义命中检测：默认用几何内核轮廓，2D 画布可改用与实际绘制一致的足迹 */
+  pick?: (layout: TrackLayout, point: Point) => string | null;
 }
 
 interface PointerSpot {
@@ -66,7 +68,7 @@ interface Gesture {
 /** 超过这个像素距离才算拖动，否则视为点击 */
 export const TAP_SLOP = 4;
 
-export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement | null>, { onTap, onDragStart, onDragMove, onDragEnd, onHover, onBoxSelect, onBoxChange, layout }: GestureOptions) {
+export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement | null>, { onTap, onDragStart, onDragMove, onDragEnd, onHover, onBoxSelect, onBoxChange, layout, pick }: GestureOptions) {
   const pointers = useRef(new Map<number, PointerSpot>());
   const gesture = useRef<Gesture | null>(null);
   /** 本次按下后移动过的距离，用来区分点击与拖动 */
@@ -88,6 +90,15 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
   useEffect(() => {
     layoutRef.current = layout;
   }, [layout]);
+  /** 命中函数也放进 ref，避免手势回调因为 pick 变化而重绑 */
+  const pickRef = useRef(pick);
+  useEffect(() => {
+    pickRef.current = pick;
+  }, [pick]);
+  const hitUid = useCallback(
+    (point: Point) => (pickRef.current ? pickRef.current(layoutRef.current, point) : (pickPiece(layoutRef.current, point)?.piece.uid ?? null)),
+    [],
+  );
 
   const localPoint = useCallback(
     (event: { clientX: number; clientY: number }): PointerSpot => {
@@ -163,7 +174,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
           origin: point,
           distance: 0,
           world,
-          uid: pickPiece(layoutRef.current, world)?.piece.uid ?? null,
+          uid: hitUid(world),
           // 多选模式下等价于一直按住 Shift：点选扩展、空白拖动框选
           shiftKey: event.shiftKey || useEditorStore.getState().multiSelectMode,
         };
@@ -177,7 +188,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         startPinch();
       }
     },
-    [flushDrag, localPoint, onDragEnd, startPinch, toWorld],
+    [flushDrag, hitUid, localPoint, onDragEnd, startPinch, toWorld],
   );
 
   /** 把「待定」的手势变成拖动模块或平移画布 */
@@ -210,7 +221,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
           hoverFrame.current = requestAnimationFrame(() => {
             hoverFrame.current = 0;
             const point = pendingHoverPoint.current;
-            if (point) onHover?.(pickPiece(layoutRef.current, toWorld(point))?.piece.uid ?? null);
+            if (point) onHover?.(hitUid(toWorld(point)));
           });
         }
         return;
@@ -258,7 +269,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       const zoomed = zoomCamera(active.camera, distance / active.distance, active.origin, viewport);
       setCamera(panCamera(zoomed, mid.x - active.origin.x, mid.y - active.origin.y));
     },
-    [applyDrag, localPoint, onBoxChange, onHover, resolve, toWorld],
+    [applyDrag, hitUid, localPoint, onBoxChange, onHover, resolve, toWorld],
   );
 
   const endPointer = useCallback(

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScreenRect } from "./use-canvas-gestures";
-import { buildLayout, pickPiece } from "@/core/geom";
+import { buildLayout } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
 import { screenToWorld } from "@/render2d/camera";
+import { pickVisualPiece } from "@/render2d/visual-pick";
 import { measureDraw } from "@/state/perf-store";
 import { trackWithDrag, useEditorStore } from "@/state/editor-store";
 import { CanvasContextMenu } from "./canvas-context-menu";
@@ -60,9 +61,11 @@ export function TrackCanvas() {
   // 稳定关闭回调，避免右键菜单的文档级监听器反复绑定
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
 
+  /** 2D 画布的命中必须与绘制一致：用江门标准足迹，而不是几何内核轮廓 */
+  const pick = useCallback((current: typeof layout, point: { x: number; y: number }) => pickVisualPiece(current, point), []);
   const onTap = useCallback(
     (point: { x: number; y: number }, shiftKey: boolean) => {
-      const uid = pickPiece(layout, point)?.piece.uid ?? null;
+      const uid = pickVisualPiece(layout, point);
       if (shiftKey && uid) selectRange(uid);
       else select(uid);
     },
@@ -71,6 +74,7 @@ export function TrackCanvas() {
 
   const gestures = useCanvasGestures(canvasRef, {
     layout,
+    pick,
     onTap,
     onDragStart: beginDrag,
     onDragMove: moveDrag,
@@ -114,13 +118,13 @@ export function TrackCanvas() {
       const rect = canvas.getBoundingClientRect();
       const local = { x: event.clientX - rect.left, y: event.clientY - rect.top };
       const { camera, viewport } = useEditorStore.getState();
-      const hit = pickPiece(renderRef.current.layout, screenToWorld(camera, local, viewport));
-      if (!hit) {
+      const uid = pickVisualPiece(renderRef.current.layout, screenToWorld(camera, local, viewport));
+      if (!uid) {
         setContextMenu(null);
         return;
       }
-      select(hit.piece.uid);
-      setContextMenu({ x: local.x, y: local.y, uid: hit.piece.uid });
+      select(uid);
+      setContextMenu({ x: local.x, y: local.y, uid });
     };
     canvas.addEventListener("contextmenu", onContextMenu);
     return () => canvas.removeEventListener("contextmenu", onContextMenu);
