@@ -60,7 +60,8 @@ tools/e2e/traces/
 tools/e2e/*-report.json
 tools/e2e/independent-*.json
 tools/e2e/independent-*.log
-tools/e2e/targeted-recheck.*
+tools/e2e/targeted-recheck.json
+tools/e2e/targeted-recheck.log
 tools/e2e/audit-skeptic-*.json
 tools/e2e/trustworthy-report.json
 tools/e2e/user-pov/*.png
