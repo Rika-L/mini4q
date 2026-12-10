@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { SiteLink as Link } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { HeightProfile } from "@/components/gallery/height-profile";
@@ -19,10 +20,11 @@ import {
   toneLabel,
 } from "@/lib/piece-format";
 
-/** 零件目录是固定的，预渲染所有详情页，避免运行时读取路由参数 */
-export const dynamicParams = false;
-
-
+/**
+ * 零件目录固定，预渲染所有详情页。
+ * 不声明 dynamicParams / instant：Cache Components 禁止前者，后者在桌面静态导出时不兼容。
+ * params 是 URL 数据，在 Suspense 边界内读取，保持路由外壳可被即时导航共享预取。
+ */
 export function generateStaticParams() {
   return getCatalog(5).map((def) => ({ id: def.id }));
 }
@@ -33,7 +35,17 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: def ? `${def.name} · 模型详情` : "零件未找到" };
 }
 
-export default async function PieceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+type Params = { params: Promise<{ id: string }> };
+
+export default function PieceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground">正在加载零件详情…</main>}>
+      <PieceDetail params={params} />
+    </Suspense>
+  );
+}
+
+async function PieceDetail({ params }: Params) {
   const { id } = await params;
   const def = getPieceDef(id);
   if (!def) notFound();
