@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/site-link";
 import { getCatalog } from "@/core/catalog";
 import { Button } from "@/components/ui/button";
 import { FIVE_LANE_WIDTH, LANE_PITCH, SLOPE_RISE } from "@/core/catalog/five-lane";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/site-link";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { PieceDef } from "@/core/model/types";

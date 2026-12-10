@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { HeightProfile } from "@/components/gallery/height-profile";
 import { PieceCanvasScene } from "@/components/gallery/piece-canvas-scene";
@@ -22,9 +22,6 @@ import {
 export function generateStaticParams() {
   return getCatalog(5).map((def) => ({ id: def.id }));
 }
-
-/** 静态导出只渲染目录内的零件，不接受运行时动态参数 */
-export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/site-link";
 import Image from "next/image";
 import { HomeTrackDemo } from "./home-track-demo";
 
