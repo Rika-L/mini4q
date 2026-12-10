@@ -7,7 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BUILTIN_TRACKS, copyBuiltinTrack } from "@/core/builtin-tracks";
-import { formatDateTime } from "@/lib/file-name";
+import { formatDateTime, sanitizeTrackName } from "@/lib/file-name";
 import { getRepository } from "@/storage/local-repository";
 import type { SavedTrackMeta } from "@/storage/repository";
 import { useEditorStore } from "@/state/editor-store";
@@ -88,7 +88,8 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   };
 
   const rename = async (id: string) => {
-    const trimmed = name.trim();
+    // 与编辑器内改名共用同一清理规则：控制字符会破坏列表单行显示和导出文件名
+    const trimmed = sanitizeTrackName(name);
     try {
       const track = await repository.get(id);
       if (track && trimmed) {
