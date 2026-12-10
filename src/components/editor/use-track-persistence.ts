@@ -68,21 +68,29 @@ export function useTrackPersistence() {
   const saving = useRef(false);
 
   const save = useCallback(async () => {
-    // 连点保存按钮时跳过重复请求：保存是幂等的，同时避免重复生成缩略图与 toast
+    // 连点保存按钮时跳过重复请求：本函数会持续保存直到覆盖最新的编辑
     if (saving.current) return;
     saving.current = true;
-    const store = useEditorStore.getState();
-    const track = store.track;
     try {
-      const thumbnail = renderTrackImage(track, { width: 320, showLabels: false })?.toDataURL("image/png");
-      await repo.current.save(track, thumbnail);
-      await repo.current.clearDraft();
-      // 只标记实际被保存的那份内容；异步期间的新编辑仍保持「未保存」
-      useEditorStore.getState().markSaved(track);
-      // 保存成功后立即记住这条赛道：markSaved 不改变 track 引用，草稿订阅不会触发，
-      // 若只靠订阅写 LAST_TRACK_KEY，关闭浏览器后可能恢复不到刚保存的赛道。
-      rememberTrack(track.id);
-      toast.success(`已保存「${track.name}」`);
+      let savedName = "";
+      // 异步保存期间用户可能继续编辑；循环直到落盘的就是当前最新内容，
+      // 否则第二次点击被 saving.current 挡掉、markSaved 又只标记旧版本，
+      // 用户会看到「已保存」但新编辑其实没落盘。
+      while (true) {
+        const track = useEditorStore.getState().track;
+        const thumbnail = renderTrackImage(track, { width: 320, showLabels: false })?.toDataURL("image/png");
+        await repo.current.save(track, thumbnail);
+        await repo.current.clearDraft();
+        // 只标记实际被保存的那份内容；异步期间的新编辑仍保持「未保存」
+        useEditorStore.getState().markSaved(track);
+        // 保存成功后立即记住这条赛道：markSaved 不改变 track 引用，草稿订阅不会触发，
+        // 若只靠订阅写 LAST_TRACK_KEY，关闭浏览器后可能恢复不到刚保存的赛道。
+        rememberTrack(track.id);
+        savedName = track.name;
+        // markSaved 不改引用；若引用已变说明期间有新编辑，继续保存最新版本
+        if (useEditorStore.getState().track === track) break;
+      }
+      toast.success(`已保存「${savedName}」`);
     } catch (error) {
       toast.error("保存失败", { description: error instanceof Error ? error.message : undefined });
     } finally {
