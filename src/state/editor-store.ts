@@ -396,6 +396,13 @@ export const useEditorStore = create<EditorState>()(
         const trimmed = sanitizeTrackName(name);
         if (!trimmed) return;
         const { track, savedSnapshot } = get();
+        // 无未保存编辑时 track 与快照是同一个引用：重命名后必须继续共享同一对象，
+        // 否则顶栏会误报「未保存」，草稿订阅也会写一份多余的草稿。
+        if (track === savedSnapshot) {
+          const renamed = { ...track, name: trimmed };
+          set({ track: renamed, savedSnapshot: renamed });
+          return;
+        }
         set({
           track: { ...track, name: trimmed },
           // 快照可能不存在（从未保存），此时不要凭空造一个快照，否则会误报「已保存」

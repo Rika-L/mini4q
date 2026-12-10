@@ -319,8 +319,8 @@ describe("赛道名称与保存状态", () => {
     const state = useEditorStore.getState();
     expect(state.track.name).toBe("新名");
     expect(state.savedSnapshot?.name).toBe("新名");
-    // 快照与当前仍指向不同对象，但内容一致：以字段比较确认没有误报
-    expect(state.track).toEqual(state.savedSnapshot);
+    // dirty 判定用引用比较：重命名不能让 track 与快照变成两个对象，否则会误报「未保存」
+    expect(state.track).toBe(state.savedSnapshot);
   });
 
   it("数据库重命名时保留未保存的编辑内容", () => {
