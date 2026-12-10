@@ -825,7 +825,38 @@ function H(a, l, c, y, x, m) {
         finally {
             c.f();
         }
-    }(a, y, Z, k, m, V);
+    }(a, y, Z, k, m, V), function (e, t, a, r, i) {
+        var l, o = n(t.connections || []);
+        try {
+            for (o.s(); !(l = o.n()).done;) {
+                var f = l.value;
+                if (f.connected && f.from !== i && f.to !== i) {
+                    var c = a.get(f.to);
+                    if (c) {
+                        var s, h = "inlet" === (f.toPort || "inlet") ? 0 : -1, u = n(w(t, c));
+                        try {
+                            for (u.s(); !(s = u.n()).done;) {
+                                var d = s.value, y = r.toScreen(d.left.at(h)), x = r.toScreen(d.right.at(h));
+                                e.beginPath(), e.moveTo(y.x, y.y), e.lineTo(x.x, x.y), e.strokeStyle = "#8F8C86", e.lineWidth = 1, e.stroke();
+                            }
+                        }
+                        catch (e) {
+                            u.e(e);
+                        }
+                        finally {
+                            u.f();
+                        }
+                    }
+                }
+            }
+        }
+        catch (e) {
+            o.e(e);
+        }
+        finally {
+            o.f();
+        }
+    }(a, y, Z, k, V);
     var oe, fe = null, ce = n(y.modules || []);
     try {
         var se = function () {
@@ -913,38 +944,6 @@ function H(a, l, c, y, x, m) {
     finally {
         ce.f();
     }
-    // 模块分界线必须在所有路面填充之后绘制，否则会被相邻模块盖掉
-    (function (e, t, a, r) {
-        var l, o = n(t.connections || []);
-        try {
-            for (o.s(); !(l = o.n()).done;) {
-                var f = l.value;
-                if (!f.connected) continue;
-                var c = a.get(f.to);
-                if (c) {
-                    var s, h = "inlet" === (f.toPort || "inlet") ? 0 : -1, u = n(w(t, c));
-                    try {
-                        for (u.s(); !(s = u.n()).done;) {
-                            var d = s.value, y = r.toScreen(d.left.at(h)), x = r.toScreen(d.right.at(h));
-                            e.beginPath(), e.moveTo(y.x, y.y), e.lineTo(x.x, x.y), e.strokeStyle = "#8F8C86", e.lineWidth = 1, e.stroke();
-                        }
-                    }
-                    catch (e) {
-                        u.e(e);
-                    }
-                    finally {
-                        u.f();
-                    }
-                }
-            }
-        }
-        catch (e) {
-            o.e(e);
-        }
-        finally {
-            o.f();
-        }
-    })(a, y, Z, k);
     if (M.showDifficultyLabels) {
         var he = s(y, m).flatMap((function (e) {
             var t = m[e.catalogId], n = e.centerline && e.centerline[Math.floor(e.centerline.length / 2)];
