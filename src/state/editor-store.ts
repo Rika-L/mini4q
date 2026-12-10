@@ -58,6 +58,8 @@ export interface DragState {
   hints: SnapTarget[];
   /** 多选整组拖动时，选区各模块在按下时的初始位姿 */
   groupOrigins?: Map<string, FreePose>;
+  /** 多选整组拖动时，选区各模块按下时实际使用的镜像（autoTurn 已逐个解析） */
+  groupFlips?: Map<string, boolean>;
   /** 多选整组拖动时，选区各模块的当前位姿（随指针更新） */
   groupPoses?: Map<string, FreePose>;
   /** 按下时模块的入口位姿（不含附加转角） */
@@ -104,7 +106,12 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   if (drag.groupPoses) {
     drag.groupPoses.forEach((pose, uid) => {
       const at = pieces.findIndex((piece) => piece.uid === uid);
-      if (at >= 0) pieces[at] = { ...pieces[at]!, free: pose, autoTurn: false };
+      const current = pieces[at];
+      if (current) {
+        // 预览也固定各模块自己的解析镜像，避免 autoTurn 在拖动中重新翻面
+        const flip = drag.groupFlips?.get(uid);
+        pieces[at] = { ...current, free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) };
+      }
     });
     if (drag.following) {
       const at = pieces.findIndex((piece) => piece.uid === drag.following!.uid);
@@ -306,9 +313,12 @@ export const useEditorStore = create<EditorState>()(
         const selectedIdx = selectedIndicesOf(track, selection, uid);
         if (selectedIdx.length > 1) {
           const groupOrigins = new Map<string, FreePose>();
+          const groupFlips = new Map<string, boolean>();
           for (const i of selectedIdx) {
             const p = layout.pieces[i]!;
             groupOrigins.set(p.piece.uid, freePoseOf(p));
+            // 每个弯道都要固定自己按下时解析出的镜像，不能统一用主拖模块的 flip
+            groupFlips.set(p.piece.uid, p.flip);
           }
           // 选区后紧邻的模块若未自由摆放，整组移动会带动它；先固定它的位置
           const afterIndex = Math.max(...selectedIdx) + 1;
@@ -316,7 +326,7 @@ export const useEditorStore = create<EditorState>()(
           const following = afterPiece?.def && !afterPiece.piece.free
             ? { uid: afterPiece.piece.uid, pose: freePoseOf(afterPiece) }
             : undefined;
-          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, following, layout } });
+          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, groupFlips, following, layout } });
           return;
         }
 
@@ -367,7 +377,8 @@ export const useEditorStore = create<EditorState>()(
         if (drag.groupPoses) {
           let track = get().track;
           drag.groupPoses.forEach((pose, uid) => {
-            track = updatePiece(track, uid, { free: pose, autoTurn: false });
+            const flip = drag.groupFlips?.get(uid);
+            track = updatePiece(track, uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) });
           });
           if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
           set({ drag: null, track });
@@ -720,7 +731,8 @@ function finishDragOfSelected(get: () => EditorState): void {
   // 否则组内其余模块会回退到拖动前的位置（只有主拖模块被 update）。
   if (drag.groupPoses) {
     drag.groupPoses.forEach((pose, uid) => {
-      track = updatePiece(track, uid, { free: pose, autoTurn: false });
+      const flip = drag.groupFlips?.get(uid);
+      track = updatePiece(track, uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) });
     });
   } else {
     track = updatePiece(track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
