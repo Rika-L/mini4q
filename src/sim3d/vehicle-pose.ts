@@ -126,6 +126,26 @@ export class VehiclePose {
     this.lastHeading = null;
   }
 
+  /** 强制把车头朝向到给定水平方向（朝后硬保护用），返回新的世界姿态 */
+  resetToward(dx: number, dz: number): THREE.Quaternion {
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-8) return this.current.clone();
+    this.desired.set(dx / len, 0, dz / len);
+    this.lastHeading?.copy(this.desired);
+    if (!this.lastHeading) this.lastHeading = this.desired.clone();
+    // 复用 update 的正交基构造：up 世界竖直，forward = 位移方向
+    this.up.copy(WORLD_UP);
+    this.forward.copy(this.desired);
+    this.forward.y = 0;
+    this.forward.normalize();
+    this.up.addScaledVector(this.forward, -this.up.dot(this.forward)).normalize();
+    this.right.crossVectors(this.up, this.forward).normalize();
+    this.forward.crossVectors(this.right, this.up).normalize();
+    this.basis.makeBasis(this.right, this.up, this.forward);
+    this.current.setFromRotationMatrix(this.basis).normalize();
+    return this.current.clone();
+  }
+
   /** 当前世界姿态（拷贝，外部修改不会影响内部状态） */
   get quaternion(): THREE.Quaternion {
     return this.current.clone();
@@ -169,7 +189,9 @@ export class VehiclePose {
     }
 
     let hasMotion = false;
-    if (tangentDir && (!motionDir || tangentDir.dot(motionDir) > 0)) {
+    // 切线必须与实际位移基本一致（夹角<45°）才采用；
+    // 自交/螺旋路径的前视点可能指向反方向，此时必须用位移方向，否则车头反打 180°。
+    if (tangentDir && (!motionDir || tangentDir.dot(motionDir) > 0.7)) {
       this.desired.copy(tangentDir);
       hasMotion = true;
     } else if (motionDir) {

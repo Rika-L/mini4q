@@ -18,13 +18,14 @@ import * as THREE from "three";
 import { useSim3dStore } from "@/state/sim3d-store";
 import type { KLVisualScene } from "@/jiangmen/types";
 import { buildCollisionMesh } from "./colliders";
-import { sampleCurrentPath, sampleLane, laneTransition } from "./path-cache";
+import { sampleCurrentPath, sampleLane, laneTransition, livePose } from "./path-cache";
 import { DEFAULT_DYNAMICS, dragCoefficient, stepDynamics, type DynamicsState } from "./dynamics";
 import { VehiclePose } from "./vehicle-pose";
 import { smoothGroundHeight } from "./ground-height";
 import type { Sim3dTelemetry, Sim3dEventType } from "./types";
 
 const CAR_HEIGHT = 0.05;
+// 射线起点贴近当前车道层：高拱桥赛道有多层路面，从高处发射会先撞到上层拱桥
 const RAY_START = 2.0;
 const RAY_MAX = 8.0;
 
@@ -52,6 +53,7 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
   const lastEmit = useRef(0);
   const lastPos = useRef({ x: startX, y: startY + CAR_HEIGHT, z: startZ });
   const prevGroundY = useRef<number | null>(null);
+  const missSeconds = useRef(0);
   // maxYawRate 调大：急弯（90°转角）时车头需更快跟上位移方向，避免侧偏帧
   const pose = useRef(new VehiclePose({ initialYaw: yaw, maxYawRate: Math.PI * 12 }));
   const { world, rapier } = useRapier();
@@ -65,8 +67,8 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
 
     // 坡度：核心剖面高度差分，只用于动力学能量（不用于渲染高度）
     const here = sampleCurrentPath(d.distance);
-    // 前视 0.5m：给车头转向留出提前量，消除直角弯处车头滞后
-    const ahead = sampleCurrentPath(d.distance + 0.5) ?? here;
+    // 前视 0.15m：过大会在网格赛道直线段跨过拐角，导致车头提前转、持续侧偏
+    const ahead = sampleCurrentPath(d.distance + 0.15) ?? here;
     const slope = here && ahead
       ? (ahead.y - here.y) / Math.max(0.01, Math.hypot(ahead.x - here.x, ahead.z - here.z))
       : 0;
@@ -91,6 +93,9 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
         x = from.x + (to.x - from.x) * ease;
         z = from.z + (to.z - from.z) * ease;
       }
+      // 记录当前插值位置，供连切换道作为新起点
+      laneTransition.x = x;
+      laneTransition.z = z;
       if (laneTransition.t >= 1) laneTransition.active = false;
     } else if (here) {
       x = here.x;
@@ -101,12 +106,26 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
     // 【射线贴地】只信真实碰撞几何：命中用命中高度，miss 保持上次高度
     // 射线起点锚定车道剖面高度（而非上一次命中高度），避免高拱桥/断崖处起点过高打不到路面
     const rayOrigin = { x, y: (here?.y ?? current.y) + RAY_START, z };
-    const ray = new rapier.Ray(rayOrigin, { x: 0, y: -1, z: 0 });
-    const hit = world.castRay(ray, RAY_MAX, true);
+    // 边缘车道/接缝处正下方可能没有 road 面：中心 + 四个偏移点重试
+    let hit = world.castRay(new rapier.Ray(rayOrigin, { x: 0, y: -1, z: 0 }), RAY_MAX, true);
+    if (!hit) {
+      const offsets: Array<[number, number]> = [[0.08, 0], [-0.08, 0], [0, 0.08], [0, -0.08], [0.15, 0], [-0.15, 0]];
+      for (const [ox, oz] of offsets) {
+        const probe = new rapier.Ray({ x: x + ox, y: rayOrigin.y, z: z + oz }, { x: 0, y: -1, z: 0 });
+        const candidate = world.castRay(probe, RAY_MAX, true);
+        if (candidate) {
+          const candidateY = rayOrigin.y - candidate.timeOfImpact;
+          // 偏移命中必须接近当前路径高度（0.5m 内），否则是邻道/拱桥另一层，拒绝
+          if (Math.abs(candidateY - (here?.y ?? candidateY)) < 0.4) { hit = candidate; break; }
+        }
+      }
+    }
+    // 射线 miss 不等于腾空：here 剖面兜底时车仍贴路。只有长时间 miss 才算离地。
+    missSeconds.current = hit ? 0 : missSeconds.current + delta;
     const previousY = prevGroundY.current ?? (here?.y ?? startY);
-    // 命中用射线高度；miss 用当前路径高度（有 0.1~0.3m 误差但不会脱离赛道），
-    // 由 smoothGroundHeight 吸收两者切换时的阶跃。
-    const rawGroundY = hit ? rayOrigin.y - hit.timeOfImpact : (here?.y ?? previousY);
+    // 命中用射线高度；miss 保持上一次成功高度（不外推到核心 path.y——
+    // 它与可见路面在多层拱桥处最大差 0.54m，会让车高漂到错误层）
+    const rawGroundY = hit ? rayOrigin.y - hit.timeOfImpact : previousY;
     const groundY = smoothGroundHeight(rawGroundY, previousY, delta, Math.abs(slope) > 0.06);
     prevGroundY.current = groundY;
     const renderY = groundY + CAR_HEIGHT;
@@ -119,15 +138,30 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
       laneTangent: here && ahead ? { x: ahead.x - here.x, y: 0, z: ahead.z - here.z } : null,
       deltaTime: delta,
     });
-    body.setNextKinematicRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
+    // 硬保护：车头绝不允许朝后。若世界姿态与最近位移夹角>90°，直接用位移方向重建姿态。
+    let finalQ = q;
+    const measured = { x: x - lastPos.current.x, z: z - lastPos.current.z };
+    if (Math.hypot(measured.x, measured.z) > 1e-4) {
+      const carF = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+      const len = Math.hypot(measured.x, measured.z);
+      if ((carF.x * measured.x + carF.z * measured.z) / len < -0.1) {
+        finalQ = pose.current.resetToward(measured.x / len, measured.z / len);
+      }
+    }
+    body.setNextKinematicRotation({ x: finalQ.x, y: finalQ.y, z: finalQ.z, w: finalQ.w });
     if (meshRef.current) meshRef.current.quaternion.identity();
     lastPos.current = { x, y: renderY, z };
 
+    // 每帧实时位姿：相机直读，绕开 store 100ms 节流
+    livePose.x = x; livePose.y = renderY; livePose.z = z;
+    livePose.qx = q.x; livePose.qy = q.y; livePose.qz = q.z; livePose.qw = q.w;
+    livePose.speed = d.speed; livePose.ready = true;
+
     const telemetry: Sim3dTelemetry = {
       position: [x, renderY, z],
-      quaternion: [q.x, q.y, q.z, q.w],
+      quaternion: [finalQ.x, finalQ.y, finalQ.z, finalQ.w],
       speed: d.speed,
-      airborne: !hit,
+      airborne: missSeconds.current > 0.3,
       uid: here?.uid ?? null,
       t: store.time,
     };
@@ -146,14 +180,15 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
         const lp = sampleLane(lane, d.distance);
         distances.push(lp ? Math.hypot(x - lp.x, z - lp.z) : 99);
       }
-      const carForward = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+      const carForward = new THREE.Vector3(0, 0, 1).applyQuaternion(finalQ);
       (window as unknown as Record<string, unknown>).__sim3dE2E = {
         lane: store.lane, x, y: renderY, z,
         distances, progress: d.distance, speed: d.speed,
-        airborne: !hit, uid: here?.uid, t: store.time, hit: !!hit,
-        quaternion: [q.x, q.y, q.z, q.w],
+        airborne: missSeconds.current > 0.3, uid: here?.uid, t: store.time, hit: !!hit,
+        quaternion: [finalQ.x, finalQ.y, finalQ.z, finalQ.w],
         forward: [carForward.x, carForward.y, carForward.z],
                 rayOriginY: rayOrigin.y, hereY: here?.y, rawGroundY, prevGroundY: prevGroundY.current,
+                hitToi: hit ? +(rayOrigin.y - (rayOrigin.y - hit.timeOfImpact)).toFixed(3) : null,
       };
     }
   });

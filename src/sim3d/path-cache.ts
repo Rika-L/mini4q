@@ -76,7 +76,20 @@ export const laneTransition = {
   to: 2,
   t: 0,
   duration: 0.8,
+  /** 过渡期间车的实际插值位置（米），用于连切换道时从当前位置继续 */
+  x: 0,
+  z: 0,
 };
+
+/** 重置换道状态：reset 时调用，避免旧过渡把新车拉偏 */
+export function resetLaneTransition(): void {
+  laneTransition.active = false;
+  laneTransition.from = 2;
+  laneTransition.to = 2;
+  laneTransition.t = 0;
+  laneTransition.x = 0;
+  laneTransition.z = 0;
+}
 
 /** 按指定车道采样（换道过渡用） */
 export function sampleLane(lane: number, distance: number): VisualPathPoint | null {
@@ -84,3 +97,11 @@ export function sampleLane(lane: number, distance: number): VisualPathPoint | nu
   if (!path || path.length === 0) return null;
   return sampleVisualPath(path, wrapDistance(distance, path.length));
 }
+
+/** 每帧实时位姿：由物理车直接写入，相机逐帧读取，避免 store 100ms 节流导致的阶梯跟随 */
+export const livePose = {
+  x: 0, y: 0, z: 0,
+  qx: 0, qy: 0, qz: 1, qw: 0,
+  speed: 0,
+  ready: false,
+};

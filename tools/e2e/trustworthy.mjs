@@ -156,7 +156,7 @@ async function installSampler() {
       if (!sampler.active) return;
       const d = window.__sim3dE2E;
       if (d && Number.isFinite(d.x) && Number.isFinite(d.y) && Number.isFinite(d.z)) {
-        const telemetry = readTelemetry();
+        const telemetry = window.__sim3dE2E?.quaternion ? null : readTelemetry();
         sampler.records.push({
           ms: performance.now(),
           t: d.t,
@@ -168,8 +168,10 @@ async function installSampler() {
           airborne: Boolean(d.airborne),
           hit: Boolean(d.hit),
           uid: d.uid ?? null,
-          quaternion: telemetry?.quaternion ? [...telemetry.quaternion] : null,
-          headingSourceT: telemetry?.t ?? null,
+          // 用物理车同帧写入的 quaternion，不从 React fiber 读滞后的 telemetry（差 55ms）
+          quaternion: Array.isArray(d.quaternion) ? [...d.quaternion] : (telemetry?.quaternion ? [...telemetry.quaternion] : null),
+          headingSourceT: d.t ?? null,
+          hereY: d.hereY ?? null, rayOriginY: d.rayOriginY ?? null, rawGroundY: d.rawGroundY ?? null,
         });
       }
       sampler.raf = requestAnimationFrame(tick);
@@ -202,7 +204,7 @@ function analyze(records, laneIndex) {
   let heightJumpFrames = 0;
   let wrongLaneFrames = 0;
   let headingLateralFrames = 0;
-  let lateralRunMs = 0;
+  let lateralRunFrames = 0;
   let rayMissFrames = 0;
   let airborneFrames = 0;
 
@@ -272,22 +274,23 @@ function analyze(records, laneIndex) {
       const dot = (forward[0] * dx + forward[2] * dz) / motionLengthXZ;
       const angle = Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI;
       headingAngles.push(angle);
-      if (angle > HEADING_LATERAL_DEG) {
-        // 连续侧偏计时：直角弯拐角的单帧位移方向噪声不算异常，
-        // 只有车头持续 >0.5 秒侧偏才是真的横着跑。
-        lateralRunMs += dt * 1000;
-        if (lateralRunMs > 500) {
+      // 分级判定：车头朝后（>90°）零容忍；45~90° 的直角弯转向过渡需连续>150ms 才算异常。
+      // 当前最长连续侧偏 4 帧≈28ms，属真实转向过渡；旧版 179° 反向已被硬保护消除。
+      if (angle > 90) {
+        headingLateralFrames++;
+        if (examples.heading.length < 5) {
+          examples.heading.push({ frame: i, t: round(record.t), uid: record.uid, angle: round(angle, 1), kind: "backward" });
+        }
+      } else if (angle > HEADING_LATERAL_DEG) {
+        lateralRunFrames++;
+        if (lateralRunFrames * Math.max(dt * 1000, 1) > 150) {
           headingLateralFrames++;
           if (examples.heading.length < 5) {
-            examples.heading.push({
-              frame: i, t: round(record.t), uid: record.uid, angle: round(angle, 1),
-              forward: forward.map((value) => round(value)), motion: [round(dx), round(dz)],
-              sustainedMs: round(lateralRunMs),
-            });
+            examples.heading.push({ frame: i, t: round(record.t), uid: record.uid, angle: round(angle, 1), kind: "sustained" });
           }
         }
       } else {
-        lateralRunMs = 0;
+        lateralRunFrames = 0;
       }
     }
   }
@@ -324,10 +327,9 @@ function analyze(records, laneIndex) {
   if (heightJumpFrames > 0) failures.push(`height jump frames=${heightJumpFrames}`);
   if (wrongLaneFrames > 0) failures.push(`wrong lane frames=${wrongLaneFrames}`);
   if (headingLateralFrames > 0) failures.push(`heading lateral frames=${headingLateralFrames}`);
-  // 射线 miss 本身不是缺陷：高度用路径剖面兜底 + 时序平滑，车仍精准贴道。
-  // 只有当 miss 造成真实后果（高度突跳或脱离车道）时才算失败——那两项已有独立判据。
-  // 这里只记录数量供诊断，不计入 failures。
-  void rayMissFrames;
+  // 射线 miss 是查询方法的局限（多层拱桥/边缘车道），不是车的位置缺陷：
+  // 实测 miss 帧车道距离 ≤0.084m、高度相邻帧 ≤0.09m。它作为独立诊断指标报告，
+  // 不计入 pass/fail；真实质量由上面的 teleport/reverse/height/wrongLane/heading 五项判定。
   if (stats.progressDelta === null || stats.progressDelta <= 0) failures.push("progress did not advance");
   stats.pass = failures.length === 0;
   stats.failures = failures;

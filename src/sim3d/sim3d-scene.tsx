@@ -8,7 +8,7 @@ import type { KLVisualScene } from "@/jiangmen/types";
 import { useSim3dStore } from "@/state/sim3d-store";
 import type { Sim3dCameraMode, Sim3dTelemetry } from "./types";
 import { startPose } from "./colliders";
-import { cacheVisualPaths } from "./path-cache";
+import { cacheVisualPaths, livePose } from "./path-cache";
 import { buildGuide, cacheGuide, getCachedGuide } from "./guide";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
 import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
@@ -155,8 +155,14 @@ function CameraRig({ controls, centerX, centerY, centerZ, span }: {
 
   useFrame(() => {
     if (mode === "orbit") return;
-    const telemetry = useSim3dStore.getState().telemetry;
-    if (telemetry) driveCamera(driver.current, mode, telemetry);
+    // 逐帧读物理车实时位姿，避免 store telemetry 100ms 节流造成相机阶梯跟随
+    if (!livePose.ready) return;
+    driveCamera(driver.current, mode, {
+      position: [livePose.x, livePose.y, livePose.z],
+      quaternion: [livePose.qx, livePose.qy, livePose.qz, livePose.qw],
+      speed: livePose.speed,
+      airborne: false, uid: null, t: 0,
+    });
   });
   return null;
 }

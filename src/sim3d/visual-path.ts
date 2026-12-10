@@ -274,7 +274,8 @@ export function buildVisualLanePaths(kl: KlPathLayout, scene: KLVisualScene, lan
           const s2: [number, number] = [currentPoint.x - tail.x, currentPoint.z - tail.z];
           const l1 = Math.hypot(s1[0], s1[1]);
           const l2 = Math.hypot(s2[0], s2[1]);
-          if (l1 > 1e-6 && l1 < 0.01 && l2 > 1e-6 && (s1[0] * s2[0] + s1[1] * s2[1]) / (l1 * l2) < -0.5) points.pop();
+          // 螺旋迷宫的回折步可达 3~5cm，放宽到 6cm；仍要求方向反转>120°才删
+          if (l1 > 1e-6 && l1 < 0.06 && l2 > 1e-6 && (s1[0] * s2[0] + s1[1] * s2[1]) / (l1 * l2) < -0.5) points.pop();
         }
         points.push(currentPoint);
       };
