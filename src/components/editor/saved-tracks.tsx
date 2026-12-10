@@ -217,9 +217,14 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
                   <Pencil className="size-3.5" />
                 </Button>
                 {confirming === item.id ? (
-                  <Button size="xs" variant="destructive" onClick={() => remove(item.id)}>
-                    确认
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button size="xs" variant="ghost" aria-label="取消删除" onClick={() => setConfirming(null)}>
+                      取消
+                    </Button>
+                    <Button size="xs" variant="destructive" onClick={() => remove(item.id)}>
+                      确认
+                    </Button>
+                  </div>
                 ) : (
                   <Button size="icon-xs" variant="ghost" aria-label={`删除 ${item.name}`} onClick={() => setConfirming(item.id)}>
                     <Trash2 className="size-3.5" />
