@@ -63,6 +63,24 @@ describe("赛道自动对齐", () => {
     expect(result.track.pieces[1]!.turn).toBe(15);
   });
 
+  it("几毫米的视觉小缝也会被贴紧", () => {
+    const input = track({ id: "start" }, { id: "straight-full", free: { x: 60.5, y: 0, heading: 0 } });
+    expect(findMisalignments(buildLayout(input))).toHaveLength(1);
+    const result = autoAlignTrack(input);
+    expect(result.count).toBe(1);
+    expect(buildLayout(result.track).pieces[1]!.entry.x).toBeCloseTo(60, 6);
+  });
+
+  it("起点不在数组首位时，前面的弯道也能被对齐", () => {
+    const curve = buildLayout(track({ id: "corner-90" })).pieces[0]!;
+    const input = track({ id: "corner-90" }, { id: "start", free: { x: curve.exit.x, y: curve.exit.y + 0.5, heading: curve.exit.heading } });
+    expect(findMisalignments(buildLayout(input)).some((m) => m.index === 0)).toBe(true);
+    const result = autoAlignTrack(input);
+    expect(result.count).toBe(1);
+    const aligned = buildLayout(result.track).pieces;
+    expect(Math.hypot(aligned[0]!.exit.x - aligned[1]!.entry.x, aligned[0]!.exit.y - aligned[1]!.entry.y)).toBeCloseTo(0, 6);
+  });
+
   it("本来就接好的顺序拼接赛道不需要修改", () => {
     const input = track({ id: "start" }, { id: "straight-full" }, { id: "straight-full" });
     expect(findMisalignments(buildLayout(input))).toHaveLength(0);
