@@ -27,6 +27,13 @@ describe("控制字符校验", () => {
     expect(trackSchema.safeParse({ ...base, pieces: [{ ...base.pieces[0]!, uid: "a\tb" }] }).success).toBe(false);
   });
 
+  it("拒绝含控制字符的赛事、圈长与原型说明字段", () => {
+    const base = createTrack();
+    for (const field of ["competition", "officialLength", "prototypeImage", "prototypeSource"] as const) {
+      expect(trackSchema.safeParse({ ...base, [field]: "含\n换行" }).success).toBe(false);
+    }
+  });
+
   it("正常中文名称通过校验", () => {
     const base = createTrack();
     expect(trackSchema.safeParse({ ...base, name: "星轨杯 · 霓虹回廊" }).success).toBe(true);
