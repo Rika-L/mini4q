@@ -324,11 +324,13 @@ function ResetController({ resetKey }: { resetKey: number }) {
 export interface Sim3dSceneProps {
   scene: KLVisualScene;
   layout: import("@/jiangmen/types").KLLayout;
+  /** 核心布局：提供行驶顺序（joinedPairs）与模块 uid */
+  coreLayout: import("@/core/geom").TrackLayout;
   trackId: string;
   resetKey: number;
 }
 
-function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "trackId">) {
+function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "trackId" | "coreLayout">) {
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
   const pose = useMemo(() => startPose(layout), [layout]);
   const controls = useRef<OrbitControlsRef>(null);
@@ -363,11 +365,11 @@ function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "track
 }
 
 /** 3D 刚体模拟场景：同源赛道视觉 + Rapier 物理 + 车辆 */
-export function Sim3dScene({ scene, layout, trackId, resetKey }: Sim3dSceneProps) {
+export function Sim3dScene({ scene, layout, coreLayout, trackId, resetKey }: Sim3dSceneProps) {
   // 在组件顶层构建并缓存引导数据，Vehicle 通过字符串 id 读取，绕开对象 prop 丢失问题
   if (!getCachedGuide()) cacheGuide(buildGuide(layout));
-  // 三维路面路径：与场景同源，包含坡道高度与彩虹拱桥翻顶
-  cacheVisualPaths(layout, scene, useSim3dStore.getState().lane);
+  // 三维路面路径：按 joinedPairs 行驶顺序 + 同源 road 面高度
+  cacheVisualPaths(coreLayout, layout, scene, useSim3dStore.getState().lane);
   return (
     <div className="absolute inset-0 touch-none" style={{ backgroundColor: VISUAL_SCENE_BACKGROUND }}>
       <Canvas key={trackId} shadows camera={{ fov: 48, near: 0.02, far: 500 }} dpr={[1, 2]}>

@@ -27,9 +27,10 @@ export default function SimulatorPage() {
   const [trackIndex, setTrackIndex] = useState(0);
   const resetKey = useSim3dStore((state) => state.resetKey);
   const track = TRACKS[trackIndex] ?? TRACKS[0]!;
-  const { layout, scene } = useMemo(() => {
+  const { layout, scene, coreLayout } = useMemo(() => {
     const analyzed = analyzeTrack(track);
     return {
+      coreLayout: analyzed.layout,
       layout: buildTrackLayout(analyzed.layout),
       scene: buildVisualScene(analyzed.layout, "height"),
     };
@@ -37,7 +38,7 @@ export default function SimulatorPage() {
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-[#101B2B]">
-      <Sim3dScene scene={scene} layout={layout} trackId={track.id} resetKey={resetKey} />
+      <Sim3dScene scene={scene} layout={layout} coreLayout={coreLayout} trackId={track.id} resetKey={resetKey} />
       <Sim3dControls />
 
       {/* 赛道选择 */}

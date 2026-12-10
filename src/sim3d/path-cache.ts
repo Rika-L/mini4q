@@ -1,5 +1,6 @@
+import type { TrackLayout } from "@/core/geom";
 import type { KLLayout, KLVisualScene } from "@/jiangmen/types";
-import { buildVisualLanePaths, sampleVisualPath, type VisualLanePath, type VisualPathPoint } from "./visual-path";
+import { buildVisualLanePaths, sampleVisualPath, type PathLayout, type VisualLanePath, type VisualPathPoint } from "./visual-path";
 
 /**
  * 三维车道路径的模块级单例缓存。
@@ -10,8 +11,16 @@ import { buildVisualLanePaths, sampleVisualPath, type VisualLanePath, type Visua
 let cachedPaths: VisualLanePath[] = [];
 let cachedLane = 2;
 
-export function cacheVisualPaths(layout: KLLayout, scene: KLVisualScene, lane: number): void {
-  cachedPaths = buildVisualLanePaths(layout, scene);
+export function cacheVisualPaths(coreLayout: TrackLayout, klLayout: KLLayout, scene: KLVisualScene, lane: number): void {
+  // 核心 layout 提供行驶顺序（joinedPairs），江门 KLLayout 提供逐模块车道线点
+  const pathLayout: PathLayout = {
+    moduleIds: coreLayout.pieces.map((piece) => piece.piece.uid),
+    laneSegments: Array.from({ length: 5 }, (_, laneIndex) =>
+      klLayout.lanes.find((entry) => entry.index === laneIndex)?.segments as Array<Array<{ x: number; y: number }>> ?? [],
+    ),
+    joinedPairs: coreLayout.closure.joinedPairs,
+  };
+  cachedPaths = buildVisualLanePaths(pathLayout, scene);
   cachedLane = Math.max(0, Math.min(4, lane));
 }
 
@@ -31,10 +40,8 @@ export function sampleCurrentPath(distance: number): VisualPathPoint | null {
   const path = cachedPaths[cachedLane];
   if (!path || path.points.length === 0) return null;
   const total = Math.max(0.001, path.length);
-  // 三角波：到段尾反向行驶，位置连续无瞬移
-  const cycle = distance % (total * 2);
-  const sample = cycle <= total ? cycle : total * 2 - cycle;
-  return sampleVisualPath(path, sample);
+  // 闭合赛道取模循环，车始终朝一个方向，不会到终点掉头
+  return sampleVisualPath(path, distance % total);
 }
 
 export function currentPathLength(): number {
