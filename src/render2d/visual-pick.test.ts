@@ -31,6 +31,13 @@ describe("visual-pick", () => {
     }
   });
 
+  it("picks by centerline tolerance outside filled polygons", () => {
+    const piece = createPiece("straight-full");
+    const layout = buildLayout({ ...createTrack(), pieces: [piece] });
+    // 模块入口外侧 2cm：不在填充多边形内，但落在中心线 4cm 容差内。
+    expect(pickVisualPiece(layout, { x: -2, y: 0 }, 4)).toBe(piece.uid);
+  });
+
   it("empty canvas picks nothing", () => {
     expect(pickVisualPiece(buildLayout(createTrack()), { x: 0, y: 0 })).toBeNull();
   });

@@ -46,7 +46,7 @@ export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm =
     const solvedModule = solved.modules[i]!;
     if (hitPolygons(solvedModule).some((polygon) => polygon.length > 2 && pointInPolygon(point, polygon))) return solvedModule.id;
     const centerline = solvedModule.centerline.map((p) => ({ x: p.x / CM_TO_UNITS, y: p.y / CM_TO_UNITS }));
-    if (toleranceCm > 0 && distanceToPolyline(point, centerline) <= toleranceCm) return module.id;
+    if (toleranceCm > 0 && distanceToPolyline(point, centerline) <= toleranceCm) return solvedModule.id;
   }
   return null;
 }
