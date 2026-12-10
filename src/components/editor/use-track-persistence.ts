@@ -49,6 +49,19 @@ export function isDraftAlreadySaved(draft: Track, saved: Track): boolean {
   return saved.id === draft.id && saved.name === draft.name && saved.updatedAt === draft.updatedAt;
 }
 
+/**
+ * 草稿与当前赛道是否有实质差异，值得恢复。
+ * 不能只看 pieces.length > 1：只有一块模块或仅改名的草稿同样是用户编辑。
+ * 空草稿（同一 id、同一名称、零模块）不恢复，避免自动保存的空壳覆盖当前赛道。
+ */
+export function hasDraftChanges(draft: Track, current: Track): boolean {
+  if (draft.pieces.length === 0 && draft.name === current.name && draft.id === current.id) return false;
+  return draft.id !== current.id
+    || draft.name !== current.name
+    || draft.pieces.length !== current.pieces.length
+    || draft.updatedAt !== current.updatedAt;
+}
+
 export function useTrackPersistence() {
   const timer = useRef<number | undefined>(undefined);
   const repo = useRef(getRepository());
@@ -88,7 +101,7 @@ export function useTrackPersistence() {
       const draft = await repository.getDraft();
       const current = useEditorStore.getState().track;
       if (cancelled) return;
-      if (draft && draft.pieces.length > 1) {
+      if (draft && hasDraftChanges(draft, current)) {
         const saved = await repository.get(draft.id);
         if (cancelled) return;
         // 只有当前打开的就是这条赛道才清草稿，否则保留草稿，
