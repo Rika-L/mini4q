@@ -180,6 +180,7 @@
 - [x] S148. 3D 小车模拟方案调研（v2）：写作 `docs/research/simulation-3d-approach.md`，推翻复用 2D 内核的 v1，确定独立 `src/sim3d/` 刚体方案：Rapier + @react-three/rapier、同源场景 trimesh 碰撞、raycast vehicle、导轮真实接触、刚体飞出/翻滚，明确 P0～P3 与铁律边界。
 - [ ] S149. 3D 物理世界（P0）：安装 Rapier 依赖，把江门同源场景的 road/wall 面转成静态 trimesh collider，接入 raycast vehicle 与跟随相机，小车在直道/坡道上真实受重力与碰撞。
 - [ ] S150. 导轮与事件（P1）：导轮复合 collider 贴墙导向，碰撞/腾空/翻车事件与 checkpoint 圈速，速度/圈速 HUD，事件定位到具体零件。
+- [ ] S151. 小车视角（P1.5）：模拟时三模式相机切换（自由环绕 / 第三人称跟随 / 车载第一人称），车载视角绑定底盘刚体、车头偏移与速度联动 FOV，与 OrbitControls 互斥并在退出后恢复用户视角。
 
 ## Git 规范
 
