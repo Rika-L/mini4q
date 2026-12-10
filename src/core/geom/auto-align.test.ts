@@ -81,6 +81,17 @@ describe("赛道自动对齐", () => {
     expect(Math.hypot(aligned[0]!.exit.x - aligned[1]!.entry.x, aligned[0]!.exit.y - aligned[1]!.entry.y)).toBeCloseTo(0, 6);
   });
 
+  it("模块两端都靠近起点时优先接回入口，不被来回抵消", () => {
+    const input = track(
+      { id: "start-120", free: { x: 0, y: 0, heading: 0 } },
+      { id: "straight-full", free: { x: 123, y: 0, heading: 180 } },
+    );
+    const result = autoAlignTrack(input);
+    const piece = buildLayout(result.track).pieces[1]!;
+    expect(piece.exit.x).toBeCloseTo(0, 4);
+    expect(piece.exit.y).toBeCloseTo(0, 4);
+  });
+
   it("本来就接好的顺序拼接赛道不需要修改", () => {
     const input = track({ id: "start" }, { id: "straight-full" }, { id: "straight-full" });
     expect(findMisalignments(buildLayout(input))).toHaveLength(0);
