@@ -104,6 +104,28 @@ describe("赛道自动对齐", () => {
     expect(findMisalignments(buildLayout(result.track))).toHaveLength(0);
   });
 
+  it("超过检测范围的闭环尾段保持不动，避免把赛道扭成多个环", () => {
+    const input = track({ id: "start", free: { x: 0, y: 0, heading: 0 } }, { id: "bank-20", free: { x: 196, y: 0, heading: 180 } });
+    expect(findMisalignments(buildLayout(input))).toHaveLength(0);
+    expect(autoAlignTrack(input).track).toBe(input);
+  });
+
+  it("隔了一块的直道不会被吸回起点形成整块重叠", () => {
+    const input = track({ id: "start" }, { id: "straight-full" }, { id: "straight-full" });
+    expect(findMisalignments(buildLayout(input))).toHaveLength(0);
+    expect(autoAlignTrack(input).track).toBe(input);
+  });
+
+  it("对齐自动转向弯道时固定当前镜像并退出自动转向", () => {
+    const curve = buildLayout(track({ id: "start" }, { id: "corner-90" })).pieces[1]!;
+    const input = track(
+      { id: "start" },
+      { id: "corner-90", autoTurn: true, free: { x: curve.entry.x + 4, y: curve.entry.y + 3, heading: curve.entry.heading + 6 } },
+    );
+    const result = autoAlignTrack(input);
+    expect(result.track.pieces[1]).toMatchObject({ flip: curve.flip, autoTurn: false });
+  });
+
   it("连续两处错位一次全部修好", () => {
     const input = track(
       { id: "start" },

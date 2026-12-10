@@ -49,7 +49,12 @@ export function EditorToolbar() {
   const [confirmClear, setConfirmClear] = useState(false);
   const selectedIndex = track.pieces.findIndex((piece) => piece.uid === selectedUid);
   const selected = track.pieces.find((piece) => piece.uid === selectedUid) ?? null;
-  const misalignmentCount = useMemo(() => findMisalignments(buildLayout(track)).length, [track]);
+  const layout = useMemo(() => buildLayout(track), [track]);
+  const misalignmentCount = useMemo(() => findMisalignments(layout).length, [layout]);
+  const closure = layout.closure;
+  const closureGap = Math.round(closure.offset);
+  const closureHeight = Math.round(closure.heightDiff);
+  const hasClosureGap = closureGap > 10 || Math.abs(closureHeight) > 2;
 
   const isCorner = selectedDef ? isTurningPath(selectedDef.path) : false;
   const canReverse = selectedDef?.height.kind === "profile" || selectedDef?.height.kind === "slope";
@@ -88,10 +93,24 @@ export function EditorToolbar() {
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
         <ToolButton
           label="自动对齐"
-          title={misalignmentCount > 0 ? `自动对齐：修复 ${misalignmentCount} 处没对齐的接缝（可撤销）` : "自动对齐：扫描整条赛道，尝试对齐靠近但未接上的模块"}
+          title={
+            misalignmentCount > 0
+              ? `自动对齐：修复 ${misalignmentCount} 处没对齐的接缝（可撤销）`
+              : hasClosureGap
+                ? `自动对齐：尾段距起点 ${closureGap}cm、高差 ${closureHeight}mm，需手动补段或调整坡道`
+                : "自动对齐：扫描整条赛道，尝试对齐靠近但未接上的模块"
+          }
           onClick={() => {
             const count = autoAlign();
-            toast(count > 0 ? `已自动对齐 ${count} 处接缝` : "没有发现需要对齐的模块");
+            if (count > 0) {
+              toast.success(`已自动对齐 ${count} 处接缝`);
+            } else if (hasClosureGap) {
+              toast.warning("没有可自动修复的接缝", {
+                description: `赛道尾段距起点 ${closureGap}cm、高差 ${closureHeight}mm；需手动补段或调整坡道，移动单块模块会拆开正常接缝。`,
+              });
+            } else {
+              toast("没有发现需要对齐的模块");
+            }
           }}
         >
           <Magnet className="size-3.5" />
@@ -140,6 +159,8 @@ export function EditorToolbar() {
         <p className="mt-1 truncate text-[10px] text-muted-foreground">空画布：从零件库点击第一块模块开始搭建</p>
       ) : misalignmentCount > 0 ? (
         <p className="mt-1 truncate text-[10px] text-muted-foreground">{misalignmentCount} 处接缝未对齐 · 点击上方磁铁按钮自动修复</p>
+      ) : hasClosureGap ? (
+        <p className="mt-1 truncate text-[10px] text-muted-foreground">尾段距起点 {closureGap}cm · 高差 {closureHeight}mm · 需手动接线</p>
       ) : (
         <p className="mt-1 truncate text-[10px] text-muted-foreground">点击磁铁按钮扫描整条赛道 · 拖动模块排序 · 右键快捷操作</p>
       )}

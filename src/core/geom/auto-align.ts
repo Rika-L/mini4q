@@ -32,6 +32,8 @@ export interface Misalignment {
   headingDiff: number;
   /** 对齐后应写回 free 的位姿 */
   pose: FreePose;
+  /** 对齐时必须写死的镜像，避免 autoTurn 在写回后重新翻面 */
+  flip: boolean;
 }
 
 function portOf(piece: PieceLayout, end: End) {
@@ -42,14 +44,28 @@ function usable(piece: PieceLayout): boolean {
   return Boolean(piece.def && piece.samples.outline.length > 0);
 }
 
-/** 端口是否已经在视觉上对齐：距离小于接缝容差 */
+/** 端口是否已经对齐：位置、朝向、高度都在容差内才算，避免把「贴着但歪了」的接缝当已完成 */
 function wellConnected(pieces: PieceLayout[], index: number, end: End): boolean {
   const port = portOf(pieces[index]!, end);
   return pieces.some((other) => {
     if (other.index === index || !usable(other)) return false;
-    const target = portOf(other, "entry");
-    return distance(port.x, port.y, target.x, target.y) <= CLOSE_TOLERANCE.position
-      || distance(port.x, port.y, portOf(other, "exit").x, portOf(other, "exit").y) <= CLOSE_TOLERANCE.position;
+    return (["entry", "exit"] as const).some((targetEnd) => {
+      const target = portOf(other, targetEnd);
+      return distance(port.x, port.y, target.x, target.y) <= CLOSE_TOLERANCE.position
+        && Math.abs(normalizeAngle(port.heading - target.heading)) <= CLOSE_TOLERANCE.heading
+        && Math.abs(port.z - target.z) <= CLOSE_TOLERANCE.height;
+    });
+  });
+}
+
+/** 同向整块叠在另一个模块上：这是重复摆放，不是端口对接；反向两端互接则允许（两件闭环） */
+function stacksAnotherPiece(pieces: PieceLayout[], index: number, entry: { x: number; y: number }, exit: { x: number; y: number }): boolean {
+  return pieces.some((other) => {
+    if (other.index === index || !usable(other)) return false;
+    return (
+      distance(entry.x, entry.y, other.entry.x, other.entry.y) <= PORT_JOIN_DISTANCE &&
+      distance(exit.x, exit.y, other.exit.x, other.exit.y) <= PORT_JOIN_DISTANCE
+    );
   });
 }
 
@@ -116,18 +132,27 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
             heading: normalizeAngle(free.heading + angle),
           };
 
+          const movedEntry = end === "entry" ? { x: b.x, y: b.y } : { x: pose.x, y: pose.y };
+          const movedExit = end === "exit" ? { x: b.x, y: b.y } : { x: pose.x + dx, y: pose.y + dy };
+          const movedOther = end === "entry" ? movedExit : movedEntry;
+
           // 另一端本来已经接好时，不能为了修这端把那端拆开
-          if (wellConnected(pieces, own.index, otherEnd)) {
-            const movedOther = end === "entry" ? { x: pose.x + dx, y: pose.y + dy } : { x: pose.x, y: pose.y };
-            if (nearestPortDistance(pieces, own.index, movedOther) > PORT_JOIN_DISTANCE) continue;
-          }
+          if (wellConnected(pieces, own.index, otherEnd) && nearestPortDistance(pieces, own.index, movedOther) > PORT_JOIN_DISTANCE) continue;
 
-          // 两端都贴到同一个模块的另一端 = 整块重叠，不是接缝
-          const oppositeTarget = portOf(other, targetEnd === "entry" ? "exit" : "entry");
-          const movedOther = end === "entry" ? { x: pose.x + dx, y: pose.y + dy } : { x: pose.x, y: pose.y };
-          if (distance(movedOther.x, movedOther.y, oppositeTarget.x, oppositeTarget.y) <= CLOSE_TOLERANCE.position) continue;
+          // 同向整块叠在另一个模块上 = 重复摆放，不是接缝
+          if (stacksAnotherPiece(pieces, own.index, movedEntry, movedExit)) continue;
 
-          const candidate: Misalignment = { index: own.index, uid: own.piece.uid, end, targetIndex: other.index, targetEnd, gap, headingDiff, pose };
+          const candidate: Misalignment = {
+            index: own.index,
+            uid: own.piece.uid,
+            end,
+            targetIndex: other.index,
+            targetEnd,
+            gap,
+            headingDiff,
+            pose,
+            flip: own.flip,
+          };
           const key = `${own.index}:${end}`;
           const current = bestByEnd.get(key);
           if (!current || candidate.gap < current.gap - 1e-6 || (Math.abs(candidate.gap - current.gap) <= 1e-6 && candidate.headingDiff < current.headingDiff)) {
@@ -155,7 +180,9 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
     const best = candidates[0];
     if (!best) break;
     applied.add(`${best.uid}:${best.end}:${best.targetIndex}:${best.targetEnd}`);
-    next = updatePiece(next, best.uid, { free: best.pose });
+    // 与拖动吸附一致：写死当前镜像、退出自动转向，避免写回 free 后 flip 被重新解析，
+    // 导致对齐后的出口与预览不一致
+    next = updatePiece(next, best.uid, { free: best.pose, flip: best.flip, autoTurn: false });
   }
 
   return { track: next, count: applied.size };
