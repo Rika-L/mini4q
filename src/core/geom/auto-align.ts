@@ -53,8 +53,12 @@ function wellConnected(pieces: PieceLayout[], index: number, end: End): boolean 
     if (other.index === index || !usable(other)) return false;
     return (["entry", "exit"] as const).some((targetEnd) => {
       const target = portOf(other, targetEnd);
+      const headingDiff = Math.abs(normalizeAngle(port.heading - target.heading));
+      // 镜像（flip）拼接口令：两块模块的同类端相接时朝向恰好相反，仍属于已接好。
+      // 只认同向会把这种接口当成断缝，进而在一键对齐里把整段赛道拉偏。
+      const facingDiff = Math.min(headingDiff, Math.abs(180 - headingDiff));
       return distance(port.x, port.y, target.x, target.y) <= ALIGNED_GAP
-        && Math.abs(normalizeAngle(port.heading - target.heading)) <= CLOSE_TOLERANCE.heading
+        && facingDiff <= CLOSE_TOLERANCE.heading
         && Math.abs(port.z - target.z) <= CLOSE_TOLERANCE.height;
     });
   });

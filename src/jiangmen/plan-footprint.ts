@@ -20,7 +20,8 @@ const UNITS_PER_MM = 0.12;
 const ROAD_WIDTH = 590 * UNITS_PER_MM;
 const HALF_WIDTH = ROAD_WIDTH / 2;
 const LANE_WIDTH = ROAD_WIDTH / 5;
-const CURVE_RADIUS = 605 * UNITS_PER_MM;
+// 弯道标准平面足迹半径：R60（600 mm）。端口与直道 120cm 整除，闭环不积累误差。
+const CURVE_RADIUS = 600 * UNITS_PER_MM;
 const STRAIGHT_LENGTH = 600 * UNITS_PER_MM;
 const SAMPLE_COUNT = 96;
 

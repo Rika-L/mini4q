@@ -18,8 +18,8 @@ describe("PLAN_CATALOG", () => {
     const curve = PLAN_CATALOG["bank-curve-45"]!.databaseShape!.lanes;
     expect(curve[0]!.left[0]!.x).toBeCloseTo(0, 6);
     expect(curve[0]!.left[0]!.y).toBeCloseTo(-35.4, 6);
-    expect(curve[0]!.left.at(-1)!.x).toBeCloseTo(108, 6);
-    expect(curve[0]!.left.at(-1)!.y).toBeCloseTo(72.6, 6);
+    expect(curve[0]!.left.at(-1)!.x).toBeCloseTo(107.4, 6);
+    expect(curve[0]!.left.at(-1)!.y).toBeCloseTo(72, 6);
 
     const straight = PLAN_CATALOG["bank-straight-60"]!.databaseShape!.lanes;
     expect(straight[0]!.left.at(-1)!.x).toBeCloseTo(72, 6);

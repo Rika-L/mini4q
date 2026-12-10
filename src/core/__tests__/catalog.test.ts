@@ -122,7 +122,7 @@ describe("五轨零件目录", () => {
 
   it("彩虹换道器：180° 掉头占地，分层车道由专用生成器提供", () => {
     const rainbow = getPieceDef("rainbow-changer");
-    expect(rainbow?.path).toEqual({ kind: "arc", radius: 60.5, angle: 180 });
+    expect(rainbow?.path).toEqual({ kind: "arc", radius: 60, angle: 180 });
     expect(rainbow?.height).toEqual({ kind: "flat" });
     expect(rainbow?.special).toBe("rainbow");
   });

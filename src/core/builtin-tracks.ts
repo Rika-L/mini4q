@@ -1163,6 +1163,24 @@ const original_spiral_labyrinth: Track = trackSchema.parse({
       "flip": false
     },
     {
+      "uid": "original-spiral-labyrinth-89a",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-spiral-labyrinth-89b",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-spiral-labyrinth-89c",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
       "uid": "original-spiral-labyrinth-90",
       "defId": "corner-90",
       "turn": 0,
