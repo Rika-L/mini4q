@@ -19,6 +19,8 @@ import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-ge
 const CHASSIS = { halfX: 0.07, halfY: 0.03, halfZ: 0.13 };
 /** 车体中心到路面的高度 */
 const CAR_HEIGHT = 0.05;
+/** 模拟视图里地板下沉量（米）：避免与贴地车道共面遮挡 */
+const GROUND_DROP = 0.25;
 /** 用与 VisualScene 相同的顶点色材质绘制赛道 */
 function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
   const geometry = useMemo(() => {
@@ -30,8 +32,11 @@ function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
     return g;
   }, [buffer]);
   if (!geometry) return null;
+  // 江门场景的 ground 面在 z=0，与贴地车道共面；模拟视图里下沉一点，
+  // 让赛道（尤其彩虹换道器的贴地车道）完整露出，形成清晰的台面层次。
+  const isGround = buffer.key === "ground";
   return (
-    <mesh geometry={geometry} renderOrder={buffer.renderOrder ?? 0}>
+    <mesh geometry={geometry} position={isGround ? [0, -GROUND_DROP, 0] : undefined} renderOrder={buffer.renderOrder ?? 0}>
       <meshBasicMaterial vertexColors side={THREE.DoubleSide} toneMapped={false} />
     </mesh>
   );
@@ -54,7 +59,7 @@ function TrackCollider({ scene }: { scene: KLVisualScene }) {
         <TrimeshCollider args={[mesh.vertices, mesh.indices]} friction={1.1} restitution={0.05} />
       </RigidBody>
       {/* 兜底地面：薄 trimesh 可能被高速车穿透，下方 0.12 m 放一块地面接住 */}
-      <RigidBody type="fixed" colliders={false} position={[bounds.cx, -0.14, bounds.cz]}>
+      <RigidBody type="fixed" colliders={false} position={[bounds.cx, -GROUND_DROP - 0.14, bounds.cz]}>
         <CuboidCollider args={[bounds.w, 0.02, bounds.d]} friction={0.9} />
       </RigidBody>
     </>
