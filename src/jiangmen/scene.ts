@@ -16,7 +16,6 @@ import {
   isAngleCurveCatalogId,
   isAngleSlopeCatalogId,
 } from "./runtime";
-import { clipRoadToArrow, startArrow } from "./start-arrow";
 import {
   difficultyLabelText,
   findCrossingZones,
@@ -157,7 +156,6 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       ]),
   );
   const visuallyJoinedCliffPorts = findVisuallyJoinedCliffPorts(visual.modules, solidMeshes);
-  const startArrowCache = new Map<string, any>();
 
   for (const mesh of solidMeshes) {
     const module = moduleById.get(mesh.moduleId)!;
@@ -168,7 +166,6 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const laneShape = shape.lanes[mesh.laneIndex];
     if (!laneShape) continue;
     const isRainbowCenter = shape.key === "rainbow-changer" && shape.lanes.length === 3 && mesh.laneIndex === 0;
-    if (shape.key === "start" && !startArrowCache.has(module.id)) startArrowCache.set(module.id, startArrow(module));
     const angleBankColor = isAngleBankCatalogId(module.catalogId) ? shape.color : null;
     const wallHeight = mesh.wallHeight;
     const paintLayer = isRainbowCenter ? 1 : 0;
@@ -272,39 +269,27 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           : null;
       const colorLocalZ = visualBankZ === null ? dbLocalZ : visualBankZ - worldBaseZ;
       const colorT = (to - 0.5) / lastIndex;
+      // 起点不再画箭头：整块按车道铺彩虹色带。t 取车道在赛道宽度中的位置，
+      // surfaceColor 的 start 分支据此映射为「红→蓝」的纯色，各车道沿行进方向颜色一致。
+      const startBand = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : null;
       const roadColor =
-        isRainbowCenter
-          ? "#FFBF00"
-          : options.projectHeightColor
-            ? options.projectHeightColor(colorLocalZ + worldBaseZ, shape, colorLocalZ, colorT)
-            : surfaceColor(shape, dbLocalZ, colorT);
+        startBand !== null
+          ? surfaceColor(shape, dbLocalZ, startBand)
+          : isRainbowCenter
+            ? "#FFBF00"
+            : options.projectHeightColor
+              ? options.projectHeightColor(colorLocalZ + worldBaseZ, shape, colorLocalZ, colorT)
+              : surfaceColor(shape, dbLocalZ, colorT);
 
       faces.push({
         type: "road",
         moduleId: module.id,
         laneIndex: mesh.laneIndex,
         points: quad,
-        color: shape.key === "start" ? "#F7F6F2" : roadColor,
+        color: roadColor,
         paintLayer,
         strokeEdges,
       });
-
-      if (shape.key === "start") {
-        for (const piece of startArrowCache.get(module.id)!.pieces) {
-          const clipped = clipRoadToArrow(quad, piece);
-          if (clipped.length) {
-            faces.push({
-              type: "road-paint",
-              moduleId: module.id,
-              laneIndex: mesh.laneIndex,
-              points: clipped,
-              color: roadColor,
-              paintLayer: 1,
-              strokeEdges: clipped.map(() => false),
-            });
-          }
-        }
-      }
 
       if (shape.closedMesh) {
         faces.push({

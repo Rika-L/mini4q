@@ -32,4 +32,25 @@ describe("赛道场景构建", () => {
     const visual = buildVisualScene(buildPiecePreviewLayout(getCatalog(5)[0]!), "family");
     expect(visual.faces.some((face) => face.type === "road")).toBe(true);
   });
+
+  it("起点按车道铺满彩虹色带，不再生成箭头面", () => {
+    const start = getCatalog(5).find((piece) => piece.id === "start")!;
+    for (const mode of [undefined, "height", "family"] as const) {
+      const visual = buildVisualScene(buildPiecePreviewLayout(start), mode);
+      const label = mode ?? "default";
+      const byLane = new Map<number, string>();
+      for (const face of visual.faces) {
+        if (face.type === "road" && face.laneIndex !== undefined) byLane.set(face.laneIndex, face.color.toLowerCase());
+      }
+      expect(byLane.size, label).toBe(5);
+      expect(byLane.get(0), label).toBe("#f7f6f2");
+      expect([byLane.get(1), byLane.get(2), byLane.get(3), byLane.get(4)], label).toEqual([
+        "#e9d965",
+        "#e97075",
+        "#60a7de",
+        "#69b890",
+      ]);
+      expect(visual.faces.some((face) => face.type === "road-paint"), label).toBe(false);
+    }
+  });
 });
