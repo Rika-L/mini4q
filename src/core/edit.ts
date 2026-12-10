@@ -29,8 +29,8 @@ function mapPiece(track: Track, uid: string, map: (piece: Piece) => Piece): Piec
 }
 
 /**
- * 插入模块：有选中模块时插在它后面，否则追加到末尾。
- * 返回新赛道和新模块的标识；找不到插入位置时返回 null。
+ * 插入模块：默认插在指定模块的后面（保持向后兼容）；`where` 为 "before" 时插在它前面。
+ * 没有指定锚点时追加到末尾。返回新赛道和新模块的标识；找不到锚点时返回 null。
  */
 export function insertPiece(
   track: Track,
@@ -38,12 +38,13 @@ export function insertPiece(
   afterUid: string | null = null,
   partial: Partial<Piece> = {},
   context: EditContext = {},
+  where: "before" | "after" = "after",
 ): { track: Track; piece: Piece } | null {
   const piece = createPiece(defId, partial);
   const index = afterUid ? track.pieces.findIndex((p) => p.uid === afterUid) : -1;
   if (afterUid && index < 0) return null;
-  // 没有指定位置（或选中的是末尾模块）时追加到末尾
-  const at = index < 0 ? track.pieces.length : index + 1;
+  // 没有指定锚点时追加到末尾
+  const at = index < 0 ? track.pieces.length : where === "before" ? index : index + 1;
   const pieces = [...track.pieces];
   pieces.splice(at, 0, piece);
   return { track: commit(track, pieces, context.now), piece };

@@ -1,5 +1,5 @@
-import { autoAlignTrack, buildLayout, snapFreePose, type SnapTarget, type TrackLayout } from "@/core/geom";
-import { samplePiece } from "@/core/geom/sample";
+import { autoAlignTrack, buildLayout, isPortConnected, snapFreePose, type SnapTarget, type TrackLayout } from "@/core/geom";
+import { advance, samplePiece } from "@/core/geom/sample";
 import { clearTrack, insertPiece, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, updatePiece } from "@/core/edit";
 import { createTrack } from "@/core/model/factory";
 import { defaultTrack } from "@/core/presets";
@@ -513,7 +513,34 @@ export const useEditorStore = create<EditorState>()(
         // 新加入的弯道默认自动转向，用户可以在工具栏里改成固定向左或向右
         const def = getPieceDef(defId);
         const auto = def && isTurningPath(def.path) ? { autoTurn: true } : {};
-        const result = insertPiece(track, defId, selectedUid, { ...auto, ...partial });
+        // 默认接到选中模块的前端（行进方向的入口侧）；前端已被占用时才接到后端。
+        // 「前端/后端」按赛道行进方向，不看数组顺序。
+        let where: "before" | "after" = "after";
+        let freePose: FreePose | undefined;
+        if (selectedUid) {
+          const layout = buildLayout(track);
+          const index = track.pieces.findIndex((piece) => piece.uid === selectedUid);
+          // 首件（通常是起点）前端没有意义，插到它前面会破坏起点作为第一块的约定
+          if (index > 0 && !isPortConnected(layout.pieces, index, "entry")) {
+            where = "before";
+            // 新模块插到前面后，必须把它的出口对准选中模块的入口才能真正接上。
+            // 选中模块可能是自由摆放（不在数组前一个的出口上），仅靠数组顺序不够。
+            const target = layout.pieces[index]!.entry;
+            if (def) {
+              const flip = partial.flip ?? false;
+              const reverse = partial.reverse ?? false;
+              // 先求模块自身从入口到出口的局部位移与转角，再反推入口位姿
+              const probe = advance({ x: 0, y: 0, heading: 0, z: 0, roll: 0 }, def, flip, reverse);
+              const desiredHeading = target.heading - (probe.heading - 0);
+              const rad = (desiredHeading * Math.PI) / 180;
+              const dx = probe.x * Math.cos(rad) - probe.y * Math.sin(rad);
+              const dy = probe.x * Math.sin(rad) + probe.y * Math.cos(rad);
+              freePose = { x: target.x - dx, y: target.y - dy, heading: normalizeAngle(desiredHeading) };
+            }
+          }
+        }
+        const piecePartial = { ...auto, ...partial, ...(freePose && partial.free === undefined ? { free: freePose } : {}) };
+        const result = insertPiece(track, defId, selectedUid, piecePartial, {}, where);
         if (!result) return;
         set({ track: result.track, selectedUid: result.piece.uid });
       },
