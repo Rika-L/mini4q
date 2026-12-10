@@ -7,7 +7,7 @@
 - 外部规范调研：[docs/research/track-spec-sources.md](docs/research/track-spec-sources.md)（来源清单与可用于校准的数据）
 - 对标产品调研：[docs/research/lane5-reference.md](docs/research/lane5-reference.md)（Lane5 编辑器的界面、零件数据、差距与路线；原始数据在 `docs/research/data/`）
 - 2D 小车模拟方案调研：[docs/research/simulation-approach.md](docs/research/simulation-approach.md)（轨道约束模型、物理分层、渲染方案与分期实施建议）
-- 3D 小车模拟方案调研：[docs/research/simulation-3d-approach.md](docs/research/simulation-3d-approach.md)（复用 2D 物理内核、视觉/物理双高度、三维姿态与跟随相机、P0～P3 分期）
+- 3D 小车模拟方案调研：[docs/research/simulation-3d-approach.md](docs/research/simulation-3d-approach.md)（v2：独立于 2D 的 Rapier 刚体方案、同源场景 trimesh 碰撞、raycast vehicle、P0～P3 分期）
 
 技术栈：Next.js（App Router）+ React + TypeScript、shadcn/ui、Tailwind CSS、Zustand、Canvas 2D、three.js / React Three Fiber、IndexedDB（Dexie），包管理使用 pnpm。
 
@@ -177,9 +177,9 @@
 - [x] S144. 恢复已连接模块之间的分界线：先前把江门绘制器的分界线绘制挪到模块循环之后，实测只在少数弯道画出了线（逐车道缓存几何的首末点大多不在端口上），大部分模块接缝仍看不到分界线。改为在 2D 适配层绘制完成后，按 core 布局的已连接端口中心与赛道半宽补一条横跨五轨的 \#8F8C86 1px 线：每条接缝两端都有线、位置精确、不被后续绘制覆盖；同时移除江门绘制器里那段无效的分界线代码，避免重复绘制。浏览器实测 111 赛道每一段模块边界都清晰可见。
 - [x] S145. 修复自动对齐一次点不完：`findMisalignments` 用静态坐标判断「移动会拆开另一端」，把紧随其后、无 free 会自动跟随的顺序拼接模块误判为断缝来源，导致明显缝隙被漏报；`autoAlignTrack` 又限制每块模块只移动一次，同一模块两端错位时只修一端。改为识别下游跟随关系、允许连锁修复（近端修好后缝推到下游也继续修），用状态签名防止两块模块互相追逐，最终在全部可达状态中择优；补中间模块两端错位与 300 组固定种子随机赛道回归。
 - [x] S146. 起点改为彩虹车道图：移除江门场景与 2D 绘制器的起跑线箭头裁剪，路面按车道铺满色带，颜色依次为白、黄、红、蓝、绿；2D / Canvas / 3D / 图鉴统一取色，家族色与高度色模式都保留起点语义色；补场景面与几何色表的顺序回归，浏览器实测三视图效果。
-- [x] S148. 3D 小车模拟方案调研：写作 `docs/research/simulation-3d-approach.md`，确定复用轨道约束物理内核、物理/视觉双高度、同源车道线三维姿态、独立回放 store 与跟随相机方案，明确 P0～P3 分期与铁律边界。
-- [ ] S149. 3D 贴轨回放（P0）：移植 `src/sim` 内核并适配当前 `buildTrackLayout().lanes` 接口，新增 3D 小车叠加层与共享回放控制，赛道小车贴轨跑完整圈且 2D/3D 同步。
-- [ ] S150. 3D 姿态与事件（P1）：三维切线/路面法线决定车身姿态，横坡侧倾、拱顶翻顶、断崖腾空弧线与事件标记，加入跟随相机与速度/圈速 HUD。
+- [x] S148. 3D 小车模拟方案调研（v2）：写作 `docs/research/simulation-3d-approach.md`，推翻复用 2D 内核的 v1，确定独立 `src/sim3d/` 刚体方案：Rapier + @react-three/rapier、同源场景 trimesh 碰撞、raycast vehicle、导轮真实接触、刚体飞出/翻滚，明确 P0～P3 与铁律边界。
+- [ ] S149. 3D 物理世界（P0）：安装 Rapier 依赖，把江门同源场景的 road/wall 面转成静态 trimesh collider，接入 raycast vehicle 与跟随相机，小车在直道/坡道上真实受重力与碰撞。
+- [ ] S150. 导轮与事件（P1）：导轮复合 collider 贴墙导向，碰撞/腾空/翻车事件与 checkpoint 圈速，速度/圈速 HUD，事件定位到具体零件。
 
 ## Git 规范
 
