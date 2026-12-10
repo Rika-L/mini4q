@@ -1,4 +1,4 @@
-import { normalizeAngle, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
+import { isPortConnected, normalizeAngle, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { drawTrack2D, type KLCatalogDef, type KLLayout } from "@/jiangmen";
 import { buildTrackLayout, TRACK_CATALOG, CM_TO_UNITS, MM_TO_UNITS } from "@/jiangmen/adapter";
@@ -261,4 +261,49 @@ export function drawJiangmenTrack2D(
   else draw();
 
   blendJoinedSeams(ctx, layout, camera, size, dpr);
+  drawModuleSeams(ctx, layout, camera, size, dpr);
+}
+
+/**
+ * 在已连接端口处画模块分界线。
+ *
+ * 江门绘制器逐模块独立填充，端口精确对接后车道线连续，看不出模块边界。
+ * 这里在所有绘制完成后，按已连接端口的中心与赛道半宽补一条横跨五轨的线，
+ * 让「接上了」和「哪里是接缝」同时可见。只画已连接端口，断开的末端不画。
+ */
+function drawModuleSeams(
+  ctx: CanvasRenderingContext2D,
+  layout: TrackLayout,
+  camera: Camera,
+  size: ScreenSize,
+  dpr: number,
+): void {
+  const pieces = layout.pieces;
+  const half = TRACK_WIDTH[5] / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.strokeStyle = "#8F8C86";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < pieces.length; i++) {
+    const piece = pieces[i]!;
+    if (!piece.def || piece.samples.outline.length === 0) continue;
+    for (const end of ["entry", "exit"] as const) {
+      if (!isPortConnected(pieces, i, end)) continue;
+      const port = end === "entry" ? piece.entry : piece.exit;
+      const rad = (port.heading * Math.PI) / 180;
+      const px = -Math.sin(rad) * half;
+      const py = Math.cos(rad) * half;
+      const a = {
+        x: size.width / 2 + (port.x + px - camera.x) * camera.scale,
+        y: size.height / 2 + (port.y + py - camera.y) * camera.scale,
+      };
+      const b = {
+        x: size.width / 2 + (port.x - px - camera.x) * camera.scale,
+        y: size.height / 2 + (port.y - py - camera.y) * camera.scale,
+      };
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+  }
 }
