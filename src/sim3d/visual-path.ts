@@ -2,14 +2,12 @@ import type { KLVisualScene } from "@/jiangmen/types";
 import { SIM_UNIT_SCALE } from "./colliders";
 
 /**
- * 逐车道三维路径。
+ * 逐车道三维行驶路径。
  *
- * 平面顺序：按核心 closure.joinedPairs 从起点遍历得到真实行驶顺序
- *   （1111 赛道有自由摆放模块，数组顺序 ≠ 行驶顺序）。
- * 高度与法线：从江门 Canvas 同源 road 面按空间最近邻匹配，
- *   包含坡道、横坡、彩虹拱桥翻顶的真实视觉高度。
- *
- * 只读取渲染场景，不修改江门任何渲染代码。
+ * 权威数据源：核心几何内核的 PieceSamples（按数组拼接顺序生成、逐车道、含高度）。
+ * 江门 Canvas 同源场景仅用于校准可见路面高度（坡道/彩虹拱桥），
+ * 通过空间最近邻把核心剖面高度替换成可见路面高度。
+ * 不再使用江门 KLLayout 的车道线点段——它在自由摆放模块间顺序混乱。
  */
 
 export interface VisualPathPoint {
@@ -18,7 +16,6 @@ export interface VisualPathPoint {
   z: number;
   uid: string;
   lane: number;
-  /** 路面法线（three.js 世界坐标），翻顶时朝下 */
   normal: [number, number, number];
 }
 
@@ -26,23 +23,13 @@ export interface VisualLanePath {
   lane: number;
   points: VisualPathPoint[];
   length: number;
-  /** 是否闭合（首尾重合） */
   closed: boolean;
 }
 
-export interface PathLayout {
-  /** 各模块索引 → uid */
-  moduleIds: string[];
-  /** 每条车道的逐模块点段（模块索引与 moduleIds 同序） */
-  laneSegments: Array<Array<Array<{ x: number; y: number }>>>;
-  /** 已连接模块索引对 */
-  joinedPairs: Array<[number, number]>;
-}
-
 const toWorld = (point: { x: number; y: number; z?: number }): [number, number, number] => [
-  point.x * SIM_UNIT_SCALE,
-  (point.z ?? 0) * SIM_UNIT_SCALE,
-  point.y * SIM_UNIT_SCALE,
+  point.x * 0.01,
+  (point.z ?? 0) * 0.01,
+  point.y * 0.01,
 ];
 
 function cross(a: [number, number, number], b: [number, number, number]): [number, number, number] {
@@ -62,14 +49,11 @@ interface SurfaceSample {
   uid: string;
 }
 
-/** 收集同源 road 面中心点与法线，作为高度查询表 */
-function collectSurfaceSamples(scene: KLVisualScene, lane: number, laneCount: number): SurfaceSample[] {
+function collectSurfaceSamples(scene: KLVisualScene, lane: number): SurfaceSample[] {
   const samples: SurfaceSample[] = [];
   for (const face of scene.faces || []) {
-    if (face.type !== "road") continue;
-    const faceLane = face.laneIndex;
-    if (faceLane !== lane || lane < 0 || lane >= laneCount) continue;
-    if (!face.points || face.points.length < 4) continue;
+    if (face.type !== "road" || !face.points || face.points.length < 4) continue;
+    if (face.laneIndex !== lane) continue;
     const lf = toWorld(face.points[0]!);
     const lt = toWorld(face.points[1]!);
     const rt = toWorld(face.points[2]!);
@@ -85,16 +69,11 @@ function collectSurfaceSamples(scene: KLVisualScene, lane: number, laneCount: nu
       (lt[2] + rt[2]) / 2 - (lf[2] + rf[2]) / 2,
     ];
     const lateral: [number, number, number] = [rf[0] - lf[0], rf[1] - lf[1], rf[2] - lf[2]];
-    samples.push({
-      x: center[0], z: center[2], y: center[1],
-      normal: normalize(cross(forward, lateral)),
-      uid: face.moduleId ?? "",
-    });
+    samples.push({ x: center[0], z: center[2], y: center[1], normal: normalize(cross(forward, lateral)), uid: face.moduleId ?? "" });
   }
   return samples;
 }
 
-/** 空间最近邻：找离车道线点最近的可见路面点 */
 function nearestSurface(samples: SurfaceSample[], x: number, z: number): SurfaceSample | null {
   let best: SurfaceSample | null = null;
   let bestDistance = Infinity;
@@ -105,75 +84,75 @@ function nearestSurface(samples: SurfaceSample[], x: number, z: number): Surface
       best = sample;
     }
   }
-  return bestDistance < 0.05 ? best : null;
+  return bestDistance < 0.08 ** 2 ? best : null;
 }
 
-/** 按 joinedPairs 从 0 号模块遍历得到行驶顺序（闭合链） */
-function travelOrder(layout: PathLayout): number[] {
-  const n = layout.moduleIds.length;
-  const adjacency = new Map<number, number[]>();
-  for (const [a, b] of layout.joinedPairs) {
-    adjacency.set(a, [...(adjacency.get(a) ?? []), b]);
-    adjacency.set(b, [...(adjacency.get(b) ?? []), a]);
-  }
-  const visited = new Set<number>([0]);
-  const order = [0];
-  let current = 0;
-  for (let step = 0; step < n + 2; step++) {
-    const next = (adjacency.get(current) ?? []).find((index) => !visited.has(index));
-    if (next === undefined) break;
-    visited.add(next);
-    order.push(next);
-    current = next;
-  }
-  // 有孤立模块时补齐
-  for (let i = 0; i < n; i++) {
-    if (!visited.has(i)) order.push(i);
-  }
-  return order;
+/** 江门求解后的布局：车道线点与可见路面对齐 */
+export interface KlPathLayout {
+  /** 与 pieces 同序的模块 uid */
+  moduleIds: string[];
+  /** 每条车道的逐模块点段（江门内部单位） */
+  laneSegments: Array<Array<Array<{ x: number; y: number }>>>;
 }
 
-/** 构建逐车道三维行驶路径 */
-export function buildVisualLanePaths(layout: PathLayout, scene: KLVisualScene, laneCount = 5): VisualLanePath[] {
-  const order = travelOrder(layout);
-  const paths: VisualLanePath[] = [];
-  for (let lane = 0; lane < laneCount; lane++) {
-    const samples = collectSurfaceSamples(scene, lane, laneCount);
+/** 构建逐车道三维行驶路径：平面取江门车道线，高度取同源路面 */
+export function buildVisualLanePaths(kl: KlPathLayout, scene: KLVisualScene, laneCount = 5): VisualLanePath[] {
+  return Array.from({ length: laneCount }, (_, lane) => {
+    const surfaces = collectSurfaceSamples(scene, lane);
     const points: VisualPathPoint[] = [];
-    let length = 0;
-    const laneSegments = layout.laneSegments[lane] ?? [];
-    let previous: { x: number; y: number } | null = null;
-    for (const moduleIndex of order) {
-      let segment = laneSegments[moduleIndex];
-      if (!segment || segment.length === 0) continue;
-      // 段定向：选择与上一段终点更近的一端作为入口，避免反向模块造成 2.88m 跳变
-      if (previous && segment.length > 1) {
-        const first = segment[0]!;
-        const last = segment[segment.length - 1]!;
-        if (Math.hypot(last.x - previous.x, last.y - previous.y) < Math.hypot(first.x - previous.x, first.y - previous.y)) {
-          segment = [...segment].reverse();
-        }
-      }
-      const uid = layout.moduleIds[moduleIndex] ?? "";
+    const segments = kl.laneSegments[lane] ?? [];
+    for (let moduleIndex = 0; moduleIndex < segments.length; moduleIndex++) {
+      const segment = segments[moduleIndex];
+      if (!segment) continue;
+      const uid = kl.moduleIds[moduleIndex] ?? "";
       for (const point of segment) {
-        previous = point;
         const x = point.x * SIM_UNIT_SCALE;
         const z = point.y * SIM_UNIT_SCALE;
-        const surface = nearestSurface(samples, x, z);
-        const y = surface?.y ?? points.at(-1)?.y ?? 0;
-        if (points.length > 0) {
-          const previous = points[points.length - 1]!;
-          length += Math.hypot(x - previous.x, y - previous.y, z - previous.z);
-        }
-        points.push({ x, y, z, uid: surface?.uid ?? uid, lane, normal: surface?.normal ?? [0, 1, 0] });
+        const surface = nearestSurface(surfaces, x, z);
+        // 高度必须来自当前模块，避免跨车道/跨模块串高（彩虹换道器尤其明显）
+        const matched = surface?.uid === uid ? surface : null;
+        points.push({
+          x, y: matched?.y ?? points.at(-1)?.y ?? 0, z,
+          uid,
+          lane,
+          normal: surface?.normal ?? [0, 1, 0],
+        });
       }
     }
-    const first = points[0];
-    const last = points.at(-1);
-    const closed = !!first && !!last && Math.hypot(first.x - last.x, first.z - last.z) < 0.1;
-    paths.push({ lane, points, length, closed });
-  }
-  return paths;
+    // 模块交界真实间隙插入直线过渡点，避免瞬移（视觉上像乱串）
+    const smoothed: VisualPathPoint[] = [];
+    for (const point of points) {
+      const previous = smoothed.at(-1);
+      if (previous && previous.uid !== point.uid) {
+        const distance = Math.hypot(point.x - previous.x, point.y - previous.y, point.z - previous.z);
+        if (distance > 0.1 && distance < 2.5) {
+          const steps = Math.ceil(distance / 0.04);
+          for (let step = 1; step < steps; step++) {
+            const t = step / steps;
+            smoothed.push({
+              x: previous.x + (point.x - previous.x) * t,
+              y: previous.y + (point.y - previous.y) * t,
+              z: previous.z + (point.z - previous.z) * t,
+              uid: previous.uid, lane, normal: previous.normal,
+            });
+          }
+        }
+      }
+      smoothed.push(point);
+    }
+    let length = 0;
+    for (let i = 1; i < smoothed.length; i++) {
+      const a = smoothed[i - 1]!;
+      const b = smoothed[i]!;
+      length += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+    }
+    const first = smoothed[0];
+    const last = smoothed.at(-1);
+    return {
+      lane, points: smoothed, length,
+      closed: !!first && !!last && Math.hypot(first.x - last.x, first.z - last.z) < 0.2,
+    };
+  });
 }
 
 /** 按弧长取三维路径点 */

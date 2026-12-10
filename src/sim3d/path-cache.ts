@@ -1,6 +1,5 @@
-import type { TrackLayout } from "@/core/geom";
 import type { KLLayout, KLVisualScene } from "@/jiangmen/types";
-import { buildVisualLanePaths, sampleVisualPath, type PathLayout, type VisualLanePath, type VisualPathPoint } from "./visual-path";
+import { buildVisualLanePaths, sampleVisualPath, type VisualLanePath, type VisualPathPoint } from "./visual-path";
 
 /**
  * 三维车道路径的模块级单例缓存。
@@ -11,16 +10,12 @@ import { buildVisualLanePaths, sampleVisualPath, type PathLayout, type VisualLan
 let cachedPaths: VisualLanePath[] = [];
 let cachedLane = 2;
 
-export function cacheVisualPaths(coreLayout: TrackLayout, klLayout: KLLayout, scene: KLVisualScene, lane: number): void {
-  // 核心 layout 提供行驶顺序（joinedPairs），江门 KLLayout 提供逐模块车道线点
-  const pathLayout: PathLayout = {
-    moduleIds: coreLayout.pieces.map((piece) => piece.piece.uid),
-    laneSegments: Array.from({ length: 5 }, (_, laneIndex) =>
-      klLayout.lanes.find((entry) => entry.index === laneIndex)?.segments as Array<Array<{ x: number; y: number }>> ?? [],
-    ),
-    joinedPairs: coreLayout.closure.joinedPairs,
-  };
-  cachedPaths = buildVisualLanePaths(pathLayout, scene);
+export function cacheVisualPaths(_coreLayout: unknown, klLayout: KLLayout, scene: KLVisualScene, lane: number): void {
+  cachedPaths = buildVisualLanePaths({
+    moduleIds: klLayout.modules.map((module) => module.id),
+    laneSegments: Array.from({ length: 5 }, (_, index) =>
+      klLayout.lanes.find((entry) => entry.index === index)?.segments as Array<Array<{ x: number; y: number }>> ?? []),
+  }, scene);
   cachedLane = Math.max(0, Math.min(4, lane));
 }
 

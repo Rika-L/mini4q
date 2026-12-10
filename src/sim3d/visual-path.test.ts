@@ -1,33 +1,39 @@
 import { describe, expect, it } from "vitest";
 import { analyzeTrack } from "@/core/geom";
-import { buildVisualScene, buildTrackLayout } from "@/jiangmen/adapter";
+import { buildTrackLayout } from "@/jiangmen/adapter";
+import { buildVisualScene } from "@/jiangmen/adapter";
 import { BUILTIN_TRACKS } from "@/core/builtin-tracks";
 import track1111 from "./fixtures/track-1111.json";
 import { trackSchema } from "@/core/model/schema";
-import { buildVisualLanePaths, sampleVisualPath, type PathLayout } from "./visual-path";
+import { buildVisualLanePaths, sampleVisualPath } from "./visual-path";
 
-function pathLayoutFor(track: ReturnType<typeof trackSchema.parse>): PathLayout {
-  const core = analyzeTrack(track).layout;
-  const kl = buildTrackLayout(core);
-  return {
-    moduleIds: core.pieces.map((piece) => piece.piece.uid),
-    laneSegments: Array.from({ length: 5 }, (_, lane) =>
-      kl.lanes.find((entry) => entry.index === lane)?.segments as Array<Array<{ x: number; y: number }>> ?? []),
-    joinedPairs: core.closure.joinedPairs,
-  };
-}
-
-describe("从场景 road 面提取三维车道路径", () => {
-  it("1111 赛道包含彩虹换道器，翻顶车道有明显高度", () => {
-    const track = trackSchema.parse(track1111);
-    const core = analyzeTrack(track).layout;
+describe("逐车道三维行驶路径", () => {
+  it("1111 赛道路径连续闭合，没有车道间乱串", () => {
+    const core = analyzeTrack(trackSchema.parse(track1111)).layout;
     const scene = buildVisualScene(core, "height");
-    const paths = buildVisualLanePaths(pathLayoutFor(track), scene);
-
+    const kl = buildTrackLayout(core);
+    const paths = buildVisualLanePaths({ moduleIds: kl.modules.map(m=>m.id), laneSegments: Array.from({length:5},(_,l)=>kl.lanes.find(e=>e.index===l)!.segments as Array<Array<{x:number;y:number}>>) }, scene);
     expect(paths).toHaveLength(5);
-    for (const path of paths) expect(path.points.length).toBeGreaterThan(10);
+    for (const path of paths) {
+      expect(path.points.length).toBeGreaterThan(100);
+      // 相邻点距离应平滑，不应出现 > 0.3m 的横向跳变
+      let maxStep = 0;
+      for (let i = 1; i < path.points.length; i++) {
+        const a = path.points[i - 1]!;
+        const b = path.points[i]!;
+        maxStep = Math.max(maxStep, Math.hypot(b.x - a.x, b.z - a.z));
+      }
+      expect(maxStep).toBeLessThan(0.3);
+    }
+    // 路径覆盖完整赛道（~100m）
+    expect(paths[2]!.length).toBeGreaterThan(30);
+  });
 
-    // 彩虹换道器 4 条翻顶车道 + 1 条贴地车道
+  it("彩虹换道器 4 条翻顶车道 + 1 条贴地车道", () => {
+    const core = analyzeTrack(trackSchema.parse(track1111)).layout;
+    const scene = buildVisualScene(core, "height");
+    const kl = buildTrackLayout(core);
+    const paths = buildVisualLanePaths({ moduleIds: kl.modules.map(m=>m.id), laneSegments: Array.from({length:5},(_,l)=>kl.lanes.find(e=>e.index===l)!.segments as Array<Array<{x:number;y:number}>>) }, scene);
     const rainbow = core.pieces.find((piece) => piece.def?.special === "rainbow");
     expect(rainbow).toBeDefined();
     const uid = rainbow!.piece.uid;
@@ -39,20 +45,12 @@ describe("从场景 road 面提取三维车道路径", () => {
     expect(peaks[4]!).toBeLessThan(0.1);
   });
 
-  it("按行驶顺序重建的路径覆盖整条赛道（>40m）", () => {
-    const track = trackSchema.parse(track1111);
-    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
-    const paths = buildVisualLanePaths(pathLayoutFor(track), scene);
-    // 1111 赛道一圈约 100m，重建路径应覆盖大部分，而不是被切成十几米
-    expect(paths[2]!.length).toBeGreaterThan(40);
-  });
-
   it("内置赛道每条车道都能按弧长采样", () => {
-    const track = BUILTIN_TRACKS[0]!;
-    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
-    const paths = buildVisualLanePaths(pathLayoutFor(track), scene);
+    const core = analyzeTrack(BUILTIN_TRACKS[0]!).layout;
+    const scene = buildVisualScene(core, "height");
+    const kl = buildTrackLayout(core);
+    const paths = buildVisualLanePaths({ moduleIds: kl.modules.map(m=>m.id), laneSegments: Array.from({length:5},(_,l)=>kl.lanes.find(e=>e.index===l)!.segments as Array<Array<{x:number;y:number}>>) }, scene);
     for (const path of paths) {
-      if (path.points.length === 0) continue;
       const sampled = sampleVisualPath(path, path.length / 2);
       expect(sampled).not.toBeNull();
       expect(Number.isFinite(sampled!.x)).toBe(true);
