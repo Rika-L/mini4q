@@ -10,11 +10,15 @@ import { useSim3dStore } from "@/state/sim3d-store";
 import type { Sim3dCameraMode, Sim3dEventType, Sim3dTelemetry } from "./types";
 import { buildCollisionMesh, startPose } from "./colliders";
 import { buildGuide, cacheGuide, getCachedGuide } from "./guide";
+import { cacheVisualPaths, sampleCurrentPath } from "./path-cache";
+import type { VisualPathPoint } from "./visual-path";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
 import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
 
-/**  chassis 半尺寸（米）：迷你四驱车约 9×4×2 cm */
-const CHASSIS = { halfX: 0.022, halfY: 0.01, halfZ: 0.045 };
+/** 车体半尺寸（米）：按赛道观感放大到约 26×14×6 cm，便于在全景中看见 */
+const CHASSIS = { halfX: 0.07, halfY: 0.03, halfZ: 0.13 };
+/** 车体中心到路面的高度 */
+const CAR_HEIGHT = 0.05;
 /** 用与 VisualScene 相同的顶点色材质绘制赛道 */
 function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
   const geometry = useMemo(() => {
@@ -85,23 +89,25 @@ function Vehicle({ startX, startY, startZ, yaw }: {
     let lastTelemetry: Sim3dTelemetry | null = null;
     let lastEmit = 0;
     const tick = () => {
-      const points = getCachedGuide()?.samples ?? guide.samples;
       const store = useSim3dStore.getState();
       const speed = store.playing ? Math.min(5, store.params.engineForce / 12) : 0;
-      const progress = store.time * speed * 500;
-      const index = points.length > 1 ? Math.floor(progress) % (points.length - 1) : 0;
-      const sampled = points.length > 1 ? points[index] ?? points[0]! : { x: startX, z: startZ, yaw };
+      const progress = store.time * speed;
+      const surface = sampleCurrentPath(progress);
       const mesh = meshRef.current;
-      if (mesh) {
-        mesh.position.set(sampled.x, startY, sampled.z);
-        mesh.rotation.set(0, sampled.yaw, 0);
+      if (mesh && surface) {
+        mesh.position.set(surface.x, surface.y + CAR_HEIGHT, surface.z);
+        // 车身朝向：用路面法线 + 前进切线构造正交基。
+        // 彩虹拱桥上法线朝下，车自然翻顶；横坡上车随面倾斜。
+        const guidePoint = getCachedGuide()?.samples[0] ?? null;
+        const ahead = sampleSurfaceAhead(progress + 0.05) ?? surface;
+        mesh.quaternion.copy(orientationFromSurface(surface.normal, surface, ahead, guidePoint));
       }
       const telemetry: Sim3dTelemetry = {
-        position: [sampled.x, startY, sampled.z],
-        quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, sampled.yaw, 0)).toArray() as [number, number, number, number],
+        position: surface ? [surface.x, surface.y, surface.z] : [startX, startY, startZ],
+        quaternion: mesh?.quaternion.toArray() as [number, number, number, number] ?? [0, yaw, 0, 1],
         speed,
         airborne: false,
-        uid: null,
+        uid: surface?.uid ?? null,
         t: store.time,
       };
       if (store.playing) useSim3dStore.getState().advance(1 / 60);
@@ -135,6 +141,35 @@ function Vehicle({ startX, startY, startZ, yaw }: {
       )}
     </group>
   );
+}
+
+/** 取前方一点的路面位置，用于构造行进切线 */
+function sampleSurfaceAhead(distance: number): VisualPathPoint | null {
+  // 直接按长度采样当前车道的三维路径
+  return sampleCurrentPath(distance);
+}
+
+/**
+ * 由路面法线与前进方向构造车身姿态。
+ * 法线朝上时车正立；彩虹拱桥翻顶时法线朝下，车自然倒置。
+ */
+function orientationFromSurface(
+  normal: [number, number, number],
+  current: VisualPathPoint,
+  ahead: VisualPathPoint,
+  fallback: { x: number; z: number; yaw: number } | null,
+): THREE.Quaternion {
+  const up = new THREE.Vector3(...normal).normalize();
+  // 沿路面切线前进（保留高度分量，拱桥上车身随坡度俯仰）
+  let forward = new THREE.Vector3(ahead.x - current.x, ahead.y - current.y, ahead.z - current.z);
+  if (forward.lengthSq() < 1e-10 && fallback) forward = new THREE.Vector3(Math.sin(fallback.yaw), 0, Math.cos(fallback.yaw));
+  forward.normalize();
+  // 正交化：right = forward × up，再重算 forward 保证正交
+  const right = new THREE.Vector3().crossVectors(forward, up).normalize();
+  if (right.lengthSq() < 1e-8) return new THREE.Quaternion();
+  forward = new THREE.Vector3().crossVectors(up, right).normalize();
+  const matrix = new THREE.Matrix4().makeBasis(right, up, forward);
+  return new THREE.Quaternion().setFromRotationMatrix(matrix);
 }
 
 /** 事件冷却：同类事件至少间隔 2 s，避免每帧刷屏 */
@@ -174,8 +209,9 @@ function detectEvents(
   }
   if (telemetry.airborne && telemetry.speed > 0.5) emitEvent("airborne", telemetry);
   // 车身 up 向量与重力夹角：四元数旋转 (0,1,0) 后 y 分量为负表示翻车
+  // 翻车：拱桥翻顶时车身倒置是正常贴地，只有腾空且倒置才算翻车
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(...telemetry.quaternion));
-  if (up.y < 0) emitEvent("rollover", telemetry, up.y);
+  if (up.y < 0 && telemetry.airborne) emitEvent("rollover", telemetry, up.y);
   if (telemetry.position[1] < -0.5) emitEvent("offtrack", telemetry, telemetry.position[1]);
   // 速度骤降视为碰撞；过滤低速颠簸
   if (previous && previous.speed > 2 && telemetry.speed < previous.speed * 0.3) {
@@ -235,21 +271,30 @@ function driveCamera(driver: CameraDriver, mode: Sim3dCameraMode, telemetry: Sim
   const p = new THREE.Vector3(...telemetry.position);
   const q = new THREE.Quaternion(...telemetry.quaternion);
   if (mode === "onboard") {
-    // 车头略上方，看向前进方向远处的路面
-    const offset = new THREE.Vector3(0, 0.055, 0.02).applyQuaternion(q);
-    camera.position.copy(p).add(offset);
+    // 车载：贴近车头，视线沿水平前进方向；拱桥翻顶时视角仍朝向行进方向
     const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-    driver.lookAt.copy(camera.position).addScaledVector(forward, 2).add(new THREE.Vector3(0, -0.12, 0));
+    forward.y = 0;
+    if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
+    forward.normalize();
+    const eye = p.clone().add(new THREE.Vector3(0, CAR_HEIGHT + 0.03, 0)).addScaledVector(forward, 0.03);
+    camera.position.copy(eye);
+    driver.lookAt.copy(eye).addScaledVector(forward, 2);
     camera.lookAt(driver.lookAt);
     const perspective = camera as THREE.PerspectiveCamera;
     const targetFov = 78 + Math.min(8, telemetry.speed * 1.2);
     perspective.fov += (targetFov - perspective.fov) * 0.1;
     perspective.updateProjectionMatrix();
   } else {
-    const desired = p.clone().add(new THREE.Vector3(-0.35, 0.28, -0.45).applyQuaternion(q));
-    camera.position.lerp(desired, 0.08);
+    // 第三人称：车后上方，用世界坐标的水平朝向，避免斜坡/翻顶时相机乱转
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    forward.y = 0;
+    if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
+    forward.normalize();
+    const target = p.clone().add(new THREE.Vector3(0, CAR_HEIGHT, 0));
+    const desired = target.clone().addScaledVector(forward, -0.55).add(new THREE.Vector3(0, 0.35, 0));
+    camera.position.lerp(desired, 0.1);
     if (controls) {
-      controls.target.lerp(p, 0.12);
+      controls.target.lerp(target, 0.15);
       controls.update();
     }
   }
@@ -342,6 +387,8 @@ function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "track
 export function Sim3dScene({ scene, layout, trackId, resetKey }: Sim3dSceneProps) {
   // 在组件顶层构建并缓存引导数据，Vehicle 通过字符串 id 读取，绕开对象 prop 丢失问题
   if (!getCachedGuide()) cacheGuide(buildGuide(layout));
+  // 三维路面路径：与场景同源，包含坡道高度与彩虹拱桥翻顶
+  cacheVisualPaths(scene, useSim3dStore.getState().lane);
   return (
     <div className="absolute inset-0 touch-none" style={{ backgroundColor: VISUAL_SCENE_BACKGROUND }}>
       <Canvas key={trackId} shadows camera={{ fov: 48, near: 0.02, far: 500 }} dpr={[1, 2]}>
