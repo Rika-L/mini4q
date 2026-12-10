@@ -21,8 +21,10 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@react-three/rapier": "^2.2.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "dexie": "^4.4.7",
