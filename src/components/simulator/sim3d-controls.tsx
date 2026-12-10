@@ -2,7 +2,6 @@
 
 import { Camera, Gauge, Pause, Play, RotateCcw, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { Sim3dTelemetry } from "@/sim3d/types";
 import { syncRuntime } from "@/sim3d/runtime";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -18,21 +17,8 @@ export function Sim3dControls() {
   const cameraMode = useSim3dStore((state) => state.cameraMode);
   const lane = useSim3dStore((state) => state.lane);
   const setLane = useSim3dStore((state) => state.setLane);
-  // 物理循环每帧写入 telemetry，HUD 以 10 Hz 轮询显示，避免每帧重渲染控制条
-  const [telemetry, setTelemetry] = useState<Sim3dTelemetry | null>(null);
-  useEffect(() => {
-    let raf = 0;
-    let last = 0;
-    const tick = (now: number) => {
-      if (now - last > 100) {
-        last = now;
-        setTelemetry(useSim3dStore.getState().telemetry);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  // 直接订阅 store 的 telemetry，避免 React Compiler 缓存轮询闭包里的 getState 结果
+  const telemetry = useSim3dStore((state) => state.telemetry);
   const laps = useSim3dStore((state) => state.laps);
   const events = useSim3dStore((state) => state.events);
   const params = useSim3dStore((state) => state.params);

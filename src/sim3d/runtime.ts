@@ -31,3 +31,4 @@ export function elapsedSeconds(): number {
   if (!simRuntime.playing || simRuntime.startedAt === 0) return 0;
   return ((performance.now() - simRuntime.startedAt) / 1000) * simRuntime.rate;
 }
+

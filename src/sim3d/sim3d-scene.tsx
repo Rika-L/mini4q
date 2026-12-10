@@ -12,6 +12,7 @@ import { buildCollisionMesh, startPose } from "./colliders";
 import { buildGuide, cacheGuide, getCachedGuide } from "./guide";
 import { cacheVisualPaths, sampleCurrentPath } from "./path-cache";
 import { orientationFromVectors } from "./orientation";
+import { DEFAULT_DYNAMICS, dragCoefficient, stepDynamics, type DynamicsState } from "./dynamics";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
 import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
 
@@ -78,6 +79,10 @@ function Vehicle({ startX, startY, startZ, yaw }: {
   /** 沿路径的累计弧长（米） */
 
   const meshRef = useRef<THREE.Group>(null);
+  /** 腾空状态：高度（米）与垂直速度（m/s） */
+  const jumpRef = useRef({ active: false, height: 0, verticalSpeed: 0, airTime: 0 });
+  /** 上一帧路面高度，用于检测骤降 */
+  const lastSurfaceYRef = useRef(0);
   // guide 放进 ref，rAF 循环通过 ref 读取，避免闭包缓存
 
   // 用原生 rAF 驱动：不依赖 useFrame 回调，也不依赖可能被缓存的 store 快照
@@ -86,27 +91,63 @@ function Vehicle({ startX, startY, startZ, yaw }: {
     let lastTelemetry: Sim3dTelemetry | null = null;
     let lastEmit = 0;
     let lastTick = performance.now();
-    let progress = 0;
+    // 物理状态：速度与位置由动力学积分，不再恒定
+    let dynamics: DynamicsState = { distance: 0, speed: 0, slope: 0, airborne: false };
     const tick = () => {
       const now = performance.now();
       const delta = Math.min((now - lastTick) / 1000, 0.05);
       lastTick = now;
       const store = useSim3dStore.getState();
-      const speed = store.playing ? Math.min(5, store.params.engineForce / 12) : 0;
-      if (store.playing) {
-        progress += delta * speed;
-        useSim3dStore.getState().advance(delta);
-      }
-      // 按索引插值采样（连续、无瞬移）
+
+      // 当前位置与前方的路面高度差 → 坡度 dy/ds
+      const surfaceNow = sampleCurrentPath(dynamics.distance);
+      const aheadPoint = sampleCurrentPath(dynamics.distance + 0.12) ?? surfaceNow;
+      const slope = surfaceNow && aheadPoint
+        ? (aheadPoint.y - surfaceNow.y) / Math.max(0.01, Math.hypot(aheadPoint.x - surfaceNow.x, aheadPoint.z - surfaceNow.z))
+        : 0;
+
+      const params = {
+        ...DEFAULT_DYNAMICS,
+        engineForce: store.params.engineForce * 0.02,
+        dragK: dragCoefficient(store.params.engineForce * 0.02, store.params.engineForce / 12),
+      };
+      dynamics = stepDynamics(dynamics, params, slope, store.playing, delta);
+      const speed = dynamics.speed;
+      const progress = dynamics.distance;
+      if (store.playing) useSim3dStore.getState().advance(delta);
+
       const surface = sampleCurrentPath(progress);
       const mesh = meshRef.current;
       if (mesh && surface) {
-        // 位置平滑插值，避免逐点跳动
-        mesh.position.set(surface.x, surface.y + CAR_HEIGHT, surface.z);
-        const ahead = sampleCurrentPath(progress + 0.12) ?? surface;
+        // 腾空：路面骤降时车按抛体飞出，落回路面后恢复贴地
+        const surfaceY = surface.y + CAR_HEIGHT;
+        if (jumpRef.current.active) {
+          jumpRef.current.verticalSpeed -= 9.81 * delta;
+          jumpRef.current.height += jumpRef.current.verticalSpeed * delta;
+          jumpRef.current.airTime += delta;
+          // 落地：低于路面，或腾空超过 2 秒（防卡死）
+          if (jumpRef.current.height <= surfaceY || jumpRef.current.airTime > 2) {
+            jumpRef.current = { active: false, height: surfaceY, verticalSpeed: 0, airTime: 0 };
+          }
+        } else if (lastSurfaceYRef.current - surfaceY > 0.25 && speed > 1) {
+          // 路面高度骤降超过 8cm（断崖/坡顶）→ 车按惯性飞出
+          jumpRef.current = {
+            active: true,
+            height: lastSurfaceYRef.current + CAR_HEIGHT,
+            verticalSpeed: 0, // 水平飞出，重力自然拉下
+            airTime: 0,
+          };
+        }
+        lastSurfaceYRef.current = surface.y;
+        const renderY = jumpRef.current.active ? jumpRef.current.height : surfaceY;
+        if (!jumpRef.current.active) jumpRef.current.height = surfaceY;
+        mesh.position.set(surface.x, renderY, surface.z);
+        const forwardPoint = aheadPoint ?? sampleCurrentPath(progress + 0.12);
         const target = orientationFromVectors(
           surface.normal,
-          [ahead.x - surface.x, ahead.y - surface.y, ahead.z - surface.z],
+          forwardPoint
+            ? [forwardPoint.x - surface.x, forwardPoint.y - surface.y, forwardPoint.z - surface.z]
+            : [0, 0, 1],
           yaw,
         );
         mesh.quaternion.slerp(target, 0.25);
@@ -115,11 +156,12 @@ function Vehicle({ startX, startY, startZ, yaw }: {
         position: mesh ? [mesh.position.x, mesh.position.y, mesh.position.z] : [startX, startY, startZ],
         quaternion: mesh?.quaternion.toArray() as [number, number, number, number] ?? [0, yaw, 0, 1],
         speed,
-        airborne: false,
+        airborne: jumpRef.current.active,
         uid: surface?.uid ?? null,
         t: store.time,
       };
-      if (!lastTelemetry || now - lastEmit > 100) {
+      // airborne 变化立即写入，避免 HUD 显示滞后的腾空状态
+      if (!lastTelemetry || lastTelemetry.airborne !== telemetry.airborne || now - lastEmit > 100) {
         lastEmit = now;
         useSim3dStore.setState({ telemetry });
         if (store.playing && lastTelemetry) detectEvents(telemetry, lastTelemetry, startX, startZ);
