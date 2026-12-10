@@ -406,7 +406,9 @@ export const useEditorStore = create<EditorState>()(
       rename: (name) => {
         const trimmed = sanitizeTrackName(name);
         if (!trimmed || trimmed === get().track.name) return;
-        set({ track: { ...get().track, name: trimmed } });
+        // 改名与其它编辑一致推进 updatedAt：草稿恢复靠它区分「已保存」与「改名未保存」，
+        // 不更新会让草稿被误判成已保存而丢弃（见 use-track-persistence 的草稿判定）。
+        set({ track: { ...get().track, name: trimmed, updatedAt: new Date().toISOString() } });
       },
 
       renameSaved: (name) => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildLayout } from "@/core/geom/layout";
 import { HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
@@ -388,10 +388,17 @@ describe("赛道名称与保存状态", () => {
     store.rename("原名");
     store.markSaved();
     expect(useEditorStore.getState().savedSnapshot?.name).toBe("原名");
+    const savedAt = useEditorStore.getState().savedSnapshot!.updatedAt;
+    // 让 rename 时的时钟确定性地前进 1 秒，避免同毫秒内时间戳相同
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(savedAt) + 1000);
     useEditorStore.getState().rename("新名");
+    vi.useRealTimers();
     expect(useEditorStore.getState().track.name).toBe("新名");
     expect(useEditorStore.getState().savedSnapshot?.name).toBe("原名");
     expect(useEditorStore.getState().track).not.toBe(useEditorStore.getState().savedSnapshot);
+    // 改名推进 updatedAt：草稿恢复靠它区分已保存与改名未保存，不更新会让草稿被误丢弃
+    expect(useEditorStore.getState().track.updatedAt).not.toBe(savedAt);
   });
 
   it("数据库重命名后同步快照名称，保持已保存状态", () => {
