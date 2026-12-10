@@ -186,4 +186,21 @@ describe("赛道自动对齐", () => {
     expect(pieces[3]!.entry.y).toBeCloseTo(0, 4);
     expect(findMisalignments(buildLayout(result.track))).toHaveLength(0);
   });
+
+  it("中间模块两端同时错位时一次点击修完所有接缝", () => {
+    // start(0→60)、A(80→200)、B(220→340)、C 顺序拼接跟随 B。
+    // A 的两端各有一处可见缝隙；B 的出口已接好，但 C 没有 free 会自动跟随 B。
+    const input = track(
+      { id: "start" },
+      { id: "straight-full", free: { x: 80, y: 0, heading: 0 } },
+      { id: "straight-full", free: { x: 220, y: 0, heading: 0 } },
+      { id: "straight-full" },
+    );
+    const result = autoAlignTrack(input);
+    const pieces = buildLayout(result.track).pieces;
+    expect(Math.hypot(pieces[0]!.exit.x - pieces[1]!.entry.x, pieces[0]!.exit.y - pieces[1]!.entry.y)).toBeCloseTo(0, 4);
+    expect(Math.hypot(pieces[1]!.exit.x - pieces[2]!.entry.x, pieces[1]!.exit.y - pieces[2]!.entry.y)).toBeCloseTo(0, 4);
+    expect(Math.hypot(pieces[2]!.exit.x - pieces[3]!.entry.x, pieces[2]!.exit.y - pieces[3]!.entry.y)).toBeCloseTo(0, 4);
+    expect(findMisalignments(buildLayout(result.track))).toHaveLength(0);
+  });
 });
