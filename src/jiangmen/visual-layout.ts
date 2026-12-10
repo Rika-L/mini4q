@@ -489,6 +489,9 @@ export function bankedCurveVisuals(layout: any, defs: Record<string, KLCatalogDe
       const forward = { x: Math.cos(heading), y: Math.sin(heading) };
       const side = { x: -forward.y, y: forward.x };
       const baseZ = oldModuleIds.get(memberId)![portName].z;
+      // 横坡高差已包含在原始顶点 z 中；buildFlatLayout 只替换 x/y，z 原样保留。
+      // 这里不能再按 along 叠加倾角，否则横向横坡会被削平并变成纵向爬坡。
+      const anchorZ = anchor.z || 0;
       const transform = (point: Point) => {
         const x = point.x - anchor.x;
         const y = point.y - anchor.y;
@@ -498,7 +501,7 @@ export function bankedCurveVisuals(layout: any, defs: Record<string, KLCatalogDe
           ...point,
           x: anchor.x + along * Math.cos(bank) * forward.x + across * side.x,
           y: anchor.y + along * Math.cos(bank) * forward.y + across * side.y,
-          z: baseZ + along * Math.sin(bank),
+          z: baseZ + (point.z || 0) - anchorZ,
         };
       };
       for (const member of group) {
