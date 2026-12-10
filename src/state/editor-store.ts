@@ -40,6 +40,7 @@ function writeRendererId(id: RendererId): void {
 function readRendererId(): RendererId {
   if (typeof window === "undefined") return DEFAULT_RENDERER_ID;
   // 旧版本存过 kunlun / native，两者都已合并到江门四驱联盟内核。
+  // 如今只有唯一渲染器：不再读取旧值，只在客户端把它刷成默认值完成迁移。
   writeRendererId(DEFAULT_RENDERER_ID);
   return DEFAULT_RENDERER_ID;
 }
@@ -181,7 +182,7 @@ interface EditorState {
   setHover: (uid: string | null) => void;
   setColorMode: (mode: ColorMode) => void;
   setRendererId: (id: RendererId) => void;
-  /** 客户端挂载后从 localStorage 恢复渲染器选择；首屏仍用默认值以避免 hydration 不匹配 */
+  /** 客户端挂载后把旧版渲染器偏好迁移到唯一内核；首屏仍用默认值以避免 hydration 不匹配 */
   hydrateRendererId: () => void;
   setViewMode: (mode: ViewMode) => void;
   toggleCanvasFreeView: () => void;
