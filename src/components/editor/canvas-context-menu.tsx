@@ -81,7 +81,8 @@ export function CanvasContextMenu({ x, y, uid, onClose }: CanvasContextMenuProps
 
   // 菜单在画布容器内绝对定位，靠近边缘时收回来，避免被裁掉。
   const left = Math.max(4, Math.min(x, viewport.width - 200));
-  const top = Math.max(4, Math.min(y, viewport.height - 292));
+  // 弯道多一行「转向」菜单项，按最多 9 项预留高度，避免贴近底边时被裁掉
+  const top = Math.max(4, Math.min(y, viewport.height - 322));
 
   return (
     <div
@@ -97,14 +98,14 @@ export function CanvasContextMenu({ x, y, uid, onClose }: CanvasContextMenuProps
       <MenuItem label="顺旋 90°" shortcut="Shift+Q" onClick={() => run(() => rotateSelected(-90))} />
       <MenuItem label="逆旋 90°" shortcut="Shift+E" onClick={() => run(() => rotateSelected(90))} />
       <div className="my-1 h-px bg-border" />
-      {isCorner ? (
+      {isCorner && (
         <MenuItem
           label={`弯道转向：${TURN_MODE_LABELS[nextTurnMode]}`}
           onClick={() => run(() => setTurnMode(nextTurnMode))}
         />
-      ) : (
-        <MenuItem label="左右镜像" shortcut="F" onClick={() => run(toggleFlipSelected)} />
       )}
+      {/* 镜像与转向三态是独立功能：弯道也能手动镜像（工具栏与 F 键均已支持），右键菜单不应隐藏它 */}
+      <MenuItem label="左右镜像" shortcut="F" onClick={() => run(toggleFlipSelected)} />
       <MenuItem
         label={piece.reverse ? "取消反接" : "反接坡道"}
         shortcut="R"
