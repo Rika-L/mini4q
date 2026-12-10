@@ -7,7 +7,7 @@ import { getPieceDef } from "@/core/catalog";
 import { isTurningPath, type FreePose, type Piece, type Track } from "@/core/model/types";
 import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
-import { normalizeAngle } from "@/core/geom/math";
+import { normalizeAngle, rotate } from "@/core/geom/math";
 import { sanitizeTrackName } from "@/lib/file-name";
 import { create, useStore } from "zustand";
 import { temporal } from "zundo";
@@ -534,10 +534,8 @@ export const useEditorStore = create<EditorState>()(
               const reverse = partial.reverse ?? false;
               // 先求模块自身从入口到出口的局部位移与转角，再反推入口位姿
               const probe = advance({ x: 0, y: 0, heading: 0, z: 0, roll: 0 }, def, flip, reverse);
-              const desiredHeading = target.heading - (probe.heading - 0);
-              const rad = (desiredHeading * Math.PI) / 180;
-              const dx = probe.x * Math.cos(rad) - probe.y * Math.sin(rad);
-              const dy = probe.x * Math.sin(rad) + probe.y * Math.cos(rad);
+              const desiredHeading = target.heading - probe.heading;
+              const [dx, dy] = rotate(probe.x, probe.y, desiredHeading);
               freePose = { x: target.x - dx, y: target.y - dy, heading: normalizeAngle(desiredHeading) };
             }
           }
