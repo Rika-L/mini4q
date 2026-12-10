@@ -513,15 +513,18 @@ export const useEditorStore = create<EditorState>()(
         // 新加入的弯道默认自动转向，用户可以在工具栏里改成固定向左或向右
         const def = getPieceDef(defId);
         const auto = def && isTurningPath(def.path) ? { autoTurn: true } : {};
-        // 默认接到选中模块的前端（行进方向的入口侧）；前端已被占用时才接到后端。
-        // 「前端/后端」按赛道行进方向，不看数组顺序。
+        // 往选中模块「没有连接的那一边」加：前端空、后端连 → 插前端；前端连、后端空 → 插后端。
+        // 「前端/后端」按赛道行进方向，不看数组顺序。两端状态不明时默认后端。
         let where: "before" | "after" = "after";
         let freePose: FreePose | undefined;
         if (selectedUid) {
           const layout = buildLayout(track);
           const index = track.pieces.findIndex((piece) => piece.uid === selectedUid);
-          // 首件（通常是起点）前端没有意义，插到它前面会破坏起点作为第一块的约定
-          if (index > 0 && !isPortConnected(layout.pieces, index, "entry")) {
+          const entryConnected = index >= 0 && isPortConnected(layout.pieces, index, "entry");
+          const exitConnected = index >= 0 && isPortConnected(layout.pieces, index, "exit");
+          // 首件（通常是起点）前端没有意义，插到它前面会破坏起点作为第一块的约定；
+          // 只有「前端确实没连、后端确实连着」才补到前端，避免单点误判把新模块塞到前面。
+          if (index > 0 && !entryConnected && exitConnected) {
             where = "before";
             // 新模块插到前面后，必须把它的出口对准选中模块的入口才能真正接上。
             // 选中模块可能是自由摆放（不在数组前一个的出口上），仅靠数组顺序不够。
