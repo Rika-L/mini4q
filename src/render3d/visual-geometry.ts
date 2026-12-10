@@ -1,0 +1,339 @@
+import type { KLPoint, KLVisualScene } from "@/jiangmen/types";
+import { colorChannels } from "./geometry";
+
+/** 江门内部单位 → three.js 世界单位（米） */
+export const VISUAL_UNIT_SCALE = 0.01;
+
+/** three.js 顶点色缓冲：位置与颜色均为每顶点 3 个分量 */
+export interface VisualMeshBuffer {
+  key: string;
+  positions: Float32Array;
+  colors: Float32Array;
+  indices: Uint32Array;
+  transparent?: boolean;
+  opacity?: number;
+  depthWrite?: boolean;
+  /** 与 Canvas paintLayer 同序：数字越大越后画，用 polygonOffset 避免共面闪烁 */
+  renderOrder?: number;
+  polygonOffsetFactor?: number;
+  polygonOffsetUnits?: number;
+}
+
+export interface VisualBounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export interface VisualGeometry {
+  meshes: VisualMeshBuffer[];
+  bounds: VisualBounds;
+}
+
+type Vec3 = [number, number, number];
+type RGB = [number, number, number];
+
+/** 折线细带总宽（世界单位）与抬升量，抬升用于避开与路面共面的 z-fighting */
+const LINE_WIDTH = 0.015;
+const LINE_LIFT = 0.002;
+/** 支柱截面半宽（世界单位） */
+const SUPPORT_HALF_SIZE = 0.01;
+const DEFAULT_DROP_OPACITY = 0.55;
+
+/**
+ * Canvas 的 paintLayer 只能区分层级；同层内仍靠画家算法决定遮挡。
+ * three.js 的深度测试对共面面片不区分先后，这里按面类型给同层面一个稳定顺序，
+ * 避免底面/底座在白色路面上闪出斑块。数字越大越后画。
+ */
+const FACE_TYPE_ORDER: Record<string, number> = {
+  underside: 0,
+  base: 1,
+  "seam-underside-cover": 1,
+  "seam-base-cover": 2,
+  "end-cap": 2,
+  wall: 3,
+  "seam-wall-cover": 4,
+  road: 5,
+  "road-paint": 6,
+  "seam-cover": 7,
+};
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+function toWorld(point: KLPoint | undefined): Vec3 | null {
+  if (!point) return null;
+  const x = Number(point.x);
+  const y = Number(point.y);
+  const z = point.z == null ? 0 : Number(point.z);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
+  return [x * VISUAL_UNIT_SCALE, z * VISUAL_UNIT_SCALE, y * VISUAL_UNIT_SCALE];
+}
+
+function expandHex(color: string): string | null {
+  const text = color.trim().replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/i.test(text)) {
+    return `#${text[0]}${text[0]}${text[1]}${text[1]}${text[2]}${text[2]}`;
+  }
+  if (/^[0-9a-f]{6}$/i.test(text)) return `#${text}`;
+  if (/^[0-9a-f]{8}$/i.test(text)) return `#${text.slice(0, 6)}`;
+  return null;
+}
+
+/** 与 geometry.ts 的 colorChannels 共用 sRGB → 线性换算，支持 #rgb/#rrggbb/#rrggbbaa 与 rgb()/rgba() */
+function parseColor(raw: string | undefined, fallback: string): { rgb: RGB; alpha: number } {
+  const source = typeof raw === "string" && raw.trim() ? raw.trim() : fallback;
+  const functional = /^rgba?\(([^)]*)\)$/i.exec(source);
+  if (functional) {
+    const parts = functional[1]!.split(/[\s,/]+/).filter(Boolean);
+    if (parts.length >= 3) {
+      const byte = (part: string) => {
+        const value = part.endsWith("%") ? (parseFloat(part) / 100) * 255 : Number(part);
+        return Number.isFinite(value) ? clamp(Math.round(value), 0, 255) : 0;
+      };
+      const bytes = parts.slice(0, 3).map(byte);
+      const hex = `#${bytes.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+      const alphaRaw = parts[3];
+      const alpha = alphaRaw == null
+        ? 1
+        : alphaRaw.endsWith("%")
+          ? parseFloat(alphaRaw) / 100
+          : Number(alphaRaw);
+      return { rgb: colorChannels(hex) as RGB, alpha: Number.isFinite(alpha) ? clamp(alpha, 0, 1) : 1 };
+    }
+  }
+  const hex = expandHex(source) ?? expandHex(fallback) ?? "#ffffff";
+  return { rgb: colorChannels(hex) as RGB, alpha: 1 };
+}
+
+function cross(a: Vec3, b: Vec3): Vec3 {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function normalize(vector: Vec3): Vec3 | null {
+  const length = Math.hypot(vector[0], vector[1], vector[2]);
+  if (!Number.isFinite(length) || length < 1e-9) return null;
+  return [vector[0] / length, vector[1] / length, vector[2] / length];
+}
+
+/** 折线相邻两点之间生成一条水平细带，端点高度沿用各自原始高度 */
+function ribbon(a: Vec3, b: Vec3): Vec3[] | null {
+  const dx = b[0] - a[0];
+  const dz = b[2] - a[2];
+  const length = Math.hypot(dx, dz);
+  if (!Number.isFinite(length) || length < 1e-9) return null;
+  const nx = (-dz / length) * (LINE_WIDTH / 2);
+  const nz = (dx / length) * (LINE_WIDTH / 2);
+  const ay = a[1] + LINE_LIFT;
+  const by = b[1] + LINE_LIFT;
+  return [
+    [a[0] + nx, ay, a[2] + nz],
+    [a[0] - nx, ay, a[2] - nz],
+    [b[0] - nx, by, b[2] - nz],
+    [b[0] + nx, by, b[2] + nz],
+  ];
+}
+
+class VisualMeshBuilder {
+  readonly bounds: VisualBounds = {
+    minX: Infinity,
+    maxX: -Infinity,
+    minY: Infinity,
+    maxY: -Infinity,
+    minZ: Infinity,
+    maxZ: -Infinity,
+  };
+  transparent?: boolean;
+  opacity?: number;
+  depthWrite?: boolean;
+  renderOrder?: number;
+  polygonOffsetFactor?: number;
+  polygonOffsetUnits?: number;
+
+  private positions: number[] = [];
+  private colors: number[] = [];
+  private indices: number[] = [];
+
+  constructor(readonly key: string, options: Partial<Omit<VisualMeshBuffer, "positions" | "colors" | "indices" | "key">> = {}) {
+    this.transparent = options.transparent;
+    this.opacity = options.opacity;
+    this.depthWrite = options.depthWrite;
+    this.renderOrder = options.renderOrder;
+    this.polygonOffsetFactor = options.polygonOffsetFactor;
+    this.polygonOffsetUnits = options.polygonOffsetUnits;
+  }
+
+  get empty(): boolean {
+    return this.indices.length === 0;
+  }
+
+  /** 扇形三角化任意多边形；少于 3 点直接跳过 */
+  addPolygon(points: readonly Vec3[], rgb: RGB): void {
+    if (points.length < 3) return;
+    const base = this.positions.length / 3;
+    for (const point of points) {
+      this.positions.push(point[0], point[1], point[2]);
+      this.colors.push(rgb[0], rgb[1], rgb[2]);
+      this.bounds.minX = Math.min(this.bounds.minX, point[0]);
+      this.bounds.maxX = Math.max(this.bounds.maxX, point[0]);
+      this.bounds.minY = Math.min(this.bounds.minY, point[1]);
+      this.bounds.maxY = Math.max(this.bounds.maxY, point[1]);
+      this.bounds.minZ = Math.min(this.bounds.minZ, point[2]);
+      this.bounds.maxZ = Math.max(this.bounds.maxZ, point[2]);
+    }
+    for (let index = 1; index < points.length - 1; index++) {
+      this.indices.push(base, base + index, base + index + 1);
+    }
+  }
+
+  build(): VisualMeshBuffer | null {
+    if (this.empty) return null;
+    return {
+      key: this.key,
+      positions: new Float32Array(this.positions),
+      colors: new Float32Array(this.colors),
+      indices: new Uint32Array(this.indices),
+      transparent: this.transparent,
+      opacity: this.opacity,
+      depthWrite: this.depthWrite,
+      renderOrder: this.renderOrder,
+      polygonOffsetFactor: this.polygonOffsetFactor,
+      polygonOffsetUnits: this.polygonOffsetUnits,
+    };
+  }
+}
+
+function mergeBounds(target: VisualBounds, source: VisualBounds): void {
+  if (!Number.isFinite(source.minX)) return;
+  target.minX = Math.min(target.minX, source.minX);
+  target.maxX = Math.max(target.maxX, source.maxX);
+  target.minY = Math.min(target.minY, source.minY);
+  target.maxY = Math.max(target.maxY, source.maxY);
+  target.minZ = Math.min(target.minZ, source.minZ);
+  target.maxZ = Math.max(target.maxZ, source.maxZ);
+}
+
+/** 沿 from → to 生成细长方体支柱，包含一个正交基与六个外侧四边形 */
+function addSupport(builder: VisualMeshBuilder, from: Vec3, to: Vec3, rgb: RGB): void {
+  const axis: Vec3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const length = Math.hypot(axis[0], axis[1], axis[2]);
+  if (!Number.isFinite(length) || length < 1e-9) return;
+  const unit: Vec3 = [axis[0] / length, axis[1] / length, axis[2] / length];
+  const reference: Vec3 = Math.abs(unit[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
+  const n = normalize(cross(unit, reference));
+  if (!n) return;
+  const m = normalize(cross(n, unit));
+  if (!m) return;
+
+  const corner = (base: Vec3, sn: number, sm: number): Vec3 => [
+    base[0] + (n[0] * sn + m[0] * sm) * SUPPORT_HALF_SIZE,
+    base[1] + (n[1] * sn + m[1] * sm) * SUPPORT_HALF_SIZE,
+    base[2] + (n[2] * sn + m[2] * sm) * SUPPORT_HALF_SIZE,
+  ];
+  const signs: Array<[number, number]> = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
+  const bottom = signs.map(([sn, sm]) => corner(from, sn, sm));
+  const top = signs.map(([sn, sm]) => corner(to, sn, sm));
+  for (let index = 0; index < 4; index++) {
+    const next = (index + 1) % 4;
+    builder.addPolygon([bottom[index]!, bottom[next]!, top[next]!, top[index]!], rgb);
+  }
+  builder.addPolygon(top, rgb);
+  builder.addPolygon([...bottom].reverse(), rgb);
+}
+
+/**
+ * 把 Canvas 的 KLVisualScene 转成 three.js 可直接消费的顶点色几何。
+ *
+ * 坐标映射与现有 3D 视图一致：江门 (x, y) 是水平面、z 是高度，
+ * three.js 用 y 轴向上，因此 (x, z, y) × VISUAL_UNIT_SCALE，与 Canvas 投影保持同向。
+ */
+export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
+  const ground = new VisualMeshBuilder("ground", { renderOrder: -1 });
+  const faceBuilders = new Map<string, VisualMeshBuilder>();
+  const faceBuilderFor = (layer: number, type: string): VisualMeshBuilder => {
+    const key = `${layer}:${type}`;
+    let builder = faceBuilders.get(key);
+    if (!builder) {
+      const order = layer * 10 + (FACE_TYPE_ORDER[type] ?? 3);
+      builder = new VisualMeshBuilder(layer === 0 && type === "road" ? "faces" : `faces-${layer}-${type}`, {
+        renderOrder: order,
+        polygonOffsetFactor: -order,
+        polygonOffsetUnits: -order,
+      });
+      faceBuilders.set(key, builder);
+    }
+    return builder;
+  };
+  const dropFaces = new VisualMeshBuilder("drop-face", {
+    transparent: true,
+    opacity: DEFAULT_DROP_OPACITY,
+    depthWrite: false,
+    renderOrder: 20,
+  });
+  const rails = new VisualMeshBuilder("rail", { renderOrder: 8, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
+  const supports = new VisualMeshBuilder("supports", { renderOrder: 1 });
+
+  const groundPoints: Vec3[] = [];
+  for (const point of scene.ground || []) {
+    const world = toWorld(point);
+    if (world) groundPoints.push(world);
+  }
+  ground.addPolygon(groundPoints, parseColor("#263440", "#263440").rgb);
+
+  for (const face of scene.faces || []) {
+    const points: Vec3[] = [];
+    for (const point of face.points || []) {
+      const world = toWorld(point);
+      if (world) points.push(world);
+    }
+    if (points.length < 3) continue;
+    const { rgb, alpha } = parseColor(face.color, "#d7d9d7");
+    if (face.type === "drop-face") {
+      if (Number.isFinite(alpha)) dropFaces.opacity = alpha;
+      dropFaces.addPolygon(points, rgb);
+    } else {
+      faceBuilderFor(Number(face.paintLayer) || 0, String(face.type ?? "road")).addPolygon(points, rgb);
+    }
+  }
+
+  for (const line of scene.lines || []) {
+    const { rgb } = parseColor(line.color, "#ffffff");
+    const points = line.points || [];
+    for (let index = 1; index < points.length; index++) {
+      const from = toWorld(points[index - 1]);
+      const to = toWorld(points[index]);
+      if (!from || !to) continue;
+      const strip = ribbon(from, to);
+      if (strip) rails.addPolygon(strip, rgb);
+    }
+  }
+
+  const supportColor = parseColor("#9eabb0", "#9eabb0").rgb;
+  for (const support of scene.supports || []) {
+    const from = toWorld(support.from);
+    const to = toWorld(support.to);
+    if (from && to) addSupport(supports, from, to, supportColor);
+  }
+
+  const builders = [ground, ...faceBuilders.values(), dropFaces, rails, supports];
+  const meshes = builders.map((builder) => builder.build()).filter((mesh): mesh is VisualMeshBuffer => mesh !== null);
+  const bounds: VisualBounds = {
+    minX: Infinity,
+    maxX: -Infinity,
+    minY: Infinity,
+    maxY: -Infinity,
+    minZ: Infinity,
+    maxZ: -Infinity,
+  };
+  for (const builder of builders) mergeBounds(bounds, builder.bounds);
+  if (!Number.isFinite(bounds.minX)) {
+    Object.assign(bounds, { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, maxZ: 0 });
+  }
+  return { meshes, bounds };
+}
