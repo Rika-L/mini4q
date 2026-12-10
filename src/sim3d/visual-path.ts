@@ -97,31 +97,11 @@ export interface KlPathLayout {
   joinedPairs: Array<[number, number]>;
 }
 
-/** 按 joinedPairs 从起点遍历出行驶顺序（数组顺序 ≠ 行驶顺序） */
-function travelOrder(kl: KlPathLayout): number[] {
-  const count = kl.moduleIds.length;
-  const adjacency = new Map<number, number[]>();
-  for (const [a, b] of kl.joinedPairs) {
-    adjacency.set(a, [...(adjacency.get(a) ?? []), b]);
-    adjacency.set(b, [...(adjacency.get(b) ?? []), a]);
-  }
-  const visited = new Set<number>([0]);
-  const order = [0];
-  let current = 0;
-  for (let step = 0; step < count + 2; step++) {
-    const next = (adjacency.get(current) ?? []).find((index) => !visited.has(index));
-    if (next === undefined) break;
-    visited.add(next);
-    order.push(next);
-    current = next;
-  }
-  for (let i = 0; i < count; i++) if (!visited.has(i)) order.push(i);
-  return order;
-}
-
 /** 构建逐车道三维行驶路径：平面取江门车道线，高度取同源路面 */
 export function buildVisualLanePaths(kl: KlPathLayout, scene: KLVisualScene, laneCount = 5): VisualLanePath[] {
-  const order = travelOrder(kl);
+  // 数组顺序就是拼接顺序（首尾闭合），逐段按上一段终点自动反转即可；
+  // joinedPairs 遍历方向不确定，反而会引入 1.44m 跳变。
+  const order = kl.moduleIds.map((_, index) => index);
   return Array.from({ length: laneCount }, (_, lane) => {
     const surfaces = collectSurfaceSamples(scene, lane);
     const points: VisualPathPoint[] = [];
@@ -145,12 +125,17 @@ export function buildVisualLanePaths(kl: KlPathLayout, scene: KLVisualScene, lan
         const surface = nearestSurface(surfaces, x, z);
         // 高度必须来自当前模块，避免跨车道/跨模块串高（彩虹换道器尤其明显）
         const matched = surface?.uid === uid ? surface : null;
-        points.push({
-          x, y: matched?.y ?? points.at(-1)?.y ?? 0, z,
-          uid,
-          lane,
-          normal: surface?.normal ?? [0, 1, 0],
-        });
+        const previousPoint = points.at(-1);
+        const rawY = matched?.y ?? previousPoint?.y ?? 0;
+        // 相邻点高度突变 > 8cm 视为最近邻误匹配，沿用前值；
+        // 彩虹拱桥陡坡每段约 6cm，保留真实爬升。
+        const y = previousPoint && Math.abs(rawY - previousPoint.y) > 0.08 ? previousPoint.y : rawY;
+        const previousNormal = previousPoint?.normal ?? [0, 1, 0];
+        const rawNormal = matched?.normal ?? previousNormal;
+        // 法线突变（点积 < 0.7，约 45°）同样沿用前值
+        const dot = rawNormal[0] * previousNormal[0] + rawNormal[1] * previousNormal[1] + rawNormal[2] * previousNormal[2];
+        const normal = dot < 0.7 ? previousNormal : rawNormal;
+        points.push({ x, y, z, uid, lane, normal });
       }
     }
     // 模块交界真实间隙插入直线过渡点，避免瞬移（视觉上像乱串）
