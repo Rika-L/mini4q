@@ -167,10 +167,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const shape = def.databaseShape as SurfaceShape & any;
     const laneShape = shape.lanes[mesh.laneIndex];
     if (!laneShape) continue;
-    // 原昆仑条件按 3 车道版本写死；当前目录是 5 车道（4 条翻拱 + 1 条贴地），
-    // 真正的中心拱面为中间车道（lane 2），其余拱面保持高度色、贴地车道留空。
-    const isRainbowCenter =
-      shape.key === "rainbow-changer" && mesh.laneIndex === Math.floor(shape.lanes.length / 2);
+    const isRainbowCenter = shape.key === "rainbow-changer" && shape.lanes.length === 3 && mesh.laneIndex === 0;
     if (shape.key === "start" && !startArrowCache.has(module.id)) startArrowCache.set(module.id, startArrow(module));
     const angleBankColor = isAngleBankCatalogId(module.catalogId) ? shape.color : null;
     const wallHeight = mesh.wallHeight;
@@ -660,45 +657,6 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         });
         lines.push({ type: "rail", moduleId: module.id, color: "#F08A8E", points: edge, depthBias: 0.5 });
       }
-    }
-  }
-
-  // 昆仑 jump-* 断崖件的 elevation 全为 0，真实落差记录在 cliffDeckZ，
-  // 切线本身没有高度差，现有 cliffCuts 循环不会生成落差面。这里按甲板高度
-  // 补画从切线到地面的红色落差面，让 cliff-15/cliff-30 在视觉上区别于 cliff-ground。
-  for (const module of visual.modules) {
-    if (!drawn.has(module.id)) continue;
-    const def = moduleDefs[module.catalogId] as any;
-    const deckZ = Number(def?.cliffDeckZ) || 0;
-    if (deckZ <= 0) continue;
-    for (const port of ["inlet", "outlet"]) {
-      const key = `${module.id}:${port}`;
-      if (dropHandled.has(key)) continue;
-      const point = module[port];
-      if (!point || !cliffCuts.some((cut: Point) => cut && distance(cut, point) < 0.01)) continue;
-      dropHandled.add(key);
-      const meshes = solidMeshes.filter((mesh: Mesh) => mesh.moduleId === module.id).sort((a: Mesh, b: Mesh) => a.laneIndex - b.laneIndex);
-      if (!meshes.length) continue;
-      const index = port === "inlet" ? 0 : -1;
-      const upperLeft = meshes[0]!.left.at(index)!;
-      const upperRight = meshes.at(-1)!.right.at(index)!;
-      const topZ = point.z + deckZ;
-      const bottomZ = point.z;
-      if (topZ - bottomZ < 1) continue;
-      const top = [
-        { ...clone(upperLeft), z: topZ },
-        { ...clone(upperRight), z: topZ },
-      ];
-      faces.push({
-        type: "drop-face",
-        moduleId: module.id,
-        portName: port,
-        points: [...top, { ...clone(upperRight), z: bottomZ }, { ...clone(upperLeft), z: bottomZ }],
-        color: "rgba(201,71,76,0.55)",
-        paintLayer: 0,
-        strokeEdges: [true, true, true, true],
-      });
-      lines.push({ type: "rail", moduleId: module.id, color: "#F08A8E", points: top, depthBias: 0.5 });
     }
   }
 

@@ -3,7 +3,7 @@ import { getCatalog, getPieceDef } from "@/core/catalog";
 import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { buildVisualScene } from "@/jiangmen/adapter";
+import { buildVisualSceneFor3D } from "./visual-scene-data";
 import type { KLVisualScene } from "@/jiangmen/types";
 import { buildVisualGeometry, VISUAL_UNIT_SCALE, type VisualGeometry, type VisualMeshBuffer } from "./visual-geometry";
 
@@ -30,7 +30,7 @@ function makeScene(partial: Partial<KLVisualScene> = {}): KLVisualScene {
 function geometryForPreview(defId: string): { scene: KLVisualScene; geometry: VisualGeometry } {
   const def = getPieceDef(defId);
   expect(def, `缺少零件 ${defId}`).toBeDefined();
-  const scene = buildVisualScene(buildPiecePreviewLayout(def!));
+  const scene = buildVisualSceneFor3D(buildPiecePreviewLayout(def!));
   return { scene, geometry: buildVisualGeometry(scene) };
 }
 
@@ -139,7 +139,7 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
       ...createTrack(),
       pieces: [createPiece("start"), createPiece("bank-30"), createPiece("cliff-15"), createPiece("straight-full")],
     };
-    const scene = buildVisualScene(buildLayout(track));
+    const scene = buildVisualSceneFor3D(buildLayout(track));
     expect(scene.cliffCuts.length, "测试赛道应含断崖切线").toBeGreaterThan(0);
     // 断崖切线由 Canvas 场景提供；把同一语义的落差面注入场景，验证透明分组转换
     const cut = scene.cliffCuts[0] as { x: number; y: number; z: number };

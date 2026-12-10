@@ -4,7 +4,8 @@ import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import type { PieceDef } from "@/core/model/types";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { buildVisualScene, CM_TO_UNITS, MM_TO_UNITS } from "@/jiangmen/adapter";
+import { CM_TO_UNITS, MM_TO_UNITS } from "@/jiangmen/adapter";
+import { buildVisualSceneFor3D } from "./visual-scene-data";
 import { catalog } from "@/jiangmen/catalog";
 import type { KLVisualScene } from "@/jiangmen/types";
 
@@ -31,7 +32,7 @@ function contextFor(def: PieceDef): PieceCase {
   const kdef = catalog[def.kunlunId!];
   if (!kdef) throw new Error(`${def.id} 缺少江门目录映射`);
   const layout = buildPiecePreviewLayout(def);
-  const scene = buildVisualScene(layout);
+  const scene = buildVisualSceneFor3D(layout);
   // 数据库 elevation 已按 1 mm = 0.12 单位换算；这里校验换算系数没有被改掉。
   expect(kdef.physical?.unitsPerMm ?? MM_TO_UNITS, def.id).toBeCloseTo(MM_TO_UNITS, 6);
   // CM_TO_UNITS 用于自由摆放入口坐标，公开导出以约束后续适配器改动。
@@ -90,7 +91,7 @@ function cliffPairScene(id: string): KLVisualScene {
     id: `cliff-audit-${id}`,
     pieces: [createPiece(id, { uid: "cliff-under-audit" }), createPiece("straight-full", { uid: "after-cliff" })],
   };
-  const scene = buildVisualScene(buildLayout(track));
+  const scene = buildVisualSceneFor3D(buildLayout(track));
   cliffPairCache.set(id, scene);
   return scene;
 }

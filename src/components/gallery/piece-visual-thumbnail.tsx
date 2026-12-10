@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef } from "react";
 import { getPieceDef } from "@/core/catalog";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { buildVisualScene, type KLVisualScene } from "@/jiangmen";
+import type { KLVisualScene } from "@/jiangmen";
 import { drawVisualIsometric } from "@/render3d/visual-isometric";
+import { buildVisualSceneFor3D } from "@/render3d/visual-scene-data";
 
 /**
  * 图鉴列表用的静态 3D 缩略图：场景与江门 Canvas、详情页 3D 同源，
@@ -16,7 +17,7 @@ const visualCache = new Map<string, KLVisualScene | null>();
 function getVisual(defId: string): KLVisualScene | null {
   if (visualCache.has(defId)) return visualCache.get(defId)!;
   const def = getPieceDef(defId);
-  const visual = def ? buildVisualScene(buildPiecePreviewLayout(def)) : null;
+  const visual = def ? buildVisualSceneFor3D(buildPiecePreviewLayout(def)) : null;
   visualCache.set(defId, visual);
   return visual;
 }
