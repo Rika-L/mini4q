@@ -20,7 +20,6 @@ const UNITS_PER_MM = 0.12;
 const ROAD_WIDTH = 590 * UNITS_PER_MM;
 const HALF_WIDTH = ROAD_WIDTH / 2;
 const LANE_WIDTH = ROAD_WIDTH / 5;
-const CURVE_RADIUS = 605 * UNITS_PER_MM;
 const STRAIGHT_LENGTH = 600 * UNITS_PER_MM;
 const SAMPLE_COUNT = 96;
 
@@ -33,21 +32,42 @@ function reshape(source: KLPoint | undefined, x: number, y: number, bankSin: num
   return { ...(source ?? { nx: 0, nz: 1 }), x, y, z: x * bankSin };
 }
 
-/** 与 curve-90 同尺寸的 90° 圆弧；offset 相对圆心向外为正 */
-function curveLanes(original: KLCatalogDef["databaseShape"]["lanes"], bankSin: number) {
+/**
+ * 横坡弯道的 2D 平面足迹：沿真实端口位移走一条 90° 贝塞尔，车道按法线偏移。
+ *
+ * 昆仑给每块横坡弯道不同的端口位移（20°≈597mm、60°≈315mm），几何内核用
+ * `pathFromKunlun` 的贝塞尔按这些位移摆放模块。旧版 2D 足迹一律画 605mm 的
+ * 标准圆弧，路面终点与真实端口最多差 30cm（60°），看起来就是「接不上」。
+ * 这里用与内核一致的控制点公式重建车道：入口仍为 (0,0)、路宽保持标准
+ * 590mm，出口中心线精确落在 outlet，使绘制与实际连接一致。
+ */
+function curveLanes(
+  original: KLCatalogDef["databaseShape"]["lanes"],
+  bankSin: number,
+  outlet: { x: number; y: number },
+) {
+  const chord = Math.hypot(outlet.x, outlet.y);
+  const radians = Math.PI / 2;
+  const radius = chord / (2 * Math.sin(radians / 2));
+  const handle = (4 / 3) * Math.tan(radians / 4) * radius;
+  const p1 = { x: handle, y: 0 };
+  const p2 = { x: outlet.x - handle * Math.cos(radians), y: outlet.y - handle * Math.sin(radians) };
+  const at = (t: number) => {
+    const u = 1 - t;
+    const x = 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * outlet.x;
+    const y = 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * outlet.y;
+    const dx = 3 * u * u * p1.x + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (outlet.x - p2.x);
+    const dy = 3 * u * u * p1.y + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (outlet.y - p2.y);
+    const length = Math.hypot(dx, dy) || 1;
+    return { x, y, nx: dy / length, ny: -dx / length };
+  };
   return Array.from({ length: 5 }, (_, lane) => {
-    const trace = (offset: number, source: KLPoint[]) => {
-      const radius = CURVE_RADIUS + offset;
-      return Array.from({ length: SAMPLE_COUNT + 1 }, (_, index) => {
-        const theta = (Math.PI / 2) * (index / SAMPLE_COUNT);
-        return reshape(
-          source[index],
-          radius * Math.sin(theta),
-          CURVE_RADIUS - radius * Math.cos(theta),
-          bankSin,
-        );
+    const trace = (offset: number, source: KLPoint[]) =>
+      Array.from({ length: SAMPLE_COUNT + 1 }, (_, index) => {
+        const p = at(index / SAMPLE_COUNT);
+        // 法线指向弯道外侧：入口处为 -y，出口处为 +x，与旧圆弧一致
+        return reshape(source[index], p.x + offset * p.nx, p.y + offset * p.ny, bankSin);
       });
-    };
     return {
       left: trace(HALF_WIDTH - lane * LANE_WIDTH, original[lane]!.left),
       right: trace(HALF_WIDTH - (lane + 1) * LANE_WIDTH, original[lane]!.right),
@@ -94,7 +114,7 @@ export const PLAN_CATALOG: Record<string, KLCatalogDef> = Object.fromEntries(
         databaseShape: {
           ...def.databaseShape,
           lanes: shape === "curve"
-            ? curveLanes(def.databaseShape.lanes, bankSin)
+            ? curveLanes(def.databaseShape.lanes, bankSin, def.outlet)
             : straightLanes(def.databaseShape.lanes, bankSin),
         },
       } as KLCatalogDef,

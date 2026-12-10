@@ -18,12 +18,24 @@ describe("PLAN_CATALOG", () => {
     const curve = PLAN_CATALOG["bank-curve-45"]!.databaseShape!.lanes;
     expect(curve[0]!.left[0]!.x).toBeCloseTo(0, 6);
     expect(curve[0]!.left[0]!.y).toBeCloseTo(-35.4, 6);
-    expect(curve[0]!.left.at(-1)!.x).toBeCloseTo(108, 6);
-    expect(curve[0]!.left.at(-1)!.y).toBeCloseTo(72.6, 6);
 
     const straight = PLAN_CATALOG["bank-straight-60"]!.databaseShape!.lanes;
     expect(straight[0]!.left.at(-1)!.x).toBeCloseTo(72, 6);
     expect(straight[4]!.right.at(-1)!.y).toBeCloseTo(35.4, 6);
+  });
+
+  it("bank curve road ends exactly at the declared port", () => {
+    for (const id of ["bank-curve-20", "bank-curve-30", "bank-curve-45", "bank-curve-60"]) {
+      const def = PLAN_CATALOG[id]!;
+      const lanes = def.databaseShape!.lanes;
+      const middleRight = lanes[2]!.right.at(-1)!;
+      const middleLeft = lanes[2]!.left.at(-1)!;
+      const drawnEnd = { x: (middleRight.x + middleLeft.x) / 2, y: (middleRight.y + middleLeft.y) / 2 };
+      expect(drawnEnd.x, id).toBeCloseTo(def.outlet.x, 4);
+      expect(drawnEnd.y, id).toBeCloseTo(def.outlet.y, 4);
+      // 路宽保持标准 590mm，不随端口位移压缩
+      expect(lanes[0]!.left[0]!.y!, id).toBeCloseTo(-35.4, 4);
+    }
   });
 
   it("uses one tilted plane for bank height instead of cross-lane height", () => {
