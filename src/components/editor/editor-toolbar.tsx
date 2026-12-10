@@ -88,8 +88,7 @@ export function EditorToolbar() {
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
         <ToolButton
           label="自动对齐"
-          title={misalignmentCount > 0 ? `自动对齐：修复 ${misalignmentCount} 处没对齐的接缝（可撤销）` : "自动对齐：当前没有发现靠近但未接上的模块"}
-          disabled={misalignmentCount === 0}
+          title={misalignmentCount > 0 ? `自动对齐：修复 ${misalignmentCount} 处没对齐的接缝（可撤销）` : "自动对齐：扫描整条赛道，尝试对齐靠近但未接上的模块"}
           onClick={() => {
             const count = autoAlign();
             toast(count > 0 ? `已自动对齐 ${count} 处接缝` : "没有发现需要对齐的模块");
@@ -142,7 +141,7 @@ export function EditorToolbar() {
       ) : misalignmentCount > 0 ? (
         <p className="mt-1 truncate text-[10px] text-muted-foreground">{misalignmentCount} 处接缝未对齐 · 点击上方磁铁按钮自动修复</p>
       ) : (
-        <p className="mt-1 truncate text-[10px] text-muted-foreground">点击模块添加 · 拖动模块排序 · 右键快捷操作</p>
+        <p className="mt-1 truncate text-[10px] text-muted-foreground">点击磁铁按钮扫描整条赛道 · 拖动模块排序 · 右键快捷操作</p>
       )}
 
       <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
