@@ -13,6 +13,8 @@ import { buildLayout, CLOSE_TOLERANCE, PORT_JOIN_DISTANCE, type PieceLayout, typ
 
 /** 检测范围（厘米）：覆盖肉眼可见但未接上的接缝，小于最短拼接间距，避免误吸到隔了一块的端口 */
 export const AUTO_ALIGN_DISTANCE = 60;
+/** 已经贴合的判据（厘米）：比校验容差严格，几毫米的缝也要能被一键修掉 */
+const ALIGNED_GAP = 0.05;
 /** 允许自动修正的朝向偏差（度）：超过三个旋转步长视为故意转向，不自动改 */
 export const AUTO_ALIGN_HEADING = TURN_STEP * 3;
 
@@ -51,7 +53,7 @@ function wellConnected(pieces: PieceLayout[], index: number, end: End): boolean 
     if (other.index === index || !usable(other)) return false;
     return (["entry", "exit"] as const).some((targetEnd) => {
       const target = portOf(other, targetEnd);
-      return distance(port.x, port.y, target.x, target.y) <= CLOSE_TOLERANCE.position
+      return distance(port.x, port.y, target.x, target.y) <= ALIGNED_GAP
         && Math.abs(normalizeAngle(port.heading - target.heading)) <= CLOSE_TOLERANCE.heading
         && Math.abs(port.z - target.z) <= CLOSE_TOLERANCE.height;
     });
@@ -90,9 +92,11 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const pieces = layout.pieces;
   const bestByEnd = new Map<string, Misalignment>();
 
-  // 起点作为锚点：否则起点与紧邻模块同时靠近时，会优先把起点挪走、带着整条赛道偏移
+  // 起点作锚点，但起点不一定是数组第 0 项（截图里弯道在前、Start 在后就是这种情况）。
+  // 没有起点时不设锚点，否则第 0 项弯道永远修不了。
+  const anchorIndex = pieces.findIndex((piece) => piece.piece.defId.startsWith("start"));
   for (const own of pieces) {
-    if (own.index === 0 || !usable(own)) continue;
+    if (own.index === anchorIndex || !usable(own)) continue;
 
     for (const end of ["entry", "exit"] as const) {
       // 已经接好的端不要再挪去追别的端口；否则刚对齐到上一个出口的模块
@@ -107,7 +111,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
         for (const targetEnd of ["entry", "exit"] as const) {
           const b = portOf(other, targetEnd);
           const gap = distance(a.x, a.y, b.x, b.y);
-          if (gap <= CLOSE_TOLERANCE.position || gap > AUTO_ALIGN_DISTANCE) continue;
+          if (gap <= ALIGNED_GAP || gap > AUTO_ALIGN_DISTANCE) continue;
 
           // 模块不分头尾：同类端相接时目标朝向要翻 180°，与拖动吸附的规则一致
           const straight = b.heading;
