@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { TRACK_CATALOG } from "./adapter";
+import { buildLayout } from "@/core/geom";
+import { createPiece, createTrack } from "@/core/model/factory";
+import { buildTrackLayout, TRACK_CATALOG } from "./adapter";
 import { PLAN_CATALOG } from "./plan-footprint";
 
 const BANK_IDS = [
@@ -66,6 +68,20 @@ describe("PLAN_CATALOG", () => {
       // 数据库的语义色与基准高度仍由原定义承载，只有足迹和高度场被替换。
       expect(PLAN_CATALOG[id]!.databaseShape!.originZ).toBe(TRACK_CATALOG[id]!.databaseShape!.originZ);
       expect(PLAN_CATALOG[id]!.databaseShape!.heightColor).toBe(false);
+    }
+  });
+
+  it("bank curve footprints meet the next module without a visible gap", () => {
+    for (const id of ["bank-corner-20", "bank-corner-30", "bank-corner-45", "bank-corner-60"]) {
+      const track = {
+        ...createTrack(),
+        pieces: [createPiece("start"), createPiece(id), createPiece("straight-full")],
+      };
+      const solved = buildTrackLayout(buildLayout(track), PLAN_CATALOG);
+      const curve = solved.modules[1]!;
+      const next = solved.modules[2]!;
+      const gap = Math.hypot(curve.outlet.x - next.inlet.x, curve.outlet.y - next.inlet.y) / 1.2;
+      expect(gap, id).toBeLessThan(0.05);
     }
   });
 
