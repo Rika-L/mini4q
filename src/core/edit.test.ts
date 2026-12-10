@@ -7,7 +7,7 @@ const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
 
 function build(...ids: string[]) {
-  const track = createTrack({ name: "测试" });
+  const track = createTrack({ name: "测试", startDefId: "start" });
   let result = track;
   for (const id of ids) result = insertPiece(result, id)!.track;
   return result;
@@ -48,9 +48,16 @@ describe("removePiece", () => {
     expect(result.pieces.map((p) => p.defId)).toEqual(["start", "corner-90"]);
   });
 
-  it("不能删除起点", () => {
+  it("首件（起点）也可以删除", () => {
     const track = build("straight-full");
-    expect(removePiece(track, track.pieces[0].uid)).toBe(track);
+    const result = removePiece(track, track.pieces[0].uid, context);
+    expect(result.pieces.map((p) => p.defId)).toEqual(["straight-full"]);
+    expect(result).not.toBe(track);
+  });
+
+  it("删除唯一模块后得到空画布", () => {
+    const track = build();
+    expect(removePiece(track, track.pieces[0].uid, context).pieces).toEqual([]);
   });
 
   it("模块不存在时原样返回", () => {
@@ -143,22 +150,21 @@ describe("toggleFlip 与 updatePiece", () => {
 });
 
 describe("clearTrack", () => {
-  it("只保留起点", () => {
+  it("清空后得到空画布", () => {
     const track = build("straight-full", "corner-90", "wave");
     const result = clearTrack(track, context);
-    expect(result.pieces.map((p) => p.defId)).toEqual(["start"]);
+    expect(result.pieces).toEqual([]);
     expect(result.name).toBe(track.name);
     expect(result.updatedAt).toBe(NOW.toISOString());
   });
 
-  it("已经只有起点时原样返回", () => {
-    const track = build();
+  it("已经是空画布时原样返回", () => {
+    const track = createTrack();
     expect(clearTrack(track)).toBe(track);
   });
 
-  it("顺旋过起点后，清空会把起点转回复位", () => {
-    const track = rotatePiece(build(), build().pieces[0].uid, 15);
-    expect(clearTrack(track).pieces[0].turn).toBe(0);
+  it("只有起点时清空也会删除起点", () => {
+    expect(clearTrack(build(), context).pieces).toEqual([]);
   });
 });
 
@@ -190,9 +196,9 @@ describe("rotateTrack", () => {
   });
 });
 
-describe("清空赛道时起点复位", () => {
-  it("起点被自由拖动后清空会回到原点", () => {
-    const base = createTrack();
+describe("清空赛道不保留任何模块", () => {
+  it("起点被自由拖动后清空仍删除全部模块", () => {
+    const base = createTrack({ startDefId: "start" });
     const track = {
       ...base,
       pieces: [
@@ -201,12 +207,7 @@ describe("清空赛道时起点复位", () => {
       ],
     };
     const cleared = clearTrack(track, context);
-    expect(cleared.pieces).toHaveLength(1);
-    expect(cleared.pieces[0]!.free).toBeUndefined();
-    expect(cleared.pieces[0]!.turn).toBe(0);
-    const entry = buildLayout(cleared).pieces[0]!.entry;
-    expect(entry.x).toBe(0);
-    expect(entry.y).toBe(0);
-    expect(entry.heading).toBe(0);
+    expect(cleared.pieces).toEqual([]);
+    expect(buildLayout(cleared).pieces).toEqual([]);
   });
 });

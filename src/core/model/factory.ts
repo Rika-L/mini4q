@@ -21,9 +21,10 @@ export interface CreateTrackOptions {
   startDefId?: string;
 }
 
-/** 新建赛道：只有起点模块 */
+/** 新建赛道：默认空画布；显式指定 startDefId 时才预置起点（供测试与特殊入口使用） */
 export function createTrack(options: CreateTrackOptions = {}): Track {
   const now = (options.now ?? new Date()).toISOString();
+  const pieces = options.startDefId ? [createPiece(options.startDefId)] : [];
   return trackSchema.parse({
     version: 1,
     id: createId(),
@@ -31,6 +32,6 @@ export function createTrack(options: CreateTrackOptions = {}): Track {
     rails: options.rails ?? 5,
     createdAt: now,
     updatedAt: now,
-    pieces: [createPiece(options.startDefId ?? "start")],
+    pieces,
   });
 }

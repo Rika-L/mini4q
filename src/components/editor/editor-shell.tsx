@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
+import { Maximize, MousePointerClick, ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -93,7 +93,9 @@ export function EditorShell() {
       ? `未闭合 · ${closure.loops} 环`
       : stats.pieceCount > 1
         ? `未成环 · ${Math.round(closure.offset)}cm`
-        : "仅起点";
+        : stats.pieceCount === 1
+          ? "仅 1 个模块"
+          : "空画布";
 
   const is2d = viewMode === "2d";
 
@@ -201,6 +203,21 @@ export function EditorShell() {
             <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} selectedUids={selectedUids} showLabels={showLabels} trackId={track.id} />
           ) : (
             <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
+          )}
+          {stats.pieceCount === 0 && (
+            <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center px-6">
+              <div className="flex max-w-sm flex-col items-center gap-3 rounded-lg border border-dashed bg-background/90 px-6 py-5 text-center shadow-sm backdrop-blur-sm">
+                <span className="grid size-10 place-items-center rounded-full bg-muted">
+                  <MousePointerClick className="size-5 text-muted-foreground" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium">空画布</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    从右侧零件库点击第一块模块开始搭建，也可以先放「起点」再接直道与弯道。
+                  </p>
+                </div>
+              </div>
+            </div>
           )}
           <PerfIndicator />
         </main>

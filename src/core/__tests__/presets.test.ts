@@ -5,12 +5,12 @@ import { analyzeTrack } from "../geom";
 import { defaultTrack } from "../presets";
 
 describe("默认赛道", () => {
-  it("只有起点，未闭合且没有校验错误", () => {
+  it("空画布，未闭合且没有校验错误", () => {
     const track = defaultTrack();
-    expect(track.pieces).toHaveLength(1);
+    expect(track.pieces).toHaveLength(0);
     const { layout, issues } = analyzeTrack(track);
     expect(layout.closure.closed).toBe(false);
-    expect(issues.filter((issue) => issue.level === "error")).toEqual([]);
+    expect(issues).toEqual([]);
   });
 
   it("每次构建得到的是新的赛道标识", () => {

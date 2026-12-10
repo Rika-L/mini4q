@@ -59,7 +59,8 @@ const trackSchema = z.object({
   rails: z.union([z.literal(3), z.literal(5)]),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
-  pieces: z.array(pieceSchema).min(1),
+  // 允许空画布：打开编辑器时不预置起点，用户从零件库添加第一块模块
+  pieces: z.array(pieceSchema),
 }).superRefine((track, ctx) => {
   // uid 是选择、拖动、删除的唯一标识；重复会让一次操作影响多个模块，导入时必须拒绝
   const seen = new Set<string>();

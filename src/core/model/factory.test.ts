@@ -3,17 +3,22 @@ import { createPiece, createTrack } from "./factory";
 import { trackSchema } from "./schema";
 
 describe("赛道数据校验", () => {
-  it("新建赛道包含起点模块并通过校验", () => {
+  it("新建赛道是空画布并通过校验", () => {
     const track = createTrack({ now: new Date("2026-12-08T00:00:00Z") });
     expect(track.rails).toBe(5);
-    expect(track.pieces).toHaveLength(1);
-    expect(track.pieces[0].defId).toBe("start");
+    expect(track.pieces).toHaveLength(0);
     expect(trackSchema.safeParse(track).success).toBe(true);
   });
 
-  it("缺少模块的赛道不合法", () => {
+  it("显式指定起点时新建一个起点模块", () => {
+    const track = createTrack({ startDefId: "start" });
+    expect(track.pieces).toHaveLength(1);
+    expect(track.pieces[0].defId).toBe("start");
+  });
+
+  it("空画布赛道合法", () => {
     const track = createTrack();
-    expect(trackSchema.safeParse({ ...track, pieces: [] }).success).toBe(false);
+    expect(trackSchema.safeParse({ ...track, pieces: [] }).success).toBe(true);
   });
 
   it("轨数只能是 3 或 5", () => {

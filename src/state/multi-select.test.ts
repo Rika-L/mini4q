@@ -4,7 +4,7 @@ import { buildLayout } from "@/core/geom/layout";
 import { useEditorStore } from "./editor-store";
 
 function setup() {
-  const base = createTrack();
+  const base = createTrack({ startDefId: "start" });
   useEditorStore.getState().setTrack({
     ...base,
     pieces: [
@@ -78,14 +78,14 @@ describe("多选与撤销", () => {
   beforeEach(() => setup());
 
   it("撤销导致模块减少时，选区收缩而不是整段丢失", () => {
-    // 用 addPiece 逐个添加，让每次添加都进撤销历史
+    // 用 addPiece 逐个添加，让每次添加都进撤销历史；newTrack 是空画布
     useEditorStore.getState().newTrack();
     for (let i = 0; i < 3; i++) useEditorStore.getState().addPiece("straight-full");
     const uids = useEditorStore.getState().track.pieces.map((p) => p.uid);
-    expect(uids).toHaveLength(4);
-    useEditorStore.getState().select(uids[1]!);
-    useEditorStore.getState().selectRange(uids[3]!);
-    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2, 3]);
+    expect(uids).toHaveLength(3);
+    useEditorStore.getState().select(uids[0]!);
+    useEditorStore.getState().selectRange(uids[2]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([0, 1, 2]);
 
     // 撤销最后一次添加（模块 3 消失）
     useEditorStore.getState().undo();

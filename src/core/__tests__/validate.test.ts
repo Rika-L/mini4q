@@ -32,14 +32,17 @@ function rectangle(firstStraight = "straight-full"): Track {
 }
 
 describe("结构校验", () => {
+  it("空画布不报告问题", () => {
+    expect(codes(withPieces())).toEqual([]);
+  });
+
   it("只有起点时不报告问题", () => {
     expect(codes(withPieces("start"))).toEqual([]);
     expect(codes(withPieces("start-120"))).toEqual([]);
   });
 
-  it("第一个模块不是起点时报告错误", () => {
-    const issues = analyzeTrack(withPieces("straight-full")).issues;
-    expect(issues).toContainEqual(expect.objectContaining({ code: "first-not-start", level: "error" }));
+  it("第一个模块不是起点时也不报告错误", () => {
+    expect(codes(withPieces("straight-full"))).toEqual([]);
   });
 
   it("目录中不存在的模块报告错误", () => {
@@ -139,7 +142,7 @@ describe("横坡校验", () => {
 
 describe("自由摆放后的重叠检测", () => {
   it("数组中相邻但未端口相连的两个模块重叠时报错", () => {
-    const base = createTrack();
+    const base = createTrack({ startDefId: "start" });
     const track = {
       ...base,
       pieces: [
@@ -160,7 +163,7 @@ describe("自由摆放后的重叠检测", () => {
 
 describe("完全重叠的模块不形成伪闭环", () => {
   it("两个模块完全叠在一起时闭合判定为 false", () => {
-    const base = createTrack();
+    const base = createTrack({ startDefId: "start" });
     const track = {
       ...base,
       pieces: [
@@ -182,7 +185,7 @@ describe("完全重叠的模块不形成伪闭环", () => {
 
 describe("头头/尾尾相接的闭合判定", () => {
   it("尾尾相接（turn=180）也算赛道连接，能形成闭环", () => {
-    const base = createTrack();
+    const base = createTrack({ startDefId: "start" });
     // 构造：起点 → 直道 → 回头直道(turn 180，尾尾相接) → 回到起点
     // 用一条短赛道验证同类型端口合并不受伪环保护误伤
     const track = {

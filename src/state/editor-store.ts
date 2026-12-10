@@ -199,7 +199,7 @@ interface EditorState {
   renameSaved: (name: string) => void;
   /** 打开一条已保存的赛道：载入并记为「已保存」 */
   loadTrack: (track: Track) => void;
-  /** 新建只有起点的赛道 */
+  /** 新建空画布赛道 */
   newTrack: () => void;
   /** 最近一次保存的赛道内容；track 与它相同时表示没有未保存的修改 */
   savedSnapshot: Track | null;
@@ -231,7 +231,7 @@ interface EditorState {
 
   /** 添加模块：插在选中模块后面，没有选中项时追加到末尾；新模块成为选中项 */
   addPiece: (defId: string, partial?: Partial<Piece>) => void;
-  /** 删除选中模块（起点不可删除） */
+  /** 删除选中模块（含起点） */
   removeSelected: () => void;
   /** 选中模块入口处的附加转角，delta 为正数逆旋、负数顺旋 */
   rotateSelected: (delta: number) => void;
@@ -243,7 +243,7 @@ interface EditorState {
   toggleReverseSelected: () => void;
   /** 弯道的转向：auto 由编辑器决定，right / left 手动指定 */
   setTurnMode: (mode: TurnMode) => void;
-  /** 清空赛道，只保留起点 */
+  /** 清空赛道，回到空画布 */
   clear: () => void;
   /** 撤销与重做只针对赛道内容；视图变化不进入历史 */
   undo: () => void;
@@ -492,7 +492,7 @@ export const useEditorStore = create<EditorState>()(
         const { viewport, track } = get();
         if (viewport.width === 0 || viewport.height === 0) return;
         const bounds = buildLayout(track).stats.bounds;
-        // 只有起点时把视图控制在 1:1 附近，方便看清起点并继续添加模块
+        // 空画布或只有一块模块时把视图控制在 1:1 附近，方便看清并继续添加模块
         const maxScale = track.pieces.length <= 1 ? 1 : undefined;
         set({ camera: fitCamera(bounds, viewport.width, viewport.height, 32, maxScale) });
       },

@@ -1,4 +1,3 @@
-import { isStartPiece } from "../catalog";
 import type { Track } from "../model/types";
 import { TURN_STEP } from "../model/types";
 import { buildLayout, CLOSE_TOLERANCE, isEntryConnected, type PieceLookup, type TrackLayout } from "./layout";
@@ -19,7 +18,6 @@ export interface Issue {
 }
 
 export type IssueCode =
-  | "first-not-start"
   | "unknown-piece"
   | "not-closed"
   | "height-not-zero"
@@ -44,16 +42,6 @@ export function analyzeTrack(track: Track, lookup?: PieceLookup) {
 export function validateLayout(layout: TrackLayout): Issue[] {
   const issues: Issue[] = [];
   const pieces = layout.pieces;
-
-  const first = pieces[0];
-  if (!first || !isStartPiece(first.piece.defId)) {
-    issues.push({
-      code: "first-not-start",
-      level: "error",
-      message: "赛道的第一个模块必须是起点",
-      pieceIndex: 0,
-    });
-  }
 
   for (const p of pieces) {
     if (!p.def) {

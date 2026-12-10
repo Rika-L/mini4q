@@ -3,10 +3,10 @@ import { createPiece, createTrack } from "@/core/model/factory";
 import { buildLayout } from "@/core/geom/layout";
 import { HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
 
-/** 每个用例从「只有起点」的赛道开始 */
+/** 编辑器默认为空画布；多数编辑用例显式放一个起点作为基准 */
 function reset() {
   const store = useEditorStore.getState();
-  store.setTrack({ ...store.track, pieces: store.track.pieces.slice(0, 1) });
+  store.setTrack({ ...store.track, pieces: [createPiece("start")] });
   useEditorStore.temporal.getState().clear();
 }
 
@@ -75,18 +75,28 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track).toBe(before);
   });
 
-  it("删除起点不会生效", () => {
+  it("起点可以删除，删完后是空画布", () => {
     const store = useEditorStore.getState();
     store.select(store.track.pieces[0].uid);
     store.removeSelected();
-    expect(useEditorStore.getState().track.pieces).toHaveLength(1);
+    expect(useEditorStore.getState().track.pieces).toHaveLength(0);
   });
 
-  it("清空后只剩起点", () => {
+  it("多选删除包含首件时全部删除", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    useEditorStore.getState().addPiece("corner-90");
+    const uids = useEditorStore.getState().track.pieces.map((p) => p.uid);
+    useEditorStore.getState().select(uids[0]!);
+    useEditorStore.getState().selectRange(uids[2]!);
+    useEditorStore.getState().removeSelected();
+    expect(useEditorStore.getState().track.pieces).toHaveLength(0);
+  });
+
+  it("清空后是空画布", () => {
     useEditorStore.getState().addPiece("wave");
     useEditorStore.getState().clear();
     const state = useEditorStore.getState();
-    expect(state.track.pieces).toHaveLength(1);
+    expect(state.track.pieces).toHaveLength(0);
     expect(state.selectedUid).toBeNull();
   });
 });
@@ -158,7 +168,7 @@ describe("拖动单个模块", () => {
   });
 
   it("自动转向的弯道吸附后形状不翻转，出口与拖动预览一致", () => {
-    const base = createTrack();
+    const base = createTrack({ startDefId: "start" });
     const track = {
       ...base,
       pieces: [
@@ -418,7 +428,7 @@ describe("拖拽中编辑选中模块", () => {
     useEditorStore.getState().beginDrag(uid, { x: 0, y: 0 });
     useEditorStore.getState().clear();
     expect(useEditorStore.getState().drag).toBeNull();
-    expect(useEditorStore.getState().track.pieces).toHaveLength(1);
+    expect(useEditorStore.getState().track.pieces).toHaveLength(0);
   });
 });
 
@@ -432,7 +442,7 @@ describe("载入赛道时清空撤销历史", () => {
     const store = useEditorStore.getState();
     store.addPiece("straight-full");
     const oldId = useEditorStore.getState().track.pieces[0]!.uid;
-    const imported = createTrack();
+    const imported = createTrack({ startDefId: "start" });
     imported.name = "导入的赛道";
     useEditorStore.getState().setTrack(imported);
     expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);

@@ -45,7 +45,6 @@ export function EditorToolbar() {
   const [confirmClear, setConfirmClear] = useState(false);
   const selectedIndex = useEditorStore((state) => state.track.pieces.findIndex((piece) => piece.uid === state.selectedUid));
   const selected = useEditorStore((state) => state.track.pieces.find((piece) => piece.uid === state.selectedUid) ?? null);
-  const isStart = selectedIndex === 0;
 
   const isCorner = selectedDef ? isTurningPath(selectedDef.path) : false;
   const canReverse = selectedDef?.height.kind === "profile" || selectedDef?.height.kind === "slope";
@@ -57,7 +56,7 @@ export function EditorToolbar() {
     <div className="min-w-0 shrink-0 overflow-hidden border-b px-2 py-1.5">
       {/* 历史 + 整体：与选中项无关 */}
       <div className="flex min-w-0 items-center gap-0.5">
-        <ToolButton label="清空赛道" title="清空赛道（可撤销）" disabled={pieceCount <= 1} onClick={() => setConfirmClear(true)}>
+        <ToolButton label="清空赛道" title="清空赛道（可撤销）" disabled={pieceCount === 0} onClick={() => setConfirmClear(true)}>
           <Eraser className="size-3.5" />
         </ToolButton>
         <ToolButton label="撤销" title="撤销 (Ctrl+Z)" disabled={!canUndo} onClick={undo}>
@@ -110,7 +109,7 @@ export function EditorToolbar() {
         <ToolButton label="反接坡道" title={canReverse ? "反接坡道 (R)：从出口进入，上坡变下坡" : "选中 20/30/45/60° 坡道后可反接"} disabled={!hasSelection || !canReverse} onClick={toggleReverseSelected} active={selected?.reverse}>
           <ArrowLeftRight className="size-3.5" />
         </ToolButton>
-        <ToolButton label="删除" title="删除选中模块 (Delete)" disabled={!hasSelection || isStart} onClick={removeSelected}>
+        <ToolButton label="删除" title="删除选中模块 (Delete)" disabled={!hasSelection} onClick={removeSelected}>
           <Trash2 className="size-3.5" />
         </ToolButton>
       </div>
@@ -121,6 +120,8 @@ export function EditorToolbar() {
           {selected.turn !== 0 && ` · 转角 ${selected.turn}°`}
           {hint && ` · ${hint}`}
         </p>
+      ) : pieceCount === 0 ? (
+        <p className="mt-1 truncate text-[10px] text-muted-foreground">空画布：从零件库点击第一块模块开始搭建</p>
       ) : (
         <p className="mt-1 truncate text-[10px] text-muted-foreground">点击模块添加 · 拖动模块排序 · 右键快捷操作</p>
       )}
@@ -129,7 +130,7 @@ export function EditorToolbar() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>清空赛道？</AlertDialogTitle>
-            <AlertDialogDescription>将删除起点以外的全部 {pieceCount - 1} 个模块。清空后可以用「撤销」恢复。</AlertDialogDescription>
+            <AlertDialogDescription>将删除全部 {pieceCount} 个模块，回到空画布。清空后可以用「撤销」恢复。</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>

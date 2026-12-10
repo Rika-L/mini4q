@@ -72,7 +72,7 @@ export function useEditorShortcuts({ onSave }: { onSave?: () => void } = {}) {
       }
 
       if ((event.key === "Delete" || event.key === "Backspace") && store.selectedUid) {
-        // 起点不能删除；Backspace 还要拦住，避免浏览器后退
+        // 任意模块（含起点）都可以删除；Backspace 还要拦住，避免浏览器后退
         event.preventDefault();
         store.removeSelected();
         return;

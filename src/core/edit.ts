@@ -50,14 +50,15 @@ export function insertPiece(
 }
 
 /**
- * 删除模块。起点是赛道的基础，不能删除。
+ * 删除模块：任意模块（含首件/起点）都可以删除。
  *
  * 删除后保留空位：紧随其后的模块会被固定在删除前的实际位置，而不是自动接到
  * 被删模块的前一个出口上。否则删除中间模块时，后面的整段会前移补上缺口。
+ * 删除首件时没有前一个出口，后续模块同样固定在原地，避免整段赛道跳到原点。
  */
 export function removePiece(track: Track, uid: string, context: EditContext = {}): Track {
   const index = track.pieces.findIndex((piece) => piece.uid === uid);
-  if (index <= 0) return track;
+  if (index < 0) return track;
   const following = buildLayout(track).pieces[index + 1];
   const pieces = track.pieces.filter((piece) => piece.uid !== uid);
   if (following && !following.piece.free) {
@@ -78,20 +79,20 @@ export function removePiece(track: Track, uid: string, context: EditContext = {}
 }
 
 /**
- * 批量删除模块（多选）：起点不可删。
+ * 批量删除模块（多选）：任意模块（含起点）都可以删除。
  * 与 removePiece 一样，删除后把选区之后紧邻的模块固定在删除前的位置，
  * 避免后面的赛道整体前移补缺口。
  */
 export function removePieces(track: Track, uids: ReadonlySet<string>, context: EditContext = {}): Track {
   if (uids.size === 0) return track;
-  const removable = track.pieces.filter((piece) => uids.has(piece.uid) && track.pieces.indexOf(piece) > 0);
+  const removable = track.pieces.filter((piece) => uids.has(piece.uid));
   if (removable.length === 0) return track;
 
   const indices = removable.map((piece) => track.pieces.indexOf(piece));
   const lastIndex = Math.max(...indices);
   // 只需固定选区后紧邻的一个模块：它原本接在被删模块上
   const following = buildLayout(track).pieces[lastIndex + 1];
-  const pieces = track.pieces.filter((piece) => !uids.has(piece.uid) || track.pieces.indexOf(piece) === 0);
+  const pieces = track.pieces.filter((piece) => !uids.has(piece.uid));
   if (following && !following.piece.free && !uids.has(following.piece.uid)) {
     const at = pieces.findIndex((piece) => piece.uid === following.piece.uid);
     const piece = pieces[at];
@@ -127,14 +128,14 @@ export function rotatePiece(track: Track, uid: string, delta: number, context: E
 }
 
 /**
- * 整条赛道绕起点旋转。delta 为正数逆时针、负数顺时针（度）。
+ * 整条赛道绕原点旋转。delta 为正数逆时针、负数顺时针（度）。
  *
- * 顺序拼接的模块由起点朝向串联，因此只需把起点转角加上 delta；
+ * 顺序拼接的模块由首件朝向串联，因此只需把首件转角加上 delta；
  * 自由摆放的模块使用绝对坐标，必须把位置与朝向都绕原点旋转。
  * 各模块之间的相对关系与高度保持不变。
  */
 export function rotateTrack(track: Track, delta: number, context: EditContext = {}): Track {
-  if (!delta) return track;
+  if (!delta || track.pieces.length === 0) return track;
   const radians = (delta * Math.PI) / 180;
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
@@ -165,14 +166,10 @@ export function toggleFlip(track: Track, uid: string, context: EditContext = {})
   return pieces ? commit(track, pieces, context.now) : track;
 }
 
-/** 清空赛道：只保留起点，并复位起点的转角 */
+/** 清空赛道：删除全部模块，回到空画布 */
 export function clearTrack(track: Track, context: EditContext = {}): Track {
-  const start = track.pieces[0];
-  if (!start) return track;
-  // 起点也可能被自由拖动过，清空时连同位置和朝向一起复位到原点
-  const alreadyReset = start.turn === 0 && !start.free;
-  if (track.pieces.length === 1 && alreadyReset) return track;
-  return commit(track, [{ ...start, turn: 0, free: undefined }], context.now);
+  if (track.pieces.length === 0) return track;
+  return commit(track, [], context.now);
 }
 
 export function findPiece(track: Track, uid: string | null): Piece | undefined {

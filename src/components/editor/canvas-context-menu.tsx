@@ -69,7 +69,6 @@ export function CanvasContextMenu({ x, y, uid, onClose }: CanvasContextMenuProps
   if (!piece) return null;
 
   const def = getPieceDef(piece.defId);
-  const isStart = pieces[0]?.uid === uid;
   const isCorner = def ? isTurningPath(def.path) : false;
   const canReverse = def?.height.kind === "profile" || def?.height.kind === "slope";
   const turnMode = turnModeOf(piece);
@@ -113,7 +112,7 @@ export function CanvasContextMenu({ x, y, uid, onClose }: CanvasContextMenuProps
         onClick={() => run(toggleReverseSelected)}
       />
       <div className="my-1 h-px bg-border" />
-      <MenuItem label="删除模块" shortcut="Del" disabled={isStart} onClick={() => run(removeSelected)} />
+      <MenuItem label="删除模块" shortcut="Del" onClick={() => run(removeSelected)} />
     </div>
   );
 }

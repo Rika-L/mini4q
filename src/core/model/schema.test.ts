@@ -4,13 +4,13 @@ import { trackSchema } from "./schema";
 
 describe("赛道数据校验", () => {
   it("拒绝重复的模块标识", () => {
-    const base = createTrack();
+    const base = createTrack({ startDefId: "start" });
     const dup = { ...base, pieces: [base.pieces[0]!, { ...base.pieces[0]! }] };
     expect(trackSchema.safeParse(dup).success).toBe(false);
   });
 
   it("正常赛道通过校验", () => {
-    const base = createTrack();
+    const base = createTrack({ startDefId: "start" });
     const track = { ...base, pieces: [base.pieces[0]!, createPiece("straight-full")] };
     expect(trackSchema.safeParse(track).success).toBe(true);
   });
@@ -23,7 +23,7 @@ describe("控制字符校验", () => {
   });
 
   it("拒绝含控制字符的模块标识", () => {
-    const base = createTrack();
+    const base = createTrack({ startDefId: "start" });
     expect(trackSchema.safeParse({ ...base, pieces: [{ ...base.pieces[0]!, uid: "a\tb" }] }).success).toBe(false);
   });
 
