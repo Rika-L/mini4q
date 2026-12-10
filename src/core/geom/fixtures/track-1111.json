@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "id": "e6b75690-2cf3-4d29-8136-3b790fb61c85",
+  "name": "1111",
+  "rails": 5,
+  "createdAt": "2026-12-10T04:15:53.028Z",
+  "updatedAt": "2026-12-10T04:15:54.020Z",
+  "pieces": [
+    {
+      "uid": "mxfjh40i-miicpstb",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -499,
+        "y": -234.56,
+        "heading": 0
+      }
+    },
+    {
+      "uid": "mxfjh4fu-1wh5sn6p",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -379,
+        "y": -234.56,
+        "heading": 0
+      }
+    },
+    {
+      "uid": "mxfjhblm-q086x2vh",
+      "defId": "mantou",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -259,
+        "y": -234.56,
+        "heading": 0
+      }
+    },
+    {
+      "uid": "mxfjhhmz-5v2cz33r",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -139,
+        "y": -234.56,
+        "heading": 0
+      }
+    },
+    {
+      "uid": "mxfjhtb6-hmsxxg30",
+      "defId": "bank-20",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -19,
+        "y": -234.56,
+        "heading": 0
+      }
+    },
+    {
+      "uid": "mxfjhx0y-1bqtqkk8",
+      "defId": "bank-corner-20",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": 41,
+        "y": -234.56,
+        "heading": 0
+      }
+    },
+    {
+      "uid": "mxfjhz23-krytcgk2",
+      "defId": "bank-corner-20",
+      "turn": -90,
+      "flip": true,
+      "autoTurn": false,
+      "free": {
+        "x": 41,
+        "y": -114.78,
+        "heading": 90
+      }
+    },
+    {
+      "uid": "mxfji12a-rr5581ow",
+      "defId": "bank-20",
+      "turn": 0,
+      "flip": false,
+      "reverse": true,
+      "autoTurn": false,
+      "free": {
+        "x": 41,
+        "y": -114.78,
+        "heading": 180
+      }
+    },
+    {
+      "uid": "mxfji93u-jon8wrsh",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -19,
+        "y": -114.78,
+        "heading": 180
+      }
+    },
+    {
+      "uid": "mxfjic6a-1akogmtq",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true,
+      "autoTurn": false,
+      "free": {
+        "x": -79,
+        "y": -114.78,
+        "heading": 180
+      }
+    },
+    {
+      "uid": "mxfjikqa-6eam2nps",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -139.5,
+        "y": -54.28,
+        "heading": 90
+      }
+    },
+    {
+      "uid": "mxfjilpe-1zl66ti9",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -139.5,
+        "y": 65.72,
+        "heading": 90
+      }
+    },
+    {
+      "uid": "mxfjivju-q9i9oqq0",
+      "defId": "rainbow-changer",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -139.5,
+        "y": 185.72,
+        "heading": 90
+      }
+    },
+    {
+      "uid": "mxfjkg7u-fvgrnme3",
+      "defId": "saddle-9",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -260.5,
+        "y": 185.72,
+        "heading": -90
+      }
+    },
+    {
+      "uid": "mxfjknvv-j3e4j2e8",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -260.5,
+        "y": 65.72,
+        "heading": -90
+      }
+    },
+    {
+      "uid": "mxfjlbu3-78mdop2d",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -260.5,
+        "y": 5.72,
+        "heading": -90
+      }
+    },
+    {
+      "uid": "mxfjleia-eyrtdkd6",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true,
+      "autoTurn": false,
+      "free": {
+        "x": -260.5,
+        "y": -114.28,
+        "heading": -90
+      }
+    },
+    {
+      "uid": "mxfjlg2a-skrt7o24",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": true,
+      "autoTurn": false,
+      "free": {
+        "x": -321,
+        "y": -174.78,
+        "heading": 180
+      }
+    },
+    {
+      "uid": "mxfjlmh6-bcwvzep8",
+      "defId": "saddle-9",
+      "turn": 0,
+      "flip": false,
+      "reverse": true,
+      "autoTurn": false,
+      "free": {
+        "x": -381.5,
+        "y": -114.28,
+        "heading": 90
+      }
+    },
+    {
+      "uid": "mxfjm2ey-di8tq9s3",
+      "defId": "xl-saddle",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -381.5,
+        "y": 5.72,
+        "heading": 90
+      }
+    },
+    {
+      "uid": "mxfjmb9v-zt597167",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -381.5,
+        "y": 125.72,
+        "heading": 90
+      }
+    },
+    {
+      "uid": "mxfjmd4q-ra4lu6c5",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -381.5,
+        "y": 245.72,
+        "heading": 90
+      }
+    },
+    {
+      "uid": "mxfjmfbu-n94rd4z1",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -381.5,
+        "y": 305.72,
+        "heading": 90
+      }
+    },
+    {
+      "uid": "mxfjmt0i-bzm0ejoj",
+      "defId": "straight-half",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -442,
+        "y": 366.22,
+        "heading": 180
+      }
+    },
+    {
+      "uid": "mxfjmywq-2y9kkk39",
+      "defId": "saddle-9",
+      "turn": 0,
+      "flip": false,
+      "reverse": true,
+      "autoTurn": false,
+      "free": {
+        "x": -502,
+        "y": 366.22,
+        "heading": 180
+      }
+    },
+    {
+      "uid": "mxfjn68a-5gmamswj",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -622,
+        "y": 366.22,
+        "heading": 180
+      }
+    },
+    {
+      "uid": "mxfjnaoq-i06a4d93",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -682.5,
+        "y": 305.72,
+        "heading": -90
+      }
+    },
+    {
+      "uid": "mxfjnb96-79iaqvnx",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -682.5,
+        "y": 185.72,
+        "heading": -90
+      }
+    },
+    {
+      "uid": "mxfjnfpu-0wyerryk",
+      "defId": "saddle-9",
+      "turn": 0,
+      "flip": false,
+      "reverse": true,
+      "autoTurn": false,
+      "free": {
+        "x": -682.5,
+        "y": 65.72,
+        "heading": -90
+      }
+    },
+    {
+      "uid": "mxfjnmmy-d4mqe1lg",
+      "defId": "straight-full",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -682.5,
+        "y": -54.28,
+        "heading": -90
+      }
+    },
+    {
+      "uid": "mxfjnooa-cy0oc8ph",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -682.5,
+        "y": -174.28,
+        "heading": -90
+      }
+    },
+    {
+      "uid": "36a92eb0-ffec-430e-bafa-228f47323b99",
+      "defId": "start-120",
+      "turn": 0,
+      "flip": false,
+      "autoTurn": false,
+      "free": {
+        "x": -622,
+        "y": -234.78,
+        "heading": 0
+      }
+    }
+  ]
+}
