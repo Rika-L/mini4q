@@ -178,7 +178,7 @@ function Vehicle({ position, yaw, guide }: { position: [number, number, number];
     }
     if (store.playing) {
       useSim3dStore.getState().advance(1 / 60);
-      detectEvents(body, vehicleRef.current, telemetry, previous);
+      detectEvents(body, vehicleRef.current, telemetry, previous, guide);
     }
   });
 
@@ -217,6 +217,8 @@ function Vehicle({ position, yaw, guide }: { position: [number, number, number];
 /** 事件冷却：同类事件至少间隔 0.8 s，避免每帧刷屏 */
 const EVENT_COOLDOWN = 0.8;
 const lastEvents = new Map<string, number>();
+/** 圈速检测：起点附近的累计时间，超过 5 s 才允许记圈 */
+let lapArmedAt = -1;
 
 function emitEvent(type: Sim3dEventType, telemetry: Sim3dTelemetry, magnitude?: number) {
   const now = telemetry.t;
@@ -232,7 +234,16 @@ function detectEvents(
   vehicle: VehicleController | null,
   telemetry: Sim3dTelemetry,
   previous: Sim3dTelemetry | null,
+  guide: TrackGuide,
 ) {
+  // 圈速：经过起点（最近点为索引 0 附近）且已跑过一段时间
+  const index = nearestSample(guide, telemetry.position[0], telemetry.position[2]);
+  if (index < 2 && telemetry.t > 5 && lapArmedAt < 0) {
+    lapArmedAt = telemetry.t;
+  } else if (index > guide.samples.length / 4 && lapArmedAt > 0 && telemetry.t - lapArmedAt > 5) {
+    useSim3dStore.getState().incrementLap();
+    lapArmedAt = -1;
+  }
   void vehicle;
   if (telemetry.airborne && telemetry.speed > 0.5) emitEvent("airborne", telemetry);
   // 车身 up 向量与重力夹角：四元数旋转 (0,1,0) 后 y 分量为负表示翻车
@@ -298,10 +309,11 @@ function driveCamera(driver: CameraDriver, mode: Sim3dCameraMode, telemetry: Sim
   const p = new THREE.Vector3(...telemetry.position);
   const q = new THREE.Quaternion(...telemetry.quaternion);
   if (mode === "onboard") {
-    const offset = new THREE.Vector3(0, 0.045, -0.02).applyQuaternion(q);
+    // 车头略上方，看向前进方向远处的路面
+    const offset = new THREE.Vector3(0, 0.055, 0.02).applyQuaternion(q);
     camera.position.copy(p).add(offset);
     const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-    driver.lookAt.copy(camera.position).add(forward);
+    driver.lookAt.copy(camera.position).addScaledVector(forward, 2).add(new THREE.Vector3(0, -0.12, 0));
     camera.lookAt(driver.lookAt);
     const perspective = camera as THREE.PerspectiveCamera;
     const targetFov = 78 + Math.min(8, telemetry.speed * 1.2);

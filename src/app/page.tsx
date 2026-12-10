@@ -11,6 +11,7 @@ import { HomeTrackDemo } from "./home-track-demo";
 const capabilities = [
   { title: "2D 拼接", text: "顺序对接或自由摆放。端口不分头尾，直道、弯道、坡道靠近即吸附。" },
   { title: "3D 检查", text: "自由环绕查看立体交叉、坡道高度与彩虹换道器的翻顶结构。" },
+  { title: "3D 小车模拟", text: "Rapier 刚体物理驱动小车跑赛道，支持跟随与小车第一视角。" },
   { title: "导出与保存", text: "带标注和统计的高清布局图；赛道自动存到本机浏览器。" },
 ];
 
@@ -32,6 +33,7 @@ export default function Home() {
           <div className="flex items-center gap-7">
             <Link href="/catalog" className="hover:text-[#d92b21]">零件规范</Link>
             <Link href="/models" className="hover:text-[#d92b21]">图鉴</Link>
+            <Link href="/simulator" className="hover:text-[#d92b21]">3D 模拟</Link>
             <Link href="/progress" className="hover:text-[#d92b21]">进度</Link>
           </div>
         </nav>
@@ -53,6 +55,13 @@ export default function Home() {
               style={{ borderRadius: 2 }}
             >
               打开编辑器 <span className="ml-2">→</span>
+            </Link>
+            <Link
+              href="/simulator"
+              className="mt-3 inline-flex items-center border border-[#0a0a0a] px-5 py-3 text-[15px] font-semibold transition-colors hover:bg-[#0a0a0a] hover:text-white"
+              style={{ borderRadius: 2 }}
+            >
+              看 3D 小车模拟 <span className="ml-2">→</span>
             </Link>
           </div>
 
