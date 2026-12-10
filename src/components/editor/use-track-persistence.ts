@@ -73,6 +73,9 @@ export function useTrackPersistence() {
   useEffect(() => {
     const repository = repo.current;
     let cancelled = false;
+    // 恢复有两次 await；期间用户可能已经开始编辑。记录进入时的引用，
+    // 后续每次写状态前都确认赛道没被改动，避免用旧草稿覆盖新编辑。
+    const initialTrack = useEditorStore.getState().track;
     (async () => {
       const draft = await repository.getDraft();
       const current = useEditorStore.getState().track;
@@ -86,6 +89,8 @@ export function useTrackPersistence() {
           await repository.clearDraft();
           return;
         }
+        // await get(draft.id) 期间用户可能已编辑，此时放弃恢复，不能覆盖用户的修改
+        if (useEditorStore.getState().track !== initialTrack) return;
         useEditorStore.getState().setTrack(draft);
         // 草稿若对应一条已保存赛道，恢复后标记为「编辑中·未保存」
         if (saved) useEditorStore.getState().markUnsavedButPersisted();
@@ -97,13 +102,18 @@ export function useTrackPersistence() {
       if (lastId && lastId !== current.id) {
         const last = await repository.get(lastId);
         if (cancelled) return;
+        // 同上：await 期间发生编辑就不再载入旧赛道
+        if (useEditorStore.getState().track !== initialTrack) return;
         if (last) {
           useEditorStore.getState().loadTrack(last);
           return;
         }
       }
       const saved = await repository.get(current.id);
-      if (!cancelled && saved?.updatedAt === current.updatedAt) useEditorStore.getState().markSaved();
+      // 只读的“已保存”确认同样不能在用户编辑后把新内容误标为已保存
+      if (!cancelled && useEditorStore.getState().track === initialTrack && saved?.updatedAt === current.updatedAt) {
+        useEditorStore.getState().markSaved();
+      }
     })().catch(() => {
       // 浏览器禁用 IndexedDB（如 Safari 隐私模式）时，跳过草稿/历史恢复；
       // 编辑器本身仍可正常创建和编辑赛道，保存失败会在按钮处提示。
