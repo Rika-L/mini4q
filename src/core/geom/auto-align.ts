@@ -64,6 +64,19 @@ function wellConnected(pieces: PieceLayout[], index: number, end: End): boolean 
   });
 }
 
+/**
+ * 另一端接的是紧随其后、没有 free 的顺序拼接模块时，移动本模块会带着它一起走。
+ * 此时静态坐标下「另一端离所有端口都远」并不代表接缝会被拆开。
+ */
+function followedByNext(pieces: PieceLayout[], index: number, end: End): boolean {
+  if (end !== "exit") return false;
+  const own = pieces[index];
+  const next = pieces[index + 1];
+  if (!own || !next || next.piece.free || !usable(next) || !usable(own)) return false;
+  return distance(own.exit.x, own.exit.y, next.entry.x, next.entry.y) <= ALIGNED_GAP
+    && Math.abs(normalizeAngle(own.exit.heading - next.entry.heading)) <= CLOSE_TOLERANCE.heading;
+}
+
 /** 同向整块叠在另一个模块上：这是重复摆放，不是端口对接；反向两端互接则允许（两件闭环） */
 function stacksAnotherPiece(pieces: PieceLayout[], index: number, entry: { x: number; y: number }, exit: { x: number; y: number }): boolean {
   return pieces.some((other) => {
@@ -144,8 +157,13 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
           const movedExit = end === "exit" ? { x: b.x, y: b.y } : { x: pose.x + dx, y: pose.y + dy };
           const movedOther = end === "entry" ? movedExit : movedEntry;
 
-          // 另一端本来已经接好时，不能为了修这端把那端拆开
-          if (wellConnected(pieces, own.index, otherEnd) && nearestPortDistance(pieces, own.index, movedOther) > PORT_JOIN_DISTANCE) continue;
+          // 另一端本来已经接好时，不能为了修这端把那端拆开。
+          // 但紧随其后的无 free 模块会随本模块整体移动，接缝不会断，不能据此漏报真实缝隙。
+          if (
+            wellConnected(pieces, own.index, otherEnd) &&
+            !followedByNext(pieces, own.index, otherEnd) &&
+            nearestPortDistance(pieces, own.index, movedOther) > PORT_JOIN_DISTANCE
+          ) continue;
 
           // 同向整块叠在另一个模块上 = 重复摆放，不是接缝
           if (stacksAnotherPiece(pieces, own.index, movedEntry, movedExit)) continue;
@@ -177,10 +195,13 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
 
 /** 一次一键对齐的入口：返回新赛道与修复处数 */
 export function autoAlignTrack(track: Track): { track: Track; count: number } {
-  const applied = new Set<string>();
-  const moved = new Set<string>();
   let next = track;
-  const limit = Math.max(1, track.pieces.length * 2);
+  let count = 0;
+  let bestTrack = track;
+  let bestItems = findMisalignments(buildLayout(track));
+  let bestCount = 0;
+  const visited = new Set<string>();
+  const limit = Math.max(1, track.pieces.length * 4);
 
   // 优先接回起点入口：否则一块模块两端都接近端口时，先修入口会把出口推远，
   // 下一步又去修入口，来回抵消，最终那段看上去永远修不好。
@@ -191,23 +212,54 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
     return 2;
   };
 
+  const gapSum = (items: Misalignment[]) => items.reduce((sum, item) => sum + item.gap, 0);
+  const better = (a: Misalignment[], b: Misalignment[]) =>
+    a.length < b.length || (a.length === b.length && gapSum(a) < gapSum(b) - 1e-3);
+  /** 用量化后的自由位姿标识状态，阻止两块模块互相追逐时陷入死循环 */
+  const signature = (value: Track) =>
+    value.pieces
+      .map((piece) => (piece.free ? `${piece.free.x.toFixed(2)},${piece.free.y.toFixed(2)},${piece.free.heading.toFixed(2)}` : "-"))
+      .join("|");
+
   for (let step = 0; step < limit; step++) {
     const layout = buildLayout(next);
-    const candidates = findMisalignments(layout)
-      .filter(
-        (item) =>
-          !applied.has(`${item.uid}:${item.end}:${item.targetIndex}:${item.targetEnd}`) &&
-          !moved.has(item.uid),
-      )
-      .sort((a, b) => priority(layout, a) - priority(layout, b) || a.gap - b.gap || a.headingDiff - b.headingDiff || b.index - a.index);
-    const best = candidates[0];
-    if (!best) break;
-    applied.add(`${best.uid}:${best.end}:${best.targetIndex}:${best.targetEnd}`);
-    moved.add(best.uid);
-    // 与拖动吸附一致：写死当前镜像、退出自动转向，避免写回 free 后 flip 被重新解析，
-    // 导致对齐后的出口与预览不一致
-    next = updatePiece(next, best.uid, { free: best.pose, flip: best.flip, autoTurn: false });
+    const current = findMisalignments(layout);
+    if (current.length === 0) {
+      bestTrack = next;
+      bestItems = current;
+      bestCount = count;
+      break;
+    }
+    if (better(current, bestItems)) {
+      bestTrack = next;
+      bestItems = current;
+      bestCount = count;
+    }
+    const sig = signature(next);
+    if (visited.has(sig)) break;
+    visited.add(sig);
+
+    const candidates = [...current].sort(
+      (a, b) => priority(layout, a) - priority(layout, b) || a.gap - b.gap || a.headingDiff - b.headingDiff || b.index - a.index,
+    );
+    let applied = false;
+    for (const item of candidates) {
+      // 与拖动吸附一致：写死当前镜像、退出自动转向，避免写回 free 后 flip 被重新解析，
+      // 导致对齐后的出口与预览不一致
+      const candidate = updatePiece(next, item.uid, { free: item.pose, flip: item.flip, autoTurn: false });
+      const after = findMisalignments(buildLayout(candidate));
+      // 修复近端会把缝推向下游；同一处物理缝隙还会被两端各报一条。
+      // 允许暂时多出一条候选，让连锁修复继续，最终状态由 better() 择优。
+      if (after.length > current.length + 1) continue;
+      const candidateSig = signature(candidate);
+      if (visited.has(candidateSig)) continue;
+      next = candidate;
+      count += 1;
+      applied = true;
+      break;
+    }
+    if (!applied) break;
   }
 
-  return { track: next, count: applied.size };
+  return { track: bestTrack, count: bestCount };
 }
