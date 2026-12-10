@@ -38,6 +38,13 @@ const pieceDefSchema = z.object({
 /** 控制字符（换行/制表/零宽等）会破坏顶栏单行显示、文件名和图片说明 */
 const SAFE_TEXT = /^[^\p{Cc}\p{Cf}]+$/u;
 
+/**
+ * 原型图/来源字段会进入 <img src> 与 <a href>。
+ * 内置赛道用站点相对路径（/builtin-tracks/...），导入的赛道也允许相对路径与 http(s)，
+ * 但要拒绝 javascript:/data:/vbscript: 等可执行协议，避免导入恶意 JSON 后触发脚本。
+ */
+const safeResourceRef = (value: string): boolean => !/^\s*(?:javascript|data|vbscript|file)\s*:/i.test(value);
+
 const pieceSchema = z.object({
   uid: z.string().min(1).regex(SAFE_TEXT, "标识不能包含控制字符"),
   defId: z.string().min(1),
@@ -54,8 +61,8 @@ const trackSchema = z.object({
   name: z.string().min(1).max(40).regex(SAFE_TEXT, "名称不能包含控制字符"),
   competition: z.string().min(1).max(80).regex(SAFE_TEXT, "赛事名不能包含控制字符").optional(),
   officialLength: z.string().min(1).max(40).regex(SAFE_TEXT, "官方圈长不能包含控制字符").optional(),
-  prototypeImage: z.string().min(1).max(200).regex(SAFE_TEXT, "原型图地址不能包含控制字符").optional(),
-  prototypeSource: z.string().min(1).max(300).regex(SAFE_TEXT, "原型来源不能包含控制字符").optional(),
+  prototypeImage: z.string().min(1).max(200).regex(SAFE_TEXT, "原型图地址不能包含控制字符").refine(safeResourceRef, "原型图地址协议不安全").optional(),
+  prototypeSource: z.string().min(1).max(300).regex(SAFE_TEXT, "原型来源不能包含控制字符").refine(safeResourceRef, "原型来源协议不安全").optional(),
   rails: z.union([z.literal(3), z.literal(5)]),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
