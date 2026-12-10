@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ScreenRect } from "./use-canvas-gestures";
 import { buildLayout } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
 import { screenToWorld } from "@/render2d/camera";
@@ -9,7 +8,7 @@ import { pickVisualPiece } from "@/render2d/visual-pick";
 import { measureDraw } from "@/state/perf-store";
 import { trackWithDrag, useEditorStore } from "@/state/editor-store";
 import { CanvasContextMenu } from "./canvas-context-menu";
-import { useCanvasGestures } from "./use-canvas-gestures";
+import { useCanvasGestures, type ScreenRect } from "./use-canvas-gestures";
 
 /**
  * 2D 画布：绘制赛道与交互叠加层。

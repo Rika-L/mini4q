@@ -1,9 +1,8 @@
 import type { PieceDef } from "@/core/model/types";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { drawTrack2DPreview } from "@/jiangmen";
+import { drawTrack2DPreview, type KLLayout } from "@/jiangmen";
 import { buildTrackLayout } from "@/jiangmen/adapter";
 import { PLAN_CATALOG } from "@/jiangmen/plan-footprint";
-import type { KLLayout } from "@/jiangmen";
 
 /**
  * 模块库缩略图也直接使用江门四驱联盟 2D 画法（drawTrack2DPreview），

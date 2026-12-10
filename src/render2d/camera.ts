@@ -1,5 +1,4 @@
-import type { Bounds } from "@/core/geom";
-import type { Point } from "@/core/geom";
+import type { Bounds, Point } from "@/core/geom";
 
 /**
  * 2D 画布的相机：描述「世界坐标（厘米）→ 屏幕像素」的变换。

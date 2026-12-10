@@ -1,9 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
-import type { Point, TrackLayout } from "@/core/geom";
-import { pickPiece } from "@/core/geom";
+import { useCallback, useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { pickPiece, type Point, type TrackLayout } from "@/core/geom";
 import { panCamera, zoomCamera, screenToWorld } from "@/render2d/camera";
 import { useEditorStore } from "@/state/editor-store";
 

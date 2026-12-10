@@ -2,8 +2,7 @@
 
 import { Ellipsis } from "lucide-react";
 import { useMemo, useState } from "react";
-import { getCatalog, getQuickPieces } from "@/core/catalog";
-import { getPieceDef } from "@/core/catalog";
+import { getCatalog, getPieceDef, getQuickPieces } from "@/core/catalog";
 import type { PieceDef } from "@/core/model/types";
 import { categoryLabel, heightLabel, pairingHint, rollLabel, sizeLabel } from "@/lib/piece-format";
 import { Button } from "@/components/ui/button";

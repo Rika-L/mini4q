@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, heightAt, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, entryZFromExit } from "./sample";
-import { originPose } from "./sample";
+import { advance, heightAt, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, entryZFromExit, originPose } from "./sample";
 import type { HeightSpec } from "../model/types";
 import { getPieceDef } from "../catalog";
 
