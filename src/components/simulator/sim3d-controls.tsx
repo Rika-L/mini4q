@@ -3,6 +3,7 @@
 import { Camera, Gauge, Pause, Play, RotateCcw, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Sim3dTelemetry } from "@/sim3d/types";
+import { syncRuntime } from "@/sim3d/runtime";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { SIM3D_RATES, useSim3dStore } from "@/state/sim3d-store";
@@ -41,6 +42,11 @@ export function Sim3dControls() {
   const resetParams = useSim3dStore((state) => state.resetParams);
   const [showTuning, setShowTuning] = useState(false);
 
+  // 把 React 侧的播放状态同步到运行时对象，供物理/渲染循环可靠读取
+  useEffect(() => {
+    syncRuntime(playing, params.engineForce / 12, rate);
+  }, [playing, params.engineForce, rate]);
+
   const modes: Array<{ value: Sim3dCameraMode; label: string }> = [
     { value: "orbit", label: "环绕" },
     { value: "follow", label: "跟随" },
@@ -75,7 +81,10 @@ export function Sim3dControls() {
         <span className={cn("tabular-nums", telemetry?.airborne ? "text-amber-600" : "text-muted-foreground")}>
           {telemetry?.airborne ? "腾空" : "着地"}
         </span>
-        <span className="ml-auto tabular-nums text-muted-foreground">事件 {events.length}</span>
+        <span className="ml-auto tabular-nums text-muted-foreground" data-pos>
+          {telemetry ? `${telemetry.position[0].toFixed(2)},${telemetry.position[1].toFixed(2)},${telemetry.position[2].toFixed(2)}` : "—"}
+        </span>
+        <span className="tabular-nums text-muted-foreground">事件 {events.length}</span>
         {events.length > 0 && (
           <span className="w-full truncate text-[10px] text-muted-foreground">
             {events.slice(-3).reverse().map((event, index) => (

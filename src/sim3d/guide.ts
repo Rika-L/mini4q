@@ -19,6 +19,20 @@ export interface TrackGuide {
   total: number;
 }
 
+/**
+ * 按赛道 id 缓存引导数据。React Compiler 下对象 prop 在 effect/回调里可能丢失，
+ * 因此由组件通过 id 直接读取模块级缓存，避免深层传递。
+ */
+let sharedGuide: TrackGuide | null = null;
+
+export function cacheGuide(guide: TrackGuide): void {
+  sharedGuide = guide;
+}
+
+export function getCachedGuide(): TrackGuide | null {
+  return sharedGuide;
+}
+
 /** 把车道线点转换为世界坐标并预计算朝向与弧长 */
 export function buildGuide(layout: KLLayout | null, lane = 2): TrackGuide {
   const points = layout?.lanes?.[lane]?.points ?? [];

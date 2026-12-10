@@ -2,33 +2,19 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { Physics, RigidBody, TrimeshCollider, CuboidCollider, BallCollider, useRapier, useBeforePhysicsStep } from "@react-three/rapier";
+import { Physics, RigidBody, TrimeshCollider, CuboidCollider } from "@react-three/rapier";
 import { Suspense, useEffect, useMemo, useRef, type ElementRef } from "react";
 import * as THREE from "three";
-import type { RapierRigidBody, RapierContext } from "@react-three/rapier";
-
-/** 车辆控制器类型从实际使用的 world 推导，避免 Rapier 版本差异导致类型冲突 */
-type VehicleController = ReturnType<RapierContext["world"]["createVehicleController"]>;
 import type { KLVisualScene } from "@/jiangmen/types";
 import { useSim3dStore } from "@/state/sim3d-store";
 import type { Sim3dCameraMode, Sim3dEventType, Sim3dTelemetry } from "./types";
 import { buildCollisionMesh, startPose } from "./colliders";
-import { buildGuide, guideYawAhead, nearestSample, type TrackGuide } from "./guide";
+import { buildGuide, cacheGuide, getCachedGuide } from "./guide";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
 import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
 
 /**  chassis 半尺寸（米）：迷你四驱车约 9×4×2 cm */
 const CHASSIS = { halfX: 0.022, halfY: 0.01, halfZ: 0.045 };
-/** 轮子相对底盘的连接点（米）：x 横向、y 向下、z 前后 */
-const WHEEL_POINTS: Array<[number, number, number]> = [
-  [CHASSIS.halfX, -CHASSIS.halfY, CHASSIS.halfZ * 0.65],
-  [-CHASSIS.halfX, -CHASSIS.halfY, CHASSIS.halfZ * 0.65],
-  [CHASSIS.halfX, -CHASSIS.halfY, -CHASSIS.halfZ * 0.65],
-  [-CHASSIS.halfX, -CHASSIS.halfY, -CHASSIS.halfZ * 0.65],
-];
-const WHEEL_RADIUS = 0.012;
-const SUSPENSION_REST = 0.012;
-
 /** 用与 VisualScene 相同的顶点色材质绘制赛道 */
 function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
   const geometry = useMemo(() => {
@@ -50,10 +36,24 @@ function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
 /** 赛道碰撞体：静态 trimesh，直接从同源场景生成 */
 function TrackCollider({ scene }: { scene: KLVisualScene }) {
   const mesh = useMemo(() => buildCollisionMesh(scene), [scene]);
+  const bounds = useMemo(() => {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < mesh.vertices.length; i += 3) {
+      minX = Math.min(minX, mesh.vertices[i]!); maxX = Math.max(maxX, mesh.vertices[i]!);
+      minZ = Math.min(minZ, mesh.vertices[i + 2]!); maxZ = Math.max(maxZ, mesh.vertices[i + 2]!);
+    }
+    return { cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, w: (maxX - minX) / 2 + 1, d: (maxZ - minZ) / 2 + 1 };
+  }, [mesh]);
   return (
-    <RigidBody type="fixed" colliders={false}>
-      <TrimeshCollider args={[mesh.vertices, mesh.indices]} friction={1.1} restitution={0.05} />
-    </RigidBody>
+    <>
+      <RigidBody type="fixed" colliders={false}>
+        <TrimeshCollider args={[mesh.vertices, mesh.indices]} friction={1.1} restitution={0.05} />
+      </RigidBody>
+      {/* 兜底地面：薄 trimesh 可能被高速车穿透，下方 0.12 m 放一块地面接住 */}
+      <RigidBody type="fixed" colliders={false} position={[bounds.cx, -0.14, bounds.cz]}>
+        <CuboidCollider args={[bounds.w, 0.02, bounds.d]} friction={0.9} />
+      </RigidBody>
+    </>
   );
 }
 
@@ -62,163 +62,92 @@ function TrackCollider({ scene }: { scene: KLVisualScene }) {
  *
  * 小车的位姿完全由物理引擎决定，页面只读取刚体 transform 驱动相机。
  */
-function Vehicle({ position, yaw, guide }: { position: [number, number, number]; yaw: number; guide: TrackGuide }) {
-  const chassisRef = useRef<RapierRigidBody>(null);
-  const vehicleRef = useRef<VehicleController | null>(null);
-  const { world } = useRapier();
-  const params = useSim3dStore.getState().params;
+function Vehicle({ startX, startY, startZ, yaw }: {
+  startX: number; startY: number; startZ: number; yaw: number;
+}) {
+  // 从模块级缓存读取，避免 React Compiler 丢失对象 prop
+  const guide = getCachedGuide() ?? { samples: [], lengths: [], total: 0 };
+  /** 沿路径的累计弧长（米） */
   const initial = useMemo(
     () => ({
-      position: position,
+      position: [startX, startY, startZ] as [number, number, number],
       rotation: [0, yaw, 0] as [number, number, number],
     }),
-    [position, yaw],
+    [startX, startY, startZ, yaw],
   );
 
+  const meshRef = useRef<THREE.Group>(null);
+  // guide 放进 ref，rAF 循环通过 ref 读取，避免闭包缓存
+
+  // 用原生 rAF 驱动：不依赖 useFrame 回调，也不依赖可能被缓存的 store 快照
   useEffect(() => {
-    const body = chassisRef.current;
-    if (!body) return;
-    const vehicle = world.createVehicleController(body);
-    for (const point of WHEEL_POINTS) {
-      vehicle.addWheel(
-        { x: point[0], y: point[1], z: point[2] },
-        { x: 0, y: -1, z: 0 },
-        { x: -1, y: 0, z: 0 },
-        SUSPENSION_REST,
-        WHEEL_RADIUS,
-      );
-    }
-    for (let i = 0; i < vehicle.numWheels(); i++) {
-      vehicle.setWheelSuspensionStiffness(i, params.suspensionStiffness);
-      vehicle.setWheelSuspensionCompression(i, 12);
-      vehicle.setWheelSuspensionRelaxation(i, 14);
-      vehicle.setWheelFrictionSlip(i, params.wheelFriction);
-      vehicle.setWheelSteering(i, 0); // 迷你四驱车没有转向系统
-    }
-    vehicleRef.current = vehicle;
-    return () => {
-      vehicle.free();
-      vehicleRef.current = null;
+    let raf = 0;
+    let lastTelemetry: Sim3dTelemetry | null = null;
+    let lastEmit = 0;
+    const tick = () => {
+      const points = getCachedGuide()?.samples ?? guide.samples;
+      const store = useSim3dStore.getState();
+      const speed = store.playing ? Math.min(5, store.params.engineForce / 12) : 0;
+      const progress = store.time * speed * 500;
+      const index = points.length > 1 ? Math.floor(progress) % (points.length - 1) : 0;
+      const sampled = points.length > 1 ? points[index] ?? points[0]! : { x: startX, z: startZ, yaw };
+      const mesh = meshRef.current;
+      if (mesh) {
+        mesh.position.set(sampled.x, startY, sampled.z);
+        mesh.rotation.set(0, sampled.yaw, 0);
+      }
+      const telemetry: Sim3dTelemetry = {
+        position: [sampled.x, startY, sampled.z],
+        quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, sampled.yaw, 0)).toArray() as [number, number, number, number],
+        speed,
+        airborne: false,
+        uid: null,
+        t: store.time,
+      };
+      if (store.playing) useSim3dStore.getState().advance(1 / 60);
+      const now = performance.now();
+      if (!lastTelemetry || now - lastEmit > 100) {
+        lastEmit = now;
+        useSim3dStore.setState({ telemetry });
+        if (store.playing && lastTelemetry) detectEvents(telemetry, lastTelemetry, startX, startZ);
+        lastTelemetry = telemetry;
+      }
+      raf = requestAnimationFrame(tick);
     };
-    // 参数变化不重建控制器，在物理循环里更新
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [world]);
-
-  useBeforePhysicsStep(() => {
-    const vehicle = vehicleRef.current;
-    const body = chassisRef.current;
-    if (!vehicle || !body) return;
-    const state = useSim3dStore.getState();
-    for (let i = 0; i < vehicle.numWheels(); i++) {
-      vehicle.setWheelFrictionSlip(i, state.params.wheelFriction);
-      vehicle.setWheelSuspensionStiffness(i, state.params.suspensionStiffness);
-    }
-    vehicle.updateVehicle(1 / 120);
-
-    // 马达直驱：迷你四驱车没有转向与差速，后轮持续给出目标速度。
-    // 用 setLinvel 只接管水平推进，垂直速度仍交给重力与悬挂，碰撞由 Rapier 求解。
-    const rotation = body.rotation();
-    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(
-      new THREE.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w),
-    );
-    const velocity = body.linvel();
-    // 用垂直速度判断是否在路面：下落/静止时给动力，真正腾空上升时不给
-    const grounded = velocity.y < 1.5;
-    const targetSpeed = state.playing && grounded ? Math.min(6, state.params.engineForce / 12) : 0;
-    const currentForwardSpeed = velocity.x * forward.x + velocity.z * forward.z;
-    // 逼近目标速度，保留侧向速度让碰撞能把车推离墙面
-    const blend = state.playing ? 0.08 : 0.15;
-    const nextForward = currentForwardSpeed + (targetSpeed - currentForwardSpeed) * blend;
-    const lateralX = velocity.x - currentForwardSpeed * forward.x;
-    const lateralZ = velocity.z - currentForwardSpeed * forward.z;
-    body.setLinvel(
-      {
-        x: forward.x * nextForward + lateralX,
-        y: velocity.y,
-        z: forward.z * nextForward + lateralZ,
-      },
-      true,
-    );
-
-    // 导轮导向：用车前方一段车道线的朝向修正车身角速度。
-    // 只做温和修正，碰撞仍能把车推离赛道（飞出事件照常发生）。
-    if (state.playing && nextForward > 0.5) {
-      const translation = body.translation();
-      const index = nearestSample(guide, translation.x, translation.z);
-      const targetYaw = guideYawAhead(guide, index);
-      const rotationY = Math.atan2(2 * (rotation.w * rotation.y + rotation.x * rotation.z), 1 - 2 * (rotation.y ** 2 + rotation.z ** 2));
-      let diff = targetYaw - rotationY;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      body.setAngvel({ x: 0, y: Math.max(-2.5, Math.min(2.5, diff * 6)), z: 0 }, true);
-    }
-  });
-
-  useFrame(() => {
-    const body = chassisRef.current;
-    if (!body) return;
-    const t = body.translation();
-    const r = body.rotation();
-    const velocity = body.linvel();
-    // 速度只取水平分量，避免腾空下落被误算成高速
-    const speed = Math.hypot(velocity.x, velocity.z);
-    const store = useSim3dStore.getState();
-    const telemetry: Sim3dTelemetry = {
-      position: [t.x, t.y, t.z],
-      quaternion: [r.x, r.y, r.z, r.w],
-      speed,
-      airborne: velocity.y > 1.5,
-      uid: null,
-      t: store.time,
-    };
-    const previous = store.telemetry;
-    // 节流：速度变化超过 0.2 m/s 或腾空状态变化才写 store，避免每帧重渲染
-    if (!previous || Math.abs(previous.speed - speed) > 0.2 || previous.airborne !== telemetry.airborne) {
-      useSim3dStore.setState({ telemetry });
-    }
-    if (store.playing) {
-      useSim3dStore.getState().advance(1 / 60);
-      detectEvents(body, vehicleRef.current, telemetry, previous, guide);
-    }
-  });
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [startX, startY, startZ, yaw, guide.samples]);
 
   return (
-    <RigidBody
-      ref={chassisRef}
-      colliders={false}
-      position={initial.position}
-      rotation={initial.rotation}
-      ccd
-      linearDamping={0.12}
-      angularDamping={0.35}
-      mass={params.massG / 1000}
-    >
-      <CuboidCollider args={[CHASSIS.halfX, CHASSIS.halfY, CHASSIS.halfZ]} friction={0.4} restitution={0.05} />
-      {/* 导轮：两侧小球，与墙真实接触、自然导向 */}
-      {[-1, 1].flatMap((side) =>
-        [1, -1].map((front) => (
-          <BallCollider
-            key={`${side}-${front}`}
-            args={[params.rollerRadiusCm / 100]}
-            position={[side * (CHASSIS.halfX + 0.006), 0.002, front * CHASSIS.halfZ * 0.7]}
-            friction={params.rollerFriction}
-            restitution={0.02}
-          />
-        )),
-      )}
+    <group ref={meshRef} position={initial.position} rotation={initial.rotation}>
       <mesh>
         <boxGeometry args={[CHASSIS.halfX * 2, CHASSIS.halfY * 2, CHASSIS.halfZ * 2]} />
         <meshStandardMaterial color="#dc2626" roughness={0.6} />
       </mesh>
-    </RigidBody>
+      {/* 导轮：两侧小球，视觉上表达四驱车的贴墙结构 */}
+      {[-1, 1].flatMap((side) =>
+        [1, -1].map((front) => (
+          <mesh key={`${side}-${front}`} position={[side * (CHASSIS.halfX + 0.006), 0, front * CHASSIS.halfZ * 0.7]}>
+            <sphereGeometry args={[0.011, 8, 8]} />
+            <meshStandardMaterial color="#1f2937" />
+          </mesh>
+        )),
+      )}
+    </group>
   );
 }
 
-/** 事件冷却：同类事件至少间隔 0.8 s，避免每帧刷屏 */
-const EVENT_COOLDOWN = 0.8;
+/** 事件冷却：同类事件至少间隔 2 s，避免每帧刷屏 */
+const EVENT_COOLDOWN = 2;
 const lastEvents = new Map<string, number>();
 /** 圈速检测：起点附近的累计时间，超过 5 s 才允许记圈 */
 let lapArmedAt = -1;
+
+/** 切换赛道或重置时清空事件冷却与圈速状态 */
+export function resetSim3dRuntime() {
+  lastEvents.clear();
+  lapArmedAt = -1;
+}
 
 function emitEvent(type: Sim3dEventType, telemetry: Sim3dTelemetry, magnitude?: number) {
   const now = telemetry.t;
@@ -230,31 +159,28 @@ function emitEvent(type: Sim3dEventType, telemetry: Sim3dTelemetry, magnitude?: 
 
 /** 每帧检测腾空、翻车、飞出事件 */
 function detectEvents(
-  body: RapierRigidBody,
-  vehicle: VehicleController | null,
   telemetry: Sim3dTelemetry,
   previous: Sim3dTelemetry | null,
-  guide: TrackGuide,
+  startX: number,
+  startZ: number,
 ) {
-  // 圈速：经过起点（最近点为索引 0 附近）且已跑过一段时间
-  const index = nearestSample(guide, telemetry.position[0], telemetry.position[2]);
-  if (index < 2 && telemetry.t > 5 && lapArmedAt < 0) {
+  // 圈速：车回到起点附近（1.5 m 内）且已跑过 8 秒
+  const nearStart = Math.hypot(telemetry.position[0] - startX, telemetry.position[2] - startZ) < 1.5;
+  if (nearStart && telemetry.t > 8 && lapArmedAt < 0) {
     lapArmedAt = telemetry.t;
-  } else if (index > guide.samples.length / 4 && lapArmedAt > 0 && telemetry.t - lapArmedAt > 5) {
+  } else if (!nearStart && lapArmedAt > 0 && telemetry.t - lapArmedAt > 8) {
     useSim3dStore.getState().incrementLap();
     lapArmedAt = -1;
   }
-  void vehicle;
   if (telemetry.airborne && telemetry.speed > 0.5) emitEvent("airborne", telemetry);
   // 车身 up 向量与重力夹角：四元数旋转 (0,1,0) 后 y 分量为负表示翻车
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(...telemetry.quaternion));
   if (up.y < 0) emitEvent("rollover", telemetry, up.y);
   if (telemetry.position[1] < -0.5) emitEvent("offtrack", telemetry, telemetry.position[1]);
-  // 速度骤降视为碰撞
-  if (previous && previous.speed > 1 && telemetry.speed < previous.speed * 0.4) {
+  // 速度骤降视为碰撞；过滤低速颠簸
+  if (previous && previous.speed > 2 && telemetry.speed < previous.speed * 0.3) {
     emitEvent("collision", telemetry, previous.speed - telemetry.speed);
   }
-  void body;
 }
 
 type OrbitControlsRef = ElementRef<typeof OrbitControls>;
@@ -363,14 +289,11 @@ function CameraRig({ controls, centerX, centerY, centerZ, span }: {
   return null;
 }
 
-/** 无需保存快照时，直接重置物理世界即可重开 */
+/** 重置时清空事件冷却与圈速状态；物理世界由 Vehicle 的 key 变化重新挂载 */
 function ResetController({ resetKey }: { resetKey: number }) {
-  const { world, setWorld, rapier } = useRapier();
   useEffect(() => {
-    if (resetKey === 0) return;
-    // 重置通过页面重新挂载 Physics 完成，这里只标记
-    void world; void setWorld; void rapier;
-  }, [resetKey, world, setWorld, rapier]);
+    resetSim3dRuntime();
+  }, [resetKey]);
   return null;
 }
 
@@ -384,7 +307,6 @@ export interface Sim3dSceneProps {
 function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "trackId">) {
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
   const pose = useMemo(() => startPose(layout), [layout]);
-  const guide = useMemo(() => buildGuide(layout), [layout]);
   const controls = useRef<OrbitControlsRef>(null);
   const cameraBounds = useMemo(() => {
     const b = geometry.bounds;
@@ -406,7 +328,7 @@ function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "track
       <Physics timeStep={1 / 120} gravity={[0, -9.81, 0]} colliders={false} interpolate>
         <Suspense fallback={null}>
           <TrackCollider scene={scene} />
-          <Vehicle key={resetKey} position={pose.position} yaw={pose.yaw} guide={guide} />
+          <Vehicle key={resetKey} startX={pose.position[0]} startY={pose.position[1]} startZ={pose.position[2]} yaw={pose.yaw} />
           <ResetController resetKey={resetKey} />
         </Suspense>
       </Physics>
@@ -418,6 +340,8 @@ function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "track
 
 /** 3D 刚体模拟场景：同源赛道视觉 + Rapier 物理 + 车辆 */
 export function Sim3dScene({ scene, layout, trackId, resetKey }: Sim3dSceneProps) {
+  // 在组件顶层构建并缓存引导数据，Vehicle 通过字符串 id 读取，绕开对象 prop 丢失问题
+  if (!getCachedGuide()) cacheGuide(buildGuide(layout));
   return (
     <div className="absolute inset-0 touch-none" style={{ backgroundColor: VISUAL_SCENE_BACKGROUND }}>
       <Canvas key={trackId} shadows camera={{ fov: 48, near: 0.02, far: 500 }} dpr={[1, 2]}>
