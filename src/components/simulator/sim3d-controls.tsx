@@ -76,6 +76,16 @@ export function Sim3dControls() {
           {telemetry?.airborne ? "腾空" : "着地"}
         </span>
         <span className="ml-auto tabular-nums text-muted-foreground">事件 {events.length}</span>
+        {events.length > 0 && (
+          <span className="w-full truncate text-[10px] text-muted-foreground">
+            {events.slice(-3).reverse().map((event, index) => (
+              <span key={`${event.t}-${event.type}-${index}`} className="mr-2">
+                {event.type === "airborne" ? "腾空" : event.type === "rollover" ? "翻车" : event.type === "collision" ? "碰撞" : event.type === "offtrack" ? "飞出" : "圈"}
+                @{event.t.toFixed(1)}s
+              </span>
+            ))}
+          </span>
+        )}
       </div>
 
       <div className="mt-2 flex items-center gap-1.5">
@@ -103,7 +113,7 @@ export function Sim3dControls() {
         <div className="mt-2 space-y-1.5 border-t pt-2 text-xs">
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">马达力</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={5} max={60} step={1} value={params.engineForce}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={5} max={120} step={5} value={params.engineForce}
               onChange={(event) => setParams({ engineForce: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.engineForce}</span>
           </label>

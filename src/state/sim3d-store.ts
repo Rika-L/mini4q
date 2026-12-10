@@ -23,9 +23,6 @@ export interface Sim3dState {
   laps: number;
   /** 重置计数：变化时页面重新挂载物理世界 */
   resetKey: number;
-  /** 调试信息（碰撞面数、起点） */
-  debug: string;
-  setDebug: (value: string) => void;
   setPlaying: (playing: boolean) => void;
   toggle: () => void;
   stop: () => void;
@@ -45,14 +42,12 @@ export const useSim3dStore = create<Sim3dState>()((set) => ({
   playing: false,
   time: 0,
   rate: 1,
-  cameraMode: "follow",
+  cameraMode: "orbit",
   params: { ...DEFAULT_SIM3D_PARAMS },
   telemetry: null,
   events: [],
   laps: 0,
   resetKey: 0,
-  debug: "",
-  setDebug: (debug) => set({ debug }),
   setPlaying: (playing) => set({ playing }),
   toggle: () => set((state) => ({ playing: !state.playing })),
   stop: () => set({ playing: false, time: 0 }),

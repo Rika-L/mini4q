@@ -83,7 +83,7 @@ export function startPose(layout: KLLayout | null): { position: [number, number,
   const dz = (second.y - first.y) * SIM_UNIT_SCALE;
   const yaw = Math.atan2(dx, dz);
   const z = (first.z ?? 0) * SIM_UNIT_SCALE;
-  // 车体中心 = 路面 + 半高 + 悬挂行程 + 轮半径，让射线立即触地
-  const centerHeight = 0.01 + 0.012 + 0.012;
+  // 车体中心 = 路面 + 半高 + 轮半径，保证轮子射线立即触地
+  const centerHeight = 0.01 + 0.012;
   return { position: [first.x * SIM_UNIT_SCALE, z + centerHeight, first.y * SIM_UNIT_SCALE], yaw };
 }

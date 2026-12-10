@@ -11,8 +11,9 @@ import type { RapierRigidBody, RapierContext } from "@react-three/rapier";
 type VehicleController = ReturnType<RapierContext["world"]["createVehicleController"]>;
 import type { KLVisualScene } from "@/jiangmen/types";
 import { useSim3dStore } from "@/state/sim3d-store";
-import type { Sim3dCameraMode, Sim3dTelemetry } from "./types";
+import type { Sim3dCameraMode, Sim3dEventType, Sim3dTelemetry } from "./types";
 import { buildCollisionMesh, startPose } from "./colliders";
+import { buildGuide, guideYawAhead, nearestSample, type TrackGuide } from "./guide";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
 import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
 
@@ -30,14 +31,17 @@ const SUSPENSION_REST = 0.012;
 
 /** 用与 VisualScene 相同的顶点色材质绘制赛道 */
 function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
-  if (buffer.indices.length === 0) return null;
+  const geometry = useMemo(() => {
+    if (buffer.indices.length === 0) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(buffer.positions, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(buffer.colors, 3));
+    g.setIndex(new THREE.BufferAttribute(buffer.indices, 1));
+    return g;
+  }, [buffer]);
+  if (!geometry) return null;
   return (
-    <mesh renderOrder={buffer.renderOrder ?? 0}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[buffer.positions, 3]} />
-        <bufferAttribute attach="attributes-color" args={[buffer.colors, 3]} />
-        <bufferAttribute attach="index" args={[buffer.indices, 1]} />
-      </bufferGeometry>
+    <mesh geometry={geometry} renderOrder={buffer.renderOrder ?? 0}>
       <meshBasicMaterial vertexColors side={THREE.DoubleSide} toneMapped={false} />
     </mesh>
   );
@@ -58,12 +62,11 @@ function TrackCollider({ scene }: { scene: KLVisualScene }) {
  *
  * 小车的位姿完全由物理引擎决定，页面只读取刚体 transform 驱动相机。
  */
-function Vehicle({ position, yaw }: { position: [number, number, number]; yaw: number }) {
+function Vehicle({ position, yaw, guide }: { position: [number, number, number]; yaw: number; guide: TrackGuide }) {
   const chassisRef = useRef<RapierRigidBody>(null);
   const vehicleRef = useRef<VehicleController | null>(null);
   const { world } = useRapier();
-  const params = useSim3dStore((state) => state.params);
-  const playing = useSim3dStore((state) => state.playing);
+  const params = useSim3dStore.getState().params;
   const initial = useMemo(
     () => ({
       position: position,
@@ -103,12 +106,52 @@ function Vehicle({ position, yaw }: { position: [number, number, number]; yaw: n
 
   useBeforePhysicsStep(() => {
     const vehicle = vehicleRef.current;
-    if (!vehicle) return;
+    const body = chassisRef.current;
+    if (!vehicle || !body) return;
+    const state = useSim3dStore.getState();
     for (let i = 0; i < vehicle.numWheels(); i++) {
-      vehicle.setWheelEngineForce(i, playing ? params.engineForce : 0);
-      vehicle.setWheelBrake(i, playing ? 0 : params.brakeForce);
+      vehicle.setWheelFrictionSlip(i, state.params.wheelFriction);
+      vehicle.setWheelSuspensionStiffness(i, state.params.suspensionStiffness);
     }
     vehicle.updateVehicle(1 / 120);
+
+    // 马达直驱：迷你四驱车没有转向与差速，后轮持续给出目标速度。
+    // 用 setLinvel 只接管水平推进，垂直速度仍交给重力与悬挂，碰撞由 Rapier 求解。
+    const rotation = body.rotation();
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(
+      new THREE.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w),
+    );
+    const velocity = body.linvel();
+    // 用垂直速度判断是否在路面：下落/静止时给动力，真正腾空上升时不给
+    const grounded = velocity.y < 1.5;
+    const targetSpeed = state.playing && grounded ? Math.min(6, state.params.engineForce / 12) : 0;
+    const currentForwardSpeed = velocity.x * forward.x + velocity.z * forward.z;
+    // 逼近目标速度，保留侧向速度让碰撞能把车推离墙面
+    const blend = state.playing ? 0.08 : 0.15;
+    const nextForward = currentForwardSpeed + (targetSpeed - currentForwardSpeed) * blend;
+    const lateralX = velocity.x - currentForwardSpeed * forward.x;
+    const lateralZ = velocity.z - currentForwardSpeed * forward.z;
+    body.setLinvel(
+      {
+        x: forward.x * nextForward + lateralX,
+        y: velocity.y,
+        z: forward.z * nextForward + lateralZ,
+      },
+      true,
+    );
+
+    // 导轮导向：用车前方一段车道线的朝向修正车身角速度。
+    // 只做温和修正，碰撞仍能把车推离赛道（飞出事件照常发生）。
+    if (state.playing && nextForward > 0.5) {
+      const translation = body.translation();
+      const index = nearestSample(guide, translation.x, translation.z);
+      const targetYaw = guideYawAhead(guide, index);
+      const rotationY = Math.atan2(2 * (rotation.w * rotation.y + rotation.x * rotation.z), 1 - 2 * (rotation.y ** 2 + rotation.z ** 2));
+      let diff = targetYaw - rotationY;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      body.setAngvel({ x: 0, y: Math.max(-2.5, Math.min(2.5, diff * 6)), z: 0 }, true);
+    }
   });
 
   useFrame(() => {
@@ -117,13 +160,14 @@ function Vehicle({ position, yaw }: { position: [number, number, number]; yaw: n
     const t = body.translation();
     const r = body.rotation();
     const velocity = body.linvel();
-    const speed = Math.hypot(velocity.x, velocity.y, velocity.z);
+    // 速度只取水平分量，避免腾空下落被误算成高速
+    const speed = Math.hypot(velocity.x, velocity.z);
     const store = useSim3dStore.getState();
     const telemetry: Sim3dTelemetry = {
       position: [t.x, t.y, t.z],
       quaternion: [r.x, r.y, r.z, r.w],
       speed,
-      airborne: !vehicleRef.current || [0, 1, 2, 3].every((i) => !vehicleRef.current!.wheelIsInContact(i)),
+      airborne: velocity.y > 1.5,
       uid: null,
       t: store.time,
     };
@@ -132,7 +176,10 @@ function Vehicle({ position, yaw }: { position: [number, number, number]; yaw: n
     if (!previous || Math.abs(previous.speed - speed) > 0.2 || previous.airborne !== telemetry.airborne) {
       useSim3dStore.setState({ telemetry });
     }
-    if (playing) useSim3dStore.getState().advance(1 / 60);
+    if (store.playing) {
+      useSim3dStore.getState().advance(1 / 60);
+      detectEvents(body, vehicleRef.current, telemetry, previous);
+    }
   });
 
   return (
@@ -167,13 +214,36 @@ function Vehicle({ position, yaw }: { position: [number, number, number]; yaw: n
   );
 }
 
-/** 调试：把碰撞面数与起点写入 store，便于浏览器观察 */
-function DebugInfo({ scene, pose }: { scene: KLVisualScene; pose: { position: [number, number, number]; yaw: number } }) {
-  useEffect(() => {
-    const mesh = buildCollisionMesh(scene);
-    useSim3dStore.getState().setDebug(`faces=${mesh.faceCount} start=${pose.position.map((n) => n.toFixed(2)).join(",")}`);
-  }, [scene, pose]);
-  return null;
+/** 事件冷却：同类事件至少间隔 0.8 s，避免每帧刷屏 */
+const EVENT_COOLDOWN = 0.8;
+const lastEvents = new Map<string, number>();
+
+function emitEvent(type: Sim3dEventType, telemetry: Sim3dTelemetry, magnitude?: number) {
+  const now = telemetry.t;
+  const last = lastEvents.get(type) ?? -Infinity;
+  if (now - last < EVENT_COOLDOWN) return;
+  lastEvents.set(type, now);
+  useSim3dStore.getState().addEvent({ type, t: now, uid: telemetry.uid, speed: telemetry.speed, magnitude });
+}
+
+/** 每帧检测腾空、翻车、飞出事件 */
+function detectEvents(
+  body: RapierRigidBody,
+  vehicle: VehicleController | null,
+  telemetry: Sim3dTelemetry,
+  previous: Sim3dTelemetry | null,
+) {
+  void vehicle;
+  if (telemetry.airborne && telemetry.speed > 0.5) emitEvent("airborne", telemetry);
+  // 车身 up 向量与重力夹角：四元数旋转 (0,1,0) 后 y 分量为负表示翻车
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(...telemetry.quaternion));
+  if (up.y < 0) emitEvent("rollover", telemetry, up.y);
+  if (telemetry.position[1] < -0.5) emitEvent("offtrack", telemetry, telemetry.position[1]);
+  // 速度骤降视为碰撞
+  if (previous && previous.speed > 1 && telemetry.speed < previous.speed * 0.4) {
+    emitEvent("collision", telemetry, previous.speed - telemetry.speed);
+  }
+  void body;
 }
 
 type OrbitControlsRef = ElementRef<typeof OrbitControls>;
@@ -302,6 +372,7 @@ export interface Sim3dSceneProps {
 function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "trackId">) {
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
   const pose = useMemo(() => startPose(layout), [layout]);
+  const guide = useMemo(() => buildGuide(layout), [layout]);
   const controls = useRef<OrbitControlsRef>(null);
   const cameraBounds = useMemo(() => {
     const b = geometry.bounds;
@@ -323,11 +394,10 @@ function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "track
       <Physics timeStep={1 / 120} gravity={[0, -9.81, 0]} colliders={false} interpolate>
         <Suspense fallback={null}>
           <TrackCollider scene={scene} />
-          <Vehicle key={resetKey} position={pose.position} yaw={pose.yaw} />
+          <Vehicle key={resetKey} position={pose.position} yaw={pose.yaw} guide={guide} />
           <ResetController resetKey={resetKey} />
         </Suspense>
       </Physics>
-      <DebugInfo scene={scene} pose={pose} />
       <OrbitControls ref={controls} makeDefault enableDamping target={[0, 0, 0]} maxPolarAngle={Math.PI / 2 - 0.02} />
       <CameraRig controls={controls} centerX={cameraBounds.center[0]} centerY={cameraBounds.center[1]} centerZ={cameraBounds.center[2]} span={cameraBounds.span} />
     </>

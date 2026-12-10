@@ -26,9 +26,9 @@ export interface Sim3dParams {
 
 export const DEFAULT_SIM3D_PARAMS: Sim3dParams = {
   massG: 150,
-  engineForce: 26,
+  engineForce: 30,
   brakeForce: 4,
-  wheelFriction: 3.2,
+  wheelFriction: 1.6,
   suspensionStiffness: 90,
   rollerFriction: 0.85,
   rollerRadiusCm: 1.2,
