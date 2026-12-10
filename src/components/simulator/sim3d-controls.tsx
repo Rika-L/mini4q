@@ -16,6 +16,8 @@ export function Sim3dControls() {
   const time = useSim3dStore((state) => state.time);
   const rate = useSim3dStore((state) => state.rate);
   const cameraMode = useSim3dStore((state) => state.cameraMode);
+  const lane = useSim3dStore((state) => state.lane);
+  const setLane = useSim3dStore((state) => state.setLane);
   // 物理循环每帧写入 telemetry，用 rAF 节流轮询到 10 Hz，避免每帧重渲染整个控制条
   const [telemetry, setTelemetry] = useState<Sim3dTelemetry | null>(null);
   useEffect(() => {
@@ -95,6 +97,18 @@ export function Sim3dControls() {
             ))}
           </span>
         )}
+      </div>
+
+      <div className="mt-2 flex items-center gap-1.5">
+        <span className="text-xs text-muted-foreground">车道</span>
+        <ButtonGroup>
+          {[0, 1, 2, 3, 4].map((index) => (
+            <Button key={index} size="xs" variant={lane === index ? "secondary" : "ghost"}
+              aria-pressed={lane === index} title={`第 ${index + 1} 车道`} onClick={() => setLane(index)}>
+              {index + 1}
+            </Button>
+          ))}
+        </ButtonGroup>
       </div>
 
       <div className="mt-2 flex items-center gap-1.5">

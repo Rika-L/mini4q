@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { DEFAULT_SIM3D_PARAMS, type Sim3dCameraMode, type Sim3dEvent, type Sim3dParams, type Sim3dTelemetry } from "@/sim3d/types";
+import { setCurrentLane } from "@/sim3d/path-cache";
 
 /** 3D 模拟状态：独立于编辑器 store，不进入撤销历史 */
 export interface Sim3dState {
@@ -13,6 +14,8 @@ export interface Sim3dState {
   rate: number;
   /** 相机模式 */
   cameraMode: Sim3dCameraMode;
+  /** 当前模拟车道 0～4 */
+  lane: number;
   /** 车辆调校参数 */
   params: Sim3dParams;
   /** 最近一帧遥测，由物理循环直接写入，不订阅以避免每帧重渲染 */
@@ -29,6 +32,7 @@ export interface Sim3dState {
   reset: () => void;
   setRate: (rate: number) => void;
   setCameraMode: (mode: Sim3dCameraMode) => void;
+  setLane: (lane: number) => void;
   setParams: (patch: Partial<Sim3dParams>) => void;
   resetParams: () => void;
   advance: (seconds: number) => void;
@@ -43,6 +47,7 @@ export const useSim3dStore = create<Sim3dState>()((set) => ({
   time: 0,
   rate: 1,
   cameraMode: "orbit",
+  lane: 2,
   params: { ...DEFAULT_SIM3D_PARAMS },
   telemetry: null,
   events: [],
@@ -61,6 +66,10 @@ export const useSim3dStore = create<Sim3dState>()((set) => ({
   })),
   setRate: (rate) => set({ rate }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
+  setLane: (lane) => {
+    set({ lane: Math.max(0, Math.min(4, Math.round(lane))) });
+    setCurrentLane(lane);
+  },
   setParams: (patch) => set((state) => ({ params: { ...state.params, ...patch } })),
   resetParams: () => set({ params: { ...DEFAULT_SIM3D_PARAMS } }),
   advance: (seconds) => set((state) => ({ time: state.time + seconds * state.rate })),
