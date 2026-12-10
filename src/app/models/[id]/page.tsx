@@ -19,10 +19,10 @@ import {
   toneLabel,
 } from "@/lib/piece-format";
 
-/** 详情页按路由参数读取固定目录，不参与即时导航的静态外壳优化 */
-export const instant = false;
-
 /** 零件目录是固定的，预渲染所有详情页，避免运行时读取路由参数 */
+export const dynamicParams = false;
+
+
 export function generateStaticParams() {
   return getCatalog(5).map((def) => ({ id: def.id }));
 }
