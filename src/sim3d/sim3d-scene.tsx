@@ -75,15 +75,7 @@ function Vehicle({ startX, startY, startZ, yaw }: {
   startX: number; startY: number; startZ: number; yaw: number;
 }) {
   // 从模块级缓存读取，避免 React Compiler 丢失对象 prop
-  const guide = getCachedGuide() ?? { samples: [], lengths: [], total: 0 };
   /** 沿路径的累计弧长（米） */
-  const initial = useMemo(
-    () => ({
-      position: [startX, startY, startZ] as [number, number, number],
-      rotation: [0, yaw, 0] as [number, number, number],
-    }),
-    [startX, startY, startZ, yaw],
-  );
 
   const meshRef = useRef<THREE.Group>(null);
   // guide 放进 ref，rAF 循环通过 ref 读取，避免闭包缓存
@@ -93,30 +85,36 @@ function Vehicle({ startX, startY, startZ, yaw }: {
     let raf = 0;
     let lastTelemetry: Sim3dTelemetry | null = null;
     let lastEmit = 0;
+    let lastTick = performance.now();
+    let progress = 0;
     const tick = () => {
+      const now = performance.now();
+      const delta = Math.min((now - lastTick) / 1000, 0.05);
+      lastTick = now;
       const store = useSim3dStore.getState();
       const speed = store.playing ? Math.min(5, store.params.engineForce / 12) : 0;
-      const progress = store.time * speed;
+      if (store.playing) {
+        progress += delta * speed;
+        useSim3dStore.getState().advance(delta);
+      }
+      // 按索引插值采样（连续、无瞬移）
       const surface = sampleCurrentPath(progress);
       const mesh = meshRef.current;
       if (mesh && surface) {
+        // 位置平滑插值，避免逐点跳动
         mesh.position.set(surface.x, surface.y + CAR_HEIGHT, surface.z);
-        // 车身朝向：用路面法线 + 前进切线构造正交基。
-        // 彩虹拱桥上法线朝下，车自然翻顶；横坡上车随面倾斜。
-        const guidePoint = getCachedGuide()?.samples[0] ?? null;
-        const ahead = sampleSurfaceAhead(progress + 0.05) ?? surface;
-        mesh.quaternion.copy(orientationFromSurface(surface.normal, surface, ahead, guidePoint));
+        const ahead = sampleCurrentPath(progress + 0.12) ?? surface;
+        const target = orientationFromSurface(surface.normal, surface, ahead, null);
+        mesh.quaternion.slerp(target, 0.25);
       }
       const telemetry: Sim3dTelemetry = {
-        position: surface ? [surface.x, surface.y, surface.z] : [startX, startY, startZ],
+        position: mesh ? [mesh.position.x, mesh.position.y, mesh.position.z] : [startX, startY, startZ],
         quaternion: mesh?.quaternion.toArray() as [number, number, number, number] ?? [0, yaw, 0, 1],
         speed,
         airborne: false,
         uid: surface?.uid ?? null,
         t: store.time,
       };
-      if (store.playing) useSim3dStore.getState().advance(1 / 60);
-      const now = performance.now();
       if (!lastTelemetry || now - lastEmit > 100) {
         lastEmit = now;
         useSim3dStore.setState({ telemetry });
@@ -127,10 +125,10 @@ function Vehicle({ startX, startY, startZ, yaw }: {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [startX, startY, startZ, yaw, guide.samples]);
+  }, [startX, startY, startZ, yaw]);
 
   return (
-    <group ref={meshRef} position={initial.position} rotation={initial.rotation}>
+    <group ref={meshRef}>
       <mesh>
         <boxGeometry args={[CHASSIS.halfX * 2, CHASSIS.halfY * 2, CHASSIS.halfZ * 2]} />
         <meshStandardMaterial color="#dc2626" roughness={0.6} />
@@ -146,12 +144,6 @@ function Vehicle({ startX, startY, startZ, yaw }: {
       )}
     </group>
   );
-}
-
-/** 取前方一点的路面位置，用于构造行进切线 */
-function sampleSurfaceAhead(distance: number): VisualPathPoint | null {
-  // 直接按长度采样当前车道的三维路径
-  return sampleCurrentPath(distance);
 }
 
 /**
@@ -296,7 +288,7 @@ function driveCamera(driver: CameraDriver, mode: Sim3dCameraMode, telemetry: Sim
     if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
     forward.normalize();
     const target = p.clone().add(new THREE.Vector3(0, CAR_HEIGHT, 0));
-    const desired = target.clone().addScaledVector(forward, -0.55).add(new THREE.Vector3(0, 0.35, 0));
+    const desired = target.clone().addScaledVector(forward, -1.1).add(new THREE.Vector3(0, 0.6, 0));
     camera.position.lerp(desired, 0.1);
     if (controls) {
       controls.target.lerp(target, 0.15);
@@ -393,7 +385,7 @@ export function Sim3dScene({ scene, layout, trackId, resetKey }: Sim3dSceneProps
   // 在组件顶层构建并缓存引导数据，Vehicle 通过字符串 id 读取，绕开对象 prop 丢失问题
   if (!getCachedGuide()) cacheGuide(buildGuide(layout));
   // 三维路面路径：与场景同源，包含坡道高度与彩虹拱桥翻顶
-  cacheVisualPaths(scene, useSim3dStore.getState().lane);
+  cacheVisualPaths(layout, scene, useSim3dStore.getState().lane);
   return (
     <div className="absolute inset-0 touch-none" style={{ backgroundColor: VISUAL_SCENE_BACKGROUND }}>
       <Canvas key={trackId} shadows camera={{ fov: 48, near: 0.02, far: 500 }} dpr={[1, 2]}>

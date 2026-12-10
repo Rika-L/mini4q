@@ -18,7 +18,7 @@ export function Sim3dControls() {
   const cameraMode = useSim3dStore((state) => state.cameraMode);
   const lane = useSim3dStore((state) => state.lane);
   const setLane = useSim3dStore((state) => state.setLane);
-  // 物理循环每帧写入 telemetry，用 rAF 节流轮询到 10 Hz，避免每帧重渲染整个控制条
+  // 物理循环每帧写入 telemetry，HUD 以 10 Hz 轮询显示，避免每帧重渲染控制条
   const [telemetry, setTelemetry] = useState<Sim3dTelemetry | null>(null);
   useEffect(() => {
     let raf = 0;

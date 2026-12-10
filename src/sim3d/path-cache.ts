@@ -1,4 +1,4 @@
-import type { KLVisualScene } from "@/jiangmen/types";
+import type { KLLayout, KLVisualScene } from "@/jiangmen/types";
 import { buildVisualLanePaths, sampleVisualPath, type VisualLanePath, type VisualPathPoint } from "./visual-path";
 
 /**
@@ -10,8 +10,8 @@ import { buildVisualLanePaths, sampleVisualPath, type VisualLanePath, type Visua
 let cachedPaths: VisualLanePath[] = [];
 let cachedLane = 2;
 
-export function cacheVisualPaths(scene: KLVisualScene, lane: number): void {
-  cachedPaths = buildVisualLanePaths(scene);
+export function cacheVisualPaths(layout: KLLayout, scene: KLVisualScene, lane: number): void {
+  cachedPaths = buildVisualLanePaths(layout, scene);
   cachedLane = Math.max(0, Math.min(4, lane));
 }
 
@@ -23,13 +23,18 @@ export function setCurrentLane(lane: number): void {
   cachedLane = Math.max(0, Math.min(4, lane));
 }
 
-/** 按当前车道与行进距离采样路面点 */
+/**
+ * 按弧长采样：distance 单位是米，与物理速度一致。
+ * 路径连续，循环时回到起点是完整的。
+ */
 export function sampleCurrentPath(distance: number): VisualPathPoint | null {
   const path = cachedPaths[cachedLane];
-  if (!path || path.length === 0) return null;
-  // 该路径只覆盖当前车道的一段，循环播放
-  const looped = path.length > 0 ? distance % path.length : 0;
-  return sampleVisualPath(path, looped);
+  if (!path || path.points.length === 0) return null;
+  const total = Math.max(0.001, path.length);
+  // 三角波：到段尾反向行驶，位置连续无瞬移
+  const cycle = distance % (total * 2);
+  const sample = cycle <= total ? cycle : total * 2 - cycle;
+  return sampleVisualPath(path, sample);
 }
 
 export function currentPathLength(): number {
