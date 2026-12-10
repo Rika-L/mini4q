@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getCatalog } from "../catalog";
-import { analyzeTrack, buildLayout, isPortConnected, PORT_JOIN_DISTANCE } from "../geom";
+import { analyzeTrack, isPortConnected, PORT_JOIN_DISTANCE } from "../geom";
 import { createPiece, createTrack } from "../model/factory";
 
 /**
