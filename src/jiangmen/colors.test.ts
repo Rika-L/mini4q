@@ -28,7 +28,7 @@ describe("赛道数据层与取色", () => {
 
   it("家族色与起跑线语义色保持稳定", () => {
     expect(mix("#000000", "#ffffff", 0.5)).toBe("#808080");
-    expect(surfaceColor({ key: "start" }, 0, 0).toLowerCase()).toBe("#e97075");
+    expect(surfaceColor({ key: "start" }, 0, 0).toLowerCase()).toBe("#f7f6f2");
     expect(surfaceColor({ kind: "cliff" }, 0, 0).toLowerCase()).toBe("#e65459");
     expect(surfaceColor({ color: "#123456", heightColor: false }, 0, 0).toLowerCase()).toBe("#123456");
   });

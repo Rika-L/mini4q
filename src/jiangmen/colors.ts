@@ -61,7 +61,8 @@ function paletteColor(value: number): string {
   return HEIGHT_TABLE.at(-1)![1];
 }
 
-const START_COLORS = ["#E97075", "#F1AB59", "#E9D965", "#69B890", "#60A7DE", "#8D7AC3"];
+/** 起点五条车道由左到右依次：白、黄、红、蓝、绿 */
+const START_COLORS = ["#F7F6F2", "#E9D965", "#E97075", "#60A7DE", "#69B890"];
 
 /**
  * 昆仑原版 surfaceColor，额外保留本项目的 projectHeightColor 注入点。
@@ -72,8 +73,8 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
   if (shape.heightColor === false && shape.color) return shape.color;
 
   if (shape.key === "start") {
-    const position = 5 * clamp01(t);
-    const index = Math.min(4, Math.floor(position));
+    const position = (START_COLORS.length - 1) * clamp01(t);
+    const index = Math.min(START_COLORS.length - 2, Math.floor(position));
     return mix(START_COLORS[index]!, START_COLORS[index + 1]!, position - index);
   }
 

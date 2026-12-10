@@ -217,10 +217,19 @@ describe("3D 配色", () => {
     expect(mixColor("#f6f5f0", "#e4d85b", 1)).toBe("#e4d85b");
   });
 
-  it("起点模块按车道做彩虹色", () => {
+  it("起点模块按车道依次铺白、黄、红、蓝、绿", () => {
     const { faces } = facesOfTrack("start");
     expect(new Set(facesOf("road", faces).map((face) => face.color)).size).toBe(5);
-    expect(startLaneColor(0, 5)).not.toBe(startLaneColor(4, 5));
+    expect([0, 1, 2, 3, 4].map((lane) => startLaneColor(lane, 5).toLowerCase())).toEqual([
+      "#f7f6f2",
+      "#e9d965",
+      "#e97075",
+      "#60a7de",
+      "#69b890",
+    ]);
+    // 家族色模式同样保留起点语义色
+    const family = buildTrackFaces(buildLayout(trackOf("start")), "family");
+    expect(new Set(facesOf("road", family.faces).map((face) => face.color)).size).toBe(5);
   });
 
   it("平路米白，家族色模式使用家族色", () => {

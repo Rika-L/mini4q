@@ -639,7 +639,7 @@ function H(a, l, c, y, x, m) {
                         strokeStyle: "#9B494B", hideStart: q.has("".concat(c.id, ":inlet")) || R.has("".concat(c.id, ":inlet")), hideEnd: q.has("".concat(c.id, ":outlet")) || R.has("".concat(c.id, ":outlet"))
                     }), 0;
                 }
-                var P = l.left.length - 1, F = J.get(u);
+                var P = l.left.length - 1, F = J.get(u), laneIndexForBand = l.laneIndex;
                 F || (F = Array.from({
                     length: P
                 }, (function (t, n) {
@@ -654,7 +654,7 @@ function H(a, l, c, y, x, m) {
                         }), (l + o + o + l) / 4 / .12, (a - .5) / P);
                     }
                     var f = (u.left[a - 1].z + u.left[a].z + u.right[a].z + u.right[a - 1].z) / 4 / .12 + h.originZ;
-                    return x(h, f, (a - .5) / P);
+                    return x(h, f, "start" === h.key ? laneIndexForBand / Math.max(1, h.lanes.length - 1) : (a - .5) / P);
                 })), J.set(u, F));
                 var W = function (e) {
                     return F[e - 1];
@@ -701,7 +701,7 @@ function H(a, l, c, y, x, m) {
                     }
                     else {
                         var ie = [l.left[H - 1], l.left[H], l.right[H], l.right[H - 1]];
-                        p(a, ie, k, !0), a.fillStyle = "#F7F6F2", a.fill(), O.has(c.id) || O.set(c.id, i(c).outline), a.save(), p(a, O.get(c.id), k, !0), a.clip(), p(a, ie, k, !0), a.fillStyle = U, a.fill(), a.strokeStyle = a.fillStyle, a.lineWidth = .7, a.stroke(), a.restore(), H++;
+                        p(a, ie, k, !0), a.fillStyle = U, a.fill(), a.strokeStyle = a.fillStyle, a.lineWidth = .7, a.stroke(), H++;
                     }
                 }
                 if (f[c.catalogId]) {

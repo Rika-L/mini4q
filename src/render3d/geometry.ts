@@ -113,8 +113,8 @@ const HEIGHT_STOPS: [number, string][] = [
 
 const FAMILY_PALETTE = { yellow: "#E4D85B", purple: "#CBB3ED" } as const;
 
-/** 起点模块的车道彩虹色 */
-const START_LANE_COLORS = ["#E97075", "#F1AB59", "#E9D965", "#69B890", "#60A7DE", "#8D7AC3"];
+/** 起点五条车道由左到右依次：白、黄、红、蓝、绿，与 Canvas 视图同源 */
+const START_LANE_COLORS = ["#F7F6F2", "#E9D965", "#E97075", "#60A7DE", "#69B890"];
 
 const WALL_GRAY = "#D1D5D5";
 const RAIL_WHITE = "#ffffff";
@@ -166,7 +166,7 @@ function paletteAt(heightMm: number): string {
 
 /** 起点模块：按车道位置在六色彩虹里取色 */
 export function startLaneColor(lane: number, laneCount: number): string {
-  const position = (5 * lane) / Math.max(1, laneCount - 1);
+  const position = ((START_LANE_COLORS.length - 1) * lane) / Math.max(1, laneCount - 1);
   const index = Math.min(START_LANE_COLORS.length - 2, Math.floor(position));
   return mixColor(START_LANE_COLORS[index]!, START_LANE_COLORS[index + 1]!, position - index);
 }
@@ -185,8 +185,9 @@ export function roadColor(
   lane: number,
   laneCount: number,
 ): string {
-  if (mode === "family") return TONE_FILL[tone];
+  // 起点彩虹是语义标识，与 Canvas 一致：家族色模式也不覆盖
   if (isStartPiece(def.id)) return startLaneColor(lane, laneCount);
+  if (mode === "family") return TONE_FILL[tone];
   if (def.height.kind === "drop") return CLIFF_RED;
   if (peakMm <= 0) return BASE_COLOR;
   const family = tone === "slope" || tone === "bank" ? "yellow" : def.id === "rainbow-changer" ? "purple" : null;
