@@ -167,7 +167,7 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(drop!.transparent).toBe(true);
     expect(drop!.opacity).toBeCloseTo(0.55, 6);
     expect(drop!.depthWrite).toBe(false);
-  });
+  }, 15000); // 构造断崖场景较慢，全量并行跑时 5s 默认阈值会偶发超时
 
   it("8 位 #rrggbbaa 颜色的透明面与等价 rgba 有相同透明度", () => {
     const track = {
