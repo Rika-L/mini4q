@@ -81,7 +81,8 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
     const template = BUILTIN_TRACKS[index];
     if (!template) return;
     const copy = copyBuiltinTrack(template);
-    useEditorStore.getState().loadTrack(copy);
+    // 副本是全新的未保存赛道：用 setTrack 载入（loadTrack 会误标为「已保存」）
+    useEditorStore.getState().setTrack(copy);
     onOpenChange(false);
     toast.success(`已复制「${template.name}」，可自由编辑`);
   };

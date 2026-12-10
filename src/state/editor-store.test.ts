@@ -497,4 +497,16 @@ describe("载入赛道时清空撤销历史", () => {
     useEditorStore.getState().loadTrack(createTrack());
     expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
   });
+
+  it("外部载入的未保存赛道（如内置赛道副本）不会沿用旧保存状态", () => {
+    // 先载入一条已保存赛道，制造「已保存」状态
+    useEditorStore.getState().loadTrack(createTrack());
+    expect(useEditorStore.getState().persisted).toBe(true);
+    // 再载入一个全新 id 的赛道（复制内置赛道走的 setTrack 路径）
+    const copy = { ...createTrack(), id: "fresh-copy-id", name: "赛道（副本）" };
+    useEditorStore.getState().setTrack(copy);
+    const state = useEditorStore.getState();
+    expect(state.persisted).toBe(false);
+    expect(state.savedSnapshot).toBeNull();
+  });
 });
