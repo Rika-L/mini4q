@@ -10,11 +10,12 @@ import { buildVisualLanePaths, sampleVisualPath, type VisualLanePath, type Visua
 let cachedPaths: VisualLanePath[] = [];
 let cachedLane = 2;
 
-export function cacheVisualPaths(_coreLayout: unknown, klLayout: KLLayout, scene: KLVisualScene, lane: number): void {
+export function cacheVisualPaths(coreLayout: import("@/core/geom").TrackLayout, klLayout: KLLayout, scene: KLVisualScene, lane: number): void {
   cachedPaths = buildVisualLanePaths({
     moduleIds: klLayout.modules.map((module) => module.id),
     laneSegments: Array.from({ length: 5 }, (_, index) =>
       klLayout.lanes.find((entry) => entry.index === index)?.segments as Array<Array<{ x: number; y: number }>> ?? []),
+    joinedPairs: coreLayout.closure.joinedPairs,
   }, scene);
   cachedLane = Math.max(0, Math.min(4, lane));
 }

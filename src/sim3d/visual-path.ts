@@ -93,18 +93,52 @@ export interface KlPathLayout {
   moduleIds: string[];
   /** 每条车道的逐模块点段（江门内部单位） */
   laneSegments: Array<Array<Array<{ x: number; y: number }>>>;
+  /** 已连接模块索引对，用于重建行驶顺序 */
+  joinedPairs: Array<[number, number]>;
+}
+
+/** 按 joinedPairs 从起点遍历出行驶顺序（数组顺序 ≠ 行驶顺序） */
+function travelOrder(kl: KlPathLayout): number[] {
+  const count = kl.moduleIds.length;
+  const adjacency = new Map<number, number[]>();
+  for (const [a, b] of kl.joinedPairs) {
+    adjacency.set(a, [...(adjacency.get(a) ?? []), b]);
+    adjacency.set(b, [...(adjacency.get(b) ?? []), a]);
+  }
+  const visited = new Set<number>([0]);
+  const order = [0];
+  let current = 0;
+  for (let step = 0; step < count + 2; step++) {
+    const next = (adjacency.get(current) ?? []).find((index) => !visited.has(index));
+    if (next === undefined) break;
+    visited.add(next);
+    order.push(next);
+    current = next;
+  }
+  for (let i = 0; i < count; i++) if (!visited.has(i)) order.push(i);
+  return order;
 }
 
 /** 构建逐车道三维行驶路径：平面取江门车道线，高度取同源路面 */
 export function buildVisualLanePaths(kl: KlPathLayout, scene: KLVisualScene, laneCount = 5): VisualLanePath[] {
+  const order = travelOrder(kl);
   return Array.from({ length: laneCount }, (_, lane) => {
     const surfaces = collectSurfaceSamples(scene, lane);
     const points: VisualPathPoint[] = [];
     const segments = kl.laneSegments[lane] ?? [];
-    for (let moduleIndex = 0; moduleIndex < segments.length; moduleIndex++) {
-      const segment = segments[moduleIndex];
-      if (!segment) continue;
+    for (const moduleIndex of order) {
+      let segment = segments[moduleIndex];
+      if (!segment || segment.length < 2) continue;
       const uid = kl.moduleIds[moduleIndex] ?? "";
+      // 段定向：起点接上一段终点。江门内部坐标换算后比较世界米。
+      const previous = points.at(-1);
+      if (previous) {
+        const first = segment[0]!;
+        const last = segment[segment.length - 1]!;
+        const forward = Math.hypot(first.x * SIM_UNIT_SCALE - previous.x, first.y * SIM_UNIT_SCALE - previous.z);
+        const backward = Math.hypot(last.x * SIM_UNIT_SCALE - previous.x, last.y * SIM_UNIT_SCALE - previous.z);
+        if (backward < forward) segment = [...segment].reverse();
+      }
       for (const point of segment) {
         const x = point.x * SIM_UNIT_SCALE;
         const z = point.y * SIM_UNIT_SCALE;

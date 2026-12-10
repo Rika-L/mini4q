@@ -12,7 +12,7 @@ describe("逐车道三维行驶路径", () => {
     const core = analyzeTrack(trackSchema.parse(track1111)).layout;
     const scene = buildVisualScene(core, "height");
     const kl = buildTrackLayout(core);
-    const paths = buildVisualLanePaths({ moduleIds: kl.modules.map(m=>m.id), laneSegments: Array.from({length:5},(_,l)=>kl.lanes.find(e=>e.index===l)!.segments as Array<Array<{x:number;y:number}>>) }, scene);
+    const paths = buildVisualLanePaths({ moduleIds: kl.modules.map(m=>m.id), laneSegments: Array.from({length:5},(_,l)=>kl.lanes.find(e=>e.index===l)!.segments as Array<Array<{x:number;y:number}>>), joinedPairs: core.closure.joinedPairs }, scene);
     expect(paths).toHaveLength(5);
     for (const path of paths) {
       expect(path.points.length).toBeGreaterThan(100);
@@ -26,14 +26,14 @@ describe("逐车道三维行驶路径", () => {
       expect(maxStep).toBeLessThan(0.3);
     }
     // 路径覆盖完整赛道（~100m）
-    expect(paths[2]!.length).toBeGreaterThan(30);
+    expect(paths[2]!.length).toBeGreaterThan(40);
   });
 
   it("彩虹换道器 4 条翻顶车道 + 1 条贴地车道", () => {
     const core = analyzeTrack(trackSchema.parse(track1111)).layout;
     const scene = buildVisualScene(core, "height");
     const kl = buildTrackLayout(core);
-    const paths = buildVisualLanePaths({ moduleIds: kl.modules.map(m=>m.id), laneSegments: Array.from({length:5},(_,l)=>kl.lanes.find(e=>e.index===l)!.segments as Array<Array<{x:number;y:number}>>) }, scene);
+    const paths = buildVisualLanePaths({ moduleIds: kl.modules.map(m=>m.id), laneSegments: Array.from({length:5},(_,l)=>kl.lanes.find(e=>e.index===l)!.segments as Array<Array<{x:number;y:number}>>), joinedPairs: core.closure.joinedPairs }, scene);
     const rainbow = core.pieces.find((piece) => piece.def?.special === "rainbow");
     expect(rainbow).toBeDefined();
     const uid = rainbow!.piece.uid;
@@ -49,7 +49,7 @@ describe("逐车道三维行驶路径", () => {
     const core = analyzeTrack(BUILTIN_TRACKS[0]!).layout;
     const scene = buildVisualScene(core, "height");
     const kl = buildTrackLayout(core);
-    const paths = buildVisualLanePaths({ moduleIds: kl.modules.map(m=>m.id), laneSegments: Array.from({length:5},(_,l)=>kl.lanes.find(e=>e.index===l)!.segments as Array<Array<{x:number;y:number}>>) }, scene);
+    const paths = buildVisualLanePaths({ moduleIds: kl.modules.map(m=>m.id), laneSegments: Array.from({length:5},(_,l)=>kl.lanes.find(e=>e.index===l)!.segments as Array<Array<{x:number;y:number}>>), joinedPairs: core.closure.joinedPairs }, scene);
     for (const path of paths) {
       const sampled = sampleVisualPath(path, path.length / 2);
       expect(sampled).not.toBeNull();

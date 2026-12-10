@@ -254,7 +254,7 @@ function driveCamera(driver: CameraDriver, mode: Sim3dCameraMode, telemetry: Sim
     forward.y = 0;
     if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
     forward.normalize();
-    const eye = p.clone().add(new THREE.Vector3(0, CAR_HEIGHT + 0.03, 0)).addScaledVector(forward, 0.03);
+    const eye = p.clone().add(new THREE.Vector3(0, CAR_HEIGHT + 0.04, 0)).addScaledVector(forward, 0.18);
     camera.position.copy(eye);
     driver.lookAt.copy(eye).addScaledVector(forward, 2);
     camera.lookAt(driver.lookAt);
