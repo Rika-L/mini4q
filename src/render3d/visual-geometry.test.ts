@@ -75,7 +75,8 @@ function distinctColors(mesh: VisualMeshBuffer): number {
   return colors.size;
 }
 
-// 每条用例都要构造一份完整江门视觉场景，全量并行时单条可能超过 5s 默认阈值
+// 每条用例都要构造一份完整江门视觉场景（单独跑约 1～9s），全量并行时受机器负载影响可能更慢。
+// 30s 仍远低于死循环级别，只用于消除慢机器上的偶发超时。
 describe("Canvas 场景 → three.js 顶点色几何", () => {
   it("起点、20° 弯道、彩虹换道器、坡道、断崖都在五轨目录中", () => {
     const ids = new Set(getCatalog(5).map((def) => def.id));
@@ -234,4 +235,4 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(geometry.meshes.find((mesh) => mesh.key === "rail")).toBeDefined();
     expect(geometry.meshes.find((mesh) => mesh.key === "supports")).toBeDefined();
   });
-}, 15000);
+}, 30000);
