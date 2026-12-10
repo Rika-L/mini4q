@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { createPiece, createTrack } from "../model/factory";
+import type { Piece, Track } from "../model/types";
+import { autoAlignTrack, findMisalignments } from "./auto-align";
+import { normalizeAngle } from "./math";
+import { buildLayout, TRACK_WIDTH } from "./layout";
+import { samplePiece } from "./sample";
+
+type Spec = { id: string } & Partial<Omit<Piece, "uid" | "defId">>;
+
+function track(...specs: Spec[]): Track {
+  const base = createTrack();
+  return { ...base, pieces: specs.map(({ id, ...rest }) => createPiece(id, rest)) };
+}
+
+describe("赛道自动对齐", () => {
+  it("入口靠近前一个模块的出口时，平移并旋转到精确对齐", () => {
+    const input = track({ id: "start" }, { id: "straight-full", free: { x: 64, y: 3, heading: 10 } });
+    const result = autoAlignTrack(input);
+    expect(result.count).toBe(1);
+    const aligned = buildLayout(result.track).pieces[1]!;
+    expect(aligned.entry.x).toBeCloseTo(60, 6);
+    expect(aligned.entry.y).toBeCloseTo(0, 6);
+    expect(aligned.entry.heading).toBeCloseTo(0, 6);
+  });
+
+  it("出口靠近起点入口时对接收尾，弯道前的直道也不会反向移动起点", () => {
+    const input = track({ id: "start" }, { id: "straight-full", free: { x: -124, y: 2, heading: 0 } });
+    const result = autoAlignTrack(input);
+    expect(result.count).toBe(1);
+    const aligned = buildLayout(result.track).pieces[1]!;
+    expect(aligned.exit.x).toBeCloseTo(0, 6);
+    expect(aligned.exit.y).toBeCloseTo(0, 6);
+    expect(buildLayout(result.track).pieces[0]!.entry).toMatchObject({ x: 0, y: 0 });
+  });
+
+  it("弯道出口贴到起点入口时按旋转后的向量摆放，弯道不会被拉偏", () => {
+    const curve = buildLayout(track({ id: "start" }, { id: "corner-90" })).pieces[1]!;
+    const baseExit = samplePiece(curve.def!, curve.entry, curve.flip, TRACK_WIDTH[5]).exit;
+    // 让弯道出口几乎水平，再把它放到起点入口附近，模拟截图里弯道接起跑线的场景
+    const heading = normalizeAngle(-baseExit.heading + 8);
+    const rotated = samplePiece(curve.def!, { ...curve.entry, heading }, curve.flip, TRACK_WIDTH[5]).exit;
+    const free = {
+      x: 0 - (rotated.x - curve.entry.x) + 3,
+      y: 0 - (rotated.y - curve.entry.y) + 2,
+      heading,
+    };
+    const input = track({ id: "start" }, { id: "corner-90", free });
+    const result = autoAlignTrack(input);
+    expect(result.count).toBe(1);
+    const aligned = buildLayout(result.track).pieces[1]!;
+    expect(aligned.exit.x).toBeCloseTo(0, 4);
+    expect(aligned.exit.y).toBeCloseTo(0, 4);
+    expect(aligned.exit.heading).toBeCloseTo(0, 4);
+  });
+
+  it("保留附加转角：对齐后的入口朝向仍然等于 free 朝向加 turn", () => {
+    const input = track({ id: "start" }, { id: "straight-full", turn: 15, free: { x: 64, y: 3, heading: 10 } });
+    const result = autoAlignTrack(input);
+    const aligned = buildLayout(result.track).pieces[1]!;
+    expect(aligned.entry.heading).toBeCloseTo(0, 6);
+    expect(result.track.pieces[1]!.free!.heading).toBeCloseTo(-15, 6);
+    expect(result.track.pieces[1]!.turn).toBe(15);
+  });
+
+  it("本来就接好的顺序拼接赛道不需要修改", () => {
+    const input = track({ id: "start" }, { id: "straight-full" }, { id: "straight-full" });
+    expect(findMisalignments(buildLayout(input))).toHaveLength(0);
+    const result = autoAlignTrack(input);
+    expect(result.count).toBe(0);
+    expect(result.track).toBe(input);
+  });
+
+  it("朝向差超出旋转步长时不强行对齐", () => {
+    const input = track({ id: "start" }, { id: "straight-full", free: { x: 64, y: 3, heading: 90 } });
+    expect(findMisalignments(buildLayout(input))).toHaveLength(0);
+    expect(autoAlignTrack(input).track).toBe(input);
+  });
+
+  it("距离过远视为故意分开摆放，不自动拉回", () => {
+    const input = track({ id: "start" }, { id: "straight-full", free: { x: 64, y: 120, heading: 0 } });
+    expect(findMisalignments(buildLayout(input))).toHaveLength(0);
+  });
+
+  it("连续两处错位一次全部修好", () => {
+    const input = track(
+      { id: "start" },
+      { id: "straight-full" },
+      { id: "straight-full", free: { x: 184, y: 3, heading: 8 } },
+      { id: "straight-full", free: { x: 306, y: 6, heading: -6 } },
+    );
+    expect(findMisalignments(buildLayout(input)).length).toBeGreaterThan(0);
+    const result = autoAlignTrack(input);
+    expect(result.count).toBe(2);
+    const pieces = buildLayout(result.track).pieces;
+    expect(pieces[2]!.entry.x).toBeCloseTo(180, 4);
+    expect(pieces[2]!.entry.y).toBeCloseTo(0, 4);
+    expect(pieces[3]!.entry.x).toBeCloseTo(300, 4);
+    expect(pieces[3]!.entry.y).toBeCloseTo(0, 4);
+    expect(findMisalignments(buildLayout(result.track))).toHaveLength(0);
+  });
+});

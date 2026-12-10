@@ -65,6 +65,22 @@ describe("编辑动作", () => {
     expect(restored.heading).toBeCloseTo(before.heading, 6);
   });
 
+  it("自动对齐修复错位模块，并通过撤销还原", () => {
+    useEditorStore.getState().setTrack({
+      ...useEditorStore.getState().track,
+      pieces: [createPiece("start"), createPiece("straight-full", { free: { x: 64, y: 3, heading: 10 } })],
+    });
+    useEditorStore.temporal.getState().clear();
+
+    expect(useEditorStore.getState().autoAlign()).toBe(1);
+    const entry = buildLayout(useEditorStore.getState().track).pieces[1]!.entry;
+    expect(entry.x).toBeCloseTo(60, 6);
+    expect(entry.y).toBeCloseTo(0, 6);
+
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().track.pieces[1]!.free).toEqual({ x: 64, y: 3, heading: 10 });
+  });
+
   it("没有选中项时旋转、镜像、删除都不改变赛道", () => {
     const before = useEditorStore.getState().track;
     const store = useEditorStore.getState();

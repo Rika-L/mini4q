@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeftRight, Eraser, FlipHorizontal2, MousePointer2, Redo2, RotateCcw, RotateCw, Trash2, Undo2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeftRight, Eraser, FlipHorizontal2, Magnet, MousePointer2, Redo2, RotateCcw, RotateCw, Trash2, Undo2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { buildLayout, findMisalignments } from "@/core/geom";
 import { isTurningPath, TURN_STEP } from "@/core/model/types";
 import { pairingHint } from "@/lib/piece-format";
 import { TURN_MODES, TURN_MODE_LABELS, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
@@ -25,13 +27,15 @@ import { useSelectedDef } from "./piece-library";
  */
 export function EditorToolbar() {
   const selectedUid = useEditorStore((state) => state.selectedUid);
-  const pieceCount = useEditorStore((state) => state.track.pieces.length);
+  const track = useEditorStore((state) => state.track);
+  const pieceCount = track.pieces.length;
   const clear = useEditorStore((state) => state.clear);
   const undo = useEditorStore((state) => state.undo);
   const redo = useEditorStore((state) => state.redo);
   const removeSelected = useEditorStore((state) => state.removeSelected);
   const rotateSelected = useEditorStore((state) => state.rotateSelected);
   const rotateTrack = useEditorStore((state) => state.rotateTrack);
+  const autoAlign = useEditorStore((state) => state.autoAlign);
   const toggleFlipSelected = useEditorStore((state) => state.toggleFlipSelected);
   const toggleReverseSelected = useEditorStore((state) => state.toggleReverseSelected);
   const setTurnMode = useEditorStore((state) => state.setTurnMode);
@@ -43,8 +47,9 @@ export function EditorToolbar() {
 
   const hasSelection = selectedUid !== null;
   const [confirmClear, setConfirmClear] = useState(false);
-  const selectedIndex = useEditorStore((state) => state.track.pieces.findIndex((piece) => piece.uid === state.selectedUid));
-  const selected = useEditorStore((state) => state.track.pieces.find((piece) => piece.uid === state.selectedUid) ?? null);
+  const selectedIndex = track.pieces.findIndex((piece) => piece.uid === selectedUid);
+  const selected = track.pieces.find((piece) => piece.uid === selectedUid) ?? null;
+  const misalignmentCount = useMemo(() => findMisalignments(buildLayout(track)).length, [track]);
 
   const isCorner = selectedDef ? isTurningPath(selectedDef.path) : false;
   const canReverse = selectedDef?.height.kind === "profile" || selectedDef?.height.kind === "slope";
@@ -79,6 +84,18 @@ export function EditorToolbar() {
         </ToolButton>
         <ToolButton label="整条赛道顺时针旋转90°" title="整条赛道顺时针旋转 90°" onClick={() => rotateTrack(-90)}>
           <RotateCw className="size-3.5" />
+        </ToolButton>
+        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+        <ToolButton
+          label="自动对齐"
+          title={misalignmentCount > 0 ? `自动对齐：修复 ${misalignmentCount} 处没对齐的接缝（可撤销）` : "自动对齐：当前没有发现靠近但未接上的模块"}
+          disabled={misalignmentCount === 0}
+          onClick={() => {
+            const count = autoAlign();
+            toast(count > 0 ? `已自动对齐 ${count} 处接缝` : "没有发现需要对齐的模块");
+          }}
+        >
+          <Magnet className="size-3.5" />
         </ToolButton>
       </div>
 
@@ -122,6 +139,8 @@ export function EditorToolbar() {
         </p>
       ) : pieceCount === 0 ? (
         <p className="mt-1 truncate text-[10px] text-muted-foreground">空画布：从零件库点击第一块模块开始搭建</p>
+      ) : misalignmentCount > 0 ? (
+        <p className="mt-1 truncate text-[10px] text-muted-foreground">{misalignmentCount} 处接缝未对齐 · 点击上方磁铁按钮自动修复</p>
       ) : (
         <p className="mt-1 truncate text-[10px] text-muted-foreground">点击模块添加 · 拖动模块排序 · 右键快捷操作</p>
       )}
