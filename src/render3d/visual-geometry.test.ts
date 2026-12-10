@@ -169,6 +169,31 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(drop!.depthWrite).toBe(false);
   });
 
+  it("8 位 #rrggbbaa 颜色的透明面与等价 rgba 有相同透明度", () => {
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("bank-30"), createPiece("cliff-15"), createPiece("straight-full")],
+    };
+    const scene = buildVisualScene(buildLayout(track));
+    const cut = scene.cliffCuts[0] as { x: number; y: number; z: number } | undefined;
+    expect(cut, "测试赛道应含断崖切线").toBeDefined();
+    const facePoints = [
+      { x: cut!.x - 5, y: cut!.y, z: cut!.z + 10 },
+      { x: cut!.x + 5, y: cut!.y, z: cut!.z + 10 },
+      { x: cut!.x + 5, y: cut!.y, z: cut!.z },
+      { x: cut!.x - 5, y: cut!.y, z: cut!.z },
+    ];
+    const geometry = buildVisualGeometry({
+      ...scene,
+      faces: [...scene.faces, { type: "drop-face", color: "#c9474c8c", points: facePoints }],
+    } as KLVisualScene);
+    const drop = geometry.meshes.find((mesh) => mesh.key === "drop-face");
+    expect(drop).toBeDefined();
+    expect(drop!.transparent).toBe(true);
+    expect(drop!.opacity).toBeCloseTo(0x8c / 255, 6);
+    expect(drop!.depthWrite).toBe(false);
+  });
+
   it("空场景返回空网格与有限 bounds", () => {
     const geometry = buildVisualGeometry(makeScene());
     expect(geometry.meshes).toHaveLength(0);
