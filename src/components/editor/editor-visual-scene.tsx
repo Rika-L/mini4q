@@ -2,9 +2,9 @@
 
 import { useMemo } from "react";
 import type { TrackLayout } from "@/core/geom";
+import { buildVisualScene } from "@/jiangmen/adapter";
 import type { MeshColorMode } from "@/render3d/geometry";
 import { VisualScene } from "@/render3d/visual-scene";
-import { buildVisualSceneFor3D } from "@/render3d/visual-scene-data";
 
 export interface EditorVisualSceneProps {
   layout: TrackLayout;
@@ -24,7 +24,7 @@ export function EditorVisualScene({
   showLabels,
   trackId,
 }: EditorVisualSceneProps) {
-  const scene = useMemo(() => buildVisualSceneFor3D(layout, colorMode), [layout, colorMode]);
+  const scene = useMemo(() => buildVisualScene(layout, colorMode), [layout, colorMode]);
 
   return (
     <VisualScene
