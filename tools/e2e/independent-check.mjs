@@ -203,7 +203,10 @@ function analyze(frames, laneNumber) {
     }
     if (!f.hit) {
       missCount++;
-      const dev = Number.isFinite(f.hereY) ? Math.abs(f.y - (f.hereY + CAR_HEIGHT)) : Infinity;
+      // 参照系：车该贴在【可见路面】上（visibleGroundY = Raycaster 对渲染网格的命中高度）。
+      // hereY 是核心设计剖面，多层赛道与可见路面差可达 1.8m，不能当车高参照。
+      const reference = Number.isFinite(f.visibleGroundY) ? f.visibleGroundY : f.hereY;
+      const dev = Number.isFinite(reference) ? Math.abs(f.y - (reference + CAR_HEIGHT)) : Infinity;
       if (!(dev <= 0.15)) {
         missAnomalies.push({ frame: i, t: round(f.t, 3), uid: f.uid, dev: round(dev, 4), y: round(f.y, 4), hereY: f.hereY });
         addFailure(failures, { type: "射线 miss 伴随高度异常", frame: i, t: round(f.t, 3), uid: f.uid, value: { dev: round(dev, 4), y: round(f.y, 4), hereY: f.hereY }, limit: 0.15 });
@@ -386,7 +389,7 @@ async function startSampler() {
           progress: d.progress, speed: d.speed, airborne: d.airborne, uid: d.uid, hit: d.hit,
           quaternion: Array.isArray(d.quaternion) ? d.quaternion.slice() : null,
           forward: Array.isArray(d.forward) ? d.forward.slice() : null,
-          rayOriginY: d.rayOriginY, hereY: d.hereY, rawGroundY: d.rawGroundY,
+          rayOriginY: d.rayOriginY, hereY: d.hereY, rawGroundY: d.rawGroundY, visibleGroundY: d.visibleGroundY,
           prevGroundY: d.prevGroundY,
         });
       }

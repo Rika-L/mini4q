@@ -211,7 +211,7 @@ function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "track
       <directionalLight position={[2, 6, 3]} intensity={1.1} castShadow />
       {geometry.meshes.map((buffer) => <StaticMesh key={buffer.key} buffer={buffer} />)}
       <PhysicsWorld scene={scene}>
-        <PhysicsVehicle key={resetKey} startX={pose.position[0]} startY={pose.position[1]} startZ={pose.position[2]} yaw={pose.yaw} />
+        <PhysicsVehicle key={resetKey} scene={scene} startX={pose.position[0]} startY={pose.position[1]} startZ={pose.position[2]} yaw={pose.yaw} />
       </PhysicsWorld>
       <ResetController resetKey={resetKey} />
       <OrbitControls ref={controls} makeDefault enableDamping target={[0, 0, 0]} maxPolarAngle={Math.PI / 2 - 0.02} />

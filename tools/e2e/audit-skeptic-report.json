@@ -1,0 +1,2751 @@
+{
+  "summary": {
+    "cases": 20,
+    "reportSummary": {
+      "total": 20,
+      "passed": 20,
+      "failed": 0,
+      "overallPass": true
+    },
+    "mismatches": [
+      "星轨杯  L2: hMax 103.3 vs 103.347",
+      "星轨杯  L3: hMax 37.3 vs 37.322",
+      "星轨杯  L4: hMax 65 vs 65.023",
+      "星轨杯  L5: hMax 80 vs 80.02",
+      "幻影杯  L1: hMax 164.7 vs 164.73",
+      "幻影杯  L2: hMax 125 vs 125.026",
+      "幻影杯  L3: hMax 80 vs 79.994",
+      "幻影杯  L4: hMax 84.9 vs 84.887",
+      "幻影杯  L5: hMax 132.2 vs 132.162",
+      "峡谷杯  L1: hMax 15.3 vs 15.314",
+      "峡谷杯  L2: hMax 18.1 vs 18.085",
+      "峡谷杯  L3: hMax 21.2 vs 21.186",
+      "峡谷杯  L4: hMax 26.3 vs 26.333",
+      "峡谷杯  L5: hMax 34.8 vs 34.777",
+      "巅峰杯  L1: hMax 34.4 vs 34.399",
+      "巅峰杯  L3: hMax 21.2 vs 21.221",
+      "巅峰杯  L4: hMax 26.6 vs 26.639",
+      "巅峰杯  L5: hMax 34.8 vs 34.782"
+    ],
+    "strictSingleFrameFails": [
+      "星轨杯  L1:12",
+      "星轨杯  L2:42",
+      "星轨杯  L4:25",
+      "星轨杯  L5:32",
+      "幻影杯  L1:48",
+      "幻影杯  L2:40",
+      "幻影杯  L3:11",
+      "幻影杯  L4:42",
+      "幻影杯  L5:48"
+    ],
+    "strictSingleFrameFailCount": 9,
+    "sustained500Fails": [],
+    "runs300to500Cases": [],
+    "maxRunOverallMs": 104.6,
+    "rayMissTotal": 2343,
+    "rayMissPctMax": 55.9
+  },
+  "cases": [
+    {
+      "id": "星轨杯  L1",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track1-lane1.json",
+      "report": {
+        "frames": 720,
+        "rayMiss": 241,
+        "headingLateral": 0,
+        "hMax": 90.7,
+        "hP99": 51.2,
+        "laneMax": 0.062,
+        "dyMax": 0.046,
+        "headingCount": 719
+      },
+      "recomputed": {
+        "frames": 720,
+        "rayMiss": 241,
+        "scriptLateralFrames": 0,
+        "headingCount": 719,
+        "hDist": {
+          "count": 719,
+          "max": 90.7,
+          "p99": 51.178,
+          "mean": 4.648
+        },
+        "laneDist": {
+          "count": 720,
+          "max": 0.062,
+          "p99": 0.04,
+          "mean": 0.031
+        },
+        "dyDist": {
+          "count": 719,
+          "max": 0.046,
+          "p99": 0.018,
+          "mean": 0.003
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 12,
+        "runs": 4,
+        "maxRunInclusiveMs": 48.3,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [
+          {
+            "frames": 7,
+            "start": 230,
+            "end": 236,
+            "tStart": 1.762,
+            "tEnd": 1.804,
+            "spanMs": 41.7,
+            "inclusiveMs": 48.3,
+            "maxAngle": 58.6,
+            "uid": "original-neon-orbit-4"
+          },
+          {
+            "frames": 2,
+            "start": 221,
+            "end": 222,
+            "tStart": 1.7,
+            "tEnd": 1.707,
+            "spanMs": 7.9,
+            "inclusiveMs": 14.6,
+            "maxAngle": 90.7,
+            "uid": "original-neon-orbit-4"
+          },
+          {
+            "frames": 2,
+            "start": 205,
+            "end": 206,
+            "tStart": 1.589,
+            "tEnd": 1.596,
+            "spanMs": 7,
+            "inclusiveMs": 13.6,
+            "maxAngle": 79.7,
+            "uid": "original-neon-orbit-3"
+          },
+          {
+            "frames": 1,
+            "start": 146,
+            "end": 146,
+            "tStart": 1.179,
+            "tEnd": 1.179,
+            "spanMs": 0,
+            "inclusiveMs": 6,
+            "maxAngle": 87.7,
+            "uid": "original-neon-orbit-2"
+          }
+        ],
+        "scriptEvents": [],
+        "skippedHeadingCount": 0,
+        "skippedExamples": []
+      },
+      "rayMissDetail": {
+        "missFrames": 241,
+        "missPct": 33.5,
+        "longestMissRunFrames": 241,
+        "longestMissRunMsApprox": 1674.2,
+        "dyMiss": {
+          "count": 240,
+          "max": 0.037,
+          "p99": 0.02,
+          "mean": 0.004
+        },
+        "dyHit": {
+          "count": 478,
+          "max": 0.018,
+          "p99": 0.017,
+          "mean": 0.002
+        },
+        "dyIntoMiss": {
+          "count": 1,
+          "max": 0.046,
+          "p99": 0.046,
+          "mean": 0.046
+        },
+        "dyOutOfMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneMiss": {
+          "count": 241,
+          "max": 0.04,
+          "p99": 0.04,
+          "mean": 0.032
+        },
+        "laneHit": {
+          "count": 479,
+          "max": 0.062,
+          "p99": 0.041,
+          "mean": 0.031
+        },
+        "yMissRange": [
+          -0.403,
+          0.106
+        ],
+        "yHitRange": [
+          -0.621,
+          0.121
+        ]
+      },
+      "sourceLagMs": {
+        "count": 720,
+        "max": 105.2,
+        "p99": 104.2,
+        "mean": 52.295
+      }
+    },
+    {
+      "id": "星轨杯  L2",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track1-lane2.json",
+      "report": {
+        "frames": 711,
+        "rayMiss": 33,
+        "headingLateral": 0,
+        "hMax": 103.3,
+        "hP99": 87.8,
+        "laneMax": 0.18,
+        "dyMax": 0.056,
+        "headingCount": 709
+      },
+      "recomputed": {
+        "frames": 711,
+        "rayMiss": 33,
+        "scriptLateralFrames": 0,
+        "headingCount": 709,
+        "hDist": {
+          "count": 709,
+          "max": 103.347,
+          "p99": 87.795,
+          "mean": 7.578
+        },
+        "laneDist": {
+          "count": 711,
+          "max": 0.18,
+          "p99": 0.05,
+          "mean": 0.031
+        },
+        "dyDist": {
+          "count": 710,
+          "max": 0.056,
+          "p99": 0.031,
+          "mean": 0.004
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 42,
+        "runs": 7,
+        "maxRunInclusiveMs": 104.6,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [
+          {
+            "frames": 15,
+            "start": 210,
+            "end": 224,
+            "tStart": 1.589,
+            "tEnd": 1.687,
+            "spanMs": 98.1,
+            "inclusiveMs": 104.6,
+            "maxAngle": 103.3,
+            "uid": "original-neon-orbit-4"
+          },
+          {
+            "frames": 8,
+            "start": 248,
+            "end": 255,
+            "tStart": 1.86,
+            "tEnd": 1.909,
+            "spanMs": 47.9,
+            "inclusiveMs": 55.1,
+            "maxAngle": 79.9,
+            "uid": "original-neon-orbit-4"
+          },
+          {
+            "frames": 6,
+            "start": 195,
+            "end": 200,
+            "tStart": 1.487,
+            "tEnd": 1.52,
+            "spanMs": 34,
+            "inclusiveMs": 43,
+            "maxAngle": 49.4,
+            "uid": "original-neon-orbit-3"
+          },
+          {
+            "frames": 5,
+            "start": 160,
+            "end": 164,
+            "tStart": 1.242,
+            "tEnd": 1.271,
+            "spanMs": 29,
+            "inclusiveMs": 36.7,
+            "maxAngle": 51.9,
+            "uid": "original-neon-orbit-3"
+          }
+        ],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 17,
+            "reason": "noMotion",
+            "dtMs": 7.6
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 33,
+        "missPct": 4.6,
+        "longestMissRunFrames": 33,
+        "longestMissRunMsApprox": 232.5,
+        "dyMiss": {
+          "count": 32,
+          "max": 0.035,
+          "p99": 0.032,
+          "mean": 0.004
+        },
+        "dyHit": {
+          "count": 676,
+          "max": 0.056,
+          "p99": 0.026,
+          "mean": 0.004
+        },
+        "dyIntoMiss": {
+          "count": 1,
+          "max": 0.047,
+          "p99": 0.047,
+          "mean": 0.047
+        },
+        "dyOutOfMiss": {
+          "count": 1,
+          "max": 0.002,
+          "p99": 0.002,
+          "mean": 0.002
+        },
+        "laneMiss": {
+          "count": 33,
+          "max": 0.061,
+          "p99": 0.053,
+          "mean": 0.031
+        },
+        "laneHit": {
+          "count": 678,
+          "max": 0.18,
+          "p99": 0.048,
+          "mean": 0.031
+        },
+        "yMissRange": [
+          -0.066,
+          0.039
+        ],
+        "yHitRange": [
+          -0.621,
+          0.407
+        ]
+      },
+      "sourceLagMs": {
+        "count": 711,
+        "max": 104.9,
+        "p99": 104.1,
+        "mean": 51.402
+      }
+    },
+    {
+      "id": "星轨杯  L3",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track1-lane3.json",
+      "report": {
+        "frames": 708,
+        "rayMiss": 0,
+        "headingLateral": 0,
+        "hMax": 37.3,
+        "hP99": 24.6,
+        "laneMax": 0.246,
+        "dyMax": 0.057,
+        "headingCount": 706
+      },
+      "recomputed": {
+        "frames": 708,
+        "rayMiss": 0,
+        "scriptLateralFrames": 0,
+        "headingCount": 706,
+        "hDist": {
+          "count": 706,
+          "max": 37.322,
+          "p99": 24.61,
+          "mean": 1.976
+        },
+        "laneDist": {
+          "count": 708,
+          "max": 0.246,
+          "p99": 0.043,
+          "mean": 0.031
+        },
+        "dyDist": {
+          "count": 707,
+          "max": 0.057,
+          "p99": 0.023,
+          "mean": 0.004
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 15,
+            "reason": "noMotion",
+            "dtMs": 5.8
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 0,
+        "missPct": 0,
+        "longestMissRunFrames": 0,
+        "longestMissRunMsApprox": 0,
+        "dyMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyHit": {
+          "count": 707,
+          "max": 0.057,
+          "p99": 0.023,
+          "mean": 0.004
+        },
+        "dyIntoMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyOutOfMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneHit": {
+          "count": 708,
+          "max": 0.246,
+          "p99": 0.043,
+          "mean": 0.031
+        },
+        "yMissRange": null,
+        "yHitRange": [
+          -0.621,
+          0.325
+        ]
+      },
+      "sourceLagMs": {
+        "count": 708,
+        "max": 137,
+        "p99": 104.6,
+        "mean": 52.63
+      }
+    },
+    {
+      "id": "星轨杯  L4",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track1-lane4.json",
+      "report": {
+        "frames": 721,
+        "rayMiss": 0,
+        "headingLateral": 0,
+        "hMax": 65,
+        "hP99": 53.1,
+        "laneMax": 0.048,
+        "dyMax": 0.065,
+        "headingCount": 719
+      },
+      "recomputed": {
+        "frames": 721,
+        "rayMiss": 0,
+        "scriptLateralFrames": 0,
+        "headingCount": 719,
+        "hDist": {
+          "count": 719,
+          "max": 65.023,
+          "p99": 53.136,
+          "mean": 5.496
+        },
+        "laneDist": {
+          "count": 721,
+          "max": 0.048,
+          "p99": 0.041,
+          "mean": 0.031
+        },
+        "dyDist": {
+          "count": 720,
+          "max": 0.065,
+          "p99": 0.02,
+          "mean": 0.004
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 25,
+        "runs": 5,
+        "maxRunInclusiveMs": 55.2,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [
+          {
+            "frames": 8,
+            "start": 202,
+            "end": 209,
+            "tStart": 1.536,
+            "tEnd": 1.582,
+            "spanMs": 49.1,
+            "inclusiveMs": 55.2,
+            "maxAngle": 65,
+            "uid": "original-neon-orbit-3"
+          },
+          {
+            "frames": 7,
+            "start": 245,
+            "end": 251,
+            "tStart": 1.832,
+            "tEnd": 1.873,
+            "spanMs": 42.6,
+            "inclusiveMs": 48.7,
+            "maxAngle": 52.9,
+            "uid": "original-neon-orbit-5"
+          },
+          {
+            "frames": 6,
+            "start": 282,
+            "end": 287,
+            "tStart": 2.089,
+            "tEnd": 2.123,
+            "spanMs": 34.6,
+            "inclusiveMs": 40.6,
+            "maxAngle": 52,
+            "uid": "original-neon-orbit-6"
+          },
+          {
+            "frames": 2,
+            "start": 160,
+            "end": 161,
+            "tStart": 1.241,
+            "tEnd": 1.249,
+            "spanMs": 7.7,
+            "inclusiveMs": 14.7,
+            "maxAngle": 53.1,
+            "uid": "original-neon-orbit-3"
+          }
+        ],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 15,
+            "reason": "noMotion",
+            "dtMs": 10.7
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 0,
+        "missPct": 0,
+        "longestMissRunFrames": 0,
+        "longestMissRunMsApprox": 0,
+        "dyMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyHit": {
+          "count": 720,
+          "max": 0.065,
+          "p99": 0.02,
+          "mean": 0.004
+        },
+        "dyIntoMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyOutOfMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneHit": {
+          "count": 721,
+          "max": 0.048,
+          "p99": 0.041,
+          "mean": 0.031
+        },
+        "yMissRange": null,
+        "yHitRange": [
+          -0.621,
+          0.245
+        ]
+      },
+      "sourceLagMs": {
+        "count": 721,
+        "max": 105,
+        "p99": 104.2,
+        "mean": 52.145
+      }
+    },
+    {
+      "id": "星轨杯  L5",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track1-lane5.json",
+      "report": {
+        "frames": 721,
+        "rayMiss": 8,
+        "headingLateral": 0,
+        "hMax": 80,
+        "hP99": 64.5,
+        "laneMax": 0.056,
+        "dyMax": 0.051,
+        "headingCount": 719
+      },
+      "recomputed": {
+        "frames": 721,
+        "rayMiss": 8,
+        "scriptLateralFrames": 0,
+        "headingCount": 719,
+        "hDist": {
+          "count": 719,
+          "max": 80.02,
+          "p99": 64.471,
+          "mean": 6.724
+        },
+        "laneDist": {
+          "count": 721,
+          "max": 0.056,
+          "p99": 0.049,
+          "mean": 0.031
+        },
+        "dyDist": {
+          "count": 720,
+          "max": 0.051,
+          "p99": 0.02,
+          "mean": 0.003
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 32,
+        "runs": 7,
+        "maxRunInclusiveMs": 46.3,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [
+          {
+            "frames": 6,
+            "start": 263,
+            "end": 268,
+            "tStart": 1.958,
+            "tEnd": 1.991,
+            "spanMs": 33,
+            "inclusiveMs": 46.3,
+            "maxAngle": 58.3,
+            "uid": "original-neon-orbit-5"
+          },
+          {
+            "frames": 6,
+            "start": 307,
+            "end": 312,
+            "tStart": 2.263,
+            "tEnd": 2.297,
+            "spanMs": 35.5,
+            "inclusiveMs": 41.3,
+            "maxAngle": 45,
+            "uid": "original-neon-orbit-6"
+          },
+          {
+            "frames": 6,
+            "start": 323,
+            "end": 328,
+            "tStart": 2.374,
+            "tEnd": 2.407,
+            "spanMs": 34.1,
+            "inclusiveMs": 40.6,
+            "maxAngle": 52.6,
+            "uid": "original-neon-orbit-7"
+          },
+          {
+            "frames": 4,
+            "start": 243,
+            "end": 246,
+            "tStart": 1.819,
+            "tEnd": 1.838,
+            "spanMs": 24.2,
+            "inclusiveMs": 28.8,
+            "maxAngle": 70,
+            "uid": "original-neon-orbit-4"
+          }
+        ],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 16,
+            "reason": "noMotion",
+            "dtMs": 7.6
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 8,
+        "missPct": 1.1,
+        "longestMissRunFrames": 8,
+        "longestMissRunMsApprox": 55.6,
+        "dyMiss": {
+          "count": 7,
+          "max": 0.003,
+          "p99": 0.003,
+          "mean": 0.002
+        },
+        "dyHit": {
+          "count": 711,
+          "max": 0.051,
+          "p99": 0.02,
+          "mean": 0.003
+        },
+        "dyIntoMiss": {
+          "count": 1,
+          "max": 0.001,
+          "p99": 0.001,
+          "mean": 0.001
+        },
+        "dyOutOfMiss": {
+          "count": 1,
+          "max": 0.001,
+          "p99": 0.001,
+          "mean": 0.001
+        },
+        "laneMiss": {
+          "count": 8,
+          "max": 0.044,
+          "p99": 0.044,
+          "mean": 0.033
+        },
+        "laneHit": {
+          "count": 713,
+          "max": 0.056,
+          "p99": 0.049,
+          "mean": 0.031
+        },
+        "yMissRange": [
+          -0.124,
+          -0.113
+        ],
+        "yHitRange": [
+          -0.621,
+          0.162
+        ]
+      },
+      "sourceLagMs": {
+        "count": 721,
+        "max": 104.4,
+        "p99": 103.68,
+        "mean": 51.556
+      }
+    },
+    {
+      "id": "幻影杯  L1",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track2-lane1.json",
+      "report": {
+        "frames": 721,
+        "rayMiss": 267,
+        "headingLateral": 0,
+        "hMax": 164.7,
+        "hP99": 70.7,
+        "laneMax": 0.044,
+        "dyMax": 0.056,
+        "headingCount": 719
+      },
+      "recomputed": {
+        "frames": 721,
+        "rayMiss": 267,
+        "scriptLateralFrames": 0,
+        "headingCount": 719,
+        "hDist": {
+          "count": 719,
+          "max": 164.73,
+          "p99": 70.652,
+          "mean": 10.234
+        },
+        "laneDist": {
+          "count": 721,
+          "max": 0.044,
+          "p99": 0.04,
+          "mean": 0.03
+        },
+        "dyDist": {
+          "count": 720,
+          "max": 0.056,
+          "p99": 0.041,
+          "mean": 0.004
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 48,
+        "runs": 9,
+        "maxRunInclusiveMs": 103.8,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [
+          {
+            "frames": 15,
+            "start": 481,
+            "end": 495,
+            "tStart": 3.409,
+            "tEnd": 3.507,
+            "spanMs": 97.3,
+            "inclusiveMs": 103.8,
+            "maxAngle": 164.7,
+            "uid": "original-spiral-labyrinth-35"
+          },
+          {
+            "frames": 7,
+            "start": 318,
+            "end": 324,
+            "tStart": 2.278,
+            "tEnd": 2.319,
+            "spanMs": 41.2,
+            "inclusiveMs": 48.4,
+            "maxAngle": 47,
+            "uid": "original-spiral-labyrinth-8"
+          },
+          {
+            "frames": 6,
+            "start": 342,
+            "end": 347,
+            "tStart": 2.444,
+            "tEnd": 2.479,
+            "spanMs": 35.2,
+            "inclusiveMs": 42.1,
+            "maxAngle": 52.6,
+            "uid": "original-spiral-labyrinth-9"
+          },
+          {
+            "frames": 6,
+            "start": 266,
+            "end": 271,
+            "tStart": 1.916,
+            "tEnd": 1.951,
+            "spanMs": 35.8,
+            "inclusiveMs": 41.9,
+            "maxAngle": 68,
+            "uid": "original-spiral-labyrinth-6"
+          }
+        ],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 4,
+            "reason": "noMotion",
+            "dtMs": 6.5
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 267,
+        "missPct": 37,
+        "longestMissRunFrames": 119,
+        "longestMissRunMsApprox": 826.5,
+        "dyMiss": {
+          "count": 263,
+          "max": 0.052,
+          "p99": 0.026,
+          "mean": 0.002
+        },
+        "dyHit": {
+          "count": 450,
+          "max": 0.056,
+          "p99": 0.032,
+          "mean": 0.005
+        },
+        "dyIntoMiss": {
+          "count": 4,
+          "max": 0.054,
+          "p99": 0.052,
+          "mean": 0.015
+        },
+        "dyOutOfMiss": {
+          "count": 3,
+          "max": 0.056,
+          "p99": 0.055,
+          "mean": 0.026
+        },
+        "laneMiss": {
+          "count": 267,
+          "max": 0.044,
+          "p99": 0.041,
+          "mean": 0.033
+        },
+        "laneHit": {
+          "count": 454,
+          "max": 0.042,
+          "p99": 0.039,
+          "mean": 0.029
+        },
+        "yMissRange": [
+          -0.455,
+          0.31
+        ],
+        "yHitRange": [
+          -0.493,
+          0.325
+        ]
+      },
+      "sourceLagMs": {
+        "count": 721,
+        "max": 104.3,
+        "p99": 104.18,
+        "mean": 50.778
+      }
+    },
+    {
+      "id": "幻影杯  L2",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track2-lane2.json",
+      "report": {
+        "frames": 720,
+        "rayMiss": 206,
+        "headingLateral": 0,
+        "hMax": 125,
+        "hP99": 67.1,
+        "laneMax": 0.058,
+        "dyMax": 0.075,
+        "headingCount": 718
+      },
+      "recomputed": {
+        "frames": 720,
+        "rayMiss": 206,
+        "scriptLateralFrames": 0,
+        "headingCount": 718,
+        "hDist": {
+          "count": 718,
+          "max": 125.026,
+          "p99": 67.108,
+          "mean": 7.621
+        },
+        "laneDist": {
+          "count": 720,
+          "max": 0.058,
+          "p99": 0.047,
+          "mean": 0.03
+        },
+        "dyDist": {
+          "count": 719,
+          "max": 0.075,
+          "p99": 0.055,
+          "mean": 0.005
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 40,
+        "runs": 9,
+        "maxRunInclusiveMs": 54.7,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [
+          {
+            "frames": 8,
+            "start": 435,
+            "end": 442,
+            "tStart": 3.153,
+            "tEnd": 3.202,
+            "spanMs": 47.6,
+            "inclusiveMs": 54.7,
+            "maxAngle": 125,
+            "uid": "original-spiral-labyrinth-35"
+          },
+          {
+            "frames": 6,
+            "start": 309,
+            "end": 314,
+            "tStart": 2.278,
+            "tEnd": 2.311,
+            "spanMs": 37.4,
+            "inclusiveMs": 41.8,
+            "maxAngle": 51.8,
+            "uid": "original-spiral-labyrinth-9"
+          },
+          {
+            "frames": 6,
+            "start": 551,
+            "end": 556,
+            "tStart": 3.958,
+            "tEnd": 3.992,
+            "spanMs": 33.9,
+            "inclusiveMs": 41.1,
+            "maxAngle": 52.2,
+            "uid": "original-spiral-labyrinth-37"
+          },
+          {
+            "frames": 6,
+            "start": 561,
+            "end": 566,
+            "tStart": 4.026,
+            "tEnd": 4.061,
+            "spanMs": 33.5,
+            "inclusiveMs": 41,
+            "maxAngle": 59.9,
+            "uid": "original-spiral-labyrinth-37"
+          }
+        ],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 17,
+            "reason": "noMotion",
+            "dtMs": 8
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 206,
+        "missPct": 28.6,
+        "longestMissRunFrames": 106,
+        "longestMissRunMsApprox": 736.1,
+        "dyMiss": {
+          "count": 204,
+          "max": 0.047,
+          "p99": 0.028,
+          "mean": 0.002
+        },
+        "dyHit": {
+          "count": 511,
+          "max": 0.075,
+          "p99": 0.062,
+          "mean": 0.007
+        },
+        "dyIntoMiss": {
+          "count": 2,
+          "max": 0.035,
+          "p99": 0.034,
+          "mean": 0.019
+        },
+        "dyOutOfMiss": {
+          "count": 2,
+          "max": 0.013,
+          "p99": 0.013,
+          "mean": 0.007
+        },
+        "laneMiss": {
+          "count": 206,
+          "max": 0.048,
+          "p99": 0.046,
+          "mean": 0.033
+        },
+        "laneHit": {
+          "count": 514,
+          "max": 0.058,
+          "p99": 0.047,
+          "mean": 0.029
+        },
+        "yMissRange": [
+          -0.457,
+          0.083
+        ],
+        "yHitRange": [
+          -0.493,
+          0.596
+        ]
+      },
+      "sourceLagMs": {
+        "count": 720,
+        "max": 112.7,
+        "p99": 103.948,
+        "mean": 51.297
+      }
+    },
+    {
+      "id": "幻影杯  L3",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track2-lane3.json",
+      "report": {
+        "frames": 715,
+        "rayMiss": 173,
+        "headingLateral": 0,
+        "hMax": 80,
+        "hP99": 52.1,
+        "laneMax": 0.088,
+        "dyMax": 0.063,
+        "headingCount": 713
+      },
+      "recomputed": {
+        "frames": 715,
+        "rayMiss": 173,
+        "scriptLateralFrames": 0,
+        "headingCount": 713,
+        "hDist": {
+          "count": 713,
+          "max": 79.994,
+          "p99": 52.112,
+          "mean": 4.156
+        },
+        "laneDist": {
+          "count": 715,
+          "max": 0.088,
+          "p99": 0.041,
+          "mean": 0.03
+        },
+        "dyDist": {
+          "count": 714,
+          "max": 0.063,
+          "p99": 0.052,
+          "mean": 0.005
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 11,
+        "runs": 3,
+        "maxRunInclusiveMs": 49.5,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [
+          {
+            "frames": 7,
+            "start": 402,
+            "end": 408,
+            "tStart": 2.908,
+            "tEnd": 2.95,
+            "spanMs": 41.6,
+            "inclusiveMs": 49.5,
+            "maxAngle": 55,
+            "uid": "original-spiral-labyrinth-35"
+          },
+          {
+            "frames": 2,
+            "start": 247,
+            "end": 248,
+            "tStart": 1.832,
+            "tEnd": 1.839,
+            "spanMs": 6.4,
+            "inclusiveMs": 14.5,
+            "maxAngle": 60.5,
+            "uid": "original-spiral-labyrinth-6"
+          },
+          {
+            "frames": 2,
+            "start": 417,
+            "end": 418,
+            "tStart": 3.012,
+            "tEnd": 3.019,
+            "spanMs": 6.3,
+            "inclusiveMs": 13.6,
+            "maxAngle": 80,
+            "uid": "original-spiral-labyrinth-35"
+          }
+        ],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 18,
+            "reason": "noMotion",
+            "dtMs": 5.9
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 173,
+        "missPct": 24.2,
+        "longestMissRunFrames": 149,
+        "longestMissRunMsApprox": 1043.7,
+        "dyMiss": {
+          "count": 171,
+          "max": 0.024,
+          "p99": 0.022,
+          "mean": 0.004
+        },
+        "dyHit": {
+          "count": 539,
+          "max": 0.063,
+          "p99": 0.054,
+          "mean": 0.006
+        },
+        "dyIntoMiss": {
+          "count": 2,
+          "max": 0.021,
+          "p99": 0.021,
+          "mean": 0.012
+        },
+        "dyOutOfMiss": {
+          "count": 2,
+          "max": 0.021,
+          "p99": 0.021,
+          "mean": 0.011
+        },
+        "laneMiss": {
+          "count": 173,
+          "max": 0.04,
+          "p99": 0.038,
+          "mean": 0.031
+        },
+        "laneHit": {
+          "count": 542,
+          "max": 0.088,
+          "p99": 0.042,
+          "mean": 0.03
+        },
+        "yMissRange": [
+          -0.448,
+          0.048
+        ],
+        "yHitRange": [
+          -0.493,
+          0.432
+        ]
+      },
+      "sourceLagMs": {
+        "count": 715,
+        "max": 131.9,
+        "p99": 104.386,
+        "mean": 52.209
+      }
+    },
+    {
+      "id": "幻影杯  L4",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track2-lane4.json",
+      "report": {
+        "frames": 722,
+        "rayMiss": 127,
+        "headingLateral": 0,
+        "hMax": 84.9,
+        "hP99": 75.5,
+        "laneMax": 0.044,
+        "dyMax": 0.062,
+        "headingCount": 720
+      },
+      "recomputed": {
+        "frames": 722,
+        "rayMiss": 127,
+        "scriptLateralFrames": 0,
+        "headingCount": 720,
+        "hDist": {
+          "count": 720,
+          "max": 84.887,
+          "p99": 75.546,
+          "mean": 7.686
+        },
+        "laneDist": {
+          "count": 722,
+          "max": 0.044,
+          "p99": 0.04,
+          "mean": 0.03
+        },
+        "dyDist": {
+          "count": 721,
+          "max": 0.062,
+          "p99": 0.057,
+          "mean": 0.006
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 42,
+        "runs": 9,
+        "maxRunInclusiveMs": 83.1,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [
+          {
+            "frames": 12,
+            "start": 415,
+            "end": 426,
+            "tStart": 3.02,
+            "tEnd": 3.097,
+            "spanMs": 76.9,
+            "inclusiveMs": 83.1,
+            "maxAngle": 55.8,
+            "uid": "original-spiral-labyrinth-35"
+          },
+          {
+            "frames": 8,
+            "start": 293,
+            "end": 300,
+            "tStart": 2.173,
+            "tEnd": 2.221,
+            "spanMs": 49.5,
+            "inclusiveMs": 55.6,
+            "maxAngle": 73.2,
+            "uid": "original-spiral-labyrinth-8"
+          },
+          {
+            "frames": 7,
+            "start": 401,
+            "end": 407,
+            "tStart": 2.923,
+            "tEnd": 2.965,
+            "spanMs": 41.1,
+            "inclusiveMs": 48,
+            "maxAngle": 84.9,
+            "uid": "original-spiral-labyrinth-35"
+          },
+          {
+            "frames": 3,
+            "start": 473,
+            "end": 475,
+            "tStart": 3.423,
+            "tEnd": 3.437,
+            "spanMs": 13.9,
+            "inclusiveMs": 21.2,
+            "maxAngle": 45.4,
+            "uid": "original-spiral-labyrinth-36"
+          }
+        ],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 17,
+            "reason": "noMotion",
+            "dtMs": 6.7
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 127,
+        "missPct": 17.6,
+        "longestMissRunFrames": 115,
+        "longestMissRunMsApprox": 798.1,
+        "dyMiss": {
+          "count": 125,
+          "max": 0.062,
+          "p99": 0.058,
+          "mean": 0.009
+        },
+        "dyHit": {
+          "count": 592,
+          "max": 0.062,
+          "p99": 0.057,
+          "mean": 0.006
+        },
+        "dyIntoMiss": {
+          "count": 2,
+          "max": 0.054,
+          "p99": 0.053,
+          "mean": 0.037
+        },
+        "dyOutOfMiss": {
+          "count": 2,
+          "max": 0.022,
+          "p99": 0.021,
+          "mean": 0.012
+        },
+        "laneMiss": {
+          "count": 127,
+          "max": 0.04,
+          "p99": 0.039,
+          "mean": 0.031
+        },
+        "laneHit": {
+          "count": 595,
+          "max": 0.044,
+          "p99": 0.041,
+          "mean": 0.03
+        },
+        "yMissRange": [
+          -0.402,
+          0.016
+        ],
+        "yHitRange": [
+          -0.493,
+          0.4
+        ]
+      },
+      "sourceLagMs": {
+        "count": 722,
+        "max": 105.7,
+        "p99": 104.3,
+        "mean": 51.61
+      }
+    },
+    {
+      "id": "幻影杯  L5",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track2-lane5.json",
+      "report": {
+        "frames": 722,
+        "rayMiss": 153,
+        "headingLateral": 0,
+        "hMax": 132.2,
+        "hP99": 88.1,
+        "laneMax": 0.05,
+        "dyMax": 0.058,
+        "headingCount": 720
+      },
+      "recomputed": {
+        "frames": 722,
+        "rayMiss": 153,
+        "scriptLateralFrames": 0,
+        "headingCount": 720,
+        "hDist": {
+          "count": 720,
+          "max": 132.162,
+          "p99": 88.125,
+          "mean": 8.571
+        },
+        "laneDist": {
+          "count": 722,
+          "max": 0.05,
+          "p99": 0.041,
+          "mean": 0.03
+        },
+        "dyDist": {
+          "count": 721,
+          "max": 0.058,
+          "p99": 0.056,
+          "mean": 0.006
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 48,
+        "runs": 13,
+        "maxRunInclusiveMs": 47.6,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [
+          {
+            "frames": 7,
+            "start": 567,
+            "end": 573,
+            "tStart": 4.068,
+            "tEnd": 4.109,
+            "spanMs": 40.3,
+            "inclusiveMs": 47.6,
+            "maxAngle": 57.2,
+            "uid": "original-spiral-labyrinth-37"
+          },
+          {
+            "frames": 6,
+            "start": 227,
+            "end": 232,
+            "tStart": 1.707,
+            "tEnd": 1.741,
+            "spanMs": 32.5,
+            "inclusiveMs": 39.6,
+            "maxAngle": 57,
+            "uid": "original-spiral-labyrinth-6"
+          },
+          {
+            "frames": 5,
+            "start": 217,
+            "end": 221,
+            "tStart": 1.637,
+            "tEnd": 1.665,
+            "spanMs": 27.7,
+            "inclusiveMs": 35.2,
+            "maxAngle": 56.5,
+            "uid": "original-spiral-labyrinth-6"
+          },
+          {
+            "frames": 5,
+            "start": 432,
+            "end": 436,
+            "tStart": 3.131,
+            "tEnd": 3.158,
+            "spanMs": 29.2,
+            "inclusiveMs": 34.7,
+            "maxAngle": 90.3,
+            "uid": "original-spiral-labyrinth-35"
+          }
+        ],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 16,
+            "reason": "noMotion",
+            "dtMs": 7.5
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 153,
+        "missPct": 21.2,
+        "longestMissRunFrames": 75,
+        "longestMissRunMsApprox": 520.5,
+        "dyMiss": {
+          "count": 146,
+          "max": 0.058,
+          "p99": 0.024,
+          "mean": 0.009
+        },
+        "dyHit": {
+          "count": 561,
+          "max": 0.058,
+          "p99": 0.056,
+          "mean": 0.005
+        },
+        "dyIntoMiss": {
+          "count": 7,
+          "max": 0.054,
+          "p99": 0.052,
+          "mean": 0.019
+        },
+        "dyOutOfMiss": {
+          "count": 7,
+          "max": 0.058,
+          "p99": 0.057,
+          "mean": 0.024
+        },
+        "laneMiss": {
+          "count": 153,
+          "max": 0.042,
+          "p99": 0.04,
+          "mean": 0.03
+        },
+        "laneHit": {
+          "count": 569,
+          "max": 0.05,
+          "p99": 0.041,
+          "mean": 0.03
+        },
+        "yMissRange": [
+          -0.399,
+          0.336
+        ],
+        "yHitRange": [
+          -0.493,
+          0.394
+        ]
+      },
+      "sourceLagMs": {
+        "count": 722,
+        "max": 105.1,
+        "p99": 104.3,
+        "mean": 49.062
+      }
+    },
+    {
+      "id": "峡谷杯  L1",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track3-lane1.json",
+      "report": {
+        "frames": 721,
+        "rayMiss": 403,
+        "headingLateral": 0,
+        "hMax": 15.3,
+        "hP99": 13.3,
+        "laneMax": 0.045,
+        "dyMax": 0.032,
+        "headingCount": 714
+      },
+      "recomputed": {
+        "frames": 721,
+        "rayMiss": 403,
+        "scriptLateralFrames": 0,
+        "headingCount": 714,
+        "hDist": {
+          "count": 714,
+          "max": 15.314,
+          "p99": 13.308,
+          "mean": 1.21
+        },
+        "laneDist": {
+          "count": 721,
+          "max": 0.045,
+          "p99": 0.04,
+          "mean": 0.023
+        },
+        "dyDist": {
+          "count": 720,
+          "max": 0.032,
+          "p99": 0.029,
+          "mean": 0.006
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 6,
+        "skippedExamples": [
+          {
+            "frame": 117,
+            "reason": "noMotion",
+            "dtMs": 7
+          },
+          {
+            "frame": 154,
+            "reason": "noMotion",
+            "dtMs": 8.8
+          },
+          {
+            "frame": 156,
+            "reason": "noMotion",
+            "dtMs": 6.7
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 403,
+        "missPct": 55.9,
+        "longestMissRunFrames": 403,
+        "longestMissRunMsApprox": 2798.2,
+        "dyMiss": {
+          "count": 402,
+          "max": 0.032,
+          "p99": 0.03,
+          "mean": 0.009
+        },
+        "dyHit": {
+          "count": 317,
+          "max": 0.007,
+          "p99": 0.006,
+          "mean": 0.002
+        },
+        "dyIntoMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyOutOfMiss": {
+          "count": 1,
+          "max": 0,
+          "p99": 0,
+          "mean": 0
+        },
+        "laneMiss": {
+          "count": 403,
+          "max": 0.04,
+          "p99": 0.038,
+          "mean": 0.015
+        },
+        "laneHit": {
+          "count": 318,
+          "max": 0.045,
+          "p99": 0.041,
+          "mean": 0.034
+        },
+        "yMissRange": [
+          -0.004,
+          1.812
+        ],
+        "yHitRange": [
+          -0.039,
+          0.14
+        ]
+      },
+      "sourceLagMs": {
+        "count": 721,
+        "max": 105.2,
+        "p99": 104.3,
+        "mean": 51.97
+      }
+    },
+    {
+      "id": "峡谷杯  L2",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track3-lane2.json",
+      "report": {
+        "frames": 721,
+        "rayMiss": 0,
+        "headingLateral": 0,
+        "hMax": 18.1,
+        "hP99": 15.2,
+        "laneMax": 0.051,
+        "dyMax": 0.063,
+        "headingCount": 715
+      },
+      "recomputed": {
+        "frames": 721,
+        "rayMiss": 0,
+        "scriptLateralFrames": 0,
+        "headingCount": 715,
+        "hDist": {
+          "count": 715,
+          "max": 18.085,
+          "p99": 15.24,
+          "mean": 1.288
+        },
+        "laneDist": {
+          "count": 721,
+          "max": 0.051,
+          "p99": 0.046,
+          "mean": 0.023
+        },
+        "dyDist": {
+          "count": 720,
+          "max": 0.063,
+          "p99": 0.031,
+          "mean": 0.002
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 5,
+        "skippedExamples": [
+          {
+            "frame": 17,
+            "reason": "noMotion",
+            "dtMs": 8.2
+          },
+          {
+            "frame": 117,
+            "reason": "noMotion",
+            "dtMs": 7.6
+          },
+          {
+            "frame": 154,
+            "reason": "noMotion",
+            "dtMs": 7.6
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 0,
+        "missPct": 0,
+        "longestMissRunFrames": 0,
+        "longestMissRunMsApprox": 0,
+        "dyMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyHit": {
+          "count": 720,
+          "max": 0.063,
+          "p99": 0.031,
+          "mean": 0.002
+        },
+        "dyIntoMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyOutOfMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneHit": {
+          "count": 721,
+          "max": 0.051,
+          "p99": 0.046,
+          "mean": 0.023
+        },
+        "yMissRange": null,
+        "yHitRange": [
+          -0.039,
+          0.527
+        ]
+      },
+      "sourceLagMs": {
+        "count": 721,
+        "max": 110,
+        "p99": 103.5,
+        "mean": 51.884
+      }
+    },
+    {
+      "id": "峡谷杯  L3",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track3-lane3.json",
+      "report": {
+        "frames": 715,
+        "rayMiss": 0,
+        "headingLateral": 0,
+        "hMax": 21.2,
+        "hP99": 16.8,
+        "laneMax": 0.183,
+        "dyMax": 0.062,
+        "headingCount": 712
+      },
+      "recomputed": {
+        "frames": 715,
+        "rayMiss": 0,
+        "scriptLateralFrames": 0,
+        "headingCount": 712,
+        "hDist": {
+          "count": 712,
+          "max": 21.186,
+          "p99": 16.76,
+          "mean": 1.458
+        },
+        "laneDist": {
+          "count": 715,
+          "max": 0.183,
+          "p99": 0.041,
+          "mean": 0.023
+        },
+        "dyDist": {
+          "count": 714,
+          "max": 0.062,
+          "p99": 0.059,
+          "mean": 0.006
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 2,
+        "skippedExamples": [
+          {
+            "frame": 18,
+            "reason": "noMotion",
+            "dtMs": 6.5
+          },
+          {
+            "frame": 117,
+            "reason": "noMotion",
+            "dtMs": 7.1
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 0,
+        "missPct": 0,
+        "longestMissRunFrames": 0,
+        "longestMissRunMsApprox": 0,
+        "dyMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyHit": {
+          "count": 714,
+          "max": 0.062,
+          "p99": 0.059,
+          "mean": 0.006
+        },
+        "dyIntoMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyOutOfMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneHit": {
+          "count": 715,
+          "max": 0.183,
+          "p99": 0.041,
+          "mean": 0.023
+        },
+        "yMissRange": null,
+        "yHitRange": [
+          -0.038,
+          1.98
+        ]
+      },
+      "sourceLagMs": {
+        "count": 715,
+        "max": 125.3,
+        "p99": 104.2,
+        "mean": 52.4
+      }
+    },
+    {
+      "id": "峡谷杯  L4",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track3-lane4.json",
+      "report": {
+        "frames": 721,
+        "rayMiss": 0,
+        "headingLateral": 0,
+        "hMax": 26.3,
+        "hP99": 21.7,
+        "laneMax": 0.06,
+        "dyMax": 0.102,
+        "headingCount": 717
+      },
+      "recomputed": {
+        "frames": 721,
+        "rayMiss": 0,
+        "scriptLateralFrames": 0,
+        "headingCount": 717,
+        "hDist": {
+          "count": 717,
+          "max": 26.333,
+          "p99": 21.723,
+          "mean": 1.692
+        },
+        "laneDist": {
+          "count": 721,
+          "max": 0.06,
+          "p99": 0.046,
+          "mean": 0.023
+        },
+        "dyDist": {
+          "count": 720,
+          "max": 0.102,
+          "p99": 0.07,
+          "mean": 0.007
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 3,
+        "skippedExamples": [
+          {
+            "frame": 15,
+            "reason": "noMotion",
+            "dtMs": 9.4
+          },
+          {
+            "frame": 154,
+            "reason": "noMotion",
+            "dtMs": 7
+          },
+          {
+            "frame": 204,
+            "reason": "noMotion",
+            "dtMs": 8.1
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 0,
+        "missPct": 0,
+        "longestMissRunFrames": 0,
+        "longestMissRunMsApprox": 0,
+        "dyMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyHit": {
+          "count": 720,
+          "max": 0.102,
+          "p99": 0.07,
+          "mean": 0.007
+        },
+        "dyIntoMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyOutOfMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneHit": {
+          "count": 721,
+          "max": 0.06,
+          "p99": 0.046,
+          "mean": 0.023
+        },
+        "yMissRange": null,
+        "yHitRange": [
+          -0.037,
+          2.21
+        ]
+      },
+      "sourceLagMs": {
+        "count": 721,
+        "max": 111.2,
+        "p99": 104.66,
+        "mean": 52.2
+      }
+    },
+    {
+      "id": "峡谷杯  L5",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track3-lane5.json",
+      "report": {
+        "frames": 719,
+        "rayMiss": 29,
+        "headingLateral": 0,
+        "hMax": 34.8,
+        "hP99": 25.6,
+        "laneMax": 0.066,
+        "dyMax": 0.073,
+        "headingCount": 716
+      },
+      "recomputed": {
+        "frames": 719,
+        "rayMiss": 29,
+        "scriptLateralFrames": 0,
+        "headingCount": 716,
+        "hDist": {
+          "count": 716,
+          "max": 34.777,
+          "p99": 25.631,
+          "mean": 1.752
+        },
+        "laneDist": {
+          "count": 719,
+          "max": 0.066,
+          "p99": 0.047,
+          "mean": 0.023
+        },
+        "dyDist": {
+          "count": 718,
+          "max": 0.073,
+          "p99": 0.066,
+          "mean": 0.006
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 2,
+        "skippedExamples": [
+          {
+            "frame": 17,
+            "reason": "noMotion",
+            "dtMs": 8.9
+          },
+          {
+            "frame": 155,
+            "reason": "noMotion",
+            "dtMs": 7.4
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 29,
+        "missPct": 4,
+        "longestMissRunFrames": 29,
+        "longestMissRunMsApprox": 201.7,
+        "dyMiss": {
+          "count": 28,
+          "max": 0.011,
+          "p99": 0.01,
+          "mean": 0.003
+        },
+        "dyHit": {
+          "count": 688,
+          "max": 0.073,
+          "p99": 0.066,
+          "mean": 0.006
+        },
+        "dyIntoMiss": {
+          "count": 1,
+          "max": 0.011,
+          "p99": 0.011,
+          "mean": 0.011
+        },
+        "dyOutOfMiss": {
+          "count": 1,
+          "max": 0.005,
+          "p99": 0.005,
+          "mean": 0.005
+        },
+        "laneMiss": {
+          "count": 29,
+          "max": 0.041,
+          "p99": 0.041,
+          "mean": 0.034
+        },
+        "laneHit": {
+          "count": 690,
+          "max": 0.066,
+          "p99": 0.047,
+          "mean": 0.023
+        },
+        "yMissRange": [
+          0.061,
+          0.109
+        ],
+        "yHitRange": [
+          -0.035,
+          1.813
+        ]
+      },
+      "sourceLagMs": {
+        "count": 719,
+        "max": 106.1,
+        "p99": 105.5,
+        "mean": 51.562
+      }
+    },
+    {
+      "id": "巅峰杯  L1",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track4-lane1.json",
+      "report": {
+        "frames": 720,
+        "rayMiss": 383,
+        "headingLateral": 0,
+        "hMax": 34.4,
+        "hP99": 26.8,
+        "laneMax": 0.081,
+        "dyMax": 0.034,
+        "headingCount": 719
+      },
+      "recomputed": {
+        "frames": 720,
+        "rayMiss": 383,
+        "scriptLateralFrames": 0,
+        "headingCount": 719,
+        "hDist": {
+          "count": 719,
+          "max": 34.399,
+          "p99": 26.764,
+          "mean": 4.305
+        },
+        "laneDist": {
+          "count": 720,
+          "max": 0.081,
+          "p99": 0.043,
+          "mean": 0.03
+        },
+        "dyDist": {
+          "count": 719,
+          "max": 0.034,
+          "p99": 0.023,
+          "mean": 0.003
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 0,
+        "skippedExamples": []
+      },
+      "rayMissDetail": {
+        "missFrames": 383,
+        "missPct": 53.2,
+        "longestMissRunFrames": 119,
+        "longestMissRunMsApprox": 827.2,
+        "dyMiss": {
+          "count": 379,
+          "max": 0.029,
+          "p99": 0.023,
+          "mean": 0.002
+        },
+        "dyHit": {
+          "count": 333,
+          "max": 0.034,
+          "p99": 0.022,
+          "mean": 0.003
+        },
+        "dyIntoMiss": {
+          "count": 4,
+          "max": 0.018,
+          "p99": 0.018,
+          "mean": 0.008
+        },
+        "dyOutOfMiss": {
+          "count": 3,
+          "max": 0.005,
+          "p99": 0.005,
+          "mean": 0.004
+        },
+        "laneMiss": {
+          "count": 383,
+          "max": 0.081,
+          "p99": 0.043,
+          "mean": 0.034
+        },
+        "laneHit": {
+          "count": 337,
+          "max": 0.045,
+          "p99": 0.043,
+          "mean": 0.027
+        },
+        "yMissRange": [
+          0.05,
+          0.656
+        ],
+        "yHitRange": [
+          0.05,
+          0.674
+        ]
+      },
+      "sourceLagMs": {
+        "count": 720,
+        "max": 106,
+        "p99": 104.681,
+        "mean": 51.122
+      }
+    },
+    {
+      "id": "巅峰杯  L2",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track4-lane2.json",
+      "report": {
+        "frames": 720,
+        "rayMiss": 293,
+        "headingLateral": 0,
+        "hMax": 26.4,
+        "hP99": 23,
+        "laneMax": 0.083,
+        "dyMax": 0.033,
+        "headingCount": 718
+      },
+      "recomputed": {
+        "frames": 720,
+        "rayMiss": 293,
+        "scriptLateralFrames": 0,
+        "headingCount": 718,
+        "hDist": {
+          "count": 718,
+          "max": 26.4,
+          "p99": 23.023,
+          "mean": 4.14
+        },
+        "laneDist": {
+          "count": 720,
+          "max": 0.083,
+          "p99": 0.043,
+          "mean": 0.03
+        },
+        "dyDist": {
+          "count": 719,
+          "max": 0.033,
+          "p99": 0.024,
+          "mean": 0.003
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 18,
+            "reason": "noMotion",
+            "dtMs": 4.4
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 293,
+        "missPct": 40.7,
+        "longestMissRunFrames": 96,
+        "longestMissRunMsApprox": 667.3,
+        "dyMiss": {
+          "count": 289,
+          "max": 0.027,
+          "p99": 0.025,
+          "mean": 0.003
+        },
+        "dyHit": {
+          "count": 423,
+          "max": 0.033,
+          "p99": 0.024,
+          "mean": 0.003
+        },
+        "dyIntoMiss": {
+          "count": 4,
+          "max": 0.013,
+          "p99": 0.013,
+          "mean": 0.007
+        },
+        "dyOutOfMiss": {
+          "count": 3,
+          "max": 0.006,
+          "p99": 0.006,
+          "mean": 0.004
+        },
+        "laneMiss": {
+          "count": 293,
+          "max": 0.083,
+          "p99": 0.043,
+          "mean": 0.034
+        },
+        "laneHit": {
+          "count": 427,
+          "max": 0.047,
+          "p99": 0.043,
+          "mean": 0.028
+        },
+        "yMissRange": [
+          0.057,
+          0.661
+        ],
+        "yHitRange": [
+          0.05,
+          0.674
+        ]
+      },
+      "sourceLagMs": {
+        "count": 720,
+        "max": 110.5,
+        "p99": 104.1,
+        "mean": 50.44
+      }
+    },
+    {
+      "id": "巅峰杯  L3",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track4-lane3.json",
+      "report": {
+        "frames": 720,
+        "rayMiss": 27,
+        "headingLateral": 0,
+        "hMax": 21.2,
+        "hP99": 19.2,
+        "laneMax": 0.084,
+        "dyMax": 0.052,
+        "headingCount": 718
+      },
+      "recomputed": {
+        "frames": 720,
+        "rayMiss": 27,
+        "scriptLateralFrames": 0,
+        "headingCount": 718,
+        "hDist": {
+          "count": 718,
+          "max": 21.221,
+          "p99": 19.208,
+          "mean": 4.146
+        },
+        "laneDist": {
+          "count": 720,
+          "max": 0.084,
+          "p99": 0.04,
+          "mean": 0.03
+        },
+        "dyDist": {
+          "count": 719,
+          "max": 0.052,
+          "p99": 0.022,
+          "mean": 0.002
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 17,
+            "reason": "noMotion",
+            "dtMs": 6.1
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 27,
+        "missPct": 3.8,
+        "longestMissRunFrames": 27,
+        "longestMissRunMsApprox": 187.7,
+        "dyMiss": {
+          "count": 26,
+          "max": 0.052,
+          "p99": 0.045,
+          "mean": 0.019
+        },
+        "dyHit": {
+          "count": 691,
+          "max": 0.032,
+          "p99": 0.021,
+          "mean": 0.002
+        },
+        "dyIntoMiss": {
+          "count": 1,
+          "max": 0.021,
+          "p99": 0.021,
+          "mean": 0.021
+        },
+        "dyOutOfMiss": {
+          "count": 1,
+          "max": 0.009,
+          "p99": 0.009,
+          "mean": 0.009
+        },
+        "laneMiss": {
+          "count": 27,
+          "max": 0.084,
+          "p99": 0.073,
+          "mean": 0.035
+        },
+        "laneHit": {
+          "count": 693,
+          "max": 0.044,
+          "p99": 0.04,
+          "mean": 0.03
+        },
+        "yMissRange": [
+          0.154,
+          0.653
+        ],
+        "yHitRange": [
+          0.05,
+          0.674
+        ]
+      },
+      "sourceLagMs": {
+        "count": 720,
+        "max": 104.9,
+        "p99": 104.2,
+        "mean": 51.573
+      }
+    },
+    {
+      "id": "巅峰杯  L4",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track4-lane4.json",
+      "report": {
+        "frames": 714,
+        "rayMiss": 0,
+        "headingLateral": 0,
+        "hMax": 26.6,
+        "hP99": 23,
+        "laneMax": 0.114,
+        "dyMax": 0.103,
+        "headingCount": 712
+      },
+      "recomputed": {
+        "frames": 714,
+        "rayMiss": 0,
+        "scriptLateralFrames": 0,
+        "headingCount": 712,
+        "hDist": {
+          "count": 712,
+          "max": 26.639,
+          "p99": 22.996,
+          "mean": 4.071
+        },
+        "laneDist": {
+          "count": 714,
+          "max": 0.114,
+          "p99": 0.046,
+          "mean": 0.031
+        },
+        "dyDist": {
+          "count": 713,
+          "max": 0.103,
+          "p99": 0.023,
+          "mean": 0.002
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 11,
+            "reason": "noMotion",
+            "dtMs": 7.7
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 0,
+        "missPct": 0,
+        "longestMissRunFrames": 0,
+        "longestMissRunMsApprox": 0,
+        "dyMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyHit": {
+          "count": 713,
+          "max": 0.103,
+          "p99": 0.023,
+          "mean": 0.002
+        },
+        "dyIntoMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyOutOfMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneHit": {
+          "count": 714,
+          "max": 0.114,
+          "p99": 0.046,
+          "mean": 0.031
+        },
+        "yMissRange": null,
+        "yHitRange": [
+          0.05,
+          0.674
+        ]
+      },
+      "sourceLagMs": {
+        "count": 714,
+        "max": 110.6,
+        "p99": 104.2,
+        "mean": 51.815
+      }
+    },
+    {
+      "id": "巅峰杯  L5",
+      "tracePath": "E:/mini4qu-sim3d/tools/e2e/traces/track4-lane5.json",
+      "report": {
+        "frames": 720,
+        "rayMiss": 0,
+        "headingLateral": 0,
+        "hMax": 34.8,
+        "hP99": 29.4,
+        "laneMax": 0.074,
+        "dyMax": 0.032,
+        "headingCount": 718
+      },
+      "recomputed": {
+        "frames": 720,
+        "rayMiss": 0,
+        "scriptLateralFrames": 0,
+        "headingCount": 718,
+        "hDist": {
+          "count": 718,
+          "max": 34.782,
+          "p99": 29.361,
+          "mean": 4.178
+        },
+        "laneDist": {
+          "count": 720,
+          "max": 0.074,
+          "p99": 0.041,
+          "mean": 0.03
+        },
+        "dyDist": {
+          "count": 719,
+          "max": 0.032,
+          "p99": 0.024,
+          "mean": 0.002
+        },
+        "teleports": 0,
+        "heightJumps": 0,
+        "wrongLane": 0,
+        "reverse": 0
+      },
+      "heading": {
+        "framesOver45": 0,
+        "runs": 0,
+        "maxRunInclusiveMs": 0,
+        "runs300to500": 0,
+        "runsOver500": 0,
+        "topRuns": [],
+        "scriptEvents": [],
+        "skippedHeadingCount": 1,
+        "skippedExamples": [
+          {
+            "frame": 16,
+            "reason": "noMotion",
+            "dtMs": 6.4
+          }
+        ]
+      },
+      "rayMissDetail": {
+        "missFrames": 0,
+        "missPct": 0,
+        "longestMissRunFrames": 0,
+        "longestMissRunMsApprox": 0,
+        "dyMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyHit": {
+          "count": 719,
+          "max": 0.032,
+          "p99": 0.024,
+          "mean": 0.002
+        },
+        "dyIntoMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "dyOutOfMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneMiss": {
+          "count": 0,
+          "max": null,
+          "p99": null,
+          "mean": null
+        },
+        "laneHit": {
+          "count": 720,
+          "max": 0.074,
+          "p99": 0.041,
+          "mean": 0.03
+        },
+        "yMissRange": null,
+        "yHitRange": [
+          0.05,
+          0.674
+        ]
+      },
+      "sourceLagMs": {
+        "count": 720,
+        "max": 105.4,
+        "p99": 104.2,
+        "mean": 52.287
+      }
+    }
+  ]
+}

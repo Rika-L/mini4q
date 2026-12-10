@@ -1,0 +1,6617 @@
+{
+  "generatedAt": "2026-12-10T14:33:10.896Z",
+  "baseUrl": "http://localhost:3100/simulator",
+  "sampling": "page requestAnimationFrame -> window.__sim3dE2E",
+  "runSeconds": 4.2,
+  "snapshotConfirmed": true,
+  "selectors": {
+    "tracks": [
+      {
+        "name": "星轨杯 · 霓虹回廊",
+        "selector": "button[title=\"星轨杯 · 霓虹回廊\"]"
+      },
+      {
+        "name": "幻影杯 · 螺旋迷宫",
+        "selector": "button[title=\"幻影杯 · 螺旋迷宫\"]"
+      },
+      {
+        "name": "峡谷杯 · 千折回响",
+        "selector": "button[title=\"峡谷杯 · 千折回响\"]"
+      },
+      {
+        "name": "巅峰杯 · 云端阶梯",
+        "selector": "button[title=\"巅峰杯 · 云端阶梯\"]"
+      }
+    ],
+    "lanes": [
+      "button[title=\"第 1 车道\"]",
+      "button[title=\"第 2 车道\"]",
+      "button[title=\"第 3 车道\"]",
+      "button[title=\"第 4 车道\"]",
+      "button[title=\"第 5 车道\"]"
+    ]
+  },
+  "summary": {
+    "total": 20,
+    "passed": 8,
+    "failed": 12
+  },
+  "results": [
+    {
+      "track": "星轨杯 · 霓虹回廊",
+      "lane": 1,
+      "selector": "button[title=\"星轨杯 · 霓虹回廊\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 0,
+      "frames": 618,
+      "simDuration": 4.294,
+      "wallDuration": 4298.4,
+      "progressStart": 0.047,
+      "progressEnd": 19.225,
+      "speed": {
+        "count": 618,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.469
+      },
+      "teleport": {
+        "maxHorizontal": 0.0524,
+        "max3D": 0.0526,
+        "maxExcess": -0.0506,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.006126
+      },
+      "height": {
+        "maxAbsDelta": 0.02,
+        "maxExcess": -0.0475,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 617,
+        "max": 65.9,
+        "p99": 59.32,
+        "run45": {
+          "frames": 3,
+          "seconds": 0.022,
+          "startFrame": 334,
+          "endFrame": 336,
+          "startT": 2.427,
+          "endT": 2.443,
+          "uid": "original-neon-orbit-6",
+          "qualified": false
+        },
+        "run60": {
+          "frames": 1,
+          "seconds": 0.009,
+          "startFrame": 335,
+          "endFrame": 335,
+          "startT": 2.436,
+          "endT": 2.436,
+          "uid": "original-neon-orbit-6",
+          "qualified": false
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0524,
+        "p99Distance": 0.0388,
+        "meanDistance": 0.0306,
+        "nearestTargetRatio": 0.9951,
+        "maxDistanceSample": {
+          "frame": 444,
+          "t": 3.191,
+          "uid": "original-neon-orbit-31",
+          "distance": 0.0524,
+          "x": 5.9931,
+          "z": 5.3499
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 130,
+        "missRatio": 0.2104,
+        "missAnomalies": 104,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 488,
+          "t": 3.496,
+          "uid": "original-neon-orbit-32",
+          "dev": 0.2278,
+          "y": -0.2483,
+          "hereY": -0.5260350646507266
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 488,
+          "t": 3.496,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.2278,
+            "y": -0.2483,
+            "hereY": -0.5260350646507266
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 489,
+          "t": 3.504,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.2187,
+            "y": -0.2483,
+            "hereY": -0.5169230678145386
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 490,
+          "t": 3.51,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.2098,
+            "y": -0.2483,
+            "hereY": -0.508039260107185
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 491,
+          "t": 3.517,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1927,
+            "y": -0.2483,
+            "hereY": -0.49097701600430066
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 492,
+          "t": 3.525,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1773,
+            "y": -0.2483,
+            "hereY": -0.4755250722595944
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 493,
+          "t": 3.531,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1623,
+            "y": -0.2483,
+            "hereY": -0.46056787635927093
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 494,
+          "t": 3.538,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1508,
+            "y": -0.2483,
+            "hereY": -0.4490709683408773
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 521,
+          "t": 3.726,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1511,
+            "y": -0.2483,
+            "hereY": -0.14712865012724974
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 522,
+          "t": 3.733,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1583,
+            "y": -0.2483,
+            "hereY": -0.13996373354668293
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 523,
+          "t": 3.74,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1646,
+            "y": -0.2483,
+            "hereY": -0.1336703564585661
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 524,
+          "t": 3.746,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1705,
+            "y": -0.2483,
+            "hereY": -0.1277512104255946
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 525,
+          "t": 3.753,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1754,
+            "y": -0.2483,
+            "hereY": -0.12283352452601519
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 526,
+          "t": 3.761,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1801,
+            "y": -0.2483,
+            "hereY": -0.11812385156537507
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 527,
+          "t": 3.767,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1832,
+            "y": -0.2483,
+            "hereY": -0.11505930754887124
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 528,
+          "t": 3.774,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1862,
+            "y": -0.2483,
+            "hereY": -0.11210434337335234
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 529,
+          "t": 3.781,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1876,
+            "y": -0.2483,
+            "hereY": -0.11065939962235413
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 530,
+          "t": 3.788,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1887,
+            "y": -0.2483,
+            "hereY": -0.10958071416813354
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 531,
+          "t": 3.795,
+          "uid": "original-neon-orbit-33",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 532,
+          "t": 3.802,
+          "uid": "original-neon-orbit-33",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 533,
+          "t": 3.811,
+          "uid": "original-neon-orbit-33",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 534,
+          "t": 3.817,
+          "uid": "original-neon-orbit-33",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 535,
+          "t": 3.823,
+          "uid": "original-neon-orbit-34",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 536,
+          "t": 3.83,
+          "uid": "original-neon-orbit-34",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 537,
+          "t": 3.837,
+          "uid": "original-neon-orbit-34",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 538,
+          "t": 3.844,
+          "uid": "original-neon-orbit-34",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 539,
+          "t": 3.851,
+          "uid": "original-neon-orbit-35",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 540,
+          "t": 3.858,
+          "uid": "original-neon-orbit-35",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 541,
+          "t": 3.865,
+          "uid": "original-neon-orbit-35",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 542,
+          "t": 3.872,
+          "uid": "original-neon-orbit-35",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 543,
+          "t": 3.878,
+          "uid": "original-neon-orbit-36",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 544,
+          "t": 3.885,
+          "uid": "original-neon-orbit-36",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 545,
+          "t": 3.892,
+          "uid": "original-neon-orbit-36",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 546,
+          "t": 3.899,
+          "uid": "original-neon-orbit-37",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 547,
+          "t": 3.906,
+          "uid": "original-neon-orbit-37",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 548,
+          "t": 3.914,
+          "uid": "original-neon-orbit-37",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 549,
+          "t": 3.921,
+          "uid": "original-neon-orbit-37",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 550,
+          "t": 3.927,
+          "uid": "original-neon-orbit-38",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 551,
+          "t": 3.934,
+          "uid": "original-neon-orbit-38",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 552,
+          "t": 3.941,
+          "uid": "original-neon-orbit-38",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 553,
+          "t": 3.948,
+          "uid": "original-neon-orbit-38",
+          "value": {
+            "dev": 0.189,
+            "y": -0.2483,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "星轨杯 · 霓虹回廊",
+      "lane": 2,
+      "selector": "button[title=\"星轨杯 · 霓虹回廊\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 1,
+      "frames": 618,
+      "simDuration": 4.292,
+      "wallDuration": 4291.4,
+      "progressStart": 0.008,
+      "progressEnd": 18.89,
+      "speed": {
+        "count": 618,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.392
+      },
+      "teleport": {
+        "maxHorizontal": 0.0507,
+        "max3D": 0.0507,
+        "maxExcess": -0.0502,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.002654
+      },
+      "height": {
+        "maxAbsDelta": 0.0262,
+        "maxExcess": -0.0415,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 616,
+        "max": 78.7,
+        "p99": 61.07,
+        "run45": {
+          "frames": 3,
+          "seconds": 0.021,
+          "startFrame": 262,
+          "endFrame": 264,
+          "startT": 1.854,
+          "endT": 1.868,
+          "uid": "original-neon-orbit-4",
+          "qualified": false
+        },
+        "run60": {
+          "frames": 2,
+          "seconds": 0.014,
+          "startFrame": 262,
+          "endFrame": 263,
+          "startT": 1.854,
+          "endT": 1.861,
+          "uid": "original-neon-orbit-4",
+          "qualified": false
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0507,
+        "p99Distance": 0.0421,
+        "meanDistance": 0.0302,
+        "nearestTargetRatio": 0.9919,
+        "maxDistanceSample": {
+          "frame": 327,
+          "t": 2.307,
+          "uid": "original-neon-orbit-8",
+          "distance": 0.0507,
+          "x": 5.9,
+          "z": 2.348
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 34,
+        "missRatio": 0.055,
+        "missAnomalies": 34,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 481,
+          "t": 3.381,
+          "uid": "original-neon-orbit-32",
+          "dev": 0.2253,
+          "y": 0.0965,
+          "hereY": -0.17876268203605025
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 481,
+          "t": 3.381,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.2253,
+            "y": 0.0965,
+            "hereY": -0.17876268203605025
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 482,
+          "t": 3.388,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.2164,
+            "y": 0.0965,
+            "hereY": -0.16981386232379836
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 483,
+          "t": 3.396,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.2073,
+            "y": 0.0965,
+            "hereY": -0.1607773901243986
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 484,
+          "t": 3.402,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1997,
+            "y": 0.0965,
+            "hereY": -0.15317660169640337
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 485,
+          "t": 3.409,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1922,
+            "y": 0.0965,
+            "hereY": -0.14566800687612086
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 486,
+          "t": 3.416,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1852,
+            "y": 0.0965,
+            "hereY": -0.13866345838863892
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 487,
+          "t": 3.423,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.179,
+            "y": 0.0965,
+            "hereY": -0.13245844430040762
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 488,
+          "t": 3.43,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1732,
+            "y": 0.0965,
+            "hereY": -0.12662017348543644
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 489,
+          "t": 3.437,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1683,
+            "y": 0.0965,
+            "hereY": -0.12177147120856238
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 490,
+          "t": 3.444,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1641,
+            "y": 0.0965,
+            "hereY": -0.11753728289120946
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 491,
+          "t": 3.451,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1608,
+            "y": 0.0965,
+            "hereY": -0.11425212402303757
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 492,
+          "t": 3.458,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.158,
+            "y": 0.0965,
+            "hereY": -0.11149935085412015
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 493,
+          "t": 3.465,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.157,
+            "y": 0.0965,
+            "hereY": -0.11040673843648975
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 494,
+          "t": 3.472,
+          "uid": "original-neon-orbit-32",
+          "value": {
+            "dev": 0.1559,
+            "y": 0.0965,
+            "hereY": -0.10934251432163916
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 495,
+          "t": 3.479,
+          "uid": "original-neon-orbit-33",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 496,
+          "t": 3.486,
+          "uid": "original-neon-orbit-33",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 497,
+          "t": 3.493,
+          "uid": "original-neon-orbit-33",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 498,
+          "t": 3.499,
+          "uid": "original-neon-orbit-33",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 499,
+          "t": 3.506,
+          "uid": "original-neon-orbit-34",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 500,
+          "t": 3.513,
+          "uid": "original-neon-orbit-34",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 501,
+          "t": 3.52,
+          "uid": "original-neon-orbit-34",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 502,
+          "t": 3.527,
+          "uid": "original-neon-orbit-35",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 503,
+          "t": 3.534,
+          "uid": "original-neon-orbit-35",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 504,
+          "t": 3.541,
+          "uid": "original-neon-orbit-35",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 505,
+          "t": 3.548,
+          "uid": "original-neon-orbit-35",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 506,
+          "t": 3.555,
+          "uid": "original-neon-orbit-36",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 507,
+          "t": 3.563,
+          "uid": "original-neon-orbit-36",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 508,
+          "t": 3.569,
+          "uid": "original-neon-orbit-36",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 509,
+          "t": 3.576,
+          "uid": "original-neon-orbit-36",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 510,
+          "t": 3.583,
+          "uid": "original-neon-orbit-37",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 511,
+          "t": 3.59,
+          "uid": "original-neon-orbit-37",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 512,
+          "t": 3.597,
+          "uid": "original-neon-orbit-37",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 513,
+          "t": 3.604,
+          "uid": "original-neon-orbit-37",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 514,
+          "t": 3.611,
+          "uid": "original-neon-orbit-38",
+          "value": {
+            "dev": 0.1558,
+            "y": 0.0965,
+            "hereY": -0.10929999999999995
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "星轨杯 · 霓虹回廊",
+      "lane": 3,
+      "selector": "button[title=\"星轨杯 · 霓虹回廊\"]",
+      "pass": true,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 2,
+      "frames": 616,
+      "simDuration": 4.279,
+      "wallDuration": 4277.5,
+      "progressStart": 0.011,
+      "progressEnd": 18.823,
+      "speed": {
+        "count": 616,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.389
+      },
+      "teleport": {
+        "maxHorizontal": 0.0562,
+        "max3D": 0.0644,
+        "maxExcess": -0.0463,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.002187
+      },
+      "height": {
+        "maxAbsDelta": 0.0616,
+        "maxExcess": -0.0054,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 614,
+        "max": 44.64,
+        "p99": 15.21,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0562,
+        "p99Distance": 0.0421,
+        "meanDistance": 0.03,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 157,
+          "t": 1.131,
+          "uid": "original-neon-orbit-2",
+          "distance": 0.0562,
+          "x": 3.4254,
+          "z": 0.0199
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 0,
+        "missRatio": 0,
+        "missAnomalies": 0,
+        "originErrors": 0,
+        "worstMiss": null
+      },
+      "failures": []
+    },
+    {
+      "track": "星轨杯 · 霓虹回廊",
+      "lane": 4,
+      "selector": "button[title=\"星轨杯 · 霓虹回廊\"]",
+      "pass": true,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 3,
+      "frames": 608,
+      "simDuration": 4.264,
+      "wallDuration": 4263.6,
+      "progressStart": 0.006,
+      "progressEnd": 18.706,
+      "speed": {
+        "count": 608,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.375
+      },
+      "teleport": {
+        "maxHorizontal": 0.1827,
+        "max3D": 0.1827,
+        "maxExcess": -0.0495,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 4,
+        "maxDeltaError": 0.1503,
+        "worstDiagnosticMismatch": {
+          "frame": 542,
+          "dp": 0.1827,
+          "expected": 0.0325,
+          "error": 0.1503,
+          "limit": 0.0832,
+          "t": 3.791,
+          "uid": "original-neon-orbit-52"
+        },
+        "minDelta": 0.002276
+      },
+      "height": {
+        "maxAbsDelta": 0.0552,
+        "maxExcess": -0.0118,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 606,
+        "max": 72.5,
+        "p99": 56.46,
+        "run45": {
+          "frames": 3,
+          "seconds": 0.021,
+          "startFrame": 302,
+          "endFrame": 304,
+          "startT": 2.124,
+          "endT": 2.138,
+          "uid": "original-neon-orbit-6",
+          "qualified": false
+        },
+        "run60": {
+          "frames": 1,
+          "seconds": 0.007,
+          "startFrame": 173,
+          "endFrame": 173,
+          "startT": 1.228,
+          "endT": 1.228,
+          "uid": "original-neon-orbit-3",
+          "qualified": false
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.1827,
+        "p99Distance": 0.0413,
+        "meanDistance": 0.0303,
+        "nearestTargetRatio": 0.9951,
+        "maxDistanceSample": {
+          "frame": 542,
+          "t": 3.791,
+          "uid": "original-neon-orbit-52",
+          "distance": 0.1827,
+          "x": 1.3179,
+          "z": 5.62
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 0,
+        "missRatio": 0,
+        "missAnomalies": 0,
+        "originErrors": 0,
+        "worstMiss": null
+      },
+      "failures": []
+    },
+    {
+      "track": "星轨杯 · 霓虹回廊",
+      "lane": 5,
+      "selector": "button[title=\"星轨杯 · 霓虹回廊\"]",
+      "pass": true,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 4,
+      "frames": 615,
+      "simDuration": 4.27,
+      "wallDuration": 4270.5,
+      "progressStart": 0.009,
+      "progressEnd": 18.807,
+      "speed": {
+        "count": 615,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.394
+      },
+      "teleport": {
+        "maxHorizontal": 0.0653,
+        "max3D": 0.0653,
+        "maxExcess": -0.049,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.003
+      },
+      "height": {
+        "maxAbsDelta": 0.0218,
+        "maxExcess": -0.0432,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 613,
+        "max": 75.34,
+        "p99": 55.4,
+        "run45": {
+          "frames": 2,
+          "seconds": 0.017,
+          "startFrame": 274,
+          "endFrame": 275,
+          "startT": 1.943,
+          "endT": 1.952,
+          "uid": "original-neon-orbit-5",
+          "qualified": false
+        },
+        "run60": {
+          "frames": 1,
+          "seconds": 0.008,
+          "startFrame": 318,
+          "endFrame": 318,
+          "startT": 2.25,
+          "endT": 2.25,
+          "uid": "original-neon-orbit-6",
+          "qualified": false
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0653,
+        "p99Distance": 0.0474,
+        "meanDistance": 0.0301,
+        "nearestTargetRatio": 0.9935,
+        "maxDistanceSample": {
+          "frame": 394,
+          "t": 2.776,
+          "uid": "original-neon-orbit-24",
+          "distance": 0.0653,
+          "x": 5.48,
+          "z": 4.2205
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 8,
+        "missRatio": 0.013,
+        "missAnomalies": 0,
+        "originErrors": 0,
+        "worstMiss": null
+      },
+      "failures": []
+    },
+    {
+      "track": "幻影杯 · 螺旋迷宫",
+      "lane": 1,
+      "selector": "button[title=\"幻影杯 · 螺旋迷宫\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 0,
+      "frames": 611,
+      "simDuration": 4.236,
+      "wallDuration": 4235.9,
+      "progressStart": 0.019,
+      "progressEnd": 18.699,
+      "speed": {
+        "count": 611,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.405
+      },
+      "teleport": {
+        "maxHorizontal": 0.0519,
+        "max3D": 0.0734,
+        "maxExcess": -0.0506,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.002606
+      },
+      "height": {
+        "maxAbsDelta": 0.0656,
+        "maxExcess": -0.0017,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 610,
+        "max": 80.09,
+        "p99": 61.35,
+        "run45": {
+          "frames": 3,
+          "seconds": 0.023,
+          "startFrame": 325,
+          "endFrame": 327,
+          "startT": 2.312,
+          "endT": 2.327,
+          "uid": "original-spiral-labyrinth-8",
+          "qualified": false
+        },
+        "run60": {
+          "frames": 2,
+          "seconds": 0.015,
+          "startFrame": 325,
+          "endFrame": 326,
+          "startT": 2.312,
+          "endT": 2.32,
+          "uid": "original-spiral-labyrinth-8",
+          "qualified": false
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0519,
+        "p99Distance": 0.0485,
+        "meanDistance": 0.0297,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 286,
+          "t": 2.04,
+          "uid": "original-spiral-labyrinth-7",
+          "distance": 0.0519,
+          "x": 5.84,
+          "z": 0.9091
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 161,
+        "missRatio": 0.2635,
+        "missAnomalies": 16,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 120,
+          "t": 0.894,
+          "uid": "original-spiral-labyrinth-1",
+          "dev": 0.2986,
+          "y": 0.05,
+          "hereY": 0.29862843896988583
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 120,
+          "t": 0.894,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2986,
+            "y": 0.05,
+            "hereY": 0.29862843896988583
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 121,
+          "t": 0.9,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2976,
+            "y": 0.05,
+            "hereY": 0.29763271040043476
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 122,
+          "t": 0.905,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2963,
+            "y": 0.05,
+            "hereY": 0.29626503687477956
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 123,
+          "t": 0.912,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2942,
+            "y": 0.05,
+            "hereY": 0.2941784030444229
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 124,
+          "t": 0.918,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2917,
+            "y": 0.05,
+            "hereY": 0.2916861168508337
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 125,
+          "t": 0.924,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2889,
+            "y": 0.05,
+            "hereY": 0.28886457091907325
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 126,
+          "t": 0.929,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2864,
+            "y": 0.05,
+            "hereY": 0.28641202232925816
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 127,
+          "t": 0.937,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2816,
+            "y": 0.05,
+            "hereY": 0.28156497895244625
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 128,
+          "t": 0.943,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2776,
+            "y": 0.05,
+            "hereY": 0.27762935775963654
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 129,
+          "t": 0.95,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2726,
+            "y": 0.05,
+            "hereY": 0.27257033849975093
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 130,
+          "t": 0.958,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2661,
+            "y": 0.05,
+            "hereY": 0.2661011908186343
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 131,
+          "t": 0.965,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2602,
+            "y": 0.05,
+            "hereY": 0.26019621710357127
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 132,
+          "t": 0.971,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2546,
+            "y": 0.05,
+            "hereY": 0.2545653892077144
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 133,
+          "t": 0.978,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2478,
+            "y": 0.05,
+            "hereY": 0.24777182309233145
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 134,
+          "t": 0.986,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.239,
+            "y": 0.05,
+            "hereY": 0.23903466107921242
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 135,
+          "t": 0.992,
+          "uid": "original-spiral-labyrinth-1",
+          "value": {
+            "dev": 0.2331,
+            "y": 0.05,
+            "hereY": 0.23309638264612567
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "幻影杯 · 螺旋迷宫",
+      "lane": 2,
+      "selector": "button[title=\"幻影杯 · 螺旋迷宫\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 1,
+      "frames": 611,
+      "simDuration": 4.235,
+      "wallDuration": 4235.8,
+      "progressStart": 0.015,
+      "progressEnd": 18.552,
+      "speed": {
+        "count": 611,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.37
+      },
+      "teleport": {
+        "maxHorizontal": 0.0555,
+        "max3D": 0.0667,
+        "maxExcess": -0.0498,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.003649
+      },
+      "height": {
+        "maxAbsDelta": 0.0576,
+        "maxExcess": -0.0094,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 609,
+        "max": 82.58,
+        "p99": 60.37,
+        "run45": {
+          "frames": 3,
+          "seconds": 0.021,
+          "startFrame": 508,
+          "endFrame": 510,
+          "startT": 3.576,
+          "endT": 3.59,
+          "uid": "original-spiral-labyrinth-36",
+          "qualified": false
+        },
+        "run60": {
+          "frames": 2,
+          "seconds": 0.014,
+          "startFrame": 576,
+          "endFrame": 577,
+          "startT": 4.049,
+          "endT": 4.056,
+          "uid": "original-spiral-labyrinth-38",
+          "qualified": false
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0555,
+        "p99Distance": 0.0405,
+        "meanDistance": 0.0294,
+        "nearestTargetRatio": 0.9935,
+        "maxDistanceSample": {
+          "frame": 390,
+          "t": 2.757,
+          "uid": "original-spiral-labyrinth-29",
+          "distance": 0.0555,
+          "x": 6.26,
+          "z": 4.5729
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 140,
+        "missRatio": 0.2291,
+        "missAnomalies": 99,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 417,
+          "t": 2.944,
+          "uid": "original-spiral-labyrinth-35",
+          "dev": 0.3132,
+          "y": -0.1459,
+          "hereY": -0.5090651190335841
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 417,
+          "t": 2.944,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3132,
+            "y": -0.1459,
+            "hereY": -0.5090651190335841
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 418,
+          "t": 2.951,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3178,
+            "y": -0.1459,
+            "hereY": -0.5136515527056951
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 419,
+          "t": 2.958,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3193,
+            "y": -0.1459,
+            "hereY": -0.5151356857599837
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 420,
+          "t": 2.965,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3202,
+            "y": -0.1459,
+            "hereY": -0.5161241143842683
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 421,
+          "t": 2.972,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3187,
+            "y": -0.1459,
+            "hereY": -0.5146013855327253
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 422,
+          "t": 2.979,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3157,
+            "y": -0.1459,
+            "hereY": -0.5115978630201655
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 423,
+          "t": 2.986,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3117,
+            "y": -0.1459,
+            "hereY": -0.5075793455535438
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 424,
+          "t": 2.993,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3051,
+            "y": -0.1459,
+            "hereY": -0.5010161229452487
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 425,
+          "t": 3,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2975,
+            "y": -0.1459,
+            "hereY": -0.49337298904746396
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 426,
+          "t": 3.007,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2887,
+            "y": -0.1459,
+            "hereY": -0.4845595861101238
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 427,
+          "t": 3.013,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2784,
+            "y": -0.1459,
+            "hereY": -0.4743279730580605
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 428,
+          "t": 3.02,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2674,
+            "y": -0.1459,
+            "hereY": -0.463315415174884
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 429,
+          "t": 3.027,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2575,
+            "y": -0.1459,
+            "hereY": -0.4534096858638744
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 430,
+          "t": 3.035,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2575,
+            "y": -0.1459,
+            "hereY": -0.4534096858638744
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 431,
+          "t": 3.041,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2575,
+            "y": -0.1459,
+            "hereY": -0.4534096858638744
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 432,
+          "t": 3.048,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2575,
+            "y": -0.1459,
+            "hereY": -0.4534096858638744
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 433,
+          "t": 3.056,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2575,
+            "y": -0.1459,
+            "hereY": -0.4534096858638744
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 434,
+          "t": 3.062,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2575,
+            "y": -0.1459,
+            "hereY": -0.4534096858638744
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 435,
+          "t": 3.069,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2637,
+            "y": -0.1459,
+            "hereY": -0.45959421298682185
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 436,
+          "t": 3.076,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2762,
+            "y": -0.1459,
+            "hereY": -0.47210096544172325
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 437,
+          "t": 3.083,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2863,
+            "y": -0.1459,
+            "hereY": -0.4821890063784666
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 438,
+          "t": 3.09,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2967,
+            "y": -0.1459,
+            "hereY": -0.4925826219762173
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 439,
+          "t": 3.097,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3036,
+            "y": -0.1459,
+            "hereY": -0.49951785402744886
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 440,
+          "t": 3.104,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3105,
+            "y": -0.1459,
+            "hereY": -0.5064149026518167
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 441,
+          "t": 3.111,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3152,
+            "y": -0.1459,
+            "hereY": -0.5110824454314432
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 442,
+          "t": 3.117,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3186,
+            "y": -0.1459,
+            "hereY": -0.5144534417506321
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 443,
+          "t": 3.124,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3199,
+            "y": -0.1459,
+            "hereY": -0.5157774149421934
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 444,
+          "t": 3.132,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3196,
+            "y": -0.1459,
+            "hereY": -0.5154690958251517
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 445,
+          "t": 3.138,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.318,
+            "y": -0.1459,
+            "hereY": -0.5138961181490731
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 446,
+          "t": 3.145,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3139,
+            "y": -0.1459,
+            "hereY": -0.5097337761382447
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 447,
+          "t": 3.152,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3094,
+            "y": -0.1459,
+            "hereY": -0.505290768240552
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 448,
+          "t": 3.159,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3018,
+            "y": -0.1459,
+            "hereY": -0.49771911545625147
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 449,
+          "t": 3.166,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2936,
+            "y": -0.1459,
+            "hereY": -0.4894743876624891
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 450,
+          "t": 3.173,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2844,
+            "y": -0.1459,
+            "hereY": -0.4802617299660033
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 451,
+          "t": 3.18,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2733,
+            "y": -0.1459,
+            "hereY": -0.46919494010084745
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 452,
+          "t": 3.188,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.262,
+            "y": -0.1459,
+            "hereY": -0.45787606104305717
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 453,
+          "t": 3.194,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2568,
+            "y": -0.1459,
+            "hereY": -0.4526534442435187
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 454,
+          "t": 3.201,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2563,
+            "y": -0.1459,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 455,
+          "t": 3.208,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2563,
+            "y": -0.1459,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 456,
+          "t": 3.215,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2563,
+            "y": -0.1459,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "幻影杯 · 螺旋迷宫",
+      "lane": 3,
+      "selector": "button[title=\"幻影杯 · 螺旋迷宫\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 2,
+      "frames": 614,
+      "simDuration": 4.258,
+      "wallDuration": 4256.8,
+      "progressStart": 0.076,
+      "progressEnd": 19.021,
+      "speed": {
+        "count": 614,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.442
+      },
+      "teleport": {
+        "maxHorizontal": 0.0501,
+        "max3D": 0.0665,
+        "maxExcess": -0.0503,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.007628
+      },
+      "height": {
+        "maxAbsDelta": 0.0592,
+        "maxExcess": -0.0083,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 612,
+        "max": 67.65,
+        "p99": 40.06,
+        "run45": {
+          "frames": 2,
+          "seconds": 0.014,
+          "startFrame": 416,
+          "endFrame": 417,
+          "startT": 3.02,
+          "endT": 3.026,
+          "uid": "original-spiral-labyrinth-35",
+          "qualified": false
+        },
+        "run60": {
+          "frames": 1,
+          "seconds": 0.007,
+          "startFrame": 416,
+          "endFrame": 416,
+          "startT": 3.02,
+          "endT": 3.02,
+          "uid": "original-spiral-labyrinth-35",
+          "qualified": false
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0501,
+        "p99Distance": 0.0425,
+        "meanDistance": 0.0299,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 378,
+          "t": 2.756,
+          "uid": "original-spiral-labyrinth-33",
+          "distance": 0.0501,
+          "x": 6.12,
+          "z": 5.1538
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 173,
+        "missRatio": 0.2818,
+        "missAnomalies": 112,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 390,
+          "t": 2.839,
+          "uid": "original-spiral-labyrinth-35",
+          "dev": 0.332,
+          "y": -0.134,
+          "hereY": -0.5160239498745134
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 390,
+          "t": 2.839,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.332,
+            "y": -0.134,
+            "hereY": -0.5160239498745134
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 391,
+          "t": 2.846,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3311,
+            "y": -0.134,
+            "hereY": -0.5151019417816979
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 392,
+          "t": 2.853,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3288,
+            "y": -0.134,
+            "hereY": -0.5127512911105161
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 393,
+          "t": 2.859,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3243,
+            "y": -0.134,
+            "hereY": -0.5083163317438543
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 394,
+          "t": 2.866,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.318,
+            "y": -0.134,
+            "hereY": -0.502009549059097
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 395,
+          "t": 2.873,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3112,
+            "y": -0.134,
+            "hereY": -0.4952223988249877
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 396,
+          "t": 2.88,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3011,
+            "y": -0.134,
+            "hereY": -0.48511888421245686
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 397,
+          "t": 2.887,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2906,
+            "y": -0.134,
+            "hereY": -0.47461635958155357
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 398,
+          "t": 2.894,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2793,
+            "y": -0.134,
+            "hereY": -0.4632687473566192
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 399,
+          "t": 2.901,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2712,
+            "y": -0.134,
+            "hereY": -0.45521746509097316
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 400,
+          "t": 2.908,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2848,
+            "y": -0.134,
+            "hereY": -0.46876158844520993
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 401,
+          "t": 2.915,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2968,
+            "y": -0.134,
+            "hereY": -0.4807386445264601
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 402,
+          "t": 2.922,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3062,
+            "y": -0.134,
+            "hereY": -0.49022065449537605
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 403,
+          "t": 2.929,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3148,
+            "y": -0.134,
+            "hereY": -0.49874986819357614
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 404,
+          "t": 2.936,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3223,
+            "y": -0.134,
+            "hereY": -0.5063167764594223
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 405,
+          "t": 2.943,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3272,
+            "y": -0.134,
+            "hereY": -0.5111768671165882
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 406,
+          "t": 2.949,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3306,
+            "y": -0.134,
+            "hereY": -0.5145394070525782
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 407,
+          "t": 2.956,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.332,
+            "y": -0.134,
+            "hereY": -0.5159761921140279
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 408,
+          "t": 2.964,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3311,
+            "y": -0.134,
+            "hereY": -0.5150670777692142
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 409,
+          "t": 2.971,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3284,
+            "y": -0.134,
+            "hereY": -0.5123357401560675
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 410,
+          "t": 2.979,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3232,
+            "y": -0.134,
+            "hereY": -0.5072112368106155
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 411,
+          "t": 2.985,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3174,
+            "y": -0.134,
+            "hereY": -0.501426108481014
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 412,
+          "t": 2.992,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3101,
+            "y": -0.134,
+            "hereY": -0.49405832862179794
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 413,
+          "t": 2.998,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3003,
+            "y": -0.134,
+            "hereY": -0.4842842360351693
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 414,
+          "t": 3.005,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.2897,
+            "y": -0.134,
+            "hereY": -0.47364650632920047
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 417,
+          "t": 3.026,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 418,
+          "t": 3.033,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 419,
+          "t": 3.04,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 420,
+          "t": 3.049,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 421,
+          "t": 3.056,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 422,
+          "t": 3.063,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 423,
+          "t": 3.07,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 424,
+          "t": 3.077,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 425,
+          "t": 3.082,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 426,
+          "t": 3.088,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 427,
+          "t": 3.096,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 428,
+          "t": 3.103,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 429,
+          "t": 3.109,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 430,
+          "t": 3.116,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 431,
+          "t": 3.124,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.3472,
+            "y": -0.055,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "幻影杯 · 螺旋迷宫",
+      "lane": 4,
+      "selector": "button[title=\"幻影杯 · 螺旋迷宫\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 3,
+      "frames": 613,
+      "simDuration": 4.272,
+      "wallDuration": 4270.5,
+      "progressStart": 0.019,
+      "progressEnd": 18.764,
+      "speed": {
+        "count": 613,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.378
+      },
+      "teleport": {
+        "maxHorizontal": 0.0507,
+        "max3D": 0.0697,
+        "maxExcess": -0.0493,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.004333
+      },
+      "height": {
+        "maxAbsDelta": 0.0616,
+        "maxExcess": -0.0049,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 611,
+        "max": 89.03,
+        "p99": 60.3,
+        "run45": {
+          "frames": 4,
+          "seconds": 0.028,
+          "startFrame": 432,
+          "endFrame": 435,
+          "startT": 3.059,
+          "endT": 3.08,
+          "uid": "original-spiral-labyrinth-35",
+          "qualified": false
+        },
+        "run60": {
+          "frames": 3,
+          "seconds": 0.021,
+          "startFrame": 432,
+          "endFrame": 434,
+          "startT": 3.059,
+          "endT": 3.073,
+          "uid": "original-spiral-labyrinth-35",
+          "qualified": false
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0507,
+        "p99Distance": 0.0427,
+        "meanDistance": 0.0297,
+        "nearestTargetRatio": 0.9935,
+        "maxDistanceSample": {
+          "frame": 585,
+          "t": 4.124,
+          "uid": "original-spiral-labyrinth-45",
+          "distance": 0.0507,
+          "x": 1.5596,
+          "z": 5.86
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 126,
+        "missRatio": 0.2055,
+        "missAnomalies": 126,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 413,
+          "t": 2.928,
+          "uid": "original-spiral-labyrinth-35",
+          "dev": 0.4917,
+          "y": 0.0341,
+          "hereY": -0.5075852084448507
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 413,
+          "t": 2.928,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4917,
+            "y": 0.0341,
+            "hereY": -0.5075852084448507
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 414,
+          "t": 2.934,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4851,
+            "y": 0.0341,
+            "hereY": -0.5009828175075649
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 415,
+          "t": 2.941,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4768,
+            "y": 0.0341,
+            "hereY": -0.49273373385585284
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 416,
+          "t": 2.948,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4657,
+            "y": 0.0341,
+            "hereY": -0.48158037095783063
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 417,
+          "t": 2.956,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4521,
+            "y": 0.0341,
+            "hereY": -0.46800372032826354
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 418,
+          "t": 2.962,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4423,
+            "y": 0.0341,
+            "hereY": -0.45818031401335274
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 419,
+          "t": 2.968,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4419,
+            "y": 0.0341,
+            "hereY": -0.45775844786246495
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 420,
+          "t": 2.976,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4414,
+            "y": 0.0341,
+            "hereY": -0.45728766457876424
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 421,
+          "t": 2.982,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.441,
+            "y": 0.0341,
+            "hereY": -0.45690858907388904
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 422,
+          "t": 2.989,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4406,
+            "y": 0.0341,
+            "hereY": -0.45648671078585756
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 423,
+          "t": 2.996,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4402,
+            "y": 0.0341,
+            "hereY": -0.4560587143495948
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 424,
+          "t": 3.003,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.4397,
+            "y": 0.0341,
+            "hereY": -0.4556368283773467
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 438,
+          "t": 3.1,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 439,
+          "t": 3.107,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 440,
+          "t": 3.114,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 441,
+          "t": 3.121,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 442,
+          "t": 3.128,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 443,
+          "t": 3.135,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 444,
+          "t": 3.142,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 445,
+          "t": 3.149,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 446,
+          "t": 3.156,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 447,
+          "t": 3.163,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 448,
+          "t": 3.17,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 449,
+          "t": 3.177,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 450,
+          "t": 3.184,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 451,
+          "t": 3.191,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 452,
+          "t": 3.198,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 453,
+          "t": 3.205,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 454,
+          "t": 3.211,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 455,
+          "t": 3.218,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 456,
+          "t": 3.226,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 457,
+          "t": 3.232,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 458,
+          "t": 3.239,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 459,
+          "t": 3.246,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 460,
+          "t": 3.253,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 461,
+          "t": 3.26,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 462,
+          "t": 3.267,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 463,
+          "t": 3.274,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 464,
+          "t": 3.281,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 465,
+          "t": 3.288,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6056,
+            "y": 0.2034,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "幻影杯 · 螺旋迷宫",
+      "lane": 5,
+      "selector": "button[title=\"幻影杯 · 螺旋迷宫\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 4,
+      "frames": 610,
+      "simDuration": 4.228,
+      "wallDuration": 4228.9,
+      "progressStart": 0.015,
+      "progressEnd": 18.531,
+      "speed": {
+        "count": 610,
+        "max": 5,
+        "p99": 5,
+        "mean": 4.372
+      },
+      "teleport": {
+        "maxHorizontal": 0.0541,
+        "max3D": 0.086,
+        "maxExcess": -0.0497,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.003067
+      },
+      "height": {
+        "maxAbsDelta": 0.0784,
+        "maxExcess": 0.0104,
+        "violations": 1
+      },
+      "heading": {
+        "samples": 608,
+        "max": 65.38,
+        "p99": 60.35,
+        "run45": {
+          "frames": 3,
+          "seconds": 0.022,
+          "startFrame": 582,
+          "endFrame": 584,
+          "startT": 4.093,
+          "endT": 4.107,
+          "uid": "original-spiral-labyrinth-38",
+          "qualified": false
+        },
+        "run60": {
+          "frames": 2,
+          "seconds": 0.014,
+          "startFrame": 307,
+          "endFrame": 308,
+          "startT": 2.182,
+          "endT": 2.189,
+          "uid": "original-spiral-labyrinth-8",
+          "qualified": false
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0541,
+        "p99Distance": 0.0466,
+        "meanDistance": 0.0294,
+        "nearestTargetRatio": 0.9754,
+        "maxDistanceSample": {
+          "frame": 474,
+          "t": 3.342,
+          "uid": "original-spiral-labyrinth-36",
+          "distance": 0.0541,
+          "x": 4.7249,
+          "z": 5.7209
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 151,
+        "missRatio": 0.2475,
+        "missAnomalies": 116,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 426,
+          "t": 3.01,
+          "uid": "original-spiral-labyrinth-35",
+          "dev": 0.5419,
+          "y": 0.0996,
+          "hereY": -0.4922756770270598
+        }
+      },
+      "failures": [
+        {
+          "type": "高度突跳",
+          "frame": 424,
+          "t": 2.995,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dy": 0.0784,
+            "yPrev": -0.026,
+            "y": 0.0524,
+            "hereY": -0.5100890953391617
+          },
+          "limit": 0.068
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 426,
+          "t": 3.01,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.5419,
+            "y": 0.0996,
+            "hereY": -0.4922756770270598
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 427,
+          "t": 3.016,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.5336,
+            "y": 0.0996,
+            "hereY": -0.4840100201959609
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 428,
+          "t": 3.023,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.5194,
+            "y": 0.0996,
+            "hereY": -0.46972814477823766
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 429,
+          "t": 3.031,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.5077,
+            "y": 0.0996,
+            "hereY": -0.4580938020334592
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 430,
+          "t": 3.036,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.5073,
+            "y": 0.0996,
+            "hereY": -0.45771896389159406
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 431,
+          "t": 3.043,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.5069,
+            "y": 0.0996,
+            "hereY": -0.4572665480606886
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 452,
+          "t": 3.19,
+          "uid": "original-spiral-labyrinth-35",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 453,
+          "t": 3.196,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 454,
+          "t": 3.203,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 455,
+          "t": 3.211,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 456,
+          "t": 3.217,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 457,
+          "t": 3.224,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 458,
+          "t": 3.232,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 459,
+          "t": 3.238,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 460,
+          "t": 3.245,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 461,
+          "t": 3.252,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 462,
+          "t": 3.26,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 463,
+          "t": 3.266,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 464,
+          "t": 3.272,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 465,
+          "t": 3.281,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 466,
+          "t": 3.286,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 467,
+          "t": 3.293,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 468,
+          "t": 3.301,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 469,
+          "t": 3.309,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 470,
+          "t": 3.314,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 471,
+          "t": 3.321,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 472,
+          "t": 3.329,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 473,
+          "t": 3.335,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 474,
+          "t": 3.342,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 475,
+          "t": 3.353,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 476,
+          "t": 3.358,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 477,
+          "t": 3.363,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 478,
+          "t": 3.371,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.5662,
+            "y": 0.164,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 489,
+          "t": 3.446,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6905,
+            "y": 0.2883,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 490,
+          "t": 3.454,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6905,
+            "y": 0.2883,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 491,
+          "t": 3.46,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6905,
+            "y": 0.2883,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 492,
+          "t": 3.469,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6905,
+            "y": 0.2883,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 493,
+          "t": 3.474,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6905,
+            "y": 0.2883,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 494,
+          "t": 3.481,
+          "uid": "original-spiral-labyrinth-36",
+          "value": {
+            "dev": 0.6905,
+            "y": 0.2883,
+            "hereY": -0.45221000000000006
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "峡谷杯 · 千折回响",
+      "lane": 1,
+      "selector": "button[title=\"峡谷杯 · 千折回响\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 0,
+      "frames": 611,
+      "simDuration": 4.247,
+      "wallDuration": 4249.7,
+      "progressStart": 0.013,
+      "progressEnd": 15.34,
+      "speed": {
+        "count": 611,
+        "max": 5,
+        "p99": 5,
+        "mean": 3.608
+      },
+      "teleport": {
+        "maxHorizontal": 0.0439,
+        "max3D": 0.0439,
+        "maxExcess": -0.0508,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.002767
+      },
+      "height": {
+        "maxAbsDelta": 0.0065,
+        "maxExcess": -0.0592,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 610,
+        "max": 9.14,
+        "p99": 5.35,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0439,
+        "p99Distance": 0.04,
+        "meanDistance": 0.0218,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 489,
+          "t": 3.454,
+          "uid": "original-canyon-echo-14",
+          "distance": 0.0439,
+          "x": 6.04,
+          "z": 3.3094
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 396,
+        "missRatio": 0.6481,
+        "missAnomalies": 239,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 75,
+          "t": 0.572,
+          "uid": "original-canyon-echo-1",
+          "dev": 0.1503,
+          "y": 0.05,
+          "hereY": 0.15026296128300218
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 75,
+          "t": 0.572,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.1503,
+            "y": 0.05,
+            "hereY": 0.15026296128300218
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 76,
+          "t": 0.579,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.1632,
+            "y": 0.05,
+            "hereY": 0.16322236299947196
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 77,
+          "t": 0.587,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.1765,
+            "y": 0.05,
+            "hereY": 0.17651230453017397
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 78,
+          "t": 0.593,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.1931,
+            "y": 0.05,
+            "hereY": 0.19312711066224506
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 79,
+          "t": 0.6,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.2037,
+            "y": 0.05,
+            "hereY": 0.20374811732873843
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 80,
+          "t": 0.607,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.2162,
+            "y": 0.05,
+            "hereY": 0.21618952229187088
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 81,
+          "t": 0.615,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.2345,
+            "y": 0.05,
+            "hereY": 0.23453175402705248
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 82,
+          "t": 0.622,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.2465,
+            "y": 0.05,
+            "hereY": 0.24654500593652565
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 83,
+          "t": 0.628,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.257,
+            "y": 0.05,
+            "hereY": 0.2570030041685296
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 84,
+          "t": 0.635,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.271,
+            "y": 0.05,
+            "hereY": 0.2709844464036252
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 85,
+          "t": 0.642,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.2886,
+            "y": 0.05,
+            "hereY": 0.28858454031189
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 86,
+          "t": 0.651,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.3046,
+            "y": 0.05,
+            "hereY": 0.3046432090199117
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 87,
+          "t": 0.658,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.3184,
+            "y": 0.05,
+            "hereY": 0.3183519106035828
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 88,
+          "t": 0.664,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.333,
+            "y": 0.05,
+            "hereY": 0.3329627867150907
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 89,
+          "t": 0.67,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.3451,
+            "y": 0.05,
+            "hereY": 0.34510398032724465
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 90,
+          "t": 0.681,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.3671,
+            "y": 0.05,
+            "hereY": 0.3670552575004872
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 91,
+          "t": 0.689,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.3823,
+            "y": 0.05,
+            "hereY": 0.38231975869431833
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 92,
+          "t": 0.697,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.4004,
+            "y": 0.05,
+            "hereY": 0.40042976468599467
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 93,
+          "t": 0.706,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.4178,
+            "y": 0.05,
+            "hereY": 0.4177505748804596
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 94,
+          "t": 0.711,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.426,
+            "y": 0.05,
+            "hereY": 0.4259966653700094
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 95,
+          "t": 0.718,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.44,
+            "y": 0.05,
+            "hereY": 0.4400483984794605
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 96,
+          "t": 0.725,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.4568,
+            "y": 0.05,
+            "hereY": 0.45680082122273424
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 97,
+          "t": 0.733,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.4714,
+            "y": 0.05,
+            "hereY": 0.47136397726284157
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 98,
+          "t": 0.74,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.4831,
+            "y": 0.05,
+            "hereY": 0.48312983816538335
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 99,
+          "t": 0.746,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.4969,
+            "y": 0.05,
+            "hereY": 0.49692435965498255
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 100,
+          "t": 0.753,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.5115,
+            "y": 0.05,
+            "hereY": 0.5115405519762636
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 101,
+          "t": 0.761,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.5279,
+            "y": 0.05,
+            "hereY": 0.5278703447269986
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 102,
+          "t": 0.767,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.5398,
+            "y": 0.05,
+            "hereY": 0.5397819677156142
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 103,
+          "t": 0.774,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.552,
+            "y": 0.05,
+            "hereY": 0.5520339598263339
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 104,
+          "t": 0.782,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.5648,
+            "y": 0.05,
+            "hereY": 0.5647721068318208
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 105,
+          "t": 0.788,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.5778,
+            "y": 0.05,
+            "hereY": 0.5777880509064973
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 106,
+          "t": 0.795,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.592,
+            "y": 0.05,
+            "hereY": 0.5919634147328472
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 107,
+          "t": 0.802,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.606,
+            "y": 0.05,
+            "hereY": 0.6060302861080644
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 108,
+          "t": 0.809,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.6217,
+            "y": 0.05,
+            "hereY": 0.6216701949307392
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 109,
+          "t": 0.816,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.6359,
+            "y": 0.05,
+            "hereY": 0.635949739194652
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 110,
+          "t": 0.823,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.649,
+            "y": 0.05,
+            "hereY": 0.6490065533971772
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 111,
+          "t": 0.83,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.6631,
+            "y": 0.05,
+            "hereY": 0.6630931629995849
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 112,
+          "t": 0.838,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.6777,
+            "y": 0.05,
+            "hereY": 0.6777359972951648
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 113,
+          "t": 0.844,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.6875,
+            "y": 0.05,
+            "hereY": 0.6875356976901201
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 114,
+          "t": 0.85,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dev": 0.6981,
+            "y": 0.05,
+            "hereY": 0.6980758187062708
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "峡谷杯 · 千折回响",
+      "lane": 2,
+      "selector": "button[title=\"峡谷杯 · 千折回响\"]",
+      "pass": true,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 1,
+      "frames": 611,
+      "simDuration": 4.235,
+      "wallDuration": 4235.9,
+      "progressStart": 0.064,
+      "progressEnd": 15.693,
+      "speed": {
+        "count": 611,
+        "max": 5,
+        "p99": 5,
+        "mean": 3.686
+      },
+      "teleport": {
+        "maxHorizontal": 0.0509,
+        "max3D": 0.0571,
+        "maxExcess": -0.0477,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.005492
+      },
+      "height": {
+        "maxAbsDelta": 0.0568,
+        "maxExcess": -0.0074,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 609,
+        "max": 7.49,
+        "p99": 6.27,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0509,
+        "p99Distance": 0.0414,
+        "meanDistance": 0.0221,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 358,
+          "t": 2.604,
+          "uid": "original-canyon-echo-3",
+          "distance": 0.0509,
+          "x": 5.1436,
+          "z": -0.1337
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 0,
+        "missRatio": 0,
+        "missAnomalies": 0,
+        "originErrors": 0,
+        "worstMiss": null
+      },
+      "failures": []
+    },
+    {
+      "track": "峡谷杯 · 千折回响",
+      "lane": 3,
+      "selector": "button[title=\"峡谷杯 · 千折回响\"]",
+      "pass": true,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 2,
+      "frames": 612,
+      "simDuration": 4.255,
+      "wallDuration": 4256.5,
+      "progressStart": 0.017,
+      "progressEnd": 15.526,
+      "speed": {
+        "count": 612,
+        "max": 5,
+        "p99": 5,
+        "mean": 3.635
+      },
+      "teleport": {
+        "maxHorizontal": 0.0544,
+        "max3D": 0.0544,
+        "maxExcess": -0.0464,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.003464
+      },
+      "height": {
+        "maxAbsDelta": 0.0119,
+        "maxExcess": -0.0541,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 610,
+        "max": 17.31,
+        "p99": 8.69,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0544,
+        "p99Distance": 0.0462,
+        "meanDistance": 0.022,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 324,
+          "t": 2.307,
+          "uid": "original-canyon-echo-2",
+          "distance": 0.0544,
+          "x": 3.7155,
+          "z": 0
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 0,
+        "missRatio": 0,
+        "missAnomalies": 0,
+        "originErrors": 0,
+        "worstMiss": null
+      },
+      "failures": []
+    },
+    {
+      "track": "峡谷杯 · 千折回响",
+      "lane": 4,
+      "selector": "button[title=\"峡谷杯 · 千折回响\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 3,
+      "frames": 620,
+      "simDuration": 4.304,
+      "wallDuration": 4298.4,
+      "progressStart": 0.017,
+      "progressEnd": 15.785,
+      "speed": {
+        "count": 620,
+        "max": 5,
+        "p99": 5,
+        "mean": 3.657
+      },
+      "teleport": {
+        "maxHorizontal": 0.0578,
+        "max3D": 0.0805,
+        "maxExcess": -0.0475,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.003086
+      },
+      "height": {
+        "maxAbsDelta": 0.08,
+        "maxExcess": 0.0125,
+        "violations": 9
+      },
+      "heading": {
+        "samples": 618,
+        "max": 16.6,
+        "p99": 9.57,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0578,
+        "p99Distance": 0.0451,
+        "meanDistance": 0.0221,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 317,
+          "t": 2.256,
+          "uid": "original-canyon-echo-1",
+          "distance": 0.0578,
+          "x": 3.4837,
+          "z": 0.1397
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 0,
+        "missRatio": 0,
+        "missAnomalies": 0,
+        "originErrors": 0,
+        "worstMiss": null
+      },
+      "failures": [
+        {
+          "type": "高度突跳",
+          "frame": 147,
+          "t": 1.076,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dy": 0.0696,
+            "yPrev": 0.3172,
+            "y": 0.3868,
+            "hereY": 1.0750981955528145
+          },
+          "limit": 0.0675
+        },
+        {
+          "type": "高度突跳",
+          "frame": 150,
+          "t": 1.096,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dy": 0.08,
+            "yPrev": 0.4852,
+            "y": 0.5652,
+            "hereY": 1.1029962453302362
+          },
+          "limit": 0.0675
+        },
+        {
+          "type": "高度突跳",
+          "frame": 157,
+          "t": 1.145,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dy": 0.068,
+            "yPrev": 0.8716,
+            "y": 0.9396,
+            "hereY": 1.170154959367567
+          },
+          "limit": 0.064
+        },
+        {
+          "type": "高度突跳",
+          "frame": 167,
+          "t": 1.214,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dy": 0.0736,
+            "yPrev": 1.4268,
+            "y": 1.5004,
+            "hereY": 1.265819733263513
+          },
+          "limit": 0.0672
+        },
+        {
+          "type": "高度突跳",
+          "frame": 267,
+          "t": 1.909,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dy": -0.0688,
+            "yPrev": 1.921,
+            "y": 1.8522,
+            "hereY": 1.323459803723961
+          },
+          "limit": 0.065
+        },
+        {
+          "type": "高度突跳",
+          "frame": 273,
+          "t": 1.95,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dy": -0.0688,
+            "yPrev": 1.5874,
+            "y": 1.5186,
+            "hereY": 1.1627795302173707
+          },
+          "limit": 0.0638
+        },
+        {
+          "type": "高度突跳",
+          "frame": 280,
+          "t": 1.999,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dy": -0.0664,
+            "yPrev": 1.1994,
+            "y": 1.133,
+            "hereY": 0.9646279327577715
+          },
+          "limit": 0.063
+        },
+        {
+          "type": "高度突跳",
+          "frame": 287,
+          "t": 2.048,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dy": -0.0688,
+            "yPrev": 0.8082,
+            "y": 0.7394,
+            "hereY": 0.7590389610547544
+          },
+          "limit": 0.0672
+        },
+        {
+          "type": "高度突跳",
+          "frame": 289,
+          "t": 2.061,
+          "uid": "original-canyon-echo-1",
+          "value": {
+            "dy": -0.0712,
+            "yPrev": 0.6986,
+            "y": 0.6274,
+            "hereY": 0.7024262950944419
+          },
+          "limit": 0.0627
+        }
+      ]
+    },
+    {
+      "track": "峡谷杯 · 千折回响",
+      "lane": 5,
+      "selector": "button[title=\"峡谷杯 · 千折回响\"]",
+      "pass": true,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 4,
+      "frames": 610,
+      "simDuration": 4.229,
+      "wallDuration": 4228.9,
+      "progressStart": 0.068,
+      "progressEnd": 15.753,
+      "speed": {
+        "count": 610,
+        "max": 5,
+        "p99": 5,
+        "mean": 3.704
+      },
+      "teleport": {
+        "maxHorizontal": 0.0434,
+        "max3D": 0.0611,
+        "maxExcess": -0.0506,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.007323
+      },
+      "height": {
+        "maxAbsDelta": 0.0592,
+        "maxExcess": -0.0088,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 608,
+        "max": 12.13,
+        "p99": 12,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0434,
+        "p99Distance": 0.0375,
+        "meanDistance": 0.0223,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 316,
+          "t": 2.316,
+          "uid": "original-canyon-echo-2",
+          "distance": 0.0434,
+          "x": 3.778,
+          "z": 0.28
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 29,
+        "missRatio": 0.0475,
+        "missAnomalies": 0,
+        "originErrors": 0,
+        "worstMiss": null
+      },
+      "failures": []
+    },
+    {
+      "track": "巅峰杯 · 云端阶梯",
+      "lane": 1,
+      "selector": "button[title=\"巅峰杯 · 云端阶梯\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 0,
+      "frames": 610,
+      "simDuration": 4.263,
+      "wallDuration": 4263.8,
+      "progressStart": 0.014,
+      "progressEnd": 18.668,
+      "speed": {
+        "count": 610,
+        "max": 4.895,
+        "p99": 4.894,
+        "mean": 4.374
+      },
+      "teleport": {
+        "maxHorizontal": 0.1051,
+        "max3D": 0.1051,
+        "maxExcess": -0.0507,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.003426
+      },
+      "height": {
+        "maxAbsDelta": 0.0568,
+        "maxExcess": -0.0107,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 609,
+        "max": 12.33,
+        "p99": 12.07,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.1051,
+        "p99Distance": 0.0415,
+        "meanDistance": 0.0296,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 184,
+          "t": 1.346,
+          "uid": "original-cloud-summit-4",
+          "distance": 0.1051,
+          "x": 2.2266,
+          "z": -2.44
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 277,
+        "missRatio": 0.4541,
+        "missAnomalies": 78,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 137,
+          "t": 1.018,
+          "uid": "original-cloud-summit-3",
+          "dev": 0.6235,
+          "y": 0.6735,
+          "hereY": 7.663772489402092e-33
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 137,
+          "t": 1.018,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 138,
+          "t": 1.023,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 139,
+          "t": 1.029,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 140,
+          "t": 1.037,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 141,
+          "t": 1.044,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 142,
+          "t": 1.05,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 143,
+          "t": 1.058,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 144,
+          "t": 1.064,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 145,
+          "t": 1.07,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 146,
+          "t": 1.079,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 147,
+          "t": 1.086,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 148,
+          "t": 1.093,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 149,
+          "t": 1.1,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 150,
+          "t": 1.108,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 151,
+          "t": 1.115,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 152,
+          "t": 1.121,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 153,
+          "t": 1.128,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 154,
+          "t": 1.135,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 155,
+          "t": 1.143,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 156,
+          "t": 1.149,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 157,
+          "t": 1.157,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 158,
+          "t": 1.163,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 159,
+          "t": 1.169,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 160,
+          "t": 1.174,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 161,
+          "t": 1.184,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 162,
+          "t": 1.189,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 163,
+          "t": 1.201,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 164,
+          "t": 1.209,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 165,
+          "t": 1.215,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 166,
+          "t": 1.224,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 167,
+          "t": 1.231,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 168,
+          "t": 1.237,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 169,
+          "t": 1.243,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 170,
+          "t": 1.249,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 171,
+          "t": 1.256,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 172,
+          "t": 1.263,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 173,
+          "t": 1.27,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 174,
+          "t": 1.277,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 175,
+          "t": 1.286,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 176,
+          "t": 1.291,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "巅峰杯 · 云端阶梯",
+      "lane": 2,
+      "selector": "button[title=\"巅峰杯 · 云端阶梯\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 1,
+      "frames": 610,
+      "simDuration": 4.263,
+      "wallDuration": 4263.6,
+      "progressStart": 0.07,
+      "progressEnd": 19.061,
+      "speed": {
+        "count": 610,
+        "max": 4.895,
+        "p99": 4.895,
+        "mean": 4.454
+      },
+      "teleport": {
+        "maxHorizontal": 0.1065,
+        "max3D": 0.1065,
+        "maxExcess": -0.047,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.006608
+      },
+      "height": {
+        "maxAbsDelta": 0.0498,
+        "maxExcess": -0.0164,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 608,
+        "max": 9.66,
+        "p99": 9.2,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.1065,
+        "p99Distance": 0.0425,
+        "meanDistance": 0.03,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 180,
+          "t": 1.389,
+          "uid": "original-cloud-summit-4",
+          "distance": 0.1065,
+          "x": 2.4465,
+          "z": -2.3
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 210,
+        "missRatio": 0.3443,
+        "missAnomalies": 58,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 144,
+          "t": 1.138,
+          "uid": "original-cloud-summit-3",
+          "dev": 0.6235,
+          "y": 0.6735,
+          "hereY": 7.663772489402092e-33
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 144,
+          "t": 1.138,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 145,
+          "t": 1.146,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 146,
+          "t": 1.153,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 147,
+          "t": 1.16,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 148,
+          "t": 1.166,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 149,
+          "t": 1.173,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 150,
+          "t": 1.18,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 151,
+          "t": 1.187,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 152,
+          "t": 1.196,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 153,
+          "t": 1.203,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 154,
+          "t": 1.208,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 155,
+          "t": 1.217,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 156,
+          "t": 1.222,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 157,
+          "t": 1.231,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 158,
+          "t": 1.236,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 159,
+          "t": 1.243,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 160,
+          "t": 1.251,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 161,
+          "t": 1.257,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 162,
+          "t": 1.263,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 163,
+          "t": 1.271,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 164,
+          "t": 1.277,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 165,
+          "t": 1.284,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 166,
+          "t": 1.291,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 167,
+          "t": 1.298,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 168,
+          "t": 1.305,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 169,
+          "t": 1.312,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 170,
+          "t": 1.319,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 171,
+          "t": 1.326,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 172,
+          "t": 1.334,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 173,
+          "t": 1.34,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 174,
+          "t": 1.347,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 175,
+          "t": 1.354,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 176,
+          "t": 1.361,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 177,
+          "t": 1.368,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 178,
+          "t": 1.375,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 179,
+          "t": 1.382,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 180,
+          "t": 1.389,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 181,
+          "t": 1.411,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 182,
+          "t": 1.416,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 183,
+          "t": 1.423,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        }
+      ]
+    },
+    {
+      "track": "巅峰杯 · 云端阶梯",
+      "lane": 3,
+      "selector": "button[title=\"巅峰杯 · 云端阶梯\"]",
+      "pass": false,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 2,
+      "frames": 590,
+      "simDuration": 4.273,
+      "wallDuration": 4340.1,
+      "progressStart": 0.026,
+      "progressEnd": 18.853,
+      "speed": {
+        "count": 590,
+        "max": 4.894,
+        "p99": 4.894,
+        "mean": 4.377
+      },
+      "teleport": {
+        "maxHorizontal": 0.2447,
+        "max3D": 0.2447,
+        "maxExcess": -0.0465,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 2,
+        "maxDeltaError": 0.2124,
+        "worstDiagnosticMismatch": {
+          "frame": 569,
+          "dp": 0.2447,
+          "expected": 0.0499,
+          "error": 0.1948,
+          "limit": 0.085,
+          "t": 4.113,
+          "uid": "original-cloud-summit-16"
+        },
+        "minDelta": 0.004405
+      },
+      "height": {
+        "maxAbsDelta": 0.0315,
+        "maxExcess": -0.0343,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 588,
+        "max": 14.79,
+        "p99": 8.57,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.2447,
+        "p99Distance": 0.0618,
+        "meanDistance": 0.0308,
+        "nearestTargetRatio": 0.9966,
+        "maxDistanceSample": {
+          "frame": 570,
+          "t": 4.163,
+          "uid": "original-cloud-summit-17",
+          "distance": 0.2447,
+          "x": 9.36,
+          "z": -10.1312
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 27,
+        "missRatio": 0.0458,
+        "missAnomalies": 27,
+        "originErrors": 0,
+        "worstMiss": {
+          "frame": 177,
+          "t": 1.297,
+          "uid": "original-cloud-summit-3",
+          "dev": 0.6235,
+          "y": 0.6735,
+          "hereY": 7.663772489402092e-33
+        }
+      },
+      "failures": [
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 177,
+          "t": 1.297,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 178,
+          "t": 1.305,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 179,
+          "t": 1.31,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 180,
+          "t": 1.317,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 181,
+          "t": 1.324,
+          "uid": "original-cloud-summit-3",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 182,
+          "t": 1.333,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 183,
+          "t": 1.338,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 184,
+          "t": 1.345,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 185,
+          "t": 1.354,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 186,
+          "t": 1.359,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 187,
+          "t": 1.366,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 188,
+          "t": 1.374,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 189,
+          "t": 1.38,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 190,
+          "t": 1.387,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 191,
+          "t": 1.393,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 192,
+          "t": 1.402,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 193,
+          "t": 1.407,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 194,
+          "t": 1.414,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 195,
+          "t": 1.423,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 196,
+          "t": 1.428,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 197,
+          "t": 1.435,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 198,
+          "t": 1.444,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 199,
+          "t": 1.46,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 200,
+          "t": 1.465,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 201,
+          "t": 1.471,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 202,
+          "t": 1.476,
+          "uid": "original-cloud-summit-4",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "射线 miss 伴随高度异常",
+          "frame": 203,
+          "t": 1.483,
+          "uid": "original-cloud-summit-5",
+          "value": {
+            "dev": 0.6235,
+            "y": 0.6735,
+            "hereY": 7.663772489402092e-33
+          },
+          "limit": 0.15
+        },
+        {
+          "type": "车道偏离",
+          "value": {
+            "max": 0.2447,
+            "p99": 0.0618,
+            "nearestRatio": 0.9966,
+            "maxSample": {
+              "frame": 570,
+              "t": 4.163,
+              "uid": "original-cloud-summit-17",
+              "distance": 0.2447,
+              "x": 9.36,
+              "z": -10.1312
+            }
+          },
+          "limit": {
+            "max": 0.2,
+            "p99": 0.1,
+            "nearestRatio": 0.95
+          }
+        }
+      ]
+    },
+    {
+      "track": "巅峰杯 · 云端阶梯",
+      "lane": 4,
+      "selector": "button[title=\"巅峰杯 · 云端阶梯\"]",
+      "pass": true,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 3,
+      "frames": 603,
+      "simDuration": 4.288,
+      "wallDuration": 4284.6,
+      "progressStart": 0.017,
+      "progressEnd": 18.871,
+      "speed": {
+        "count": 603,
+        "max": 4.894,
+        "p99": 4.894,
+        "mean": 4.376
+      },
+      "teleport": {
+        "maxHorizontal": 0.0925,
+        "max3D": 0.0941,
+        "maxExcess": -0.0456,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.003401
+      },
+      "height": {
+        "maxAbsDelta": 0.0541,
+        "maxExcess": -0.0151,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 601,
+        "max": 18.19,
+        "p99": 10.04,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0925,
+        "p99Distance": 0.0537,
+        "meanDistance": 0.0302,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 202,
+          "t": 1.457,
+          "uid": "original-cloud-summit-4",
+          "distance": 0.0925,
+          "x": 2.7984,
+          "z": -2.02
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 0,
+        "missRatio": 0,
+        "missAnomalies": 0,
+        "originErrors": 0,
+        "worstMiss": null
+      },
+      "failures": []
+    },
+    {
+      "track": "巅峰杯 · 云端阶梯",
+      "lane": 5,
+      "selector": "button[title=\"巅峰杯 · 云端阶梯\"]",
+      "pass": true,
+      "storeLaneAtClick": null,
+      "telemetryLaneAtClick": 4,
+      "frames": 604,
+      "simDuration": 4.256,
+      "wallDuration": 4256.7,
+      "progressStart": 0.017,
+      "progressEnd": 18.726,
+      "speed": {
+        "count": 604,
+        "max": 4.93,
+        "p99": 4.926,
+        "mean": 4.391
+      },
+      "teleport": {
+        "maxHorizontal": 0.0883,
+        "max3D": 0.0893,
+        "maxExcess": -0.0494,
+        "violations": 0
+      },
+      "progress": {
+        "backwards": 0,
+        "diagnosticMismatches": 0,
+        "maxDeltaError": 0,
+        "worstDiagnosticMismatch": null,
+        "minDelta": 0.003707
+      },
+      "height": {
+        "maxAbsDelta": 0.0376,
+        "maxExcess": -0.0279,
+        "violations": 0
+      },
+      "heading": {
+        "samples": 602,
+        "max": 13.08,
+        "p99": 12.1,
+        "run45": {
+          "frames": 0,
+          "seconds": 0
+        },
+        "run60": {
+          "frames": 0,
+          "seconds": 0
+        }
+      },
+      "laneStats": {
+        "maxDistance": 0.0883,
+        "p99Distance": 0.0487,
+        "meanDistance": 0.0299,
+        "nearestTargetRatio": 1,
+        "maxDistanceSample": {
+          "frame": 205,
+          "t": 1.5,
+          "uid": "original-cloud-summit-5",
+          "distance": 0.0883,
+          "x": 3.0135,
+          "z": -1.889
+        },
+        "mismatchedFrames": 0
+      },
+      "ray": {
+        "misses": 0,
+        "missRatio": 0,
+        "missAnomalies": 0,
+        "originErrors": 0,
+        "worstMiss": null
+      },
+      "failures": []
+    }
+  ]
+}

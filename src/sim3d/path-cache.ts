@@ -25,6 +25,7 @@ export function cacheVisualPaths(coreLayout: import("@/core/geom").TrackLayout, 
       }),
     ),
   }, scene);
+
   cachedLane = Math.max(0, Math.min(4, lane));
 }
 

@@ -13,7 +13,7 @@
  */
 import { Suspense, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Physics, RigidBody, TrimeshCollider, useRapier, type RapierRigidBody } from "@react-three/rapier";
+import { Physics, RigidBody, TrimeshCollider, type RapierRigidBody } from "@react-three/rapier";
 import * as THREE from "three";
 import { useSim3dStore } from "@/state/sim3d-store";
 import type { KLVisualScene } from "@/jiangmen/types";
@@ -22,12 +22,11 @@ import { sampleCurrentPath, sampleLane, laneTransition, livePose } from "./path-
 import { DEFAULT_DYNAMICS, dragCoefficient, stepDynamics, type DynamicsState } from "./dynamics";
 import { VehiclePose } from "./vehicle-pose";
 import { smoothGroundHeight } from "./ground-height";
+import { RoadHeightProbe } from "./road-height";
 import type { Sim3dTelemetry, Sim3dEventType } from "./types";
 
 const CAR_HEIGHT = 0.05;
 // 射线起点贴近当前车道层：高拱桥赛道有多层路面，从高处发射会先撞到上层拱桥
-const RAY_START = 2.0;
-const RAY_MAX = 8.0;
 
 /** 赛道静态碰撞体：真实 trimesh，供射线查询 */
 export function TrackPhysicsCollider({ scene }: { scene: KLVisualScene }) {
@@ -40,11 +39,12 @@ export function TrackPhysicsCollider({ scene }: { scene: KLVisualScene }) {
 }
 
 export interface PhysicsVehicleProps {
+  scene: KLVisualScene;
   startX: number; startY: number; startZ: number; yaw: number;
   onEvents?: (telemetry: Sim3dTelemetry, previous: Sim3dTelemetry) => void;
 }
 
-export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: PhysicsVehicleProps) {
+export function PhysicsVehicle({ scene, startX, startY, startZ, yaw, onEvents }: PhysicsVehicleProps) {
   const bodyRef = useRef<RapierRigidBody>(null);
   const meshRef = useRef<THREE.Group>(null);
   const cameraMode = useSim3dStore((state) => state.cameraMode);
@@ -56,7 +56,7 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
   const missSeconds = useRef(0);
   // maxYawRate 调大：急弯（90°转角）时车头需更快跟上位移方向，避免侧偏帧
   const pose = useRef(new VehiclePose({ initialYaw: yaw, maxYawRate: Math.PI * 12 }));
-  const { world, rapier } = useRapier();
+  const probe = useRef<RoadHeightProbe | null>(null);
 
   useFrame((_, rawDelta) => {
     const body = bodyRef.current;
@@ -103,29 +103,15 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
     }
     if (store.playing) useSim3dStore.getState().advance(delta);
 
-    // 【射线贴地】只信真实碰撞几何：命中用命中高度，miss 保持上次高度
-    // 射线起点锚定车道剖面高度（而非上一次命中高度），避免高拱桥/断崖处起点过高打不到路面
-    const rayOrigin = { x, y: (here?.y ?? current.y) + RAY_START, z };
-    // 边缘车道/接缝处正下方可能没有 road 面：中心 + 四个偏移点重试
-    let hit = world.castRay(new rapier.Ray(rayOrigin, { x: 0, y: -1, z: 0 }), RAY_MAX, true);
-    if (!hit) {
-      const offsets: Array<[number, number]> = [[0.08, 0], [-0.08, 0], [0, 0.08], [0, -0.08], [0.15, 0], [-0.15, 0]];
-      for (const [ox, oz] of offsets) {
-        const probe = new rapier.Ray({ x: x + ox, y: rayOrigin.y, z: z + oz }, { x: 0, y: -1, z: 0 });
-        const candidate = world.castRay(probe, RAY_MAX, true);
-        if (candidate) {
-          const candidateY = rayOrigin.y - candidate.timeOfImpact;
-          // 偏移命中必须接近当前路径高度（0.5m 内），否则是邻道/拱桥另一层，拒绝
-          if (Math.abs(candidateY - (here?.y ?? candidateY)) < 0.4) { hit = candidate; break; }
-        }
-      }
-    }
-    // 射线 miss 不等于腾空：here 剖面兜底时车仍贴路。只有长时间 miss 才算离地。
+    // 【路面高度】three.js Raycaster 对可见路面网格求交（Rapier castRay 在多层/边缘车道大量 miss）
+    if (!probe.current) probe.current = new RoadHeightProbe(scene);
+    // 从固定高度向下打，取所有命中层中与车道剖面高度最接近的一层：
+    // 多层赛道同一 (x,z) 有上下多层路面，here.y 用来「选层」而非当起点。
+    const surfaceHit = probe.current.queryNearest(x, z, here?.y ?? prevGroundY.current ?? startY, 12);
+    const hit = !!surfaceHit;
     missSeconds.current = hit ? 0 : missSeconds.current + delta;
     const previousY = prevGroundY.current ?? (here?.y ?? startY);
-    // 命中用射线高度；miss 保持上一次成功高度（不外推到核心 path.y——
-    // 它与可见路面在多层拱桥处最大差 0.54m，会让车高漂到错误层）
-    const rawGroundY = hit ? rayOrigin.y - hit.timeOfImpact : previousY;
+    const rawGroundY = surfaceHit ? surfaceHit.y : previousY;
     const groundY = smoothGroundHeight(rawGroundY, previousY, delta, Math.abs(slope) > 0.06);
     prevGroundY.current = groundY;
     const renderY = groundY + CAR_HEIGHT;
@@ -144,7 +130,7 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
     if (Math.hypot(measured.x, measured.z) > 1e-4) {
       const carF = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
       const len = Math.hypot(measured.x, measured.z);
-      if ((carF.x * measured.x + carF.z * measured.z) / len < -0.1) {
+      if ((carF.x * measured.x + carF.z * measured.z) / len < 0) {
         finalQ = pose.current.resetToward(measured.x / len, measured.z / len);
       }
     }
@@ -187,8 +173,7 @@ export function PhysicsVehicle({ startX, startY, startZ, yaw, onEvents }: Physic
         airborne: missSeconds.current > 0.3, uid: here?.uid, t: store.time, hit: !!hit,
         quaternion: [finalQ.x, finalQ.y, finalQ.z, finalQ.w],
         forward: [carForward.x, carForward.y, carForward.z],
-                rayOriginY: rayOrigin.y, hereY: here?.y, rawGroundY, prevGroundY: prevGroundY.current,
-                hitToi: hit ? +(rayOrigin.y - (rayOrigin.y - hit.timeOfImpact)).toFixed(3) : null,
+                hereY: here?.y, rawGroundY, visibleGroundY: surfaceHit?.y ?? null,
       };
     }
   });
