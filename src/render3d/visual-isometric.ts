@@ -1,0 +1,119 @@
+import type { KLVisualScene } from "@/jiangmen/types";
+import { PITCH, SCENE_BACKGROUND, YAW, createProjector, fitProjection, type Projected } from "./isometric";
+import { buildVisualGeometry, type VisualMeshBuffer } from "./visual-geometry";
+
+/** 与详情页 3D 预览初始相机一致的固定视角（方位 π/5、俯角 π/6），世界坐标 y 向上 */
+const project = createProjector(YAW, PITCH);
+
+/** 线性 RGB → sRGB 字节，与 geometry.ts 的 colorChannels 互逆 */
+function linearToSrgbByte(value: number): number {
+  const linear = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+  const srgb = linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055;
+  return Math.round(Math.max(0, Math.min(1, srgb)) * 255);
+}
+
+interface VisualTriangle {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  cx: number;
+  cy: number;
+  depth: number;
+  color: string;
+  transparent: boolean;
+  renderOrder: number;
+}
+
+/** 把顶点色三角网格展开为带投影坐标的三角形列表，投影点同时用于统一取景 */
+function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: VisualTriangle[]; points: Projected[] } {
+  const triangles: VisualTriangle[] = [];
+  const points: Projected[] = [];
+  for (const mesh of meshes) {
+    const { positions, colors, indices, transparent } = mesh;
+    const opacity = mesh.opacity ?? 0.55;
+    const projected: Projected[] = [];
+    for (let index = 0; index < positions.length; index += 3) {
+      const point = project([positions[index]!, positions[index + 1]!, positions[index + 2]!]);
+      projected.push(point);
+      points.push(point);
+    }
+    for (let index = 0; index + 2 < indices.length; index += 3) {
+      const ia = indices[index]!;
+      const ib = indices[index + 1]!;
+      const ic = indices[index + 2]!;
+      const a = projected[ia];
+      const b = projected[ib];
+      const c = projected[ic];
+      if (!a || !b || !c) continue;
+      if (![a.x, a.y, b.x, b.y, c.x, c.y].every(Number.isFinite)) continue;
+      const red = linearToSrgbByte((colors[ia * 3]! + colors[ib * 3]! + colors[ic * 3]!) / 3);
+      const green = linearToSrgbByte((colors[ia * 3 + 1]! + colors[ib * 3 + 1]! + colors[ic * 3 + 1]!) / 3);
+      const blue = linearToSrgbByte((colors[ia * 3 + 2]! + colors[ib * 3 + 2]! + colors[ic * 3 + 2]!) / 3);
+      triangles.push({
+        ax: a.x,
+        ay: a.y,
+        bx: b.x,
+        by: b.y,
+        cx: c.x,
+        cy: c.y,
+        depth: (a.depth + b.depth + c.depth) / 3,
+        color: transparent ? `rgba(${red}, ${green}, ${blue}, ${opacity})` : `rgb(${red}, ${green}, ${blue})`,
+        transparent: !!transparent,
+        renderOrder: mesh.renderOrder ?? 0,
+      });
+    }
+  }
+  return { triangles, points };
+}
+
+/**
+ * 图鉴卡片用的静态 3D 缩略图：与江门 Canvas / 详情页 three.js 共用 buildVisualGeometry 的场景几何，
+ * 但只用 Canvas 2D 的固定正交投影绘制，不创建 WebGL 上下文。
+ * 返回是否画出了实际内容（背景始终会填充）。
+ */
+export function drawVisualIsometric(
+  ctx: CanvasRenderingContext2D,
+  scene: KLVisualScene,
+  width: number,
+  height: number,
+  dpr: number,
+): boolean {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(dpr)) return false;
+  if (width <= 0 || height <= 0 || dpr <= 0) return false;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = SCENE_BACKGROUND;
+  ctx.fillRect(0, 0, width, height);
+
+  const { meshes, bounds } = buildVisualGeometry(scene);
+  if (meshes.length === 0) return false;
+  if (
+    ![bounds.minX, bounds.maxX, bounds.minY, bounds.maxY, bounds.minZ, bounds.maxZ].every(Number.isFinite) ||
+    bounds.minX > bounds.maxX ||
+    bounds.minY > bounds.maxY ||
+    bounds.minZ > bounds.maxZ
+  ) {
+    return false;
+  }
+
+  const { triangles, points } = collectTriangles(meshes);
+  if (triangles.length === 0) return false;
+
+  const fit = fitProjection(points, width, height, 10);
+  // 画家算法：远三角形先画；透明的 drop-face 统一留到最后叠加
+  triangles.sort(
+    (a, b) => a.renderOrder - b.renderOrder || Number(a.transparent) - Number(b.transparent) || a.depth - b.depth,
+  );
+
+  for (const triangle of triangles) {
+    ctx.beginPath();
+    ctx.moveTo(triangle.ax * fit.scale + fit.offsetX, triangle.ay * fit.scale + fit.offsetY);
+    ctx.lineTo(triangle.bx * fit.scale + fit.offsetX, triangle.by * fit.scale + fit.offsetY);
+    ctx.lineTo(triangle.cx * fit.scale + fit.offsetX, triangle.cy * fit.scale + fit.offsetY);
+    ctx.closePath();
+    ctx.fillStyle = triangle.color;
+    ctx.fill();
+  }
+  return true;
+}

@@ -7,6 +7,7 @@ import type { PieceDef } from "@/core/model/types";
 import { categoryLabel, heightLabel, lengthLabel, rollLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
 import { PieceJiangmenCanvas } from "./piece-jiangmen-canvas";
 import { PiecePreview } from "./piece-preview";
+import { PieceVisualThumbnail } from "./piece-visual-thumbnail";
 
 type Filter = "all" | PieceDef["category"];
 
@@ -78,7 +79,7 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
                 href={`/models/${def.id}`}
                 className="group overflow-hidden rounded-lg border bg-card transition-all hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="grid grid-cols-2 divide-x divide-border border-b bg-slate-100">
+                <div className="grid grid-cols-2 divide-x divide-border border-b bg-slate-100 sm:grid-cols-3">
                   <div className="relative h-28">
                     <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                       2D 平面
@@ -90,6 +91,12 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
                       江门四驱联盟
                     </span>
                     <PieceJiangmenCanvas defId={def.id} />
+                  </div>
+                  <div className="relative col-span-2 h-28 border-t sm:col-span-1 sm:border-t-0">
+                    <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                      3D 同源
+                    </span>
+                    <PieceVisualThumbnail defId={def.id} />
                   </div>
                 </div>
                 <div className="p-4">
