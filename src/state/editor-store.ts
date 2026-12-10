@@ -333,7 +333,12 @@ export const useEditorStore = create<EditorState>()(
         // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
         const next = layout.pieces[index + 1];
         const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
-        set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], following, layout }, selectedUid: uid });
+        const selectedIndex = track.pieces.findIndex((piece) => piece.uid === uid);
+        set({
+          drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], following, layout },
+          selectedUid: uid,
+          selection: selectedIndex >= 0 ? { anchor: selectedIndex, head: selectedIndex } : null,
+        });
       },
 
       moveDrag: (world) => {
@@ -569,7 +574,13 @@ export const useEditorStore = create<EditorState>()(
         }
         const result = insertPiece(track, defId, selectedUid, piecePartial, {}, where);
         if (!result) return;
-        set({ track: result.track, selectedUid: result.piece.uid });
+        // 插到前端会让旧选区下标整体偏移；按新 uid 重新定位，避免 selectedUid 与 selection 指向不同模块
+        const addedIndex = result.track.pieces.findIndex((piece) => piece.uid === result.piece.uid);
+        set({
+          track: result.track,
+          selectedUid: result.piece.uid,
+          selection: addedIndex >= 0 ? { anchor: addedIndex, head: addedIndex } : null,
+        });
       },
 
       removeSelected: () => {
@@ -748,10 +759,11 @@ function dropMissingSelection() {
   const exists = (uid: string) => track.pieces.some((piece) => piece.uid === uid);
 
   if (selection) {
+    // 单选：新增的模块被撤销后已不存在，不能把选区收缩到同一下标的另一个模块。
     // 多选：选区下标越界时收缩到有效范围，而不是整段丢失。
     // 撤销可能改变数组长度，此时无法精确对应原来的模块，只保证下标合法、选区部分保留。
     const last = track.pieces.length - 1;
-    if (last < 0) {
+    if (last < 0 || (selectedUid && !exists(selectedUid) && selection.anchor === selection.head)) {
       useEditorStore.setState({ selection: null, selectedUid: null });
     } else {
       const anchor = Math.min(selection.anchor, last);
