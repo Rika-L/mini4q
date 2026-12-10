@@ -86,8 +86,9 @@ export function PhysicsVehicle({ scene, startX, startY, startZ, yaw, onEvents }:
     let z = current.z;
     if (laneTransition.active) {
       laneTransition.t = Math.min(1, laneTransition.t + delta / laneTransition.duration);
-      const from = sampleLane(laneTransition.from, d.distance);
-      const to = sampleLane(laneTransition.to, d.distance);
+      // 用目标车道作进度基准：过渡结束时车在 to 车道，进度与 to 车道对齐
+      const from = sampleLane(laneTransition.from, d.distance, laneTransition.to);
+      const to = sampleLane(laneTransition.to, d.distance, laneTransition.to);
       if (from && to) {
         const ease = laneTransition.t * laneTransition.t * (3 - 2 * laneTransition.t);
         x = from.x + (to.x - from.x) * ease;
@@ -163,7 +164,7 @@ export function PhysicsVehicle({ scene, startX, startY, startZ, yaw, onEvents }:
     if (typeof window !== "undefined") {
       const distances: number[] = [];
       for (let lane = 0; lane < 5; lane++) {
-        const lp = sampleLane(lane, d.distance);
+        const lp = sampleLane(lane, d.distance, store.lane);
         distances.push(lp ? Math.hypot(x - lp.x, z - lp.z) : 99);
       }
       const carForward = new THREE.Vector3(0, 0, 1).applyQuaternion(finalQ);

@@ -92,11 +92,20 @@ export function resetLaneTransition(): void {
   laneTransition.z = 0;
 }
 
-/** 按指定车道采样（换道过渡用） */
-export function sampleLane(lane: number, distance: number): VisualPathPoint | null {
+/**
+ * 按指定车道采样【与当前进度对应的同一位置】。
+ *
+ * 关键：各车道路径长度不同（换道器内路径长短不一，1111 实测 42.7~47.9m），
+ * 直接用同一弧长采样会落到赛道的不同位置。必须先按当前车道长度归一化成
+ * 进度 t，再映射到目标车道长度。
+ */
+export function sampleLane(lane: number, distance: number, sourceLane = cachedLane): VisualPathPoint | null {
   const path = cachedPaths[lane];
   if (!path || path.length === 0) return null;
-  return sampleVisualPath(path, wrapDistance(distance, path.length));
+  const source = cachedPaths[sourceLane];
+  if (!source || source.length === 0) return sampleVisualPath(path, wrapDistance(distance, path.length));
+  const t = wrapDistance(distance, source.length) / source.length;
+  return sampleVisualPath(path, t * path.length);
 }
 
 /** 每帧实时位姿：由物理车直接写入，相机逐帧读取，避免 store 100ms 节流导致的阶梯跟随 */
