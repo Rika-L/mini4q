@@ -194,4 +194,26 @@ describe("多选批量镜像与反接", () => {
     useEditorStore.getState().toggleReverseSelected();
     expect(useEditorStore.getState().track.pieces[1]!.reverse).toBeUndefined();
   });
+
+  it("多选拖动中旋转时整组位姿都落盘，不回退到拖动前", () => {
+    const track = setup();
+    const uids = track.pieces.map((p) => p.uid);
+    const store = useEditorStore.getState();
+    store.select(uids[1]!);
+    useEditorStore.getState().selectRange(uids[2]!);
+    // 按下第一个模块并整组平移
+    useEditorStore.getState().beginDrag(uids[1]!, { x: 0, y: 0 });
+    useEditorStore.getState().moveDrag({ x: 200, y: 100 });
+    const groupPoses = useEditorStore.getState().drag?.groupPoses;
+    expect(groupPoses?.size).toBe(2);
+    // 拖动中镜像：不改位置，finishDragOfSelected 应把组内两块的拖动位姿都落盘。
+    // 修复前只有主拖模块落盘，另一块会回退到拖动前的位置（undefined）。
+    useEditorStore.getState().toggleFlipSelected();
+    const after = useEditorStore.getState().track;
+    for (const uid of [uids[1]!, uids[2]!]) {
+      const free = after.pieces.find((p) => p.uid === uid)!.free;
+      expect(free).toEqual(groupPoses!.get(uid));
+    }
+    expect(useEditorStore.getState().drag).toBeNull();
+  });
 });

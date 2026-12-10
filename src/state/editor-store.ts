@@ -705,7 +705,16 @@ function clearHistory(): void {
 function finishDragOfSelected(get: () => EditorState): void {
   const { drag } = get();
   if (!drag) return;
-  let track = updatePiece(get().track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
+  let track = get().track;
+  // 多选整组拖动：先把组内所有模块的当前位姿落盘，再清 drag。
+  // 否则组内其余模块会回退到拖动前的位置（只有主拖模块被 update）。
+  if (drag.groupPoses) {
+    drag.groupPoses.forEach((pose, uid) => {
+      track = updatePiece(track, uid, { free: pose, autoTurn: false });
+    });
+  } else {
+    track = updatePiece(track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
+  }
   if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
   useEditorStore.setState({ drag: null, track });
 }
