@@ -41,6 +41,14 @@ function recallTrack(): string | null {
   }
 }
 
+/**
+ * 草稿是否已经与已保存内容一致。
+ * updatedAt 单独不够：rename 不更新时间戳，改名草稿会被误判为“已保存”而丢弃。
+ */
+export function isDraftAlreadySaved(draft: Track, saved: Track): boolean {
+  return saved.id === draft.id && saved.name === draft.name && saved.updatedAt === draft.updatedAt;
+}
+
 export function useTrackPersistence() {
   const timer = useRef<number | undefined>(undefined);
   const repo = useRef(getRepository());
@@ -83,10 +91,13 @@ export function useTrackPersistence() {
       if (draft && draft.pieces.length > 1) {
         const saved = await repository.get(draft.id);
         if (cancelled) return;
-        if (saved && saved.updatedAt === draft.updatedAt) {
-          // 草稿其实已经保存过
-          if (draft.id === current.id) useEditorStore.getState().markSaved();
-          await repository.clearDraft();
+        // 只有当前打开的就是这条赛道才清草稿，否则保留草稿，
+        // 避免静默丢弃别的赛道的未保存编辑。
+        if (saved && isDraftAlreadySaved(draft, saved)) {
+          if (draft.id === current.id) {
+            useEditorStore.getState().markSaved();
+            await repository.clearDraft();
+          }
           return;
         }
         // await get(draft.id) 期间用户可能已编辑，此时放弃恢复，不能覆盖用户的修改
