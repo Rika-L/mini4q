@@ -75,6 +75,7 @@ function distinctColors(mesh: VisualMeshBuffer): number {
   return colors.size;
 }
 
+// 每条用例都要构造一份完整江门视觉场景，全量并行时单条可能超过 5s 默认阈值
 describe("Canvas 场景 → three.js 顶点色几何", () => {
   it("起点、20° 弯道、彩虹换道器、坡道、断崖都在五轨目录中", () => {
     const ids = new Set(getCatalog(5).map((def) => def.id));
@@ -167,7 +168,7 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(drop!.transparent).toBe(true);
     expect(drop!.opacity).toBeCloseTo(0.55, 6);
     expect(drop!.depthWrite).toBe(false);
-  }, 15000); // 构造断崖场景较慢，全量并行跑时 5s 默认阈值会偶发超时
+  });
 
   it("8 位 #rrggbbaa 颜色的透明面与等价 rgba 有相同透明度", () => {
     const track = {
@@ -233,4 +234,4 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(geometry.meshes.find((mesh) => mesh.key === "rail")).toBeDefined();
     expect(geometry.meshes.find((mesh) => mesh.key === "supports")).toBeDefined();
   });
-});
+}, 15000);
