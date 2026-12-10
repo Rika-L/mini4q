@@ -2,13 +2,12 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { Physics, RigidBody, TrimeshCollider, CuboidCollider } from "@react-three/rapier";
-import { Suspense, useEffect, useMemo, useRef, type ElementRef } from "react";
+import { useEffect, useMemo, useRef, type ElementRef } from "react";
 import * as THREE from "three";
 import type { KLVisualScene } from "@/jiangmen/types";
 import { useSim3dStore } from "@/state/sim3d-store";
 import type { Sim3dCameraMode, Sim3dEventType, Sim3dTelemetry } from "./types";
-import { buildCollisionMesh, startPose } from "./colliders";
+import { startPose } from "./colliders";
 import { buildGuide, cacheGuide, getCachedGuide } from "./guide";
 import { cacheVisualPaths, laneTransition, sampleCurrentPath, sampleLane } from "./path-cache";
 import { orientationFromVectors } from "./orientation";
@@ -43,30 +42,6 @@ function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
   );
 }
 
-/** 赛道碰撞体：静态 trimesh，直接从同源场景生成 */
-function TrackCollider({ scene }: { scene: KLVisualScene }) {
-  const mesh = useMemo(() => buildCollisionMesh(scene), [scene]);
-  const bounds = useMemo(() => {
-    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-    for (let i = 0; i < mesh.vertices.length; i += 3) {
-      minX = Math.min(minX, mesh.vertices[i]!); maxX = Math.max(maxX, mesh.vertices[i]!);
-      minZ = Math.min(minZ, mesh.vertices[i + 2]!); maxZ = Math.max(maxZ, mesh.vertices[i + 2]!);
-    }
-    return { cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, w: (maxX - minX) / 2 + 1, d: (maxZ - minZ) / 2 + 1 };
-  }, [mesh]);
-  return (
-    <>
-      <RigidBody type="fixed" colliders={false}>
-        <TrimeshCollider args={[mesh.vertices, mesh.indices]} friction={1.1} restitution={0.05} />
-      </RigidBody>
-      {/* 兜底地面：薄 trimesh 可能被高速车穿透，下方 0.12 m 放一块地面接住 */}
-      <RigidBody type="fixed" colliders={false} position={[bounds.cx, -GROUND_DROP - 0.14, bounds.cz]}>
-        <CuboidCollider args={[bounds.w, 0.02, bounds.d]} friction={0.9} />
-      </RigidBody>
-    </>
-  );
-}
-
 /**
  * 车辆：显式创建 Rapier 刚体与 raycast vehicle controller。
  *
@@ -79,6 +54,7 @@ function Vehicle({ startX, startY, startZ, yaw }: {
   /** 沿路径的累计弧长（米） */
 
   const meshRef = useRef<THREE.Group>(null);
+  const cameraMode = useSim3dStore((state) => state.cameraMode);
   /** 腾空状态：高度（米）与垂直速度（m/s） */
   const jumpRef = useRef({ active: false, height: 0, verticalSpeed: 0, airTime: 0 });
   /** 上一帧路面高度，用于检测骤降 */
@@ -188,7 +164,8 @@ function Vehicle({ startX, startY, startZ, yaw }: {
   }, [startX, startY, startZ, yaw]);
 
   return (
-    <group ref={meshRef}>
+    <group ref={meshRef} visible={cameraMode !== "onboard"}>
+      {/* 车载第一人称时隐藏车体，避免相机在车壳内看到红色遮挡 */}
       <mesh>
         <boxGeometry args={[CHASSIS.halfX * 2, CHASSIS.halfY * 2, CHASSIS.halfZ * 2]} />
         <meshStandardMaterial color="#dc2626" roughness={0.6} />
@@ -407,13 +384,8 @@ function SceneContents({ scene, layout, resetKey }: Omit<Sim3dSceneProps, "track
       <hemisphereLight intensity={0.55} color="#ffffff" groundColor="#1c2733" />
       <directionalLight position={[2, 6, 3]} intensity={1.1} castShadow />
       {geometry.meshes.map((buffer) => <StaticMesh key={buffer.key} buffer={buffer} />)}
-      <Physics timeStep={1 / 120} gravity={[0, -9.81, 0]} colliders={false} interpolate>
-        <Suspense fallback={null}>
-          <TrackCollider scene={scene} />
-          <Vehicle key={resetKey} startX={pose.position[0]} startY={pose.position[1]} startZ={pose.position[2]} yaw={pose.yaw} />
-          <ResetController resetKey={resetKey} />
-        </Suspense>
-      </Physics>
+      <Vehicle key={resetKey} startX={pose.position[0]} startY={pose.position[1]} startZ={pose.position[2]} yaw={pose.yaw} />
+      <ResetController resetKey={resetKey} />
       <OrbitControls ref={controls} makeDefault enableDamping target={[0, 0, 0]} maxPolarAngle={Math.PI / 2 - 0.02} />
       <CameraRig controls={controls} centerX={cameraBounds.center[0]} centerY={cameraBounds.center[1]} centerZ={cameraBounds.center[2]} span={cameraBounds.span} />
     </>

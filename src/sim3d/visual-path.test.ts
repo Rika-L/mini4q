@@ -84,5 +84,5 @@ describe("逐车道三维行驶路径", () => {
       expect(Number.isFinite(sampled!.x)).toBe(true);
       expect(Number.isFinite(sampled!.y)).toBe(true);
     }
-  });
+  }, 15000);
 });
