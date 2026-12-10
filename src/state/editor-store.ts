@@ -593,15 +593,17 @@ export const useEditorStore = create<EditorState>()(
       rebuildLayout: () => {
         const track = get().track;
         const round = (value: number) => Math.round(value * 1000) / 1000;
+        let changed = false;
         const pieces = track.pieces.map((piece) => {
           if (!piece.free) return piece;
           const free = { x: round(piece.free.x), y: round(piece.free.y), heading: round(piece.free.heading) };
-          return free.x === piece.free.x && free.y === piece.free.y && free.heading === piece.free.heading
-            ? piece
-            : { ...piece, free };
+          if (free.x === piece.free.x && free.y === piece.free.y && free.heading === piece.free.heading) return piece;
+          changed = true;
+          return { ...piece, free };
         });
-        // 即使数值没变也换一个对象：布局缓存按 track/layout 的引用失效，强制重新摆放整条赛道。
-        // 这一步只是清理浮点误差，不应占用一次撤销。
+        // 数值没变时保留原引用：换引用会让 dirty 判定误报「未保存」，并写一份多余草稿。
+        // 数值变了才换对象让布局缓存失效；这一步只是清理浮点误差，不占用一次撤销。
+        if (!changed) return;
         const history = useEditorStore.temporal.getState();
         history.pause();
         set({ track: { ...track, pieces } });

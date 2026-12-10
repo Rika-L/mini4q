@@ -65,6 +65,25 @@ describe("编辑动作", () => {
     expect(restored.heading).toBeCloseTo(before.heading, 6);
   });
 
+  it("刷新布局数值未变时保留引用，避免误报未保存", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
+    useEditorStore.getState().loadTrack(track);
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().rebuildLayout();
+    const after = useEditorStore.getState().track;
+    expect(after).toBe(before);
+    expect(after).toBe(useEditorStore.getState().savedSnapshot);
+  });
+
+  it("已保存赛道一键对齐无修复后仍显示已保存", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
+    useEditorStore.getState().loadTrack(track);
+    const count = useEditorStore.getState().autoAlign();
+    expect(count).toBe(0);
+    const state = useEditorStore.getState();
+    expect(state.track).toBe(state.savedSnapshot);
+  });
+
   it("刷新布局会规整浮点误差并强制重建布局，但不占用撤销历史", () => {
     const original = { x: 64.0004, y: 3.0004, heading: 10.0004 };
     useEditorStore.getState().setTrack({
