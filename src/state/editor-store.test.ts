@@ -65,6 +65,23 @@ describe("编辑动作", () => {
     expect(restored.heading).toBeCloseTo(before.heading, 6);
   });
 
+  it("刷新布局会规整浮点误差并强制重建布局，但不占用撤销历史", () => {
+    const original = { x: 64.0004, y: 3.0004, heading: 10.0004 };
+    useEditorStore.getState().setTrack({
+      ...useEditorStore.getState().track,
+      pieces: [createPiece("start"), createPiece("straight-full", { free: original })],
+    });
+    useEditorStore.temporal.getState().clear();
+    const before = useEditorStore.getState().track;
+
+    useEditorStore.getState().rebuildLayout();
+
+    const after = useEditorStore.getState().track;
+    expect(after).not.toBe(before);
+    expect(after.pieces[1]!.free).toEqual({ x: 64, y: 3, heading: 10 });
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
+  });
+
   it("自动对齐修复错位模块，并通过撤销还原", () => {
     useEditorStore.getState().setTrack({
       ...useEditorStore.getState().track,
