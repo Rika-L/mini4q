@@ -1,4 +1,4 @@
-import { CLOSE_TOLERANCE, normalizeAngle, PORT_JOIN_DISTANCE, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
+import { normalizeAngle, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { drawTrack2D, type KLCatalogDef, type KLLayout } from "@/jiangmen";
 import { buildTrackLayout, TRACK_CATALOG, CM_TO_UNITS, MM_TO_UNITS } from "@/jiangmen/adapter";
@@ -128,60 +128,6 @@ function familyCatalog(layout: TrackLayout): Record<string, KLCatalogDef> {
 }
 
 /**
- * 一对已连接的端口：间隙（厘米）与公共行进方向（度）。
- * 江门画法给每个模块单独描边；端口精确重合时留下端盖线，端口有几厘米间隙时
- * 画布上留下白色断口。两种都属于「逻辑已连接、视觉没接上」，绘制后统一处理。
- */
-export interface JoinedSeam {
-  /** 两个端口的中点（厘米） */
-  x: number;
-  y: number;
-  /** 端口间距（厘米），0 表示完全重合 */
-  gap: number;
-  /** 公共行进方向（度），取 a 端朝向，必要时翻 180° 对齐 b */
-  heading: number;
-}
-
-/**
- * 找出所有逻辑上已连接、需要视觉弥合的端口对。
- *
- * 只在端口间距 ≤ PORT_JOIN_DISTANCE（与 isPortConnected / 闭合判定同一容差）、
- * 高度接近、行进方向共线（≤ CLOSE_TOLERANCE.heading）时才算接缝；真正断开或
- * 转向的端口一律跳过。同向对接取 a.exit→b.entry，反向对接（闭环首尾两块入口/出口
- * 相接）取 a.exit→b.exit 等组合，只要朝向共线即可。
- */
-export function findJoinedSeams(layout: TrackLayout): JoinedSeam[] {
-  const pieces = layout.pieces.filter((piece) => piece.def && piece.samples.outline.length > 0);
-  const seams: JoinedSeam[] = [];
-  for (let i = 0; i < pieces.length; i++) {
-    for (let j = i + 1; j < pieces.length; j++) {
-      const a = pieces[i]!;
-      const b = pieces[j]!;
-      const candidates = [
-        [a.exit, b.entry],
-        [a.exit, b.exit],
-        [a.entry, b.exit],
-        [a.entry, b.entry],
-      ] as const;
-      for (const [pa, pb] of candidates) {
-        const gap = Math.hypot(pa.x - pb.x, pa.y - pb.y);
-        if (gap > PORT_JOIN_DISTANCE) continue;
-        if (Math.abs(pa.z - pb.z) > CLOSE_TOLERANCE.height) continue;
-        const straight = Math.abs(normalizeAngle(pa.heading - pb.heading));
-        const reversed = Math.abs(normalizeAngle(pa.heading - (pb.heading + 180)));
-        const headingDiff = Math.min(straight, reversed);
-        if (headingDiff > CLOSE_TOLERANCE.heading) continue;
-        // a 端朝向与 b 反向时用 b 的朝向，保证「行进方向」落在下游模块里
-        const heading = straight <= reversed ? pa.heading : pb.heading;
-        seams.push({ x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2, gap, heading });
-        break;
-      }
-    }
-  }
-  return seams;
-}
-
-/**
  * 江门画法会给每个模块单独描边，顺序拼接处即使端口精确重合，仍会留下一条横向端盖线。
  * 这里在绘制完成后按相邻端口的公共切线取样两侧颜色，把这条线融掉；只处理数组相邻且
  * 端口重合、朝向共线的接缝，不碰断开或转向的端口。
@@ -260,91 +206,6 @@ function blendJoinedSeams(
   }
 }
 
-/**
- * 填补「逻辑已连接但端口没重合」留下的白色断口。
- *
- * 江门画法逐模块独立描边，两个端口相距几厘米（仍在 PORT_JOIN_DISTANCE 内、
- * 被判定为已连接）时画布会露出背景色。这里按公共行进方向在两端口之间铺一条
- * 与路面等宽的颜色带：颜色直接取断口两侧的真实像素，沿行进方向线性过渡，
- * 因此高度色/家族色都能延续，且不会引入江门之外的几何或配色。
- */
-function bridgeSeamGaps(
-  ctx: CanvasRenderingContext2D,
-  layout: TrackLayout,
-  camera: Camera,
-  size: ScreenSize,
-  dpr: number,
-): void {
-  const seams = findJoinedSeams(layout).filter((seam) => seam.gap > 0.05);
-  if (!seams.length) return;
-
-  // 与 blendJoinedSeams 同一换算：厘米 → CSS 像素 → 设备像素
-  const halfWidth = (TRACK_WIDTH[5] / 2) * camera.scale * dpr;
-  const pad = 2 * dpr;
-  const image = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
-  const W = image.width;
-  const H = image.height;
-
-  const sample = (x: number, y: number): [number, number, number] | null => {
-    const px = Math.round(x);
-    const py = Math.round(y);
-    if (px < 0 || py < 0 || px >= W || py >= H) return null;
-    const o = (py * W + px) * 4;
-    if (image.data[o + 3]! < 8) return null;
-    return [image.data[o]!, image.data[o + 1]!, image.data[o + 2]!];
-  };
-  const isBackground = (x: number, y: number): boolean => {
-    const c = sample(x, y);
-    if (!c) return true;
-    // 网格线与背景都是低饱和浅色；路面（高度色/家族色）与之差异明显
-    const [r, g, b] = c;
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    return max > 232 && max - min < 22;
-  };
-
-  for (const seam of seams) {
-    const cx = (size.width / 2 + (seam.x - camera.x) * camera.scale) * dpr;
-    const cy = (size.height / 2 + (seam.y - camera.y) * camera.scale) * dpr;
-    const rad = (seam.heading * Math.PI) / 180;
-    const ax = Math.cos(rad);
-    const ay = Math.sin(rad);
-    const bx = -ay;
-    const by = ax;
-
-    // 断口沿行进方向的总跨度：3cm 间隙本身 + 两端各一点重叠，避免边缘留白
-    const span = seam.gap * camera.scale * dpr + pad * 2;
-    const reach = span / 2;
-    const radius = Math.ceil(reach + halfWidth + pad * 2);
-    const left = Math.max(0, Math.floor(cx - radius));
-    const top = Math.max(0, Math.floor(cy - radius));
-    const right = Math.min(W, Math.ceil(cx + radius));
-    const bottom = Math.min(H, Math.ceil(cy + radius));
-    if (right <= left || bottom <= top) continue;
-
-    for (let y = top; y < bottom; y++) {
-      for (let x = left; x < right; x++) {
-        const dx = x + 0.5 - cx;
-        const dy = y + 0.5 - cy;
-        const u = dx * ax + dy * ay;
-        const v = dx * bx + dy * by;
-        if (Math.abs(u) > reach || Math.abs(v) > halfWidth) continue;
-        // 只填当前是背景的像素，保护车道线、端盖色与难点标注
-        if (!isBackground(x, y)) continue;
-        // 取断口两侧真实路面色；某侧取不到时放弃该像素，避免凭空造色
-        const from = sample(cx - ax * (reach + pad) + bx * v, cy - ay * (reach + pad) + by * v);
-        const to = sample(cx + ax * (reach + pad) + bx * v, cy + ay * (reach + pad) + by * v);
-        if (!from || !to) continue;
-        const t = Math.max(0, Math.min(1, (u + reach) / span));
-        const o = (y * W + x) * 4;
-        for (let c = 0; c < 3; c++) image.data[o + c] = from[c]! + (to[c]! - from[c]!) * t;
-        image.data[o + 3] = 255;
-      }
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-}
-
 export function drawJiangmenTrack2D(
   ctx: CanvasRenderingContext2D,
   layout: TrackLayout,
@@ -400,5 +261,4 @@ export function drawJiangmenTrack2D(
   else draw();
 
   blendJoinedSeams(ctx, layout, camera, size, dpr);
-  bridgeSeamGaps(ctx, layout, camera, size, dpr);
 }
