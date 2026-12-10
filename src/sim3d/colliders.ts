@@ -11,7 +11,8 @@ import type { KLLayout, KLVisualScene } from "@/jiangmen/types";
 export const SIM_UNIT_SCALE = 0.01;
 
 /** 参与碰撞的面类型 */
-const COLLISION_FACE_TYPES = new Set(["road", "wall", "base", "underside"]);
+// 只用可见 road 面做地面碰撞；wall/base/underside 会把贴路面的车卡住
+const COLLISION_FACE_TYPES = new Set(["road"]);
 
 export interface CollisionMesh {
   /** 顶点，三个分量一组（米） */
