@@ -3,20 +3,21 @@
 import { useMemo } from "react";
 import { getPieceDef } from "@/core/catalog";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { TrackScene } from "@/render3d/track-scene";
+import { buildVisualScene } from "@/jiangmen/adapter";
+import { VisualScene } from "@/render3d/visual-scene";
 import type { MeshColorMode } from "@/render3d/geometry";
 
-/** 详情页的完整 3D 模型：复用编辑器场景，可鼠标 / 触摸 360° 环绕 */
+/** 详情页的完整 3D 模型：与江门 Canvas 同源，可鼠标 / 触摸 360° 环绕 */
 export function PieceScene({ defId, colorMode = "height" }: { defId: string; colorMode?: MeshColorMode }) {
-  const layout = useMemo(() => {
+  const scene = useMemo(() => {
     const def = getPieceDef(defId);
-    return def ? buildPiecePreviewLayout(def) : null;
-  }, [defId]);
+    return def ? buildVisualScene(buildPiecePreviewLayout(def), colorMode) : null;
+  }, [defId, colorMode]);
 
-  if (!layout) return null;
+  if (!scene) return null;
   return (
     <div className="absolute inset-0">
-      <TrackScene layout={layout} colorMode={colorMode} selectedUid={null} trackId={defId} />
+      <VisualScene scene={scene} trackId={defId} showLabels={false} />
     </div>
   );
 }

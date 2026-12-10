@@ -1,0 +1,327 @@
+"use client";
+
+import { Canvas, useThree } from "@react-three/fiber";
+import { Line, OrbitControls } from "@react-three/drei";
+import { useEffect, useMemo, useRef, type ElementRef } from "react";
+import * as THREE from "three";
+import type { KLPoint, KLVisualLabel, KLVisualScene } from "@/jiangmen/types";
+import {
+  buildVisualGeometry,
+  VISUAL_UNIT_SCALE,
+  type VisualBounds,
+  type VisualMeshBuffer,
+} from "./visual-geometry";
+
+/** 与江门 Canvas 3D 一致的深蓝背景 */
+export const VISUAL_SCENE_BACKGROUND = "#101B2B";
+
+/** 未指定 previewYaw 时的默认方位角（Canvas 单零件同款） */
+const DEFAULT_YAW = Math.PI / 5;
+/** 俯角约 30°，与 Canvas 单零件默认取景一致 */
+const PITCH = Math.PI / 6;
+/** 透视相机 FOV */
+const FOV = 45;
+
+type Vec3 = [number, number, number];
+
+/** 江门场景坐标 (x, y, z=高度) → three.js 世界坐标 (x, z, y)，与 Canvas 3D 投影严格同向 */
+function scenePointToWorld(point: KLPoint): Vec3 {
+  return [
+    point.x * VISUAL_UNIT_SCALE,
+    (point.z ?? 0) * VISUAL_UNIT_SCALE,
+    point.y * VISUAL_UNIT_SCALE,
+  ];
+}
+
+function boundsCenter(bounds: VisualBounds): Vec3 {
+  return [
+    (bounds.minX + bounds.maxX) / 2,
+    (bounds.minY + bounds.maxY) / 2,
+    (bounds.minZ + bounds.maxZ) / 2,
+  ];
+}
+
+/** 按包围盒对角线取景：整件模型完整进入画面并留出约 20% 边距 */
+function initialCamera(bounds: VisualBounds, target: Vec3, yaw: number): Vec3 {
+  const width = Math.max(1e-3, bounds.maxX - bounds.minX);
+  const height = Math.max(1e-3, bounds.maxY - bounds.minY);
+  const depth = Math.max(1e-3, bounds.maxZ - bounds.minZ);
+  const diagonal = Math.hypot(width, height, depth);
+  const distance = (diagonal / 2 / Math.tan((FOV * Math.PI) / 360)) * 0.9;
+  const [cx, cy, cz] = target;
+  return [
+    cx + Math.sin(yaw) * Math.cos(PITCH) * distance,
+    cy + Math.sin(PITCH) * distance,
+    cz + Math.cos(yaw) * Math.cos(PITCH) * distance,
+  ];
+}
+
+/** 单个网格：position/color/index → BufferGeometry，卸载时延迟释放 */
+function VisualMesh({ buffer }: { buffer: VisualMeshBuffer }) {
+  const geometry = useMemo(() => {
+    if (buffer.indices.length === 0) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(buffer.positions, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(buffer.colors, 3));
+    g.setIndex(new THREE.BufferAttribute(buffer.indices, 1));
+    g.computeVertexNormals();
+    return g;
+  }, [buffer]);
+
+  const mountedRef = useRef(false);
+  const currentRef = useRef<THREE.BufferGeometry | null>(null);
+  const previousRef = useRef<THREE.BufferGeometry | null>(null);
+
+  // StrictMode 会「卸载再挂载」一次：延迟到微任务再释放，避免把仍在使用的几何体销毁。
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const toDispose = currentRef.current;
+      queueMicrotask(() => {
+        if (!mountedRef.current) toDispose?.dispose();
+      });
+    };
+  }, []);
+
+  useEffect(() => {
+    const previous = previousRef.current;
+    if (previous && previous !== geometry) previous.dispose();
+    previousRef.current = geometry;
+    currentRef.current = geometry;
+  }, [geometry]);
+
+  if (!geometry) return null;
+  return (
+    <mesh geometry={geometry} renderOrder={buffer.renderOrder ?? 0}>
+      <meshBasicMaterial
+        vertexColors
+        transparent={buffer.transparent ?? false}
+        opacity={buffer.opacity ?? 1}
+        depthWrite={buffer.depthWrite ?? true}
+        polygonOffset={(buffer.polygonOffsetFactor ?? 0) !== 0 || (buffer.polygonOffsetUnits ?? 0) !== 0}
+        polygonOffsetFactor={buffer.polygonOffsetFactor ?? 0}
+        polygonOffsetUnits={buffer.polygonOffsetUnits ?? 0}
+        toneMapped={false}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+interface LabelTexture {
+  texture: THREE.Texture;
+  width: number;
+  height: number;
+}
+
+/** 用 Canvas 生成标注贴图，避免 drei Html 的 DOM portal 在渲染期同步卸载 */
+function createLabelTexture(text: string): LabelTexture {
+  const fallback: LabelTexture = { texture: new THREE.Texture(), width: 1, height: 1 };
+  if (typeof document === "undefined") return fallback;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return fallback;
+
+  const font = '600 26px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+  const paddingX = 18;
+  const height = 44;
+  ctx.font = font;
+  const width = Math.ceil(ctx.measureText(text).width + paddingX * 2);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const radius = height / 2;
+  ctx.beginPath();
+  ctx.moveTo(radius, 0);
+  ctx.lineTo(width - radius, 0);
+  ctx.quadraticCurveTo(width, 0, width, radius);
+  ctx.lineTo(width, height - radius);
+  ctx.quadraticCurveTo(width, height, width - radius, height);
+  ctx.lineTo(radius, height);
+  ctx.quadraticCurveTo(0, height, 0, height - radius);
+  ctx.lineTo(0, radius);
+  ctx.quadraticCurveTo(0, 0, radius, 0);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(15, 30, 51, 0.92)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(125, 211, 252, 0.85)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.font = font;
+  ctx.fillStyle = "#e0f2fe";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, paddingX, height / 2 + 1);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return { texture, width, height };
+}
+
+/** 标注：从锚点引一条短线，顶端是名称标签；尺寸随模型跨度自适应 */
+function LabelSprite({ label, span }: { label: KLVisualLabel; span: number }) {
+  const text = label.text?.trim() || "标注";
+  const image = useMemo(() => createLabelTexture(text), [text]);
+  const mountedRef = useRef(false);
+  const currentTextureRef = useRef<THREE.Texture | null>(null);
+  const previousTextureRef = useRef<THREE.Texture | null>(null);
+
+  // StrictMode 延迟释放，避免把仍在使用的贴图销毁。
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const texture = currentTextureRef.current;
+      queueMicrotask(() => {
+        if (!mountedRef.current) texture?.dispose();
+      });
+    };
+  }, []);
+
+  useEffect(() => {
+    const previous = previousTextureRef.current;
+    if (previous && previous !== image.texture) previous.dispose();
+    previousTextureRef.current = image.texture;
+    currentTextureRef.current = image.texture;
+  }, [image]);
+
+  const point = label.point;
+  if (!point) return null;
+
+  const [x, y, z] = scenePointToWorld(point);
+  const lift = span * 0.035;
+  const pixelToWorld = span * 0.002;
+  const spriteWidth = Math.min(span * 0.45, Math.max(span * 0.12, image.width * pixelToWorld));
+  const spriteHeight = spriteWidth * (image.height / image.width);
+
+  return (
+    <group position={[x, y, z]}>
+      <Line points={[[0, 0, 0], [0, lift, 0]]} color="#7dd3fc" lineWidth={1.4} />
+      <sprite
+        position={[0, lift + spriteHeight / 2, 0]}
+        scale={[spriteWidth, spriteHeight, 1]}
+        renderOrder={20}
+      >
+        <spriteMaterial map={image.texture} transparent depthTest={false} depthWrite={false} toneMapped={false} />
+      </sprite>
+    </group>
+  );
+}
+
+type OrbitControlsRef = ElementRef<typeof OrbitControls>;
+
+/** 相机定位：首次进入或切换零件时取景，同一零件内用户旋转不打扰 */
+function CameraRig({
+  bounds,
+  controls,
+  yaw,
+  frameKey,
+}: {
+  bounds: VisualBounds;
+  controls: React.RefObject<OrbitControlsRef | null>;
+  yaw: number;
+  frameKey: string | KLVisualScene;
+}) {
+  const { camera } = useThree();
+  const fittedRef = useRef<string | KLVisualScene | null>(null);
+
+  useEffect(() => {
+    if (fittedRef.current === frameKey) return;
+    fittedRef.current = frameKey;
+    const target = boundsCenter(bounds);
+    const [x, y, z] = initialCamera(bounds, target, yaw);
+    camera.position.set(x, y, z);
+    const center = new THREE.Vector3(...target);
+    const current = controls.current;
+    if (current) {
+      current.target.copy(center);
+      current.update();
+    } else {
+      camera.lookAt(center);
+    }
+  }, [bounds, camera, controls, frameKey, yaw]);
+
+  return null;
+}
+
+export interface VisualSceneProps {
+  /** 江门 Canvas 同源场景，由 buildVisualScene 生成 */
+  scene: KLVisualScene;
+  /** 零件标识：切换零件时相机重新取景；缺省时按 scene 引用判断 */
+  trackId?: string;
+  /** 是否显示名称标注 */
+  showLabels?: boolean;
+}
+
+/** 与江门 Canvas 3D 同源的可自由环绕预览：深蓝背景、柔和光照、环绕 / 缩放 / 平移相机 */
+export function VisualScene({ scene, trackId, showLabels = true }: VisualSceneProps) {
+  const controls = useRef<OrbitControlsRef>(null);
+  const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
+  const bounds = geometry.bounds;
+  const [cx, cy, cz] = boundsCenter(bounds);
+  const span = Math.max(
+    1e-3,
+    bounds.maxX - bounds.minX,
+    bounds.maxY - bounds.minY,
+    bounds.maxZ - bounds.minZ,
+  );
+  const shadowHalf = Math.min(40, span * 1.2 + 1);
+  const labels = showLabels ? [...scene.labels, ...scene.difficultyLabels] : [];
+
+  return (
+    <div className="absolute inset-0 touch-none" style={{ backgroundColor: VISUAL_SCENE_BACKGROUND }}>
+      <Canvas
+        camera={{ fov: FOV, near: 0.01, far: Math.max(500, span * 40) }}
+        dpr={[1, 2]}
+      >
+        <color attach="background" args={[VISUAL_SCENE_BACKGROUND]} />
+        <ambientLight intensity={0.85} />
+        <hemisphereLight intensity={0.55} color="#ffffff" groundColor="#1c2733" />
+        <directionalLight
+          position={[cx + span, span * 2, cz + span]}
+          intensity={1.15}
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-left={-shadowHalf}
+          shadow-camera-right={shadowHalf}
+          shadow-camera-top={shadowHalf}
+          shadow-camera-bottom={-shadowHalf}
+          shadow-camera-near={0.1}
+          shadow-camera-far={Math.max(60, span * 8)}
+          shadow-bias={-0.0001}
+          shadow-normalBias={0.05}
+        />
+        <directionalLight position={[cx - span, span, cz - span]} intensity={0.3} color="#bcd2ff" />
+        {geometry.meshes.map((buffer) => (
+          <VisualMesh key={buffer.key} buffer={buffer} />
+        ))}
+        {labels.map((label, index) => (
+          <LabelSprite key={`${label.moduleId ?? "label"}-${index}`} label={label} span={span} />
+        ))}
+        <OrbitControls
+          ref={controls}
+          makeDefault
+          enableDamping
+          dampingFactor={0.08}
+          minDistance={span * 0.3}
+          maxDistance={span * 30}
+          maxPolarAngle={Math.PI / 2 - 0.02}
+          target={[cx, cy, cz]}
+        />
+        <CameraRig
+          bounds={bounds}
+          controls={controls}
+          yaw={scene.previewYaw ?? DEFAULT_YAW}
+          frameKey={trackId ?? scene}
+        />
+      </Canvas>
+      <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-slate-900/70 px-2.5 py-1.5 text-[11px] leading-tight text-slate-300">
+        拖动旋转 · 滚轮缩放 · 右键/双指平移
+      </div>
+    </div>
+  );
+}
