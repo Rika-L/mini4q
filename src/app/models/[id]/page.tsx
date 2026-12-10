@@ -37,11 +37,24 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 type Params = { params: Promise<{ id: string }> };
 
-export default function PieceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+function BackLink() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground">正在加载零件详情…</main>}>
-      <PieceDetail params={params} />
-    </Suspense>
+    <Link href="/models" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+      ← 返回零件图鉴
+    </Link>
+  );
+}
+
+export default function PieceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  // 外壳只放不依赖路由参数的部分，让所有详情链接共享同一份预取外壳；
+  // 依赖 id 的内容在 Suspense 内流式加载。
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8">
+      <BackLink />
+      <Suspense fallback={<p className="mt-5 text-sm text-muted-foreground">正在加载零件详情…</p>}>
+        <PieceDetail params={params} />
+      </Suspense>
+    </main>
   );
 }
 
@@ -54,11 +67,7 @@ async function PieceDetail({ params }: Params) {
   const roll = rollLabel(def);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
-      <Link href="/models" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-        ← 返回零件图鉴
-      </Link>
-
+    <>
       <header className="mt-5 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{def.name}</h1>
@@ -146,7 +155,7 @@ async function PieceDetail({ params }: Params) {
           </Button>
         </div>
       </section>
-    </main>
+    </>
   );
 }
 
