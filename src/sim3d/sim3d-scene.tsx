@@ -132,6 +132,22 @@ function Vehicle({ startX, startY, startZ, yaw }: {
           if (laneTransition.t >= 1) laneTransition.active = false;
         }
         mesh.position.set(renderX, renderY, renderZ);
+        // 调试：车到 5 条车道中心线的距离，用于逐车道严格验证
+        if (typeof window !== "undefined") {
+          const distances: number[] = [];
+          for (let l = 0; l < 5; l++) {
+            const lp = sampleLane(l, progress);
+            distances.push(lp ? Math.hypot(renderX - lp.x, renderZ - lp.z) : 99);
+          }
+          (window as unknown as Record<string, unknown>).__laneCheck = {
+            lane: useSim3dStore.getState().lane,
+            x: renderX, z: renderZ, y: renderY,
+            distances,
+            progress,
+            uid: surface?.uid,
+          };
+        }
+
         const forwardPoint = aheadPoint ?? sampleCurrentPath(progress + 0.12);
         const target = orientationFromVectors(
           surface.normal,

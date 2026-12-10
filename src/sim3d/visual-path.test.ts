@@ -86,3 +86,22 @@ describe("逐车道三维行驶路径", () => {
     }
   }, 15000);
 });
+
+describe("车道独立性", () => {
+  it("1111 赛道 5 条车道路径互不重合", () => {
+    const track = trackSchema.parse(track1111);
+    const core = analyzeTrack(track).layout;
+    const scene = buildVisualScene(core, "height");
+    const paths = buildVisualLanePaths(klLayoutOf(core, buildTrackLayout(core)), scene);
+    expect(paths).toHaveLength(5);
+    for (let a = 0; a < 5; a++) {
+      for (let b = a + 1; b < 5; b++) {
+        const pa = paths[a]!.points[Math.floor(paths[a]!.points.length / 3)]!;
+        const pb = paths[b]!.points[Math.floor(paths[b]!.points.length / 3)]!;
+        const distance = Math.hypot(pa.x - pb.x, pa.z - pb.z);
+        // 相邻车道中心间距约 12cm，允许小偏差但不应重合
+        expect(distance).toBeGreaterThan(0.05);
+      }
+    }
+  });
+});
