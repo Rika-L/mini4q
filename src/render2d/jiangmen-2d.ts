@@ -1,4 +1,4 @@
-import type { TrackLayout } from "@/core/geom";
+import { normalizeAngle, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { drawTrack2D, type KLCatalogDef, type KLLayout } from "@/jiangmen";
 import { buildTrackLayout, TRACK_CATALOG, CM_TO_UNITS, MM_TO_UNITS } from "@/jiangmen/adapter";
@@ -127,6 +127,85 @@ function familyCatalog(layout: TrackLayout): Record<string, KLCatalogDef> {
   return result;
 }
 
+/**
+ * 江门画法会给每个模块单独描边，顺序拼接处即使端口精确重合，仍会留下一条横向端盖线。
+ * 这里在绘制完成后按相邻端口的公共切线取样两侧颜色，把这条线融掉；只处理数组相邻且
+ * 端口重合、朝向共线的接缝，不碰断开或转向的端口。
+ */
+function blendJoinedSeams(
+  ctx: CanvasRenderingContext2D,
+  layout: TrackLayout,
+  camera: Camera,
+  size: ScreenSize,
+  dpr: number,
+): void {
+  const pieces = layout.pieces;
+  // 当前编辑器画布是五轨；三轨只在数据模型里保留，渲染器仍按五轨宽度绘制
+  const halfWidth = (TRACK_WIDTH[5] / 2) * camera.scale * dpr;
+  const band = 3 * dpr;
+  const reach = 7 * dpr;
+
+  for (let i = 0; i + 1 < pieces.length; i++) {
+    const from = pieces[i]!;
+    const to = pieces[i + 1]!;
+    if (!from.def || !to.def) continue;
+    const pairs = [
+      [from.exit, to.entry],
+      [from.entry, to.exit],
+      [from.exit, to.exit],
+      [from.entry, to.entry],
+    ] as const;
+    for (const [a, b] of pairs) {
+      if (Math.hypot(a.x - b.x, a.y - b.y) > 0.05) continue;
+      const straight = Math.abs(normalizeAngle(a.heading - b.heading));
+      const reversed = Math.abs(normalizeAngle(a.heading - (b.heading + 180)));
+      if (Math.min(straight, reversed) > 1) continue;
+
+      // a.x/a.y 是厘米，toScreen 入参换算后也是厘米
+      const cx = Math.round((size.width / 2 + (a.x - camera.x) * camera.scale) * dpr);
+      const cy = Math.round((size.height / 2 + (a.y - camera.y) * camera.scale) * dpr);
+      const rad = (a.heading * Math.PI) / 180;
+      const ax = Math.cos(rad);
+      const ay = Math.sin(rad);
+      const bx = -ay;
+      const by = ax;
+      const radius = Math.ceil(halfWidth + reach + 4);
+      const left = Math.max(0, cx - radius);
+      const top = Math.max(0, cy - radius);
+      const right = Math.min(ctx.canvas.width, cx + radius + 1);
+      const bottom = Math.min(ctx.canvas.height, cy + radius + 1);
+      if (right <= left || bottom <= top) break;
+      const image = ctx.getImageData(left, top, right - left, bottom - top);
+      const luminance = (o: number) => (image.data[o]! * 299 + image.data[o + 1]! * 587 + image.data[o + 2]! * 114) / 1000;
+      const pixelAt = (u: number, v: number) => {
+        const x = Math.round(cx + u * ax + v * bx);
+        const y = Math.round(cy + u * ay + v * by);
+        if (x < left || x >= right || y < top || y >= bottom) return -1;
+        return ((y - top) * image.width + (x - left)) * 4;
+      };
+
+      for (let y = top; y < bottom; y++) {
+        for (let x = left; x < right; x++) {
+          const dx = x - cx;
+          const dy = y - cy;
+          const u = dx * ax + dy * ay;
+          const v = dx * bx + dy * by;
+          if (Math.abs(u) > band || Math.abs(v) > halfWidth - 2) continue;
+          const o = ((y - top) * image.width + (x - left)) * 4;
+          const lo = pixelAt(-reach, v);
+          const ro = pixelAt(reach, v);
+          if (lo < 0 || ro < 0) continue;
+          const center = luminance(o);
+          if (center >= Math.min(luminance(lo), luminance(ro)) - 18) continue;
+          for (let c = 0; c < 3; c++) image.data[o + c] = (image.data[lo + c]! + image.data[ro + c]!) / 2;
+        }
+      }
+      ctx.putImageData(image, left, top);
+      break;
+    }
+  }
+}
+
 export function drawJiangmenTrack2D(
   ctx: CanvasRenderingContext2D,
   layout: TrackLayout,
@@ -180,4 +259,6 @@ export function drawJiangmenTrack2D(
 
   if (heightMode) withHeightSurfaceColor(draw);
   else draw();
+
+  blendJoinedSeams(ctx, layout, camera, size, dpr);
 }
