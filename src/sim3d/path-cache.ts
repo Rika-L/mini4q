@@ -16,6 +16,14 @@ export function cacheVisualPaths(coreLayout: import("@/core/geom").TrackLayout, 
     laneSegments: Array.from({ length: 5 }, (_, index) =>
       klLayout.lanes.find((entry) => entry.index === index)?.segments as Array<Array<{ x: number; y: number }>> ?? []),
     joinedPairs: coreLayout.closure.joinedPairs,
+    // 核心 surfaces 的高度剖面（mm → m），按模块 × 车道
+    heightProfiles: coreLayout.pieces.map((piece) =>
+      Array.from({ length: 5 }, (_, lane) => {
+        const surface = piece.samples.surfaces?.find((entry) => entry.lane === lane);
+        const line = surface?.centerline ?? piece.samples.centerline;
+        return line.map((sample) => (sample.z ?? 0) / 1000);
+      }),
+    ),
   }, scene);
   cachedLane = Math.max(0, Math.min(4, lane));
 }
