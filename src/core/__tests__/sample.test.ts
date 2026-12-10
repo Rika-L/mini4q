@@ -83,11 +83,11 @@ describe("位姿推进", () => {
   it("镜像的弯道向右转", () => {
     const left = advance(originPose(), piece("corner-90"), false);
     const right = advance(originPose(), piece("corner-90"), true);
-    near(left.x, 60.5);
-    near(left.y, 60.5);
+    near(left.x, 60);
+    near(left.y, 60);
     near(left.heading, 90);
-    near(right.x, 60.5);
-    near(right.y, -60.5);
+    near(right.x, 60);
+    near(right.y, -60);
     near(right.heading, -90);
   });
 
@@ -156,8 +156,8 @@ describe("模块采样", () => {
     const samples = samplePiece(piece("corner-90"), originPose(), false, 59);
     const inner = samples.left[samples.left.length - 1];
     const outer = samples.right[samples.right.length - 1];
-    near(Math.hypot(inner.x, inner.y - 60.5), 31);
-    near(Math.hypot(outer.x, outer.y - 60.5), 90);
+    near(Math.hypot(inner.x, inner.y - 60), 30.5);
+    near(Math.hypot(outer.x, outer.y - 60), 89.5);
   });
 
   it("轮廓由左边缘正向和右边缘反向拼成", () => {

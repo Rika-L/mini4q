@@ -100,6 +100,20 @@ describe("赛道自动对齐", () => {
     expect(result.track).toBe(input);
   });
 
+  it("镜像拼接的同类端（朝向差180°）算已接好，不误判成断缝", () => {
+    // 两块全长直道首尾坐标重合，但第二块掉头（heading 180）让同类端相对；
+    // 这属于 flip 对接的合法接缝，不能被当成需要自动对齐的断缝。
+    const input = track(
+      { id: "start" },
+      { id: "straight-full" },
+      { id: "straight-full", free: { x: 180, y: 0, heading: 180 }, flip: true },
+    );
+    const layout = buildLayout(input);
+    // 第二块入口 (180,0) 与第一块出口 (180,0) 重合、朝向相反，是已接好的同类端
+    const mis = findMisalignments(layout);
+    expect(mis.every((item) => item.index !== 2)).toBe(true);
+  });
+
   it("朝向差超出旋转步长时不强行对齐", () => {
     const input = track({ id: "start" }, { id: "straight-full", free: { x: 64, y: 3, heading: 90 } });
     expect(findMisalignments(buildLayout(input))).toHaveLength(0);

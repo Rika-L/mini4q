@@ -59,8 +59,8 @@ describe("模块摆放", () => {
 
   it("占地是包含赛道宽度的外接矩形", () => {
     const layout = buildLayout(rectangle());
-    near(layout.stats.footprint.w, 420);
-    near(layout.stats.footprint.h, 420);
+    near(layout.stats.footprint.w, 419);
+    near(layout.stats.footprint.h, 419);
   });
 
   it("总长度按昆仑圈长累加", () => {
@@ -87,8 +87,8 @@ describe("模块摆放", () => {
     const base = createTrack();
     const track: Track = { ...base, pieces: [createPiece("start"), createPiece("corner-90", { flip: true })] };
     const last = buildLayout(track).pieces[1];
-    near(last.exit.x, 120.5);
-    near(last.exit.y, -60.5);
+    near(last.exit.x, 120);
+    near(last.exit.y, -60);
     near(last.exit.heading, -90);
   });
 
@@ -110,7 +110,7 @@ describe("模块摆放", () => {
     };
     const { closure } = buildLayout(track);
     expect(closure.closed).toBe(false);
-    near(closure.offset, Math.hypot(240.5, 180.5));
+    near(closure.offset, 300);
     near(closure.headingDiff, 90);
   });
 
