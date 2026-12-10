@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { fitCaptionFont, imageLayout } from "./export";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { analyzeTrack } from "@/core/geom";
+import type { Track } from "@/core/model/types";
+import { fitCaptionFont, imageLayout, renderTrackImage } from "./export";
 
 /** 模拟 Canvas measureText：按字符数 × 字号估算，足以验证字号收缩逻辑 */
 function fakeCtx(): CanvasRenderingContext2D {
@@ -69,5 +71,56 @@ describe("导出画布尺寸上限", () => {
     const square = imageLayout({ minX: 0, maxX: 1000, minY: 0, maxY: 1000 }, 1600, 60, true);
     expect(square.width).toBe(1600);
     expect(square.height).toBeLessThanOrEqual(4000);
+  });
+});
+
+describe("导出图片底部说明文字的位置", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const track: Track = {
+    version: 1,
+    id: "caption-position",
+    name: "说明位置测试",
+    rails: 5,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    pieces: [],
+  };
+
+  it("caption 画在预留说明带正中，而不是内容区留白里", () => {
+    const canvas = { width: 0, height: 0 } as HTMLCanvasElement;
+    const fillText = vi.fn();
+    const noop = () => {};
+    const ctx = new Proxy(
+      { font: "", textAlign: "", textBaseline: "", fillStyle: "", strokeStyle: "", lineWidth: 1, globalAlpha: 1, canvas },
+      {
+        get(target, prop) {
+          if (prop in target) return (target as Record<string, unknown>)[prop as string];
+          if (prop === "measureText") return (text: string) => ({ width: text.length * 14 });
+          if (prop === "fillText") return fillText;
+          if (prop === "createLinearGradient" || prop === "createRadialGradient") return () => ({ addColorStop: noop });
+          if (prop === "getImageData" || prop === "createImageData") {
+            return (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h });
+          }
+          return noop;
+        },
+        set(target, prop, value) {
+          (target as Record<string, unknown>)[prop as string] = value;
+          return true;
+        },
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    canvas.getContext = (() => ctx) as unknown as HTMLCanvasElement["getContext"];
+    vi.stubGlobal("document", { createElement: () => canvas });
+
+    const caption = "赛道说明";
+    const image = renderTrackImage(track, { caption });
+    expect(image).toBe(canvas);
+
+    const layout = imageLayout(analyzeTrack(track).layout.stats.bounds, 1600, 60, true);
+    const y = layout.height - layout.captionHeight / 2;
+    expect(layout.contentHeight).toBeLessThan(y);
+    expect(y).toBeLessThan(layout.height);
+    expect(fillText).toHaveBeenCalledWith(caption, 60, y);
   });
 });

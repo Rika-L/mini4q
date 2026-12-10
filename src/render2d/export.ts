@@ -103,7 +103,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
       while (text.length > 1 && ctx.measureText(`${text}…`).width > imageWidth - padding * 2) text = text.slice(0, -1);
       text += "…";
     }
-    ctx.fillText(text, padding, height - padding - CAPTION_HEIGHT / 2 + 10);
+    ctx.fillText(text, padding, height - CAPTION_HEIGHT / 2);
   }
 
   return canvas;
