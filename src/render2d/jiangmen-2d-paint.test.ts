@@ -37,7 +37,6 @@ describe("2D取色实际传入的高度", () => {
     }
     // 应看到多个不同高度（横向车道差 + 行进方向）
     const unique = [...new Set(seen.map((z) => z.toFixed(1)))];
-    console.log("seen", seen.length, "unique heights", unique.slice(0, 20).join(","));
     expect(unique.length).toBeGreaterThan(5);
   });
 });
