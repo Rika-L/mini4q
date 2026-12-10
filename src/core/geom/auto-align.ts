@@ -6,15 +6,15 @@ import { buildLayout, CLOSE_TOLERANCE, PORT_JOIN_DISTANCE, type PieceLayout, typ
 /**
  * 赛道自动对齐：把「靠得很近但没接上」的自由摆放模块吸附到最近的端口。
  *
- * 顺序拼接的模块本来就接在前一个出口上，不需要修；只有拖动过的模块会留下
- * 几厘米到几十厘米的缝隙或一点朝向偏差。这里只改自由摆放模块的位置与朝向，
- * 不碰模块顺序、turn、镜像，也不把已经对准的接缝挪开。
+ * 拖动过的模块、以及被旋转后端口偏移的顺序模块，都可能留下肉眼可见的缝隙。
+ * 这里按端口位置扫描整条赛道，命中后写入 free 位姿（顺序模块会就此脱离自动续接），
+ * 但不碰模块顺序、turn、镜像，也不把已经对准的接缝挪开。
  */
 
-/** 检测范围（厘米）：大于端口连接容差，覆盖肉眼可见但未接上的接缝 */
-export const AUTO_ALIGN_DISTANCE = 40;
-/** 允许自动修正的朝向偏差（度）：超过两个旋转步长视为故意转向，不自动改 */
-export const AUTO_ALIGN_HEADING = TURN_STEP * 2;
+/** 检测范围（厘米）：覆盖肉眼可见但未接上的接缝，小于最短拼接间距，避免误吸到隔了一块的端口 */
+export const AUTO_ALIGN_DISTANCE = 60;
+/** 允许自动修正的朝向偏差（度）：超过三个旋转步长视为故意转向，不自动改 */
+export const AUTO_ALIGN_HEADING = TURN_STEP * 3;
 
 type End = "entry" | "exit";
 
@@ -76,9 +76,12 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
 
   // 起点作为锚点：否则起点与紧邻模块同时靠近时，会优先把起点挪走、带着整条赛道偏移
   for (const own of pieces) {
-    if (own.index === 0 || !usable(own) || !own.piece.free) continue;
+    if (own.index === 0 || !usable(own)) continue;
 
     for (const end of ["entry", "exit"] as const) {
+      // 已经接好的端不要再挪去追别的端口；否则刚对齐到上一个出口的模块
+      // 会立刻被同一个起点的另一个端口拉走
+      if (wellConnected(pieces, own.index, end)) continue;
       const a = portOf(own, end);
       const otherEnd: End = end === "entry" ? "exit" : "entry";
 
@@ -88,7 +91,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
         for (const targetEnd of ["entry", "exit"] as const) {
           const b = portOf(other, targetEnd);
           const gap = distance(a.x, a.y, b.x, b.y);
-          if (gap > AUTO_ALIGN_DISTANCE) continue;
+          if (gap <= CLOSE_TOLERANCE.position || gap > AUTO_ALIGN_DISTANCE) continue;
 
           // 模块不分头尾：同类端相接时目标朝向要翻 180°，与拖动吸附的规则一致
           const straight = b.heading;
@@ -98,11 +101,15 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
             : flipped;
           const headingDiff = Math.abs(normalizeAngle(a.heading - targetHeading));
           if (headingDiff > AUTO_ALIGN_HEADING) continue;
-          if (gap <= CLOSE_TOLERANCE.position && headingDiff <= CLOSE_TOLERANCE.heading) continue;
 
           const angle = normalizeAngle(targetHeading - a.heading);
           const [dx, dy] = rotate(own.exit.x - own.entry.x, own.exit.y - own.entry.y, angle);
-          const free = own.piece.free;
+          // 顺序拼接的模块没有 free，用当前入口位姿扣掉 turn 后作为写回基准
+          const free: FreePose = own.piece.free ?? {
+            x: own.entry.x,
+            y: own.entry.y,
+            heading: normalizeAngle(own.entry.heading - own.piece.turn),
+          };
           const pose: FreePose = {
             x: end === "entry" ? b.x : b.x - dx,
             y: end === "entry" ? b.y : b.y - dy,

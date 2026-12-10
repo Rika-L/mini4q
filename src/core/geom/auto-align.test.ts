@@ -78,8 +78,30 @@ describe("赛道自动对齐", () => {
   });
 
   it("距离过远视为故意分开摆放，不自动拉回", () => {
-    const input = track({ id: "start" }, { id: "straight-full", free: { x: 64, y: 120, heading: 0 } });
+    const input = track({ id: "start" }, { id: "straight-full", free: { x: 64, y: 200, heading: 0 } });
     expect(findMisalignments(buildLayout(input))).toHaveLength(0);
+  });
+
+  it("顺序拼接的模块出口偏移时也会脱离序列并对齐到附近端口", () => {
+    const curve = buildLayout(track({ id: "start" }, { id: "corner-90" })).pieces[1]!;
+    const baseExit = samplePiece(curve.def!, curve.entry, curve.flip, TRACK_WIDTH[5]).exit;
+    const heading = normalizeAngle(15 - baseExit.heading);
+    const rotated = samplePiece(curve.def!, { ...curve.entry, heading }, curve.flip, TRACK_WIDTH[5]).exit;
+    const vector = { x: rotated.x - curve.entry.x, y: rotated.y - curve.entry.y };
+    const sourceExit = buildLayout(track({ id: "start" }, { id: "straight-full" }, { id: "straight-full", turn: 15 })).pieces[2]!.exit;
+    const free = { x: sourceExit.x - vector.x + 3, y: sourceExit.y - vector.y + 2, heading };
+
+    const input = track(
+      { id: "start" },
+      { id: "straight-full" },
+      { id: "straight-full", turn: 15 },
+      { id: "corner-90", free },
+    );
+    expect(findMisalignments(buildLayout(input)).some((m) => m.index === 2 && m.end === "exit")).toBe(true);
+
+    const result = autoAlignTrack(input);
+    expect(result.count).toBeGreaterThanOrEqual(1);
+    expect(findMisalignments(buildLayout(result.track))).toHaveLength(0);
   });
 
   it("连续两处错位一次全部修好", () => {
