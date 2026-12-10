@@ -105,11 +105,11 @@ export function EditorToolbar() {
             if (count > 0) {
               toast.success(`已自动对齐 ${count} 处接缝`);
             } else if (hasClosureGap) {
-              toast.warning("没有可自动修复的接缝", {
+              toast.warning("已刷新布局，但没有可自动修复的接缝", {
                 description: `赛道尾段距起点 ${closureGap}cm、高差 ${closureHeight}mm；需手动补段或调整坡道，移动单块模块会拆开正常接缝。`,
               });
             } else {
-              toast("没有发现需要对齐的模块");
+              toast("已刷新整条赛道布局，没有发现需要对齐的模块");
             }
           }}
         >

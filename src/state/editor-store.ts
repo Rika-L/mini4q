@@ -237,6 +237,8 @@ interface EditorState {
   rotateSelected: (delta: number) => void;
   /** 整条赛道绕起点旋转，delta 为正数逆旋、负数顺旋 */
   rotateTrack: (delta: number) => void;
+  /** 重建布局：规整自由位姿的浮点误差并强制重算 2D/3D/Canvas 布局缓存，不进入撤销历史 */
+  rebuildLayout: () => void;
   /** 自动对齐近而未接的自由摆放模块，返回修复处数 */
   autoAlign: () => number;
   /** 左右镜像选中模块 */
@@ -546,8 +548,27 @@ export const useEditorStore = create<EditorState>()(
         get().fitToView();
       },
 
+      rebuildLayout: () => {
+        const track = get().track;
+        const round = (value: number) => Math.round(value * 1000) / 1000;
+        const pieces = track.pieces.map((piece) => {
+          if (!piece.free) return piece;
+          const free = { x: round(piece.free.x), y: round(piece.free.y), heading: round(piece.free.heading) };
+          return free.x === piece.free.x && free.y === piece.free.y && free.heading === piece.free.heading
+            ? piece
+            : { ...piece, free };
+        });
+        // 即使数值没变也换一个对象：布局缓存按 track/layout 的引用失效，强制重新摆放整条赛道。
+        // 这一步只是清理浮点误差，不应占用一次撤销。
+        const history = useEditorStore.temporal.getState();
+        history.pause();
+        set({ track: { ...track, pieces } });
+        history.resume();
+      },
+
       autoAlign: () => {
         finishDragOfSelected(get);
+        get().rebuildLayout();
         const { track, count } = autoAlignTrack(get().track);
         if (count > 0) set({ track });
         return count;
