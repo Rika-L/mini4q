@@ -23,8 +23,8 @@ import { useEditorShortcuts } from "./use-editor-shortcuts";
 import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
 
-/** 3D 场景依赖 WebGL，只在浏览器端加载 */
-const TrackScene = dynamic(() => import("@/render3d/track-scene").then((module) => module.TrackScene), {
+/** 3D 场景依赖 WebGL，只在浏览器端加载；与江门 Canvas 同源，不再使用旧的简化建模 */
+const EditorVisualScene = dynamic(() => import("./editor-visual-scene").then((module) => module.EditorVisualScene), {
   ssr: false,
   loading: () => <div className="absolute inset-0 grid place-items-center bg-[#0f172a] text-xs text-slate-400">正在加载 3D 预览…</div>,
 });
@@ -143,7 +143,7 @@ export function EditorShell() {
               size="xs"
               variant={viewMode === mode ? "default" : "ghost"}
               aria-pressed={viewMode === mode}
-              title={mode === "2d" ? "2D 编辑" : mode === "3d" ? "3D 预览：拖动环绕，滚轮缩放，右键平移" : "Canvas 预览：江门四驱联盟画法"}
+              title={mode === "2d" ? "2D 编辑" : mode === "3d" ? "3D 预览（与江门 Canvas 同源）：拖动环绕，滚轮缩放，右键平移" : "Canvas 预览：江门四驱联盟画法"}
               onClick={() => setViewMode(mode)}
             >
               {mode === "2d" ? "2D" : mode === "3d" ? "3D" : "Canvas"}
@@ -185,7 +185,7 @@ export function EditorShell() {
             </ButtonGroup>
           ) : (
             <span className="hidden text-[11px] text-muted-foreground lg:inline">
-              {viewMode === "3d" ? "拖动环绕 · 滚轮缩放 · 右键平移" : canvasFreeView ? "拖动旋转 · 滚轮缩放 · 右键平移" : "固定视角 · 自动适应窗口"}
+              {viewMode === "3d" ? "与江门 Canvas 同源 · 拖动环绕 · 滚轮缩放 · 右键平移" : canvasFreeView ? "拖动旋转 · 滚轮缩放 · 右键平移" : "固定视角 · 自动适应窗口"}
             </span>
           )}
         </div>
@@ -200,7 +200,7 @@ export function EditorShell() {
               <SelectionInfo layout={analysis.layout} />
             </>
           ) : viewMode === "3d" ? (
-            <TrackScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} selectedUids={selectedUids} showLabels={showLabels} trackId={track.id} />
+            <EditorVisualScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} selectedUids={selectedUids} showLabels={showLabels} trackId={track.id} />
           ) : (
             <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
           )}

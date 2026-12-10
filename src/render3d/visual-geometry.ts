@@ -337,3 +337,59 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   }
   return { meshes, bounds };
 }
+
+/** 编辑器选中模块的高亮色，沿用旧 3D 视图的蓝色 */
+const HIGHLIGHT_COLOR = "#38bdf8";
+const HIGHLIGHT_OPACITY = 0.6;
+/** 高于普通面、护栏与落差面，确保选区可见 */
+const HIGHLIGHT_RENDER_ORDER = 30;
+
+function matchesUid(entity: { moduleId?: string }, selected: ReadonlySet<string>): boolean {
+  if (entity.moduleId && selected.has(entity.moduleId)) return true;
+  const from = (entity as { fromModuleId?: unknown }).fromModuleId;
+  return typeof from === "string" && selected.has(from);
+}
+
+/**
+ * 按编辑器选中的 piece.uid 从同源场景挑出面与线，生成可叠加的半透明高亮网格。
+ * 不改动 buildVisualGeometry 的基础网格；接缝盖片通过 fromModuleId 一起高亮。
+ */
+export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string[]): VisualMeshBuffer | null {
+  if (uids.length === 0) return null;
+  const selected = new Set(uids.filter((uid) => Boolean(uid)));
+  if (selected.size === 0) return null;
+
+  const builder = new VisualMeshBuilder("selection-highlight", {
+    transparent: true,
+    opacity: HIGHLIGHT_OPACITY,
+    depthWrite: false,
+    renderOrder: HIGHLIGHT_RENDER_ORDER,
+    polygonOffsetFactor: -HIGHLIGHT_RENDER_ORDER,
+    polygonOffsetUnits: -HIGHLIGHT_RENDER_ORDER,
+  });
+  const rgb = parseColor(HIGHLIGHT_COLOR, HIGHLIGHT_COLOR).rgb;
+
+  for (const face of scene.faces || []) {
+    if (!matchesUid(face, selected)) continue;
+    const points: Vec3[] = [];
+    for (const point of face.points || []) {
+      const world = toWorld(point);
+      if (world) points.push(world);
+    }
+    builder.addPolygon(points, rgb);
+  }
+
+  for (const line of scene.lines || []) {
+    if (!matchesUid(line, selected)) continue;
+    const points = line.points || [];
+    for (let index = 1; index < points.length; index++) {
+      const from = toWorld(points[index - 1]);
+      const to = toWorld(points[index]);
+      if (!from || !to) continue;
+      const strip = ribbon(from, to);
+      if (strip) builder.addPolygon(strip, rgb);
+    }
+  }
+
+  return builder.build();
+}

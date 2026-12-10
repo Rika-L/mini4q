@@ -7,6 +7,7 @@ import * as THREE from "three";
 import type { KLPoint, KLVisualLabel, KLVisualScene } from "@/jiangmen/types";
 import {
   buildVisualGeometry,
+  buildVisualHighlight,
   VISUAL_UNIT_SCALE,
   type VisualBounds,
   type VisualMeshBuffer,
@@ -21,6 +22,8 @@ const DEFAULT_YAW = Math.PI / 5;
 const PITCH = Math.PI / 6;
 /** 透视相机 FOV */
 const FOV = 45;
+/** 世界单位 / 标签像素，沿用旧 3D 视图的固定像素比例 */
+const LABEL_PIXEL_SCALE = 0.0055;
 
 type Vec3 = [number, number, number];
 
@@ -193,9 +196,9 @@ function LabelSprite({ label, span }: { label: KLVisualLabel; span: number }) {
   if (!point) return null;
 
   const [x, y, z] = scenePointToWorld(point);
-  const lift = span * 0.035;
-  const pixelToWorld = span * 0.002;
-  const spriteWidth = Math.min(span * 0.45, Math.max(span * 0.12, image.width * pixelToWorld));
+  // 长赛道用 span 限制相对尺寸，单零件也不会因固定像素比例把标签撑得过大。
+  const lift = Math.max(0.02, Math.min(span * 0.035, 0.35));
+  const spriteWidth = Math.min(span * 0.3, Math.max(span * 0.06, image.width * LABEL_PIXEL_SCALE));
   const spriteHeight = spriteWidth * (image.height / image.width);
 
   return (
@@ -255,12 +258,25 @@ export interface VisualSceneProps {
   trackId?: string;
   /** 是否显示名称标注 */
   showLabels?: boolean;
+  /** 编辑器当前选中模块（uid 与同源场景的 moduleId 一致） */
+  selectedUid?: string | null;
+  /** 多选时其余选中模块 */
+  selectedUids?: readonly string[];
 }
 
 /** 与江门 Canvas 3D 同源的可自由环绕预览：深蓝背景、柔和光照、环绕 / 缩放 / 平移相机 */
-export function VisualScene({ scene, trackId, showLabels = true }: VisualSceneProps) {
+export function VisualScene({ scene, trackId, showLabels = true, selectedUid, selectedUids }: VisualSceneProps) {
   const controls = useRef<OrbitControlsRef>(null);
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
+  const highlightUids = useMemo(() => {
+    const ids = new Set<string>();
+    if (selectedUid) ids.add(selectedUid);
+    for (const uid of selectedUids ?? []) {
+      if (uid) ids.add(uid);
+    }
+    return [...ids];
+  }, [selectedUid, selectedUids]);
+  const highlight = useMemo(() => buildVisualHighlight(scene, highlightUids), [scene, highlightUids]);
   const bounds = geometry.bounds;
   const [cx, cy, cz] = boundsCenter(bounds);
   const span = Math.max(
@@ -299,6 +315,7 @@ export function VisualScene({ scene, trackId, showLabels = true }: VisualScenePr
         {geometry.meshes.map((buffer) => (
           <VisualMesh key={buffer.key} buffer={buffer} />
         ))}
+        {highlight && <VisualMesh key={highlight.key} buffer={highlight} />}
         {labels.map((label, index) => (
           <LabelSprite key={`${label.moduleId ?? "label"}-${index}`} label={label} span={span} />
         ))}
