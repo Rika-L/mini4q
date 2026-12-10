@@ -36,6 +36,9 @@ export function setCurrentLane(lane: number): void {
   cachedLane = Math.max(0, Math.min(4, lane));
 }
 
+/** 闭环弧长回绕，负数距离也落在同一圈内 */
+const wrapDistance = (distance: number, total: number): number => ((distance % total) + total) % total;
+
 /** 取相邻车道中心线在当前进度的横向偏移，用于平滑换道 */
 export function laneOffsetAt(fromLane: number, toLane: number, distance: number): [number, number] {
   const a = cachedPaths[fromLane];
@@ -43,8 +46,8 @@ export function laneOffsetAt(fromLane: number, toLane: number, distance: number)
   if (!a || !b || a.points.length === 0 || b.points.length === 0) return [0, 0];
   const totalA = Math.max(0.001, a.length);
   const totalB = Math.max(0.001, b.length);
-  const pa = sampleVisualPath(a, distance % totalA);
-  const pb = sampleVisualPath(b, distance % totalB);
+  const pa = sampleVisualPath(a, wrapDistance(distance, totalA));
+  const pb = sampleVisualPath(b, wrapDistance(distance, totalB));
   if (!pa || !pb) return [0, 0];
   return [pb.x - pa.x, pb.z - pa.z];
 }
@@ -59,7 +62,7 @@ export function sampleCurrentPath(distance: number): VisualPathPoint | null {
   if (!path || path.points.length === 0) return null;
   const total = Math.max(0.001, path.length);
   // 闭合赛道取模循环，车始终朝一个方向，不会到终点掉头
-  return sampleVisualPath(path, distance % total);
+  return sampleVisualPath(path, wrapDistance(distance, total));
 }
 
 export function currentPathLength(): number {
@@ -79,5 +82,5 @@ export const laneTransition = {
 export function sampleLane(lane: number, distance: number): VisualPathPoint | null {
   const path = cachedPaths[lane];
   if (!path || path.length === 0) return null;
-  return sampleVisualPath(path, distance % path.length);
+  return sampleVisualPath(path, wrapDistance(distance, path.length));
 }
