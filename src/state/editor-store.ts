@@ -237,7 +237,7 @@ interface EditorState {
   rotateSelected: (delta: number) => void;
   /** 整条赛道绕起点旋转，delta 为正数逆旋、负数顺旋 */
   rotateTrack: (delta: number) => void;
-  /** 重建布局：规整自由位姿的浮点误差并强制重算 2D/3D/Canvas 布局缓存，不进入撤销历史 */
+  /** 规整自由位姿的浮点误差；数值真的变化时才换引用让布局缓存失效，不进入撤销历史 */
   rebuildLayout: () => void;
   /** 自动对齐近而未接的自由摆放模块，返回修复处数 */
   autoAlign: () => number;
