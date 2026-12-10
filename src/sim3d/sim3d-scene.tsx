@@ -10,7 +10,7 @@ import { useSim3dStore } from "@/state/sim3d-store";
 import type { Sim3dCameraMode, Sim3dEventType, Sim3dTelemetry } from "./types";
 import { buildCollisionMesh, startPose } from "./colliders";
 import { buildGuide, cacheGuide, getCachedGuide } from "./guide";
-import { cacheVisualPaths, sampleCurrentPath } from "./path-cache";
+import { cacheVisualPaths, laneTransition, sampleCurrentPath, sampleLane } from "./path-cache";
 import { orientationFromVectors } from "./orientation";
 import { DEFAULT_DYNAMICS, dragCoefficient, stepDynamics, type DynamicsState } from "./dynamics";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
@@ -141,7 +141,21 @@ function Vehicle({ startX, startY, startZ, yaw }: {
         lastSurfaceYRef.current = surface.y;
         const renderY = jumpRef.current.active ? jumpRef.current.height : surfaceY;
         if (!jumpRef.current.active) jumpRef.current.height = surfaceY;
-        mesh.position.set(surface.x, renderY, surface.z);
+        // 换道过渡：位置从原车道路径平滑插值到目标车道路径
+        let renderX = surface.x;
+        let renderZ = surface.z;
+        if (laneTransition.active) {
+          laneTransition.t = Math.min(1, laneTransition.t + delta / laneTransition.duration);
+          const from = sampleLane(laneTransition.from, progress);
+          const to = sampleLane(laneTransition.to, progress);
+          if (from && to) {
+            const ease = laneTransition.t * laneTransition.t * (3 - 2 * laneTransition.t);
+            renderX = from.x + (to.x - from.x) * ease;
+            renderZ = from.z + (to.z - from.z) * ease;
+          }
+          if (laneTransition.t >= 1) laneTransition.active = false;
+        }
+        mesh.position.set(renderX, renderY, renderZ);
         const forwardPoint = aheadPoint ?? sampleCurrentPath(progress + 0.12);
         const target = orientationFromVectors(
           surface.normal,

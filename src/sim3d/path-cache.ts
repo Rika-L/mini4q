@@ -28,6 +28,20 @@ export function setCurrentLane(lane: number): void {
   cachedLane = Math.max(0, Math.min(4, lane));
 }
 
+/** 取相邻车道中心线在当前进度的横向偏移，用于平滑换道 */
+export function laneOffsetAt(fromLane: number, toLane: number, distance: number): [number, number] {
+  const a = cachedPaths[fromLane];
+  const b = cachedPaths[toLane];
+  if (!a || !b || a.points.length === 0 || b.points.length === 0) return [0, 0];
+  const totalA = Math.max(0.001, a.length);
+  const totalB = Math.max(0.001, b.length);
+  const pa = sampleVisualPath(a, distance % totalA);
+  const pb = sampleVisualPath(b, distance % totalB);
+  if (!pa || !pb) return [0, 0];
+  return [pb.x - pa.x, pb.z - pa.z];
+}
+
+
 /**
  * 按弧长采样：distance 单位是米，与物理速度一致。
  * 路径连续，循环时回到起点是完整的。
@@ -42,4 +56,20 @@ export function sampleCurrentPath(distance: number): VisualPathPoint | null {
 
 export function currentPathLength(): number {
   return cachedPaths[cachedLane]?.length ?? 0;
+}
+
+/** 换道过渡状态：模块级，React Compiler 不会缓存 */
+export const laneTransition = {
+  active: false,
+  from: 2,
+  to: 2,
+  t: 0,
+  duration: 0.8,
+};
+
+/** 按指定车道采样（换道过渡用） */
+export function sampleLane(lane: number, distance: number): VisualPathPoint | null {
+  const path = cachedPaths[lane];
+  if (!path || path.length === 0) return null;
+  return sampleVisualPath(path, distance % path.length);
 }

@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { DEFAULT_SIM3D_PARAMS, type Sim3dCameraMode, type Sim3dEvent, type Sim3dParams, type Sim3dTelemetry } from "@/sim3d/types";
-import { setCurrentLane } from "@/sim3d/path-cache";
+import { laneTransition, setCurrentLane } from "@/sim3d/path-cache";
 
 /** 3D 模拟状态：独立于编辑器 store，不进入撤销历史 */
 export interface Sim3dState {
@@ -42,7 +42,7 @@ export interface Sim3dState {
 
 export const SIM3D_RATES = [0.5, 1, 2] as const;
 
-export const useSim3dStore = create<Sim3dState>()((set) => ({
+export const useSim3dStore = create<Sim3dState>()((set, get) => ({
   playing: false,
   time: 0,
   rate: 1,
@@ -67,8 +67,17 @@ export const useSim3dStore = create<Sim3dState>()((set) => ({
   setRate: (rate) => set({ rate }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
   setLane: (lane) => {
-    set({ lane: Math.max(0, Math.min(4, Math.round(lane))) });
-    setCurrentLane(lane);
+    const next = Math.max(0, Math.min(4, Math.round(lane)));
+    const state = get();
+    if (next !== state.lane) {
+      // 从当前实际车道开始过渡
+      laneTransition.from = state.lane;
+      laneTransition.to = next;
+      laneTransition.t = 0;
+      laneTransition.active = true;
+    }
+    set({ lane: next });
+    setCurrentLane(next);
   },
   setParams: (patch) => set((state) => ({ params: { ...state.params, ...patch } })),
   resetParams: () => set({ params: { ...DEFAULT_SIM3D_PARAMS } }),
