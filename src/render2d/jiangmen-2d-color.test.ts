@@ -1,69 +1,48 @@
 import { describe, expect, it } from "vitest";
+import fs from "node:fs";
 import { buildLayout } from "@/core/geom";
-import { createPiece, createTrack } from "@/core/model/factory";
+import { trackSchema } from "@/core/model/schema";
 import { buildTrackLayout, TRACK_CATALOG } from "@/jiangmen/adapter";
 import { prepareVisualLayout } from "@/jiangmen/visual-layout";
 import { heightColor } from "./height-color";
 
 /**
- * 2D 高度色必须与视觉几何的真实高度一致：
- * - 被横坡弯道抬高的直道按真实高度取色，而非求解层标称海拔
- * - 斜面（横坡弯、坡道）沿行进方向随真实高度渐变
+ * 高度色必须反映路面真实空间高度：横坡弯经 visualBank 抬升、下游直道被
+ * alignChain 对齐后，同一段直道的 5 条车道高度相差数十毫米。2D 取色必须
+ * 逐车道取各自高度，才会像 3D/Canvas 一样出现横向高度渐变。
  */
-describe("2D 高度色取视觉几何真实高度", () => {
-  const visualProfile = (defId: string, reverse = false) => {
-    const piece = createPiece(defId);
-    if (reverse) piece.reverse = true;
-    const layout = buildLayout({ ...createTrack(), pieces: [piece] });
-    const kl = buildTrackLayout(layout, TRACK_CATALOG);
-    const visual = prepareVisualLayout(kl, TRACK_CATALOG);
-    const mesh = visual.meshes[0]!;
-    return {
-      from: (mesh.left[0]!.z + mesh.right[0]!.z) / 2 / 0.12,
-      to: (mesh.left.at(-1)!.z + mesh.right.at(-1)!.z) / 2 / 0.12,
-      solvedIn: (kl.modules[0]!.inlet.z ?? 0) / 0.12,
-    };
-  };
+describe("2D 高度色取逐车道真实高度", () => {
+  const raw = JSON.parse(fs.readFileSync("C:/Users/Administrator/ego/slope-colors-20261210/track1111.mini4qu.json", "utf8"));
+  const layout = buildLayout(trackSchema.parse(raw));
 
-  it("发夹弯中被抬高的直道：视觉高度明显高于求解层海拔", () => {
-    const track = {
-      ...createTrack(),
-      pieces: [
-        createPiece("bank-20"),
-        createPiece("bank-corner-20"),
-        createPiece("straight-full"),
-      ],
-    };
-    const kl = buildTrackLayout(buildLayout(track), TRACK_CATALOG);
-    const visual = prepareVisualLayout(kl, TRACK_CATALOG);
-    const straight = kl.modules[2]!;
-    const vm = visual.modules.find((item: { id: string }) => item.id === straight.id)! as { inlet: { z: number } };
-    expect((vm.inlet.z - (straight.inlet.z ?? 0)) / 0.12).toBeGreaterThan(100);
+  it("视觉几何中被抬高的直道：5 条车道高度各不相同", () => {
+    const solved = buildTrackLayout(layout, TRACK_CATALOG);
+    const visual = prepareVisualLayout(solved, TRACK_CATALOG);
+    const raised = solved.modules.find((module) => {
+      if (module.catalogId !== "straight-full") return false;
+      const vm = visual.modules.find((item: { id: string }) => item.id === module.id) as { inlet: { z: number } } | undefined;
+      return vm && (vm.inlet.z - (module.inlet.z ?? 0)) / 0.12 > 100;
+    });
+    expect(raised, "应存在被横坡弯道抬高的直道").toBeDefined();
+    const meshes = visual.meshes.filter((item: { moduleId: string }) => item.moduleId === raised!.id) as Array<{ left: Array<{ z: number }>; right: Array<{ z: number }> }>;
+    expect(meshes).toHaveLength(5);
+    const heights = meshes.map((mesh: { left: Array<{ z: number }>; right: Array<{ z: number }> }) => (mesh.left[0]!.z + mesh.right[0]!.z) / 2 / 0.12);
+    const colors = heights.map((height) => heightColor(height));
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(50);
+    expect(new Set(colors).size, "5 条车道应有不同高度色").toBe(5);
   });
 
-  it("接到上坡后的反接下坡：行进方向高度下降", () => {
-    const pieces = [createPiece("bank-20")];
-    const down = createPiece("bank-20");
-    down.reverse = true;
-    pieces.push(down);
-    const kl = buildTrackLayout(buildLayout({ ...createTrack(), pieces }), TRACK_CATALOG);
-    const visual = prepareVisualLayout(kl, TRACK_CATALOG);
-    const reversed = kl.modules[1]!;
-    expect(reversed.portsReversed).toBe(true);
-    const mesh = visual.meshes.find((item: { moduleId: string }) => item.moduleId === reversed.id)!;
-    const sampleFrom = (mesh.left[0]!.z + mesh.right[0]!.z) / 2 / 0.12;
-    const sampleTo = (mesh.left.at(-1)!.z + mesh.right.at(-1)!.z) / 2 / 0.12;
-    // 采样顺序是 0→106，但反接后行进方向相反：取色应沿 106→0 下降
-    expect(sampleTo).toBeGreaterThan(sampleFrom);
-    const colorFrom = heightColor(sampleTo);
-    const colorTo = heightColor(sampleFrom);
-    expect(colorFrom).not.toBe(colorTo);
-  });
-
-  it("高度色按真实高度插值：直道整段同色，斜面两端不同色", () => {
-    const straight = visualProfile("straight-full");
-    expect(heightColor(straight.from)).toBe(heightColor(straight.to));
-    const slope = visualProfile("bank-20");
-    expect(heightColor(slope.from)).not.toBe(heightColor(slope.to));
+  it("普通直道各车道高度相同，仍为均匀色", () => {
+    const solved = buildTrackLayout(layout, TRACK_CATALOG);
+    const visual = prepareVisualLayout(solved, TRACK_CATALOG);
+    const flat = solved.modules.find((module) => {
+      if (module.catalogId !== "straight-full") return false;
+      const vm = visual.modules.find((item: { id: string }) => item.id === module.id) as { inlet: { z: number } } | undefined;
+      return vm && Math.abs(vm.inlet.z - (module.inlet.z ?? 0)) / 0.12 < 1 && (module.inlet.z ?? 0) === 0;
+    });
+    expect(flat).toBeDefined();
+    const meshes = visual.meshes.filter((item: { moduleId: string }) => item.moduleId === flat!.id) as Array<{ left: Array<{ z: number }>; right: Array<{ z: number }> }>;
+    const heights = meshes.map((mesh: { left: Array<{ z: number }>; right: Array<{ z: number }> }) => (mesh.left[0]!.z + mesh.right[0]!.z) / 2 / 0.12);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
   });
 });

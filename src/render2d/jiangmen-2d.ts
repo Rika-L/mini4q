@@ -52,9 +52,6 @@ type PaintShape = {
   key?: string;
   kind?: string;
   worldBaseZ?: number;
-  /** 视觉几何沿行进方向的真实高度剖面（毫米）：t=0 入口、t=1 出口 */
-  visualZFrom?: number;
-  visualZTo?: number;
 };
 type SurfaceColorFn = (shape: PaintShape, z: number, t: number) => string;
 
@@ -62,7 +59,7 @@ const colorModule = surfaceColors as unknown as { surfaceColor: SurfaceColorFn }
 
 const heightLayoutCache = new WeakMap<KLLayout, KLLayout>();
 
-function withWorldBaseZ(layout: KLLayout, catalog: Record<string, KLCatalogDef>): KLLayout {
+export function withWorldBaseZ(layout: KLLayout, catalog: Record<string, KLCatalogDef>): KLLayout {
   const cached = heightLayoutCache.get(layout);
   if (cached) return cached;
   // 横坡弯道在昆仑场景里由 visualBank 整体抬升，下游模块随之被抬高；求解层的高度传播
@@ -70,47 +67,51 @@ function withWorldBaseZ(layout: KLLayout, catalog: Record<string, KLCatalogDef>)
   // 高度一致，否则同一段直道 2D 是 106 mm 的浅黄、3D 却是 412 mm 的橙色，颜色不连续。
   // 因此取视觉层变换后的入口海拔作为取色基准，几何仍用求解层。
   const visual = prepareVisualLayout(layout, catalog);
-  const meshByModule = new Map<string, { left: Array<{ z: number }>; right: Array<{ z: number }> }>();
+  // laneIndex -> 视觉网格（含 visualBank 抬升、alignChain 对齐后的真实高度）
+  const meshByModule = new Map<string, Array<{ left: Array<{ z: number }>; right: Array<{ z: number }> }>>();
   for (const mesh of visual.meshes) {
-    if (!meshByModule.has(mesh.moduleId)) meshByModule.set(mesh.moduleId, mesh as never);
+    const list = meshByModule.get(mesh.moduleId) ?? [];
+    list[mesh.laneIndex] = mesh as never;
+    meshByModule.set(mesh.moduleId, list);
   }
   const result: KLLayout = {
     ...layout,
     modules: layout.modules.map((module) => {
-      // 取色高度直接取视觉几何的真实剖面：横坡弯经 visualBank 抬升、下游被 alignChain
-      // 抬高后，几何高度与求解层标称海拔不一致（发夹弯中间直道标称 106mm、几何 412mm）。
-      // 只有按几何高度取色，2D 才会与 3D/Canvas 一致，斜面上的取色才会沿斜面渐变。
-      const mesh = meshByModule.get(module.id);
-      const profile = module.databaseShape?.lanes[0];
-      const zAt = (ratio: number): number => {
-        if (mesh && mesh.left.length > 1) {
-          const index = Math.round(Math.max(0, Math.min(1, ratio)) * (mesh.left.length - 1));
-          return ((mesh.left[index]!.z + mesh.right[index]!.z) / 2) / MM_TO_UNITS;
+      const shape = module.databaseShape;
+      if (!shape) return module;
+      const meshes = meshByModule.get(module.id);
+      const originZ = shape.originZ ?? 0;
+      // 把每条车道顶点的 z 改写为视觉几何的真实高度，绘制器按 z 逐车道逐段取色。
+      // 只在视觉网格高度有效（有限、非负）且采样数匹配时改写，避免反接单独预览的
+      // 负高度或异常模块被写成地面白；其余模块沿用数据库原值。
+      const lanes = shape.lanes.map((lane, laneIndex) => {
+        const mesh = meshes?.[laneIndex];
+        const n = lane.left.length;
+        if (!mesh || mesh.left.length !== n || mesh.right.length !== n) {
+          return { left: [...lane.left], right: [...lane.right] };
         }
-        const index = Math.round(Math.max(0, Math.min(1, ratio)) * ((profile?.left.length ?? 1) - 1));
-        const left = profile?.left[index];
-        const right = profile?.right[index];
-        return ((left?.z ?? 0) + (right?.z ?? 0)) / 2 / MM_TO_UNITS + (module.databaseShape?.originZ ?? 0);
-      };
-      // 反接模块的采样顺序与行进方向相反：mesh 首端是逻辑出口、末端是逻辑入口。
-      // 取色要沿行进方向，所以反接时交换首尾，斜面颜色才会跟着实际行进方向渐变。
-      const visualZFrom = module.portsReversed ? zAt(1) : zAt(0);
-      const visualZTo = module.portsReversed ? zAt(0) : zAt(1);
+        const heightOf = (side: "left" | "right", index: number): number | null => {
+          const z = mesh[side][index]!.z / MM_TO_UNITS - originZ;
+          return Number.isFinite(z) && z >= -0.01 ? z : null;
+        };
+        const leftZ = lane.left.map((_, i) => heightOf("left", i));
+        const rightZ = lane.right.map((_, i) => heightOf("right", i));
+        if (leftZ.some((z) => z === null) || rightZ.some((z) => z === null)) {
+          return { left: [...lane.left], right: [...lane.right] };
+        }
+        return {
+          left: lane.left.map((point, i) => ({ ...point, z: leftZ[i]! * MM_TO_UNITS })),
+          right: lane.right.map((point, i) => ({ ...point, z: rightZ[i]! * MM_TO_UNITS })),
+        };
+      });
       return {
         ...module,
-        databaseShape: module.databaseShape
-          ? ({
-              ...module.databaseShape,
-              // 江门四驱联盟按车道对象弱引用缓存逐段颜色，换一份对象才能用新的取色函数重算
-              lanes: module.databaseShape.lanes.map((lane) => ({
-                left: [...lane.left],
-                right: [...lane.right],
-              })),
-              worldBaseZ: 0,
-              visualZFrom,
-              visualZTo,
-            } as KLCatalogDef["databaseShape"])
-          : undefined,
+        databaseShape: {
+          ...shape,
+          // 江门四驱联盟按车道对象弱引用缓存逐段颜色，换一份对象才能用新的取色函数重算
+          lanes,
+          worldBaseZ: 0,
+        } as KLCatalogDef["databaseShape"],
       };
     }),
   };
@@ -123,12 +124,8 @@ function withHeightSurfaceColor<T>(draw: () => T): T {
   colorModule.surfaceColor = (shape, z, t) => {
     // 起跑线彩虹、断崖红色是语义标识，保持江门四驱联盟原样
     if (shape.key === "start" || shape.kind === "cliff") return original(shape, z, t);
-    // 按视觉几何的真实高度剖面取色：t 是该段沿行进方向的进度，在入口/出口
-    // 真实高度之间线性插值。斜面（横坡弯、被抬升的直道、坡道）都会随 t 渐变，
-    // 且 2D 与 3D/Canvas 用同一份高度，颜色连续。
-    if (shape.visualZFrom !== undefined && shape.visualZTo !== undefined) {
-      return heightColor(shape.visualZFrom + (shape.visualZTo - shape.visualZFrom) * Math.max(0, Math.min(1, t)));
-    }
+    // z 已由适配层改写为视觉几何对应顶点的真实高度（含横向车道差与行进方向抬升），
+    // 直接映射：斜面沿高度渐变、各车道高低不同，与 3D/Canvas 完全一致。
     return heightColor((shape.worldBaseZ ?? 0) + z);
   };
   try {
