@@ -174,16 +174,32 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
 /** 一次一键对齐的入口：返回新赛道与修复处数 */
 export function autoAlignTrack(track: Track): { track: Track; count: number } {
   const applied = new Set<string>();
+  const moved = new Set<string>();
   let next = track;
   const limit = Math.max(1, track.pieces.length * 2);
 
+  // 优先接回起点入口：否则一块模块两端都接近端口时，先修入口会把出口推远，
+  // 下一步又去修入口，来回抵消，最终那段看上去永远修不好。
+  const priority = (layout: ReturnType<typeof buildLayout>, item: Misalignment) => {
+    const target = layout.pieces[item.targetIndex];
+    if (target?.piece.defId.startsWith("start") && item.targetEnd === "entry") return 0;
+    if (target?.piece.defId.startsWith("start")) return 1;
+    return 2;
+  };
+
   for (let step = 0; step < limit; step++) {
-    const candidates = findMisalignments(buildLayout(next)).filter(
-      (item) => !applied.has(`${item.uid}:${item.end}:${item.targetIndex}:${item.targetEnd}`),
-    );
+    const layout = buildLayout(next);
+    const candidates = findMisalignments(layout)
+      .filter(
+        (item) =>
+          !applied.has(`${item.uid}:${item.end}:${item.targetIndex}:${item.targetEnd}`) &&
+          !moved.has(item.uid),
+      )
+      .sort((a, b) => priority(layout, a) - priority(layout, b) || a.gap - b.gap || a.headingDiff - b.headingDiff || b.index - a.index);
     const best = candidates[0];
     if (!best) break;
     applied.add(`${best.uid}:${best.end}:${best.targetIndex}:${best.targetEnd}`);
+    moved.add(best.uid);
     // 与拖动吸附一致：写死当前镜像、退出自动转向，避免写回 free 后 flip 被重新解析，
     // 导致对齐后的出口与预览不一致
     next = updatePiece(next, best.uid, { free: best.pose, flip: best.flip, autoTurn: false });
