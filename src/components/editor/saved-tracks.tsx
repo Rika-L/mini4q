@@ -184,6 +184,9 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
                       aria-label="新的赛道名称"
                       className="h-7 w-full rounded-md border bg-background px-2 text-sm outline-none focus:border-ring"
                       onChange={(event) => setName(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") setEditing(null);
+                      }}
                     />
                     <Button size="xs" type="submit">
                       确定
