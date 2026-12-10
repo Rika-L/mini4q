@@ -54,3 +54,4 @@ next-env.d.ts
 
 # env examples
 !.env.example
+tools/e2e/traces/
