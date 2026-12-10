@@ -542,7 +542,14 @@ export const useEditorStore = create<EditorState>()(
             }
           }
         }
-        const piecePartial = { ...auto, ...partial, ...(freePose && partial.free === undefined ? { free: freePose } : {}) };
+        // 插到前端时 freePose 是按固定 flip 反推的；弯道默认 autoTurn 会在布局时重新选边，
+        // 一旦翻面出口就偏离选中模块入口，接缝断开。此时写死反推所用的 flip 并退出自动转向。
+        const piecePartial: Partial<Piece> = { ...auto, ...partial };
+        if (freePose && partial.free === undefined) {
+          piecePartial.free = freePose;
+          piecePartial.autoTurn = false;
+          piecePartial.flip = partial.flip ?? false;
+        }
         const result = insertPiece(track, defId, selectedUid, piecePartial, {}, where);
         if (!result) return;
         set({ track: result.track, selectedUid: result.piece.uid });

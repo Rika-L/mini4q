@@ -60,6 +60,27 @@ describe("添加模块接到开放端", () => {
     expect(isPortConnected(layout.pieces, 2, "entry")).toBe(true);
   });
 
+  it("弯道插到前端时固定反推镜像，出口仍接上选中模块入口", () => {
+    const start = createPiece("start");
+    // mid 是弯道，自由摆到远处且前端断开、后端接 tail；弯道默认 autoTurn 会在布局时重新选边
+    const mid = createPiece("corner-90", { free: { x: 500, y: 500, heading: 0 } });
+    const tail = createPiece("straight-full");
+    const track = { ...createTrack(), pieces: [start, mid, tail] };
+    const before = buildLayout(track);
+    expect(isPortConnected(before.pieces, 1, "entry")).toBe(false);
+
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().select(mid.uid);
+    useEditorStore.getState().addPiece("corner-90");
+
+    const final = useEditorStore.getState().track;
+    const newUid = useEditorStore.getState().selectedUid;
+    const newIndex = final.pieces.findIndex((piece) => piece.uid === newUid);
+    expect(final.pieces[newIndex]!.autoTurn).toBe(false);
+    const layout = buildLayout(final);
+    expect(isPortConnected(layout.pieces, newIndex, "exit")).toBe(true);
+  });
+
   it("选中首件（起点）时不插到它前面，保持起点为第一块", () => {
     const start = createPiece("start");
     useEditorStore.getState().setTrack({ ...createTrack(), pieces: [start] });
