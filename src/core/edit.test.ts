@@ -190,6 +190,28 @@ describe("rotateTrack", () => {
     expect(afterTrack.updatedAt).toBe(NOW.toISOString());
   });
 
+  it("首件已自由摆放时绕原点旋转位置，而不是只改转角", () => {
+    const track = {
+      ...createTrack(),
+      pieces: [
+        createPiece("start", { free: { x: 100, y: 0, heading: 30 } }),
+        createPiece("straight-full", { free: { x: 200, y: 0, heading: 0 } }),
+      ],
+    };
+    const before = buildLayout(track).pieces;
+
+    const rotated = rotateTrack(track, 90, context);
+    const after = buildLayout(rotated).pieces;
+
+    expect(after[0]!.entry.x).toBeCloseTo(0, 6);
+    expect(after[0]!.entry.y).toBeCloseTo(100, 6);
+    expect(after[0]!.entry.heading - before[0]!.entry.heading).toBeCloseTo(90, 6);
+    expect(after[1]!.entry.x).toBeCloseTo(0, 6);
+    expect(after[1]!.entry.y).toBeCloseTo(200, 6);
+    expect(rotated.pieces[0]!.turn).toBe(track.pieces[0]!.turn);
+    expect(rotated.updatedAt).toBe(NOW.toISOString());
+  });
+
   it("零度不产生新赛道", () => {
     const track = build("straight-full");
     expect(rotateTrack(track, 0)).toBe(track);
