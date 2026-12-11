@@ -346,6 +346,7 @@ export class VehicleSimulation {
     state.wallContacts = 0;
     state.wallImpulse = 0;
 
+    this.guide.syncHeight(state.position);
     const ground = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.5, 2.0, this.guide.targetY);
     const groundGap = ground ? Math.abs(state.position.y - RIDE_HEIGHT - ground.y) : Infinity;
     const wasGrounded = state.grounded;

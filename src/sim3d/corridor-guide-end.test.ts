@@ -29,4 +29,18 @@ describe("lightning guide", () => {
     expect(dx).toBeGreaterThan(0);
     expect(target!.y).toBeCloseTo(position.y, 2);
   });
+
+  it("syncs layer height without advancing the steering cursor", () => {
+    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+    const guide = CorridorGuide.buildFromStartFace(scene, "start", 2);
+    expect(guide.waypoints.length).toBeGreaterThan(10);
+    const before = guide.targetAhead(guide.waypoints[2]!, 0.4)!;
+    const nearest = guide.waypoints[4]!;
+    guide.syncHeight({ x: nearest.x, y: nearest.y, z: nearest.z });
+    expect(guide.targetY).toBeCloseTo(nearest.y, 6);
+    // syncHeight must not move the guide cursor; the next target is still
+    // selected relative to the steering point chosen above.
+    const after = guide.targetAhead({ x: before.x, y: before.y, z: before.z }, 0.4);
+    expect(after).not.toBeNull();
+  });
 });

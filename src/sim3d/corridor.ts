@@ -55,6 +55,42 @@ export class CorridorGuide {
     return this.currentTargetY;
   }
 
+  /**
+   * Update only the lane height without changing the steering cursor. This
+   * lets ground sampling follow a lane swap even when steering is disabled
+   * (wall contact, low speed or a paused car).
+   */
+  syncHeight(position: Vec3): void {
+    if (this.waypoints.length === 0) return;
+    let bestIndex = this.cursor;
+    let bestDistance = Infinity;
+    const score = (point: Vec3): number => Math.hypot(
+      point.x - position.x,
+      (point.y - position.y) * 1.5,
+      point.z - position.z,
+    );
+    const from = Math.max(0, this.cursor - 40);
+    const to = Math.min(this.waypoints.length - 1, this.cursor + 40);
+    for (let index = from; index <= to; index++) {
+      const distance = score(this.waypoints[index]!);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestIndex = index;
+      }
+    }
+    if (bestDistance > 1.2) {
+      bestDistance = Infinity;
+      for (let index = 0; index < this.waypoints.length; index++) {
+        const distance = score(this.waypoints[index]!);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = index;
+        }
+      }
+    }
+    this.currentTargetY = this.waypoints[bestIndex]!.y;
+  }
+
   private constructor(waypoints: Vec3[]) {
     this.waypoints = waypoints;
   }
