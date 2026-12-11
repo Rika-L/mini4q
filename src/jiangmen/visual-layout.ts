@@ -384,13 +384,6 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const labels = ROAD_PRINT_LABELS[module.catalogId];
   if (!labels?.length) return (defs[module.catalogId] as any)?.label;
   const moduleMap = new Map((layout.modules || []).map((item: Module) => [item.id, item]));
-  const starts = (layout.modules || []).filter((item: Module) => item.catalogId === "start");
-  if (starts.length !== 1) return (defs[module.catalogId] as any)?.label;
-  const start = starts[0]!;
-  const firstBoundary = start.boundaries[0]![0]!;
-  const lastBoundary = start.boundaries.at(-1)![0]!;
-  const midpoint = { x: (firstBoundary.x + lastBoundary.x) / 2, y: (firstBoundary.y + lastBoundary.y) / 2 };
-  const nearStartPort = distance(midpoint, start.inlet) < distance(midpoint, start.outlet) ? "inlet" : "outlet";
   const startLetter = labels.some(([text]: [string, number]) => text === "A") ? "A" : "B";
   const letterMap = new Map<string, string>();
   const adjacency = new Map<string, any[]>((layout.modules || []).map((item: Module) => [item.id, []]));
@@ -398,15 +391,57 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     adjacency.get(connection.from)?.push(connection.to);
     adjacency.get(connection.to)?.push(connection.from);
   }
-  letterMap.set(start.id, nearStartPort === "inlet" ? startLetter : startLetter === "A" ? "B" : "A");
+
+  // 昆仑原版假设整条赛道只有一个起点；实际用户赛道可能有多个起跑模块。
+  // 多起点时从当前 A/B 模块所在连通分量里找最近起点，找不到就从模块自身开始，
+  // 这样每个 A/B 模块仍能按相邻同类型模块交替得到 A/B 标注。
+  const connectedIds = new Set<string>();
+  const componentQueue = [module.id];
+  while (componentQueue.length) {
+    const id = componentQueue.shift()!;
+    if (connectedIds.has(id)) continue;
+    connectedIds.add(id);
+    for (const next of adjacency.get(id) || []) componentQueue.push(next);
+  }
+  const componentStarts = (layout.modules || []).filter(
+    (item: Module) => connectedIds.has(item.id) && (item.catalogId === "start" || item.catalogId === "start-120"),
+  );
+  const anchor = componentStarts.length === 1
+    ? componentStarts[0]!
+    : componentStarts.find((item: Module) => distance(item.inlet.x, item.inlet.y, module.inlet.x, module.inlet.y) < distance(item.outlet.x, item.outlet.y, module.inlet.x, module.inlet.y));
+
+  // A/B 标注只在同一类模块之间传播；起点不与 A/B 模块同类，原版借起点判断首个字母，
+  // 多起点赛道无法保证那个起点就在当前 A/B 链上。这里直接从当前模块开始，按它在
+  // 所有同类模块中的连通顺序交替 A/B，结果对单起点和多起点都一致。
+  const sameKindIds = (layout.modules || [])
+    .filter((item: Module) => item.catalogId === module.catalogId)
+    .map((item: Module) => item.id);
+  const sameKindSet = new Set(sameKindIds);
+  const orderedQueue = anchor ? [anchor.id] : [module.id];
+  const ordered = new Set<string>();
+  while (orderedQueue.length) {
+    const id = orderedQueue.shift()!;
+    if (ordered.has(id)) continue;
+    ordered.add(id);
+    for (const next of adjacency.get(id) || []) {
+      if (sameKindSet.has(next)) orderedQueue.push(next);
+    }
+  }
+  const sequence = sameKindIds.filter((id) => ordered.has(id));
+  let currentLetter = startLetter;
+  // 起点不参与 A/B 链，链上第一个同类模块从起点方向继承首个字母。
+  for (const id of sequence) {
+    letterMap.set(id, currentLetter);
+    currentLetter = currentLetter === "A" ? "B" : "A";
+  }
   const visited = new Set<string>();
-  const queue = [start.id];
+  const queue = [module.id];
   while (queue.length) {
     const id = queue.shift()!;
     if (visited.has(id)) continue;
     visited.add(id);
     const current = moduleMap.get(id);
-    if (!current || current.catalogId !== module.catalogId || !isAngleCurveCatalogId(current.catalogId)) continue;
+    if (!current || current.catalogId !== module.catalogId) continue;
     for (const next of adjacency.get(id) || []) {
       if (visited.has(next) || !letterMap.has(id)) continue;
       const nextModule = moduleMap.get(next);
