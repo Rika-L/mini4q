@@ -201,6 +201,17 @@ describe("vehicle dynamics", () => {
     expect(Math.abs(braking.lateralAcceleration)).toBeLessThan(Math.abs(coasting.lateralAcceleration));
   });
 
+  it("caps braking deceleration at the tire grip limit", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS, brakeForce: 20, dragCoefficient: 0, rollingResistance: 0 };
+    const result = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+      powered: true, braking: true, surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0),
+      params, dt: 1 / 240,
+    });
+    expect(result.longitudinalAcceleration).toBeGreaterThanOrEqual(-1.4 * params.lateralGripMu * params.gravity);
+    expect(result.longitudinalAcceleration).toBeLessThan(-params.gravity);
+  });
+
   it("limits launch acceleration to a plausible multiple of grip", () => {
     const params = DEFAULT_PHYSICS_PARAMS;
     const launch = stepDynamics({

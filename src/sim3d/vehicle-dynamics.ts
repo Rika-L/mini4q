@@ -81,7 +81,11 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   const aero = params.dragCoefficient * speed * Math.abs(speed);
   const rolling = params.rollingResistance * normalLoad * Math.tanh(speed / 0.15);
   const brake = input.braking && Math.abs(speed) > 1e-6
-    ? Math.sign(speed) * Math.min(Math.abs(params.brakeForce) * normalLoad, Math.abs(speed) * mass / dt)
+    ? Math.sign(speed) * Math.min(
+        Math.abs(params.brakeForce) * normalLoad,
+        1.4 * params.lateralGripMu * normalLoad,
+        Math.abs(speed) * mass / dt,
+      )
     : 0;
   const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
   // Traction limit: the driven wheels can only put down mu*normalLoad before
@@ -119,6 +123,11 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   const lateralAcceleration = clamp(demand, -gripLimit, gripLimit);
 
   let forwardSpeed = speed + longitudinalAcceleration * dt;
+  // Brakes must never push the car backwards: once the requested stop is
+  // reached the tyres simply hold the wheels, they do not motor in reverse.
+  if (input.braking && Math.abs(speed) > 1e-6 && Math.sign(forwardSpeed) !== Math.sign(speed)) {
+    forwardSpeed = 0;
+  }
   forwardSpeed = clamp(forwardSpeed, -params.maxSpeed * 0.35, params.maxSpeed);
 
   let lateralSpeed = input.lateralSpeed + lateralAcceleration * dt;
