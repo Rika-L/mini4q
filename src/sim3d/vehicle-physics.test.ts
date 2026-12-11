@@ -112,4 +112,12 @@ describe("vehicle dynamics", () => {
     expect(Math.abs(result.yawAcceleration)).toBeLessThan(1e-9);
     expect(Math.abs(result.yawRate)).toBeLessThan(1e-9);
   });
+
+  it("loses forward speed to tyre scrub only when sliding sideways", () => {
+    const base = { yawRate: 0, wheelbase: 0.09, powered: true, surface: null, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240 };
+    const straight = stepDynamics({ ...base, forwardSpeed: 2, lateralSpeed: 0 });
+    const sliding = stepDynamics({ ...base, forwardSpeed: 2, lateralSpeed: 2 });
+    expect(sliding.forwardSpeed).toBeLessThan(straight.forwardSpeed);
+    expect(sliding.forwardSpeed).toBeGreaterThan(straight.forwardSpeed - 0.05);
+  });
 });

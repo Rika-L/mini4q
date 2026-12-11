@@ -99,6 +99,18 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
     lateralSpeed *= Math.exp(-0.8 * dt);
   }
 
+  // Tyre scrub: the lateral friction that kills sideways slip dissipates
+  // kinetic energy. Bleeding that energy out of forward speed makes hard
+  // corners cost speed, instead of the car carrying full throttle exit speed
+  // through every bend. Only the energy actually removed from lateral motion
+  // is deducted, so straight-line acceleration is unaffected.
+  const lateralSpeedLost = Math.abs(input.lateralSpeed) - Math.abs(lateralSpeed);
+  if (lateralSpeedLost > 0 && Math.abs(speed) > 0.1) {
+    const scrubEnergy = 0.5 * mass * lateralSpeedLost ** 2;
+    const scrubSpeedLoss = 0.2 * scrubEnergy / (mass * Math.max(0.1, Math.abs(forwardSpeed)));
+    forwardSpeed -= Math.sign(forwardSpeed) * Math.min(scrubSpeedLoss, Math.abs(forwardSpeed) * 0.01);
+  }
+
   const wheelbase = Math.max(0.05, input.wheelbase);
   const yawAcceleration = clamp(lateralAcceleration / wheelbase, -8, 8);
   const yawRate = clamp(input.yawRate + yawAcceleration * dt, -6, 6);

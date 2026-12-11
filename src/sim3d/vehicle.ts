@@ -20,6 +20,10 @@ const PREVENTIVE_WALL_LOOKAHEAD = 0.9;
 const PREVENTIVE_WALL_BLEND = 0.45;
 const SOFT_WALL_IMPULSE = 0.6;
 const GROUND_SNAP = 0.055;
+/** Cap on vertical velocity injected by following a slope, both on the ground
+ * and when landing. A short steep changer ramp is a guide feature, not a
+ * launch ramp; an uncapped projection threw the car metres into the air. */
+const MAX_SURFACE_FOLLOW_RATE = 0.55;
 export const MAX_VISUAL_TILT = Math.PI / 18;
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
@@ -378,11 +382,7 @@ export class VehicleSimulation {
       // Cap the follow rate so a steep crest releases the car into flight
       // instead of injecting a huge vertical velocity.
       const climbRate = -forwardSpeed * surface.slope;
-      // A short steep ramp inside a changer is a guide feature, not a launch
-      // ramp: cap the injected climb rate so the car cannot be thrown metres
-      // into the air above a flat road a few centimetres away.
-      const maxFollowRate = 0.55;
-      state.velocity.y = clamp(climbRate, -maxFollowRate, maxFollowRate);
+      state.velocity.y = clamp(climbRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
       state.yawRate = dynamics.yawRate;
     } else {
       // A descending road gives the car a downward surface velocity. Gravity
@@ -466,7 +466,7 @@ export class VehicleSimulation {
       // the grounded branch and clamp it: an unclamped projection on a short
       // changer ramp launched the car metres into the air above flat road.
       const followRate = -dot(state.velocity, forwardOf(state.yaw)) * afterSurface.slope;
-      state.velocity.y = clamp(followRate, -0.55, 0.55);
+      state.velocity.y = clamp(followRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
       if (!state.grounded && wasGrounded === false && state.airborneTime > 0.08 && state.time - this.lastLandingEvent > 0.5) {
         this.lastLandingEvent = state.time;
         events.push({ type: "landing", t: state.time, speed: length(state.velocity), position: { ...state.position }, uid: afterGround.uid || state.uid });
