@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { analyzeTrack } from "../core/geom";
+import { trackSchema } from "../core/model/schema";
+import { buildVisualScene } from "../jiangmen/adapter";
+import { CorridorGuide } from "./corridor";
+import { startPoseForLane, VehicleSimulation } from "./vehicle";
+
+const track = trackSchema.parse({
+  version: 1,
+  id: "lightning-changer-repro",
+  name: "闪电飞龙换道器复现",
+  rails: 5,
+  createdAt: "2026-12-11T00:00:00.000Z",
+  updatedAt: "2026-12-11T00:00:00.000Z",
+  pieces: [
+    { uid: "start", defId: "start-120", turn: 0, flip: false, free: { x: 0, y: 0, heading: 0 }, autoTurn: false },
+    { uid: "lead", defId: "straight-full", turn: 0, flip: false, autoTurn: false },
+    { uid: "changer", defId: "lightning-dragon-changer", turn: 0, flip: false, autoTurn: false },
+    { uid: "tail", defId: "straight-full", turn: 0, flip: false, autoTurn: false },
+    { uid: "tail2", defId: "straight-full", turn: 0, flip: false, autoTurn: false },
+    { uid: "tail3", defId: "straight-full", turn: 0, flip: false, autoTurn: false },
+  ],
+});
+
+const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+
+describe("lightning dragon changer", () => {
+  it("lets every lane enter the changer and keep moving", () => {
+    for (let lane = 0; lane < 5; lane++) {
+      const pose = startPoseForLane(scene, lane, { startUid: "start" })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, "start", lane);
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let changerFrames = 0;
+      for (let step = 0; step < 20 * 60; step++) {
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (state.uid === "changer") changerFrames++;
+      }
+      expect(changerFrames, `lane ${lane} enters the changer`).toBeGreaterThan(0);
+    }
+  }, 60000);
+});

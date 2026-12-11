@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { KLVisualScene } from "../jiangmen/types";
 import { DEFAULT_PHYSICS_PARAMS } from "./freebody-types";
 import { motorForce, stepDynamics, surfaceFrame } from "./vehicle-dynamics";
+import { CollisionWorld } from "./collision";
 import { VehicleSimulation } from "./vehicle";
 
 function rampScene(slope: number): KLVisualScene {
@@ -43,9 +44,9 @@ describe("vehicle dynamics", () => {
   it("coasts downhill and uphill while staying on the surface", () => {
     for (const slope of [0.05, -0.05]) {
       const state = coastOnRamp(slope).getState();
-      const expectedX = Math.sign(slope) * 0.2;
+      const expectedX = -Math.sign(slope) * 0.2;
       expect(state.position.x, `slope ${slope}`).toBeCloseTo(expectedX, 1);
-      expect(state.position.y, `slope ${slope}`).toBeCloseTo(0.045 + Math.abs(slope * expectedX), 2);
+      expect(state.position.y, `slope ${slope}`).toBeCloseTo(0.045 + slope * expectedX, 2);
       expect(state.grounded, `slope ${slope}`).toBe(true);
       expect(state.speed, `slope ${slope}`).toBeGreaterThan(0.3);
     }
@@ -54,6 +55,23 @@ describe("vehicle dynamics", () => {
   it("uses slope sign for the direction of travel", () => {
     const frame = surfaceFrame({ x: -0.1, y: 0.995, z: 0 }, Math.PI / 2);
     expect(frame.slope).toBeLessThan(0);
+  });
+
+  it("matches the geometric slope of the ramp scene", () => {
+    const world = new CollisionWorld(rampScene(0.05));
+    const ground = world.sampleGround(0, 0, 0.5, 2);
+    expect(ground).not.toBeNull();
+    const frame = surfaceFrame(ground!.normal, Math.PI / 2);
+    expect(frame.slope).toBeLessThan(0);
+  });
+
+  it("accelerates downhill and decelerates uphill", () => {
+    const base = { lateralSpeed: 0, yawRate: 0, wheelbase: 0.09, powered: false, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240 };
+    const flat = stepDynamics({ ...base, forwardSpeed: 0, surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0) });
+    const downhill = stepDynamics({ ...base, forwardSpeed: 0, surface: surfaceFrame({ x: 0.1, y: 0.995, z: 0 }, Math.PI / 2) });
+    const uphill = stepDynamics({ ...base, forwardSpeed: 0, surface: surfaceFrame({ x: -0.1, y: 0.995, z: 0 }, Math.PI / 2) });
+    expect(downhill.longitudinalAcceleration).toBeGreaterThan(flat.longitudinalAcceleration);
+    expect(uphill.longitudinalAcceleration).toBeLessThan(flat.longitudinalAcceleration);
   });
 
   it("tapers motor force toward the rated force at top speed", () => {

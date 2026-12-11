@@ -35,8 +35,8 @@ const clamp = (value: number, min: number, max: number): number => Math.max(min,
 /**
  * Determine the slope and forward direction from a road surface normal.
  *
- * Gravity component along travel is `-g * slope / sqrt(1 + slope^2)`, with
- * slope = -n·forward / n.y. A positive slope is uphill (deceleration).
+ * Slope is `n·forward / n.y`: positive means the surface descends along travel,
+ * so gravity accelerates the car. Negative means an uphill climb.
  */
 export function surfaceFrame(normal: { x: number; y: number; z: number }, heading: number): SurfaceFrame {
   const forward = { x: Math.sin(heading), z: Math.cos(heading) };
@@ -72,7 +72,7 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   const aero = params.dragCoefficient * speed * Math.abs(speed);
   const rolling = params.rollingResistance * gravityLoad * Math.tanh(speed / 0.15);
   const slopeForce = input.surface ? gravityLoad * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
-  const longitudinalForce = drive - aero - rolling - slopeForce;
+  const longitudinalForce = drive - aero - rolling + slopeForce;
   const longitudinalAcceleration = clamp(longitudinalForce / mass, -25, 25);
 
   // Lateral grip falls as the tires spend capacity on driving/braking. Weight

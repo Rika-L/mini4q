@@ -373,24 +373,18 @@ export class VehicleSimulation {
       }
 
       state.velocity = add(scale(steeredForward, forwardSpeed), scale(steeredRight, lateralSpeed));
-      // Follow the road vertically: positive slope is uphill, so vertical speed
-      // is forwardSpeed * slope. Downhill travel stays glued to the surface
-      // instead of free-falling through it.
-      state.velocity.y = forwardSpeed * surface.slope;
+      // surface.slope is `n·forward / n.y`, which is positive when the road
+      // descends along travel. The surface height gradient is its negation.
+      // Cap the follow rate so a steep crest releases the car into flight
+      // instead of injecting a huge vertical velocity.
+      const climbRate = -forwardSpeed * surface.slope;
+      const maxFollowRate = 1.2;
+      state.velocity.y = clamp(climbRate, -maxFollowRate, maxFollowRate);
       state.yawRate = dynamics.yawRate;
     } else {
       // A descending road gives the car a downward surface velocity. Gravity
       // only accelerates it after it has actually left the road surface.
-      const descendingRoad = !!ground && ground.y < state.position.y - RIDE_HEIGHT - 0.01;
-      if (!descendingRoad) state.velocity.y -= params.gravity * dt;
-      if (ground && state.velocity.y < 0) {
-        const surface = surfaceFrame(ground.normal, state.yaw);
-        const followSpeed = dot(state.velocity, forwardOf(state.yaw)) * surface.slope;
-        const gap = state.position.y - RIDE_HEIGHT - ground.y;
-        // When close to a descending surface, never fall through it faster than
-        // the surface itself drops away.
-        if (gap < GROUND_SNAP) state.velocity.y = Math.max(state.velocity.y, followSpeed);
-      }
+      state.velocity.y -= params.gravity * dt;
       state.airborneTime += dt;
       if (state.position.y < -0.6 && this.spawn) {
         this.reset(this.spawn.position, this.spawn.yaw);
@@ -403,6 +397,7 @@ export class VehicleSimulation {
     const wall = this.world.resolveWalls(
       state.position, state.velocity, BODY_RADIUS, params.wallFriction, params.restitution, dt, SOFT_WALL_IMPULSE,
     );
+    const preWallForwardSpeed = dot(state.velocity, forwardOf(state.yaw));
     if (wall.contacts > 0) {
       state.wallContacts = wall.contacts;
       state.wallImpulse = wall.impulse;
@@ -444,6 +439,17 @@ export class VehicleSimulation {
       }
     } else {
       state.yawRate *= Math.exp(-8 * dt);
+    }
+    // Walls may bleed forward speed but must never reverse it: bouncing back
+    // off a crossing rail makes the motor drive the car the wrong way and it
+    // stays wedged against the rail forever.
+    if (preWallForwardSpeed > 0.2) {
+      const heading = forwardOf(state.yaw);
+      const afterForwardSpeed = state.velocity.x * heading.x + state.velocity.z * heading.z;
+      if (afterForwardSpeed < 0) {
+        state.velocity.x -= afterForwardSpeed * heading.x;
+        state.velocity.z -= afterForwardSpeed * heading.z;
+      }
     }
 
     // Re-project onto the road after wall correction, so a wall never pushes the car through the floor.
