@@ -222,7 +222,12 @@ export class CollisionWorld {
           // both would apply the same tangential loss twice.
           const tracked = frictionNormals.some((existing) =>
             Math.abs(existing.x * contactNormal.x + existing.z * contactNormal.z) > 0.95);
-          if (!tracked) frictionNormals.push(contactNormal);
+          if (!tracked) {
+            // Canonicalise the axis so a normal seen from the opposite side
+            // produces the same tangential damping plane.
+            const flip = contactNormal.x < 0 || (contactNormal.x === 0 && contactNormal.z < 0) ? -1 : 1;
+            frictionNormals.push({ x: contactNormal.x * flip, y: 0, z: contactNormal.z * flip });
+          }
           normal = contactNormal;
         }
         const penetration = Math.min(radius - distance, 0.02);
