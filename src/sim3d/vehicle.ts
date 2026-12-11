@@ -360,8 +360,11 @@ export class VehicleSimulation {
       const preventiveNormal = state.grounded
         ? this.world.corridorNormal(state.position, forward, BODY_RADIUS, PREVENTIVE_WALL_LOOKAHEAD)
         : null;
-      const nearWall = state.wallContacts > 0 || !!preventiveNormal;
-      if (nearWall) this.guideSuppressedUntil = state.time + 0.04;
+      // Only an active wall contact hands steering to the wall solver.
+      // Preventive proximity merely biases the guide target toward the
+      // corridor tangent below; suppressing the guide here freezes navigation
+      // and lets the car drift across lanes that have crossable rails.
+      if (state.wallContacts > 0) this.guideSuppressedUntil = state.time + 0.04;
       const guideDisabled = state.wallContacts > 0 || state.time < this.guideSuppressedUntil;
       state.guideSuppressed = guideDisabled;
 

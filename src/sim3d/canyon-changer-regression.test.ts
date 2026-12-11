@@ -49,4 +49,26 @@ describe("real canyon lightning changer", () => {
       expect(longestStall, `lane ${lane} never stalls in the changer`).toBeLessThan(60);
     }
   }, 120000);
+
+  it("keeps circulating through the changer on later laps", () => {
+    for (let lane = 0; lane < 5; lane++) {
+      const pose = startPoseForLane(scene, lane, { startUid })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, startUid, lane);
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+
+      let previousTime = 0;
+      let respawns = 0;
+      for (let step = 0; step < 30 * 60; step++) {
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (state.time + 0.1 < previousTime) respawns++;
+        previousTime = state.time;
+      }
+      const final = vehicle.getState();
+      expect(respawns, `lane ${lane} never respawns while circulating`).toBe(0);
+      expect(final.distance, `lane ${lane} keeps circulating`).toBeGreaterThan(50);
+    }
+  }, 300000);
 });
