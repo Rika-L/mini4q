@@ -1,0 +1,436 @@
+{
+  "version": 1,
+  "id": "original-canyon-echo",
+  "name": "峡谷杯 · 千折回响",
+  "rails": 5,
+  "createdAt": "2026-12-09T09:22:34.642Z",
+  "updatedAt": "2026-12-09T09:22:34.642Z",
+  "pieces": [
+    {
+      "uid": "original-canyon-echo-0",
+      "defId": "start",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-1",
+      "defId": "lightning-dragon-changer",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-2",
+      "defId": "gourd",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-3",
+      "defId": "twist-cw-down",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-4",
+      "defId": "saddle-11",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-5",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-6",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-7",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-8",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-9",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-10",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-11",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-12",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-13",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-14",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-15",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-16",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-17",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-18",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-19",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-20",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-21",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-22",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-23",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-24",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-25",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-26",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-27",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-28",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-29",
+      "defId": "twist-ccw-down",
+      "turn": 0,
+      "flip": true,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-30",
+      "defId": "dragonback",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-31",
+      "defId": "stereo-wave",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-32",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-33",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-34",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-35",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-36",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-37",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-38",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-39",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-40",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-41",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-42",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-43",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-44",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-45",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-46",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-47",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-48",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-49",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-50",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-51",
+      "defId": "mantou",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-52",
+      "defId": "stereo-wave-1-3",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-53",
+      "defId": "bank-straight-45",
+      "turn": 0,
+      "flip": false,
+      "reverse": false
+    },
+    {
+      "uid": "original-canyon-echo-54",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-55",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-56",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-57",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-58",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-59",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-60",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-61",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-62",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-63",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-64",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-65",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-66",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-67",
+      "defId": "straight-100",
+      "turn": 0,
+      "flip": false
+    },
+    {
+      "uid": "original-canyon-echo-68",
+      "defId": "corner-90",
+      "turn": 0,
+      "flip": false
+    }
+  ],
+  "prototypeImage": "/builtin-tracks/original-canyon-echo.png",
+  "competition": "原创赛事 · 峡谷杯"
+}

@@ -255,11 +255,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const strokeEdges = [true, outletEdge, true, inletEdge];
       const undersideEdges = [inletEdge, true, outletEdge, true];
       const quad = [mesh.left[from]!, mesh.left[to]!, mesh.right[to]!, mesh.right[from]!];
-      // Loop-style changers contain elevated decorative decks above the lane
-      // surface. They are visible road but must not become a ground target for
-      // the free-body car: sampleGround() only sees a downward ray and would
-      // snap the car metres up onto the loop canopy.
-      const elevatedDeck = shape.kind === "loop" && quad.some((point) => point.z > 20);
+      // Loop-style changers route a lane over the top of the module. That
+      // elevated surface is real road, not decoration: the car must be able to
+      // climb it via sampleGround(). Downward ray sampling already ignores
+      // surfaces above the car (gap < -0.02), so a car driving underneath is
+      // not snapped onto the bridge.
+      const elevatedDeck = false;
       const dbLocalZ =
         (laneShape.left[from]!.z + laneShape.left[to]!.z + laneShape.right[to]!.z + laneShape.right[from]!.z) / 4 / MM_TO_UNITS +
         (shape.originZ || 0);

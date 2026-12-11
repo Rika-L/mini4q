@@ -19,12 +19,20 @@ const track = trackSchema.parse({
 });
 
 describe("corridor guide drivable filtering", () => {
-  it("never routes waypoints onto elevated non-drivable decks", () => {
+  it("routes every lane onto drivable road, including the lane-4 bridge", () => {
     const scene = buildVisualScene(analyzeTrack(track).layout, "height");
     for (let lane = 0; lane < 5; lane++) {
       const guide = CorridorGuide.buildFromStartFace(scene, "start", lane);
       expect(guide.waypoints.length, `lane ${lane} has waypoints`).toBeGreaterThan(0);
-      expect(Math.max(...guide.waypoints.map((point) => point.y)), `lane ${lane} stays on the drivable road`).toBeLessThan(0.5);
+      const maxY = Math.max(...guide.waypoints.map((point) => point.y));
+      if (lane === 4) {
+        // The lightning changer's top lane is a real, drivable bridge that
+        // climbs above the lower deck. The guide must follow it, otherwise the
+        // free-body car has no steering target once it starts climbing.
+        expect(maxY, "lane 4 follows the drivable bridge").toBeGreaterThan(1.5);
+      } else {
+        expect(maxY, `lane ${lane} stays on the lower road`).toBeLessThan(0.5);
+      }
     }
   });
 });
