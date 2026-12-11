@@ -245,6 +245,22 @@ describe("vehicle dynamics", () => {
     expect(stopped.forwardSpeed).toBeLessThan(0.01);
   });
 
+  it("holds a braked car on shallow downhill slopes without creeping either way", () => {
+    const params = DEFAULT_PHYSICS_PARAMS;
+    for (const slope of [0.005, 0.02, 0.05, 0.1, 0.2]) {
+      const normal = { x: slope / Math.sqrt(1 + slope ** 2), y: 1 / Math.sqrt(1 + slope ** 2), z: 0 };
+      const surface = surfaceFrame(normal, Math.PI / 2);
+      let speed = 0;
+      for (let step = 0; step < 120; step++) {
+        speed = stepDynamics({
+          forwardSpeed: speed, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+          powered: false, braking: true, surface, params, dt: 1 / 240,
+        }).forwardSpeed;
+      }
+      expect(Math.abs(speed), `slope ${slope} creeps`).toBeLessThan(0.01);
+    }
+  });
+
   it("scales the whole motor curve with engineForce", () => {
     // The engine-force slider must change launch force at every setting;
     // a fixed stall value used to leave the low end of the slider dead.
