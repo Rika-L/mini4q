@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Flag, Layers3, LibraryBig, MapPinned, House } from "lucide-react";
 import { SiteLink as Link } from "@/components/site-link";
+import { withBasePath } from "@/lib/base-path";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -43,7 +44,7 @@ export function SiteHeader() {
             </span>
           ) : (
             <Link
-              href={backHref}
+              href={withBasePath(backHref)}
               aria-label={backLabel}
               title={backLabel}
               className="grid size-11 place-items-center rounded-md text-[#0a0a0a] transition-colors hover:bg-[#f5f5f5] hover:text-[#d92b21] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92b21] focus-visible:ring-offset-2"
@@ -52,7 +53,7 @@ export function SiteHeader() {
             </Link>
           )}
           <Link
-            href="/"
+            href={withBasePath("/")}
             className="font-display shrink-0 text-[15px] font-bold tracking-tight text-[#0a0a0a] hover:text-[#d92b21] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92b21] focus-visible:ring-offset-2"
           >
             五轨赛道编辑器
@@ -66,7 +67,7 @@ export function SiteHeader() {
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={withBasePath(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center gap-2 rounded-md px-2.5 text-[13px] font-semibold transition-colors sm:px-3 sm:text-[14px]",

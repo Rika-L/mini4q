@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { withBasePath } from "@/lib/base-path";
 import { categoryLabel, heightLabel, lengthLabel, rollLabel, sizeLabel } from "@/lib/piece-format";
 
 export const metadata = {
@@ -28,7 +29,7 @@ export default function CatalogPage() {
             尺寸与高度剖面依据昆仑四驱「赛道数据库正式版 V2」；昆仑未给出的剖面按单峰近似，标注为「待校准」。
           </p>
         </div>
-        <Button variant="outline" nativeButton={false} render={<Link href="/models" />}>
+        <Button variant="outline" nativeButton={false} render={<Link href={withBasePath("/models")} />}>
           查看零件模型图鉴
         </Button>
       </header>

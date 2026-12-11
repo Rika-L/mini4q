@@ -6,6 +6,7 @@ import { PieceCanvasScene } from "@/components/gallery/piece-canvas-scene";
 import { PiecePreview } from "@/components/gallery/piece-preview";
 import { PieceScene } from "@/components/gallery/piece-scene";
 import { Badge } from "@/components/ui/badge";
+import { withBasePath } from "@/lib/base-path";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCatalog, getPieceDef } from "@/core/catalog";
@@ -141,7 +142,7 @@ async function PieceDetail({ params }: Params) {
               <p>江门四驱联盟画法 Canvas 按赛道数据库尺寸绘制，不放大高度；3D 立体模型由同一份场景数据生成，可拖动环绕查看细节。</p>
             </CardContent>
           </Card>
-          <Button nativeButton={false} render={<Link href="/editor" />} className="mt-4 w-full">
+          <Button nativeButton={false} render={<Link href={withBasePath("/editor")} />} className="mt-4 w-full">
             在编辑器中使用
           </Button>
         </div>

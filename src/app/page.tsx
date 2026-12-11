@@ -1,4 +1,5 @@
 import { SiteLink as Link } from "@/components/site-link";
+import { withBasePath } from "@/lib/base-path";
 import Image from "next/image";
 import { HomeTrackDemo } from "./home-track-demo";
 
@@ -36,7 +37,7 @@ export default function Home() {
               从起点开始一段段接上直道、弯道和难点件。成环后切到 3D 检查高度，再导出布局图。
             </p>
             <Link
-              href="/editor"
+              href={withBasePath("/editor")}
               className="mt-9 inline-flex items-center bg-[#d92b21] px-5 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#0a0a0a]"
               style={{ borderRadius: 2 }}
             >
@@ -71,7 +72,7 @@ export default function Home() {
         {/* 氛围带：真实结构摄影，呼应赛道的工程结构感（非产品截图） */}
         <section className="reveal relative mt-16 h-[280px] overflow-hidden bg-[#0a0a0a] sm:h-[360px]">
           <Image
-            src="/images/structure-1.jpg"
+            src={withBasePath("/images/structure-1.jpg")}
             alt="钢桁架结构的曲线屋顶"
             width={1600}
             height={900}
@@ -92,7 +93,7 @@ export default function Home() {
           <ul className="mt-5 max-w-[520px]">
             {resources.map((item) => (
               <li key={item.href} className="py-2.5">
-                <Link href={item.href} className="group flex items-baseline justify-between gap-4">
+                <Link href={withBasePath(item.href)} className="group flex items-baseline justify-between gap-4">
                   <span className="text-[16px] group-hover:text-[#d92b21]">{item.label}</span>
                   <span className="text-[14px] text-[#6b6b6b]">{item.value} →</span>
                 </Link>
@@ -106,7 +107,7 @@ export default function Home() {
           <p className="font-display text-[clamp(1.75rem,4vw,3rem)] leading-tight tracking-[-0.03em]">
             打开编辑器，从起点开始。
           </p>
-          <Link href="/editor" className="mt-5 inline-block text-[16px] font-semibold text-[#d92b21] hover:underline">
+          <Link href={withBasePath("/editor")} className="mt-5 inline-block text-[16px] font-semibold text-[#d92b21] hover:underline">
             进入赛道编辑器 →
           </Link>
         </section>

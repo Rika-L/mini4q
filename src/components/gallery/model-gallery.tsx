@@ -4,6 +4,7 @@ import { SiteLink as Link } from "@/components/site-link";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { PieceDef } from "@/core/model/types";
+import { withBasePath } from "@/lib/base-path";
 import { categoryLabel, heightLabel, lengthLabel, rollLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
 import { PieceJiangmenCanvas } from "./piece-jiangmen-canvas";
 import { PiecePreview } from "./piece-preview";
@@ -76,7 +77,7 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
             return (
               <Link
                 key={def.id}
-                href={`/models/${def.id}`}
+                href={withBasePath(`/models/${def.id}`)}
                 className="group overflow-hidden rounded-lg border bg-card transition-all hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div className="grid grid-cols-2 divide-x divide-border border-b bg-slate-100 sm:grid-cols-3">

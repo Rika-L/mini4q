@@ -7,6 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BUILTIN_TRACKS, copyBuiltinTrack } from "@/core/builtin-tracks";
+import { withBasePath } from "@/lib/base-path";
 import { formatDateTime, sanitizeTrackName } from "@/lib/file-name";
 import { getRepository } from "@/storage/local-repository";
 import type { SavedTrackMeta } from "@/storage/repository";
@@ -133,7 +134,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
               <li key={track.id} className="flex items-start gap-2 border-b py-3 last:border-b-0">
                 {track.prototypeImage ? (
                   // eslint-disable-next-line @next/next/no-img-element -- 本地官方原型图，不需要图片优化
-                  <img src={track.prototypeImage} alt={`${track.name} 官方原型图`} className="h-12 w-20 shrink-0 rounded border object-contain bg-white" />
+                  <img src={withBasePath(track.prototypeImage)} alt={`${track.name} 官方原型图`} className="h-12 w-20 shrink-0 rounded border object-contain bg-white" />
                 ) : (
                   <div className="h-12 w-20 shrink-0 rounded border bg-muted" />
                 )}
