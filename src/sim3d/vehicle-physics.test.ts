@@ -133,4 +133,16 @@ describe("vehicle dynamics", () => {
     });
     expect(Math.abs(accelerating.lateralAcceleration)).toBeLessThan(Math.abs(coasting.lateralAcceleration));
   });
+
+  it("limits launch acceleration to a plausible multiple of grip", () => {
+    const params = DEFAULT_PHYSICS_PARAMS;
+    const launch = stepDynamics({
+      forwardSpeed: 0, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+      powered: true, surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0), params, dt: 1 / 240,
+    });
+    // Drive torque alone would give ~17 m/s^2; traction must cap this near
+    // the ~13 m/s^2 friction limit without eliminating the launch burst.
+    expect(launch.longitudinalAcceleration).toBeLessThan(15);
+    expect(launch.longitudinalAcceleration).toBeGreaterThan(9);
+  });
 });

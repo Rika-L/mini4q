@@ -77,7 +77,16 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   const aero = params.dragCoefficient * speed * Math.abs(speed);
   const rolling = params.rollingResistance * normalLoad * Math.tanh(speed / 0.15);
   const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
-  const longitudinalForce = drive - aero - rolling + slopeForce;
+  // Traction limit: the driven wheels can only put down mu*normalLoad before
+  // spinning. Without this, the stall force (2.6N on a 0.15kg car) produced
+  // 17 m/s^2, nearly twice the tyre friction limit, i.e. impossible launch
+  // acceleration. Rolling resistance, drag and gravity are not traction-limited.
+  // A short launch burst is allowed above steady-state grip (mini 4WDs do
+  // spin their wheels off the line), but capped well below the old unbounded
+  // 1.86x overshoot that gave impossible acceleration everywhere.
+  const tractionLimit = 1.4 * params.lateralGripMu * normalLoad;
+  const tractionForce = clamp(drive, -tractionLimit, tractionLimit);
+  const longitudinalForce = tractionForce - aero - rolling + slopeForce;
   const longitudinalAcceleration = clamp(longitudinalForce / mass, -25, 25);
 
   // Lateral grip falls as the tires spend capacity on driving/braking. Weight
