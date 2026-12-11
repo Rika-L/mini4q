@@ -1,5 +1,4 @@
-import type { Track } from "../model/types";
-import { TURN_STEP } from "../model/types";
+import { TURN_STEP, type Track } from "../model/types";
 import { buildLayout, CLOSE_TOLERANCE, isEntryConnected, type PieceLookup, type TrackLayout } from "./layout";
 import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";

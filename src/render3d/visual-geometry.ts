@@ -104,8 +104,12 @@ function parseColor(raw: string | undefined, fallback: string): { rgb: RGB; alph
       return { rgb: colorChannels(hex) as RGB, alpha: Number.isFinite(alpha) ? clamp(alpha, 0, 1) : 1 };
     }
   }
+  // 8 位 #rrggbbaa 的 alpha 不能被 expandHex 丢掉：与 rgba() 分支保持一致，
+  // 否则断崖等透明面若改用 hex 写法会变成不透明。
+  const rawHex = /^#?[0-9a-f]{8}$/i.test(source.trim()) ? source.trim() : /^#?[0-9a-f]{8}$/i.test(fallback.trim()) ? fallback.trim() : null;
   const hex = expandHex(source) ?? expandHex(fallback) ?? "#ffffff";
-  return { rgb: colorChannels(hex) as RGB, alpha: 1 };
+  const alpha = rawHex ? clamp(parseInt(rawHex.replace(/^#/, "").slice(6, 8), 16) / 255, 0, 1) : 1;
+  return { rgb: colorChannels(hex) as RGB, alpha };
 }
 
 function cross(a: Vec3, b: Vec3): Vec3 {

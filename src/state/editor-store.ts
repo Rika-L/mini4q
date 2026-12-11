@@ -7,7 +7,7 @@ import { getPieceDef } from "@/core/catalog";
 import { isTurningPath, type FreePose, type Piece, type Track } from "@/core/model/types";
 import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
-import { normalizeAngle } from "@/core/geom/math";
+import { normalizeAngle, rotate } from "@/core/geom/math";
 import { sanitizeTrackName } from "@/lib/file-name";
 import { create, useStore } from "zustand";
 import { temporal } from "zundo";
@@ -40,6 +40,7 @@ function writeRendererId(id: RendererId): void {
 function readRendererId(): RendererId {
   if (typeof window === "undefined") return DEFAULT_RENDERER_ID;
   // 旧版本存过 kunlun / native，两者都已合并到江门四驱联盟内核。
+  // 如今只有唯一渲染器：不再读取旧值，只在客户端把它刷成默认值完成迁移。
   writeRendererId(DEFAULT_RENDERER_ID);
   return DEFAULT_RENDERER_ID;
 }
@@ -57,6 +58,8 @@ export interface DragState {
   hints: SnapTarget[];
   /** 多选整组拖动时，选区各模块在按下时的初始位姿 */
   groupOrigins?: Map<string, FreePose>;
+  /** 多选整组拖动时，选区各模块按下时实际使用的镜像（autoTurn 已逐个解析） */
+  groupFlips?: Map<string, boolean>;
   /** 多选整组拖动时，选区各模块的当前位姿（随指针更新） */
   groupPoses?: Map<string, FreePose>;
   /** 按下时模块的入口位姿（不含附加转角） */
@@ -103,7 +106,12 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   if (drag.groupPoses) {
     drag.groupPoses.forEach((pose, uid) => {
       const at = pieces.findIndex((piece) => piece.uid === uid);
-      if (at >= 0) pieces[at] = { ...pieces[at]!, free: pose, autoTurn: false };
+      const current = pieces[at];
+      if (current) {
+        // 预览也固定各模块自己的解析镜像，避免 autoTurn 在拖动中重新翻面
+        const flip = drag.groupFlips?.get(uid);
+        pieces[at] = { ...current, free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) };
+      }
     });
     if (drag.following) {
       const at = pieces.findIndex((piece) => piece.uid === drag.following!.uid);
@@ -181,7 +189,7 @@ interface EditorState {
   setHover: (uid: string | null) => void;
   setColorMode: (mode: ColorMode) => void;
   setRendererId: (id: RendererId) => void;
-  /** 客户端挂载后从 localStorage 恢复渲染器选择；首屏仍用默认值以避免 hydration 不匹配 */
+  /** 客户端挂载后把旧版渲染器偏好迁移到唯一内核；首屏仍用默认值以避免 hydration 不匹配 */
   hydrateRendererId: () => void;
   setViewMode: (mode: ViewMode) => void;
   toggleCanvasFreeView: () => void;
@@ -237,7 +245,7 @@ interface EditorState {
   rotateSelected: (delta: number) => void;
   /** 整条赛道绕起点旋转，delta 为正数逆旋、负数顺旋 */
   rotateTrack: (delta: number) => void;
-  /** 重建布局：规整自由位姿的浮点误差并强制重算 2D/3D/Canvas 布局缓存，不进入撤销历史 */
+  /** 规整自由位姿的浮点误差；数值真的变化时才换引用让布局缓存失效，不进入撤销历史 */
   rebuildLayout: () => void;
   /** 自动对齐近而未接的自由摆放模块，返回修复处数 */
   autoAlign: () => number;
@@ -305,9 +313,12 @@ export const useEditorStore = create<EditorState>()(
         const selectedIdx = selectedIndicesOf(track, selection, uid);
         if (selectedIdx.length > 1) {
           const groupOrigins = new Map<string, FreePose>();
+          const groupFlips = new Map<string, boolean>();
           for (const i of selectedIdx) {
             const p = layout.pieces[i]!;
             groupOrigins.set(p.piece.uid, freePoseOf(p));
+            // 每个弯道都要固定自己按下时解析出的镜像，不能统一用主拖模块的 flip
+            groupFlips.set(p.piece.uid, p.flip);
           }
           // 选区后紧邻的模块若未自由摆放，整组移动会带动它；先固定它的位置
           const afterIndex = Math.max(...selectedIdx) + 1;
@@ -315,14 +326,19 @@ export const useEditorStore = create<EditorState>()(
           const following = afterPiece?.def && !afterPiece.piece.free
             ? { uid: afterPiece.piece.uid, pose: freePoseOf(afterPiece) }
             : undefined;
-          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, following, layout } });
+          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, groupFlips, following, layout } });
           return;
         }
 
         // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
         const next = layout.pieces[index + 1];
         const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
-        set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], following, layout }, selectedUid: uid });
+        const selectedIndex = track.pieces.findIndex((piece) => piece.uid === uid);
+        set({
+          drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], following, layout },
+          selectedUid: uid,
+          selection: selectedIndex >= 0 ? { anchor: selectedIndex, head: selectedIndex } : null,
+        });
       },
 
       moveDrag: (world) => {
@@ -366,7 +382,8 @@ export const useEditorStore = create<EditorState>()(
         if (drag.groupPoses) {
           let track = get().track;
           drag.groupPoses.forEach((pose, uid) => {
-            track = updatePiece(track, uid, { free: pose, autoTurn: false });
+            const flip = drag.groupFlips?.get(uid);
+            track = updatePiece(track, uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) });
           });
           if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
           set({ drag: null, track });
@@ -389,13 +406,22 @@ export const useEditorStore = create<EditorState>()(
       rename: (name) => {
         const trimmed = sanitizeTrackName(name);
         if (!trimmed || trimmed === get().track.name) return;
-        set({ track: { ...get().track, name: trimmed } });
+        // 改名与其它编辑一致推进 updatedAt：草稿恢复靠它区分「已保存」与「改名未保存」，
+        // 不更新会让草稿被误判成已保存而丢弃（见 use-track-persistence 的草稿判定）。
+        set({ track: { ...get().track, name: trimmed, updatedAt: new Date().toISOString() } });
       },
 
       renameSaved: (name) => {
         const trimmed = sanitizeTrackName(name);
         if (!trimmed) return;
         const { track, savedSnapshot } = get();
+        // 无未保存编辑时 track 与快照是同一个引用：重命名后必须继续共享同一对象，
+        // 否则顶栏会误报「未保存」，草稿订阅也会写一份多余的草稿。
+        if (track === savedSnapshot) {
+          const renamed = { ...track, name: trimmed };
+          set({ track: renamed, savedSnapshot: renamed });
+          return;
+        }
         set({
           track: { ...track, name: trimmed },
           // 快照可能不存在（从未保存），此时不要凭空造一个快照，否则会误报「已保存」
@@ -534,18 +560,29 @@ export const useEditorStore = create<EditorState>()(
               const reverse = partial.reverse ?? false;
               // 先求模块自身从入口到出口的局部位移与转角，再反推入口位姿
               const probe = advance({ x: 0, y: 0, heading: 0, z: 0, roll: 0 }, def, flip, reverse);
-              const desiredHeading = target.heading - (probe.heading - 0);
-              const rad = (desiredHeading * Math.PI) / 180;
-              const dx = probe.x * Math.cos(rad) - probe.y * Math.sin(rad);
-              const dy = probe.x * Math.sin(rad) + probe.y * Math.cos(rad);
+              const desiredHeading = target.heading - probe.heading;
+              const [dx, dy] = rotate(probe.x, probe.y, desiredHeading);
               freePose = { x: target.x - dx, y: target.y - dy, heading: normalizeAngle(desiredHeading) };
             }
           }
         }
-        const piecePartial = { ...auto, ...partial, ...(freePose && partial.free === undefined ? { free: freePose } : {}) };
+        // 插到前端时 freePose 是按固定 flip 反推的；弯道默认 autoTurn 会在布局时重新选边，
+        // 一旦翻面出口就偏离选中模块入口，接缝断开。此时写死反推所用的 flip 并退出自动转向。
+        const piecePartial: Partial<Piece> = { ...auto, ...partial };
+        if (freePose && partial.free === undefined) {
+          piecePartial.free = freePose;
+          piecePartial.autoTurn = false;
+          piecePartial.flip = partial.flip ?? false;
+        }
         const result = insertPiece(track, defId, selectedUid, piecePartial, {}, where);
         if (!result) return;
-        set({ track: result.track, selectedUid: result.piece.uid });
+        // 插到前端会让旧选区下标整体偏移；按新 uid 重新定位，避免 selectedUid 与 selection 指向不同模块
+        const addedIndex = result.track.pieces.findIndex((piece) => piece.uid === result.piece.uid);
+        set({
+          track: result.track,
+          selectedUid: result.piece.uid,
+          selection: addedIndex >= 0 ? { anchor: addedIndex, head: addedIndex } : null,
+        });
       },
 
       removeSelected: () => {
@@ -581,15 +618,17 @@ export const useEditorStore = create<EditorState>()(
       rebuildLayout: () => {
         const track = get().track;
         const round = (value: number) => Math.round(value * 1000) / 1000;
+        let changed = false;
         const pieces = track.pieces.map((piece) => {
           if (!piece.free) return piece;
           const free = { x: round(piece.free.x), y: round(piece.free.y), heading: round(piece.free.heading) };
-          return free.x === piece.free.x && free.y === piece.free.y && free.heading === piece.free.heading
-            ? piece
-            : { ...piece, free };
+          if (free.x === piece.free.x && free.y === piece.free.y && free.heading === piece.free.heading) return piece;
+          changed = true;
+          return { ...piece, free };
         });
-        // 即使数值没变也换一个对象：布局缓存按 track/layout 的引用失效，强制重新摆放整条赛道。
-        // 这一步只是清理浮点误差，不应占用一次撤销。
+        // 数值没变时保留原引用：换引用会让 dirty 判定误报「未保存」，并写一份多余草稿。
+        // 数值变了才换对象让布局缓存失效；这一步只是清理浮点误差，不占用一次撤销。
+        if (!changed) return;
         const history = useEditorStore.temporal.getState();
         history.pause();
         set({ track: { ...track, pieces } });
@@ -700,7 +739,17 @@ function clearHistory(): void {
 function finishDragOfSelected(get: () => EditorState): void {
   const { drag } = get();
   if (!drag) return;
-  let track = updatePiece(get().track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
+  let track = get().track;
+  // 多选整组拖动：先把组内所有模块的当前位姿落盘，再清 drag。
+  // 否则组内其余模块会回退到拖动前的位置（只有主拖模块被 update）。
+  if (drag.groupPoses) {
+    drag.groupPoses.forEach((pose, uid) => {
+      const flip = drag.groupFlips?.get(uid);
+      track = updatePiece(track, uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) });
+    });
+  } else {
+    track = updatePiece(track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
+  }
   if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
   useEditorStore.setState({ drag: null, track });
 }
@@ -712,10 +761,11 @@ function dropMissingSelection() {
   const exists = (uid: string) => track.pieces.some((piece) => piece.uid === uid);
 
   if (selection) {
+    // 单选：新增的模块被撤销后已不存在，不能把选区收缩到同一下标的另一个模块。
     // 多选：选区下标越界时收缩到有效范围，而不是整段丢失。
     // 撤销可能改变数组长度，此时无法精确对应原来的模块，只保证下标合法、选区部分保留。
     const last = track.pieces.length - 1;
-    if (last < 0) {
+    if (last < 0 || (selectedUid && !exists(selectedUid) && selection.anchor === selection.head)) {
       useEditorStore.setState({ selection: null, selectedUid: null });
     } else {
       const anchor = Math.min(selection.anchor, last);

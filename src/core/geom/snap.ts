@@ -1,6 +1,5 @@
-import { TURN_STEP } from "../model/types";
+import { TURN_STEP, type FreePose } from "../model/types";
 import { normalizeAngle } from "./math";
-import type { FreePose } from "../model/types";
 import { PORT_JOIN_DISTANCE, type PieceLayout, type TrackLayout } from "./layout";
 import type { Pose } from "./sample";
 

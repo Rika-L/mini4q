@@ -49,7 +49,7 @@ export function EditorHeader({ actions }: { actions: HeaderActions }) {
     <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b px-2">
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <TrackNameInput key={`${track.id}:${track.name}`} />
-        <Badge variant={dirty ? "secondary" : "outline"} className="shrink-0 px-1.5 py-0 text-[10px]">
+        <Badge variant={dirty || !persisted ? "secondary" : "outline"} className="shrink-0 px-1.5 py-0 text-[10px]">
           {dirty || !persisted ? "未保存" : "已保存"}
         </Badge>
       </div>

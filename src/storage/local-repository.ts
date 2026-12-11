@@ -38,36 +38,42 @@ export class LocalTrackRepository implements TrackRepository {
     this.db = typeof indexedDB === "undefined" ? null : new TrackDatabase();
   }
 
+  /** 没有 IndexedDB 时必须抛错；若用可选链静默成功，调用方会误报“已保存”然后丢数据 */
+  private requireDb(): TrackDatabase {
+    if (!this.db) throw new Error("IndexedDB 不可用，无法访问本地赛道");
+    return this.db;
+  }
+
   async list(): Promise<SavedTrackMeta[]> {
-    if (!this.db) return [];
-    const rows = await this.db.tracks.toArray();
+    const rows = await this.requireDb().tracks.toArray();
     return sortByNewest(rows.map(({ id, name, updatedAt, thumbnail }) => ({ id, name, updatedAt, thumbnail })));
   }
 
   async get(id: string): Promise<Track | undefined> {
-    return (await this.db?.tracks.get(id))?.track;
+    return (await this.requireDb().tracks.get(id))?.track;
   }
 
   async save(track: Track, thumbnail?: string): Promise<void> {
+    const db = this.requireDb();
     // 未提供缩略图时保留原值：重命名等场景只改赛道内容，不应清空已有缩略图
-    const previous = thumbnail === undefined ? (await this.db?.tracks.get(track.id))?.thumbnail : undefined;
-    await this.db?.tracks.put({ id: track.id, name: track.name, updatedAt: track.updatedAt, thumbnail: thumbnail ?? previous, track });
+    const previous = thumbnail === undefined ? (await db.tracks.get(track.id))?.thumbnail : undefined;
+    await db.tracks.put({ id: track.id, name: track.name, updatedAt: track.updatedAt, thumbnail: thumbnail ?? previous, track });
   }
 
   async remove(id: string): Promise<void> {
-    await this.db?.tracks.delete(id);
+    await this.requireDb().tracks.delete(id);
   }
 
   async getDraft(): Promise<Track | undefined> {
-    return (await this.db?.drafts.get("draft"))?.track;
+    return (await this.requireDb().drafts.get("draft"))?.track;
   }
 
   async saveDraft(track: Track): Promise<void> {
-    await this.db?.drafts.put({ id: "draft", track });
+    await this.requireDb().drafts.put({ id: "draft", track });
   }
 
   async clearDraft(): Promise<void> {
-    await this.db?.drafts.delete("draft");
+    await this.requireDb().drafts.delete("draft");
   }
 }
 
@@ -76,7 +82,11 @@ let cached: TrackRepository | undefined;
 /** 当前环境使用的存储：浏览器用 IndexedDB，其余情况用内存 */
 export function getRepository(): TrackRepository {
   if (!cached) {
-    cached = typeof window === "undefined" ? new MemoryTrackRepository() : new LocalTrackRepository();
+    // 浏览器缺少 IndexedDB（隐私模式、内嵌 WebView 等）时退回内存实现，
+    // 保证 save() 真的写进仓储；否则调用方会误报“已保存”，刷新后数据全丢。
+    cached = typeof window === "undefined" || typeof indexedDB === "undefined"
+      ? new MemoryTrackRepository()
+      : new LocalTrackRepository();
   }
   return cached;
 }

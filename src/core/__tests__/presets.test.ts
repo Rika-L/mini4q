@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getCatalog } from "../catalog";
 import { BUILTIN_TRACKS, copyBuiltinTrack } from "../builtin-tracks";
 import { analyzeTrack } from "../geom";
+import { autoAlignTrack } from "../geom/auto-align";
 import { defaultTrack } from "../presets";
 
 describe("默认赛道", () => {
@@ -29,6 +30,17 @@ describe("内置原创赛道", () => {
       expect(layout.closure.offset).toBeLessThan(3);
       expect(Math.abs(layout.closure.headingDiff)).toBeLessThan(1);
       expect(issues.filter((issue) => issue.level === "error")).toEqual([]);
+    }
+  });
+
+  it("复制件仍闭合，且一键对齐是幂等的", () => {
+    for (const track of BUILTIN_TRACKS) {
+      const copy = copyBuiltinTrack(track);
+      expect(analyzeTrack(copy).layout.closure.closed, track.name).toBe(true);
+      // 已经闭合的赛道点自动对齐不应挪动任何模块，否则用户复制后会被悄悄改形
+      const aligned = autoAlignTrack(copy);
+      expect(aligned.count, track.name).toBe(0);
+      expect(aligned.track.pieces).toEqual(copy.pieces);
     }
   });
 

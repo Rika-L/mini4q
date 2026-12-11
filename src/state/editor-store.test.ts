@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildLayout } from "@/core/geom/layout";
 import { HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
@@ -65,6 +65,25 @@ describe("编辑动作", () => {
     expect(restored.heading).toBeCloseTo(before.heading, 6);
   });
 
+  it("刷新布局数值未变时保留引用，避免误报未保存", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
+    useEditorStore.getState().loadTrack(track);
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().rebuildLayout();
+    const after = useEditorStore.getState().track;
+    expect(after).toBe(before);
+    expect(after).toBe(useEditorStore.getState().savedSnapshot);
+  });
+
+  it("已保存赛道一键对齐无修复后仍显示已保存", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
+    useEditorStore.getState().loadTrack(track);
+    const count = useEditorStore.getState().autoAlign();
+    expect(count).toBe(0);
+    const state = useEditorStore.getState();
+    expect(state.track).toBe(state.savedSnapshot);
+  });
+
   it("刷新布局会规整浮点误差并强制重建布局，但不占用撤销历史", () => {
     const original = { x: 64.0004, y: 3.0004, heading: 10.0004 };
     useEditorStore.getState().setTrack({
@@ -123,6 +142,48 @@ describe("编辑动作", () => {
     useEditorStore.getState().selectRange(uids[2]!);
     useEditorStore.getState().removeSelected();
     expect(useEditorStore.getState().track.pieces).toHaveLength(0);
+  });
+
+  it("多选后添加模块时选区同步到新模块的新下标", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    store.addPiece("straight-full");
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    useEditorStore.getState().selectRange(uids[2]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2]);
+
+    store.addPiece("wave");
+
+    const state = useEditorStore.getState();
+    expect(state.track.pieces[3]!.defId).toBe("wave");
+    expect(state.selectedUid).toBe(state.track.pieces[3]!.uid);
+    expect(state.selection).toEqual({ anchor: 3, head: 3 });
+    expect(state.selectedIndices()).toEqual([3]);
+  });
+
+  it("插到多选区间前面时选区按新下标指向新模块", () => {
+    const base = useEditorStore.getState().track;
+    useEditorStore.getState().setTrack({
+      ...base,
+      pieces: [
+        createPiece("start"),
+        createPiece("straight-full", { free: { x: 1000, y: 1000, heading: 0 } }),
+        createPiece("straight-full"),
+      ],
+    });
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    // 保持连续区间 [1,2]，但让 head 指向前方端口未连接的模块，触发插到前面
+    useEditorStore.getState().select(uids[2]!);
+    useEditorStore.getState().selectRange(uids[1]!);
+
+    useEditorStore.getState().addPiece("wave");
+
+    const state = useEditorStore.getState();
+    expect(state.track.pieces[1]!.defId).toBe("wave");
+    expect(state.selectedUid).toBe(state.track.pieces[1]!.uid);
+    expect(state.selection).toEqual({ anchor: 1, head: 1 });
+    expect(state.selectedIndices()).toEqual([1]);
   });
 
   it("清空后是空画布", () => {
@@ -198,6 +259,28 @@ describe("拖动单个模块", () => {
     const origin = buildLayout(track).pieces[1]!.entry;
     useEditorStore.getState().beginDrag(track.pieces[1]!.uid, origin);
     expect(useEditorStore.getState().drag?.following).toBeUndefined();
+  });
+
+  it("多选后拖动选区外模块会把选区收缩到被拖模块", () => {
+    const store = useEditorStore.getState();
+    store.addPiece("straight-full");
+    store.addPiece("straight-full");
+    store.addPiece("straight-full");
+    const track = useEditorStore.getState().track;
+    const uids = track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    useEditorStore.getState().selectRange(uids[2]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2]);
+
+    const origin = buildLayout(track).pieces[3]!.entry;
+    store.beginDrag(uids[3]!, { x: origin.x, y: origin.y });
+    useEditorStore.getState().moveDrag({ x: origin.x + 30, y: origin.y + 20 });
+    useEditorStore.getState().endDrag();
+
+    const state = useEditorStore.getState();
+    expect(state.selectedUid).toBe(uids[3]);
+    expect(state.selection).toEqual({ anchor: 3, head: 3 });
+    expect(state.selectedIndices()).toEqual([3]);
   });
 
   it("自动转向的弯道吸附后形状不翻转，出口与拖动预览一致", () => {
@@ -305,10 +388,17 @@ describe("赛道名称与保存状态", () => {
     store.rename("原名");
     store.markSaved();
     expect(useEditorStore.getState().savedSnapshot?.name).toBe("原名");
+    const savedAt = useEditorStore.getState().savedSnapshot!.updatedAt;
+    // 让 rename 时的时钟确定性地前进 1 秒，避免同毫秒内时间戳相同
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(savedAt) + 1000);
     useEditorStore.getState().rename("新名");
+    vi.useRealTimers();
     expect(useEditorStore.getState().track.name).toBe("新名");
     expect(useEditorStore.getState().savedSnapshot?.name).toBe("原名");
     expect(useEditorStore.getState().track).not.toBe(useEditorStore.getState().savedSnapshot);
+    // 改名推进 updatedAt：草稿恢复靠它区分已保存与改名未保存，不更新会让草稿被误丢弃
+    expect(useEditorStore.getState().track.updatedAt).not.toBe(savedAt);
   });
 
   it("数据库重命名后同步快照名称，保持已保存状态", () => {
@@ -319,8 +409,8 @@ describe("赛道名称与保存状态", () => {
     const state = useEditorStore.getState();
     expect(state.track.name).toBe("新名");
     expect(state.savedSnapshot?.name).toBe("新名");
-    // 快照与当前仍指向不同对象，但内容一致：以字段比较确认没有误报
-    expect(state.track).toEqual(state.savedSnapshot);
+    // dirty 判定用引用比较：重命名不能让 track 与快照变成两个对象，否则会误报「未保存」
+    expect(state.track).toBe(state.savedSnapshot);
   });
 
   it("数据库重命名时保留未保存的编辑内容", () => {
@@ -496,5 +586,17 @@ describe("载入赛道时清空撤销历史", () => {
     store.addPiece("straight-full");
     useEditorStore.getState().loadTrack(createTrack());
     expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
+  });
+
+  it("外部载入的未保存赛道（如内置赛道副本）不会沿用旧保存状态", () => {
+    // 先载入一条已保存赛道，制造「已保存」状态
+    useEditorStore.getState().loadTrack(createTrack());
+    expect(useEditorStore.getState().persisted).toBe(true);
+    // 再载入一个全新 id 的赛道（复制内置赛道走的 setTrack 路径）
+    const copy = { ...createTrack(), id: "fresh-copy-id", name: "赛道（副本）" };
+    useEditorStore.getState().setTrack(copy);
+    const state = useEditorStore.getState();
+    expect(state.persisted).toBe(false);
+    expect(state.savedSnapshot).toBeNull();
   });
 });

@@ -131,8 +131,8 @@ export function rotatePiece(track: Track, uid: string, delta: number, context: E
 /**
  * 整条赛道绕原点旋转。delta 为正数逆时针、负数顺时针（度）。
  *
- * 顺序拼接的模块由首件朝向串联，因此只需把首件转角加上 delta；
- * 自由摆放的模块使用绝对坐标，必须把位置与朝向都绕原点旋转。
+ * 顺序拼接的模块由首件朝向串联，因此没有 free 的首件只需把转角加上 delta；
+ * 带 free 的首件与其它自由摆放模块一样使用绝对坐标，必须把位置与朝向都绕原点旋转。
  * 各模块之间的相对关系与高度保持不变。
  */
 export function rotateTrack(track: Track, delta: number, context: EditContext = {}): Track {
@@ -141,7 +141,7 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
   const pieces = track.pieces.map((piece, index) => {
-    if (index === 0) return { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+    if (index === 0 && !piece.free) return { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
     if (!piece.free) return piece;
     const { x, y, heading } = piece.free;
     return {

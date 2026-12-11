@@ -132,15 +132,15 @@ export function EditorToolbar() {
           <span className="text-[10px] leading-none">逆90°</span>
         </ToolButton>
         <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-        {isCorner && selected ? (
-          <Button size="xs" variant="outline" className="h-6 px-1.5 text-[10px]" aria-label={`弯道转向：${TURN_MODE_LABELS[turnMode]}`} title="弯道转向：自动 → 右 → 左" disabled={!hasSelection} onClick={() => setTurnMode(nextTurnMode)}>
-            转向{turnMode === "auto" ? "自动" : turnMode === "right" ? "右" : "左"}
+        {isCorner && selected && (
+          <Button size="xs" variant="outline" className="h-6 px-1.5 text-[10px]" aria-label={`弯道转向：${TURN_MODE_LABELS[turnMode]}`} title={`弯道转向：${TURN_MODE_LABELS[turnMode]}（自动 → 右 → 左）`} disabled={!hasSelection} onClick={() => setTurnMode(nextTurnMode)}>
+            {turnMode === "auto" ? "自动" : turnMode === "right" ? "右" : "左"}
           </Button>
-        ) : (
-          <ToolButton label="左右镜像" title="左右镜像选中模块 (F)" disabled={!hasSelection} onClick={toggleFlipSelected}>
-            <FlipHorizontal2 className="size-3.5" />
-          </ToolButton>
         )}
+        {/* 镜像与转向三态独立：弯道也能镜像（快捷键 F 与右键菜单均已支持），工具栏不能缺这个入口 */}
+        <ToolButton label="左右镜像" title="左右镜像选中模块 (F)" disabled={!hasSelection} onClick={toggleFlipSelected}>
+          <FlipHorizontal2 className="size-3.5" />
+        </ToolButton>
         <ToolButton label="反接坡道" title={canReverse ? "反接坡道 (R)：从出口进入，上坡变下坡" : "选中 20/30/45/60° 坡道后可反接"} disabled={!hasSelection || !canReverse} onClick={toggleReverseSelected} active={selected?.reverse}>
           <ArrowLeftRight className="size-3.5" />
         </ToolButton>

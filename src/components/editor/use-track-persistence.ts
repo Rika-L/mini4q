@@ -41,27 +41,56 @@ function recallTrack(): string | null {
   }
 }
 
+/**
+ * 草稿是否已经与已保存内容一致。
+ * updatedAt 单独不够：rename 不更新时间戳，改名草稿会被误判为“已保存”而丢弃。
+ */
+export function isDraftAlreadySaved(draft: Track, saved: Track): boolean {
+  return saved.id === draft.id && saved.name === draft.name && saved.updatedAt === draft.updatedAt;
+}
+
+/**
+ * 草稿与当前赛道是否有实质差异，值得恢复。
+ * 不能只看 pieces.length > 1：只有一块模块或仅改名的草稿同样是用户编辑。
+ * 空草稿（同一 id、同一名称、零模块）不恢复，避免自动保存的空壳覆盖当前赛道。
+ */
+export function hasDraftChanges(draft: Track, current: Track): boolean {
+  if (draft.pieces.length === 0 && draft.name === current.name && draft.id === current.id) return false;
+  return draft.id !== current.id
+    || draft.name !== current.name
+    || draft.pieces.length !== current.pieces.length
+    || draft.updatedAt !== current.updatedAt;
+}
+
 export function useTrackPersistence() {
   const timer = useRef<number | undefined>(undefined);
   const repo = useRef(getRepository());
   const saving = useRef(false);
 
   const save = useCallback(async () => {
-    // 连点保存按钮时跳过重复请求：保存是幂等的，同时避免重复生成缩略图与 toast
+    // 连点保存按钮时跳过重复请求：本函数会持续保存直到覆盖最新的编辑
     if (saving.current) return;
     saving.current = true;
-    const store = useEditorStore.getState();
-    const track = store.track;
     try {
-      const thumbnail = renderTrackImage(track, { width: 320, showLabels: false })?.toDataURL("image/png");
-      await repo.current.save(track, thumbnail);
-      await repo.current.clearDraft();
-      // 只标记实际被保存的那份内容；异步期间的新编辑仍保持「未保存」
-      useEditorStore.getState().markSaved(track);
-      // 保存成功后立即记住这条赛道：markSaved 不改变 track 引用，草稿订阅不会触发，
-      // 若只靠订阅写 LAST_TRACK_KEY，关闭浏览器后可能恢复不到刚保存的赛道。
-      rememberTrack(track.id);
-      toast.success(`已保存「${track.name}」`);
+      let savedName = "";
+      // 异步保存期间用户可能继续编辑；循环直到落盘的就是当前最新内容，
+      // 否则第二次点击被 saving.current 挡掉、markSaved 又只标记旧版本，
+      // 用户会看到「已保存」但新编辑其实没落盘。
+      while (true) {
+        const track = useEditorStore.getState().track;
+        const thumbnail = renderTrackImage(track, { width: 320, showLabels: false })?.toDataURL("image/png");
+        await repo.current.save(track, thumbnail);
+        await repo.current.clearDraft();
+        // 只标记实际被保存的那份内容；异步期间的新编辑仍保持「未保存」
+        useEditorStore.getState().markSaved(track);
+        // 保存成功后立即记住这条赛道：markSaved 不改变 track 引用，草稿订阅不会触发，
+        // 若只靠订阅写 LAST_TRACK_KEY，关闭浏览器后可能恢复不到刚保存的赛道。
+        rememberTrack(track.id);
+        savedName = track.name;
+        // markSaved 不改引用；若引用已变说明期间有新编辑，继续保存最新版本
+        if (useEditorStore.getState().track === track) break;
+      }
+      toast.success(`已保存「${savedName}」`);
     } catch (error) {
       toast.error("保存失败", { description: error instanceof Error ? error.message : undefined });
     } finally {
@@ -73,19 +102,27 @@ export function useTrackPersistence() {
   useEffect(() => {
     const repository = repo.current;
     let cancelled = false;
+    // 恢复有两次 await；期间用户可能已经开始编辑。记录进入时的引用，
+    // 后续每次写状态前都确认赛道没被改动，避免用旧草稿覆盖新编辑。
+    const initialTrack = useEditorStore.getState().track;
     (async () => {
       const draft = await repository.getDraft();
       const current = useEditorStore.getState().track;
       if (cancelled) return;
-      if (draft && draft.pieces.length > 1) {
+      if (draft && hasDraftChanges(draft, current)) {
         const saved = await repository.get(draft.id);
         if (cancelled) return;
-        if (saved && saved.updatedAt === draft.updatedAt) {
-          // 草稿其实已经保存过
-          if (draft.id === current.id) useEditorStore.getState().markSaved();
-          await repository.clearDraft();
+        // 只有当前打开的就是这条赛道才清草稿，否则保留草稿，
+        // 避免静默丢弃别的赛道的未保存编辑。
+        if (saved && isDraftAlreadySaved(draft, saved)) {
+          if (draft.id === current.id) {
+            useEditorStore.getState().markSaved();
+            await repository.clearDraft();
+          }
           return;
         }
+        // await get(draft.id) 期间用户可能已编辑，此时放弃恢复，不能覆盖用户的修改
+        if (useEditorStore.getState().track !== initialTrack) return;
         useEditorStore.getState().setTrack(draft);
         // 草稿若对应一条已保存赛道，恢复后标记为「编辑中·未保存」
         if (saved) useEditorStore.getState().markUnsavedButPersisted();
@@ -97,13 +134,18 @@ export function useTrackPersistence() {
       if (lastId && lastId !== current.id) {
         const last = await repository.get(lastId);
         if (cancelled) return;
+        // 同上：await 期间发生编辑就不再载入旧赛道
+        if (useEditorStore.getState().track !== initialTrack) return;
         if (last) {
           useEditorStore.getState().loadTrack(last);
           return;
         }
       }
       const saved = await repository.get(current.id);
-      if (!cancelled && saved?.updatedAt === current.updatedAt) useEditorStore.getState().markSaved();
+      // 只读的“已保存”确认同样不能在用户编辑后把新内容误标为已保存
+      if (!cancelled && useEditorStore.getState().track === initialTrack && saved?.updatedAt === current.updatedAt) {
+        useEditorStore.getState().markSaved();
+      }
     })().catch(() => {
       // 浏览器禁用 IndexedDB（如 Safari 隐私模式）时，跳过草稿/历史恢复；
       // 编辑器本身仍可正常创建和编辑赛道，保存失败会在按钮处提示。
@@ -151,10 +193,10 @@ export function exportTrackFile(track: Track): void {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-/** 从 JSON 文件导入，格式不正确时抛出错误 */
 /** 赛道 JSON 通常几十 KB；限制 5MB 避免误选大文件把浏览器读卡死 */
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 
+/** 从 JSON 文件导入，格式不正确时抛出错误 */
 export async function importTrackFile(file: File): Promise<Track> {
   if (file.size > MAX_IMPORT_BYTES) throw new Error("文件过大，请选择赛道 JSON 文件（小于 5 MB）");
   const text = await file.text();

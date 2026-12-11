@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createTrack, createPiece } from "@/core/model/factory";
 import { buildLayout } from "@/core/geom/layout";
-import { useEditorStore } from "./editor-store";
+import { trackWithDrag, useEditorStore } from "./editor-store";
 
 function setup() {
   const base = createTrack({ startDefId: "start" });
@@ -193,5 +193,88 @@ describe("多选批量镜像与反接", () => {
     store.select(uids[1]!);
     useEditorStore.getState().toggleReverseSelected();
     expect(useEditorStore.getState().track.pieces[1]!.reverse).toBeUndefined();
+  });
+
+  it("多选拖动中旋转时整组位姿都落盘，不回退到拖动前", () => {
+    const track = setup();
+    const uids = track.pieces.map((p) => p.uid);
+    const store = useEditorStore.getState();
+    store.select(uids[1]!);
+    useEditorStore.getState().selectRange(uids[2]!);
+    // 按下第一个模块并整组平移
+    useEditorStore.getState().beginDrag(uids[1]!, { x: 0, y: 0 });
+    useEditorStore.getState().moveDrag({ x: 200, y: 100 });
+    const groupPoses = useEditorStore.getState().drag?.groupPoses;
+    expect(groupPoses?.size).toBe(2);
+    // 拖动中镜像：不改位置，finishDragOfSelected 应把组内两块的拖动位姿都落盘。
+    // 修复前只有主拖模块落盘，另一块会回退到拖动前的位置（undefined）。
+    useEditorStore.getState().toggleFlipSelected();
+    const after = useEditorStore.getState().track;
+    for (const uid of [uids[1]!, uids[2]!]) {
+      const free = after.pieces.find((p) => p.uid === uid)!.free;
+      expect(free).toEqual(groupPoses!.get(uid));
+    }
+    expect(useEditorStore.getState().drag).toBeNull();
+  });
+});
+
+function setupAutoTurnGroup() {
+  const base = createTrack();
+  useEditorStore.getState().setTrack({
+    ...base,
+    pieces: [
+      // 按下时 autoTurn 的择优锚点在该自由模块入口 (300,-100)，会让弯道的解析镜像为 true
+      createPiece("straight-full", { free: { x: 300, y: -100, heading: 0 } }),
+      createPiece("start", { free: { x: 100, y: 0, heading: 0 } }),
+      createPiece("corner-90", { free: { x: 100, y: 0, heading: 0 }, autoTurn: true }),
+    ],
+  });
+  return useEditorStore.getState().track;
+}
+
+describe("多选拖动保留各模块解析镜像", () => {
+  beforeEach(() => setupAutoTurnGroup());
+
+  it("组内 autoTurn 弯道的解析 flip 在预览和落盘时都不被存储 flip 覆盖", () => {
+    const track = useEditorStore.getState().track;
+    const corner = track.pieces[2]!;
+    const before = buildLayout(track).pieces;
+    // 前置条件：弯道存储 flip=false，但按下时 autoTurn 解析出 flip=true
+    expect(corner.flip).toBe(false);
+    expect(before[2]!.flip).toBe(true);
+
+    const store = useEditorStore.getState();
+    store.select(track.pieces[1]!.uid);
+    store.selectRange(corner.uid);
+    store.beginDrag(corner.uid, { x: before[2]!.entry.x, y: before[2]!.entry.y });
+    expect(useEditorStore.getState().drag?.groupFlips?.get(corner.uid)).toBe(true);
+    store.moveDrag({ x: before[2]!.entry.x + 50, y: before[2]!.entry.y + 30 });
+
+    const dragging = useEditorStore.getState();
+    const preview = buildLayout(trackWithDrag(dragging.track, dragging.drag)).pieces[2]!;
+    expect(preview.flip).toBe(true);
+
+    store.endDrag();
+    expect(buildLayout(useEditorStore.getState().track).pieces[2]!.flip).toBe(true);
+    expect(useEditorStore.getState().track.pieces[2]!.flip).toBe(true);
+  });
+
+  it("拖动中批量镜像先把组内解析 flip 落盘再切换", () => {
+    const track = useEditorStore.getState().track;
+    const corner = track.pieces[2]!;
+    const before = buildLayout(track).pieces;
+    const store = useEditorStore.getState();
+    store.select(track.pieces[1]!.uid);
+    store.selectRange(corner.uid);
+    store.beginDrag(corner.uid, { x: before[2]!.entry.x, y: before[2]!.entry.y });
+    store.moveDrag({ x: before[2]!.entry.x + 50, y: before[2]!.entry.y + 30 });
+    const groupPoses = useEditorStore.getState().drag?.groupPoses;
+
+    store.toggleFlipSelected();
+
+    const after = useEditorStore.getState().track;
+    // 解析 flip=true 先落盘，再被批量镜像翻成 false；修复后会错误地翻成 true
+    expect(after.pieces[2]!.flip).toBe(false);
+    expect(after.pieces[2]!.free).toEqual(groupPoses!.get(corner.uid));
   });
 });
