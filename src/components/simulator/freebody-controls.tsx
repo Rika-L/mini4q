@@ -152,6 +152,13 @@ export function FreeBodyControls() {
               onChange={(event) => setParams({ wallFriction: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.wallFriction.toFixed(3)}</span>
           </label>
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-muted-foreground">制动力</span>
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0.2} max={4} step={0.1} value={params.brakeForce}
+              aria-label="制动力"
+              onChange={(event) => setParams({ brakeForce: Number(event.target.value) })} />
+            <span className="w-8 text-right tabular-nums">{params.brakeForce.toFixed(1)}</span>
+          </label>
           <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
         </div>
       )}
