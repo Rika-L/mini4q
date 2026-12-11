@@ -43,6 +43,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/turbopack": "4.3.5",
     "@tauri-apps/cli": "2.13.0",
     "@types/node": "^22.20.7",
