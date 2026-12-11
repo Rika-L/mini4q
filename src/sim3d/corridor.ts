@@ -65,6 +65,10 @@ export class CorridorGuide {
 
     for (const face of scene.faces ?? []) {
       if (face.type !== "road" || (face.points?.length ?? 0) < 4) continue;
+      // Decorative elevated decks (e.g. loop changer canopies) are visible
+      // road but are not drivable; they must not become steering waypoints.
+      // CollisionWorld applies the same filter for ground sampling.
+      if (face.drivable === false) continue;
       const points = face.points!.slice(0, 4).map((point) => ({
         x: point.x * 0.01,
         y: (point.z ?? 0) * 0.01,
@@ -102,6 +106,7 @@ export class CorridorGuide {
   static buildFromStartFace(scene: KLVisualScene, startUid?: string, lane?: number): CorridorGuide {
     const nodes: FaceNode[] = [];
     const ends = new Map<string, number[]>();
+    const startCenters: Vec3[] = [];
     const register = (key: string, index: number): void => {
       const bucket = ends.get(key);
       if (bucket) bucket.push(index);
@@ -109,6 +114,7 @@ export class CorridorGuide {
     };
     for (const face of scene.faces ?? []) {
       if (face.type !== "road" || (face.points?.length ?? 0) < 4) continue;
+      if (face.drivable === false) continue;
       if (lane !== undefined && face.laneIndex !== lane) continue;
       const points = face.points!.slice(0, 4).map((point) => ({
         x: point.x * 0.01,
@@ -116,6 +122,7 @@ export class CorridorGuide {
         z: point.y * 0.01,
       }));
       const center = scale(points.reduce(add, { x: 0, y: 0, z: 0 }), 0.25);
+      if (startUid && face.moduleId === startUid) startCenters.push(center);
       const entry = midpoint(points[0]!, points[3]!);
       const exit = midpoint(points[1]!, points[2]!);
       if (distance2D(entry, exit) < 1e-5) continue;
@@ -138,24 +145,11 @@ export class CorridorGuide {
     }
     if (nodes.length === 0) return new CorridorGuide([]);
     let start = 0;
-    if (startUid) {
-      let startFace = -1;
-      for (let index = 0; index < (scene.faces ?? []).length; index++) {
-        const face = scene.faces![index]!;
-        if (face.type === "road" && face.moduleId === startUid && (lane === undefined || face.laneIndex === lane)) {
-          startFace = index;
-          break;
-        }
-      }
-      const startPoint = startFace >= 0 ? nodes[startFace]?.center : undefined;
-      if (startPoint) {
-        let best = 0;
-        let bestDistance = Infinity;
-        for (let index = 0; index < nodes.length; index++) {
-          const distance = distance2D(nodes[index]!.center, startPoint);
-          if (distance < bestDistance) bestDistance = distance, best = index;
-        }
-        start = best;
+    if (startCenters.length) {
+      let bestDistance = Infinity;
+      for (let index = 0; index < nodes.length; index++) {
+        const distance = Math.min(...startCenters.map((center) => distance2D(nodes[index]!.center, center)));
+        if (distance < bestDistance) bestDistance = distance, start = index;
       }
     }
     return new CorridorGuide(walk(nodes, start));
