@@ -147,7 +147,16 @@ function meshesForModule(layout: KLLayout, module: Module): Mesh[] {
   return sortMeshesByStack((layout.meshes || []).filter((mesh) => mesh.moduleId === module.id), module);
 }
 function rainbowChangerMeshes(module: Module): Mesh[] | null {
-  if (module.databaseShape?.key !== "rainbow-changer" || module.databaseShape.lanes.length !== 3) return null;
+  if (module.databaseShape?.key !== "rainbow-changer") return null;
+  if (module.databaseShape.lanes.length === 5) {
+    return module.databaseShape.lanes.map((lane, laneIndex) => ({
+      moduleId: module.id,
+      laneIndex,
+      left: lane.left.map((point) => ({ ...point })),
+      right: lane.right.map((point) => ({ ...point })),
+    }));
+  }
+  if (module.databaseShape.lanes.length !== 3) return null;
   const angle = (module.pose.angle * Math.PI) / 180;
   const cosine = Math.cos(angle);
   const sine = Math.sin(angle);
