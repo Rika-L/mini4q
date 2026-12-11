@@ -60,7 +60,7 @@ describe("real canyon lightning changer", () => {
 
       let previousTime = 0;
       let respawns = 0;
-      for (let step = 0; step < 30 * 60; step++) {
+      for (let step = 0; step < 60 * 60; step++) {
         vehicle.update(1 / 60);
         const state = vehicle.getState();
         if (state.time + 0.1 < previousTime) respawns++;
