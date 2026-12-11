@@ -43,7 +43,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   toggle: () => set((state) => ({ playing: !state.playing })),
   setPlaying: (playing) => set({ playing }),
   setBraking: (braking) => set({ braking }),
-  reset: () => set((state) => ({ playing: false, time: 0, telemetry: null, events: [], resetKey: state.resetKey + 1 })),
+  reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], resetKey: state.resetKey + 1 })),
   setRate: (rate) => set({ rate }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
   setLane: (lane) => set({ lane: Math.max(0, Math.min(4, Math.round(lane))) }),

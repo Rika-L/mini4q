@@ -205,6 +205,7 @@ export class VehicleSimulation {
 
   reset(position: Vec3, yaw: number): void {
     this.spawn = { position: { ...position }, yaw };
+    this.braking = false;
     this.state = {
       position: { ...position },
       velocity: { x: 0, y: 0, z: 0 },
