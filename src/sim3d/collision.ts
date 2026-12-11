@@ -189,7 +189,7 @@ export class CollisionWorld {
     let impulse = 0;
     for (let pass = 0; pass < 2; pass++) {
       let touched = false;
-      const corrections = new Map<string, { normal: Vec3; penetration: number; intoWall: number }>();
+      const corrections = new Map<string, { normal: Vec3; penetration: number }>();
       for (const triangle of this.near(position.x, position.z, radius + 0.05)) {
         if (triangle.kind !== "wall") continue;
         if (triangle.crossable) continue;
@@ -222,7 +222,6 @@ export class CollisionWorld {
           normal = contactNormal;
         }
         const penetration = Math.min(radius - distance, 0.02);
-        const intoWall = velocity.x * normal.x + velocity.z * normal.z;
         touched = true;
         uid = triangle.uid || uid;
         // Dense wall meshes tessellate one physical barrier into many tiny
@@ -232,7 +231,7 @@ export class CollisionWorld {
         const key = `${triangle.uid || "wall"}|${Math.round(normal.x * 20)}:${Math.round(normal.z * 20)}`;
         const existing = corrections.get(key);
         if (!existing || penetration > existing.penetration) {
-          corrections.set(key, { normal: { ...normal }, penetration, intoWall });
+          corrections.set(key, { normal: { ...normal }, penetration });
         }
       }
       for (const correction of corrections.values()) {
@@ -241,6 +240,9 @@ export class CollisionWorld {
         position.z += correctionNormal.z * correction.penetration;
         const intoWall = velocity.x * correctionNormal.x + velocity.z * correctionNormal.z;
         if (intoWall < 0) {
+          // Use the velocity still heading into the wall at correction time:
+          // the same correction group can be encountered in both solver passes
+          // and a stale value would apply the impulse twice.
           const rawImpulse = -intoWall;
           const affected = Number.isFinite(maxImpulse)
             ? maxImpulse * Math.tanh(rawImpulse / maxImpulse)
