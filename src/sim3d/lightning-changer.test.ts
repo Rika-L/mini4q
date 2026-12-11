@@ -26,6 +26,37 @@ const track = trackSchema.parse({
 const scene = buildVisualScene(analyzeTrack(track).layout, "height");
 
 describe("lightning dragon changer", () => {
+  it("resumes cleanly after pausing inside the changer", () => {
+    for (let lane = 0; lane < 5; lane++) {
+      const pose = startPoseForLane(scene, lane, { startUid: "start" })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, "start", lane);
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let paused = false;
+      let maxChangerRun = 0;
+      let changerRun = 0;
+      for (let step = 0; step < 25 * 60; step++) {
+        if (!paused && vehicle.getState().uid === "changer") {
+          vehicle.setPlaying(false);
+          for (let idle = 0; idle < 60; idle++) vehicle.update(1 / 60);
+          vehicle.setPlaying(true);
+          paused = true;
+        }
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (state.uid === "changer") {
+          changerRun++;
+          maxChangerRun = Math.max(maxChangerRun, changerRun);
+        } else {
+          changerRun = 0;
+        }
+      }
+      expect(paused, `lane ${lane} reaches the changer`).toBe(true);
+      expect(maxChangerRun, `lane ${lane} leaves after a pause`).toBeLessThan(300);
+    }
+  }, 120000);
+
   it("still leaves the changer when the motor is cut mid-run", () => {
     for (let lane = 0; lane < 5; lane++) {
       const pose = startPoseForLane(scene, lane, { startUid: "start" })!;
