@@ -11,8 +11,8 @@ export const metadata = {
 };
 
 function readPlan() {
-  const file = path.join(process.cwd(), "README.md");
-  return parsePlan(readFileSync(file, "utf8"));
+  const planFile = path.join(process.cwd(), "docs", "development-plan.md");
+  return parsePlan(readFileSync(planFile, "utf8"));
 }
 
 export default function ProgressPage() {
@@ -24,7 +24,7 @@ export default function ProgressPage() {
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">开发进度</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          进度来自项目 README 的「开发计划」，每完成一步更新一次。
+          进度来自 docs/development-plan.md，每完成一步更新一次。
         </p>
       </header>
 
