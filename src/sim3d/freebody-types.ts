@@ -41,7 +41,10 @@ export const DEFAULT_PHYSICS_PARAMS: PhysicsParams = {
   frictionCircleStrength: 0.5,
   driveBias: 0.1,
   wallFriction: 0.08,
-  wallAssist: 22,
+  // Effective yaw assist rate in rad/s. Values above MAX_GUIDE_YAW_RATE (4)
+  // and the wall-tangent cap (3) are clamped, so keep the default inside the
+  // useful range instead of a nominal 22 that was silently clamped.
+  wallAssist: 4,
   restitution: 0.02,
   gravity: 9.81,
   maxSpeed: 3.2,

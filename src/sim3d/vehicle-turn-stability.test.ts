@@ -22,6 +22,13 @@ describe("111 default tuning guardrails", () => {
     expect(DEFAULT_PHYSICS_PARAMS.wheelGrip).toBeGreaterThanOrEqual(8.5);
     expect(DEFAULT_PHYSICS_PARAMS.wheelGrip).toBeLessThanOrEqual(9.5);
   });
+
+  it("keeps wall assist inside its effective range", () => {
+    // Values above the 4 rad/s guide cap were silently clamped, making the
+    // upper part of the tuning slider a no-op.
+    expect(DEFAULT_PHYSICS_PARAMS.wallAssist).toBeLessThanOrEqual(4);
+    expect(DEFAULT_PHYSICS_PARAMS.wallAssist).toBeGreaterThan(0);
+  });
 });
 
 describe("111 turn stability", () => {

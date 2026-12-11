@@ -132,9 +132,9 @@ export function FreeBodyControls() {
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">导轮助力</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0} max={40} step={1} value={params.wallAssist}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0} max={4} step={0.1} value={params.wallAssist}
               onChange={(event) => setParams({ wallAssist: Number(event.target.value) })} />
-            <span className="w-8 text-right tabular-nums">{params.wallAssist}</span>
+            <span className="w-8 text-right tabular-nums">{params.wallAssist.toFixed(1)}</span>
           </label>
           <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
         </div>
