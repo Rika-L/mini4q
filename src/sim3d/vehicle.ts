@@ -336,9 +336,10 @@ export class VehicleSimulation {
     const params = this.params;
     const previousPosition = { ...state.position };
     const previousYaw = state.yaw;
-    const previousVelocityHeading = Math.hypot(state.velocity.x, state.velocity.z) > 0.1
+    const hasPreviousVelocityHeading = Math.hypot(state.velocity.x, state.velocity.z) > 0.1;
+    const previousVelocityHeading = hasPreviousVelocityHeading
       ? Math.atan2(state.velocity.x, state.velocity.z)
-      : state.yaw;
+      : 0;
     state.guideYawDelta = 0;
     state.wallVelocityYawDelta = 0;
     state.wallTangentYawDelta = 0;
@@ -635,7 +636,7 @@ export class VehicleSimulation {
       // chassis can rotate without changing that path (reverse-recovery,
       // guide re-aiming) and charging scrub for those rotations made straight
       // running lose speed after a spin or correction.
-      if (previousVelocityHeading !== state.yaw) {
+      if (hasPreviousVelocityHeading) {
         const velocityHeading = Math.atan2(state.velocity.x, state.velocity.z);
         const pathYawRate = angleDelta(previousVelocityHeading, velocityHeading) / dt;
         const lateralDemand = horizontal * Math.abs(pathYawRate);
