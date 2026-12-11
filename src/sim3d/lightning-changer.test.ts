@@ -3,6 +3,7 @@ import { analyzeTrack } from "../core/geom";
 import { trackSchema } from "../core/model/schema";
 import { buildVisualScene } from "../jiangmen/adapter";
 import { CorridorGuide } from "./corridor";
+import type { PhysicsParams } from "./freebody-types";
 import { startPoseForLane, VehicleSimulation } from "./vehicle";
 
 const track = trackSchema.parse({
@@ -25,6 +26,39 @@ const track = trackSchema.parse({
 const scene = buildVisualScene(analyzeTrack(track).layout, "height");
 
 describe("lightning dragon changer", () => {
+  it("still crosses the changer with extreme tuning sliders", () => {
+    const layouts: Array<{ name: string; params: Partial<PhysicsParams> }> = [
+      { name: "slow motor", params: { engineForce: 0.1, maxSpeed: 1 } },
+      { name: "fast motor", params: { engineForce: 8, stallForce: 8, maxSpeed: 15 } },
+      { name: "low grip", params: { lateralGripMu: 0.2, wheelGrip: 1, frictionCircleStrength: 1 } },
+      { name: "high grip", params: { lateralGripMu: 2, wheelGrip: 20, frictionCircleStrength: 0 } },
+      { name: "sticky walls", params: { wallFriction: 0.1, wallAssist: 0 } },
+      { name: "slippery walls", params: { wallFriction: 0, wallAssist: 4 } },
+    ];
+    for (const layout of layouts) {
+      for (let lane = 0; lane < 5; lane++) {
+        const pose = startPoseForLane(scene, lane, { startUid: "start" })!;
+        const guide = CorridorGuide.buildFromStartFace(scene, "start", lane);
+        const vehicle = new VehicleSimulation(scene, layout.params, guide);
+        vehicle.reset(pose.position, pose.yaw);
+        vehicle.setPlaying(true);
+        let changerRun = 0;
+        let maxChangerRun = 0;
+        for (let step = 0; step < 30 * 60; step++) {
+          vehicle.update(1 / 60);
+          const state = vehicle.getState();
+          if (state.uid === "changer") {
+            changerRun++;
+            maxChangerRun = Math.max(maxChangerRun, changerRun);
+          } else {
+            changerRun = 0;
+          }
+        }
+        expect(maxChangerRun, `${layout.name} lane ${lane} crosses promptly`).toBeLessThan(300);
+      }
+    }
+  }, 120000);
+
   it("lets every lane enter the changer and keep moving", () => {
     for (let lane = 0; lane < 5; lane++) {
       const pose = startPoseForLane(scene, lane, { startUid: "start" })!;
