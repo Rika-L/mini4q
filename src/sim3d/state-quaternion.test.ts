@@ -24,6 +24,7 @@ describe("stateQuaternion", () => {
       wallTangentYawDelta: 0,
       wallContacts: 0,
       wallImpulse: 0,
+      braking: false,
     });
     expect(quaternion[0]).toBeCloseTo(0, 5);
     expect(quaternion[1]).toBeCloseTo(Math.SQRT1_2, 5);

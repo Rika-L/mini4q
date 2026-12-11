@@ -180,6 +180,7 @@ export class VehicleSimulation {
       wallTangentYawDelta: 0,
       wallContacts: 0,
       wallImpulse: 0,
+      braking: false,
     };
   }
 
@@ -197,6 +198,7 @@ export class VehicleSimulation {
 
   setBraking(braking: boolean): void {
     this.braking = braking;
+    this.state.braking = braking;
   }
 
   setPlaying(playing: boolean): void {
@@ -226,6 +228,7 @@ export class VehicleSimulation {
       wallTangentYawDelta: 0,
       wallContacts: 0,
       wallImpulse: 0,
+      braking: this.braking,
     };
     this.accumulator = 0;
     this.lowSpeedTime = 0;

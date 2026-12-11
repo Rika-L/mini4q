@@ -45,7 +45,9 @@ describe("vehicle dynamics", () => {
     const vehicle = new VehicleSimulation(rampScene(0));
     vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
     vehicle.setBraking(true);
+    expect(vehicle.getState().braking).toBe(true);
     vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
+    expect(vehicle.getState().braking).toBe(false);
     vehicle.setPlaying(true);
     for (let step = 0; step < 60; step++) vehicle.update(1 / 60);
     expect(vehicle.getState().position.x).toBeGreaterThan(0.1);

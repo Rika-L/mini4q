@@ -84,6 +84,7 @@ export interface VehicleState {
   wallTangentYawDelta: number;
   wallContacts: number;
   wallImpulse: number;
+  braking: boolean;
 }
 
 export interface VehicleTelemetry {
