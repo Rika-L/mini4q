@@ -53,6 +53,23 @@ describe("lane-free vehicle physics", () => {
     expect(landing!.speed, "impact speed reflects the fall").toBeGreaterThan(2);
   });
 
+  it("keeps rolling speed after scraping a wall", () => {
+    // On the 111 track lane 1 scrapes walls through the corners. A second
+    // per-substep tangential damping on top of CollisionWorld's wallFriction
+    // used to bleed the car down to ~2.5 m/s here; sliding along the guide
+    // should keep it above 2.8 m/s.
+    const track = trackSchema.parse(track111);
+    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+    const startUid = track.pieces.find((piece) => piece.defId.startsWith("start"))?.uid;
+    const pose = startPoseForLane(scene, 1, { startUid })!;
+    const guide = CorridorGuide.buildFromStartFace(scene, startUid, 1);
+    const vehicle = new VehicleSimulation(scene, {}, guide);
+    vehicle.reset(pose.position, pose.yaw);
+    vehicle.setPlaying(true);
+    for (let step = 0; step < 20 * 60; step++) vehicle.update(1 / 60);
+    expect(vehicle.getState().speed, "keeps speed after wall scrapes").toBeGreaterThan(2.8);
+  });
+
   it("bleeds horizontal speed while airborne via air drag", () => {
     // A short elevated road: the car accelerates, runs off the edge and flies.
     // Landing distance should shrink as air drag increases.

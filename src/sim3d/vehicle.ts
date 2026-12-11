@@ -419,14 +419,11 @@ export class VehicleSimulation {
       state.wallContacts = wall.contacts;
       state.wallImpulse = wall.impulse;
       state.uid = wall.uid ?? state.uid;
-      if (wall.normal) {
-        const intoWall = state.velocity.x * wall.normal.x + state.velocity.z * wall.normal.z;
-        if (intoWall < 0) {
-          const damping = Math.exp(-2.5 * dt);
-          state.velocity.x = (state.velocity.x + intoWall * wall.normal.x) * damping - intoWall * wall.normal.x;
-          state.velocity.z = (state.velocity.z + intoWall * wall.normal.z) * damping - intoWall * wall.normal.z;
-        }
-      }
+      // CollisionWorld.resolveWalls already cancelled the into-wall component
+      // and applied wallFriction to the tangential velocity. Do not apply a
+      // second normal/tangential correction here: compounding it every 1/240s
+      // step removed most tangential speed on contact and made the car
+      // repeatedly re-collide instead of rolling along the guide.
       const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
       if (state.grounded && horizontalSpeed > 0.15) {
         const desiredYaw = Math.atan2(state.velocity.x, state.velocity.z);
