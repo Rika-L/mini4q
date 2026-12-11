@@ -136,6 +136,13 @@ export function FreeBodyControls() {
               onChange={(event) => setParams({ wallAssist: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.wallAssist.toFixed(1)}</span>
           </label>
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-muted-foreground">墙面摩擦</span>
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0} max={0.1} step={0.002} value={params.wallFriction}
+              aria-label="墙面摩擦"
+              onChange={(event) => setParams({ wallFriction: Number(event.target.value) })} />
+            <span className="w-8 text-right tabular-nums">{params.wallFriction.toFixed(3)}</span>
+          </label>
           <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
         </div>
       )}
