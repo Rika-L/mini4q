@@ -26,12 +26,12 @@ const resources = [
 export default function Home() {
   return (
     <main className="min-h-dvh bg-white text-[#0a0a0a]" style={{ fontFamily: "var(--font-sans), sans-serif" }}>
-      <div className="mx-auto max-w-[1440px] px-6 sm:px-10">
+      <div className="relative mx-auto max-w-[1440px] px-6 sm:px-10"><div className="hero-grid pointer-events-none absolute inset-0 -z-10" />
         <section className="relative grid gap-10 pt-14 pb-16 lg:grid-cols-[minmax(280px,5fr)_7fr] lg:items-start lg:gap-8 lg:pt-20">
           <div className="hero-copy">
             <h1 className="font-display text-[clamp(2.6rem,5vw,4.75rem)] leading-[0.94] tracking-[-0.04em]" aria-label="江门四驱联盟">
-              <span className="title-mask"><span>江门四驱</span></span>
-              <span className="title-mask"><span>联盟</span></span>
+              <span className="title-mask"><span className="title-shine">江门四驱</span></span>
+              <span className="title-mask"><span className="title-shine">联盟</span></span>
             </h1>
             <p className="mt-4 text-[clamp(1.25rem,2vw,1.6rem)] font-semibold leading-snug">
               五轨赛道编辑器
@@ -49,7 +49,7 @@ export default function Home() {
           </div>
 
           <div className="hero-stage relative">
-            <div className="hero-stage-accent absolute inset-x-0 bottom-0 bg-[#d92b21]" style={{ top: 24, left: -12 }} />
+            <div className="stage-scan" /><div className="hero-stage-accent absolute inset-x-0 bottom-0 bg-[#d92b21]" style={{ top: 24, left: -12 }} />
             <div className="relative">
               <HomeTrackDemo />
             </div>
@@ -58,7 +58,7 @@ export default function Home() {
 
         <HomeReveal>
           <section className="pt-24">
-            <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] tracking-[-0.03em]">
+            <h2 data-reveal className="wipe-in font-display text-[clamp(1.75rem,3vw,2.5rem)] tracking-[-0.03em]">
               这头编辑器能做什么
             </h2>
             <div className="mt-10 grid gap-10 sm:grid-cols-3 sm:gap-12">
@@ -93,7 +93,7 @@ export default function Home() {
 
         <HomeReveal>
           <section className="pt-24">
-            <h2 className="font-display text-[24px] tracking-[-0.02em]">入口与资料</h2>
+            <h2 data-reveal className="wipe-in font-display text-[24px] tracking-[-0.02em]">入口与资料</h2>
             <ul className="mt-5 max-w-[560px]">
               {resources.map((item, index) => (
                 <li key={item.href} data-reveal className="py-2.5" style={{ animationDelay: `${index * 80}ms` }}>

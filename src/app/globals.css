@@ -5,9 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-display);
-    --font-display: var(--font-display);
-    --font-sans: var(--font-sans);
+    --font-heading: var(--font-display), "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+    --font-display: var(--font-display), "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+    --font-sans: var(--font-sans), "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -205,5 +205,57 @@
     50% { transform: translateX(4px); }
   }
   .hero-stage-accent { animation: stage-breathe 6s ease-in-out infinite; }
+
+  /* 标题：红黑双色流光缓慢扫过 */
+  @keyframes title-shine {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  .title-shine {
+    background: linear-gradient(100deg, #0a0a0a 20%, #d92b21 42%, #0a0a0a 62%);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: title-shine 7s ease-in-out infinite;
+  }
+
+  /* 赛道舞台：顶部一道扫描光带缓慢下扫 */
+  @keyframes stage-scan {
+    0% { transform: translateY(-100%); opacity: 0; }
+    12% { opacity: .55; }
+    88% { opacity: .55; }
+    100% { transform: translateY(1400%); opacity: 0; }
+  }
+  .stage-scan {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 64px;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(217,43,33,.12), transparent);
+    animation: stage-scan 4.5s ease-in-out infinite;
+    z-index: 3;
+  }
+
+  /* hero 背景：流动的细网格光点 */
+  @keyframes grid-drift {
+    from { background-position: 0 0; }
+    to { background-position: 48px 48px; }
+  }
+  .hero-grid {
+    background-image:
+      radial-gradient(circle at center, rgba(10,10,10,.10) 1px, transparent 1.2px);
+    background-size: 48px 48px;
+    animation: grid-drift 6s linear infinite;
+    opacity: .35;
+  }
+
+  /* 段落标题：进场时从左侧擦入 */
+  @keyframes wipe-in {
+    from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); }
+    to { clip-path: inset(0 0 0 0); transform: none; }
+  }
+  /* 同时有 data-reveal 的标题：进入视口时用 wipe-in 覆盖默认浮现 */
+  .wipe-in.in-view { animation: wipe-in 680ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 }
