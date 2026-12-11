@@ -11,7 +11,7 @@ function downhillScene(): KLVisualScene {
     const y0 = Math.max(0, -x0) * 0.2;
     const y1 = Math.max(0, -x1) * 0.2;
     faces.push({
-      type: "road", moduleId: `road-${index}`, laneIndex: 2, color: "#fff",
+      type: "road", moduleId: `road-${index}`, laneIndex: 2, drivable: true, color: "#fff",
       points: [
         { x: x0 * 100, y: -50, z: y0 * 100 }, { x: x1 * 100, y: -50, z: y1 * 100 },
         { x: x1 * 100, y: 50, z: y1 * 100 }, { x: x0 * 100, y: 50, z: y0 * 100 },
