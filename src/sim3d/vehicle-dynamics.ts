@@ -125,7 +125,11 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   let forwardSpeed = speed + longitudinalAcceleration * dt;
   // Brakes must never push the car backwards: once the requested stop is
   // reached the tyres simply hold the wheels, they do not motor in reverse.
-  if (input.braking && Math.abs(speed) > 1e-6 && Math.sign(forwardSpeed) !== Math.sign(speed)) {
+  if (
+    input.braking &&
+    Math.abs(speed) > 1e-6 &&
+    (Math.sign(forwardSpeed) !== Math.sign(speed) || Math.abs(forwardSpeed) < 1e-9)
+  ) {
     forwardSpeed = 0;
   }
   forwardSpeed = clamp(forwardSpeed, -params.maxSpeed * 0.35, params.maxSpeed);

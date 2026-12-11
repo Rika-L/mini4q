@@ -130,6 +130,16 @@ describe("vehicle dynamics", () => {
     expect(result.forwardSpeed).toBeGreaterThanOrEqual(0);
   });
 
+  it("holds a stopped car on a downhill slope while braking", () => {
+    const result = stepDynamics({
+      forwardSpeed: 0.01, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+      powered: true, braking: true,
+      surface: surfaceFrame({ x: 0.1, y: 0.995, z: 0 }, Math.PI / 2),
+      params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 60,
+    });
+    expect(result.forwardSpeed).toBeGreaterThanOrEqual(0);
+  });
+
   it("scales the whole motor curve with engineForce", () => {
     // The engine-force slider must change launch force at every setting;
     // a fixed stall value used to leave the low end of the slider dead.
