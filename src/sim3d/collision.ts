@@ -155,6 +155,7 @@ export class CollisionWorld {
     const normals: Vec3[] = [];
     for (let pass = 0; pass < 3; pass++) {
       let touched = false;
+      const corrections = new Map<string, { normal: Vec3; penetration: number; intoWall: number }>();
       for (const triangle of this.near(position.x, position.z, radius + 0.05)) {
         if (triangle.kind !== "wall") continue;
         if (position.y > triangle.maxY + radius || position.y < triangle.minY - radius) continue;
@@ -177,19 +178,7 @@ export class CollisionWorld {
         normal = { x: normal.x / horizontal, y: 0, z: normal.z / horizontal };
 
         const penetration = Math.min(radius - distance, 0.02);
-        position.x += normal.x * penetration;
-        position.z += normal.z * penetration;
         const intoWall = velocity.x * normal.x + velocity.z * normal.z;
-        if (intoWall < 0) {
-          velocity.x -= intoWall * (1 + restitution) * normal.x;
-          velocity.z -= intoWall * (1 + restitution) * normal.z;
-          // Tangential friction slows the car when it scrapes along the barrier.
-          const tangentialX = velocity.x - (velocity.x * normal.x + velocity.z * normal.z) * normal.x;
-          const tangentialZ = velocity.z - (velocity.x * normal.x + velocity.z * normal.z) * normal.z;
-          const friction = Math.min(1, wallFriction);
-          velocity.x -= tangentialX * friction;
-          velocity.z -= tangentialZ * friction;
-        }
         touched = true;
         uid = triangle.uid || uid;
         let contactNormal = { x: offset.x / Math.max(distance, 1e-6), y: 0, z: offset.z / Math.max(distance, 1e-6) };
@@ -199,6 +188,31 @@ export class CollisionWorld {
           contactNormal = { x: contactNormal.x / normalLength, y: 0, z: contactNormal.z / normalLength };
           normals.push(contactNormal);
           normal = contactNormal;
+        }
+
+        // Dense wall meshes tessellate one physical barrier into many tiny
+        // triangles. Applying the full push for every triangle sums the same
+        // correction repeatedly and can launch the car across a narrow lane.
+        // Keep only the deepest correction per wall/normal group in this pass.
+        const key = `${triangle.uid || "wall"}|${Math.round(normal.x * 20)}:${Math.round(normal.z * 20)}`;
+        const existing = corrections.get(key);
+        if (!existing || penetration > existing.penetration) {
+          corrections.set(key, { normal: { ...normal }, penetration, intoWall });
+        }
+      }
+      for (const correction of corrections.values()) {
+        const correctionNormal = correction.normal;
+        position.x += correctionNormal.x * correction.penetration;
+        position.z += correctionNormal.z * correction.penetration;
+        const intoWall = velocity.x * correctionNormal.x + velocity.z * correctionNormal.z;
+        if (intoWall < 0) {
+          velocity.x -= intoWall * (1 + restitution) * correctionNormal.x;
+          velocity.z -= intoWall * (1 + restitution) * correctionNormal.z;
+          const tangentialX = velocity.x - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.x;
+          const tangentialZ = velocity.z - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.z;
+          const friction = Math.min(1, wallFriction);
+          velocity.x -= tangentialX * friction;
+          velocity.z -= tangentialZ * friction;
         }
       }
       if (!touched) break;

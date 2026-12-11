@@ -69,12 +69,14 @@ function analyze(records, laneIndex) {
   let lateralRunFrames = 0;
   let rayMissFrames = 0;
   let airborneFrames = 0;
+  let changerFrames = 0;
 
   for (let index = 0; index < records.length; index++) {
     const record = records[index];
     uids.add(record.uid ?? "null");
     if (!record.hit) rayMissFrames++;
     if (record.airborne) airborneFrames++;
+    if (record.uid === "mxfjivju-q9i9oqq0") changerFrames++;
     const laneDistance = record.distances?.[laneIndex];
     if (Number.isFinite(laneDistance)) {
       laneDistances.push(laneDistance);
@@ -153,6 +155,7 @@ function analyze(records, laneIndex) {
     headingLateralFrames,
     rayMissFrames,
     airborneFrames,
+    changerFrames,
     uniqueUids: uids.size,
     visitedChangerUids: [...uids].filter((uid) => typeof uid === "string" && uid.includes("rainbow")),
     examples,
@@ -164,6 +167,8 @@ function analyze(records, laneIndex) {
   if (wrongLaneFrames > 0) failures.push(`wrong lane frames=${wrongLaneFrames}`);
   if (headingLateralFrames > 0) failures.push(`heading lateral frames=${headingLateralFrames}`);
   if (stats.progressDelta === null || stats.progressDelta <= 0) failures.push("progress did not advance");
+  if (changerFrames === 0) failures.push("never reached the rainbow changer");
+  if (airborneFrames > 30) failures.push(`airborne frames=${airborneFrames}`);
   stats.pass = failures.length === 0;
   stats.failures = failures;
   return stats;
