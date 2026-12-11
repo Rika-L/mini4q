@@ -63,12 +63,16 @@ interface Gesture {
   shiftKey: boolean;
 }
 
-/** 超过这个像素距离才算拖动，否则视为点击 */
+/** 鼠标的点击容差 */
 export const TAP_SLOP = 4;
+/** 手指的点击容差：触摸抖动比鼠标大，太小会把点击误判成拖动 */
+export const TOUCH_TAP_SLOP = 10;
 
 export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement | null>, { onTap, onDragStart, onDragMove, onDragEnd, onHover, onBoxSelect, onBoxChange, layout, pick }: GestureOptions) {
   const pointers = useRef(new Map<number, PointerSpot>());
   const gesture = useRef<Gesture | null>(null);
+  /** 本次按下的点击容差，触摸比鼠标更宽松 */
+  const tapSlop = useRef(TAP_SLOP);
   /** 本次按下后移动过的距离，用来区分点击与拖动 */
   const moved = useRef(0);
   /** 本次触摸过程中是否出现过两根手指，出现过就不算点击 */
@@ -163,6 +167,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       const point = localPoint(event);
       pointers.current.set(event.pointerId, point);
       moved.current = 0;
+      tapSlop.current = event.pointerType === "mouse" ? TAP_SLOP : TOUCH_TAP_SLOP;
       if (pointers.current.size === 1) {
         // 先记下按在哪里，等移动超过阈值再决定是拖动模块还是平移画布
         const world = toWorld(point);
@@ -230,7 +235,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       moved.current += Math.hypot(current.x - previous.x, current.y - previous.y);
       const { viewport, setCamera } = useEditorStore.getState();
       const g = gesture.current;
-      const active = moved.current > TAP_SLOP ? resolve(g) : g;
+      const active = moved.current > tapSlop.current ? resolve(g) : g;
 
       if (active.mode === "pending") return;
 
@@ -300,7 +305,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
       }
       // 单指点击（没有拖动、没有出现过第二根手指）用来选中或取消选中。
       // pointercancel 是系统中断（来电、手势切换），不是用户点击，不能触发选中。
-      if (allowTap && wasSingle && g?.mode === "pending" && !multiTouch.current && moved.current <= TAP_SLOP) {
+      if (allowTap && wasSingle && g?.mode === "pending" && !multiTouch.current && moved.current <= tapSlop.current) {
         onTap?.(g.world, g.shiftKey);
       }
 

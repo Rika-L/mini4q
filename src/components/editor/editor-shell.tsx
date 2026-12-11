@@ -112,7 +112,7 @@ export function EditorShell() {
   }, [track.name]);
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-background text-sm">
+    <div className="flex h-[calc(100dvh-3rem)] flex-col overflow-hidden bg-background text-sm sm:h-[calc(100dvh-3.5rem)]">
       <EditorHeader
         actions={{
           save: () => void save(),
@@ -138,7 +138,7 @@ export function EditorShell() {
       />
 
       {/* 视图栏：只保留视图切换、2D 缩放和统一的「视图设置」入口 */}
-      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b px-2">
+      <div className="flex min-h-9 shrink-0 items-center justify-between gap-1.5 border-b px-2 py-1 sm:py-0">
         <div className="flex min-w-0 items-center gap-2">
           <ButtonGroup aria-label="视图切换">
             {(["2d", "3d", "canvas"] as const).map((mode) => (
@@ -147,7 +147,7 @@ export function EditorShell() {
                 size="xs"
                 variant={viewMode === mode ? "default" : "ghost"}
                 aria-pressed={viewMode === mode}
-                title={mode === "2d" ? "2D 编辑" : mode === "3d" ? "3D 预览（与闸门 Canvas 同源）：拖动环绕，滚轮缩放，右键平移" : "Canvas 预览：闸门四驱联盟画法"}
+              title={mode === "2d" ? "2D 编辑" : mode === "3d" ? "3D 预览：拖动环绕，双指缩放，长按平移" : "Canvas 预览：闸门四驱联盟画法"}
                 onClick={() => setViewMode(mode)}
               >
                 {mode === "2d" ? "2D" : mode === "3d" ? "3D" : "Canvas"}
@@ -155,7 +155,7 @@ export function EditorShell() {
             ))}
           </ButtonGroup>
           {is2d && (
-            <ButtonGroup>
+            <ButtonGroup className="max-sm:hidden">
               <Button size="icon-xs" variant="ghost" aria-label="缩小" title="缩小" onClick={() => zoomBy(1 / 1.25)}>
                 <ZoomOut className="size-3.5" />
               </Button>
@@ -171,6 +171,20 @@ export function EditorShell() {
         </div>
 
         <div className="flex items-center gap-1">
+          {is2d && (
+            <div className="flex items-center gap-0.5 sm:hidden">
+              <Button size="icon-xs" variant="ghost" aria-label="缩小" title="缩小" onClick={() => zoomBy(1 / 1.25)}>
+                <ZoomOut className="size-3.5" />
+              </Button>
+              <span className="w-9 text-center text-[10px] tabular-nums text-muted-foreground">{zoom}%</span>
+              <Button size="icon-xs" variant="ghost" aria-label="放大" title="放大" onClick={() => zoomBy(1.25)}>
+                <ZoomIn className="size-3.5" />
+              </Button>
+              <Button size="icon-xs" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
+                <Maximize className="size-3.5" />
+              </Button>
+            </div>
+          )}
           {viewMode === "3d" && (
             <Button size="icon-xs" variant="ghost" aria-label="3D 截图" title="保存当前 3D 画面为 PNG" onClick={capture3d}>
               <Camera className="size-3.5" />
@@ -182,12 +196,12 @@ export function EditorShell() {
               aria-label="视图设置"
               title="视图设置：着色、难点标注、网格、Canvas 视角"
               onClick={() => setViewSettingsOpen(true)}
-              className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-8 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-7"
             >
               <Settings2 className="size-3.5" />
-              视图设置
+              <span className="max-sm:hidden">视图设置</span>
             </button>
-            <SheetContent side="right" className="w-72">
+            <SheetContent side="right" className="w-[min(20rem,85vw)] max-h-[85dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
               <SheetHeader>
                 <SheetTitle>视图设置</SheetTitle>
                 <SheetDescription className="sr-only">着色方式、标注、网格与预览视角</SheetDescription>
@@ -212,7 +226,7 @@ export function EditorShell() {
                       </Toggle>
                     )}
                     {viewMode === "canvas" && (
-                      <Toggle size="sm" variant="outline" pressed={canvasFreeView} onPressedChange={toggleCanvasFreeView} title="闸门四驱联盟自由视角：拖动旋转、滚轮缩放、右键或双指平移" className="justify-start text-xs">
+                      <Toggle size="sm" variant="outline" pressed={canvasFreeView} onPressedChange={toggleCanvasFreeView} title="自由视角：单指旋转、双指缩放与平移" className="justify-start text-xs">
                         自由视角
                       </Toggle>
                     )}
@@ -220,7 +234,7 @@ export function EditorShell() {
                 </section>
                 {viewMode !== "2d" && (
                   <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    {viewMode === "3d" ? "与闸门 Canvas 同源 · 拖动环绕 · 滚轮缩放 · 右键平移" : canvasFreeView ? "拖动旋转 · 滚轮缩放 · 右键平移" : "固定视角 · 自动适应窗口"}
+                    {viewMode === "3d" ? "单指拖动环绕 · 双指缩放与平移" : canvasFreeView ? "单指旋转 · 双指缩放与平移" : "固定视角 · 自动适应窗口"}
                   </p>
                 )}
               </div>
@@ -251,7 +265,8 @@ export function EditorShell() {
                 <div>
                   <p className="text-sm font-medium">空画布</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    从右侧零件库点击第一块模块开始搭建，也可以先放「起点」再连接直道与弯道。
+                    <span className="max-sm:hidden">从右侧零件库点击第一块模块开始搭建，也可以先放「起点」再连接直道与弯道。</span>
+                    <span className="sm:hidden">从下方零件栏点击第一块模块开始搭建，也可以先放「起点」再连接直道与弯道。</span>
                   </p>
                 </div>
               </div>
@@ -280,7 +295,7 @@ export function EditorShell() {
       )}
 
       {/* 统计状态条：单行紧凑显示，错误与警告以图标提示 */}
-      <footer className="flex h-7 shrink-0 items-center gap-x-4 gap-y-0 overflow-x-auto border-t px-3 text-[11px] whitespace-nowrap">
+      <footer className="flex min-h-7 shrink-0 flex-wrap items-center gap-x-4 gap-y-0.5 border-t px-3 py-1 text-[11px] whitespace-nowrap max-sm:pb-[calc(0.25rem+env(safe-area-inset-bottom))]">
         <span
           className={cn(
             "shrink-0 font-medium",

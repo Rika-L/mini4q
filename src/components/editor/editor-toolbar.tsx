@@ -171,7 +171,7 @@ export function EditorToolbar() {
             <MoreHorizontal className="size-3.5" />
             更多
           </button>
-          <SheetContent side="right" className="w-72">
+          <SheetContent side="right" className="w-[min(18rem,85vw)] max-h-[85dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
             <SheetHeader>
               <SheetTitle>更多编辑操作</SheetTitle>
               <SheetDescription className="sr-only">多选、旋转和镜像等低频操作</SheetDescription>
@@ -238,12 +238,12 @@ function ToolButton({ label, title, disabled, active, onClick, children }: { lab
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button size="icon-xs" variant={active ? "secondary" : "ghost"} aria-label={label} title={title} disabled={disabled} onClick={onClick} />
+          <Button size="icon-sm" variant={active ? "secondary" : "ghost"} aria-label={label} title={title} disabled={disabled} onClick={onClick} />
         }
       >
         {children}
       </TooltipTrigger>
-      <TooltipContent side="bottom" className="text-xs">{title}</TooltipContent>
+      <TooltipContent side="bottom" className="hidden text-xs sm:block">{title}</TooltipContent>
     </Tooltip>
   );
 }

@@ -37,12 +37,12 @@ export function FreeBodyControls() {
   ];
 
   return (
-    <div className="pointer-events-auto absolute right-3 top-3 z-10 w-[min(360px,calc(100%-24px))] rounded-lg border bg-card/95 p-2.5 shadow-sm backdrop-blur-sm">
+    <div className="pointer-events-auto absolute right-3 top-3 z-10 w-[min(360px,calc(100%-24px))] rounded-lg border bg-card/95 p-2.5 shadow-sm backdrop-blur-sm max-sm:max-h-[calc(100dvh-7rem)] max-sm:overflow-y-auto">
       <div className="flex items-center gap-1.5">
-        <Button size="icon-xs" variant={playing ? "secondary" : "default"} aria-label={playing ? "暂停" : "播放"} onClick={toggle}>
+        <Button size="icon-sm" className="max-sm:size-8" variant={playing ? "secondary" : "default"} aria-label={playing ? "暂停" : "播放"} onClick={toggle}>
           {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
         </Button>
-        <Button size="icon-xs" variant="ghost" aria-label="重置" title="重置车辆" onClick={reset}>
+        <Button size="icon-sm" className="max-sm:size-8" variant="ghost" aria-label="重置" title="重置车辆" onClick={reset}>
           <RotateCcw className="size-3.5" />
         </Button>
         <span className="tabular-nums text-xs text-muted-foreground">{time.toFixed(1)}s</span>

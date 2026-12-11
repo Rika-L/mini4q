@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Figtree, League_Spartan } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -16,10 +16,17 @@ export const metadata: Metadata = {
   description: "江门四驱联盟官方画法内核：迷你四驱车五轨赛道 2D 编辑、3D 环绕预览、零件图鉴与布局图导出。",
 };
 
+/** 明确移动端视口，避免双指缩放与浏览器自动放大干扰画布手势。 */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#ffffff",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="zh-CN" className={cn("font-sans", figtree.variable, league.variable)}>
-      <body className="min-h-dvh bg-background text-foreground antialiased">
+      <body className="min-h-dvh bg-background text-foreground antialiased [padding-bottom:env(safe-area-inset-bottom)]">
       <SiteHeader />
       {children}
       <Toaster position="top-center" />
