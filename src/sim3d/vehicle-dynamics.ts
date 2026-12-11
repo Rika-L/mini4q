@@ -182,11 +182,16 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // corners cost speed, instead of the car carrying full throttle exit speed
   // through every bend. Only the energy actually removed from lateral motion
   // is deducted, so straight-line acceleration is unaffected.
-  const lateralSpeedLost = Math.abs(input.lateralSpeed) - Math.abs(lateralSpeed);
-  if (lateralSpeedLost > 0 && Math.abs(speed) > 0.1) {
-    const scrubEnergy = 0.5 * mass * lateralSpeedLost ** 2;
+  const beforeLateralSpeedSquared = input.lateralSpeed ** 2;
+  const afterLateralSpeedSquared = lateralSpeed ** 2;
+  if (afterLateralSpeedSquared < beforeLateralSpeedSquared && Math.abs(speed) > 0.1) {
+    // Kinetic energy actually removed from the lateral motion. Using the
+    // squared speed difference here would remove energy proportional to dt²,
+    // making scrub vanish at 240 Hz but be strong at 60 Hz. The real delta is
+    // linear in dt and makes high-speed slides cost noticeably more speed.
+    const scrubEnergy = 0.5 * mass * (beforeLateralSpeedSquared - afterLateralSpeedSquared);
     const scrubSpeedLoss = 0.2 * scrubEnergy / (mass * Math.max(0.1, Math.abs(forwardSpeed)));
-    forwardSpeed -= Math.sign(forwardSpeed) * Math.min(scrubSpeedLoss, Math.abs(forwardSpeed) * 0.01);
+    forwardSpeed -= Math.sign(forwardSpeed) * Math.min(scrubSpeedLoss, gripLimit * dt);
   }
 
   const wheelbase = Math.max(0.05, input.wheelbase);

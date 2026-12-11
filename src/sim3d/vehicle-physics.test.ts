@@ -310,6 +310,33 @@ describe("vehicle dynamics", () => {
     expect(sliding.forwardSpeed).toBeGreaterThan(straight.forwardSpeed - 0.05);
   });
 
+  it("makes tyre scrub frame-rate independent", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS, rollingResistance: 0, dragCoefficient: 0 };
+    const base = {
+      forwardSpeed: 3, lateralSpeed: 3, yawRate: 0, wheelbase: 0.09,
+      powered: false, surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0), params,
+    };
+    // With no motor/rolling/drag/slope, the only longitudinal change is tyre
+    // scrub. A hard slide saturates the grip-limited cap, so one 1/60 s step
+    // and four 1/240 s steps must remove the same speed. The old per-step 1%
+    // cap made this depend on the integration step.
+    const coarse = stepDynamics({ ...base, dt: 1 / 60 });
+    let fineSpeed = base.forwardSpeed;
+    let fineLateralSpeed = base.lateralSpeed;
+    for (let index = 0; index < 4; index++) {
+      const fine = stepDynamics({
+        ...base, dt: 1 / 240, forwardSpeed: fineSpeed, lateralSpeed: fineLateralSpeed,
+      });
+      fineSpeed = fine.forwardSpeed;
+      fineLateralSpeed = fine.lateralSpeed;
+    }
+    const coarseLoss = base.forwardSpeed - coarse.forwardSpeed;
+    const fineLoss = base.forwardSpeed - fineSpeed;
+    expect(coarseLoss).toBeGreaterThan(0);
+    expect(coarseLoss).toBeLessThanOrEqual(coarse.lateralGripLimit / 60 + 1e-6);
+    expect(Math.abs(coarseLoss - fineLoss) / coarseLoss).toBeLessThan(0.15);
+  });
+
   it("spends grip budget on acceleration, reducing lateral grip", () => {
     const surface = surfaceFrame({ x: 0, y: 1, z: 0 }, 0);
     const coasting = stepDynamics({
