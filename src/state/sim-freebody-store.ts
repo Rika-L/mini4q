@@ -49,6 +49,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   setLane: (lane) => set({ lane: Math.max(0, Math.min(4, Math.round(lane))) }),
   setParams: (patch) => set((state) => ({ params: { ...state.params, ...patch } })),
   resetParams: () => set({ params: { ...DEFAULT_PHYSICS_PARAMS } }),
-  advance: (seconds) => set((state) => ({ time: state.time + seconds * state.rate })),
+  // Callers pass simulated seconds, already scaled by the selected rate.
+  advance: (seconds) => set((state) => ({ time: state.time + seconds })),
   addEvents: (events) => set((state) => (events.length ? { events: [...state.events, ...events].slice(-100) } : state)),
 }));
