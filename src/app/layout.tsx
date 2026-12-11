@@ -10,10 +10,10 @@ const league = League_Spartan({ subsets: ["latin"], variable: "--font-display", 
 
 export const metadata: Metadata = {
   title: {
-    default: "迷你四驱车五轨赛道编辑器",
-    template: "%s · 迷你四驱车五轨赛道编辑器",
+    default: "江门四驱联盟 · 五轨赛道编辑器",
+    template: "%s · 江门四驱联盟五轨赛道编辑器",
   },
-  description: "网页版迷你四驱车赛道设计师：2D 编辑、3D 预览、保存图片，支持手机浏览器。",
+  description: "江门四驱联盟官方画法内核：迷你四驱车五轨赛道 2D 编辑、3D 环绕预览、零件图鉴与布局图导出。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

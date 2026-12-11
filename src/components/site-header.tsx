@@ -56,7 +56,7 @@ export function SiteHeader() {
             href={withBasePath("/")}
             className="font-display shrink-0 text-[15px] font-bold tracking-tight text-[#0a0a0a] hover:text-[#d92b21] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92b21] focus-visible:ring-offset-2"
           >
-            五轨赛道编辑器
+            江门四驱联盟 · 五轨赛道编辑器
           </Link>
         </div>
 
