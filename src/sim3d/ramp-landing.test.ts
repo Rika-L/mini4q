@@ -73,4 +73,21 @@ describe("downhill ramp landing", () => {
     expect(maxAirborne, "lands after the jump").toBeLessThan(1.5);
     expect(final.distance, "keeps moving").toBeGreaterThan(10);
   }, 60000);
+
+  it("emits an airborne event when the car actually leaves the road", () => {
+    const scene = downhillScene(0.5);
+    const vehicle = new VehicleSimulation(scene, {}, CorridorGuide.build(scene));
+    vehicle.reset({ x: -3, y: 3.045, z: 0 }, Math.PI / 2);
+    vehicle.setPlaying(true);
+    const airborneEvents = [];
+    let maxAirborne = 0;
+    for (let step = 0; step < 15 * 60; step++) {
+      const events = vehicle.update(1 / 60);
+      airborneEvents.push(...events.filter((event) => event.type === "airborne"));
+      maxAirborne = Math.max(maxAirborne, vehicle.getState().airborneTime);
+    }
+    expect(maxAirborne, "the ramp produces a real jump").toBeGreaterThan(0.08);
+    expect(airborneEvents.length, "jump emits an airborne event").toBeGreaterThan(0);
+    expect(airborneEvents[0]?.speed ?? 0).toBeGreaterThan(0);
+  }, 60000);
 });

@@ -165,6 +165,7 @@ export class VehicleSimulation {
   private accumulator = 0;
   private lastWallEvent = -Infinity;
   private lastLandingEvent = -Infinity;
+  private lastAirborneEvent = -Infinity;
   private lastSurfaceNormal: Vec3 = { x: 0, y: 1, z: 0 };
   private corneringGripLimit = 0;
   private lowSpeedTime = 0;
@@ -264,6 +265,7 @@ export class VehicleSimulation {
     this.guideSuppressedUntil = -Infinity;
     this.lastWallEvent = -Infinity;
     this.lastLandingEvent = -Infinity;
+    this.lastAirborneEvent = -Infinity;
   }
 
   /** Advance by a real-time delta; physics always runs at a fixed step. */
@@ -575,6 +577,17 @@ export class VehicleSimulation {
       state.surfaceY = afterGround.y;
     } else {
       state.grounded = false;
+    }
+
+    if (wasGrounded && !state.grounded && state.time - this.lastAirborneEvent > 0.2) {
+      this.lastAirborneEvent = state.time;
+      events.push({
+        type: "airborne",
+        t: state.time,
+        speed: length(state.velocity),
+        position: { ...state.position },
+        uid: state.uid,
+      });
     }
 
     if (!afterGround && state.position.y < -0.6 && state.time - this.lastLandingEvent > 1) {
