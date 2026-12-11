@@ -1,6 +1,8 @@
 import { analyzeTrack, type TrackLayout } from "@/core/geom";
 import type { Track } from "@/core/model/types";
 import type { RendererId } from "@/state/editor-store";
+import { buildTrackLayout, CM_TO_UNITS } from "@/jiangmen/adapter";
+import { PLAN_CATALOG } from "@/jiangmen/plan-footprint";
 import { fitCamera } from "./camera";
 import { drawTrack } from "./draw";
 import { DEFAULT_COLOR_MODE } from "./height-color";
@@ -29,6 +31,41 @@ export interface RenderImageOptions {
 const CAPTION_HEIGHT = 96;
 /** 导出画布最大高度：极端高宽比的赛道按比例整体缩小，避免生成上亿像素导致浏览器内存溢出 */
 const MAX_IMAGE_HEIGHT = 4000;
+
+/**
+ * 导出取景边界：江门渲染器用标准平面足迹（PLAN_CATALOG）绘制，部分模块的
+ * 实际占地大于核心几何 bounds。取两者并集，避免赛道底部/右侧被画布裁掉。
+ */
+function renderedBounds(layout: TrackLayout) {
+  const core = layout.stats.bounds;
+  try {
+    const klLayout = buildTrackLayout(layout, PLAN_CATALOG);
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const mesh of klLayout.meshes) {
+      for (const point of mesh.points ?? []) {
+        const x = point.x / CM_TO_UNITS;
+        const y = point.y / CM_TO_UNITS;
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+    }
+    if (!Number.isFinite(minX) || !Number.isFinite(minY)) return core;
+    return {
+      minX: Math.min(core.minX, minX),
+      maxX: Math.max(core.maxX, maxX),
+      minY: Math.min(core.minY, minY),
+      maxY: Math.max(core.maxY, maxY),
+    };
+  } catch {
+    return core;
+  }
+}
 
 /** 导出画布的尺寸分段：赛道内容区 + 底部说明区 */
 export function imageLayout(bounds: { minX: number; maxX: number; minY: number; maxY: number }, width: number, padding: number, hasCaption: boolean) {
@@ -74,7 +111,7 @@ export function fitCaptionFont(ctx: CanvasRenderingContext2D, text: string, maxW
 export function renderTrackImage(track: Track, options: RenderImageOptions = {}): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
   const layout: TrackLayout = analyzeTrack(track).layout;
-  const { bounds } = layout.stats;
+  const bounds = renderedBounds(layout);
   const width = options.width ?? 1600;
   const padding = options.padding ?? 60;
   const image = imageLayout(bounds, width, padding, !!options.caption);
