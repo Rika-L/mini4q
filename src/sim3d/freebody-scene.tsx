@@ -15,6 +15,11 @@ import { MiniCarModel } from "./mini-car-model";
 
 const CAR_HEIGHT = 0.045;
 
+/** Convert a real frame delta into simulated time, with a stall guard. */
+export function simulationDeltaFor(rawDelta: number, rate: number): number {
+  return Math.min(rawDelta, 0.05) * rate;
+}
+
 const livePose = {
   x: 0, y: 0, z: 0,
   qx: 0, qy: 0, qz: 0, qw: 1,
@@ -154,8 +159,9 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
     vehicle.setParams(store.params);
     vehicle.setPowered(store.playing);
     vehicle.setBraking(store.braking);
-    const events = vehicle.update(Math.min(rawDelta, 0.05));
-    if (store.playing) store.advance(rawDelta);
+    const simulationDelta = simulationDeltaFor(rawDelta, store.rate);
+    const events = vehicle.update(simulationDelta);
+    if (store.playing) store.advance(simulationDelta);
     const state = vehicle.getState();
     const quaternion = stateQuaternion(state);
     const renderPose = vehicle.getRenderPose();
