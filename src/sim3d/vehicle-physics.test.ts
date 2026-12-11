@@ -107,6 +107,17 @@ describe("vehicle dynamics", () => {
     expect(motorForce(params, 1, false)).toBe(0);
   });
 
+  it("uses brake force to stop without reversing", () => {
+    const params = DEFAULT_PHYSICS_PARAMS;
+    const result = stepDynamics({
+      forwardSpeed: 0.5, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+      powered: true, braking: true, surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0),
+      params, dt: 1 / 240,
+    });
+    expect(result.longitudinalAcceleration).toBeLessThan(-params.gravity);
+    expect(result.forwardSpeed).toBeGreaterThanOrEqual(0);
+  });
+
   it("scales the whole motor curve with engineForce", () => {
     // The engine-force slider must change launch force at every setting;
     // a fixed stall value used to leave the low end of the slider dead.

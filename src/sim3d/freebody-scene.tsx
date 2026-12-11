@@ -153,6 +153,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
     const store = useFreeBodySimStore.getState();
     vehicle.setParams(store.params);
     vehicle.setPowered(store.playing);
+    vehicle.setBraking(store.braking);
     const events = vehicle.update(Math.min(rawDelta, 0.05));
     if (store.playing) store.advance(rawDelta);
     const state = vehicle.getState();

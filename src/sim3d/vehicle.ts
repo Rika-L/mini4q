@@ -144,6 +144,7 @@ export class VehicleSimulation {
   private state: VehicleState;
   private params: PhysicsParams;
   private powered = false;
+  private braking = false;
   private accumulator = 0;
   private lastWallEvent = -Infinity;
   private lastLandingEvent = -Infinity;
@@ -192,6 +193,10 @@ export class VehicleSimulation {
 
   setPowered(powered: boolean): void {
     this.powered = powered;
+  }
+
+  setBraking(braking: boolean): void {
+    this.braking = braking;
   }
 
   setPlaying(playing: boolean): void {
@@ -329,6 +334,7 @@ export class VehicleSimulation {
         yawRate: state.yawRate,
         wheelbase: WHEELBASE,
         powered: this.powered,
+        braking: this.braking,
         surface,
         params,
         dt,

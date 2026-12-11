@@ -5,6 +5,7 @@ import { DEFAULT_PHYSICS_PARAMS, type PhysicsParams, type SimCameraMode, type Ve
 
 export interface FreeBodySimState {
   playing: boolean;
+  braking: boolean;
   time: number;
   rate: number;
   cameraMode: SimCameraMode;
@@ -15,6 +16,7 @@ export interface FreeBodySimState {
   resetKey: number;
   toggle: () => void;
   setPlaying: (playing: boolean) => void;
+  setBraking: (braking: boolean) => void;
   reset: () => void;
   setRate: (rate: number) => void;
   setCameraMode: (mode: SimCameraMode) => void;
@@ -29,6 +31,7 @@ export const FREE_BODY_SIM_RATES = [0.5, 1, 2] as const;
 
 export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   playing: false,
+  braking: false,
   time: 0,
   rate: 1,
   cameraMode: "orbit",
@@ -39,6 +42,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   resetKey: 0,
   toggle: () => set((state) => ({ playing: !state.playing })),
   setPlaying: (playing) => set({ playing }),
+  setBraking: (braking) => set({ braking }),
   reset: () => set((state) => ({ playing: false, time: 0, telemetry: null, events: [], resetKey: state.resetKey + 1 })),
   setRate: (rate) => set({ rate }),
   setCameraMode: (cameraMode) => set({ cameraMode }),

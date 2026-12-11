@@ -15,6 +15,7 @@ export interface DynamicsInput {
   yawRate: number;
   wheelbase: number;
   powered: boolean;
+  braking?: boolean;
   surface: SurfaceFrame | null;
   params: PhysicsParams;
   dt: number;
@@ -76,9 +77,12 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // must keep using the full mg.
   const normalLoad = gravityForce * (input.surface?.normal.y ?? 1);
 
-  const drive = motorForce(params, speed, input.powered) * Math.sign(speed >= 0 ? 1 : -1);
+  const drive = motorForce(params, speed, input.powered && !input.braking) * Math.sign(speed >= 0 ? 1 : -1);
   const aero = params.dragCoefficient * speed * Math.abs(speed);
   const rolling = params.rollingResistance * normalLoad * Math.tanh(speed / 0.15);
+  const brake = input.braking && Math.abs(speed) > 1e-6
+    ? Math.sign(speed) * Math.min(Math.abs(params.brakeForce) * normalLoad, Math.abs(speed) * mass / dt)
+    : 0;
   const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
   // Traction limit: the driven wheels can only put down mu*normalLoad before
   // spinning. Without this, the stall force (2.6N on a 0.15kg car) produced
@@ -89,7 +93,7 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // 1.86x overshoot that gave impossible acceleration everywhere.
   const tractionLimit = 1.4 * params.lateralGripMu * normalLoad;
   const tractionForce = clamp(drive, -tractionLimit, tractionLimit);
-  const longitudinalForce = tractionForce - aero - rolling + slopeForce;
+  const longitudinalForce = tractionForce - brake - aero - rolling + slopeForce;
   const longitudinalAcceleration = clamp(longitudinalForce / mass, -25, 25);
 
   // Lateral grip falls as the tires spend capacity on driving/braking. Weight

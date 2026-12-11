@@ -14,6 +14,7 @@ const EVENT_LABEL: Record<string, string> = {
 
 export function FreeBodyControls() {
   const playing = useFreeBodySimStore((state) => state.playing);
+  const braking = useFreeBodySimStore((state) => state.braking);
   const time = useFreeBodySimStore((state) => state.time);
   const rate = useFreeBodySimStore((state) => state.rate);
   const cameraMode = useFreeBodySimStore((state) => state.cameraMode);
@@ -22,6 +23,7 @@ export function FreeBodyControls() {
   const events = useFreeBodySimStore((state) => state.events);
   const params = useFreeBodySimStore((state) => state.params);
   const toggle = useFreeBodySimStore((state) => state.toggle);
+  const setBraking = useFreeBodySimStore((state) => state.setBraking);
   const reset = useFreeBodySimStore((state) => state.reset);
   const setRate = useFreeBodySimStore((state) => state.setRate);
   const setCameraMode = useFreeBodySimStore((state) => state.setCameraMode);
@@ -44,6 +46,13 @@ export function FreeBodyControls() {
         </Button>
         <Button size="icon-xs" variant="ghost" aria-label="重置" title="重置车辆" onClick={reset}>
           <RotateCcw className="size-3.5" />
+        </Button>
+        <Button size="icon-xs" variant={braking ? "secondary" : "ghost"} aria-label="刹车" title="刹车"
+          onPointerDown={() => setBraking(true)}
+          onPointerUp={() => setBraking(false)}
+          onPointerCancel={() => setBraking(false)}
+          onPointerLeave={() => setBraking(false)}>
+          ■
         </Button>
         <span className="tabular-nums text-xs text-muted-foreground">{time.toFixed(1)}s</span>
         <ButtonGroup className="ml-auto">
