@@ -336,6 +336,9 @@ export class VehicleSimulation {
     const params = this.params;
     const previousPosition = { ...state.position };
     const previousYaw = state.yaw;
+    const previousVelocityHeading = Math.hypot(state.velocity.x, state.velocity.z) > 0.1
+      ? Math.atan2(state.velocity.x, state.velocity.z)
+      : state.yaw;
     state.guideYawDelta = 0;
     state.wallVelocityYawDelta = 0;
     state.wallTangentYawDelta = 0;
@@ -627,15 +630,23 @@ export class VehicleSimulation {
     // there the rollers provide the cornering force, not the tyres.
     if (state.grounded && state.wallContacts === 0 && !this.braking) {
       const horizontal = Math.hypot(state.velocity.x, state.velocity.z);
-      const lateralDemand = horizontal * Math.abs(state.yawRate);
-      // Use the same friction-circle limit the tyre model computed this step,
-      // including normal load, load transfer and longitudinal demand.
-      if (horizontal > 0.5 && lateralDemand > this.corneringGripLimit) {
-        const excess = lateralDemand - this.corneringGripLimit;
-        const scrubFactor = Math.max(0.9, 1 - CORNER_SCRUB_RATE * excess * dt / Math.max(0.5, horizontal));
-        state.velocity.x *= scrubFactor;
-        state.velocity.z *= scrubFactor;
-        state.speed = length(state.velocity);
+      // Tyres provide centripetal force when the *velocity* path curves. The
+      // chassis can rotate without changing that path (reverse-recovery,
+      // guide re-aiming) and charging scrub for those rotations made straight
+      // running lose speed after a spin or correction.
+      if (previousVelocityHeading !== state.yaw) {
+        const velocityHeading = Math.atan2(state.velocity.x, state.velocity.z);
+        const pathYawRate = angleDelta(previousVelocityHeading, velocityHeading) / dt;
+        const lateralDemand = horizontal * Math.abs(pathYawRate);
+        // Use the same friction-circle limit the tyre model computed this step,
+        // including normal load, load transfer and longitudinal demand.
+        if (horizontal > 0.5 && lateralDemand > this.corneringGripLimit) {
+          const excess = lateralDemand - this.corneringGripLimit;
+          const scrubFactor = Math.max(0.9, 1 - CORNER_SCRUB_RATE * excess * dt / Math.max(0.5, horizontal));
+          state.velocity.x *= scrubFactor;
+          state.velocity.z *= scrubFactor;
+          state.speed = length(state.velocity);
+        }
       }
     }
 
