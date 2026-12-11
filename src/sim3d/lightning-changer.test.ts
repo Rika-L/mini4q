@@ -26,6 +26,35 @@ const track = trackSchema.parse({
 const scene = buildVisualScene(analyzeTrack(track).layout, "height");
 
 describe("lightning dragon changer", () => {
+  it("still leaves the changer when the motor is cut mid-run", () => {
+    for (let lane = 0; lane < 5; lane++) {
+      const pose = startPoseForLane(scene, lane, { startUid: "start" })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, "start", lane);
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let changed = false;
+      let changerRun = 0;
+      let maxChangerRun = 0;
+      for (let step = 0; step < 20 * 60; step++) {
+        if (!changed && vehicle.getState().uid === "changer") {
+          vehicle.setParams({ engineForce: 0.1, maxSpeed: 1 });
+          changed = true;
+        }
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (state.uid === "changer") {
+          changerRun++;
+          maxChangerRun = Math.max(maxChangerRun, changerRun);
+        } else {
+          changerRun = 0;
+        }
+      }
+      expect(changed, `lane ${lane} reaches the changer`).toBe(true);
+      expect(maxChangerRun, `lane ${lane} leaves after a motor cut`).toBeLessThan(300);
+    }
+  }, 120000);
+
   it("still crosses the changer with extreme tuning sliders", () => {
     const layouts: Array<{ name: string; params: Partial<PhysicsParams> }> = [
       { name: "slow motor", params: { engineForce: 0.1, maxSpeed: 1 } },
