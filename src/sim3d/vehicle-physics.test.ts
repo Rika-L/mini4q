@@ -261,6 +261,24 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("holds a braked car on extreme downhill slopes at low grip", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS, brakeForce: 0.2, lateralGripMu: 0.2 };
+    for (const slope of [0.5, 1, 2]) {
+      const normal = { x: slope / Math.sqrt(1 + slope ** 2), y: 1 / Math.sqrt(1 + slope ** 2), z: 0 };
+      const surface = surfaceFrame(normal, Math.PI / 2);
+      let speed = 0;
+      for (let step = 0; step < 240; step++) {
+        speed = stepDynamics({
+          forwardSpeed: speed, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+          powered: false, braking: true, surface, params, dt: 1 / 240,
+        }).forwardSpeed;
+        expect(Number.isFinite(speed), `slope ${slope}`).toBe(true);
+      }
+      expect(speed, `slope ${slope} may creep when grip is insufficient, but must not reverse`)
+        .toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it("scales the whole motor curve with engineForce", () => {
     // The engine-force slider must change launch force at every setting;
     // a fixed stall value used to leave the low end of the slider dead.
