@@ -24,20 +24,8 @@ export default function Home() {
   return (
     <main className="min-h-dvh bg-white text-[#0a0a0a]" style={{ fontFamily: "var(--font-sans), sans-serif" }}>
       <div className="mx-auto max-w-[1440px] px-6 sm:px-10">
-        {/* 导航 */}
-        <nav className="flex items-center justify-between py-7 text-[15px]">
-          <Link href="/editor" className="font-display font-semibold tracking-tight">
-            五轨赛道编辑器
-          </Link>
-          <div className="flex items-center gap-7">
-            <Link href="/catalog" className="hover:text-[#d92b21]">零件规范</Link>
-            <Link href="/models" className="hover:text-[#d92b21]">图鉴</Link>
-            <Link href="/progress" className="hover:text-[#d92b21]">进度</Link>
-          </div>
-        </nav>
-
         {/* Hero：标题在左上，编辑器片段是主体；红色只作套色偏移露在片段左下 */}
-        <section className="relative grid gap-10 pt-14 pb-16 lg:grid-cols-[minmax(280px,5fr)_7fr] lg:items-start lg:gap-8 lg:pt-24">
+        <section className="relative grid gap-10 pt-14 pb-16 lg:grid-cols-[minmax(280px,5fr)_7fr] lg:items-start lg:gap-8 lg:pt-20">
           <div className="hero-copy">
             <h1
               className="font-display max-w-[12ch] text-[clamp(3rem,5.2vw,5rem)] leading-[0.92] tracking-[-0.04em]"

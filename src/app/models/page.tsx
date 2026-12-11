@@ -9,7 +9,7 @@ export default function ModelsPage() {
   const defs = getCatalog(5);
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8">
+    <main className="mx-auto max-w-7xl px-4 pt-6 pb-8">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">零件模型图鉴</h1>
         <p className="mt-1 text-sm text-muted-foreground">

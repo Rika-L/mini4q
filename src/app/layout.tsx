@@ -3,6 +3,7 @@ import "./globals.css";
 import { Figtree, League_Spartan } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
+import { SiteHeader } from "@/components/site-header";
 
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-sans", weight: ["400", "600"] });
 const league = League_Spartan({ subsets: ["latin"], variable: "--font-display", weight: "700" });
@@ -18,7 +19,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="zh-CN" className={cn("font-sans", figtree.variable, league.variable)}>
-      <body className="min-h-dvh bg-background text-foreground antialiased">{children}
+      <body className="min-h-dvh bg-background text-foreground antialiased">
+      <SiteHeader />
+      {children}
       <Toaster position="top-center" />
     </body>
     </html>

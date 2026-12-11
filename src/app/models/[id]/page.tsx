@@ -37,20 +37,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 type Params = { params: Promise<{ id: string }> };
 
-function BackLink() {
-  return (
-    <Link href="/models" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-      ← 返回零件图鉴
-    </Link>
-  );
-}
-
 export default function PieceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   // 外壳只放不依赖路由参数的部分，让所有详情链接共享同一份预取外壳；
   // 依赖 id 的内容在 Suspense 内流式加载。
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
-      <BackLink />
+    <main className="mx-auto max-w-6xl px-4 pt-6 pb-8">
       <Suspense fallback={<p className="mt-5 text-sm text-muted-foreground">正在加载零件详情…</p>}>
         <PieceDetail params={params} />
       </Suspense>
