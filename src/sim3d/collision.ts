@@ -184,7 +184,7 @@ export class CollisionWorld {
     let uid: string | null = null;
     let normal: Vec3 | null = null;
     const normals: Vec3[] = [];
-    let frictionNormal: Vec3 | null = null;
+    const frictionNormals: Vec3[] = [];
     let impulse = 0;
     for (let pass = 0; pass < 2; pass++) {
       let touched = false;
@@ -217,7 +217,11 @@ export class CollisionWorld {
         if (normalLength > 0.1) {
           contactNormal = { x: contactNormal.x / normalLength, y: 0, z: contactNormal.z / normalLength };
           normals.push(contactNormal);
-          if (!frictionNormal) frictionNormal = contactNormal;
+          // Keep one representative per distinct wall direction so friction
+          // is applied once per physical wall, not once per mesh triangle.
+          const tracked = frictionNormals.some((existing) =>
+            existing.x * contactNormal.x + existing.z * contactNormal.z > 0.95);
+          if (!tracked) frictionNormals.push(contactNormal);
           normal = contactNormal;
         }
         const penetration = Math.min(radius - distance, 0.02);
@@ -256,14 +260,15 @@ export class CollisionWorld {
       if (!touched) break;
       contacts++;
     }
-    if (frictionNormal && wallFriction > 0) {
+    if (frictionNormals.length > 0 && wallFriction > 0) {
       const keep = Math.exp(-wallFriction * dt);
-      const normal = frictionNormal;
-      const intoWall = velocity.x * normal.x + velocity.z * normal.z;
-      const tangentX = velocity.x - intoWall * normal.x;
-      const tangentZ = velocity.z - intoWall * normal.z;
-      velocity.x = intoWall * normal.x + tangentX * keep;
-      velocity.z = intoWall * normal.z + tangentZ * keep;
+      for (const normal of frictionNormals) {
+        const intoWall = velocity.x * normal.x + velocity.z * normal.z;
+        const tangentX = velocity.x - intoWall * normal.x;
+        const tangentZ = velocity.z - intoWall * normal.z;
+        velocity.x = intoWall * normal.x + tangentX * keep;
+        velocity.z = intoWall * normal.z + tangentZ * keep;
+      }
     }
     if (normal === null && normals.length) {
       normal = normals.reduce((sum, item) => ({ x: sum.x + item.x, y: 0, z: sum.z + item.z }), { x: 0, y: 0, z: 0 });
