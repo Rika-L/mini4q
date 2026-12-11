@@ -15,6 +15,8 @@ const BODY_RADIUS = 0.05;
 const WHEELBASE = 0.09;
 const FIXED_STEP = 1 / 240;
 const MAX_GUIDE_YAW_RATE = 4;
+/** Cap on the wall-tangent correction rate; slightly softer than the guide. */
+const MAX_WALL_TANGENT_YAW_RATE = 3;
 const MIN_STEER_SPEED = 1.2;
 const PREVENTIVE_WALL_LOOKAHEAD = 0.9;
 const PREVENTIVE_WALL_BLEND = 0.45;
@@ -439,7 +441,7 @@ export class VehicleSimulation {
           const direction = aligned ? tangent : { x: -tangent.x, y: 0, z: -tangent.z };
           const tangentYaw = Math.atan2(direction.x, direction.z);
           const tangentDelta = angleDelta(state.yaw, tangentYaw);
-          const tangentYawRate = Math.min(params.wallAssist, 3.0);
+          const tangentYawRate = Math.min(params.wallAssist, MAX_WALL_TANGENT_YAW_RATE);
           state.wallTangentYawDelta = clamp(tangentDelta, -tangentYawRate * dt, tangentYawRate * dt);
           const combinedWallYawDelta = turn + state.wallTangentYawDelta;
           const totalWallYawRate = Math.max(wallYawRate, tangentYawRate);
