@@ -362,13 +362,19 @@ export class VehicleSimulation {
         : null;
       const nearWall = state.wallContacts > 0 || !!preventiveNormal;
       if (nearWall) this.guideSuppressedUntil = state.time + 0.04;
-      const wallProximity = nearWall || state.time < this.guideSuppressedUntil ? 1 : 0;
-      state.guideSuppressed = wallProximity > 0;
+      const guideDisabled = state.wallContacts > 0 || state.time < this.guideSuppressedUntil;
+      state.guideSuppressed = guideDisabled;
 
       // The car stays a free rigid body; this only supplies steering intent.
       // The guide is reconstructed from shared road-face edges, with no piece ports or lane order.
       if (this.powered && forwardSpeed > STEER_FADE_SPEED) {
-        const target = wallProximity > 0 ? null : this.guide.targetAhead(state.position, 1.1, forward);
+        // Active wall contact still disables the guide: the wall solver owns
+        // steering there. Preventive proximity only biases the guide target
+        // toward the corridor tangent below, so keep steering active instead
+        // of freezing navigation whenever the lookahead sees a rail.
+        const target = guideDisabled
+          ? null
+          : this.guide.targetAhead(state.position, 1.1, forward);
         if (target) {
           const dx = target.x - state.position.x;
           const dz = target.z - state.position.z;
