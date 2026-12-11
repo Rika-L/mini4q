@@ -2,10 +2,12 @@ import { SiteLink as Link } from "@/components/site-link";
 import { withBasePath } from "@/lib/base-path";
 import Image from "next/image";
 import { HomeTrackDemo } from "./home-track-demo";
+import { HomeReveal } from "./home-reveal";
 
 /**
  * 首页：把「江门四驱联盟」作为产品品牌放到最前，文案只讲编辑器本身能做什么。
  * 白底、墨黑、signal red 仅作印刷套色；真实编辑器片段作为视觉主体。
+ * 动效围绕「赛道正在被拼出来」展开：标题逐行揭示、赛道逐段生长、交互有光效。
  */
 
 const highlights = [
@@ -27,8 +29,9 @@ export default function Home() {
       <div className="mx-auto max-w-[1440px] px-6 sm:px-10">
         <section className="relative grid gap-10 pt-14 pb-16 lg:grid-cols-[minmax(280px,5fr)_7fr] lg:items-start lg:gap-8 lg:pt-20">
           <div className="hero-copy">
-            <h1 className="font-display max-w-[14ch] text-[clamp(2.6rem,5vw,4.75rem)] leading-[0.94] tracking-[-0.04em]">
-              江门四驱联盟
+            <h1 className="font-display text-[clamp(2.6rem,5vw,4.75rem)] leading-[0.94] tracking-[-0.04em]" aria-label="江门四驱联盟">
+              <span className="title-mask"><span>江门四驱</span></span>
+              <span className="title-mask"><span>联盟</span></span>
             </h1>
             <p className="mt-4 text-[clamp(1.25rem,2vw,1.6rem)] font-semibold leading-snug">
               五轨赛道编辑器
@@ -38,74 +41,82 @@ export default function Home() {
             </p>
             <Link
               href={withBasePath("/editor")}
-              className="mt-9 inline-flex items-center bg-[#d92b21] px-5 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#0a0a0a]"
+              className="cta-glow mt-9 inline-flex items-center bg-[#d92b21] px-5 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#0a0a0a]"
               style={{ borderRadius: 2 }}
             >
-              打开编辑器 <span className="ml-2">→</span>
+              <span>打开编辑器</span><span className="ml-2">→</span>
             </Link>
           </div>
 
           <div className="hero-stage relative">
-            <div className="absolute inset-x-0 bottom-0 bg-[#d92b21]" style={{ top: 24, left: -12 }} />
+            <div className="hero-stage-accent absolute inset-x-0 bottom-0 bg-[#d92b21]" style={{ top: 24, left: -12 }} />
             <div className="relative">
               <HomeTrackDemo />
             </div>
           </div>
         </section>
 
-        <section className="reveal pt-24">
-          <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] tracking-[-0.03em]">
-            这头编辑器能做什么
-          </h2>
-          <div className="mt-10 grid gap-10 sm:grid-cols-3 sm:gap-12">
-            {highlights.map((item) => (
-              <div key={item.title}>
-                <h3 className="font-display text-[22px]">{item.title}</h3>
-                <p className="mt-3 max-w-[32ch] text-[16px] leading-7 text-[#6b6b6b]">{item.text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <HomeReveal>
+          <section className="pt-24">
+            <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] tracking-[-0.03em]">
+              这头编辑器能做什么
+            </h2>
+            <div className="mt-10 grid gap-10 sm:grid-cols-3 sm:gap-12">
+              {highlights.map((item, index) => (
+                <div key={item.title} data-reveal style={{ animationDelay: `${index * 110}ms` }}>
+                  <h3 className="font-display text-[22px]">{item.title}</h3>
+                  <p className="mt-3 max-w-[32ch] text-[16px] leading-7 text-[#6b6b6b]">{item.text}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </HomeReveal>
 
-        <section className="reveal relative mt-16 h-[280px] overflow-hidden bg-[#0a0a0a] sm:h-[360px]">
-          <Image
-            src={withBasePath("/images/structure-1.jpg")}
-            alt="钢桁架结构的曲线屋顶"
-            width={1600}
-            height={900}
-            loading="eager"
-            unoptimized
-            className="h-full w-full object-cover opacity-70"
-          />
-          <div className="absolute inset-0 flex items-end p-8 sm:p-12">
-            <p className="font-display max-w-[20ch] text-[clamp(1.5rem,3vw,2.5rem)] leading-tight text-white">
-              成环了吗？切到 3D 绕一圈就知道。
+        <HomeReveal>
+          <section className="relative mt-16 h-[280px] overflow-hidden bg-[#0a0a0a] sm:h-[360px]">
+            <Image
+              src={withBasePath("/images/structure-1.jpg")}
+              alt="钢桁架结构的曲线屋顶"
+              width={1600}
+              height={900}
+              loading="eager"
+              unoptimized
+              className="ambient-zoom h-full w-full object-cover opacity-70"
+            />
+            <div className="absolute inset-0 flex items-end p-8 sm:p-12">
+              <p data-reveal className="font-display max-w-[20ch] text-[clamp(1.5rem,3vw,2.5rem)] leading-tight text-white">
+                成环了吗？切到 3D 绕一圈就知道。
+              </p>
+            </div>
+          </section>
+        </HomeReveal>
+
+        <HomeReveal>
+          <section className="pt-24">
+            <h2 className="font-display text-[24px] tracking-[-0.02em]">入口与资料</h2>
+            <ul className="mt-5 max-w-[560px]">
+              {resources.map((item, index) => (
+                <li key={item.href} data-reveal className="py-2.5" style={{ animationDelay: `${index * 80}ms` }}>
+                  <Link href={withBasePath(item.href)} className="group flex items-baseline justify-between gap-4">
+                    <span className="text-[16px] transition-colors group-hover:text-[#d92b21]">{item.label}</span>
+                    <span className="text-[14px] text-[#6b6b6b] transition-transform group-hover:translate-x-1">{item.value} →</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </HomeReveal>
+
+        <HomeReveal>
+          <section className="pt-28 pb-28">
+            <p data-reveal className="font-display text-[clamp(1.75rem,4vw,3rem)] leading-tight tracking-[-0.03em]">
+              打开编辑器，开始拼你的赛道。
             </p>
-          </div>
-        </section>
-
-        <section className="reveal pt-24">
-          <h2 className="font-display text-[24px] tracking-[-0.02em]">入口与资料</h2>
-          <ul className="mt-5 max-w-[560px]">
-            {resources.map((item) => (
-              <li key={item.href} className="py-2.5">
-                <Link href={withBasePath(item.href)} className="group flex items-baseline justify-between gap-4">
-                  <span className="text-[16px] group-hover:text-[#d92b21]">{item.label}</span>
-                  <span className="text-[14px] text-[#6b6b6b]">{item.value} →</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="reveal pt-28 pb-28">
-          <p className="font-display text-[clamp(1.75rem,4vw,3rem)] leading-tight tracking-[-0.03em]">
-            打开编辑器，开始拼你的赛道。
-          </p>
-          <Link href={withBasePath("/editor")} className="mt-5 inline-block text-[16px] font-semibold text-[#d92b21] hover:underline">
-            进入赛道编辑器 →
-          </Link>
-        </section>
+            <Link href={withBasePath("/editor")} className="mt-5 inline-block text-[16px] font-semibold text-[#d92b21] hover:underline">
+              进入赛道编辑器 →
+            </Link>
+          </section>
+        </HomeReveal>
 
         <footer className="grid gap-1 pb-8 text-[14px] text-[#6b6b6b] sm:grid-cols-3">
           <span>江门四驱联盟 · 五轨赛道编辑器</span>

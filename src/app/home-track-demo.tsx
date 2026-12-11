@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPiece } from "@/core/model/factory";
 import { analyzeTrack } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
@@ -43,6 +43,13 @@ export function HomeTrackDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [track, setTrack] = useState<Track>(makeDemoTrack);
   const [pulse, setPulse] = useState(0);
+  const [grown, setGrown] = useState(0);
+
+  const limit = grown === 0 ? track.pieces.length : grown;
+  const visibleTrack = useMemo(
+    () => (limit >= track.pieces.length ? track : { ...track, pieces: track.pieces.slice(0, limit) }),
+    [track, limit],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -63,7 +70,7 @@ export function HomeTrackDemo() {
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const layout = analyzeTrack(track).layout;
+      const layout = analyzeTrack(visibleTrack).layout;
       const camera: Camera = fitCamera(layout.stats.bounds, width, height, 36, 1.6);
       drawTrack(ctx, layout, camera, { width, height }, dpr, {
         showGrid: false,
@@ -76,18 +83,34 @@ export function HomeTrackDemo() {
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [track, pulse]);
+  }, [visibleTrack, pulse]);
+
+  // 首屏赛道逐段生长：只在用户没有要求减少动态时播放
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const total = track.pieces.length;
+    let frame = 0;
+    setGrown(1);
+    const timer = window.setInterval(() => {
+      frame += 1;
+      setGrown(frame);
+      if (frame >= total) window.clearInterval(timer);
+    }, 130);
+    return () => window.clearInterval(timer);
+  }, [track.pieces.length]);
 
   const add = useCallback((id: string) => {
     setTrack((current) => ({
       ...current,
       pieces: [...current.pieces, createPiece(id, { autoTurn: id === "corner-90" })],
     }));
+    setGrown(0);
     setPulse((n) => n + 1);
   }, []);
 
   const reset = useCallback(() => {
     setTrack(makeDemoTrack());
+    setGrown(0);
     setPulse((n) => n + 1);
   }, []);
 
