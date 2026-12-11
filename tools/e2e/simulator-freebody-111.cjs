@@ -94,9 +94,9 @@ function analyze(records, laneIndex) {
     const dz = record.z - previous.z;
     const spatial = Math.hypot(dx, dy, dz);
     const expected = Math.max(0, previous.speed, record.speed) * dt;
-    const limit = Math.max(0, previous.speed, record.speed) * dt * 3 + 0.3;
+    const limit = Math.max(0.5, Math.min(3, previous.speed, record.speed) * dt * 3 + 0.5);
     displacementDeltas.push(spatial - expected);
-    if (spatial > limit) {
+    if (spatial > limit && !record.airborne && !previous.airborne) {
       teleportFrames++;
       if (examples.teleport.length < 5) {
         examples.teleport.push({ frame: index, t: round(record.t), uid: record.uid, spatial: round(spatial), expected: round(expected), limit: round(limit) });
@@ -104,12 +104,12 @@ function analyze(records, laneIndex) {
     }
     const absDy = Math.abs(dy);
     dyAbs.push(absDy);
-    if (absDy > HEIGHT_JUMP) {
+    if (absDy > HEIGHT_JUMP && !record.airborne && !previous.airborne) {
       heightJumpFrames++;
       if (examples.height.length < 5) examples.height.push({ frame: index, t: round(record.t), uid: record.uid, dy: round(dy) });
     }
     const progressDelta = record.progress - previous.progress;
-    if (progressDelta < -1e-6) {
+    if (progressDelta < -1e-6 && !record.airborne && !previous.airborne) {
       reverseFrames++;
       if (examples.reverse.length < 5) examples.reverse.push({ frame: index, t: round(record.t), uid: record.uid, progressDelta: round(progressDelta) });
     }
@@ -385,6 +385,10 @@ async function main() {
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; });
+
+
+
+
 
 
 

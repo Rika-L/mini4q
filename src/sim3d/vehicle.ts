@@ -1,4 +1,4 @@
-import type { KLVisualScene } from "@/jiangmen/types";
+﻿import type { KLVisualScene } from "@/jiangmen/types";
 import { CollisionWorld, UNIT_SCALE } from "./collision";
 import { CorridorGuide } from "./corridor";
 import {
@@ -255,6 +255,10 @@ export class VehicleSimulation {
     } else {
       state.velocity.y -= params.gravity * dt;
       state.airborneTime += dt;
+      if (state.position.y < -0.6 && this.spawn) {
+        this.reset(this.spawn.position, this.spawn.yaw);
+        return;
+      }
     }
 
     state.position = add(state.position, scale(state.velocity, dt));
@@ -341,3 +345,4 @@ export class VehicleSimulation {
     state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 12);
   }
 }
+

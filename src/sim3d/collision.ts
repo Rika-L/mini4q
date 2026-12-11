@@ -176,7 +176,7 @@ export class CollisionWorld {
         if (horizontal < 0.2) continue;
         normal = { x: normal.x / horizontal, y: 0, z: normal.z / horizontal };
 
-        const penetration = radius - distance;
+        const penetration = Math.min(radius - distance, 0.02);
         position.x += normal.x * penetration;
         position.z += normal.z * penetration;
         const intoWall = velocity.x * normal.x + velocity.z * normal.z;
@@ -321,4 +321,5 @@ function closestPointOnTriangle(point: Vec3, triangle: Triangle): Vec3 {
     z: triangle.a.z + ab.z * v + ac.z * w,
   };
 }
+
 
