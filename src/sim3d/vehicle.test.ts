@@ -36,6 +36,23 @@ function boxScene(): KLVisualScene {
 }
 
 describe("lane-free vehicle physics", () => {
+  it("reports the true impact speed in landing events", () => {
+    const scene = boxScene();
+    const vehicle = new VehicleSimulation(scene);
+    // Drop straight down from rest well above the road; the landing event
+    // must include the downward impact speed, not report ~0 after the
+    // vertical velocity was zeroed on contact.
+    vehicle.reset({ x: 0, y: 5, z: 0 }, 0);
+    const events = vehicle.update(0);
+    let landing: { speed: number } | null = null;
+    for (let step = 0; step < 180 && !landing; step++) {
+      const batch = vehicle.update(1 / 60);
+      landing = batch.find((event) => event.type === "landing") ?? null;
+    }
+    expect(landing, "emits a landing event").not.toBeNull();
+    expect(landing!.speed, "impact speed reflects the fall").toBeGreaterThan(2);
+  });
+
   it("bleeds horizontal speed while airborne via air drag", () => {
     // A short elevated road: the car accelerates, runs off the edge and flies.
     // Landing distance should shrink as air drag increases.

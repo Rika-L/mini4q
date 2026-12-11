@@ -492,6 +492,7 @@ export class VehicleSimulation {
     if (afterGround && !airborneNow && state.velocity.y <= 2.5) {
       state.position.y = afterGround.y + RIDE_HEIGHT;
       const afterSurface = surfaceFrame(afterGround.normal, state.yaw);
+      const landingImpactSpeed = -state.velocity.y;
       // slope is positive downhill, so the height gradient is -slope. Mirror
       // the grounded branch and clamp it: an unclamped projection on a short
       // changer ramp launched the car metres into the air above flat road.
@@ -499,7 +500,9 @@ export class VehicleSimulation {
       state.velocity.y = clamp(followRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
       if (!state.grounded && wasGrounded === false && state.airborneTime > 0.08 && state.time - this.lastLandingEvent > 0.5) {
         this.lastLandingEvent = state.time;
-        events.push({ type: "landing", t: state.time, speed: length(state.velocity), position: { ...state.position }, uid: afterGround.uid || state.uid });
+        // Report the actual impact speed (pre-clearance vertical component),
+        // not the horizontal-only speed left after the landing projection.
+        events.push({ type: "landing", t: state.time, speed: Math.hypot(state.velocity.x, state.velocity.z, Math.max(0, landingImpactSpeed)), position: { ...state.position }, uid: afterGround.uid || state.uid });
       }
       state.grounded = true;
       state.airborneTime = 0;
