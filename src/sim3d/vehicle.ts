@@ -18,6 +18,7 @@ const MAX_GUIDE_YAW_RATE = 4;
 /** Cap on the wall-tangent correction rate; slightly softer than the guide. */
 const MAX_WALL_TANGENT_YAW_RATE = 3;
 const MIN_STEER_SPEED = 1.2;
+const STEER_FADE_SPEED = 0.3;
 const PREVENTIVE_WALL_LOOKAHEAD = 0.9;
 const PREVENTIVE_WALL_BLEND = 0.45;
 const SOFT_WALL_IMPULSE = 0.6;
@@ -363,7 +364,7 @@ export class VehicleSimulation {
 
       // The car stays a free rigid body; this only supplies steering intent.
       // The guide is reconstructed from shared road-face edges, with no piece ports or lane order.
-      if (this.powered && forwardSpeed > MIN_STEER_SPEED) {
+      if (this.powered && forwardSpeed > STEER_FADE_SPEED) {
         const target = wallProximity > 0 ? null : this.guide.targetAhead(state.position, 1.1, forward);
         if (target) {
           const dx = target.x - state.position.x;
@@ -380,7 +381,8 @@ export class VehicleSimulation {
                 targetYaw += angleDelta(targetYaw, tangentYaw) * Math.min(1, approach * PREVENTIVE_WALL_BLEND);
               }
             }
-            const guideYawRate = Math.min(params.wallAssist, MAX_GUIDE_YAW_RATE);
+            const steerScale = clamp((forwardSpeed - STEER_FADE_SPEED) / (MIN_STEER_SPEED - STEER_FADE_SPEED), 0, 1);
+            const guideYawRate = Math.min(params.wallAssist, MAX_GUIDE_YAW_RATE) * steerScale;
             state.guideYawDelta = clamp(angleDelta(state.yaw, targetYaw), -guideYawRate * dt, guideYawRate * dt);
             state.yaw += state.guideYawDelta;
             steeredForward = forwardOf(state.yaw);
