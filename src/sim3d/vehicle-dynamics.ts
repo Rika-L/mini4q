@@ -36,6 +36,8 @@ export interface DynamicsOutput {
 }
 
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+/** Mini 4WD tyres briefly exceed steady-state grip during launches and stops. */
+const PEAK_GRIP_FACTOR = 1.4;
 
 /**
  * Determine the slope and forward direction from a road surface normal.
@@ -104,14 +106,14 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   const brake = input.braking && Math.abs(speed) > 1e-6
     ? Math.sign(speed) * Math.min(
         Math.abs(params.brakeForce) * normalLoad,
-        1.4 * params.lateralGripMu * normalLoad,
+        PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad,
         Math.abs(speed) * mass / dt + gravityAssist,
       )
     : 0;
   // Once stopped, a brake can hold the car against gravity. Without this the
   // grip-capped brake lets a steep downhill push a braked car backwards.
   const hold = input.braking && Math.abs(speed) <= 1e-6
-    ? clamp(slopeForce, -1.4 * params.lateralGripMu * normalLoad, 1.4 * params.lateralGripMu * normalLoad)
+    ? clamp(slopeForce, -PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad, PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad)
     : 0;
   // Traction limit: the driven wheels can only put down mu*normalLoad before
   // spinning. Without this, the stall force (2.6N on a 0.15kg car) produced
@@ -120,7 +122,7 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // A short launch burst is allowed above steady-state grip (mini 4WDs do
   // spin their wheels off the line), but capped well below the old unbounded
   // 1.86x overshoot that gave impossible acceleration everywhere.
-  const tractionLimit = 1.4 * params.lateralGripMu * normalLoad;
+  const tractionLimit = PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad;
   const tractionForce = clamp(drive, -tractionLimit, tractionLimit);
   const longitudinalForce = tractionForce - brake - aero - rolling + slopeForce - hold;
   const longitudinalAcceleration = clamp(longitudinalForce / mass, -25, 25);
