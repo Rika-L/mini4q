@@ -523,10 +523,18 @@ export class VehicleSimulation {
 
     // Visual tilt from the road surface: pitch follows the slope along travel,
     // roll follows the lateral banking. Longitudinal acceleration is not used.
-    const targetRoll = clamp(Math.asin(clamp(-this.lastSurfaceNormal.x * right.x - this.lastSurfaceNormal.z * right.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
-    const targetPitch = clamp(Math.asin(clamp(this.lastSurfaceNormal.x * forward.x + this.lastSurfaceNormal.z * forward.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
-    state.roll += (targetRoll - state.roll) * Math.min(1, dt * 5);
-    state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 5);
+    if (state.grounded) {
+      const targetRoll = clamp(Math.asin(clamp(-this.lastSurfaceNormal.x * right.x - this.lastSurfaceNormal.z * right.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
+      const targetPitch = clamp(Math.asin(clamp(this.lastSurfaceNormal.x * forward.x + this.lastSurfaceNormal.z * forward.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
+      state.roll += (targetRoll - state.roll) * Math.min(1, dt * 5);
+      state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 5);
+    } else {
+      // With no road under the wheels the body has no roll/pitch input and
+      // naturally settles level instead of freezing at its launch attitude.
+      const levelRate = Math.min(1, dt * 3);
+      state.roll += (0 - state.roll) * levelRate;
+      state.pitch += (0 - state.pitch) * levelRate;
+    }
   }
 }
 

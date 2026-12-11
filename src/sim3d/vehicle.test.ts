@@ -68,6 +68,21 @@ describe("lane-free vehicle physics", () => {
     expect(dragDistance).toBeLessThan(noDragDistance);
   });
 
+  it("levels the body roll and pitch while airborne", () => {
+    const scene = boxScene();
+    const vehicle = new VehicleSimulation(scene);
+    // Start high above the road with a tilted attitude; there is no surface
+    // under the wheels, so the body should relax toward level while falling.
+    vehicle.reset({ x: 0, y: 8, z: 0 }, 0);
+    vehicle.setPlaying(true);
+    const tilted = vehicle as unknown as { state: { roll: number; pitch: number } };
+    tilted.state.roll = 0.15;
+    tilted.state.pitch = -0.12;
+    for (let step = 0; step < 60; step++) vehicle.update(1 / 60);
+    expect(Math.abs(vehicle.getState().roll)).toBeLessThan(0.02);
+    expect(Math.abs(vehicle.getState().pitch)).toBeLessThan(0.02);
+  });
+
   it("starts on the visible road and accelerates along its own heading", () => {
     const scene = boxScene();
     const start = startPoseFromScene(scene);
