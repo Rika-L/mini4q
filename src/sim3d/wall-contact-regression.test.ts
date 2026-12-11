@@ -36,6 +36,31 @@ describe("near-coplanar wall contact", () => {
 });
 
 describe("111 wall-contact regression", () => {
+  it("recovers from a low-speed wall wedge without staying stopped", () => {
+    for (let lane = 0; lane < 5; lane++) {
+      const guide = CorridorGuide.buildFromStartFace(scene, startUid, lane);
+      const pose = startPoseForLane(scene, lane, { startUid })!;
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.setParams({ engineForce: 0.25, stallForce: 1 });
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let longestStop = 0;
+      let stop = 0;
+      for (let step = 0; step < 8 * 60; step++) {
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (Math.hypot(state.velocity.x, state.velocity.z) < 0.04) {
+          stop++;
+          longestStop = Math.max(longestStop, stop);
+        } else {
+          stop = 0;
+        }
+      }
+      expect(longestStop, `lane ${lane} recovers from a low-speed stall`).toBeLessThan(120);
+      expect(vehicle.getState().distance, `lane ${lane} keeps moving`).toBeGreaterThan(2);
+    }
+  }, 60000);
+
   it("keeps every lane on the road through the changer", () => {
     for (let lane = 0; lane < 5; lane++) {
       const guide = CorridorGuide.buildFromStartFace(scene, startUid, lane);
