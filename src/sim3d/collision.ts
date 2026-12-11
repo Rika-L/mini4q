@@ -172,6 +172,7 @@ export class CollisionWorld {
     let uid: string | null = null;
     let normal: Vec3 | null = null;
     const normals: Vec3[] = [];
+    let frictionNormal: Vec3 | null = null;
     let impulse = 0;
     for (let pass = 0; pass < 2; pass++) {
       let touched = false;
@@ -204,6 +205,7 @@ export class CollisionWorld {
         if (normalLength > 0.1) {
           contactNormal = { x: contactNormal.x / normalLength, y: 0, z: contactNormal.z / normalLength };
           normals.push(contactNormal);
+          if (!frictionNormal) frictionNormal = contactNormal;
           normal = contactNormal;
         }
         const penetration = Math.min(radius - distance, 0.02);
@@ -235,18 +237,19 @@ export class CollisionWorld {
             velocity.x += affected * (1 + restitution) * correctionNormal.x;
             velocity.z += affected * (1 + restitution) * correctionNormal.z;
           }
-          const tangentialX = velocity.x - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.x;
-          const tangentialZ = velocity.z - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.z;
-          // wallFriction is a per-second coefficient. Applying the raw value on
-          // every 1/240s substep removed ~8% of tangential speed per step, so a
-          // long corner bled the car down to ~1m/s and it could never recover.
-          const friction = 1 - Math.exp(-Math.min(1, wallFriction) * 60 * dt);
-          velocity.x -= tangentialX * friction;
-          velocity.z -= tangentialZ * friction;
         }
       }
       if (!touched) break;
       contacts++;
+    }
+    if (frictionNormal && wallFriction > 0) {
+      const keep = Math.exp(-wallFriction * dt);
+      const normal = frictionNormal;
+      const intoWall = velocity.x * normal.x + velocity.z * normal.z;
+      const tangentX = velocity.x - intoWall * normal.x;
+      const tangentZ = velocity.z - intoWall * normal.z;
+      velocity.x = intoWall * normal.x + tangentX * keep;
+      velocity.z = intoWall * normal.z + tangentZ * keep;
     }
     if (normal === null && normals.length) {
       normal = normals.reduce((sum, item) => ({ x: sum.x + item.x, y: 0, z: sum.z + item.z }), { x: 0, y: 0, z: 0 });

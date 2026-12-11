@@ -40,10 +40,10 @@ export const DEFAULT_PHYSICS_PARAMS: PhysicsParams = {
   lateralGripMu: 0.95,
   frictionCircleStrength: 0.5,
   driveBias: 0.1,
-  // With the 60x per-substep damping this value keeps walls from flinging
-  // the car while preserving corner exit speed (the old 0.08 bled lane 1
-  // down to ~2.67 m/s by the finish line).
-  wallFriction: 0.04,
+  // Exponential tangential retention is exp(-wallFriction * dt) per contact
+  // step, so a full second of scraping keeps exp(-0.008) ≈ 99.2% of speed.
+  // Higher values stall the guide dead-ends and cause reverse travel.
+  wallFriction: 0.008,
   // Effective yaw assist rate in rad/s. Values above MAX_GUIDE_YAW_RATE (4)
   // and the wall-tangent cap (3) are clamped, so keep the default inside the
   // useful range instead of a nominal 22 that was silently clamped.
