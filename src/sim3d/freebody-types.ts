@@ -22,16 +22,16 @@ export interface PhysicsParams {
 
 export const DEFAULT_PHYSICS_PARAMS: PhysicsParams = {
   massKg: 0.15,
-  engineForce: 2.4,
+  engineForce: 1.6,
   brakeForce: 1.2,
   rollingResistance: 0.012,
   dragCoefficient: 0.012,
   wheelGrip: 9,
-  wallFriction: 0.22,
+  wallFriction: 0.08,
   wallAssist: 22,
-  restitution: 0.12,
+  restitution: 0.02,
   gravity: 9.81,
-  maxSpeed: 3.6,
+  maxSpeed: 2.4,
 };
 
 export type VehicleEventType = "wall" | "airborne" | "landing" | "offtrack";

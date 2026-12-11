@@ -13,6 +13,8 @@ const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.055;
 const FIXED_STEP = 1 / 240;
 const MAX_YAW_RATE = Math.PI * 5;
+const MIN_STEER_SPEED = 1.2;
+const MAX_ACCELERATION = 14;
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const scale = (a: Vec3, factor: number): Vec3 => ({ x: a.x * factor, y: a.y * factor, z: a.z * factor });
@@ -227,7 +229,8 @@ export class VehicleSimulation {
       const drag = params.dragCoefficient * forwardSpeed * Math.abs(forwardSpeed);
       const rolling = params.rollingResistance * (forwardSpeed > 0 ? 1 : -1);
       const gravityAlongForward = -params.gravity * (ground.normal.x * forward.x + ground.normal.z * forward.z) * ground.normal.y;
-      forwardSpeed += (drive - drag - rolling + gravityAlongForward) * dt;
+      const acceleration = clamp(drive - drag - rolling + gravityAlongForward, -MAX_ACCELERATION, MAX_ACCELERATION);
+      forwardSpeed += acceleration * dt;
       forwardSpeed = clamp(forwardSpeed, -params.maxSpeed * 0.35, params.maxSpeed);
 
       // Tyres resist sideways motion; walls still supply the real centripetal constraint.
@@ -235,7 +238,7 @@ export class VehicleSimulation {
 
       // The car stays a free rigid body; this only supplies steering intent.
       // The guide is reconstructed from shared road-face edges, with no piece ports or lane order.
-      if (this.powered && forwardSpeed > 1.0) {
+      if (this.powered && forwardSpeed > MIN_STEER_SPEED) {
         const target = this.guide.targetAhead(state.position);
         if (target) {
           const dx = target.x - state.position.x;
@@ -245,8 +248,15 @@ export class VehicleSimulation {
             state.yaw += clamp(angleDelta(state.yaw, targetYaw), -params.wallAssist * dt, params.wallAssist * dt);
             steeredForward = forwardOf(state.yaw);
             steeredRight = rightOf(state.yaw);
-            forwardSpeed = state.velocity.x * steeredForward.x + state.velocity.z * steeredForward.z;
-            lateralSpeed = state.velocity.x * steeredRight.x + state.velocity.z * steeredRight.z;
+            // Rotate the already-integrated velocity into the new basis instead of
+            // projecting the stale pre-step velocity: the latter drops this frame's
+            // acceleration every time the guide steers, pinning the car near 1 m/s.
+            const integratedVelocity = {
+              x: steeredForward.x * forwardSpeed + steeredRight.x * lateralSpeed,
+              z: steeredForward.z * forwardSpeed + steeredRight.z * lateralSpeed,
+            };
+            forwardSpeed = integratedVelocity.x * steeredForward.x + integratedVelocity.z * steeredForward.z;
+            lateralSpeed = integratedVelocity.x * steeredRight.x + integratedVelocity.z * steeredRight.z;
           }
         }
       }
@@ -341,8 +351,8 @@ export class VehicleSimulation {
     // Visual tilt: small pitch from longitudinal acceleration, roll from surface banking.
     const targetRoll = Math.asin(clamp(-this.lastSurfaceNormal.x * right.x - this.lastSurfaceNormal.z * right.z, -0.6, 0.6));
     const targetPitch = Math.asin(clamp(this.lastSurfaceNormal.x * forward.x + this.lastSurfaceNormal.z * forward.z, -0.6, 0.6));
-    state.roll += (targetRoll - state.roll) * Math.min(1, dt * 12);
-    state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 12);
+    state.roll += (targetRoll - state.roll) * Math.min(1, dt * 5);
+    state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 5);
   }
 }
 
