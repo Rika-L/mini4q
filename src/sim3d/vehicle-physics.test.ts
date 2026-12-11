@@ -355,6 +355,23 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("lets banking raise lateral grip consistently with longitudinal grip", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS, rollingResistance: 0, dragCoefficient: 0 };
+    // Heading +X; a normal leaning toward -Z is a bank that presses a car
+    // cornering right (lateralSpeed < 0) harder into the track.
+    const surface = surfaceFrame({ x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, Math.PI / 2);
+    const flatSurface = surfaceFrame({ x: 0, y: 1, z: 0 }, Math.PI / 2);
+    const base = {
+      forwardSpeed: 0, yawRate: 0, wheelbase: 0.09, powered: true, params, dt: 1 / 240,
+    };
+    const flat = stepDynamics({ ...base, lateralSpeed: -6, surface: flatSurface });
+    const banked = stepDynamics({ ...base, lateralSpeed: -6, surface });
+    // At zero forward speed the drive force is traction-limited by the same
+    // banked normal load; the cornering budget must respond the same way.
+    expect(banked.lateralGripLimit).toBeGreaterThan(flat.lateralGripLimit);
+    expect(banked.lateralGripLimit / flat.lateralGripLimit).toBeCloseTo(banked.longitudinalAcceleration / flat.longitudinalAcceleration, 1);
+  });
+
   it("does not consume cornering grip for gravity-driven acceleration", () => {
     // A downhill coast gains speed from gravity alone. Since the tyres are not
     // driving, lateral grip should be unaffected compared with a flat coast.
