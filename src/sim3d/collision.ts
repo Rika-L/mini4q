@@ -153,7 +153,13 @@ export class CollisionWorld {
       const gap = fromY - y;
       if (gap < -0.02 || gap > maxDistance) continue;
       if (!pointInTriangle2D(x, z, triangle)) continue;
-      const score = preferredY === undefined ? gap : Math.abs(y - preferredY);
+      // A preferred layer is only a tie-breaker between surfaces the car can
+      // actually touch. Without the reachability check a stale guide target
+      // could yank the car onto a bridge far above it just because that layer
+      // happens to be closer to the preferred height.
+      const score = preferredY === undefined
+        ? gap
+        : Math.abs(y - preferredY) + Math.max(0, y - fromY) * 4;
       if (score < bestScore) {
         bestScore = score;
         best = { y, normal, uid: triangle.uid, laneIndex: triangle.laneIndex };
