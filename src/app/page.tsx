@@ -29,7 +29,7 @@ export default function Home() {
       <div className="relative mx-auto max-w-[1440px] px-6 sm:px-10"><div className="hero-grid pointer-events-none absolute inset-0 -z-10" />
         <section className="relative grid gap-10 pt-14 pb-16 lg:grid-cols-[minmax(280px,5fr)_7fr] lg:items-start lg:gap-8 lg:pt-20">
           <div className="hero-copy">
-            <h1 className="font-display text-[clamp(2.6rem,5vw,4.75rem)] leading-[0.94] tracking-[-0.04em]" aria-label="江门四驱联盟">
+            <h1 className="hero-title text-[clamp(2.6rem,5vw,4.75rem)] font-bold tracking-[-0.04em]" aria-label="江门四驱联盟">
               <span className="title-mask"><span>江门四驱</span></span>
               <span className="title-mask"><span>联盟</span></span>
             </h1>

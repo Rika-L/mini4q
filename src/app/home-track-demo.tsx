@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Piece } from "@/core/model/types";
 import { createPiece } from "@/core/model/factory";
 import { analyzeTrack } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
@@ -41,15 +42,15 @@ const JM_PIECES: Array<[string, number, number, number, boolean?]> = [
 ];
 
 function makeDemoTrack(): Track {
-  const pieces: Track["pieces"] = [];
+  const pieces: Piece[] = [];
   JM_PIECES.forEach(([defId, x, y, heading, flip], index) => {
-    pieces.push(
-      createPiece(defId, {
-        uid: `jm-${index}`,
-        free: { x, y, heading },
-        flip: flip ?? false,
-      }),
-    );
+    pieces.push({
+      uid: `jm-${index}`,
+      defId,
+      turn: 0,
+      flip: flip ?? false,
+      free: { x, y, heading },
+    });
   });
   return {
     version: 1,
