@@ -16,6 +16,7 @@ export interface SurfaceFrame {
 export interface DynamicsInput {
   forwardSpeed: number;
   lateralSpeed: number;
+  /** Chassis yaw rate supplied by the guide/wall steering solver. */
   yawRate: number;
   wheelbase: number;
   powered: boolean;
@@ -28,7 +29,7 @@ export interface DynamicsInput {
 export interface DynamicsOutput {
   forwardSpeed: number;
   lateralSpeed: number;
-  yawRate: number;
+  /** Diagnostic yaw acceleration; the solver applies steering separately. */
   yawAcceleration: number;
   longitudinalAcceleration: number;
   lateralAcceleration: number;
@@ -197,12 +198,12 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
 
   const wheelbase = Math.max(0.05, input.wheelbase);
   const yawAcceleration = clamp(lateralAcceleration / wheelbase, -8, 8);
-  const yawRate = clamp(input.yawRate + yawAcceleration * dt, -6, 6);
+  // Retained for callers/tests that report tyre-induced yaw acceleration; the
+  // integrated yawRate is owned by the guide/wall solver in VehicleSimulation.
 
   return {
     forwardSpeed,
     lateralSpeed,
-    yawRate,
     yawAcceleration,
     longitudinalAcceleration,
     lateralAcceleration,

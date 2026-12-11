@@ -326,7 +326,7 @@ describe("vehicle dynamics", () => {
         params, dt: 1 / 240,
       });
       for (const value of [
-        result.forwardSpeed, result.lateralSpeed, result.yawRate, result.yawAcceleration,
+        result.forwardSpeed, result.lateralSpeed, result.yawAcceleration,
         result.longitudinalAcceleration, result.lateralAcceleration, result.lateralGripLimit,
       ]) {
         expect(Number.isFinite(value), JSON.stringify(patch)).toBe(true);
@@ -336,13 +336,12 @@ describe("vehicle dynamics", () => {
     }
   });
 
-  it("does not turn a stationary car", () => {
+  it("does not generate tyre yaw acceleration on a stationary car", () => {
     const result = stepDynamics({
       forwardSpeed: 0, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
       powered: true, surface: null, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
     });
     expect(Math.abs(result.yawAcceleration)).toBeLessThan(1e-9);
-    expect(Math.abs(result.yawRate)).toBeLessThan(1e-9);
   });
 
   it("loses forward speed to tyre scrub only when sliding sideways", () => {
