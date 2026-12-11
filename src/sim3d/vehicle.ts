@@ -538,12 +538,27 @@ export class VehicleSimulation {
     if (state.grounded && this.powered && !this.braking && horizontalSpeed < 0.04) {
       this.lowSpeedTime += dt;
       if (this.lowSpeedTime > 0.8) {
-        const tangent = wall.normal ? { x: -wall.normal.z, y: 0, z: wall.normal.x } : forward;
-        const tangentLength = Math.hypot(tangent.x, tangent.z);
-        if (tangentLength > 0.1) {
+        let nudge = { x: forward.x, z: forward.z };
+        if (wall.normal) {
+          // Slide along the wall we are actually touching.
+          const tangent = { x: -wall.normal.z, z: wall.normal.x };
           const along = tangent.x * forward.x + tangent.z * forward.z >= 0 ? 1 : -1;
-          state.velocity.x += (tangent.x / tangentLength) * along * 0.12;
-          state.velocity.z += (tangent.z / tangentLength) * along * 0.12;
+          nudge = { x: tangent.x * along, z: tangent.z * along };
+        } else {
+          // No active contact means the car is wedged at a seam or a
+          // crossable rail. Steer toward the guide target instead of blindly
+          // pushing along the heading, which can point into the obstacle.
+          const target = this.guide.targetAhead(state.position, 1.1, forward);
+          if (target) {
+            const dx = target.x - state.position.x;
+            const dz = target.z - state.position.z;
+            if (Math.hypot(dx, dz) > 0.1) nudge = { x: dx, z: dz };
+          }
+        }
+        const nudgeLength = Math.hypot(nudge.x, nudge.z);
+        if (nudgeLength > 0.1) {
+          state.velocity.x += (nudge.x / nudgeLength) * 0.12;
+          state.velocity.z += (nudge.z / nudgeLength) * 0.12;
         }
         this.lowSpeedTime = 0;
       }
