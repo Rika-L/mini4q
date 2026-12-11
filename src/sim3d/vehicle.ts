@@ -642,7 +642,7 @@ export class VehicleSimulation {
         // including normal load, load transfer and longitudinal demand.
         if (horizontal > 0.5 && lateralDemand > this.corneringGripLimit) {
           const excess = lateralDemand - this.corneringGripLimit;
-          const scrubFactor = Math.max(0.9, 1 - CORNER_SCRUB_RATE * excess * dt / Math.max(0.5, horizontal));
+          const scrubFactor = Math.max(0.9, 1 - CORNER_SCRUB_RATE * excess * dt / horizontal);
           state.velocity.x *= scrubFactor;
           state.velocity.z *= scrubFactor;
           state.speed = length(state.velocity);
