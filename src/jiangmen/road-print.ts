@@ -1,5 +1,5 @@
 /**
- * TypeScript 忠实移植：昆仑 track-road-print.js。
+ * 路面文字/字母的绘制实现。
  * 难度零件路面上的汉字/字母由字形矩形裁剪到每条车道的参数网格上。
  */
 import type { KLPoint } from "./types";
@@ -31,7 +31,7 @@ export const ROAD_PRINT_LABELS: Record<string, Array<[string, number]>> = {
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const GLYPHS = glyphs as unknown as Record<string, Glyph[]>;
 
-/** 昆仑 l()：按 u/v 的阈值裁剪字形多边形 */
+/** 按 u/v 裁剪字形：按 u/v 的阈值裁剪字形多边形 */
 function clipAxis(polygon: UV[], axis: "t" | "v", limit: number, keepGreater: boolean): UV[] {
   const result: UV[] = [];
   for (let index = 0; index < polygon.length; index++) {

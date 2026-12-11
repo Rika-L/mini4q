@@ -3,17 +3,17 @@ import { TRACK_CATALOG } from "./adapter";
 import { angleFamilyFromCatalogId } from "./runtime";
 
 /**
- * 横坡模块（bank-straight-* / bank-curve-*）在昆仑数据库里存的是三维倾斜路面
+ * 横坡模块（bank-straight-* / bank-curve-*）在数据库里存的是三维倾斜路面
  * 在水平面的投影：倾角越大，俯视足迹越被压缩、越偏离零件的标准包络。
- * 昆仑官方 plan 静态图使用的却是压缩前的标准平面足迹（「平面尺寸不压缩」）。
+ * 官方 plan 静态图使用的却是压缩前的标准平面足迹（「平面尺寸不压缩」）。
  *
  * 这里仅为 2D 平面图重建标准足迹：把 lanes 的 x/y 换成标准包络。高度不沿用
- * 数据库的横向车道高差，而是复刻昆仑 3D 场景 `bankedCurveVisuals` 的 visualBank：
+ * 数据库的横向车道高差，而是复刻 3D 场景 `bankedCurveVisuals` 的 visualBank：
  * 先把横坡件还原成标准平面件，再绕入口整体倾斜，`z = along * sin(bank)`。
  * `along` 是相对入口沿行进方向的投影，与横向车道无关，因此同一条倾斜线上
  * 内外侧高度一致，颜色表现为一个整体平面由低到高，而不是内外侧色带。
- * inlet/outlet/elevation 保持昆仑原样，端口拼接与 3D / Canvas 画法不受影响。
- * 单位沿用昆仑内部坐标：1 mm = 0.12 单位；y 轴向下，弯道朝 +y 弯。
+ * inlet/outlet/elevation 保持原样，端口拼接与 3D / Canvas 画法不受影响。
+ * 单位沿用内部坐标：1 mm = 0.12 单位；y 轴向下，弯道朝 +y 弯。
  */
 
 const UNITS_PER_MM = 0.12;

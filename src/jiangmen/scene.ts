@@ -1,8 +1,6 @@
-/* eslint-disable */
-// @ts-nocheck
 /**
- * TypeScript 忠实移植：昆仑 track-scene.js 的 buildTrackVisualScene。
- * 按原版顺序生成路面、墙面、底座、护栏、接缝、端盖、路印与标注；
+ * buildTrackVisualScene 的轨道场景构建实现。
+ * 依次生成路面、墙面、底座、护栏、接缝、端盖、路印与标注；
  * 高度色通过显式 projectHeightColor 参数注入，不再修改生成文件。
  */
 import type { KLLayout, KLVisualScene } from "./types";
@@ -67,15 +65,15 @@ const rotateAxis = (point: Point, frame: Point): Point => {
 const dedupe = (values: number[]) => [...new Set(values)];
 
 export interface SceneOptions {
-  /** 与昆仑 projectHeightColor 补丁一致的世界高度注入 */
+  /** 世界高度注入（与 projectHeightColor 一致） */
   projectHeightColor?: (worldZMm: number, shape: SurfaceShape, localZMm: number, t: number) => string;
 }
 
-/** 昆仑 x()：连续同类弯道只保留一节标注 */
+/** 连续同类弯道标注：连续同类弯道只保留一节标注 */
 export function difficultyLabelModules(layout: any, defs: Record<string, any> = catalog) {
-  const candidates = (layout.modules || []).filter((module: Module) => defs[module.catalogId]?.category === "难点" && defs[module.catalogId]?.label);
-  const byId = new Map(candidates.map((module: Module) => [module.id, module]));
-  const adjacency = new Map(candidates.map((module: Module) => [module.id, [] as string[]]));
+  const candidates: Module[] = (layout.modules || []).filter((module: Module) => defs[module.catalogId]?.category === "难点" && defs[module.catalogId]?.label);
+  const byId = new Map<string, Module>(candidates.map((module: Module) => [module.id, module]));
+  const adjacency = new Map<string, string[]>(candidates.map((module: Module) => [module.id, [] as string[]]));
   for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
     const first = byId.get(connection.from);
     const second = byId.get(connection.to);
@@ -101,7 +99,7 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
   return candidates.filter((module: Module) => !duplicates.has(module.id));
 }
 
-/** 把昆仑求解结果转成可绘制的场景数据 */
+/** 把求解结果转成可绘制的场景数据 */
 export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, options: SceneOptions = {}): KLVisualScene {
   const moduleDefs = _catalog;
   const visual = prepareVisualLayout(layout, moduleDefs);
@@ -436,7 +434,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const ratio = Math.min(0.75, 0.35 * length) / length;
       return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, z: a.z + (b.z - a.z) * ratio };
     });
-  // 昆仑在生成任何盖片前先固定分组，后续新增的 seam-cover 不参与配对。
+  // 在生成任何盖片前先固定分组，后续新增的 seam-cover 不参与配对。
   const coverGroups = new Map<string, Map<string, Face[]>>();
   for (const face of faces) {
     const key = `${face.moduleId}:${face.type}`;
@@ -656,15 +654,15 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const family = angleFamilyFromCatalogId(curveModule?.catalogId ?? "");
   const matchingBank = bankStraight?.catalogId === `bank-straight-${family}`
     ? bankStraight
-    : layout.modules.find((module) => [3, 5].includes(Number(family)) && module.catalogId === angleSlopeCatalogId(family, 5));
+    : layout.modules.find((module) => [3, 5].includes(Number(family)) && module.catalogId === angleSlopeCatalogId(Number(family), 5));
   const pairing = layout.modules.length === 2 && curveModule && matchingBank
     ? layout.connections.find(
         (connection) => connection.connected && [connection.from, connection.to].includes(curveModule.id) && [connection.from, connection.to].includes(matchingBank.id),
       )
     : null;
   const curvePort = pairing ? (pairing.from === curveModule!.id ? pairing.fromPort || "outlet" : pairing.toPort || "inlet") : null;
-  const entry = curvePort ? curveModule![curvePort] : null;
-  const exit = curvePort ? curveModule![curvePort === "inlet" ? "outlet" : "inlet"] : null;
+  const entry = curvePort ? (curveModule![curvePort] as Point) : null;
+  const exit = curvePort ? (curveModule![curvePort === "inlet" ? "outlet" : "inlet"] as Point) : null;
   const bankAngle = matchingBank ? (matchingBank.pose.angle * Math.PI) / 180 : 0;
   const reversed =
     entry && exit && (exit.x - entry.x) * -Math.sin(bankAngle) + (exit.y - entry.y) * Math.cos(bankAngle) < -1e-6;

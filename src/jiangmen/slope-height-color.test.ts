@@ -6,7 +6,7 @@ import { prepareVisualLayout } from "./visual-layout";
 import { heightColor } from "@/render2d/height-color";
 
 /**
- * 横坡弯道经昆仑 visualBank 整体抬升后，下游模块会被 alignChain 抬高。
+ * 横坡弯道经 visualBank 整体抬升后，下游模块会被 alignChain 抬高。
  * 求解层的高度传播不感知这一步：发夹弯中间的直道标称 106mm，视觉几何却在
  * 412mm。高度色必须取视觉几何的真实高度，否则 2D 是浅黄、3D 是橙色，
  * 同一段赛道颜色不连续，斜面也不会沿高度渐变。

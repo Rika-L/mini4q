@@ -1,33 +1,55 @@
-/* eslint-disable */
-// @ts-nocheck
-// 由 tools/import-kunlun.cjs 从昆仑四驱小程序代码机械转换，请勿手工编辑。源模块：track-crossover-visual.js，机械翻译
-import * as _babel from "./babel-helpers";
-const module = { exports: {} };
-const exports = module.exports;
+/** A point on a lane boundary, in scene units. */
+export interface CrossoverPoint {
+  x: number;
+  y: number;
+}
 
-"use strict";
-  var r=_babel.toConsumableArray;
-  function e(r,e,n){
-  return Array.from({
-    length:41},(function(t,u){
-    var o=u/40;
-      return{
-      x:n*o,y:r+(e-r)*(o*o*(3-2*o))}}))}function n(r){
-  var n=arguments.length>1&&void 0!==arguments[1]?arguments[1]:160,t=arguments.length>2&&void 0!==arguments[2]?arguments[2]:14;
-    return[3,5].includes(r)?Array.from({
-    length:r},(function(u,o){
-    var a=(o-(r-1)/2)*t;
-      return e(a,o===r-1?-(r-1)/2*t:a+t,n)})):[]}_babel.Arrayincludes,module.exports={
-  crossoverLanePaths:n,crossoverSurfaces:function(t){
-    var u=arguments.length>1&&void 0!==arguments[1]?arguments[1]:160,o=arguments.length>2&&void 0!==arguments[2]?arguments[2]:14,a=n(t,u,o);
-      return a.length?[Array.from({
-      length:t},(function(r,n){
-      var a=-t*o/2+n*o;
-        return e(a,a+o,u)})),[-o/2,o/2].map((function(r){
-      return a.at(-1).map((function(e){
-        return{
-          x:e.x,y:e.y+r}}))}))].map((function(e){
-      return{
-        boundaries:e,outline:[].concat(r(e[0]),r(e.at(-1).slice().reverse()))}})):[]}};
+/** A filled crossover surface: two boundary curves plus their closed outline. */
+export interface CrossoverSurface {
+  boundaries: CrossoverPoint[][];
+  outline: CrossoverPoint[];
+}
 
-export default module.exports;
+const SAMPLE_COUNT = 41;
+
+/** Ease a lane from one vertical offset to another across the full width. */
+function laneCurve(startY: number, endY: number, width: number): CrossoverPoint[] {
+  return Array.from({ length: SAMPLE_COUNT }, (_, index) => {
+    const progress = index / (SAMPLE_COUNT - 1);
+    return {
+      x: width * progress,
+      y: startY + (endY - startY) * (progress * progress * (3 - 2 * progress)),
+    };
+  });
+}
+
+/** The S-shaped lane paths of a 3- or 5-lane crossover. Other counts have none. */
+export function crossoverLanePaths(laneCount: number, width = 160, spacing = 14): CrossoverPoint[][] {
+  if (laneCount !== 3 && laneCount !== 5) return [];
+  return Array.from({ length: laneCount }, (_, index) => {
+    const start = (index - (laneCount - 1) / 2) * spacing;
+    const end = index === laneCount - 1 ? -((laneCount - 1) / 2) * spacing : start + spacing;
+    return laneCurve(start, end, width);
+  });
+}
+
+/** Filled ribbon surfaces that sit between the crossover's lane boundaries. */
+export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14): CrossoverSurface[] {
+  const paths = crossoverLanePaths(laneCount, width, spacing);
+  if (paths.length === 0) return [];
+
+  const parallel = Array.from({ length: laneCount }, (_, index) => {
+    const offset = (-laneCount * spacing) / 2 + index * spacing;
+    return laneCurve(offset, offset + spacing, width);
+  });
+  const ends = [-spacing / 2, spacing / 2].map((offset) =>
+    paths[paths.length - 1]!.map((point) => ({ x: point.x, y: point.y + offset })),
+  );
+
+  return [parallel, ends].map((boundaries) => ({
+    boundaries,
+    outline: [...boundaries[0]!, ...boundaries[boundaries.length - 1]!.slice().reverse()],
+  }));
+}
+
+export default { crossoverLanePaths, crossoverSurfaces };

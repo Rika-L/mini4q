@@ -1,5 +1,5 @@
 /**
- * TypeScript 忠实移植：昆仑 track-start-arrow.js。
+ * 起跑线箭头的绘制实现。
  * 起跑线箭头由模块入口/出口边界上的 7 个点构成，路面按箭头多边形裁剪。
  */
 import type { KLPoint } from "./types";
@@ -49,7 +49,7 @@ export function startArrow(module: { boundaries: Point[][] }) {
   };
 }
 
-/** Sutherland–Hodgman 裁剪，保持昆仑的顶点顺序与插值方式 */
+/** Sutherland–Hodgman 裁剪，保持顶点顺序与插值方式 */
 export function clipRoadToArrow(road: Point[], arrow: Point[]): Point[] {
   let output = road;
   const winding = arrow.reduce((sum, point, index) => {

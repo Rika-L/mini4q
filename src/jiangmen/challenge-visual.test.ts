@@ -11,7 +11,7 @@ import { PLAN_CATALOG } from "./plan-footprint";
  * 内核（core/geom）的连接已在 challenge-pairwise.test.ts 覆盖；这里验证
  * 江门 2D 渲染用的足迹目录在同样的赛道上不会算出断口，避免「数据连上、
  * 画面断开」的错觉。注意 PLAN_CATALOG 只替换横坡件的车道形状，端口仍用
- * 昆仑真实端口，所以求解端口必须与内核一致。
+ * 端口来自真实轨道几何，求解端口必须与内核一致。
  */
 describe("难点零件 2D 足迹两两拼接", () => {
   const defs = getCatalog(5).filter((piece) => piece.challenge);

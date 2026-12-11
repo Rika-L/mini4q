@@ -1,7 +1,5 @@
-/* eslint-disable */
-// @ts-nocheck
 /**
- * TypeScript 忠实移植：昆仑 track-scene.js 中 buildTrackVisualScene 使用的视觉布局辅助。
+ * buildTrackVisualScene 使用的视觉布局辅助。
  * 包含横坡弯道重新求解、端口缝旋转对齐、断崖掉落端口与跨层交叉区检测。
  */
 import type { KLCatalogDef, KLLayout } from "./types";
@@ -36,6 +34,7 @@ const BANK_BASE_5: Record<string, string> = {
 
 const clonePoint = (point: Point) => (point ? { ...point } : point);
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+const distance2 = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const cross3 = (a: Point, b: Point) => ({
   x: a.y * b.z - a.z * b.y,
   y: a.z * b.x - a.x * b.z,
@@ -55,7 +54,7 @@ const rotateAxis = (point: Point, transform: Point) => {
 };
 const angleDelta = (deg: number) => ((deg % 360) + 540) % 360 - 180;
 
-/** 昆仑 chainFromPort()：从锚点端口沿连接追踪一串模块 */
+/** 沿端口追踪模块链：从锚点端口沿连接追踪一串模块 */
 function chainFromPort(layout: any, connections: any[], anchor: { module: Module; port: string }) {
   const chain: Array<{ module: Module; entry: string }> = [];
   const visited = new Set<string>();
@@ -89,7 +88,7 @@ function chainFromPort(layout: any, connections: any[], anchor: { module: Module
   return { chain, lengths, total: lengths.reduce((sum: number, value: number) => sum + value, 0) };
 }
 
-/** 昆仑 K()：把一串模块整体旋转、平移到目标端口 */
+/** 整体旋转平移模块链：把一串模块整体旋转、平移到目标端口 */
 function alignChain(layout: any, anchor: { module: Module; port: string }, target: { module: Module; port: string }, chain: Array<{ module: Module; entry: string }>, lengths: number[], total: number) {
   const seen = new Set<Point>();
   const from = anchor.module[anchor.port];
@@ -174,7 +173,7 @@ function boundsOf(module: Module) {
   );
 }
 
-/** 昆仑 buildTrack2DLayout()：横坡件换成基础件后重新求 2D 平面 */
+/** 横坡件换基础件后重求 2D 平面：横坡件换成基础件后重新求 2D 平面 */
 function buildFlatLayout(layout: any) {
   const laneCount = layout.lanes?.length || 5;
   if (!layout.modules.some((module: Module) => BANK_BASE[module.catalogId] || BANK_BASE_5[module.catalogId])) {
@@ -255,7 +254,7 @@ function buildFlatLayout(layout: any) {
         ...mesh,
         left: mesh.left.map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.left[i] ?? point)),
         right: mesh.right.map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.right[i] ?? point)),
-        points: (mesh.points || []).map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.points[i] ?? point)),
+        points: (mesh.points || []).map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.points?.[i] ?? point)),
       })),
     );
   }
@@ -379,7 +378,7 @@ function buildFlatLayout(layout: any) {
   return result;
 }
 
-/** 昆仑 z()：起跑/跳台模块的 A/B 路面标注文字 */
+/** 起跑/跳台模块的 A/B 标注文字：起跑/跳台模块的 A/B 路面标注文字 */
 export function difficultyLabelText(layout: any, module: Module, defs: Record<string, KLCatalogDef> = catalog): string | undefined {
   const labels = ROAD_PRINT_LABELS[module.catalogId];
   if (!labels?.length) return (defs[module.catalogId] as any)?.label;
@@ -392,7 +391,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     adjacency.get(connection.to)?.push(connection.from);
   }
 
-  // 昆仑原版假设整条赛道只有一个起点；实际用户赛道可能有多个起跑模块。
+  // 早期实现假设整条赛道只有一个起点；实际用户赛道可能有多个起跑模块。
   // 多起点时从当前 A/B 模块所在连通分量里找最近起点，找不到就从模块自身开始，
   // 这样每个 A/B 模块仍能按相邻同类型模块交替得到 A/B 标注。
   const connectedIds = new Set<string>();
@@ -408,13 +407,13 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   );
   const anchor = componentStarts.length === 1
     ? componentStarts[0]!
-    : componentStarts.find((item: Module) => distance(item.inlet.x, item.inlet.y, module.inlet.x, module.inlet.y) < distance(item.outlet.x, item.outlet.y, module.inlet.x, module.inlet.y));
+    : componentStarts.find((item: Module) => distance2(item.inlet, module.inlet) < distance2(item.outlet, module.inlet));
 
-  // A/B 标注只在同一类模块之间传播；起点不与 A/B 模块同类，原版借起点判断首个字母，
+  // A/B 标注只在同一类模块之间传播；起点不与 A/B 模块同类，早期借起点判断首个字母，
   // 多起点赛道无法保证那个起点就在当前 A/B 链上。这里直接从当前模块开始，按它在
   // 所有同类模块中的连通顺序交替 A/B，结果对单起点和多起点都一致。
   const sameKind = (item: Module) => item.catalogId === module.catalogId;
-  const sameKindIds = (layout.modules || []).filter(sameKind).map((item: Module) => item.id);
+  const sameKindIds: string[] = (layout.modules || []).filter(sameKind).map((item: Module) => item.id);
   const sameKindSet = new Set(sameKindIds);
   const orderedQueue = anchor ? [anchor.id] : [module.id];
   const ordered = new Set<string>();
@@ -455,7 +454,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
 
 const bankedVisualCache = new WeakMap<any, any>();
 
-/** 昆仑 w()：横坡弯道视觉修正 */
+/** 横坡弯道视觉修正：横坡弯道视觉修正 */
 export function bankedCurveVisuals(layout: any, defs: Record<string, KLCatalogDef> = catalog) {
   const run = (target: any) => {
     const cached = bankedVisualCache.get(target);
@@ -512,7 +511,7 @@ export function bankedCurveVisuals(layout: any, defs: Record<string, KLCatalogDe
       const anchorConnection = target.connections
         .filter((item: any) => item.connected && group.includes(item.from) !== group.includes(item.to) && isAngleSlopeCatalogId(oldModuleIds.get(group.includes(item.from) ? item.to : item.from)!.catalogId))
         .sort((a: any, b: any) => {
-          const order = new Map(target.modules.map((module: Module, index: number) => [module.id, index]));
+          const order = new Map<string, number>(target.modules.map((module: Module, index: number) => [module.id, index]));
           return (order.get(group.includes(a.from) ? a.from : a.to) ?? 0) - (order.get(group.includes(b.from) ? b.from : b.to) ?? 0);
         })[0];
       const memberId = anchorConnection ? (group.includes(anchorConnection.from) ? anchorConnection.from : anchorConnection.to) : id;
@@ -578,7 +577,7 @@ export function bankedCurveVisuals(layout: any, defs: Record<string, KLCatalogDe
     const moved = new Set<string>();
     const moduleAt = (id: string) => transformedModules.get(id) ?? moduleIds.get(id)!;
     const meshesAt = (id: string) => transformedMeshes.get(id) ?? flatMeshes.get(id)!;
-    const moduleOrder = new Map(target.modules.map((module: Module, index: number) => [module.id, index]));
+    const moduleOrder = new Map<string, number>(target.modules.map((module: Module, index: number) => [module.id, index]));
     const connections = target.connections
       .filter((item: any) => item.connected)
       .sort((a: any, b: any) => Math.min(moduleOrder.get(a.from) ?? 0, moduleOrder.get(a.to) ?? 0) - Math.min(moduleOrder.get(b.from) ?? 0, moduleOrder.get(b.to) ?? 0));
@@ -749,7 +748,7 @@ export function bankedCurveVisuals(layout: any, defs: Record<string, KLCatalogDe
   return run(layout);
 }
 
-/** 昆仑 k()：断崖模块视觉连接的端口 */
+/** 断崖模块视觉连接的端口：断崖模块视觉连接的端口 */
 export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) {
   const groups = new Map<string, Mesh[]>();
   for (const mesh of meshes || []) {
@@ -779,7 +778,7 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
   return result;
 }
 
-/** 昆仑 B()：两个四边形是否真正相交 */
+/** 两个四边形是否相交：两个四边形是否真正相交 */
 function polygonsOverlap(a: Point[], b: Point[]) {
   for (const polygon of [a, b]) {
     for (let i = 0; i < polygon.length; i++) {
@@ -809,7 +808,7 @@ function polygonsOverlap(a: Point[], b: Point[]) {
   return true;
 }
 
-/** 昆仑 Y()：检测不属于同一连接的跨层交叉区 */
+/** 检测跨层交叉区：检测不属于同一连接的跨层交叉区 */
 export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   // moduleId 映射为数字索引，避免配对循环里反复拼接字符串键
   const moduleIndex = new Map<string, number>();
@@ -858,7 +857,7 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   }
 
   const pairs = new Map<string, any[]>();
-  // 一个 zone 对会落入多个网格桶；原版用 zone id 拼 key 查询 pairs（其键实为 moduleId 对），
+  // 一个 zone 对会落入多个网格桶；早期用 zone id 拼 key 查询 pairs（其键实为 moduleId 对），
   // 格式不同导致去重失效，同一对在不同桶里被反复做 polygonsOverlap。此处显式按 zone 对去重。
   for (const bucket of buckets.values()) {
     for (let i = 0; i < bucket.length; i++) {
@@ -914,7 +913,7 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   return result;
 }
 
-/** 昆仑 c()：按连接摆放、处理掉落断崖后的最终视觉布局 */
+/** 按连接摆放并处理断崖的最终视觉布局：按连接摆放、处理掉落断崖后的最终视觉布局 */
 export function prepareVisualLayout(layout: any, defs: Record<string, KLCatalogDef> = catalog) {
   const visitedModules = bankedCurveVisuals(layout, defs);
   const moduleMap = new Map<string, Module>(visitedModules.modules.map((module: Module) => [module.id, module]));

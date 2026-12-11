@@ -1,1180 +1,1482 @@
-/* eslint-disable */
-// @ts-nocheck
-/**
- * 江门四驱联盟 2D 绘制器：从 src/kunlun/canvas-renderer.js 机械翻译。
- * 仅调整 import 来源与导出；函数体、参数、控制流、常量与绘制顺序保持原样。
+﻿/**
+ * 2D 赛道绘制器。
+ *
+ * 这里只负责把求解后的布局绘制到 canvas：先把世界坐标转换为屏幕坐标，再按
+ * 路面、墙面、接缝、标注、覆盖层的顺序输出。绘制顺序与颜色参数由快照测试锁定。
  */
-import * as _babel from "./babel-helpers";
-import * as _ns_track_crossover_visual from "./crossover-visual";
-import * as _ns_track_start_arrow from "./start-arrow";
-import * as _ns_track_road_print from "./road-print";
-import * as _ns_track_scene from "./scene";
-import { difficultyLabelText, findVisuallyJoinedCliffPorts } from "./visual-layout";
+import crossoverVisual from "./crossover-visual";
 import { isAngleSlopeCatalogId } from "./runtime";
+import { ROAD_PRINT_LABELS, roadPrintFaces } from "./road-print";
+import { difficultyLabelModules } from "./scene";
+import { difficultyLabelText, findVisuallyJoinedCliffPorts } from "./visual-layout";
 import { surfaceColors } from "./surface-colors";
+import type {
+  KLCatalogDef,
+  KLDragPreview,
+  KLDraw2DOptions,
+  KLLayout,
+  KLPoint,
+  KLTransform,
+} from "./types";
 
-const __req_0 = () => _ns_track_crossover_visual.default;
-const __req_1 = () => ({ startArrow: _ns_track_start_arrow.startArrow });
-const __req_2 = () => ({
-  roadPrintFaces: _ns_track_road_print.roadPrintFaces,
-  ROAD_PRINT_LABELS: _ns_track_road_print.ROAD_PRINT_LABELS,
-});
-const __req_3 = () => ({
-  difficultyLabelModules: _ns_track_scene.difficultyLabelModules,
-  difficultyLabelText,
-  findVisuallyJoinedCliffPorts,
-});
-const __req_4 = () => ({ isAngleSlopeCatalogId });
-const __req_5 = () => surfaceColors;
+type Point = KLPoint & { x: number; y: number };
+type Box = { x: number; y: number; width: number; height: number };
+type Bounds = { minX: number; maxX: number; minY: number; maxY: number };
+type ScreenPoint = { x: number; y: number };
+type Mesh = {
+  moduleId: string;
+  laneIndex: number;
+  left: Point[];
+  right: Point[];
+  points?: Point[];
+  wallHeight?: number;
+  [key: string]: unknown;
+};
+type Module = {
+  id: string;
+  catalogId: string;
+  databaseShape?: KLCatalogDef["databaseShape"];
+  pose: { x: number; y: number; angle: number };
+  boundaries: Point[][];
+  centerline: Point[];
+  inlet: Point & { heading?: number };
+  outlet: Point;
+  [key: string]: unknown;
+};
+type Def = KLCatalogDef & { startLine?: string; laneCount?: number; [key: string]: unknown };
+type TrackMeta = Record<string, Def> & { laneCount?: number; startLine?: string };
 
-"use strict";
-_babel.Arrayincludes;
-var e = _babel.objectSpread2, t = _babel.toConsumableArray, n = _babel.createForOfIteratorHelper, a = _babel.slicedToArray, r = __req_0().crossoverSurfaces, i = __req_1().startArrow, l = __req_2(), o = l.roadPrintFaces, f = l.ROAD_PRINT_LABELS, c = __req_3(), s = c.difficultyLabelModules, h = c.difficultyLabelText, u = c.findVisuallyJoinedCliffPorts, d = __req_4().isAngleSlopeCatalogId, y = .25, x = 1;
-function v(e, t) {
-    var n = arguments.length > 2 && void 0 !== arguments[2] ? arguments[2] : 1, a = arguments.length > 3 && void 0 !== arguments[3] ? arguments[3] : {
-        x: 0, y: 0
-    }, r = arguments.length > 4 && void 0 !== arguments[4] ? arguments[4] : 1, i = Number.isFinite(r) && r > 0 ? r : 1, l = Math.max(.05, Math.min(e / 520, t / 460) * Math.max(y, Math.min(x, n || 1)) * i), o = e / 2 + (a.x || 0), f = t / 2 + (a.y || 0);
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 1;
+const LINE_SIMPLIFY_TOLERANCE = 0.02;
+const DIFFICULTY_TOGGLE_TOP = 45;
+const SAVE_BUTTON_TOP = 12;
+const VIEWPORT_MIN_ZOOM = 1;
+const VIEWPORT_MAX_ZOOM = 2;
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function append<T>(...lists: T[][]): T[] {
+  return ([] as T[]).concat(...lists);
+}
+
+export function createCanvasTransform(
+  width: number,
+  height: number,
+  zoom = 1,
+  viewport: { x?: number; y?: number } = { x: 0, y: 0 },
+  displayScale = 1,
+): KLTransform {
+  const safeScale = isFiniteNumber(displayScale) && displayScale > 0 ? displayScale : 1;
+  const scale = Math.max(
+    0.05,
+    Math.min(width / 520, height / 460) * Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom || 1)) * safeScale,
+  );
+  const originX = width / 2 + (viewport.x || 0);
+  const originY = height / 2 + (viewport.y || 0);
+  return {
+    scale,
+    toScreen: (point) => ({ x: originX + point.x * scale, y: originY + point.y * scale }),
+    toWorld: (point) => ({ x: (point.x - originX) / scale, y: (point.y - originY) / scale }),
+  };
+}
+
+function traceSimplifiedPath(ctx: CanvasRenderingContext2D, points: Point[], transform: KLTransform): void {
+  const screenPoints = points.map((point) => transform.toScreen(point));
+  const lastIndex = screenPoints.length - 1;
+  ctx.moveTo(screenPoints[0]!.x, screenPoints[0]!.y);
+  const kept = new Set<number>([0, lastIndex]);
+  const stack: Array<[number, number]> = [[0, lastIndex]];
+  while (stack.length) {
+    const [start, end] = stack.pop()!;
+    const startPoint = screenPoints[start]!;
+    const endPoint = screenPoints[end]!;
+    const dx = endPoint.x - startPoint.x;
+    const dy = endPoint.y - startPoint.y;
+    const lengthSq = dx * dx + dy * dy;
+    let farthest = -1;
+    let farthestDistanceSq = LINE_SIMPLIFY_TOLERANCE * LINE_SIMPLIFY_TOLERANCE;
+    for (let index = start + 1; index < end; index++) {
+      const candidate = screenPoints[index]!;
+      const ratio = lengthSq
+        ? Math.max(0, Math.min(1, ((candidate.x - startPoint.x) * dx + (candidate.y - startPoint.y) * dy) / lengthSq))
+        : 0;
+      const distanceSq =
+        Math.pow(candidate.x - startPoint.x - ratio * dx, 2) +
+        Math.pow(candidate.y - startPoint.y - ratio * dy, 2);
+      if (distanceSq >= farthestDistanceSq) {
+        farthestDistanceSq = distanceSq;
+        farthest = index;
+      }
+    }
+    if (farthest >= 0) {
+      kept.add(farthest);
+      stack.push([start, farthest], [farthest, end]);
+    }
+  }
+  for (let index = 1; index <= lastIndex; index++) {
+    if (kept.has(index)) ctx.lineTo(screenPoints[index]!.x, screenPoints[index]!.y);
+  }
+}
+
+function tracePath(ctx: CanvasRenderingContext2D, points: Point[] | undefined, transform: KLTransform, close = false): void {
+  if (points && points.length) {
+    ctx.beginPath();
+    traceSimplifiedPath(ctx, points, transform);
+    if (close) ctx.closePath();
+  }
+}
+
+function meshTopZ(mesh: Mesh): number {
+  let maxZ = 0;
+  for (const point of mesh.left || []) maxZ = Math.max(maxZ, point.z || 0);
+  for (const point of mesh.right || []) maxZ = Math.max(maxZ, point.z || 0);
+  return maxZ;
+}
+
+function sortMeshesByStack(meshes: Mesh[], def: Module): Mesh[] {
+  if (def.databaseShape?.fourUp) {
+    return meshes.slice().sort((a, b) => meshTopZ(a) - meshTopZ(b) || a.laneIndex - b.laneIndex);
+  }
+  return meshes;
+}
+
+function meshesForModule(layout: KLLayout, module: Module): Mesh[] {
+  return sortMeshesByStack((layout.meshes || []).filter((mesh) => mesh.moduleId === module.id), module);
+}
+function rainbowChangerMeshes(module: Module): Mesh[] | null {
+  if (module.databaseShape?.key !== "rainbow-changer" || module.databaseShape.lanes.length !== 3) return null;
+  const angle = (module.pose.angle * Math.PI) / 180;
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  const toWorld = (x: number, y: number): Point => {
+    const localX = 0.12 * (1257 - x);
+    const localY = 0.12 * (y - 172.5);
     return {
-        scale: l, toScreen: function (e) {
-            return {
-                x: o + e.x * l, y: f + e.y * l
-            };
-        }, toWorld: function (e) {
-            return {
-                x: (e.x - o) / l, y: (e.y - f) / l
-            };
-        }
+      x: module.pose.x + localX * cosine - localY * sine,
+      y: module.pose.y + localX * sine + localY * cosine,
+      z: 0,
     };
+  };
+  const buildEdge = (endX: number, y: number, radius: number): Point[] => {
+    const points: Point[] = [];
+    for (let index = 0; index <= 12; index++) {
+      points.push(toWorld(1257 - (1257 - endX) * index / 12, y - radius));
+    }
+    for (let index = 1; index <= 96; index++) {
+      const theta = (Math.PI * index) / 96;
+      points.push(toWorld(endX - radius * Math.sin(theta), y - radius * Math.cos(theta)));
+    }
+    for (let index = 1; index <= 12; index++) {
+      points.push(toWorld(endX + (1257 - endX) * index / 12, y + radius));
+    }
+    return points;
+  };
+  const makeMesh = (laneIndex: number, endX: number, y: number, leftRadius: number, rightRadius: number): Mesh => ({
+    moduleId: module.id,
+    laneIndex,
+    left: buildEdge(endX, y, leftRadius),
+    right: buildEdge(endX, y, rightRadius),
+  });
+  return [
+    makeMesh(0, 717, 774.5, 659.5, 544.5),
+    makeMesh(1, 717, 774.5, 544.5, 429.5),
+    makeMesh(2, 602, 602, 602, 487),
+  ];
 }
-var m = .02;
-function g(e, t, n) {
-    var r = t.map((function (e) {
-        return n.toScreen(e);
-    })), i = r.length - 1;
-    e.moveTo(r[0].x, r[0].y);
-    for (var l = new Set([0, i]), o = [[0, i]]; o.length;) {
-        for (var f = o.pop(), c = a(f, 2), s = c[0], h = c[1], u = r[s], d = r[h], y = d.x - u.x, x = d.y - u.y, v = y * y + x * x, g = -1, p = m * m, b = s + 1; b < h; b++) {
-            var S = r[b], M = v ? Math.max(0, Math.min(1, ((S.x - u.x) * y + (S.y - u.y) * x) / v)) : 0, k = Math.pow(S.x - u.x - M * y, 2) + Math.pow(S.y - u.y - M * x, 2);
-            k >= p && (p = k, g = b);
-        }
-        g >= 0 && (l.add(g), o.push([s, g], [g, h]));
-    }
-    for (var w = 1; w <= i; w++)
-        l.has(w) && e.lineTo(r[w].x, r[w].y);
+
+function meshesForDrawing(layout: KLLayout, module: Module): Mesh[] {
+  return rainbowChangerMeshes(module) || meshesForModule(layout, module);
 }
-function p(e, t, n) {
-    var a = arguments.length > 3 && void 0 !== arguments[3] && arguments[3];
-    t && t.length && (e.beginPath(), g(e, t, n), a && e.closePath());
+
+const roadPrintCache = new WeakMap<KLLayout, Map<string, Array<{ laneIndex: number; points: Point[]; text: string }>>>();
+
+function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>): Mesh[] {
+  const byModule = new Map<string, Mesh[]>();
+  for (const mesh of layout.meshes || []) {
+    if (!byModule.has(mesh.moduleId)) byModule.set(mesh.moduleId, []);
+    byModule.get(mesh.moduleId)!.push(mesh);
+  }
+  const topOf = (module: Module): number => {
+    let maxZ = -Infinity;
+    for (const mesh of byModule.get(module.id) || []) {
+      for (const point of mesh.left || []) if (isFiniteNumber(point.z) && point.z > maxZ) maxZ = point.z;
+      for (const point of mesh.right || []) if (isFiniteNumber(point.z) && point.z > maxZ) maxZ = point.z;
+    }
+    return Number.isFinite(maxZ) ? maxZ : 0;
+  };
+  const ordered = (layout.modules || [])
+    .map((module, index) => ({ module: module as Module, index, top: topOf(module as Module) }))
+    .sort((a, b) => a.top - b.top || b.index - a.index);
+  const result: Mesh[] = [];
+  for (const { module } of ordered) {
+    if (!moduleById.has(module.id)) continue;
+    result.push(...(rainbowChangerMeshes(module) || sortMeshesByStack(byModule.get(module.id) || [], module)));
+  }
+  return result;
 }
-function b(e) {
-    var t, a = 0, r = n(e.left || []);
-    try {
-        for (r.s(); !(t = r.n()).done;) {
-            var i = t.value;
-            a = Math.max(a, i.z || 0);
-        }
-    }
-    catch (e) {
-        r.e(e);
-    }
-    finally {
-        r.f();
-    }
-    var l, o = n(e.right || []);
-    try {
-        for (o.s(); !(l = o.n()).done;) {
-            var f = l.value;
-            a = Math.max(a, f.z || 0);
-        }
-    }
-    catch (e) {
-        o.e(e);
-    }
-    finally {
-        o.f();
-    }
-    return a;
+
+function isRainbowModule(module: Module): boolean {
+  return module.databaseShape?.kind === "rainbow";
 }
-function S(e, t) {
-    var n;
-    return null !== (n = t.databaseShape) && void 0 !== n && n.fourUp ? e.slice().sort((function (e, t) {
-        return b(e) - b(t) || e.laneIndex - t.laneIndex;
-    })) : e;
+
+function rainbowOutlines(layout: KLLayout, module: Module): Point[][] {
+  const meshes = meshesForDrawing(layout, module);
+  if (module.databaseShape?.key === "rainbow-changer" && module.databaseShape.lanes.length === 3) {
+    return meshes.map((mesh) => append(mesh.left, mesh.right.slice().reverse()));
+  }
+  const flat = meshes.filter((mesh) => meshTopZ(mesh) === 0);
+  const raised = meshes.filter((mesh) => meshTopZ(mesh) > 0);
+  const outlines = flat.map((mesh) => append(mesh.left, mesh.right.slice().reverse()));
+  if (raised.length) outlines.push(append(raised[0]!.left, raised.at(-1)!.right.slice().reverse()));
+  return outlines;
 }
-function M(e, t) {
-    return S((e.meshes || []).filter((function (e) {
-        return e.moduleId === t.id;
-    })), t);
+
+interface OutlineStyle {
+  lineDash?: number[] | null;
+  fillStyle?: string;
+  stroke?: boolean;
+  strokeStyle?: string;
+  lineWidth?: number;
 }
-function k(e) {
-    var t;
-    if ("rainbow-changer" !== (null === (t = e.databaseShape) || void 0 === t ? void 0 : t.key) || 3 !== e.databaseShape.lanes.length)
-        return null;
-    var n = e.pose.angle * Math.PI / 180, a = Math.cos(n), r = Math.sin(n), i = function (t, n) {
-        var i = .12 * (1257 - t), l = .12 * (n - 172.5);
-        return {
-            x: e.pose.x + i * a - l * r, y: e.pose.y + i * r + l * a, z: 0
-        };
-    }, l = function (e, t, n) {
-        for (var a = [], r = 0; r <= 12; r++)
-            a.push(i(1257 - (1257 - e) * r / 12, t - n));
-        for (var l = 1; l <= 96; l++) {
-            var o = Math.PI * l / 96;
-            a.push(i(e - n * Math.sin(o), t - n * Math.cos(o)));
-        }
-        for (var f = 1; f <= 12; f++)
-            a.push(i(e + (1257 - e) * f / 12, t + n));
-        return a;
-    }, o = function (t, n, a, r, i) {
-        return {
-            moduleId: e.id, laneIndex: t, left: l(n, a, r), right: l(n, a, i)
-        };
-    };
-    return [o(0, 717, 774.5, 659.5, 544.5), o(1, 717, 774.5, 544.5, 429.5), o(2, 602, 602, 602, 487)];
+
+function drawModuleOutline(
+  ctx: CanvasRenderingContext2D,
+  layout: KLLayout,
+  module: Module,
+  transform: KLTransform,
+  style: OutlineStyle = {},
+): void {
+  const outlines = isRainbowModule(module)
+    ? rainbowOutlines(layout, module)
+    : [append(module.boundaries[0]!, module.boundaries.at(-1)!.slice().reverse())];
+  if (style.lineDash) ctx.setLineDash(style.lineDash);
+  for (const outline of outlines) {
+    tracePath(ctx, outline, transform, true);
+    if (style.fillStyle) {
+      ctx.fillStyle = style.fillStyle;
+      ctx.fill();
+    }
+    if (style.stroke !== false) {
+      ctx.strokeStyle = style.strokeStyle || "#185aac";
+      ctx.lineWidth = style.lineWidth || 2.5;
+      ctx.stroke();
+    }
+  }
+  if (style.lineDash) ctx.setLineDash([]);
 }
-function w(e, t) {
-    return k(t) || M(e, t);
+
+function roundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+): void {
+  const adjusted = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + adjusted, y);
+  ctx.lineTo(x + width - adjusted, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + adjusted);
+  ctx.lineTo(x + width, y + height - adjusted);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - adjusted, y + height);
+  ctx.lineTo(x + adjusted, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - adjusted);
+  ctx.lineTo(x, y + adjusted);
+  ctx.quadraticCurveTo(x, y, x + adjusted, y);
+  ctx.closePath();
 }
-var I = new WeakMap;
-function T(e, a) {
-    var r, i = new Map, l = n(e.meshes || []);
-    try {
-        for (l.s(); !(r = l.n()).done;) {
-            var o = r.value;
-            i.has(o.moduleId) || i.set(o.moduleId, []), i.get(o.moduleId).push(o);
-        }
-    }
-    catch (e) {
-        l.e(e);
-    }
-    finally {
-        l.f();
-    }
-    var f, c = function (e) {
-        var t, a = -1 / 0, r = n(i.get(e.id) || []);
-        try {
-            for (r.s(); !(t = r.n()).done;)
-                for (var l = t.value, o = 0, f = [l.left || [], l.right || []]; o < f.length; o++) {
-                    var c, s = n(f[o]);
-                    try {
-                        for (s.s(); !(c = s.n()).done;) {
-                            var h = c.value;
-                            Number.isFinite(h.z) && h.z > a && (a = h.z);
-                        }
-                    }
-                    catch (e) {
-                        s.e(e);
-                    }
-                    finally {
-                        s.f();
-                    }
-                }
-        }
-        catch (e) {
-            r.e(e);
-        }
-        finally {
-            r.f();
-        }
-        return Number.isFinite(a) ? a : 0;
-    }, s = (e.modules || []).map((function (e, t) {
-        return {
-            module: e, index: t, top: c(e)
-        };
-    })).sort((function (e, t) {
-        return e.top - t.top || t.index - e.index;
-    })), h = [], u = n(s);
-    try {
-        for (u.s(); !(f = u.n()).done;) {
-            var d = f.value.module;
-            a.has(d.id) && h.push.apply(h, t(k(d) || S(i.get(d.id) || [], d)));
-        }
-    }
-    catch (e) {
-        u.e(e);
-    }
-    finally {
-        u.f();
-    }
-    return h;
+
+function disclaimerBox(width: number, height: number, bottom = 17): Box & { unit: number } {
+  const unit = width / 375;
+  return {
+    x: width - 137.2 * unit,
+    y: height - (bottom + 36) * unit,
+    width: 123.2 * unit,
+    height: 36 * unit,
+    unit,
+  };
 }
-function P(e) {
-    var t;
-    return "rainbow" === (null === (t = e.databaseShape) || void 0 === t ? void 0 : t.kind);
+interface ZoomStyle {
+  bottom?: number;
+  minZoom?: number;
+  maxZoom?: number;
 }
-function F(e, n) {
-    var a, r = w(e, n);
-    if ("rainbow-changer" === (null === (a = n.databaseShape) || void 0 === a ? void 0 : a.key) && 3 === n.databaseShape.lanes.length)
-        return r.map((function (e) {
-            return [].concat(t(e.left), t(e.right.slice().reverse()));
-        }));
-    var i = r.filter((function (e) {
-        return 0 === b(e);
-    })), l = r.filter((function (e) {
-        return b(e) > 0;
-    })), o = i.map((function (e) {
-        return [].concat(t(e.left), t(e.right.slice().reverse()));
-    }));
-    return l.length && o.push([].concat(t(l[0].left), t(l.at(-1).right.slice().reverse()))), o;
+
+function drawZoomControls(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  zoom: number,
+  style: ZoomStyle = {},
+): void {
+  const box = disclaimerBox(width, height, style.bottom);
+  const { x, y, width: boxWidth, height: boxHeight, unit } = box;
+  const min = style.minZoom == null ? MIN_ZOOM : style.minZoom;
+  const max = style.maxZoom == null ? MAX_ZOOM : style.maxZoom;
+  const scale = 0.8 * unit;
+  roundedRectPath(ctx, x, y, boxWidth, boxHeight, 11 * scale);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.strokeStyle = "#d9e3ef";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + 46 * scale, y + 10 * scale);
+  ctx.lineTo(x + 46 * scale, y + 35 * scale);
+  ctx.moveTo(x + 108 * scale, y + 10 * scale);
+  ctx.lineTo(x + 108 * scale, y + 35 * scale);
+  ctx.strokeStyle = "#e9edf3";
+  ctx.stroke();
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.font = `600 ${22 * scale}px sans-serif`;
+  ctx.fillStyle = zoom <= min ? "#c5cfda" : "#185aac";
+  ctx.fillText("−", x + 23 * scale, y + 22 * scale);
+  ctx.fillStyle = "#243b5e";
+  ctx.font = `700 ${12 * scale}px sans-serif`;
+  ctx.fillText(`${Math.round(100 * zoom)}%`, x + 77 * scale, y + 23 * scale);
+  ctx.fillStyle = zoom >= max ? "#c5cfda" : "#185aac";
+  ctx.font = `600 ${22 * scale}px sans-serif`;
+  ctx.fillText("＋", x + 131 * scale, y + 22 * scale);
 }
-function W(e, a, r, i) {
-    var l = arguments.length > 4 && void 0 !== arguments[4] ? arguments[4] : {}, o = P(r) ? F(a, r) : [[].concat(t(r.boundaries[0]), t(r.boundaries.at(-1).slice().reverse()))];
-    l.lineDash && e.setLineDash(l.lineDash);
-    var f, c = n(o);
-    try {
-        for (c.s(); !(f = c.n()).done;) {
-            p(e, f.value, i, !0), l.fillStyle && (e.fillStyle = l.fillStyle, e.fill()), !1 !== l.stroke && (e.strokeStyle = l.strokeStyle || "#185aac", e.lineWidth = l.lineWidth || 2.5, e.stroke());
-        }
-    }
-    catch (e) {
-        c.e(e);
-    }
-    finally {
-        c.f();
-    }
-    l.lineDash && e.setLineDash([]);
+
+function toggleBox(width: number, top = 12): Box & { unit: number } {
+  const unit = width / 375;
+  return { x: 12 * unit, y: top * unit, width: 76 * unit, height: 28 * unit, unit };
 }
-function C(e, t, n, a, r, i) {
-    var l = Math.min(i, a / 2, r / 2);
-    e.beginPath(), e.moveTo(t + l, n), e.lineTo(t + a - l, n), e.quadraticCurveTo(t + a, n, t + a, n + l), e.lineTo(t + a, n + r - l), e.quadraticCurveTo(t + a, n + r, t + a - l, n + r), e.lineTo(t + l, n + r), e.quadraticCurveTo(t, n + r, t, n + r - l), e.lineTo(t, n + l), e.quadraticCurveTo(t, n, t + l, n), e.closePath();
+
+function difficultyToggleBox(width: number): Box & { unit: number } {
+  return toggleBox(width, DIFFICULTY_TOGGLE_TOP);
 }
-function B(e, t) {
-    var n = e / 375;
-    return {
-        x: e - 137.2 * n, y: t - ((arguments.length > 2 && void 0 !== arguments[2] ? arguments[2] : 17) + 36) * n, width: 123.2 * n, height: 36 * n, unit: n
-    };
+
+function drawDifficultyToggle(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  active: boolean,
+  options: { variant?: string; top?: number } = {},
+): void {
+  const light = options.variant === "2d";
+  const box = toggleBox(width, options.top);
+  const { x, y, width: boxWidth, height: boxHeight, unit } = box;
+  roundedRectPath(ctx, x, y, boxWidth, boxHeight, boxHeight / 2);
+  ctx.fillStyle = light ? (active ? "#e9f5ffed" : "#ffffffed") : active ? "#123a55eb" : "#101b2bcc";
+  ctx.fill();
+  ctx.strokeStyle = light ? (active ? "#185aacc7" : "#8190a075") : active ? "#65d8ffc7" : "#8190a075";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = light ? (active ? "#185aac" : "#53647bd1") : active ? "#8fe3fff0" : "#c6d0dad1";
+  ctx.font = `700 ${10 * unit}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("难点说明", x + boxWidth / 2, y + boxHeight / 2 + 0.5 * unit);
 }
-function z(e, t, n, a) {
-    var r = arguments.length > 4 && void 0 !== arguments[4] ? arguments[4] : {}, i = B(t, n, r.bottom), l = i.x, o = i.y, f = i.width, c = i.height, s = i.unit, h = null == r.minZoom ? y : r.minZoom, u = null == r.maxZoom ? x : r.maxZoom, d = .8 * s;
-    C(e, l, o, f, c, 11 * d), e.fillStyle = "#ffffff", e.fill(), e.strokeStyle = "#d9e3ef", e.lineWidth = 1, e.stroke(), e.beginPath(), e.moveTo(l + 46 * d, o + 10 * d), e.lineTo(l + 46 * d, o + 35 * d), e.moveTo(l + 108 * d, o + 10 * d), e.lineTo(l + 108 * d, o + 35 * d), e.strokeStyle = "#e9edf3", e.stroke(), e.textBaseline = "middle", e.textAlign = "center", e.font = "600 ".concat(22 * d, "px sans-serif"), e.fillStyle = a <= h ? "#c5cfda" : "#185aac", e.fillText("−", l + 23 * d, o + 22 * d), e.fillStyle = "#243b5e", e.font = "700 ".concat(12 * d, "px sans-serif"), e.fillText("".concat(Math.round(100 * a), "%"), l + 77 * d, o + 23 * d), e.fillStyle = a >= u ? "#c5cfda" : "#185aac", e.font = "600 ".concat(22 * d, "px sans-serif"), e.fillText("＋", l + 131 * d, o + 22 * d);
+
+function segmentsCross(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint, d: ScreenPoint): boolean {
+  const cross = (from: ScreenPoint, to: ScreenPoint, point: ScreenPoint) =>
+    (to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x);
+  const abC = cross(a, b, c);
+  const abD = cross(a, b, d);
+  const cdA = cross(c, d, a);
+  const cdB = cross(c, d, b);
+  return ((abC > 0 && abD < 0) || (abC < 0 && abD > 0)) && ((cdA > 0 && cdB < 0) || (cdA < 0 && cdB > 0));
 }
-function L(e) {
-    var t = e / 375;
-    return {
-        x: 12 * t, y: (arguments.length > 1 && void 0 !== arguments[1] ? arguments[1] : 12) * t, width: 76 * t, height: 28 * t, unit: t
-    };
+
+function pointInPolygon(point: ScreenPoint, polygon: ScreenPoint[]): boolean {
+  let inside = false;
+  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index++) {
+    const current = polygon[index]!;
+    const before = polygon[previous]!;
+    if (
+      current.y > point.y !== before.y > point.y &&
+      point.x < ((before.x - current.x) * (point.y - current.y)) / (before.y - current.y || 1e-9) + current.x
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
 }
-var Y = 45, D = 12;
-function X(e) {
-    return L(e, Y);
+
+export function boxIntersectsPolygon(box: Box, polygon: ScreenPoint[] | undefined): boolean {
+  if (!polygon || polygon.length < 3) return false;
+  const corners = [
+    { x: box.x, y: box.y },
+    { x: box.x + box.width, y: box.y },
+    { x: box.x + box.width, y: box.y + box.height },
+    { x: box.x, y: box.y + box.height },
+  ];
+  if (corners.some((corner) => pointInPolygon(corner, polygon))) return true;
+  if (
+    polygon.some(
+      (point) => point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height,
+    )
+  ) {
+    return true;
+  }
+  for (let cornerIndex = 0; cornerIndex < corners.length; cornerIndex++) {
+    const from = corners[cornerIndex]!;
+    const to = corners[(cornerIndex + 1) % corners.length]!;
+    for (let edgeIndex = 0; edgeIndex < polygon.length; edgeIndex++) {
+      if (segmentsCross(from, to, polygon[edgeIndex]!, polygon[(edgeIndex + 1) % polygon.length]!)) return true;
+    }
+  }
+  return false;
 }
-function A(e, t, n) {
-    var a = arguments.length > 3 && void 0 !== arguments[3] ? arguments[3] : {}, r = "2d" === a.variant, i = L(t, a.top), l = i.x, o = i.y, f = i.width, c = i.height, s = i.unit;
-    C(e, l, o, f, c, c / 2), e.fillStyle = r ? n ? "#e9f5ffed" : "#ffffffed" : n ? "#123a55eb" : "#101b2bcc", e.fill(), e.strokeStyle = r ? n ? "#185aacc7" : "#8190a075" : n ? "#65d8ffc7" : "#8190a075", e.lineWidth = 1, e.stroke(), e.fillStyle = r ? n ? "#185aac" : "#53647bd1" : n ? "#8fe3fff0" : "#c6d0dad1", e.font = "700 ".concat(10 * s, "px sans-serif"), e.textAlign = "center", e.textBaseline = "middle", e.fillText("难点说明", l + f / 2, o + c / 2 + .5 * s);
+
+function expandBox(box: Box, margin: number): Box {
+  return { x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin };
 }
-function E(e, t, n, a) {
-    var r = function (e, t, n) {
-        return (t.x - e.x) * (n.y - e.y) - (t.y - e.y) * (n.x - e.x);
-    }, i = r(e, t, n), l = r(e, t, a), o = r(n, a, e), f = r(n, a, t);
-    return (i > 0 && l < 0 || i < 0 && l > 0) && (o > 0 && f < 0 || o < 0 && f > 0);
+
+function boxOverlapsBounds(box: Box, bounds: Bounds): boolean {
+  return box.x < bounds.maxX && box.x + box.width > bounds.minX && box.y < bounds.maxY && box.y + box.height > bounds.minY;
 }
-function N(e, t) {
-    if (!t || t.length < 3)
-        return !1;
-    var n = [{
-            x: e.x, y: e.y
-        }, {
-            x: e.x + e.width, y: e.y
-        }, {
-            x: e.x + e.width, y: e.y + e.height
-        }, {
-            x: e.x, y: e.y + e.height
-        }];
-    if (n.some((function (e) {
-        return function (e, t) {
-            for (var n = !1, a = 0, r = t.length - 1; a < t.length; r = a++) {
-                var i = t[a], l = t[r];
-                i.y > e.y != l.y > e.y && e.x < (l.x - i.x) * (e.y - i.y) / (l.y - i.y || 1e-9) + i.x && (n = !n);
-            }
-            return n;
-        }(e, t);
-    })))
-        return !0;
-    if (t.some((function (t) {
-        return t.x >= e.x && t.x <= e.x + e.width && t.y >= e.y && t.y <= e.y + e.height;
-    })))
-        return !0;
-    for (var a = 0; a < n.length; a++)
-        for (var r = n[a], i = n[(a + 1) % n.length], l = 0; l < t.length; l++)
-            if (E(r, i, t[l], t[(l + 1) % t.length]))
-                return !0;
-    return !1;
+
+function measureLabelWidth(
+  measure: ((text: string) => { width?: number }) | null | undefined,
+  text: string,
+  fontSize: number,
+): number {
+  const measured = typeof measure === "function" ? measure(text) : null;
+  return measured && isFiniteNumber(measured.width) ? measured.width : String(text).length * fontSize * 0.92;
 }
-function q(e, t) {
-    return {
-        x: e.x - t, y: e.y - t, width: e.width + 2 * t, height: e.height + 2 * t
-    };
+interface DifficultyLabelInput {
+  labels?: Array<{ text?: string; point?: Point }>;
+  roadPolygons?: Point[][];
+  width: number;
+  height: number;
+  unit?: number;
+  fontSize?: number;
+  reserved?: Box[];
+  measureText?: (text: string) => { width?: number };
 }
-function R(e, t) {
-    return e.x < t.maxX && e.x + e.width > t.minX && e.y < t.maxY && e.y + e.height > t.minY;
+
+interface PlacedLabel {
+  text?: string;
+  index: number;
+  anchor: ScreenPoint;
+  box: Box;
+  line: { x1: number; y1: number; x2: number; y2: number };
+  cost: number;
 }
-function Z(e, t, n) {
-    var a = "function" == typeof e ? e(t) : null;
-    return a && Number.isFinite(a.width) ? a.width : String(t).length * n * .92;
+
+interface FallbackLabel {
+  text?: string;
+  index: number;
+  number: number;
+  point?: Point;
 }
-function O(e) {
-    var t = e.labels || [], a = (e.roadPolygons || []).filter((function (e) {
-        return e && e.length >= 3;
-    })), r = e.width, i = e.height, l = e.unit || 1, o = e.fontSize || 10 * l, f = e.reserved || [], c = e.measureText, s = [], h = [], u = [], d = 5 * l, y = 2 * l, x = 3 * l, v = [{
-            x: 0, y: -1
-        }, {
-            x: 0, y: 1
-        }, {
-            x: -1, y: 0
-        }, {
-            x: 1, y: 0
-        }, {
-            x: -.7071, y: -.7071
-        }, {
-            x: .7071, y: -.7071
-        }, {
-            x: -.7071, y: .7071
-        }, {
-            x: .7071, y: .7071
-        }], m = [20, 30, 42, 56, 72, 90, 112, 136].map((function (e) {
-        return e * l;
-    })), g = a.flat(), p = a.map((function (e) {
-        var t, a = 1 / 0, r = 1 / 0, i = -1 / 0, l = -1 / 0, o = n(e);
-        try {
-            for (o.s(); !(t = o.n()).done;) {
-                var f = t.value;
-                f.x < a && (a = f.x), f.x > i && (i = f.x), f.y < r && (r = f.y), f.y > l && (l = f.y);
-            }
-        }
-        catch (e) {
-            o.e(e);
-        }
-        finally {
-            o.f();
-        }
-        return {
-            minX: a, minY: r, maxX: i, maxY: l
-        };
-    })), b = g.length ? {
-        x: g.reduce((function (e, t) {
-            return e + t.x;
-        }), 0) / g.length, y: g.reduce((function (e, t) {
-            return e + t.y;
-        }), 0) / g.length
-    } : {
-        x: r / 2, y: i / 2
-    }, S = t.map((function (e, t) {
-        return {
-            label: e, index: t, width: Z(c, e.text, o) + 8 * l, height: o + 8 * l
-        };
-    })), M = function (e) {
-        return e.x >= d && e.y >= d && e.x + e.width <= r - d && e.y + e.height <= i - d;
-    }, k = function (e, t) {
-        var n = arguments.length > 2 && void 0 !== arguments[2] ? arguments[2] : 0;
-        return !t.some((function (t) {
-            return a = e, r = q(t, n), a.x < r.x + r.width && a.x + a.width > r.x && a.y < r.y + r.height && a.y + a.height > r.y;
-            var a, r;
-        }));
-    };
-    function w(e, t) {
-        var r, i = e.label.point, o = Math.atan2(i.y - b.y, i.x - b.x), c = [], s = n(v);
-        try {
-            for (s.s(); !(r = s.n()).done;) {
-                var h, u = r.value, d = n(m);
-                try {
-                    var g = function () {
-                        var n = h.value, r = i.x + u.x * n, s = i.y + u.y * n, d = {
-                            x: r - e.width / 2, y: s - e.height / 2, width: e.width, height: e.height
-                        };
-                        if (!M(d))
-                            return 0;
-                        if (!k(d, f, x) || !k(d, t, x))
-                            return 0;
-                        var v = q(d, y);
-                        if (a.some((function (e, t) {
-                            return R(v, p[t]) && N(v, e);
-                        })))
-                            return 0;
-                        var m = Math.max(d.x, Math.min(i.x, d.x + d.width)), g = Math.max(d.y, Math.min(i.y, d.y + d.height)), b = Math.hypot(m - i.x, g - i.y), S = Math.atan2(u.y, u.x), w = Math.abs(Math.atan2(Math.sin(S - o), Math.cos(S - o)));
-                        c.push({
-                            text: e.label.text, index: e.index, anchor: {
-                                x: i.x, y: i.y
-                            }, box: d, line: {
-                                x1: i.x, y1: i.y, x2: m, y2: g
-                            }, cost: n + .35 * b + 8 * w * l
-                        });
-                    };
-                    for (d.s(); !(h = d.n()).done;)
-                        g();
-                }
-                catch (e) {
-                    d.e(e);
-                }
-                finally {
-                    d.f();
-                }
-            }
-        }
-        catch (e) {
-            s.e(e);
-        }
-        finally {
-            s.f();
-        }
-        return c.sort((function (e, t) {
-            return e.cost - t.cost;
-        }));
+
+export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: PlacedLabel[]; fallback: FallbackLabel[] } {
+  const labels = input.labels || [];
+  const roadPolygons = (input.roadPolygons || []).filter((polygon) => polygon && polygon.length >= 3);
+  const width = input.width;
+  const height = input.height;
+  const unit = input.unit || 1;
+  const fontSize = input.fontSize || 10 * unit;
+  const reserved = input.reserved || [];
+  const measureText = input.measureText;
+  const placed: PlacedLabel[] = [];
+  const fallback: FallbackLabel[] = [];
+  const edgeMargin = 5 * unit;
+  const clearance = 2 * unit;
+  const reservedMargin = 3 * unit;
+  const directions = [
+    { x: 0, y: -1 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 1, y: 0 },
+    { x: -0.7071, y: -0.7071 }, { x: 0.7071, y: -0.7071 },
+    { x: -0.7071, y: 0.7071 }, { x: 0.7071, y: 0.7071 },
+  ];
+  const distances = [20, 30, 42, 56, 72, 90, 112, 136].map((value) => value * unit);
+  const allRoadPoints = roadPolygons.flat();
+  const polygonBounds = roadPolygons.map((polygon) => {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const point of polygon) {
+      if (point.x < minX) minX = point.x;
+      if (point.x > maxX) maxX = point.x;
+      if (point.y < minY) minY = point.y;
+      if (point.y > maxY) maxY = point.y;
     }
-    var I, T = S.map((function (e) {
-        return {
-            entry: e, count: w(e, []).length
-        };
-    })).sort((function (e, t) {
-        return e.count - t.count || t.entry.width - e.entry.width || e.entry.index - t.entry.index;
-    })), P = n(T);
-    try {
-        for (P.s(); !(I = P.n()).done;) {
-            var F = I.value.entry, W = w(F, s)[0];
-            W ? (s.push(W.box), h.push(W)) : u.push({
-                text: F.label.text, index: F.index, number: u.length + 1, point: F.label.point
-            });
-        }
-    }
-    catch (e) {
-        P.e(e);
-    }
-    finally {
-        P.f();
-    }
-    return h.sort((function (e, t) {
-        return e.index - t.index;
-    })), {
-        labels: h, fallback: u
-    };
-}
-function _(a, r, i, l, o) {
-    var f = arguments.length > 5 && void 0 !== arguments[5] ? arguments[5] : {}, c = l.difficultyLabels || [];
-    if (c.length) {
-        var s = r / 375, h = 10 * s, u = "2d" === f.variant, d = f.reserved ? f.reserved.slice() : [L(r, f.toggleTop), B(r, i, 52)].concat(t(f.extraReserved || []));
-        f.disclaimer && d.push({
-            x: 10 * s, y: i - 49 * s, width: r - 20 * s, height: 39 * s
-        }), f.startBox && d.push(f.startBox);
-        var y, x = (l.faces || []).filter((function (e) {
-            return "road" === e.type;
-        })).map((function (e) {
-            return e.points.map(o);
-        })), v = O({
-            labels: c.map((function (t) {
-                return e(e({}, t), {}, {
-                    point: o(t.point)
-                });
-            })), roadPolygons: x, width: r, height: i, reserved: d, fontSize: h, unit: s, measureText: function (e) {
-                return "function" == typeof a.measureText ? a.measureText(e) : null;
-            }
-        }), m = u ? "#185aacb8" : "#66d4fa80", g = u ? "#fffffff2" : "#101b2be8", p = u ? "#b9d3ef" : "#8fe3ff55", b = u ? "#123a55" : "#83dfff", S = n(v.labels);
-        try {
-            for (S.s(); !(y = S.n()).done;) {
-                var M = y.value;
-                a.beginPath(), a.moveTo(M.line.x1, M.line.y1), a.lineTo(M.line.x2, M.line.y2), a.strokeStyle = m, a.lineWidth = Math.max(.65, .75 * s), a.stroke(), C(a, M.box.x, M.box.y, M.box.width, M.box.height, 3 * s), a.fillStyle = g, a.fill(), a.strokeStyle = p, a.lineWidth = Math.max(.5, .6 * s), a.stroke(), a.fillStyle = b, a.font = "600 ".concat(h, "px sans-serif"), a.textAlign = "center", a.textBaseline = "middle", a.fillText(M.text, M.box.x + M.box.width / 2, M.box.y + M.box.height / 2), a.beginPath(), a.arc(M.anchor.x, M.anchor.y, 1.6 * s, 0, 2 * Math.PI), a.fillStyle = m, a.fill();
-            }
-        }
-        catch (e) {
-            S.e(e);
-        }
-        finally {
-            S.f();
-        }
-        if (v.fallback.length) {
-            var k, w = 5.4 * s, I = n(v.fallback);
-            try {
-                for (I.s(); !(k = I.n()).done;) {
-                    var T = k.value, P = T.point;
-                    a.beginPath(), a.arc(P.x, P.y, w, 0, 2 * Math.PI), a.fillStyle = u ? "#fffffff2" : "#101b2be8", a.fill(), a.strokeStyle = u ? "#185aac" : "#8fe3ff", a.lineWidth = Math.max(.6, .65 * s), a.stroke(), a.fillStyle = u ? "#185aac" : "#8fe3ff", a.font = "700 ".concat(6.5 * s, "px sans-serif"), a.textAlign = "center", a.textBaseline = "middle", a.fillText(String(T.number), P.x, P.y + .3 * s);
-                }
-            }
-            catch (e) {
-                I.e(e);
-            }
-            finally {
-                I.f();
-            }
-            var F = 8 * s, W = 12 * s, z = Math.max.apply(Math, t(v.fallback.map((function (e) {
-                return Z(a.measureText ? function (e) {
-                    return a.measureText(e);
-                } : null, "".concat(e.number, ". ").concat(e.text), F) + 14 * s;
-            })))), Y = v.fallback.length * W + 7 * s, D = 8 * s, X = i - Y - (f.disclaimer ? 46 * s : 8 * s);
-            C(a, D, X, z, Y, 5 * s), a.fillStyle = g, a.fill(), a.strokeStyle = p, a.lineWidth = Math.max(.5, .6 * s), a.stroke(), a.fillStyle = b, a.font = "600 ".concat(F, "px sans-serif"), a.textAlign = "left", a.textBaseline = "middle", v.fallback.forEach((function (e, t) {
-                a.fillText("".concat(e.number, ". ").concat(e.text), D + 6 * s, X + 5 * s + t * W);
-            }));
-        }
-    }
-}
-function V(e) {
-    var t, a = 1 / 0, r = -1 / 0, i = 1 / 0, l = -1 / 0, o = function (e) {
-        e && Number.isFinite(e.x) && Number.isFinite(e.y) && (a = Math.min(a, e.x), r = Math.max(r, e.x), i = Math.min(i, e.y), l = Math.max(l, e.y));
-    }, f = n(e.modules || []);
-    try {
-        for (f.s(); !(t = f.n()).done;) {
-            var c, s = t.value, h = n(s.boundaries || []);
-            try {
-                for (h.s(); !(c = h.n()).done;) {
-                    var u, d = c.value, y = n(d);
-                    try {
-                        for (y.s(); !(u = y.n()).done;) {
-                            o(u.value);
-                        }
-                    }
-                    catch (e) {
-                        y.e(e);
-                    }
-                    finally {
-                        y.f();
-                    }
-                }
-            }
-            catch (e) {
-                h.e(e);
-            }
-            finally {
-                h.f();
-            }
-            var x, v = n(s.centerline || []);
-            try {
-                for (v.s(); !(x = v.n()).done;) {
-                    o(x.value);
-                }
-            }
-            catch (e) {
-                v.e(e);
-            }
-            finally {
-                v.f();
-            }
-            o(s.inlet), o(s.outlet);
-        }
-    }
-    catch (e) {
-        f.e(e);
-    }
-    finally {
-        f.f();
-    }
-    return Number.isFinite(a) ? {
-        minX: a, maxX: r, minY: i, maxY: l
-    } : {
-        minX: -1, maxX: 1, minY: -1, maxY: 1
-    };
-}
-function j(e, t, n) {
-    var a = arguments.length > 3 && void 0 !== arguments[3] ? arguments[3] : .06, r = e * a, i = t * a, l = Math.max(1, n.maxX - n.minX), o = Math.max(1, n.maxY - n.minY), f = Math.max(.01, Math.min((e - 2 * r) / l, (t - 2 * i) / o)), c = (n.minX + n.maxX) / 2, s = (n.minY + n.maxY) / 2, h = e / 2 - c * f, u = t / 2 - s * f;
-    return {
-        scale: f, toScreen: function (e) {
-            return {
-                x: h + e.x * f, y: u + e.y * f
-            };
-        }, toWorld: function (e) {
-            return {
-                x: (e.x - h) / f, y: (e.y - u) / f
-            };
-        }
-    };
-}
-function G(e, t, n, a) {
-    var r = arguments.length > 4 && void 0 !== arguments[4] ? arguments[4] : {};
-    e.strokeStyle = r.strokeStyle || "#8F8C86", e.lineWidth = r.lineWidth || 1, p(e, t, a), e.stroke(), p(e, n, a), e.stroke(), r.hideStart || (p(e, [t[0], n[0]], a), e.stroke()), r.hideEnd || (p(e, [t.at(-1), n.at(-1)], a), e.stroke());
-}
-var J = new WeakMap;
-function H(a, l, c, y, x, m) {
-    var b, S, M = arguments.length > 6 && void 0 !== arguments[6] ? arguments[6] : {}, k = M.transform || v(l, c, M.zoom, M.viewport, M.displayScale);
-    a.clearRect(0, 0, l, c), a.fillStyle = "#ffffff", a.fillRect(0, 0, l, c), a.strokeStyle = "#e8edf3", a.lineWidth = .7;
-    if (!1 !== M.showGrid) {
-        var F = 48 * Math.max(.05, Math.min(l / 520, c / 460)), B = ((l / 2 + ((null === (b = M.viewport) || void 0 === b ? void 0 : b.x) || 0)) % F + F) % F, L = ((c / 2 + ((null === (S = M.viewport) || void 0 === S ? void 0 : S.y) || 0)) % F + F) % F;
-        a.beginPath();
-        for (var Y = B; Y < l; Y += F)
-            a.moveTo(Y, 0), a.lineTo(Y, c);
-        for (var E = L; E < c; E += F)
-            a.moveTo(0, E), a.lineTo(l, E);
-        a.stroke();
-    }
-    var N, q = new Set((y.connections || []).filter((function (e) {
-        return e.connected;
-    })).flatMap((function (e) {
-        return ["".concat(e.from, ":").concat(e.fromPort || "outlet"), "".concat(e.to, ":").concat(e.toPort || "inlet")];
-    }))), R = u(y.modules, y.meshes), Z = new Map((y.modules || []).map((function (e) {
-        return [e.id, e];
-    }))), O = new Map, V = M.excludeModuleId, j = Number(M.zoom || 1) <= .5, H = n(y.modules || []);
-    try {
-        for (H.s(); !(N = H.n()).done;) {
-            var U = N.value;
-            if (U.id !== V && P(U)) {
-                var K = U.id === M.selectedModuleId, Q = (M.replacementTargetIds || []).includes(U.id);
-                (K || Q) && W(a, y, U, k, {
-                    lineDash: Q ? [6, 4] : null, lineWidth: K ? 5 : 4.5
-                });
-            }
-        }
-    }
-    catch (e) {
-        H.e(e);
-    }
-    finally {
-        H.f();
-    }
-    var $, ee = new Map, te = n(T(y, Z));
-    try {
-        var ne = function () {
-            var r, l = $.value;
-            if (l.moduleId === V)
-                return 0;
-            var c = Z.get(l.moduleId), s = c && m[c.catalogId];
-            if ("rainbow-changer" === (null == c || null === (r = c.databaseShape) || void 0 === r ? void 0 : r.key) && 3 === c.databaseShape.lanes.length)
-                return p(a, [].concat(t(l.left), t(l.right.slice().reverse())), k, !0), a.fillStyle = 2 === l.laneIndex ? "#FFBF00" : "#F7F6F2", a.fill(), G(a, l.left, l.right, k, {
-                    strokeStyle: "#898C8E", hideStart: q.has("".concat(l.moduleId, ":inlet")), hideEnd: q.has("".concat(l.moduleId, ":outlet"))
-                }), 0;
-            if (null != c && c.databaseShape) {
-                var h = c.databaseShape, u = h.lanes[l.laneIndex], x = __req_5().surfaceColor;
-                if ("cliff" === h.kind) {
-                    var v, b;
-                    if (0 !== l.laneIndex)
-                        return 0;
-                    var S = w(y, c).slice().sort((function (e, t) {
-                        return e.laneIndex - t.laneIndex;
-                    })), M = (null === (v = S[0]) || void 0 === v ? void 0 : v.left) || c.boundaries[0], T = (null === (b = S.at(-1)) || void 0 === b ? void 0 : b.right) || c.boundaries.at(-1);
-                    return p(a, [].concat(t(M), t(T.slice().reverse())), k, !0), a.fillStyle = "#E65459", a.fill(), G(a, M, T, k, {
-                        strokeStyle: "#9B494B", hideStart: q.has("".concat(c.id, ":inlet")) || R.has("".concat(c.id, ":inlet")), hideEnd: q.has("".concat(c.id, ":outlet")) || R.has("".concat(c.id, ":outlet"))
-                    }), 0;
-                }
-                var P = l.left.length - 1, F = J.get(u), laneIndexForBand = l.laneIndex;
-                F || (F = Array.from({
-                    length: P
-                }, (function (t, n) {
-                    var a = n + 1;
-                    if ("local-small-ba" === h.key || "local-ab" === h.key) {
-                        var r = "local-ab" === h.key ? 100 : 75, i = function (e) {
-                            var t = e / P * 96, n = t <= 39 ? t / 39 : t <= 63 ? 1 - .6 * (t - 39) / 24 : .4 - .4 * (t - 63) / 33;
-                            return Math.round(r * n * 1e3) / 1e3 * .12;
-                        }, l = i(a - 1), o = i(a);
-                        return x(e(e({}, h), {}, {
-                            peak: r
-                        }), (l + o + o + l) / 4 / .12, (a - .5) / P);
-                    }
-                    var f = (u.left[a - 1].z + u.left[a].z + u.right[a].z + u.right[a - 1].z) / 4 / .12 + h.originZ;
-                    return x(h, f, "start" === h.key ? laneIndexForBand / Math.max(1, h.lanes.length - 1) : (a - .5) / P);
-                })), J.set(u, F));
-                var W = function (e) {
-                    return F[e - 1];
-                };
-                if (d(c.catalogId) && "function" == typeof a.createLinearGradient) {
-                    if (!ee.has(c.id)) {
-                        var C = k.toScreen(l.left[0]), B = k.toScreen(l.left.at(-1)), z = a.createLinearGradient(C.x, C.y, B.x, B.y);
-                        if (z && "function" == typeof z.addColorStop) {
-                            for (var L = B.x - C.x, Y = B.y - C.y, D = L * L + Y * Y, X = 1; X <= P; X++) {
-                                var A = k.toScreen({
-                                    x: (l.left[X - 1].x + l.left[X].x) / 2, y: (l.left[X - 1].y + l.left[X].y) / 2
-                                }), E = D ? ((A.x - C.x) * L + (A.y - C.y) * Y) / D : 0;
-                                z.addColorStop(Math.max(0, Math.min(1, E)), W(X));
-                            }
-                            ee.set(c.id, z);
-                        }
-                        else
-                            ee.set(c.id, null);
-                    }
-                    var N = ee.get(c.id);
-                    if (N)
-                        return p(a, [].concat(t(l.left), t(l.right.slice().reverse())), k, !0), a.fillStyle = N, a.fill(), G(a, l.left, l.right, k, {
-                            hideStart: q.has("".concat(c.id, ":inlet")), hideEnd: q.has("".concat(c.id, ":outlet"))
-                        }), 0;
-                }
-                for (var _ = q.has("".concat(l.moduleId, ":inlet")), j = q.has("".concat(l.moduleId, ":outlet")), H = 1; H < l.left.length;) {
-                    var U = W(H);
-                    if ("start" !== h.key) {
-                        for (var K = H; K + 1 < l.left.length && W(K + 1) === U;)
-                            K++;
-                        var Q = H - 1, te = [].concat(t(l.left.slice(Q, K + 1)), t(l.right.slice(Q, K + 1).reverse()));
-                        p(a, te, k, !0), a.fillStyle = U, a.fill(), a.strokeStyle = U, a.lineWidth = .7;
-                        var ne = _ && 0 === Q, ae = j && K === P;
-                        if (ne || ae) {
-                            a.beginPath();
-                            var re = function (e) {
-                                return g(a, e, k);
-                            };
-                            re(l.left.slice(Q, K + 1)), re(l.right.slice(Q, K + 1)), ae || re([l.left[K], l.right[K]]), ne || re([l.left[Q], l.right[Q]]), a.stroke();
-                        }
-                        else
-                            a.stroke();
-                        H = K + 1;
-                    }
-                    else {
-                        var ie = [l.left[H - 1], l.left[H], l.right[H], l.right[H - 1]];
-                        p(a, ie, k, !0), a.fillStyle = U, a.fill(), a.strokeStyle = a.fillStyle, a.lineWidth = .7, a.stroke(), H++;
-                    }
-                }
-                if (f[c.catalogId]) {
-                    a.beginPath();
-                    var le, oe = n(function (e, t) {
-                        var n = I.get(e);
-                        return n || (n = new Map, I.set(e, n)), n.has(t.id) || n.set(t.id, o(t.catalogId, w(e, t).slice().sort((function (e, t) {
-                            return e.laneIndex - t.laneIndex;
-                        })))), n.get(t.id);
-                    }(y, c));
-                    try {
-                        for (oe.s(); !(le = oe.n()).done;) {
-                            var fe = le.value;
-                            fe.laneIndex === l.laneIndex && (fe.points.forEach((function (e, t) {
-                                var n = k.toScreen(e);
-                                t ? a.lineTo(n.x, n.y) : a.moveTo(n.x, n.y);
-                            })), a.closePath());
-                        }
-                    }
-                    catch (e) {
-                        oe.e(e);
-                    }
-                    finally {
-                        oe.f();
-                    }
-                    a.fillStyle = "rgba(255,255,255,0.5)", a.fill();
-                }
-                if (G(a, l.left, l.right, k, {
-                    hideStart: q.has("".concat(l.moduleId, ":inlet")), hideEnd: q.has("".concat(l.moduleId, ":outlet"))
-                }), "three-faces" === h.profileStyle)
-                    for (var ce = 0, se = [1 / 3, 2 / 3]; ce < se.length; ce++) {
-                        var he = se[ce], ue = Math.round(he * (l.left.length - 1));
-                        p(a, [l.left[ue], l.right[ue]], k), a.strokeStyle = "#4F5F70", a.stroke();
-                    }
-                return 0;
-            }
-            if ("crossover" === (null == c ? void 0 : c.catalogId))
-                return 0;
-            p(a, [].concat(t(l.left), t(l.right.slice().reverse())), k, !0);
-            var de = c && ["bank", "jcjc-bank-approach"].includes(c.catalogId), ye = s && "ramp" === s.family;
-            if (ye && "function" == typeof a.createLinearGradient) {
-                var xe = k.toScreen(c.inlet), ve = k.toScreen(c.outlet), me = a.createLinearGradient(xe.x, xe.y, ve.x, ve.y);
-                me ? (me.addColorStop(0, de ? "#dfa35d" : "#e7d85f"), me.addColorStop(1, "#e9e5df"), a.fillStyle = me) : a.fillStyle = de ? "#e9c490" : "#eee39b";
-            }
-            else
-                a.fillStyle = de ? "#e9c490" : ye ? "#eee39b" : "#e9e5df";
-            a.fill(), G(a, l.left, l.right, k, {
-                strokeStyle: "#a7a19b", hideStart: q.has("".concat(l.moduleId, ":inlet")), hideEnd: q.has("".concat(l.moduleId, ":outlet"))
-            });
-        };
-        for (te.s(); !($ = te.n()).done;)
-            ne();
-    }
-    catch (e) {
-        te.e(e);
-    }
-    finally {
-        te.f();
-    }
-    var ae, re = n(y.modules || []);
-    try {
-        for (re.s(); !(ae = re.n()).done;) {
-            var ie, le = ae.value;
-            le.id !== V && "single-side-jump" === (null === (ie = le.databaseShape) || void 0 === ie ? void 0 : ie.kind) && G(a, le.boundaries[0], le.boundaries.at(-1), k, {
-                strokeStyle: "#898C8E", hideStart: q.has("".concat(le.id, ":inlet")), hideEnd: q.has("".concat(le.id, ":outlet"))
-            });
-        }
-    }
-    catch (e) {
-        re.e(e);
-    }
-    finally {
-        re.f();
-    }
-    !function (e, t, a, r, i, l) {
-        var o, f = __req_5().surfaceColor, c = n(t.connections || []);
-        try {
-            for (c.s(); !(o = c.n()).done;) {
-                var s = o.value;
-                if (s.connected && s.from !== l && s.to !== l) {
-                    var h = a.get(s.to);
-                    if (h) {
-                        var u = "inlet" === (s.toPort || "inlet"), d = h.centerline || [];
-                        if (!(d.length < 2)) {
-                            var y = r.toScreen(d.at(u ? 0 : -1)), x = r.toScreen(d.at(u ? 1 : -2)), v = u ? x.x - y.x : y.x - x.x, m = u ? x.y - y.y : y.y - x.y, g = Math.hypot(v, m);
-                            if (g) {
-                                var p, b = {
-                                    x: v / g, y: m / g
-                                }, S = .75, M = h.databaseShape, k = n(w(t, h));
-                                try {
-                                    for (k.s(); !(p = k.n()).done;) {
-                                        var I = p.value, T = u ? 0 : -1, P = r.toScreen(I.left.at(T)), F = r.toScreen(I.right.at(T));
-                                        if (e.beginPath(), e.moveTo(P.x - b.x * S, P.y - b.y * S), e.lineTo(P.x + b.x * S, P.y + b.y * S), e.lineTo(F.x + b.x * S, F.y + b.y * S), e.lineTo(F.x - b.x * S, F.y - b.y * S), e.closePath(), "rainbow-changer" === (null == M ? void 0 : M.key) && 3 === M.lanes.length)
-                                            e.fillStyle = 2 === I.laneIndex ? "#FFBF00" : "#F7F6F2";
-                                        else if (M) {
-                                            var W = M.lanes[I.laneIndex], C = u ? 0 : W.left.length - 1, B = (W.left[C].z + W.right[C].z) / 2 / .12 + M.originZ;
-                                            e.fillStyle = f(M, B, u ? 0 : 1);
-                                        }
-                                        else {
-                                            var z = i[h.catalogId];
-                                            e.fillStyle = "ramp" === (null == z ? void 0 : z.family) ? "#eee39b" : "#e9e5df";
-                                        }
-                                        e.fill();
-                                    }
-                                }
-                                catch (e) {
-                                    k.e(e);
-                                }
-                                finally {
-                                    k.f();
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        catch (e) {
-            c.e(e);
-        }
-        finally {
-            c.f();
-        }
-    }(a, y, Z, k, m, V), function (e, t, a, r, i) {
-        var l, o = n(t.connections || []);
-        try {
-            for (o.s(); !(l = o.n()).done;) {
-                var f = l.value;
-                if (f.connected && f.from !== i && f.to !== i) {
-                    var c = a.get(f.to);
-                    if (c) {
-                        var s, h = "inlet" === (f.toPort || "inlet") ? 0 : -1, u = n(w(t, c));
-                        try {
-                            for (u.s(); !(s = u.n()).done;) {
-                                var d = s.value, y = r.toScreen(d.left.at(h)), x = r.toScreen(d.right.at(h));
-                                e.beginPath(), e.moveTo(y.x, y.y), e.lineTo(x.x, x.y), e.strokeStyle = "#8F8C86", e.lineWidth = 1, e.stroke();
-                            }
-                        }
-                        catch (e) {
-                            u.e(e);
-                        }
-                        finally {
-                            u.f();
-                        }
-                    }
-                }
-            }
-        }
-        catch (e) {
-            o.e(e);
-        }
-        finally {
-            o.f();
-        }
-    }(a, y, Z, k, V);
-    var oe, fe = null, ce = n(y.modules || []);
-    try {
-        var se = function () {
-            var e, t = oe.value;
-            if (t.id === V)
-                return 1;
-            if ("crossover" === t.catalogId && !t.databaseShape) {
-                var i, l = t.pose.angle * Math.PI / 180, o = function (e) {
-                    return e.map((function (e) {
-                        return {
-                            x: t.pose.x + e.x * Math.cos(l) - e.y * Math.sin(l), y: t.pose.y + e.x * Math.sin(l) + e.y * Math.cos(l)
-                        };
-                    }));
-                }, f = n(r(x.laneCount));
-                try {
-                    for (f.s(); !(i = f.n()).done;) {
-                        var c = i.value;
-                        p(a, o(c.outline), k, !0), a.fillStyle = "#e9e5df", a.fill(), a.strokeStyle = "#9a948e", a.lineWidth = 1, a.stroke();
-                        var s, h = n(c.boundaries.slice(1, -1));
-                        try {
-                            for (h.s(); !(s = h.n()).done;) {
-                                var u = s.value;
-                                p(a, o(u), k), a.stroke();
-                            }
-                        }
-                        catch (e) {
-                            h.e(e);
-                        }
-                        finally {
-                            h.f();
-                        }
-                    }
-                }
-                catch (e) {
-                    f.e(e);
-                }
-                finally {
-                    f.f();
-                }
-            }
-            var d = t.id === M.selectedModuleId;
-            (M.replacementTargetIds || []).includes(t.id) && (P(t) || W(a, y, t, k, {
-                lineDash: [6, 4]
-            })), d && W(a, y, t, k, {
-                fillStyle: "#185aac12", stroke: !P(t)
-            });
-            var v = x && x.startLine === t.id;
-            if ("start" === (null === (e = t.databaseShape) || void 0 === e ? void 0 : e.key)) {
-                var m = k.toScreen(t.centerline[Math.floor(t.centerline.length / 2)]);
-                a.font = "bold 11px sans-serif", a.fillStyle = "#24405F", a.textAlign = "center", a.fillText("Start", m.x, m.y), fe = {
-                    x: m.x - 20, y: m.y - 10, width: 40, height: 20
-                };
-            }
-            if (v && !t.databaseShape) {
-                for (var g = k.toScreen(t.inlet), b = t.inlet.heading * Math.PI / 180, S = Math.cos(b), w = Math.sin(b), I = -w, T = S, F = ["#e75d63", "#eca04f", "#ebd45d", "#5dbb86", "#529fd6", "#8c73c1"], B = 14 * x.laneCount * k.scale / 2, z = 0; z < F.length; z++) {
-                    var L = z * B * 2 / F.length - B, Y = (z + 1) * B * 2 / F.length - B, D = {
-                        x: g.x + I * L + 2 * S, y: g.y + T * L + 2 * w
-                    }, X = {
-                        x: g.x + I * Y + 2 * S, y: g.y + T * Y + 2 * w
-                    };
-                    a.beginPath(), a.moveTo(D.x, D.y), a.lineTo(X.x, X.y), a.lineTo(X.x + 11 * S, X.y + 11 * w), a.lineTo(D.x + 11 * S, D.y + 11 * w), a.closePath(), a.fillStyle = F[z], a.fill();
-                }
-                var A = {
-                    x: g.x + S * Math.min(50, 46 * k.scale), y: g.y + w * Math.min(50, 46 * k.scale)
-                };
-                C(a, A.x - 22, A.y - 10, 44, 20, 3), a.fillStyle = "#fffffff0", a.fill(), a.fillStyle = "#101b2b", a.font = "bold 11px sans-serif", a.textAlign = "center", a.textBaseline = "middle", a.fillText("Start", A.x, A.y), fe = {
-                    x: A.x - 22, y: A.y - 10, width: 44, height: 20
-                };
-            }
-            if (!1 !== M.showConnections && !j) {
-                var E = k.toScreen(t.inlet), N = k.toScreen(t.outlet), q = (y.connections || []).some((function (e) {
-                    return e.connected && e.to === t.id;
-                })), R = (y.connections || []).some((function (e) {
-                    return e.connected && e.from === t.id;
-                }));
-                a.beginPath(), a.arc(E.x, E.y, 3.2, 0, 2 * Math.PI), a.fillStyle = q ? "#65758a" : "#185aac", a.fill(), a.beginPath(), a.arc(N.x, N.y, 3.2, 0, 2 * Math.PI), a.fillStyle = R ? "#65758a" : "#185aac", a.fill();
-            }
-        };
-        for (ce.s(); !(oe = ce.n()).done;)
-            se();
-    }
-    catch (e) {
-        ce.e(e);
-    }
-    finally {
-        ce.f();
-    }
-    if (M.showDifficultyLabels) {
-        var he = s(y, m).flatMap((function (e) {
-            var t = m[e.catalogId], n = e.centerline && e.centerline[Math.floor(e.centerline.length / 2)];
-            return t.label && n ? [{
-                    moduleId: e.id, text: h(y, e, m), point: n
-                }] : [];
-        })), ue = (y.meshes || []).map((function (e) {
-            return {
-                type: "road", points: [].concat(t(e.left), t(e.right.slice().reverse()))
-            };
-        }));
-        _(a, l, c, {
-            difficultyLabels: he, faces: ue
-        }, (function (e) {
-            return k.toScreen(e);
-        }), {
-            variant: "2d", toggleTop: D, startBox: fe, reserved: M.labelReserved, extraReserved: !1 === M.overlay || M.emptyState ? [] : [X(l)]
+    return { minX, minY, maxX, maxY };
+  });
+  const center = allRoadPoints.length
+    ? {
+        x: allRoadPoints.reduce((sum, point) => sum + point.x, 0) / allRoadPoints.length,
+        y: allRoadPoints.reduce((sum, point) => sum + point.y, 0) / allRoadPoints.length,
+      }
+    : { x: width / 2, y: height / 2 };
+  const entries = labels.map((label, index) => ({
+    label,
+    index,
+    width: measureLabelWidth(measureText, label.text ?? "", fontSize) + 8 * unit,
+    height: fontSize + 8 * unit,
+  }));
+  const inBounds = (box: Box) =>
+    box.x >= edgeMargin && box.y >= edgeMargin && box.x + box.width <= width - edgeMargin && box.y + box.height <= height - edgeMargin;
+  const clearOfBoxes = (box: Box, boxes: Box[], margin = 0) =>
+    !boxes.some((other) => {
+      const expanded = expandBox(other, margin);
+      return box.x < expanded.x + expanded.width && box.x + box.width > expanded.x && box.y < expanded.y + expanded.height && box.y + box.height > expanded.y;
+    });
+  const candidatesFor = (entry: (typeof entries)[number], occupied: Box[]): PlacedLabel[] => {
+    const anchor = entry.label.point!;
+    const anchorAngle = Math.atan2(anchor.y - center.y, anchor.x - center.x);
+    const candidates: PlacedLabel[] = [];
+    for (const direction of directions) {
+      for (const distance of distances) {
+        const x = anchor.x + direction.x * distance;
+        const y = anchor.y + direction.y * distance;
+        const box = { x: x - entry.width / 2, y: y - entry.height / 2, width: entry.width, height: entry.height };
+        if (!inBounds(box)) continue;
+        if (!clearOfBoxes(box, reserved, reservedMargin) || !clearOfBoxes(box, occupied, reservedMargin)) continue;
+        const expanded = expandBox(box, clearance);
+        if (roadPolygons.some((polygon, index) => boxOverlapsBounds(expanded, polygonBounds[index]!) && boxIntersectsPolygon(expanded, polygon))) continue;
+        const closestX = Math.max(box.x, Math.min(anchor.x, box.x + box.width));
+        const closestY = Math.max(box.y, Math.min(anchor.y, box.y + box.height));
+        const leaderLength = Math.hypot(closestX - anchor.x, closestY - anchor.y);
+        const directionAngle = Math.atan2(direction.y, direction.x);
+        const angleDelta = Math.abs(Math.atan2(Math.sin(directionAngle - anchorAngle), Math.cos(directionAngle - anchorAngle)));
+        candidates.push({
+          text: entry.label.text,
+          index: entry.index,
+          anchor: { x: anchor.x, y: anchor.y },
+          box,
+          line: { x1: anchor.x, y1: anchor.y, x2: closestX, y2: closestY },
+          cost: distance + 0.35 * leaderLength + 8 * angleDelta * unit,
         });
+      }
     }
-    return !1 !== M.overlay && (function (e, t, n) {
-        var a = arguments.length > 3 && void 0 !== arguments[3] && arguments[3], r = arguments.length > 4 && void 0 !== arguments[4] ? arguments[4] : 1, i = arguments.length > 5 && void 0 !== arguments[5] ? arguments[5] : null, l = t / 375;
-        e.textAlign = "center", e.textBaseline = "middle";
-        var o = {
-            x: t - 14 * l, y: 24.5 * l, r: 13 * l
-        };
-        if (e.beginPath(), e.arc(o.x, o.y, o.r, 0, 2 * Math.PI), e.fillStyle = "#ffffff", e.fill(), e.strokeStyle = "#e1e8f0", e.stroke(), e.fillStyle = "#185aac", e.font = "800 ".concat(15 * l, "px sans-serif"), e.fillText("?", o.x, o.y + .5 * l), i) {
-            var f = 170.5 * l / 2, c = 45.5 * l / 2;
-            e.save(), e.globalAlpha = .3, e.drawImage(i, o.x - o.r - 8 * l - f, o.y - c / 2, f, c), e.restore();
-        }
-        if (a) {
-            var s = 58 * l, h = (t - s) / 2, u = 180 * l, d = Math.max(48 * l, (n - u) / 2);
-            C(e, h, d, s, s, 17 * l), e.fillStyle = "#f5f9ff", e.fill(), e.strokeStyle = "#d9e4f5", e.lineWidth = 1.2 * l, e.stroke(), e.beginPath(), e.arc(t / 2, d + s / 2, 12 * l, 0, 2 * Math.PI), e.setLineDash([2 * l, 2 * l]), e.strokeStyle = "#8bb2ed", e.lineWidth = 1 * l, e.stroke(), e.setLineDash([]), e.beginPath(), e.moveTo(t / 2 - 10 * l, d + s / 2), e.lineTo(t / 2 + 10 * l, d + s / 2), e.moveTo(t / 2, d + s / 2 - 10 * l), e.lineTo(t / 2, d + s / 2 + 10 * l), e.strokeStyle = "#185aac", e.lineWidth = 2.2 * l, e.stroke(), e.textAlign = "center", e.textBaseline = "alphabetic", e.fillStyle = "#101b2b", e.font = "800 ".concat(16 * l, "px sans-serif"), e.fillText("画布还是空的", t / 2, d + s + 29 * l), e.fillStyle = "#243b5e", e.font = "700 ".concat(13 * l, "px sans-serif"), e.fillText("编辑时请注意模块高度", t / 2, d + s + 55 * l), e.fillText("高度衔接会影响3D赛道质量", t / 2, d + s + 75 * l);
-            var y = {
-                x: t / 2 - 77 * l, y: d + s + 92 * l, w: 154 * l, h: 32 * l
-            };
-            C(e, y.x, y.y, y.w, y.h, 16 * l), e.setLineDash([4 * l, 3 * l]), e.strokeStyle = "#8bb2ed", e.lineWidth = 1 * l, e.stroke(), e.setLineDash([]), e.fillStyle = "#185aac", e.font = "700 ".concat(12 * l, "px sans-serif"), e.textBaseline = "middle", e.fillText("点选模块，自动接续赛道", t / 2, y.y + y.h / 2 + .5 * l), z(e, t, n, r);
-        }
-        else
-            z(e, t, n, r);
-    }(a, l, c, M.emptyState, M.zoom || 1, M.partnerMark || null), A(a, l, Boolean(M.showDifficultyLabels), {
-        variant: "2d", top: D
-    }), M.emptyState || function (e, t) {
-        var n = X(t), a = n.x, r = n.y, i = n.width, l = n.height, o = n.unit;
-        C(e, a, r, i, l, l / 2), e.fillStyle = "#ffffffed", e.fill(), e.strokeStyle = "#8190a075", e.lineWidth = 1, e.stroke(), e.fillStyle = "#53647bd1", e.font = "700 ".concat(10 * o, "px sans-serif"), e.textAlign = "center", e.textBaseline = "middle", e.fillText("保存图片", a + i / 2, r + l / 2 + .5 * o);
-    }(a, l)), k;
+    return candidates.sort((a, b) => a.cost - b.cost);
+  };
+  const ordering = entries
+    .map((entry) => ({ entry, count: candidatesFor(entry, []).length }))
+    .sort((a, b) => a.count - b.count || b.entry.width - a.entry.width || a.entry.index - b.entry.index);
+  for (const { entry } of ordering) {
+    const placement = candidatesFor(entry, placed.map((item) => item.box))[0];
+    if (placement) {
+      placed.push(placement);
+    } else {
+      fallback.push({ text: entry.label.text, index: entry.index, number: fallback.length + 1, point: entry.label.point });
+    }
+  }
+  return { labels: placed.sort((a, b) => a.index - b.index), fallback };
 }
-function U(r, i, l, o, f, c, s) {
-    var h = arguments.length > 7 && void 0 !== arguments[7] ? arguments[7] : {};
-    if (!1 !== h.clear && r.clearRect(0, 0, i, l), !s)
-        return v(i, l, h.zoom, h.viewport, h.displayScale);
-    var u = v(i, l, h.zoom, h.viewport, h.displayScale), d = (o.modules || []).find((function (e) {
-        return e.id === s.moduleId;
-    }));
-    if (!d)
-        return u;
-    var y = s.x - d.pose.x, x = s.y - d.pose.y, m = function (t) {
-        return t.map((function (t) {
-            return e(e({}, t), {}, {
-                x: t.x + y, y: t.y + x
-            });
+function renderDifficultyLabels(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  scene: { difficultyLabels?: Array<{ text?: string; point?: Point }>; faces?: Array<{ type: string; points: Point[] }> },
+  project: (point: Point) => ScreenPoint,
+  options: {
+    variant?: string;
+    toggleTop?: number;
+    startBox?: Box;
+    reserved?: Box[];
+    extraReserved?: Box[];
+    disclaimer?: boolean;
+  } = {},
+): void {
+  const labels = scene.difficultyLabels || [];
+  if (!labels.length) return;
+  const unit = width / 375;
+  const fontSize = 10 * unit;
+  const light = options.variant === "2d";
+  const reserved: Box[] = options.reserved
+    ? options.reserved.slice()
+    : ([toggleBox(width, options.toggleTop), disclaimerBox(width, height, 52)] as Box[]).concat(options.extraReserved || []);
+  if (options.disclaimer) {
+    reserved.push({ x: 10 * unit, y: height - 49 * unit, width: width - 20 * unit, height: 39 * unit });
+  }
+  if (options.startBox) reserved.push(options.startBox);
+  const roadPolygons = (scene.faces || []).filter((face) => face.type === "road").map((face) => face.points.map(project));
+  const layout = layoutDifficultyLabels({
+    labels: labels.map((label) => ({ ...label, point: project(label.point!) })),
+    roadPolygons,
+    width,
+    height,
+    reserved,
+    fontSize,
+    unit,
+    measureText: (text) => (typeof ctx.measureText === "function" ? ctx.measureText(text) : { width: undefined }),
+  });
+  const lineColor = light ? "#185aacb8" : "#66d4fa80";
+  const boxFill = light ? "#fffffff2" : "#101b2be8";
+  const boxStroke = light ? "#b9d3ef" : "#8fe3ff55";
+  const textColor = light ? "#123a55" : "#83dfff";
+  for (const placed of layout.labels) {
+    ctx.beginPath();
+    ctx.moveTo(placed.line.x1, placed.line.y1);
+    ctx.lineTo(placed.line.x2, placed.line.y2);
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = Math.max(0.65, 0.75 * unit);
+    ctx.stroke();
+    roundedRectPath(ctx, placed.box.x, placed.box.y, placed.box.width, placed.box.height, 3 * unit);
+    ctx.fillStyle = boxFill;
+    ctx.fill();
+    ctx.strokeStyle = boxStroke;
+    ctx.lineWidth = Math.max(0.5, 0.6 * unit);
+    ctx.stroke();
+    ctx.fillStyle = textColor;
+    ctx.font = `600 ${fontSize}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(placed.text ?? "", placed.box.x + placed.box.width / 2, placed.box.y + placed.box.height / 2);
+    ctx.beginPath();
+    ctx.arc(placed.anchor.x, placed.anchor.y, 1.6 * unit, 0, 2 * Math.PI);
+    ctx.fillStyle = lineColor;
+    ctx.fill();
+  }
+  if (layout.fallback.length) {
+    const radius = 5.4 * unit;
+    for (const item of layout.fallback) {
+      const point = item.point!;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, radius, 0, 2 * Math.PI);
+      ctx.fillStyle = light ? "#fffffff2" : "#101b2be8";
+      ctx.fill();
+      ctx.strokeStyle = light ? "#185aac" : "#8fe3ff";
+      ctx.lineWidth = Math.max(0.6, 0.65 * unit);
+      ctx.stroke();
+      ctx.fillStyle = light ? "#185aac" : "#8fe3ff";
+      ctx.font = `700 ${6.5 * unit}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(item.number), point.x, point.y + 0.3 * unit);
+    }
+    const legendFont = 8 * unit;
+    const lineHeight = 12 * unit;
+    const legendWidth = Math.max(
+      ...layout.fallback.map((item) =>
+        measureLabelWidth(
+          ctx.measureText ? (text: string) => ctx.measureText(text) : null,
+          `${item.number}. ${item.text}`,
+          legendFont,
+        ) + 14 * unit,
+      ),
+    );
+    const legendHeight = layout.fallback.length * lineHeight + 7 * unit;
+    const legendX = 8 * unit;
+    const legendY = height - legendHeight - (options.disclaimer ? 46 * unit : 8 * unit);
+    roundedRectPath(ctx, legendX, legendY, legendWidth, legendHeight, 5 * unit);
+    ctx.fillStyle = boxFill;
+    ctx.fill();
+    ctx.strokeStyle = boxStroke;
+    ctx.lineWidth = Math.max(0.5, 0.6 * unit);
+    ctx.stroke();
+    ctx.fillStyle = textColor;
+    ctx.font = `600 ${legendFont}px sans-serif`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    layout.fallback.forEach((item, index) => {
+      ctx.fillText(`${item.number}. ${item.text}`, legendX + 6 * unit, legendY + 5 * unit + index * lineHeight);
+    });
+  }
+}
+
+export function layoutBounds(layout: KLLayout): Bounds {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  const includePoint = (point: Point | undefined) => {
+    if (!point || !isFiniteNumber(point.x) || !isFiniteNumber(point.y)) return;
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+    minY = Math.min(minY, point.y);
+    maxY = Math.max(maxY, point.y);
+  };
+  for (const module of layout.modules || []) {
+    for (const boundary of module.boundaries || []) for (const point of boundary) includePoint(point);
+    for (const point of module.centerline || []) includePoint(point);
+    includePoint(module.inlet);
+    includePoint(module.outlet);
+  }
+  return Number.isFinite(minX) ? { minX, maxX, minY, maxY } : { minX: -1, maxX: 1, minY: -1, maxY: 1 };
+}
+
+export function createFitTransform(width: number, height: number, bounds: Bounds, padding = 0.06): KLTransform {
+  const padX = width * padding;
+  const padY = height * padding;
+  const spanX = Math.max(1, bounds.maxX - bounds.minX);
+  const spanY = Math.max(1, bounds.maxY - bounds.minY);
+  const scale = Math.max(0.01, Math.min((width - 2 * padX) / spanX, (height - 2 * padY) / spanY));
+  const centerX = (bounds.minX + bounds.maxX) / 2;
+  const centerY = (bounds.minY + bounds.maxY) / 2;
+  const offsetX = width / 2 - centerX * scale;
+  const offsetY = height / 2 - centerY * scale;
+  return {
+    scale,
+    toScreen: (point) => ({ x: offsetX + point.x * scale, y: offsetY + point.y * scale }),
+    toWorld: (point) => ({ x: (point.x - offsetX) / scale, y: (point.y - offsetY) / scale }),
+  };
+}
+interface EdgeStyle {
+  strokeStyle?: string;
+  lineWidth?: number;
+  hideStart?: boolean;
+  hideEnd?: boolean;
+}
+
+function drawRoadEdges(
+  ctx: CanvasRenderingContext2D,
+  left: Point[],
+  right: Point[],
+  transform: KLTransform,
+  style: EdgeStyle = {},
+): void {
+  ctx.strokeStyle = style.strokeStyle || "#8F8C86";
+  ctx.lineWidth = style.lineWidth || 1;
+  tracePath(ctx, left, transform);
+  ctx.stroke();
+  tracePath(ctx, right, transform);
+  ctx.stroke();
+  if (!style.hideStart) {
+    tracePath(ctx, [left[0]!, right[0]!], transform);
+    ctx.stroke();
+  }
+  if (!style.hideEnd) {
+    tracePath(ctx, [left.at(-1)!, right.at(-1)!], transform);
+    ctx.stroke();
+  }
+}
+
+const colorCache = new WeakMap<object, string[]>();
+
+function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; right: Point[] }, mesh: Mesh): string[] {
+  const segmentCount = mesh.left.length - 1;
+  return Array.from({ length: segmentCount }, (_, index) => {
+    const segment = index + 1;
+    if (shape.key === "local-small-ba" || shape.key === "local-ab") {
+      const peak = shape.key === "local-ab" ? 100 : 75;
+      const heightAt = (position: number) => {
+        const scaled = (position / segmentCount) * 96;
+        const ratio = scaled <= 39 ? scaled / 39 : scaled <= 63 ? 1 - (0.6 * (scaled - 39)) / 24 : 0.4 - (0.4 * (scaled - 63)) / 33;
+        return (Math.round(peak * ratio * 1e3) / 1e3) * 0.12;
+      };
+      const first = heightAt(segment - 1);
+      const second = heightAt(segment);
+      return surfaceColors.surfaceColor(
+        { ...shape, peak },
+        (first + second + second + first) / 4 / 0.12,
+        (segment - 0.5) / segmentCount,
+      );
+    }
+    const height =
+      ((laneShape.left[segment - 1]!.z || 0) + (laneShape.left[segment]!.z || 0) + (laneShape.right[segment]!.z || 0) + (laneShape.right[segment - 1]!.z || 0)) /
+        4 /
+        0.12 +
+      (shape.originZ || 0);
+    const ratio = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : (segment - 0.5) / segmentCount;
+    return surfaceColors.surfaceColor(shape, height, ratio);
+  });
+}
+
+export function drawTrack2DBase(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  layout: KLLayout,
+  defs: TrackMeta,
+  trackMeta: TrackMeta,
+  options: KLDraw2DOptions = {},
+): KLTransform {
+  const transform =
+    options.transform || createCanvasTransform(width, height, options.zoom, options.viewport, options.displayScale);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = "#e8edf3";
+  ctx.lineWidth = 0.7;
+  if (options.showGrid !== false) {
+    const spacing = 48 * Math.max(0.05, Math.min(width / 520, height / 460));
+    const offsetX = ((width / 2 + (options.viewport?.x || 0)) % spacing + spacing) % spacing;
+    const offsetY = ((height / 2 + (options.viewport?.y || 0)) % spacing + spacing) % spacing;
+    ctx.beginPath();
+    for (let x = offsetX; x < width; x += spacing) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+    }
+    for (let y = offsetY; y < height; y += spacing) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+    }
+    ctx.stroke();
+  }
+  const connectedPorts = new Set(
+    (layout.connections || [])
+      .filter((connection) => connection.connected)
+      .flatMap((connection) => [
+        `${connection.from}:${connection.fromPort || "outlet"}`,
+        `${connection.to}:${connection.toPort || "inlet"}`,
+      ]),
+  );
+  const cliffPorts = findVisuallyJoinedCliffPorts(layout.modules, layout.meshes);
+  const moduleById = new Map<string, Module>((layout.modules || []).map((module) => [module.id, module as Module]));
+  const gradients = new Map<string, CanvasGradient | null>();
+  const excluded = options.excludeModuleId;
+  const lowDetail = Number(options.zoom || 1) <= 0.5;
+  for (const module of layout.modules || []) {
+    if (module.id === excluded || !isRainbowModule(module as Module)) continue;
+    const selected = module.id === options.selectedModuleId;
+    const replacement = (options.replacementTargetIds || []).includes(module.id);
+    if (!selected && !replacement) continue;
+    drawModuleOutline(ctx, layout, module as Module, transform, {
+      lineDash: replacement ? [6, 4] : null,
+      lineWidth: selected ? 5 : 4.5,
+    });
+  }
+  for (const mesh of orderedVisibleMeshes(layout, moduleById)) {
+    if (mesh.moduleId === excluded) continue;
+    const module = moduleById.get(mesh.moduleId);
+    const meta = module && trackMeta[module.catalogId];
+    if (module?.databaseShape?.key === "rainbow-changer" && module.databaseShape.lanes.length === 3) {
+      tracePath(ctx, append(mesh.left, mesh.right.slice().reverse()), transform, true);
+      ctx.fillStyle = mesh.laneIndex === 2 ? "#FFBF00" : "#F7F6F2";
+      ctx.fill();
+      drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
+        strokeStyle: "#898C8E",
+        hideStart: connectedPorts.has(`${mesh.moduleId}:inlet`),
+        hideEnd: connectedPorts.has(`${mesh.moduleId}:outlet`),
+      });
+      continue;
+    }
+    if (module?.databaseShape) {
+      const shape = module.databaseShape;
+      const laneShape = shape.lanes[mesh.laneIndex];
+      if (!laneShape) continue;
+      if (shape.kind === "cliff") {
+        if (mesh.laneIndex !== 0) continue;
+        const meshes = meshesForDrawing(layout, module).slice().sort((a, b) => a.laneIndex - b.laneIndex);
+        const firstLeft = meshes[0]?.left || module.boundaries[0]!;
+        const lastRight = meshes.at(-1)?.right || module.boundaries.at(-1)!;
+        tracePath(ctx, append(firstLeft, lastRight.slice().reverse()), transform, true);
+        ctx.fillStyle = "#E65459";
+        ctx.fill();
+        drawRoadEdges(ctx, firstLeft, lastRight, transform, {
+          strokeStyle: "#9B494B",
+          hideStart: connectedPorts.has(`${module.id}:inlet`) || cliffPorts.has(`${module.id}:inlet`),
+          hideEnd: connectedPorts.has(`${module.id}:outlet`) || cliffPorts.has(`${module.id}:outlet`),
+        });
+        continue;
+      }
+      const segmentCount = mesh.left.length - 1;
+      let colors = colorCache.get(laneShape);
+      if (!colors) {
+        colors = getBandColors(shape, laneShape, mesh);
+        colorCache.set(laneShape, colors);
+      }
+      const colorAt = (segment: number) => colors![segment - 1]!;
+      if (isAngleSlopeCatalogId(module.catalogId) && typeof ctx.createLinearGradient === "function") {
+        if (!gradients.has(module.id)) {
+          const gradientStart = transform.toScreen(mesh.left[0]!);
+          const gradientEnd = transform.toScreen(mesh.left.at(-1)!);
+          const gradient = ctx.createLinearGradient(gradientStart.x, gradientStart.y, gradientEnd.x, gradientEnd.y);
+          if (gradient && typeof gradient.addColorStop === "function") {
+            const dx = gradientEnd.x - gradientStart.x;
+            const dy = gradientEnd.y - gradientStart.y;
+            const lengthSq = dx * dx + dy * dy;
+            for (let segment = 1; segment <= segmentCount; segment++) {
+              const midpoint = transform.toScreen({
+                x: (mesh.left[segment - 1]!.x + mesh.left[segment]!.x) / 2,
+                y: (mesh.left[segment - 1]!.y + mesh.left[segment]!.y) / 2,
+              });
+              const ratio = lengthSq ? ((midpoint.x - gradientStart.x) * dx + (midpoint.y - gradientStart.y) * dy) / lengthSq : 0;
+              gradient.addColorStop(Math.max(0, Math.min(1, ratio)), colorAt(segment));
+            }
+            gradients.set(module.id, gradient);
+          } else {
+            gradients.set(module.id, null);
+          }
+        }
+        const gradient = gradients.get(module.id);
+        if (gradient) {
+          tracePath(ctx, append(mesh.left, mesh.right.slice().reverse()), transform, true);
+          ctx.fillStyle = gradient;
+          ctx.fill();
+          drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
+            hideStart: connectedPorts.has(`${module.id}:inlet`),
+            hideEnd: connectedPorts.has(`${module.id}:outlet`),
+          });
+          continue;
+        }
+      }
+      const hideStart = connectedPorts.has(`${mesh.moduleId}:inlet`);
+      const hideEnd = connectedPorts.has(`${mesh.moduleId}:outlet`);
+      for (let segment = 1; segment < mesh.left.length; ) {
+        const color = colorAt(segment);
+        if (shape.key !== "start") {
+          let last = segment;
+          while (last + 1 < mesh.left.length && colorAt(last + 1) === color) last++;
+          const first = segment - 1;
+          const outline = append(mesh.left.slice(first, last + 1), mesh.right.slice(first, last + 1).reverse());
+          tracePath(ctx, outline, transform, true);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 0.7;
+          const drawStartStroke = hideStart && first === 0;
+          const drawEndStroke = hideEnd && last === segmentCount;
+          if (drawStartStroke || drawEndStroke) {
+            ctx.beginPath();
+            traceSimplifiedPath(ctx, mesh.left.slice(first, last + 1), transform);
+            traceSimplifiedPath(ctx, mesh.right.slice(first, last + 1), transform);
+            if (!drawEndStroke) traceSimplifiedPath(ctx, [mesh.left[last]!, mesh.right[last]!], transform);
+            if (!drawStartStroke) traceSimplifiedPath(ctx, [mesh.left[first]!, mesh.right[first]!], transform);
+            ctx.stroke();
+          } else {
+            ctx.stroke();
+          }
+          segment = last + 1;
+        } else {
+          const quad = [mesh.left[segment - 1]!, mesh.left[segment]!, mesh.right[segment]!, mesh.right[segment - 1]!];
+          tracePath(ctx, quad, transform, true);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.strokeStyle = ctx.fillStyle;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+          segment++;
+        }
+      }
+      if (ROAD_PRINT_LABELS[module.catalogId]) {
+        ctx.beginPath();
+        let cache = roadPrintCache.get(layout);
+        if (!cache) {
+          cache = new Map();
+          roadPrintCache.set(layout, cache);
+        }
+        if (!cache.has(module.id)) {
+          cache.set(
+            module.id,
+            roadPrintFaces(
+              module.catalogId,
+              meshesForDrawing(layout, module).slice().sort((a, b) => a.laneIndex - b.laneIndex),
+            ) as Array<{ laneIndex: number; points: Point[]; text: string }>,
+          );
+        }
+        for (const face of cache.get(module.id)!) {
+          if (face.laneIndex !== mesh.laneIndex) continue;
+          face.points.forEach((point, index) => {
+            const screen = transform.toScreen(point);
+            if (index) ctx.lineTo(screen.x, screen.y);
+            else ctx.moveTo(screen.x, screen.y);
+          });
+          ctx.closePath();
+        }
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        ctx.fill();
+      }
+      drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
+        hideStart: connectedPorts.has(`${mesh.moduleId}:inlet`),
+        hideEnd: connectedPorts.has(`${mesh.moduleId}:outlet`),
+      });
+      if (shape.profileStyle === "three-faces") {
+        for (const fraction of [1 / 3, 2 / 3]) {
+          const index = Math.round(fraction * (mesh.left.length - 1));
+          tracePath(ctx, [mesh.left[index]!, mesh.right[index]!], transform);
+          ctx.strokeStyle = "#4F5F70";
+          ctx.stroke();
+        }
+      }
+      continue;
+    }
+    if (module?.catalogId === "crossover") continue;
+    tracePath(ctx, append(mesh.left, mesh.right.slice().reverse()), transform, true);
+    const bankApproach = Boolean(module && ["bank", "jcjc-bank-approach"].includes(module.catalogId));
+    const ramp = Boolean(meta && meta.family === "ramp");
+    if (ramp && typeof ctx.createLinearGradient === "function") {
+      const gradientStart = transform.toScreen(module!.inlet);
+      const gradientEnd = transform.toScreen(module!.outlet);
+      const gradient = ctx.createLinearGradient(gradientStart.x, gradientStart.y, gradientEnd.x, gradientEnd.y);
+      if (gradient) {
+        gradient.addColorStop(0, bankApproach ? "#dfa35d" : "#e7d85f");
+        gradient.addColorStop(1, "#e9e5df");
+        ctx.fillStyle = gradient;
+      } else {
+        ctx.fillStyle = bankApproach ? "#e9c490" : "#eee39b";
+      }
+    } else {
+      ctx.fillStyle = bankApproach ? "#e9c490" : ramp ? "#eee39b" : "#e9e5df";
+    }
+    ctx.fill();
+    drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
+      strokeStyle: "#a7a19b",
+      hideStart: connectedPorts.has(`${mesh.moduleId}:inlet`),
+      hideEnd: connectedPorts.has(`${mesh.moduleId}:outlet`),
+    });
+  }
+  for (const module of layout.modules || []) {
+    if (module.id === excluded || module.databaseShape?.kind !== "single-side-jump") continue;
+    drawRoadEdges(ctx, module.boundaries[0]!, module.boundaries.at(-1)!, transform, {
+      strokeStyle: "#898C8E",
+      hideStart: connectedPorts.has(`${module.id}:inlet`),
+      hideEnd: connectedPorts.has(`${module.id}:outlet`),
+    });
+  }
+  drawConnectionCaps(ctx, layout, moduleById, transform, trackMeta, excluded);
+  drawConnectionSeams(ctx, layout, moduleById, transform, excluded);
+  let startBox: Box | null = null;
+  for (const module of layout.modules || []) {
+    if (module.id === excluded) continue;
+    if (module.catalogId === "crossover" && !module.databaseShape) {
+      const angle = (module.pose.angle * Math.PI) / 180;
+      const rotatePoints = (points: Array<{ x: number; y: number }>): Point[] =>
+        points.map((point) => ({
+          x: module.pose.x + point.x * Math.cos(angle) - point.y * Math.sin(angle),
+          y: module.pose.y + point.x * Math.sin(angle) + point.y * Math.cos(angle),
         }));
-    };
-    if (r.globalAlpha = .62, P(d)) {
-        var g, S = k(d), w = F(o, d).map(m), I = n(w);
-        try {
-            for (I.s(); !(g = I.n()).done;) {
-                p(r, g.value, u, !0), r.strokeStyle = "#185aac", r.lineWidth = 4.4, r.stroke();
-            }
+      for (const surface of crossoverVisual.crossoverSurfaces(Number(defs.laneCount) || 5)) {
+        tracePath(ctx, rotatePoints(surface.outline), transform, true);
+        ctx.fillStyle = "#e9e5df";
+        ctx.fill();
+        ctx.strokeStyle = "#9a948e";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        for (const boundary of surface.boundaries.slice(1, -1)) {
+          tracePath(ctx, rotatePoints(boundary), transform);
+          ctx.stroke();
         }
-        catch (e) {
-            I.e(e);
-        }
-        finally {
-            I.f();
-        }
-        var T, W = n(w.entries());
-        try {
-            for (W.s(); !(T = W.n()).done;) {
-                var C = a(T.value, 2), B = C[0];
-                p(r, C[1], u, !0), r.fillStyle = S ? 2 === B ? "#FFBF00" : "#F7F6F2" : "#e9e5df", r.fill();
-            }
-        }
-        catch (e) {
-            W.e(e);
-        }
-        finally {
-            W.f();
-        }
-        if (S) {
-            var z, L = n(S);
-            try {
-                for (L.s(); !(z = L.n()).done;) {
-                    var Y = z.value;
-                    G(r, m(Y.left), m(Y.right), u, {
-                        strokeStyle: "#777d84"
-                    });
-                }
-            }
-            catch (e) {
-                L.e(e);
-            }
-            finally {
-                L.f();
-            }
-        }
-        var D, X = S ? [] : M(o, d).filter((function (e) {
-            return b(e) > 0;
-        })), A = n(X.slice(0, -1));
-        try {
-            for (A.s(); !(D = A.n()).done;) {
-                p(r, m(D.value.right), u), r.strokeStyle = "#777d84", r.lineWidth = .9, r.stroke();
-            }
-        }
-        catch (e) {
-            A.e(e);
-        }
-        finally {
-            A.f();
-        }
+      }
     }
-    else {
-        var E, N, q = d.boundaries.map(m);
-        p(r, [].concat(t(q[0]), t(q.at(-1).slice().reverse())), u, !0), r.fillStyle = null !== (E = d.databaseShape) && void 0 !== E && null !== (N = E.key) && void 0 !== N && N.startsWith("bank-") ? d.databaseShape.color : "#e9e5df", r.fill(), r.strokeStyle = "#185aac", r.lineWidth = 2.2, r.stroke();
-        var R, Z = n(q.slice(1, -1));
-        try {
-            for (Z.s(); !(R = Z.n()).done;) {
-                p(r, R.value, u), r.strokeStyle = "#777d84", r.lineWidth = .9, r.stroke();
-            }
-        }
-        catch (e) {
-            Z.e(e);
-        }
-        finally {
-            Z.f();
-        }
+    const selected = module.id === options.selectedModuleId;
+    if ((options.replacementTargetIds || []).includes(module.id) && !isRainbowModule(module as Module)) {
+      drawModuleOutline(ctx, layout, module as Module, transform, { lineDash: [6, 4] });
     }
-    var O = u.toScreen(e(e({}, d.inlet), {}, {
-        x: d.inlet.x + y, y: d.inlet.y + x
-    })), _ = u.toScreen(e(e({}, d.outlet), {}, {
-        x: d.outlet.x + y, y: d.outlet.y + x
-    }));
-    return Number(h.zoom || 1) > .5 && (r.beginPath(), r.arc(O.x, O.y, 3.2, 0, 2 * Math.PI), r.fillStyle = "#185aac", r.fill(), r.beginPath(), r.arc(_.x, _.y, 3.2, 0, 2 * Math.PI), r.fillStyle = "#185aac", r.fill()), r.globalAlpha = 1, u;
+    if (selected) {
+      drawModuleOutline(ctx, layout, module as Module, transform, {
+        fillStyle: "#185aac12",
+        stroke: !isRainbowModule(module as Module),
+      });
+    }
+    const virtualStartLine = Boolean(defs && String(defs.startLine) === module.id);
+    if (module.databaseShape?.key === "start") {
+      const midpoint = transform.toScreen(module.centerline[Math.floor(module.centerline.length / 2)]!);
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillStyle = "#24405F";
+      ctx.textAlign = "center";
+      ctx.fillText("Start", midpoint.x, midpoint.y);
+      startBox = { x: midpoint.x - 20, y: midpoint.y - 10, width: 40, height: 20 };
+    }
+    if (virtualStartLine && !module.databaseShape) {
+      const inlet = transform.toScreen(module.inlet);
+      const heading = (module.inlet.heading || 0) * Math.PI / 180;
+      const cosine = Math.cos(heading);
+      const sine = Math.sin(heading);
+      const normalX = -sine;
+      const normalY = cosine;
+      const colors = ["#e75d63", "#eca04f", "#ebd45d", "#5dbb86", "#529fd6", "#8c73c1"];
+      const halfWidth = (14 * (Number(defs.laneCount) || 5) * transform.scale) / 2;
+      for (let index = 0; index < colors.length; index++) {
+        const fromOffset = (index * halfWidth * 2) / colors.length - halfWidth;
+        const toOffset = ((index + 1) * halfWidth * 2) / colors.length - halfWidth;
+        const from = { x: inlet.x + normalX * fromOffset + 2 * cosine, y: inlet.y + normalY * fromOffset + 2 * sine };
+        const to = { x: inlet.x + normalX * toOffset + 2 * cosine, y: inlet.y + normalY * toOffset + 2 * sine };
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.lineTo(to.x + 11 * cosine, to.y + 11 * sine);
+        ctx.lineTo(from.x + 11 * cosine, from.y + 11 * sine);
+        ctx.closePath();
+        ctx.fillStyle = colors[index]!;
+        ctx.fill();
+      }
+      const label = {
+        x: inlet.x + cosine * Math.min(50, 46 * transform.scale),
+        y: inlet.y + sine * Math.min(50, 46 * transform.scale),
+      };
+      roundedRectPath(ctx, label.x - 22, label.y - 10, 44, 20, 3);
+      ctx.fillStyle = "#fffffff0";
+      ctx.fill();
+      ctx.fillStyle = "#101b2b";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Start", label.x, label.y);
+      startBox = { x: label.x - 22, y: label.y - 10, width: 44, height: 20 };
+    }
+    if (options.showConnections !== false && !lowDetail) {
+      const inlet = transform.toScreen(module.inlet);
+      const outlet = transform.toScreen(module.outlet);
+      const hasIncoming = (layout.connections || []).some((connection) => connection.connected && connection.to === module.id);
+      const hasOutgoing = (layout.connections || []).some((connection) => connection.connected && connection.from === module.id);
+      ctx.beginPath();
+      ctx.arc(inlet.x, inlet.y, 3.2, 0, 2 * Math.PI);
+      ctx.fillStyle = hasIncoming ? "#65758a" : "#185aac";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(outlet.x, outlet.y, 3.2, 0, 2 * Math.PI);
+      ctx.fillStyle = hasOutgoing ? "#65758a" : "#185aac";
+      ctx.fill();
+    }
+  }
+  if (options.showDifficultyLabels) {
+    const labels = difficultyLabelModules(layout, trackMeta).flatMap((module) => {
+      const def = trackMeta[module.catalogId];
+      const point = module.centerline && module.centerline[Math.floor(module.centerline.length / 2)];
+      return def.label && point ? [{ moduleId: module.id, text: difficultyLabelText(layout, module, trackMeta), point }] : [];
+    });
+    const roadFaces = (layout.meshes || []).map((mesh) => ({ type: "road", points: append(mesh.left, mesh.right.slice().reverse()) }));
+    renderDifficultyLabels(
+      ctx,
+      width,
+      height,
+      { difficultyLabels: labels, faces: roadFaces },
+      (point) => transform.toScreen(point),
+      {
+        variant: "2d",
+        toggleTop: SAVE_BUTTON_TOP,
+        startBox: startBox || undefined,
+        reserved: options.labelReserved,
+        extraReserved: options.overlay === false || options.emptyState ? [] : [difficultyToggleBox(width)],
+      },
+    );
+  }
+  if (options.overlay !== false) {
+    drawOverlays(ctx, width, height, Boolean(options.emptyState), options.zoom || 1, options.partnerMark || null);
+    drawDifficultyToggle(ctx, width, Boolean(options.showDifficultyLabels), { variant: "2d", top: SAVE_BUTTON_TOP });
+    if (!options.emptyState) {
+      const box = difficultyToggleBox(width);
+      roundedRectPath(ctx, box.x, box.y, box.width, box.height, box.height / 2);
+      ctx.fillStyle = "#ffffffed";
+      ctx.fill();
+      ctx.strokeStyle = "#8190a075";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = "#53647bd1";
+      ctx.font = `700 ${10 * box.unit}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("保存图片", box.x + box.width / 2, box.y + box.height / 2 + 0.5 * box.unit);
+    }
+  }
+  return transform;
 }
-function K(e, t, n) {
-    var a = e / 750, r = {
-        x: e - 232 * a, y: 40 * a, width: 174 * a, height: 44 * a
-    }, i = 45.5 * a, l = 5 === Number(n) ? {
-        x: 24 * a, y: 40 * a, width: 682 * i / 182, height: i
-    } : null, o = Math.max(r.y + r.height, l ? l.y + l.height : 0) + 28;
-    return {
-        logo: r, mark: l, area: {
-            x: 44, y: o, width: e - 88, height: t - 30 - o
-        }
-    };
-}
-var Q = 1, $ = 2;
-function ee(e, t, n) {
-    var a = arguments.length > 3 && void 0 !== arguments[3] ? arguments[3] : {
-        x: 0, y: 0
-    }, r = Math.max(Q, Math.min($, Number(n) || Q));
-    if (r === Q)
-        return {
-            x: 0, y: 0
-        };
-    var i = e * (r - 1) / 2, l = t * (r - 1) / 2, o = Number(a.x) || 0, f = Number(a.y) || 0;
-    return {
-        x: Math.max(-i, Math.min(i, o)), y: Math.max(-l, Math.min(l, f))
-    };
-}
-function te(e, a) {
-    if (!a || !a.length)
-        return e;
-    var r, i = function (e, t) {
-        var n = 2 === e.points.length ? 3 : 0;
-        return e.points.some((function (e) {
-            return e.x >= t.minX - n && e.x <= t.maxX + n && e.y >= t.minY - n && e.y <= t.maxY + n;
-        }));
-    }, l = e, o = n(a);
-    try {
-        for (o.s(); !(r = o.n()).done;) {
-            for (var f = r.value, c = -1, s = -1, h = 0; h < l.length; h++) {
-                var u = l[h];
-                u.moduleId === f.lower && i(u, f) ? c = h : s < 0 && u.moduleId === f.upper && i(u, f) && (s = h);
-            }
-            if (!(s < 0 || c < s)) {
-                for (var d = [], y = [], x = 0; x < l.length; x++) {
-                    var v = l[x];
-                    x < c && v.moduleId === f.upper && i(v, f) ? d.push(v) : y.push(v), x === c && y.push.apply(y, t(d.splice(0)));
-                }
-                l = y;
-            }
-        }
+function drawConnectionCaps(
+  ctx: CanvasRenderingContext2D,
+  layout: KLLayout,
+  moduleById: Map<string, Module>,
+  transform: KLTransform,
+  trackMeta: TrackMeta,
+  excluded?: string,
+): void {
+  for (const connection of layout.connections || []) {
+    if (!connection.connected || connection.from === excluded || connection.to === excluded) continue;
+    const module = moduleById.get(connection.to);
+    if (!module) continue;
+    const atInlet = (connection.toPort || "inlet") === "inlet";
+    const centerline = module.centerline || [];
+    if (centerline.length < 2) continue;
+    const from = transform.toScreen(centerline.at(atInlet ? 0 : -1)!);
+    const next = transform.toScreen(centerline.at(atInlet ? 1 : -2)!);
+    const dx = atInlet ? next.x - from.x : from.x - next.x;
+    const dy = atInlet ? next.y - from.y : from.y - next.y;
+    const length = Math.hypot(dx, dy);
+    if (!length) continue;
+    const normal = { x: dx / length, y: dy / length };
+    const radius = 0.75;
+    for (const mesh of meshesForDrawing(layout, module)) {
+      const left = transform.toScreen(mesh.left.at(atInlet ? 0 : -1)!);
+      const right = transform.toScreen(mesh.right.at(atInlet ? 0 : -1)!);
+      ctx.beginPath();
+      ctx.moveTo(left.x - normal.x * radius, left.y - normal.y * radius);
+      ctx.lineTo(left.x + normal.x * radius, left.y + normal.y * radius);
+      ctx.lineTo(right.x + normal.x * radius, right.y + normal.y * radius);
+      ctx.lineTo(right.x - normal.x * radius, right.y - normal.y * radius);
+      ctx.closePath();
+      const shape = module.databaseShape;
+      if (shape?.key === "rainbow-changer" && shape.lanes.length === 3) {
+        ctx.fillStyle = mesh.laneIndex === 2 ? "#FFBF00" : "#F7F6F2";
+      } else if (shape) {
+        const lane = shape.lanes[mesh.laneIndex]!;
+        const index = atInlet ? 0 : lane.left.length - 1;
+        const height = ((lane.left[index]!.z || 0) + (lane.right[index]!.z || 0)) / 2 / 0.12 + (shape.originZ || 0);
+        ctx.fillStyle = surfaceColors.surfaceColor(shape, height, atInlet ? 0 : 1);
+      } else {
+        const meta = trackMeta[module.catalogId];
+        ctx.fillStyle = meta?.family === "ramp" ? "#eee39b" : "#e9e5df";
+      }
+      ctx.fill();
     }
-    catch (e) {
-        o.e(e);
-    }
-    finally {
-        o.f();
-    }
-    return l;
+  }
 }
 
-/** 原 _() 使用 arguments[5] 作为可选参数，保留任意实参调用能力 */
-export const drawDifficultyLabels = _ as (...args: unknown[]) => void;
+function drawConnectionSeams(
+  ctx: CanvasRenderingContext2D,
+  layout: KLLayout,
+  moduleById: Map<string, Module>,
+  transform: KLTransform,
+  excluded?: string,
+): void {
+  for (const connection of layout.connections || []) {
+    if (!connection.connected || connection.from === excluded || connection.to === excluded) continue;
+    const module = moduleById.get(connection.to);
+    if (!module) continue;
+    const index = (connection.toPort || "inlet") === "inlet" ? 0 : -1;
+    for (const mesh of meshesForDrawing(layout, module)) {
+      const left = transform.toScreen(mesh.left.at(index)!);
+      const right = transform.toScreen(mesh.right.at(index)!);
+      ctx.beginPath();
+      ctx.moveTo(left.x, left.y);
+      ctx.lineTo(right.x, right.y);
+      ctx.strokeStyle = "#8F8C86";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+}
 
-/** 原 kunlun/index.ts 的公开 6 参签名 */
-export const drawTrack2D = (ctx, width, height, layout, catalog, options = {}) =>
-  H(ctx, width, height, layout, catalog, {}, options);
+function drawOverlays(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  emptyState: boolean,
+  zoom: number,
+  partnerMark: CanvasImageSource | null,
+): void {
+  const unit = width / 375;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const help = { x: width - 14 * unit, y: 24.5 * unit, r: 13 * unit };
+  ctx.beginPath();
+  ctx.arc(help.x, help.y, help.r, 0, 2 * Math.PI);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.strokeStyle = "#e1e8f0";
+  ctx.stroke();
+  ctx.fillStyle = "#185aac";
+  ctx.font = `800 ${15 * unit}px sans-serif`;
+  ctx.fillText("?", help.x, help.y + 0.5 * unit);
+  if (partnerMark) {
+    const markWidth = (170.5 * unit) / 2;
+    const markHeight = (45.5 * unit) / 2;
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.drawImage(partnerMark, help.x - help.r - 8 * unit - markWidth, help.y - markHeight / 2, markWidth, markHeight);
+    ctx.restore();
+  }
+  if (emptyState) {
+    const size = 58 * unit;
+    const x = (width - size) / 2;
+    const y = Math.max(48 * unit, (height - 180 * unit) / 2);
+    roundedRectPath(ctx, x, y, size, size, 17 * unit);
+    ctx.fillStyle = "#f5f9ff";
+    ctx.fill();
+    ctx.strokeStyle = "#d9e4f5";
+    ctx.lineWidth = 1.2 * unit;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(width / 2, y + size / 2, 12 * unit, 0, 2 * Math.PI);
+    ctx.setLineDash([2 * unit, 2 * unit]);
+    ctx.strokeStyle = "#8bb2ed";
+    ctx.lineWidth = unit;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(width / 2 - 10 * unit, y + size / 2);
+    ctx.lineTo(width / 2 + 10 * unit, y + size / 2);
+    ctx.moveTo(width / 2, y + size / 2 - 10 * unit);
+    ctx.lineTo(width / 2, y + size / 2 + 10 * unit);
+    ctx.strokeStyle = "#185aac";
+    ctx.lineWidth = 2.2 * unit;
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#101b2b";
+    ctx.font = `800 ${16 * unit}px sans-serif`;
+    ctx.fillText("画布还是空的", width / 2, y + size + 29 * unit);
+    ctx.fillStyle = "#243b5e";
+    ctx.font = `700 ${13 * unit}px sans-serif`;
+    ctx.fillText("编辑时请注意模块高度", width / 2, y + size + 55 * unit);
+    ctx.fillText("高度衔接会影响3D赛道质量", width / 2, y + size + 75 * unit);
+    const button = { x: width / 2 - 77 * unit, y: y + size + 92 * unit, w: 154 * unit, h: 32 * unit };
+    roundedRectPath(ctx, button.x, button.y, button.w, button.h, 16 * unit);
+    ctx.setLineDash([4 * unit, 3 * unit]);
+    ctx.strokeStyle = "#8bb2ed";
+    ctx.lineWidth = unit;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#185aac";
+    ctx.font = `700 ${12 * unit}px sans-serif`;
+    ctx.textBaseline = "middle";
+    ctx.fillText("点选模块，自动接续赛道", width / 2, button.y + button.h / 2 + 0.5 * unit);
+    drawZoomControls(ctx, width, height, zoom);
+  } else {
+    drawZoomControls(ctx, width, height, zoom);
+  }
+}
+export function drawTrack2DDragPreview(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  layout: KLLayout,
+  defs: Record<string, Def>,
+  trackMeta: TrackMeta,
+  drag?: KLDragPreview,
+  options: KLDraw2DOptions = {},
+): KLTransform {
+  if (options.clear !== false) ctx.clearRect(0, 0, width, height);
+  const transform = createCanvasTransform(width, height, options.zoom, options.viewport, options.displayScale);
+  if (!drag) return transform;
+  const module = (layout.modules || []).find((item) => item.id === drag.moduleId) as Module | undefined;
+  if (!module) return transform;
+  const deltaX = drag.x - module.pose.x;
+  const deltaY = drag.y - module.pose.y;
+  const shiftPoints = (points: Point[]) => points.map((point) => ({ ...point, x: point.x + deltaX, y: point.y + deltaY }));
+  ctx.globalAlpha = 0.62;
+  if (isRainbowModule(module)) {
+    const customMeshes = rainbowChangerMeshes(module);
+    const outlines = rainbowOutlines(layout, module).map(shiftPoints);
+    for (const outline of outlines) {
+      tracePath(ctx, outline, transform, true);
+      ctx.strokeStyle = "#185aac";
+      ctx.lineWidth = 4.4;
+      ctx.stroke();
+    }
+    outlines.forEach((outline, index) => {
+      tracePath(ctx, outline, transform, true);
+      ctx.fillStyle = customMeshes ? (index === 2 ? "#FFBF00" : "#F7F6F2") : "#e9e5df";
+      ctx.fill();
+    });
+    if (customMeshes) {
+      for (const mesh of customMeshes) {
+        drawRoadEdges(ctx, shiftPoints(mesh.left), shiftPoints(mesh.right), transform, { strokeStyle: "#777d84" });
+      }
+    }
+    const raised = customMeshes ? [] : meshesForModule(layout, module).filter((mesh) => meshTopZ(mesh) > 0);
+    for (const mesh of raised.slice(0, -1)) {
+      tracePath(ctx, shiftPoints(mesh.right), transform);
+      ctx.strokeStyle = "#777d84";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+  } else {
+    const boundaries = module.boundaries.map(shiftPoints);
+    tracePath(ctx, append(boundaries[0]!, boundaries.at(-1)!.slice().reverse()), transform, true);
+    ctx.fillStyle = module.databaseShape?.key?.startsWith("bank-") ? module.databaseShape.color || "#e9e5df" : "#e9e5df";
+    ctx.fill();
+    ctx.strokeStyle = "#185aac";
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    for (const boundary of boundaries.slice(1, -1)) {
+      tracePath(ctx, boundary, transform);
+      ctx.strokeStyle = "#777d84";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+  }
+  const inlet = transform.toScreen({ ...module.inlet, x: module.inlet.x + deltaX, y: module.inlet.y + deltaY });
+  const outlet = transform.toScreen({ ...module.outlet, x: module.outlet.x + deltaX, y: module.outlet.y + deltaY });
+  if (Number(options.zoom || 1) > 0.5) {
+    ctx.beginPath();
+    ctx.arc(inlet.x, inlet.y, 3.2, 0, 2 * Math.PI);
+    ctx.fillStyle = "#185aac";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(outlet.x, outlet.y, 3.2, 0, 2 * Math.PI);
+    ctx.fillStyle = "#185aac";
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  return transform;
+}
 
-/** 原 kunlun/index.ts 的 drawTrack2DPreview 公开签名 */
-export const drawTrack2DPreview = (ctx, width, height, layout, catalog, options = {}) => {
-  const transform = j(width, height, V(layout), options.padding == null ? .06 : options.padding);
-  return H(ctx, width, height, layout, catalog, {}, Object.assign({}, options, {
+export function track2DSaveImageLayout(width: number, height: number, rails: number) {
+  const unit = width / 750;
+  const logo = { x: width - 232 * unit, y: 40 * unit, width: 174 * unit, height: 44 * unit };
+  const markScale = 45.5 * unit;
+  const mark = Number(rails) === 5 ? { x: 24 * unit, y: 40 * unit, width: (682 * markScale) / 182, height: markScale } : null;
+  const areaTop = Math.max(logo.y + logo.height, mark ? mark.y + mark.height : 0) + 28;
+  return { logo, mark, area: { x: 44, y: areaTop, width: width - 88, height: height - 30 - areaTop } };
+}
+
+export function clampPreviewViewport(
+  width: number,
+  height: number,
+  zoom: number,
+  requested: { x: number; y: number } = { x: 0, y: 0 },
+): ScreenPoint {
+  const clampedZoom = Math.max(VIEWPORT_MIN_ZOOM, Math.min(VIEWPORT_MAX_ZOOM, Number(zoom) || VIEWPORT_MIN_ZOOM));
+  if (clampedZoom === VIEWPORT_MIN_ZOOM) return { x: 0, y: 0 };
+  const maxX = (width * (clampedZoom - 1)) / 2;
+  const maxY = (height * (clampedZoom - 1)) / 2;
+  return {
+    x: Math.max(-maxX, Math.min(maxX, Number(requested.x) || 0)),
+    y: Math.max(-maxY, Math.min(maxY, Number(requested.y) || 0)),
+  };
+}
+
+interface CrossingZone extends Bounds {
+  lower: string;
+  upper: string;
+}
+
+export function orderCrossingFaces(
+  faces: Array<{ moduleId?: string; points: Point[] }>,
+  crossings: CrossingZone[],
+): typeof faces {
+  if (!crossings || !crossings.length) return faces;
+  const overlaps = (face: { points: Point[] }, zone: CrossingZone) => {
+    const margin = face.points.length === 2 ? 3 : 0;
+    return face.points.some(
+      (point) =>
+        point.x >= zone.minX - margin && point.x <= zone.maxX + margin && point.y >= zone.minY - margin && point.y <= zone.maxY + margin,
+    );
+  };
+  let ordered = faces;
+  for (const zone of crossings) {
+    let lowerIndex = -1;
+    let upperIndex = -1;
+    for (let index = 0; index < ordered.length; index++) {
+      const face = ordered[index]!;
+      if (face.moduleId === zone.lower && overlaps(face, zone)) lowerIndex = index;
+      else if (upperIndex < 0 && face.moduleId === zone.upper && overlaps(face, zone)) upperIndex = index;
+    }
+    if (upperIndex < 0 || lowerIndex < upperIndex) continue;
+    const moved: typeof faces = [];
+    const remaining: typeof faces = [];
+    ordered.forEach((face, index) => {
+      if (index < lowerIndex && face.moduleId === zone.upper && overlaps(face, zone)) moved.push(face);
+      else remaining.push(face);
+      if (index === lowerIndex) remaining.push(...moved.splice(0));
+    });
+    ordered = remaining;
+  }
+  return ordered;
+}
+
+export const drawDifficultyLabels = renderDifficultyLabels as (...args: unknown[]) => void;
+
+export function drawTrack2D(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  layout: KLLayout,
+  catalog: TrackMeta,
+  options: KLDraw2DOptions = {},
+): KLTransform {
+  return drawTrack2DBase(ctx, width, height, layout, catalog, {} as TrackMeta, options);
+}
+
+export function drawTrack2DPreview(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  layout: KLLayout,
+  catalog: TrackMeta,
+  options: KLDraw2DOptions = {},
+): KLTransform {
+  const transform = createFitTransform(width, height, layoutBounds(layout), options.padding == null ? 0.06 : options.padding);
+  return drawTrack2DBase(ctx, width, height, layout, catalog, {} as TrackMeta, {
+    ...options,
     transform,
-    overlay: !1,
-    showConnections: !1,
+    overlay: false,
+    showConnections: false,
     selectedModuleId: "",
     replacementTargetIds: [],
-    emptyState: !1,
-  }));
-};
-
-export {
-  v as createCanvasTransform,
-  V as layoutBounds,
-  j as createFitTransform,
-  H as drawTrack2DBase,
-  U as drawTrack2DDragPreview,
-  K as track2DSaveImageLayout,
-  te as orderCrossingFaces,
-  ee as clampPreviewViewport,
-  O as layoutDifficultyLabels,
-  N as boxIntersectsPolygon,
-};
+    emptyState: false,
+  });
+}

@@ -1,15 +1,13 @@
-/* eslint-disable */
-// @ts-nocheck
-// 忠实移植阶段先保留与昆仑生成代码一致的结构；行为由对比测试约束，类型在对齐完成后收紧。
-import type { KLCatalogDef, KLLayout, KLModuleInput, KLPoint } from "./types";
+// 结构保持稳定；行为由对比测试约束，类型在对齐完成后收紧。
+import type { KLConnection, KLCatalogDef, KLModule, KLLayout, KLModuleInput, KLPoint } from "./types";
 
 type Any = any;
 import { catalog } from "./catalog";
 
 /**
- * TypeScript 忠实移植：昆仑 track-geometry.js 的 spatial 布局分支。
+ * 轨道几何求解的 spatial 布局分支。
  * 编辑器只使用 spatial 分支；顺序拼接分支不在移植范围内。
- * 所有常量与判定顺序保持原版，差异由与昆仑输出的逐字段对比测试约束。
+ * 所有常量与判定顺序保持稳定，差异由逐字段对比测试约束。
  */
 
 const LANE_GAP = 14;
@@ -35,7 +33,7 @@ const rotate = (point: PointLike, deg: number): PathPoint => {
 const headingDiff = (a: number, b: number) => Math.abs((a - b + 540) % 360 - 180);
 const normalizeRotation = (rotation: number | undefined) => (((Number(rotation) || 0) % 360) + 360) % 360;
 
-/** 昆仑 X()：把 localPath 与 elevation 合并到同一组 t 上并线性插值 */
+/** 沿路径插值：把 localPath 与 elevation 合并到同一组 t 上并线性插值 */
 const pathCache = new WeakMap<KLCatalogDef, { path: PathPoint[]; heights: number[] }>();
 
 function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] } {
@@ -77,7 +75,7 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
   return result;
 }
 
-/** 昆仑 p()：沿路径法线偏移一条车道边界 */
+/** 沿路径法线偏移：沿路径法线偏移一条车道边界 */
 function offsetPath(path: KLPoint[], offset: number, startHeading: number, endHeading: number): KLPoint[] {
   return path.map((point, index) => {
     if (index === 0 || index === path.length - 1) {
@@ -134,12 +132,12 @@ function boundsOf(module: KLLayout["modules"][number]) {
   );
 }
 
-/** 与昆仑 solveTrackLayout({ layoutMode: "spatial" }) 等价的 TS 实现 */
+/** spatial 模式下的轨道布局求解 */
 export function solveTrackLayoutTS(
   input: { laneCount: number; layoutMode?: string; modules: KLModuleInput[]; customDefinitions?: Record<string, KLCatalogDef> },
 ): KLLayout {
   const laneCount = Number(input.laneCount);
-  const layout: KLLayout = {
+  const layout = {
     status: "open",
     modules: [],
     connections: [],
@@ -152,7 +150,7 @@ export function solveTrackLayoutTS(
     issues: [],
     dropConnections: [],
     nearGaps: [],
-  } as KLLayout;
+  } as unknown as KLLayout;
   if (![3, 5].includes(laneCount) || !Array.isArray(input.modules)) {
     layout.issues.push({ code: "invalid-draft", moduleIds: [] });
     layout.status = "broken";
@@ -167,7 +165,7 @@ export function solveTrackLayoutTS(
 
   for (const moduleInput of input.modules) {
     let def = definitions[moduleInput.catalogId];
-    if (!def || !def.laneCounts?.includes(laneCount) || !Number.isFinite(moduleInput.x) || !Number.isFinite(moduleInput.y)) {
+    if (!def || !(def.laneCounts as number[] | undefined)?.includes(laneCount) || !Number.isFinite(moduleInput.x) || !Number.isFinite(moduleInput.y)) {
       layout.issues.push({ code: "unsupported-module", moduleIds: moduleInput.id ? [moduleInput.id] : [] });
       layout.status = "broken";
       return layout;
@@ -274,7 +272,7 @@ export function solveTrackLayoutTS(
     }
     module.aabb = boundsOf(module) as KLLayout["modules"][number]["aabb"];
 
-    if (["verified", "approved-estimate"].includes(def.dimensionsStatus ?? "") && Number.isFinite(def.lengthMm) && def.lengthMm > 0) totalLength += def.lengthMm;
+    if (["verified", "approved-estimate"].includes(String(def.dimensionsStatus ?? "")) && Number.isFinite(def.lengthMm) && def.lengthMm > 0) totalLength += def.lengthMm;
     else lengthUnknown = true;
     if (Number.isFinite(def.trackLengthMm) && def.trackLengthMm > 0) trackLength += def.trackLengthMm;
     else trackLengthUnknown = true;
@@ -301,8 +299,8 @@ export function solveTrackLayoutTS(
                 to: lower.id,
                 fromPort: ownPort,
                 toPort: otherPort,
-                fromRole: connectionDirection(upper, ownPort),
-                toRole: connectionDirection(lower, otherPort),
+                fromRole: connectionDirection(upper as unknown as KLModuleInput, ownPort),
+                toRole: connectionDirection(lower as unknown as KLModuleInput, otherPort),
               });
             }
           }
@@ -315,7 +313,7 @@ export function solveTrackLayoutTS(
           const portB = b[otherPort];
           const separation = distance(portA, portB);
           if (separation > CONNECTION_DISTANCE) continue;
-          if (ownPort === otherPort && Math.abs(portA.z - portB.z) >= 1e-6) continue;
+          if (ownPort === otherPort && Math.abs((portA.z ?? 0) - (portB.z ?? 0)) >= 1e-6) continue;
           let reason: string | null = null;
           if (!directionsMatch(portA, ownPort, portB, otherPort)) reason = "direction-mismatch";
           else if (!connectorsMatch(portA, portB)) reason = "connector-mismatch";
@@ -345,8 +343,8 @@ export function solveTrackLayoutTS(
     const b = moduleById.get(candidate.to)!;
     const alreadyOccupied = occupied.has(`${candidate.from}:${candidate.fromPort}`) || occupied.has(`${candidate.to}:${candidate.toPort}`);
     const issue = candidate.reason || (alreadyOccupied ? "port-occupied" : null);
-    const fromRole = connectionDirection(a, candidate.fromPort);
-    const toRole = connectionDirection(b, candidate.toPort);
+    const fromRole = connectionDirection(a as unknown as KLModuleInput, candidate.fromPort);
+    const toRole = connectionDirection(b as unknown as KLModuleInput, candidate.toPort);
     const connection: Any = {
       from: candidate.from,
       to: candidate.to,
@@ -356,12 +354,12 @@ export function solveTrackLayoutTS(
       ...(toRole !== candidate.toPort ? { toRole } : {}),
       connected: !issue,
       connectionIndex: layout.connections.length,
-      outlet: { x: a[candidate.fromPort].x, y: a[candidate.fromPort].y },
-      inlet: { x: b[candidate.toPort].x, y: b[candidate.toPort].y },
+      outlet: { x: (a[candidate.fromPort] as KLPoint).x, y: (a[candidate.fromPort] as KLPoint).y },
+      inlet: { x: (b[candidate.toPort] as KLPoint).x, y: (b[candidate.toPort] as KLPoint).y },
     };
     layout.connections.push(connection as KLConnection);
     if (issue) {
-      layout.issues.push({ code: issue, moduleIds: [candidate.from, candidate.to], connectionIndex: layout.connections.length - 1 });
+      layout.issues.push({ code: issue, moduleIds: [candidate.from, candidate.to], connectionIndex: layout.connections.length - 1 } as KLLayout["issues"][number]);
     } else {
       occupied.add(`${candidate.from}:${candidate.fromPort}`);
       occupied.add(`${candidate.to}:${candidate.toPort}`);

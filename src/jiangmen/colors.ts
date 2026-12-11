@@ -1,6 +1,6 @@
 /**
- * TypeScript 忠实移植：昆仑 track-database-colors.js。
- * 保持原版的取色分支、色表与插值顺序，行为差异由对比测试约束。
+ * 路面取色表与插值实现。
+ * 取色分支、色表和插值顺序保持稳定，行为差异由对比测试约束。
  */
 
 export interface SurfaceShape {
@@ -43,7 +43,7 @@ function rgbOf(hex: string): [number, number, number] {
 
 const toHex = (value: number) => Math.round(value).toString(16).padStart(2, "0");
 
-/** 昆仑原版颜色插值：按 16 进制通道线性插值。缓存解析结果后输出与逐通道 parseInt 版本逐字符一致 */
+/** 颜色插值：按 16 进制通道线性插值。缓存解析结果后输出与逐通道 parseInt 版本逐字符一致 */
 export function mix(from: string, to: string, ratio: number): string {
   const a = rgbOf(from);
   const b = rgbOf(to);
@@ -65,8 +65,8 @@ function paletteColor(value: number): string {
 const START_COLORS = ["#F7F6F2", "#E9D965", "#E97075", "#60A7DE", "#69B890"];
 
 /**
- * 昆仑原版 surfaceColor，额外保留本项目的 projectHeightColor 注入点。
- * 注入点在原版中是补丁，这里作为显式参数存在，调用方不必再改生成文件。
+ * surfaceColor 保留 projectHeightColor 注入点。
+ * 注入点作为显式参数提供，调用方无需修改生成文件。
  */
 export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?: ProjectHeightColor | null): string {
   if (project) return project(z, shape, z, t);

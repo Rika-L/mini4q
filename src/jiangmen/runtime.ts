@@ -1,5 +1,5 @@
 /**
- * TypeScript 忠实移植：昆仑 track-database-runtime.js 中场景构建用到的分类判断。
+ * 场景构建用到的轨道分类判断。
  */
 const ANGLE_REGEX = /(?:slope|bank-(?:straight|curve))-(20|30|45|60)$/;
 
