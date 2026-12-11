@@ -17,32 +17,39 @@ const PIECES = [
 /** 固定 id/uid/时间：避免 Client Component 预渲染时 new Date / randomUUID 被判为不稳定值 */
 const DEMO_TIME = "2026-01-01T00:00:00.000Z";
 
-/** 首页展示用：用自由摆放的直道拼出「JM」轮廓（江门首字母）。 */
-const JM_STROKES: Array<[number, number, number, number, number]> = [
-  // [起点 x, 起点 y, 方向(度), 段数, 每段长度cm]  0右 90下 180左 270上
-  [0, 0, 0, 2, 120],       // J 顶横
-  [240, 0, 90, 2, 120],    // J 右竖
-  [240, 240, 180, 1, 120], // J 底勾
-  [120, 240, 180, 1, 60],  // J 勾尾
-  [420, 240, 270, 2, 120], // M 左竖
-  [420, 0, 63.4, 2, 120],  // M 左斜下
-  [480, 208, 296.6, 2, 120], // M 右斜上
-  [560, 0, 90, 2, 120],    // M 右竖
+/** 首页展示用：用真实赛道模块自由摆放拼出「JM」轮廓（江门首字母）。
+ *  每项：[零件, x, y, 入口朝向(度), flip]。J 用 90° 弯做圆钩，M 用直道走斜线。
+ *  朝向：0 右 / 90 下 / 180 左 / 270 上。 */
+const JM_PIECES: Array<[string, number, number, number, boolean?]> = [
+  // ===== J：顶横 → 右上圆弯 → 右竖 → 右下圆弯 → 底部左勾 =====
+  ["straight-full", 0, 0, 0],
+  ["straight-full", 120, 0, 0],
+  ["corner-90", 240, 0, 0, false],   // 右上角弯，出口(300,60)朝下
+  ["straight-full", 300, 60, 90],
+  ["straight-full", 300, 180, 90],
+  ["corner-90", 300, 300, 90, false], // 右下角弯，出口(240,360)朝左
+  ["straight-full", 240, 360, 180],   // 底部左勾
+  // ===== M：左竖 → 斜下 → 斜上 → 右竖 =====
+  ["straight-full", 420, 240, 270],
+  ["straight-full", 420, 120, 270],
+  ["straight-full", 420, 0, 63.4],
+  ["straight-full", 473.7, 107.3, 63.4],
+  ["straight-full", 527.5, 214.6, 296.6],
+  ["straight-full", 581.2, 107.3, 296.6],
+  ["straight-full", 634.9, 0, 90],
+  ["straight-full", 634.9, 120, 90],
 ];
 
 function makeDemoTrack(): Track {
   const pieces: Track["pieces"] = [];
-  JM_STROKES.forEach(([x, y, heading, count, length], strokeIndex) => {
-    const dx = Math.cos((heading * Math.PI) / 180) * length;
-    const dy = Math.sin((heading * Math.PI) / 180) * length;
-    for (let i = 0; i < count; i++) {
-      pieces.push(
-        createPiece(length === 60 ? "straight-half" : "straight-full", {
-          uid: `jm-${strokeIndex}-${i}`,
-          free: { x: x + dx * i, y: y + dy * i, heading },
-        }),
-      );
-    }
+  JM_PIECES.forEach(([defId, x, y, heading, flip], index) => {
+    pieces.push(
+      createPiece(defId, {
+        uid: `jm-${index}`,
+        free: { x, y, heading },
+        flip: flip ?? false,
+      }),
+    );
   });
   return {
     version: 1,

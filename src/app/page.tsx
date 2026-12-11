@@ -30,9 +30,10 @@ export default function Home() {
         <section className="relative grid gap-10 pt-14 pb-16 lg:grid-cols-[minmax(280px,5fr)_7fr] lg:items-start lg:gap-8 lg:pt-20">
           <div className="hero-copy">
             <h1 className="font-display text-[clamp(2.6rem,5vw,4.75rem)] leading-[0.94] tracking-[-0.04em]" aria-label="江门四驱联盟">
-              <span className="title-mask"><span className="title-shine">江门四驱</span></span>
-              <span className="title-mask"><span className="title-shine">联盟</span></span>
+              <span className="title-mask"><span>江门四驱</span></span>
+              <span className="title-mask"><span>联盟</span></span>
             </h1>
+            <div className="title-underline mt-3 h-[3px] w-24 bg-[#d92b21]" />
             <p className="mt-4 text-[clamp(1.25rem,2vw,1.6rem)] font-semibold leading-snug">
               五轨赛道编辑器
             </p>
