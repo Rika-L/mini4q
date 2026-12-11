@@ -31,7 +31,7 @@ export const DEFAULT_PHYSICS_PARAMS: PhysicsParams = {
   wallAssist: 22,
   restitution: 0.02,
   gravity: 9.81,
-  maxSpeed: 2.4,
+  maxSpeed: 3.2,
 };
 
 export type VehicleEventType = "wall" | "airborne" | "landing" | "offtrack";
@@ -60,6 +60,11 @@ export interface VehicleState {
   uid: string | null;
   laneIndex: number | null;
   surfaceY: number;
+  guideYawDelta: number;
+  wallVelocityYawDelta: number;
+  wallTangentYawDelta: number;
+  wallContacts: number;
+  wallImpulse: number;
 }
 
 export interface VehicleTelemetry {

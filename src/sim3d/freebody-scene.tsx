@@ -18,6 +18,8 @@ const CAR_HEIGHT = 0.045;
 const livePose = {
   x: 0, y: 0, z: 0,
   qx: 0, qy: 0, qz: 0, qw: 1,
+  roll: 0,
+  pitch: 0,
   speed: 0,
   ready: false,
 };
@@ -46,6 +48,10 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
   const mode = useFreeBodySimStore((state) => state.cameraMode);
   const saved = useRef<{ position: THREE.Vector3; target: THREE.Vector3; fov: number } | null>(null);
   const fitted = useRef(false);
+  const cameraYaw = useRef(0);
+  const cameraTarget = useRef(new THREE.Vector3());
+  const cameraPosition = useRef(new THREE.Vector3());
+  const cameraReady = useRef(false);
 
   useEffect(() => {
     if (!controls.current || fitted.current) return;
@@ -58,6 +64,9 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
 
   useEffect(() => {
     const perspective = camera as THREE.PerspectiveCamera;
+    if (mode === "follow") {
+      cameraReady.current = false;
+    }
     if (mode === "onboard") {
       if (!saved.current) saved.current = { position: camera.position.clone(), target: controls.current?.target.clone() ?? new THREE.Vector3(), fov: perspective.fov };
       if (controls.current) controls.current.enabled = false;
@@ -71,29 +80,60 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
       }
       if (controls.current) controls.current.enabled = true;
     }
+    cameraReady.current = false;
     perspective.updateProjectionMatrix();
   }, [camera, controls, mode]);
 
-  useFrame(() => {
+  useFrame((_, rawDelta) => {
     if (!livePose.ready) return;
-    const target = new THREE.Vector3(livePose.x, livePose.y, livePose.z);
-    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(livePose.qx, livePose.qy, livePose.qz, livePose.qw));
-    forward.y = 0;
-    if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
-    forward.normalize();
-
     if (mode === "onboard") {
+      const target = new THREE.Vector3(livePose.x, livePose.y, livePose.z);
+      const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(livePose.qx, livePose.qy, livePose.qz, livePose.qw));
+      forward.y = 0;
+      if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
+      forward.normalize();
       const eye = target.clone().addScaledVector(forward, 0.18).add(new THREE.Vector3(0, 0.04, 0));
       camera.position.copy(eye);
       camera.lookAt(eye.clone().addScaledVector(forward, 2));
       return;
     }
     if (mode !== "follow") return;
-    const desired = target.clone().addScaledVector(forward, -0.9).add(new THREE.Vector3(0, 1.6, 0));
-    camera.position.lerp(desired, 0.12);
+
+    const carTarget = new THREE.Vector3(livePose.x, livePose.y, livePose.z);
+    const rawYaw = 2 * Math.atan2(livePose.qy, livePose.qw);
+    const cameraEyeHeight = 1.6 * Math.max(0.9, Math.cos(livePose.roll) * Math.cos(livePose.pitch));
+    const teleported = cameraReady.current && cameraTarget.current.distanceToSquared(carTarget) > 1.44;
+    if (!cameraReady.current || teleported) {
+      cameraYaw.current = rawYaw;
+      cameraTarget.current.copy(carTarget);
+      const initialForward = new THREE.Vector3(Math.sin(rawYaw), 0, Math.cos(rawYaw));
+      cameraPosition.current.copy(carTarget).addScaledVector(initialForward, -0.9).add(new THREE.Vector3(0, cameraEyeHeight, 0));
+      cameraReady.current = true;
+    }
+
+    const delta = Math.min(rawDelta, 0.1);
+    let yawDelta = (rawYaw - cameraYaw.current) % (Math.PI * 2);
+    if (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
+    if (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
+    cameraYaw.current += yawDelta * (1 - Math.exp(-delta / 0.6));
+    cameraTarget.current.lerp(carTarget, 1 - Math.exp(-delta / 0.18));
+
+    const forward = new THREE.Vector3(Math.sin(cameraYaw.current), 0, Math.cos(cameraYaw.current));
+    const desired = cameraTarget.current.clone().addScaledVector(forward, -0.9).add(new THREE.Vector3(0, cameraEyeHeight, 0));
+    cameraPosition.current.lerp(desired, 1 - Math.exp(-delta / 0.24));
+    camera.position.copy(cameraPosition.current);
+    camera.lookAt(cameraTarget.current);
+    const windowRef = window as unknown as Record<string, unknown>;
+    windowRef.__sim3dCameraE2E = {
+      t: performance.now(),
+      mode,
+      yaw: cameraYaw.current,
+      position: camera.position.toArray(),
+      target: cameraTarget.current.toArray(),
+    };
     if (controls.current) {
-      controls.current.target.lerp(target, 0.15);
-      controls.current.update();
+      controls.current.enabled = false;
+      controls.current.target.copy(cameraTarget.current);
     }
   });
   return null;
@@ -117,26 +157,30 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
     if (store.playing) store.advance(rawDelta);
     const state = vehicle.getState();
     const quaternion = stateQuaternion(state);
+    const renderPose = vehicle.getRenderPose();
+    const renderQuaternion = renderPose.quaternion;
 
     if (meshRef.current) {
-      meshRef.current.position.set(state.position.x, state.position.y, state.position.z);
-      meshRef.current.quaternion.set(quaternion[0], quaternion[1], quaternion[2], quaternion[3]);
+      meshRef.current.position.set(renderPose.position.x, renderPose.position.y, renderPose.position.z);
+      meshRef.current.quaternion.set(renderQuaternion[0], renderQuaternion[1], renderQuaternion[2], renderQuaternion[3]);
     }
-    livePose.x = state.position.x;
-    livePose.y = state.position.y;
-    livePose.z = state.position.z;
-    livePose.qx = quaternion[0];
-    livePose.qy = quaternion[1];
-    livePose.qz = quaternion[2];
-    livePose.qw = quaternion[3];
+    livePose.x = renderPose.position.x;
+    livePose.y = renderPose.position.y;
+    livePose.z = renderPose.position.z;
+    livePose.qx = renderQuaternion[0];
+    livePose.qy = renderQuaternion[1];
+    livePose.qz = renderQuaternion[2];
+    livePose.qw = renderQuaternion[3];
+    livePose.roll = renderPose.roll;
+    livePose.pitch = renderPose.pitch;
     livePose.speed = state.speed;
     livePose.ready = true;
 
     const now = performance.now();
     if (typeof window !== "undefined") {
       const q = quaternion;
-      // stateQuaternion is YXZ; forward is +Z rotated by yaw: (sin(2*asin(qx)), 0, cos(2*asin(qx))).
-      const heading = 2 * Math.atan2(q[0], q[3]);
+      // stateQuaternion is YXZ; yaw lives on the Y axis, so +Z forward is (sin(2*atan2(qy,qw)), 0, cos(...)).
+      const heading = 2 * Math.atan2(q[1], q[3]);
       const forwardX = Math.sin(heading);
       const forwardZ = Math.cos(heading);
       const windowRef = window as unknown as Record<string, unknown>;
@@ -159,6 +203,14 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         rawGroundY: state.surfaceY,
         visibleGroundY: state.surfaceY,
         freeBody: true,
+        guideYawDelta: state.guideYawDelta,
+        wallVelocityYawDelta: state.wallVelocityYawDelta,
+        wallTangentYawDelta: state.wallTangentYawDelta,
+        wallContacts: state.wallContacts,
+        wallImpulse: state.wallImpulse,
+        yaw: state.yaw,
+        pitch: state.pitch,
+        roll: state.roll,
       };
     }
 

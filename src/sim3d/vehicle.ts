@@ -10,12 +10,15 @@ import {
 } from "./freebody-types";
 
 const RIDE_HEIGHT = 0.045;
-const BODY_RADIUS = 0.055;
+const BODY_RADIUS = 0.05;
 const FIXED_STEP = 1 / 240;
-const MAX_YAW_RATE = Math.PI * 5;
 const MAX_GUIDE_YAW_RATE = 4;
 const MIN_STEER_SPEED = 1.2;
 const MAX_ACCELERATION = 14;
+const PREVENTIVE_WALL_LOOKAHEAD = 0.9;
+const PREVENTIVE_WALL_BLEND = 0.45;
+const SOFT_WALL_IMPULSE = 0.6;
+export const MAX_VISUAL_TILT = Math.PI / 18;
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const scale = (a: Vec3, factor: number): Vec3 => ({ x: a.x * factor, y: a.y * factor, z: a.z * factor });
@@ -46,6 +49,13 @@ interface RoadFacePose {
   nearSide: Vec3;
   farSide: Vec3;
   yaw: number;
+}
+
+export interface RenderPose {
+  position: Vec3;
+  quaternion: [number, number, number, number];
+  pitch: number;
+  roll: number;
 }
 
 function roadFacePose(face: KLVisualScene["faces"][number]): RoadFacePose | null {
@@ -109,8 +119,8 @@ export function stateQuaternion(state: VehicleState): [number, number, number, n
   const cp = Math.cos(halfPitch), sp = Math.sin(halfPitch);
   const cr = Math.cos(halfRoll), sr = Math.sin(halfRoll);
   return [
-    sy * cp * cr + cy * sp * sr,
-    cy * sp * cr - sy * cp * sr,
+    sp * cy * cr + cp * sy * sr,
+    cp * sy * cr - sp * cy * sr,
     cy * cp * sr - sy * sp * cr,
     cy * cp * cr + sy * sp * sr,
   ];
@@ -129,6 +139,8 @@ export class VehicleSimulation {
   private lastLandingEvent = -Infinity;
   private lastSurfaceNormal: Vec3 = { x: 0, y: 1, z: 0 };
   private lowSpeedTime = 0;
+  private guideSuppressedUntil = -Infinity;
+  private prevStepPose: { position: Vec3; yaw: number; pitch: number; roll: number } | null = null;
 
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
     this.world = new CollisionWorld(scene);
@@ -152,6 +164,11 @@ export class VehicleSimulation {
       uid: null,
       laneIndex: null,
       surfaceY: (start?.position.y ?? RIDE_HEIGHT) - RIDE_HEIGHT,
+      guideYawDelta: 0,
+      wallVelocityYawDelta: 0,
+      wallTangentYawDelta: 0,
+      wallContacts: 0,
+      wallImpulse: 0,
     };
   }
 
@@ -188,9 +205,15 @@ export class VehicleSimulation {
       uid: null,
       laneIndex: null,
       surfaceY: position.y - RIDE_HEIGHT,
+      guideYawDelta: 0,
+      wallVelocityYawDelta: 0,
+      wallTangentYawDelta: 0,
+      wallContacts: 0,
+      wallImpulse: 0,
     };
     this.accumulator = 0;
     this.lowSpeedTime = 0;
+    this.prevStepPose = null;
   }
 
   /** Advance by a real-time delta; physics always runs at a fixed step. */
@@ -199,15 +222,75 @@ export class VehicleSimulation {
     const events: VehicleEvent[] = [];
     while (this.accumulator >= FIXED_STEP) {
       this.accumulator -= FIXED_STEP;
+      const state = this.state;
+      this.prevStepPose = {
+        position: { ...state.position },
+        yaw: state.yaw,
+        pitch: state.pitch,
+        roll: state.roll,
+      };
       this.step(FIXED_STEP, events);
     }
     return events;
+  }
+
+  /** Pose for rendering only, interpolated across the leftover fixed-step accumulator. */
+  getRenderPose(): RenderPose {
+    const current = this.state;
+    const previous = this.prevStepPose;
+    if (!previous) {
+      return {
+        position: { ...current.position },
+        quaternion: stateQuaternion(current),
+        pitch: current.pitch,
+        roll: current.roll,
+      };
+    }
+    const jump = Math.hypot(
+      current.position.x - previous.position.x,
+      current.position.y - previous.position.y,
+      current.position.z - previous.position.z,
+    );
+    if (jump > 0.25) {
+      return {
+        position: { ...current.position },
+        quaternion: stateQuaternion(current),
+        pitch: current.pitch,
+        roll: current.roll,
+      };
+    }
+    const alpha = clamp(this.accumulator / FIXED_STEP, 0, 1);
+    const yaw = previous.yaw + angleDelta(previous.yaw, current.yaw) * alpha;
+    const pitch = previous.pitch + (current.pitch - previous.pitch) * alpha;
+    const roll = previous.roll + (current.roll - previous.roll) * alpha;
+    const interpolated: VehicleState = {
+      ...current,
+      position: {
+        x: previous.position.x + (current.position.x - previous.position.x) * alpha,
+        y: previous.position.y + (current.position.y - previous.position.y) * alpha,
+        z: previous.position.z + (current.position.z - previous.position.z) * alpha,
+      },
+      yaw,
+      pitch,
+      roll,
+    };
+    return {
+      position: interpolated.position,
+      quaternion: stateQuaternion(interpolated),
+      pitch,
+      roll,
+    };
   }
 
   private step(dt: number, events: VehicleEvent[]): void {
     const state = this.state;
     const params = this.params;
     const previousPosition = { ...state.position };
+    state.guideYawDelta = 0;
+    state.wallVelocityYawDelta = 0;
+    state.wallTangentYawDelta = 0;
+    state.wallContacts = 0;
+    state.wallImpulse = 0;
 
     const ground = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.4, 1.5);
     const groundGap = ground ? state.position.y - RIDE_HEIGHT - ground.y : Infinity;
@@ -237,20 +320,38 @@ export class VehicleSimulation {
       forwardSpeed += acceleration * dt;
       forwardSpeed = clamp(forwardSpeed, -params.maxSpeed * 0.35, params.maxSpeed);
 
+      const preventiveNormal = state.grounded
+        ? this.world.corridorNormal(state.position, forward, BODY_RADIUS, PREVENTIVE_WALL_LOOKAHEAD)
+        : null;
+      const nearWall = state.wallContacts > 0 || !!preventiveNormal;
+      if (nearWall) this.guideSuppressedUntil = state.time + 0.04;
+      const wallProximity = nearWall || state.time < this.guideSuppressedUntil ? 1 : 0;
+
       // Tyres resist sideways motion; walls still supply the real centripetal constraint.
-      lateralSpeed *= Math.exp(-params.wheelGrip * dt);
+      lateralSpeed *= Math.exp(-params.wheelGrip * (1 - 0.12 * wallProximity) * dt);
 
       // The car stays a free rigid body; this only supplies steering intent.
       // The guide is reconstructed from shared road-face edges, with no piece ports or lane order.
       if (this.powered && forwardSpeed > MIN_STEER_SPEED) {
-        const target = this.guide.targetAhead(state.position);
+        const target = wallProximity > 0 ? null : this.guide.targetAhead(state.position);
         if (target) {
           const dx = target.x - state.position.x;
           const dz = target.z - state.position.z;
           if (Math.hypot(dx, dz) > 1e-6) {
-            const targetYaw = Math.atan2(dx, dz);
+            let targetYaw = Math.atan2(dx, dz);
+            if (preventiveNormal) {
+              const approach = Math.max(0, -dot(forward, preventiveNormal));
+              if (approach > 0.15) {
+                const tangent = { x: -preventiveNormal.z, y: 0, z: preventiveNormal.x };
+                const aligned = tangent.x * forward.x + tangent.z * forward.z >= 0;
+                const direction = aligned ? tangent : { x: -tangent.x, y: 0, z: -tangent.z };
+                const tangentYaw = Math.atan2(direction.x, direction.z);
+                targetYaw += angleDelta(targetYaw, tangentYaw) * Math.min(1, approach * PREVENTIVE_WALL_BLEND);
+              }
+            }
             const guideYawRate = Math.min(params.wallAssist, MAX_GUIDE_YAW_RATE);
-            state.yaw += clamp(angleDelta(state.yaw, targetYaw), -guideYawRate * dt, guideYawRate * dt);
+            state.guideYawDelta = clamp(angleDelta(state.yaw, targetYaw), -guideYawRate * dt, guideYawRate * dt);
+            state.yaw += state.guideYawDelta;
             steeredForward = forwardOf(state.yaw);
             steeredRight = rightOf(state.yaw);
             // Rotate the already-integrated velocity into the new basis instead of
@@ -278,23 +379,42 @@ export class VehicleSimulation {
 
     state.position = add(state.position, scale(state.velocity, dt));
 
-    const wall = this.world.resolveWalls(state.position, state.velocity, BODY_RADIUS, params.wallFriction, params.restitution, dt);
+    const wall = this.world.resolveWalls(
+      state.position, state.velocity, BODY_RADIUS, params.wallFriction, params.restitution, dt, SOFT_WALL_IMPULSE,
+    );
     if (wall.contacts > 0) {
+      state.wallContacts = wall.contacts;
+      state.wallImpulse = wall.impulse;
       state.uid = wall.uid ?? state.uid;
+      if (wall.normal) {
+        const intoWall = state.velocity.x * wall.normal.x + state.velocity.z * wall.normal.z;
+        if (intoWall < 0) {
+          const damping = Math.exp(-2.5 * dt);
+          state.velocity.x = (state.velocity.x + intoWall * wall.normal.x) * damping - intoWall * wall.normal.x;
+          state.velocity.z = (state.velocity.z + intoWall * wall.normal.z) * damping - intoWall * wall.normal.z;
+        }
+      }
       const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
       if (state.grounded && horizontalSpeed > 0.15) {
         const desiredYaw = Math.atan2(state.velocity.x, state.velocity.z);
-        const turn = clamp(angleDelta(state.yaw, desiredYaw), -MAX_YAW_RATE * dt, MAX_YAW_RATE * dt);
+        const wallYawRate = 1.2;
+        const turn = clamp(angleDelta(state.yaw, desiredYaw), -wallYawRate * dt, wallYawRate * dt);
+        state.wallVelocityYawDelta = turn;
         state.yaw += turn;
         state.yawRate = turn / dt;
         // Roller guidance: turn toward the wall tangent so corners do not dead-end.
         if (wall.normal) {
           const tangent = { x: -wall.normal.z, y: 0, z: wall.normal.x };
-          const aligned = tangent.x * forward.x + tangent.z * forward.z >= 0;
+          const currentForward = forwardOf(state.yaw);
+          const aligned = tangent.x * currentForward.x + tangent.z * currentForward.z >= 0;
           const direction = aligned ? tangent : { x: -tangent.x, y: 0, z: -tangent.z };
           const tangentYaw = Math.atan2(direction.x, direction.z);
           const tangentDelta = angleDelta(state.yaw, tangentYaw);
-          state.yaw += clamp(tangentDelta, -params.wallAssist * dt, params.wallAssist * dt);
+          const tangentYawRate = Math.min(params.wallAssist, 3.0);
+          state.wallTangentYawDelta = clamp(tangentDelta, -tangentYawRate * dt, tangentYawRate * dt);
+          const combinedWallYawDelta = turn + state.wallTangentYawDelta;
+          const totalWallYawRate = Math.max(wallYawRate, tangentYawRate);
+          state.yaw += clamp(combinedWallYawDelta, -totalWallYawRate * dt, totalWallYawRate * dt);
         }
       }
       if (state.time - this.lastWallEvent > 0.6) {
@@ -355,8 +475,8 @@ export class VehicleSimulation {
     state.time += dt;
 
     // Visual tilt: small pitch from longitudinal acceleration, roll from surface banking.
-    const targetRoll = Math.asin(clamp(-this.lastSurfaceNormal.x * right.x - this.lastSurfaceNormal.z * right.z, -0.6, 0.6));
-    const targetPitch = Math.asin(clamp(this.lastSurfaceNormal.x * forward.x + this.lastSurfaceNormal.z * forward.z, -0.6, 0.6));
+    const targetRoll = clamp(Math.asin(clamp(-this.lastSurfaceNormal.x * right.x - this.lastSurfaceNormal.z * right.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
+    const targetPitch = clamp(Math.asin(clamp(this.lastSurfaceNormal.x * forward.x + this.lastSurfaceNormal.z * forward.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
     state.roll += (targetRoll - state.roll) * Math.min(1, dt * 5);
     state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 5);
   }

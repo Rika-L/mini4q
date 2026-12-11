@@ -43,6 +43,178 @@ function distribution(values, digits = 3) {
   };
 }
 
+function cameraDistribution(values, digits = 3) {
+  if (!values.length) return { count: 0, max: null, p95: null, p99: null, mean: null };
+  return {
+    count: values.length,
+    max: round(Math.max(...values), digits),
+    p95: round(percentile(values, 0.95), digits),
+    p99: round(percentile(values, 0.99), digits),
+    mean: round(values.reduce((sum, value) => sum + value, 0) / values.length, digits),
+  };
+}
+
+function cameraStatsFromRecords(records) {
+  const yawSteps = [];
+  const yawRates = [];
+  const positionSteps = [];
+  const targetSteps = [];
+  const modes = new Set();
+  for (let index = 0; index < records.length; index++) {
+    const record = records[index];
+    if (record.mode) modes.add(record.mode);
+    if (index === 0) continue;
+    const previous = records[index - 1];
+    const dtMs = Math.max(4, record.ms - previous.ms);
+    if (Array.isArray(previous.position) && Array.isArray(record.position) &&
+      previous.position.length === 3 && record.position.length === 3 &&
+      previous.position.every(Number.isFinite) && record.position.every(Number.isFinite)) {
+      positionSteps.push(Math.hypot(
+        record.position[0] - previous.position[0],
+        record.position[1] - previous.position[1],
+        record.position[2] - previous.position[2],
+      ));
+    }
+    if (Array.isArray(previous.target) && Array.isArray(record.target) &&
+      previous.target.length === 3 && record.target.length === 3 &&
+      previous.target.every(Number.isFinite) && record.target.every(Number.isFinite)) {
+      targetSteps.push(Math.hypot(
+        record.target[0] - previous.target[0],
+        record.target[1] - previous.target[1],
+        record.target[2] - previous.target[2],
+      ));
+    }
+    if (Number.isFinite(previous.yaw) && Number.isFinite(record.yaw)) {
+      let delta = (record.yaw - previous.yaw + Math.PI) % (Math.PI * 2);
+      if (delta < 0) delta += Math.PI * 2;
+      const degrees = Math.abs(delta - Math.PI) * 180 / Math.PI;
+      yawSteps.push(degrees);
+      yawRates.push(degrees * 1000 / dtMs);
+    }
+  }
+  if (!records.length) return null;
+  return {
+    samples: records.length,
+    modes: [...modes],
+    yawStepDeg: cameraDistribution(yawSteps),
+    yawRateDegPerSec: cameraDistribution(yawRates),
+    positionStepM: cameraDistribution(positionSteps),
+    targetStepM: cameraDistribution(targetSteps),
+  };
+}
+
+async function collectCameraStability(outDirectory) {
+  const byLane = {};
+  for (let lane = 1; lane <= LANES.length; lane++) {
+    const cameraPath = path.join(outDirectory, `lane-${lane}.camera.json`);
+    try {
+      const records = JSON.parse(await fs.readFile(cameraPath, "utf8"));
+      const stats = cameraStatsFromRecords(records);
+      if (stats) byLane[lane] = stats;
+    } catch {
+      // Camera telemetry is informational; missing files must not affect gates.
+    }
+  }
+  const values = Object.values(byLane);
+  const maxMetric = (key) => round(Math.max(0, ...values.map((value) => value[key]?.max ?? 0)), 3);
+  const summary = values.length ? {
+    lanes: values.length,
+    samples: values.reduce((sum, value) => sum + value.samples, 0),
+    yawMaxDeg: maxMetric("yawStepDeg"),
+    yawP95Deg: round(Math.max(0, ...values.map((value) => value.yawStepDeg?.p95 ?? 0)), 3),
+    yawRateMaxDegPerSec: round(Math.max(0, ...values.map((value) => value.yawRateDegPerSec?.max ?? 0)), 1),
+    positionStepMaxM: maxMetric("positionStepM"),
+    targetStepMaxM: maxMetric("targetStepM"),
+  } : null;
+  return {
+    note: "camera samples are informational only; app default camera mode is orbit, this run samples follow mode",
+    byLane,
+    summary,
+  };
+}
+
+function yawStatsFromRecords(records) {
+  function forwardFromQuaternion(q) {
+    if (!Array.isArray(q) || q.length !== 4) return null;
+    const [x, y, z, w] = q;
+    const forwardX = 2 * (x * z + w * y);
+    const forwardZ = 1 - 2 * (x * x + y * y);
+    const length = Math.hypot(forwardX, forwardZ);
+    return length > 1e-9 ? [forwardX / length, forwardZ / length] : null;
+  }
+  const steps = [];
+  const rates = [];
+  const normalSteps = [];
+  for (let index = 1; index < records.length; index++) {
+    const previous = forwardFromQuaternion(records[index - 1].quaternion);
+    const current = forwardFromQuaternion(records[index].quaternion);
+    if (!previous || !current) continue;
+    const from = Math.atan2(previous[0], previous[1]);
+    const to = Math.atan2(current[0], current[1]);
+    let delta = (to - from + Math.PI) % (Math.PI * 2);
+    if (delta < 0) delta += Math.PI * 2;
+    const degrees = Math.abs(delta - Math.PI) * 180 / Math.PI;
+    const dtMs = Math.max(4, records[index].ms - records[index - 1].ms);
+    if (degrees < 45) {
+      steps.push(degrees);
+      if (dtMs > 0) {
+        rates.push(degrees * 1000 / dtMs);
+        if (dtMs <= 20) normalSteps.push(degrees);
+      }
+    }
+  }
+  if (!steps.length || !rates.length || !normalSteps.length) return null;
+  const sorted = [...steps].sort((left, right) => left - right);
+  const sortedNormal = [...normalSteps].sort((left, right) => left - right);
+  const sortedRates = [...rates].sort((left, right) => left - right);
+  const quantile = (fraction) => sorted[Math.floor((sorted.length - 1) * fraction)] ?? 0;
+  const rateQuantile = (fraction) => sortedRates[Math.floor((sortedRates.length - 1) * fraction)] ?? 0;
+  const progress = records.length > 1 ? records.at(-1).progress - records[0].progress : 0;
+  return {
+    progress,
+    rmsDeg: round(Math.sqrt(steps.reduce((sum, value) => sum + value * value, 0) / steps.length), 3),
+    p95Deg: round(quantile(0.95), 3),
+    p99Deg: round(quantile(0.99), 3),
+    maxDeg: round(sortedNormal.at(-1) ?? 0, 3),
+    overFiveDegFrames: normalSteps.filter((value) => value > 5).length,
+    rateP95DegPerSec: round(rateQuantile(0.95), 1),
+    rateP99DegPerSec: round(rateQuantile(0.99), 1),
+    rateMaxDegPerSec: round(sortedRates.at(-1) ?? 0, 1),
+  };
+}
+
+async function collectYawStability(results, outDirectory) {
+  const yawByLane = {};
+  for (let lane = 1; lane <= LANES.length; lane++) {
+    const lanePath = path.join(outDirectory, `lane-${lane}.json`);
+    try {
+      const records = JSON.parse(await fs.readFile(lanePath, "utf8"));
+      const stats = yawStatsFromRecords(records);
+      if (stats) yawByLane[lane] = stats;
+    } catch {
+      // Missing or malformed lane artifacts are handled by the gate below.
+    }
+  }
+  const yawValues = Object.values(yawByLane);
+  if (yawValues.length !== LANES.length) return { byLane: yawByLane, summary: null };
+  const meanProgress = yawValues.reduce((sum, value) => sum + (value.progress ?? 0), 0) / yawValues.length;
+  const summary = {
+    meanProgress: round(meanProgress, 3),
+    rmsDeg: round(yawValues.reduce((sum, value) => sum + value.rmsDeg, 0) / yawValues.length, 3),
+    p95Deg: round(Math.max(...yawValues.map((value) => value.p95Deg)), 3),
+    p99Deg: round(Math.max(...yawValues.map((value) => value.p99Deg)), 3),
+    maxDeg: round(Math.max(...yawValues.map((value) => value.maxDeg)), 3),
+    overFiveDegFrames: yawValues.reduce((sum, value) => sum + value.overFiveDegFrames, 0),
+    rateP95DegPerSec: round(Math.max(...yawValues.map((value) => value.rateP95DegPerSec)), 1),
+    rateP99DegPerSec: round(Math.max(...yawValues.map((value) => value.rateP99DegPerSec)), 1),
+    rateMaxDegPerSec: round(Math.max(...yawValues.map((value) => value.rateMaxDegPerSec)), 1),
+  };
+  summary.pass = summary.meanProgress >= 29.0 && summary.rmsDeg <= 1.35 &&
+    summary.rateP95DegPerSec <= 360 && summary.rateP99DegPerSec <= 520 &&
+    summary.rateMaxDegPerSec <= 1500;
+  return { byLane: yawByLane, summary };
+}
+
 function forwardFromQuaternion(q) {
   if (!Array.isArray(q) || q.length !== 4) return null;
   const [x, y, z, w] = q;
@@ -215,10 +387,18 @@ async function selectLane(page, laneNumber) {
   }, { selector, index: laneIndex }, { timeout: 15000 });
 }
 
-async function installSampler(page) {
+async function selectCameraMode(page, mode) {
+  await page.getByRole("button", { name: mode, exact: true }).click();
+  await page.waitForFunction((expected) => {
+    const buttons = [...document.querySelectorAll("button")].filter((button) => button.textContent?.trim() === expected);
+    return buttons.length === 1 && buttons[0].getAttribute("aria-pressed") === "true";
+  }, mode, { timeout: 15000 });
+}
+
+async function installSampler(page, includeCamera) {
   await page.evaluate(() => {
     if (window.__sim111Sampler?.raf) cancelAnimationFrame(window.__sim111Sampler.raf);
-    const sampler = { active: true, raf: 0, records: [] };
+    const sampler = { active: true, raf: 0, records: [], cameraRecords: [] };
     window.__sim111Sampler = sampler;
     const tick = () => {
       if (!sampler.active) return;
@@ -234,21 +414,39 @@ async function installSampler(page) {
           forward: Array.isArray(data.forward) ? [...data.forward] : null,
           hereY: data.hereY ?? null, rawGroundY: data.rawGroundY ?? null,
           visibleGroundY: data.visibleGroundY ?? null,
+          guideYawDelta: data.guideYawDelta ?? 0,
+          wallVelocityYawDelta: data.wallVelocityYawDelta ?? 0,
+          wallTangentYawDelta: data.wallTangentYawDelta ?? 0,
+          wallContacts: data.wallContacts ?? 0,
+          wallImpulse: data.wallImpulse ?? 0,
+          yaw: data.yaw ?? null,
+          pitch: data.pitch ?? 0,
+          roll: data.roll ?? 0,
+        });
+      }
+      const camera = window.__sim3dCameraE2E;
+      if (camera && Number.isFinite(camera.yaw) && Array.isArray(camera.position) && Array.isArray(camera.target)) {
+        sampler.cameraRecords.push({
+          ms: camera.t,
+          mode: camera.mode,
+          yaw: camera.yaw,
+          position: [...camera.position],
+          target: [...camera.target],
         });
       }
       sampler.raf = requestAnimationFrame(tick);
     };
     sampler.raf = requestAnimationFrame(tick);
-  });
+  }, includeCamera);
 }
 
 async function stopSampler(page) {
   return page.evaluate(() => {
     const sampler = window.__sim111Sampler;
-    if (!sampler) return [];
+    if (!sampler) return { records: [], cameraRecords: [] };
     sampler.active = false;
     cancelAnimationFrame(sampler.raf);
-    return sampler.records;
+    return { records: sampler.records, cameraRecords: sampler.cameraRecords };
   });
 }
 
@@ -328,17 +526,26 @@ async function main() {
         await ensurePaused(page);
         await resetVehicle(page);
         await selectLane(page, lane);
+        await selectCameraMode(page, "跟随");
         await ensurePlaying(page);
-        await installSampler(page);
+        await page.waitForFunction(() => {
+          const camera = window.__sim3dCameraE2E;
+          return Boolean(camera) && camera.mode === "follow" && Number.isFinite(camera.yaw) &&
+            Array.isArray(camera.position) && Array.isArray(camera.target);
+        }, undefined, { timeout: 15000 });
+        await installSampler(page, true);
         await page.waitForFunction((seconds) => {
           const records = window.__sim111Sampler?.records;
           return Boolean(records && records.length > 1 && (records.at(-1).t - records[0].t) >= seconds);
         }, RUN_SECONDS, { timeout: Math.max(30000, RUN_SECONDS * 6000) });
-        const records = await stopSampler(page);
+        const samplerResult = await stopSampler(page);
+        const records = samplerResult.records;
         await ensurePaused(page);
+        const cameraRecords = Array.isArray(samplerResult.cameraRecords) ? samplerResult.cameraRecords : [];
         Object.assign(record, analyze(records, lane - 1));
         await page.screenshot({ path: path.join(OUT_DIR, `lane-${lane}.png`), fullPage: false });
         await fs.writeFile(path.join(OUT_DIR, `lane-${lane}.json`), JSON.stringify(records, null, 2), "utf8");
+        await fs.writeFile(path.join(OUT_DIR, `lane-${lane}.camera.json`), JSON.stringify(cameraRecords, null, 2), "utf8");
         console.log(`lane ${lane}: pass=${record.pass} frames=${record.frames} progress=${record.progressDelta} speed=${record.speedMin}..${record.speedMax} laneMax=${record.targetLaneDistance.max} changerUids=${record.visitedChangerUids.join(",") || "-"}`);
         if (record.failures.length) console.log(`  failures: ${record.failures.join("; ")}`);
       } catch (error) {
@@ -350,6 +557,8 @@ async function main() {
       results.push(record);
     }
 
+    const yawStability = await collectYawStability(results, OUT_DIR);
+    const cameraStability = await collectCameraStability(OUT_DIR);
     const report = {
       generatedAt: new Date().toISOString(),
       baseUrl: BASE_URL,
@@ -373,12 +582,22 @@ async function main() {
           consoleErrors.filter((message) => !isHmrNoise(message) && !isHarmlessResourceError(message)).length === 0 &&
           pageErrors.length === 0,
       },
+      yawStability,
+      cameraStability,
       results,
     };
     await fs.writeFile(path.join(OUT_DIR, "report.json"), JSON.stringify(report, null, 2), "utf8");
     console.log("SUMMARY", JSON.stringify(report.summary));
     console.log(`REPORT ${path.join(OUT_DIR, "report.json")}`);
     if (!report.summary.overallPass) process.exitCode = 1;
+    if (yawStability.summary) {
+      console.log("YAW_STABILITY", JSON.stringify(yawStability.summary));
+      if (cameraStability.summary) console.log("CAMERA_STABILITY", JSON.stringify(cameraStability.summary));
+      if (!yawStability.summary.pass) process.exitCode = 1;
+    } else {
+      console.log("YAW_STABILITY unavailable: lane artifacts missing");
+      process.exitCode = 1;
+    }
   } catch (error) {
     fatal = error;
     console.error("FATAL", error);

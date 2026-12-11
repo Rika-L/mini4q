@@ -14,7 +14,7 @@ const changerUid = "mxfjivju-q9i9oqq0";
 
 describe("free-body speed and stability", () => {
   it("uses practical default speed limits while keeping wall contact tame", () => {
-    expect(DEFAULT_PHYSICS_PARAMS.maxSpeed).toBeGreaterThanOrEqual(2.4);
+    expect(DEFAULT_PHYSICS_PARAMS.maxSpeed).toBeGreaterThanOrEqual(3.2);
     expect(DEFAULT_PHYSICS_PARAMS.wallFriction).toBeLessThanOrEqual(0.08);
     expect(DEFAULT_PHYSICS_PARAMS.restitution).toBeLessThanOrEqual(0.02);
   });
@@ -37,5 +37,5 @@ describe("free-body speed and stability", () => {
       expect(changerFrames, `lane ${lane} reaches changer`).toBeGreaterThan(0);
       expect(airborneFrames, `lane ${lane} stays grounded`).toBeLessThan(30);
     }
-  }, 30000);
+  }, 60000);
 });

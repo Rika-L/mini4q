@@ -1,4 +1,4 @@
-﻿import type { KLVisualScene } from "@/jiangmen/types";
+import type { KLVisualScene } from "@/jiangmen/types";
 import type { Vec3 } from "./freebody-types";
 
 /** Junction units are centimetres; three.js world units are metres. */
@@ -151,12 +151,14 @@ export class CollisionWorld {
     wallFriction: number,
     restitution: number,
     dt = 1 / 240,
-  ): { contacts: number; uid: string | null; normal: Vec3 | null } {
+    maxImpulse = Infinity,
+  ): { contacts: number; uid: string | null; normal: Vec3 | null; impulse: number } {
     let contacts = 0;
     let uid: string | null = null;
     let normal: Vec3 | null = null;
     const normals: Vec3[] = [];
-    for (let pass = 0; pass < 3; pass++) {
+    let impulse = 0;
+    for (let pass = 0; pass < 2; pass++) {
       let touched = false;
       const corrections = new Map<string, { normal: Vec3; penetration: number; intoWall: number }>();
       for (const triangle of this.near(position.x, position.z, radius + 0.05)) {
@@ -180,19 +182,18 @@ export class CollisionWorld {
         if (horizontal < 0.2) continue;
         normal = { x: normal.x / horizontal, y: 0, z: normal.z / horizontal };
 
-        const penetration = Math.min(radius - distance, 0.02);
-        const intoWall = velocity.x * normal.x + velocity.z * normal.z;
-        touched = true;
-        uid = triangle.uid || uid;
         let contactNormal = { x: offset.x / Math.max(distance, 1e-6), y: 0, z: offset.z / Math.max(distance, 1e-6) };
-        if (distance < 0.002) contactNormal = { x: triangle.normal.x, y: 0, z: triangle.normal.z };
+        if (distance < 0.002) contactNormal = { x: normal.x, y: 0, z: normal.z };
         const normalLength = Math.hypot(contactNormal.x, contactNormal.z);
         if (normalLength > 0.1) {
           contactNormal = { x: contactNormal.x / normalLength, y: 0, z: contactNormal.z / normalLength };
           normals.push(contactNormal);
           normal = contactNormal;
         }
-
+        const penetration = Math.min(radius - distance, 0.02);
+        const intoWall = velocity.x * normal.x + velocity.z * normal.z;
+        touched = true;
+        uid = triangle.uid || uid;
         // Dense wall meshes tessellate one physical barrier into many tiny
         // triangles. Applying the full push for every triangle sums the same
         // correction repeatedly and can launch the car across a narrow lane.
@@ -209,8 +210,15 @@ export class CollisionWorld {
         position.z += correctionNormal.z * correction.penetration;
         const intoWall = velocity.x * correctionNormal.x + velocity.z * correctionNormal.z;
         if (intoWall < 0) {
-          velocity.x -= intoWall * (1 + restitution) * correctionNormal.x;
-          velocity.z -= intoWall * (1 + restitution) * correctionNormal.z;
+          const rawImpulse = -intoWall;
+          const affected = Number.isFinite(maxImpulse)
+            ? maxImpulse * Math.tanh(rawImpulse / maxImpulse)
+            : rawImpulse;
+          if (affected > 0) {
+            impulse = Math.max(impulse, affected);
+            velocity.x += affected * (1 + restitution) * correctionNormal.x;
+            velocity.z += affected * (1 + restitution) * correctionNormal.z;
+          }
           const tangentialX = velocity.x - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.x;
           const tangentialZ = velocity.z - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.z;
           // wallFriction is a per-second coefficient. Applying the raw value on
@@ -229,7 +237,7 @@ export class CollisionWorld {
       const length = Math.hypot(normal.x, normal.z);
       normal = length > 0.1 ? { x: normal.x / length, y: 0, z: normal.z / length } : normals[0]!;
     }
-    return { contacts, uid, normal };
+    return { contacts, uid, normal, impulse };
   }
 
   /**

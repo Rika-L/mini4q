@@ -102,13 +102,13 @@ export function FreeBodyControls() {
         <div className="mt-2 space-y-1.5 border-t pt-2 text-xs">
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">最高车速</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={1} max={5} step={0.1} value={params.maxSpeed}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={1} max={15} step={0.1} value={params.maxSpeed}
               aria-label="最高车速" onChange={(event) => setParams({ maxSpeed: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.maxSpeed.toFixed(1)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">马达力</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0.1} max={2} step={0.02} value={params.engineForce}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0.1} max={8} step={0.02} value={params.engineForce}
               onChange={(event) => setParams({ engineForce: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.engineForce.toFixed(2)}</span>
           </label>

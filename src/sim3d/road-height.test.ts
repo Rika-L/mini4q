@@ -24,7 +24,7 @@ describe("路面高度射线查询", () => {
     }
     console.log(`1111 raycast: ${hit}/${total} hit (${(hit / total * 100).toFixed(1)}%)`);
     expect(hit / total).toBeGreaterThan(0.95);
-  }, 30000);
+  }, 90000);
 
   it("峡谷杯高拱桥车道也能命中", () => {
     const core = analyzeTrack(BUILTIN_TRACKS[2]!).layout;

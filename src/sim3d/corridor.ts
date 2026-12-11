@@ -186,15 +186,20 @@ export class CorridorGuide {
 
     let traveled = 0;
     let previous = this.waypoints[bestIndex]!;
-    // Always advance at least one waypoint. When the car sits on the same road
-    // face centre as its nearest waypoint, waiting for `lookahead` distance
-    // would return that same point and provide zero steering intent.
-    if (bestIndex + 1 < this.waypoints.length) return this.waypoints[bestIndex + 1]!;
     for (let index = bestIndex + 1; index < this.waypoints.length; index++) {
       const point = this.waypoints[index]!;
-      traveled += distance2D(point, previous);
+      const segment = distance2D(point, previous);
+      if (segment < 1e-6) continue;
+      if (traveled + segment >= lookahead) {
+        const ratio = Math.min(1, (lookahead - traveled) / segment);
+        return {
+          x: previous.x + (point.x - previous.x) * ratio,
+          y: previous.y + (point.y - previous.y) * ratio,
+          z: previous.z + (point.z - previous.z) * ratio,
+        };
+      }
+      traveled += segment;
       previous = point;
-      if (traveled >= lookahead) return point;
     }
     return previous;
   }
