@@ -49,7 +49,10 @@ export function surfaceFrame(normal: { x: number; y: number; z: number }, headin
 export function motorForce(params: PhysicsParams, speed: number, powered: boolean): number {
   if (!powered) return 0;
   const ratio = clamp(Math.abs(speed) / Math.max(0.1, params.maxSpeed), 0, 1);
-  const stall = Math.max(params.engineForce, params.stallForce);
+  // stallForce is a launch multiplier over engineForce, so tuning engineForce
+  // always changes the whole curve. With a fixed absolute stall value the
+  // motor slider was dead below that value.
+  const stall = params.engineForce * Math.max(1, params.stallForce);
   return stall + (params.engineForce - stall) * ratio;
 }
 

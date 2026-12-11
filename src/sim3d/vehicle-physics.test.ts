@@ -107,6 +107,15 @@ describe("vehicle dynamics", () => {
     expect(motorForce(params, 1, false)).toBe(0);
   });
 
+  it("scales the whole motor curve with engineForce", () => {
+    // The engine-force slider must change launch force at every setting;
+    // a fixed stall value used to leave the low end of the slider dead.
+    const base = DEFAULT_PHYSICS_PARAMS;
+    const low = motorForce({ ...base, engineForce: 0.5 }, 0, true);
+    const high = motorForce({ ...base, engineForce: 2 }, 0, true);
+    expect(high).toBeGreaterThan(low * 3);
+  });
+
   it("caps lateral grip by the friction circle", () => {
     const params = { ...DEFAULT_PHYSICS_PARAMS, lateralGripMu: 0.5 };
     const result = stepDynamics({

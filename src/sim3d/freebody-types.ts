@@ -9,7 +9,7 @@ export interface Vec3 {
 export interface PhysicsParams {
   massKg: number;
   engineForce: number;
-  /** Peak motor force available from rest; falls to `engineForce` at top speed. */
+  /** Launch torque multiplier over `engineForce` at rest (e.g. 1.6 = 60% more). */
   stallForce: number;
   brakeForce: number;
   rollingResistance: number;
@@ -32,7 +32,7 @@ export interface PhysicsParams {
 export const DEFAULT_PHYSICS_PARAMS: PhysicsParams = {
   massKg: 0.15,
   engineForce: 1.6,
-  stallForce: 2.6,
+  stallForce: 1.6,
   brakeForce: 1.2,
   rollingResistance: 0.012,
   dragCoefficient: 0.012,
