@@ -176,6 +176,29 @@ describe("vehicle dynamics", () => {
     expect(speed, "comes to a full stop on the downhill").toBeLessThan(0.01);
   });
 
+  it("does not push a braked car uphill when stopped on an uphill slope", () => {
+    const params = DEFAULT_PHYSICS_PARAMS;
+    // Heading +X on a rising road: slope is negative (gravity pulls back).
+    const surface = surfaceFrame({ x: -0.3, y: Math.sqrt(1 - 0.09), z: 0 }, Math.PI / 2);
+    let speed = 0.01;
+    for (let step = 0; step < 60; step++) {
+      const result = stepDynamics({
+        forwardSpeed: speed, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+        powered: false, braking: true, surface, params, dt: 1 / 240,
+      });
+      expect(Number.isFinite(result.forwardSpeed)).toBe(true);
+      speed = result.forwardSpeed;
+    }
+    expect(speed).toBeGreaterThanOrEqual(0);
+    expect(speed).toBeLessThan(0.05);
+    const stopped = stepDynamics({
+      forwardSpeed: 0, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+      powered: false, braking: true, surface, params, dt: 1 / 240,
+    });
+    expect(stopped.forwardSpeed).toBeGreaterThanOrEqual(0);
+    expect(stopped.forwardSpeed).toBeLessThan(0.01);
+  });
+
   it("scales the whole motor curve with engineForce", () => {
     // The engine-force slider must change launch force at every setting;
     // a fixed stall value used to leave the low end of the slider dead.
