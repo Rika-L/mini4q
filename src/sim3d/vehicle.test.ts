@@ -36,6 +36,22 @@ function boxScene(): KLVisualScene {
 }
 
 describe("lane-free vehicle physics", () => {
+  it("clears absolute event timers on reset", () => {
+    const vehicle = new VehicleSimulation(boxScene());
+    const internals = vehicle as unknown as {
+      guideSuppressedUntil: number;
+      lastWallEvent: number;
+      lastLandingEvent: number;
+    };
+    internals.guideSuppressedUntil = 12;
+    internals.lastWallEvent = 8;
+    internals.lastLandingEvent = 10;
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, 0);
+    expect(internals.guideSuppressedUntil).toBe(-Infinity);
+    expect(internals.lastWallEvent).toBe(-Infinity);
+    expect(internals.lastLandingEvent).toBe(-Infinity);
+  });
+
   it("reports the true impact speed in landing events", () => {
     const scene = boxScene();
     const vehicle = new VehicleSimulation(scene);

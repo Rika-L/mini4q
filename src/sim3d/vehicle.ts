@@ -233,6 +233,13 @@ export class VehicleSimulation {
     this.accumulator = 0;
     this.lowSpeedTime = 0;
     this.prevStepPose = null;
+    // These timers are absolute values compared against state.time, which
+    // resets to zero above. Leaving them set suppresses guide steering and
+    // wall/landing events for the first seconds after a respawn: the car
+    // drives straight into the changer rail and looks stuck.
+    this.guideSuppressedUntil = -Infinity;
+    this.lastWallEvent = -Infinity;
+    this.lastLandingEvent = -Infinity;
   }
 
   /** Advance by a real-time delta; physics always runs at a fixed step. */
