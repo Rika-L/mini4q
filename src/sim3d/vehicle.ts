@@ -469,6 +469,22 @@ export class VehicleSimulation {
       }
     }
 
+    // Keep the chassis aligned with its actual travel direction. A guided
+    // mini car's rollers and tyres prevent it from ever travelling backwards:
+    // if physics spins the heading past 90 degrees relative to velocity, the
+    // body is pulled back toward the velocity heading. This stops the car
+    // from ending up travelling backwards indefinitely through a banked
+    // changer, which looks broken and is not physical for a wheeled vehicle.
+    const horizontalSpeedAfterWalls = Math.hypot(state.velocity.x, state.velocity.z);
+    if (state.grounded && horizontalSpeedAfterWalls > 0.4) {
+      const velocityHeading = Math.atan2(state.velocity.x, state.velocity.z);
+      const headingError = angleDelta(state.yaw, velocityHeading);
+      if (Math.abs(headingError) > Math.PI / 2) {
+        const recoverRate = 4;
+        state.yaw += clamp(headingError, -recoverRate * dt, recoverRate * dt);
+      }
+    }
+
     // Re-project onto the road after wall correction, so a wall never pushes the car through the floor.
     const afterGround = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.5, 2.0);
     const landingGap = afterGround ? state.position.y - RIDE_HEIGHT - afterGround.y : Infinity;
