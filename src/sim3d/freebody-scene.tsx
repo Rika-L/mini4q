@@ -209,6 +209,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         wallTangentYawDelta: state.wallTangentYawDelta,
         wallContacts: state.wallContacts,
         wallImpulse: state.wallImpulse,
+        guideSuppressed: state.guideSuppressed,
         yaw: state.yaw,
         pitch: state.pitch,
         roll: state.roll,

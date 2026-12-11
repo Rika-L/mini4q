@@ -84,6 +84,7 @@ export interface VehicleState {
   wallTangentYawDelta: number;
   wallContacts: number;
   wallImpulse: number;
+  guideSuppressed: boolean;
   braking: boolean;
 }
 

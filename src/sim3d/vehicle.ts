@@ -181,6 +181,7 @@ export class VehicleSimulation {
       wallTangentYawDelta: 0,
       wallContacts: 0,
       wallImpulse: 0,
+      guideSuppressed: false,
       braking: false,
     };
   }
@@ -229,6 +230,7 @@ export class VehicleSimulation {
       wallTangentYawDelta: 0,
       wallContacts: 0,
       wallImpulse: 0,
+      guideSuppressed: false,
       braking: this.braking,
     };
     this.accumulator = 0;
@@ -361,6 +363,7 @@ export class VehicleSimulation {
       const nearWall = state.wallContacts > 0 || !!preventiveNormal;
       if (nearWall) this.guideSuppressedUntil = state.time + 0.04;
       const wallProximity = nearWall || state.time < this.guideSuppressedUntil ? 1 : 0;
+      state.guideSuppressed = wallProximity > 0;
 
       // The car stays a free rigid body; this only supplies steering intent.
       // The guide is reconstructed from shared road-face edges, with no piece ports or lane order.
