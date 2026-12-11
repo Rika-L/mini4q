@@ -53,6 +53,19 @@ function angleDelta(from: number, to: number): number {
   return delta;
 }
 
+/**
+ * Vertical velocity needed to keep the wheels on a sloped road. Both the
+ * grounded step and the post-collision landing projection must use the same
+ * calculation; letting them drift apart caused landings to inject a different
+ * climb rate than steady driving over the same ramp.
+ */
+function surfaceFollowRate(forwardSpeed: number, surface: { slope: number }): number {
+  // surface.slope is n·forward / n.y, positive downhill, so the road's height
+  // gradient along travel is -slope. The cap lets a short crest release the
+  // car into flight instead of injecting an unbounded vertical velocity.
+  return clamp(-forwardSpeed * surface.slope, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -422,12 +435,7 @@ export class VehicleSimulation {
       // pre-steer slope makes the car climb or fall along its old direction
       // while already pointing somewhere else on a banked ramp.
       const finalSurface = surfaceFrame(ground.normal, state.yaw);
-      // surface.slope is `n·forward / n.y`, which is positive when the road
-      // descends along travel. The surface height gradient is its negation.
-      // Cap the follow rate so a steep crest releases the car into flight
-      // instead of injecting a huge vertical velocity.
-      const climbRate = -forwardSpeed * finalSurface.slope;
-      state.velocity.y = clamp(climbRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
+      state.velocity.y = surfaceFollowRate(forwardSpeed, finalSurface);
       // yawRate is recomputed from the actual heading change at the end of
       // this step (including guide, wall and recovery rotations).
     } else {
@@ -532,11 +540,7 @@ export class VehicleSimulation {
       state.position.y = afterGround.y + RIDE_HEIGHT;
       const afterSurface = surfaceFrame(afterGround.normal, state.yaw);
       const landingImpactSpeed = -state.velocity.y;
-      // slope is positive downhill, so the height gradient is -slope. Mirror
-      // the grounded branch and clamp it: an unclamped projection on a short
-      // changer ramp launched the car metres into the air above flat road.
-      const followRate = -dot(state.velocity, forwardOf(state.yaw)) * afterSurface.slope;
-      state.velocity.y = clamp(followRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
+      state.velocity.y = surfaceFollowRate(dot(state.velocity, forwardOf(state.yaw)), afterSurface);
       if (!state.grounded && wasGrounded === false && state.airborneTime > 0.08 && state.time - this.lastLandingEvent > 0.5) {
         this.lastLandingEvent = state.time;
         // Report the actual impact speed (pre-clearance vertical component),
