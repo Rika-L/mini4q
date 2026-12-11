@@ -143,7 +143,6 @@ export class VehicleSimulation {
   private lowSpeedTime = 0;
   private guideSuppressedUntil = -Infinity;
   private prevStepPose: { position: Vec3; yaw: number; pitch: number; roll: number } | null = null;
-  private contactGrip = 1;
 
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
     this.world = new CollisionWorld(scene);
@@ -328,9 +327,6 @@ export class VehicleSimulation {
       });
       forwardSpeed = dynamics.forwardSpeed;
       lateralSpeed = dynamics.lateralSpeed;
-      // Tires resist sideways motion; the friction circle above caps this at a
-      // physical grip limit instead of the old unbounded exponential decay.
-      lateralSpeed *= Math.exp(-params.wheelGrip * dt * this.contactGrip);
 
       const preventiveNormal = state.grounded
         ? this.world.corridorNormal(state.position, forward, BODY_RADIUS, PREVENTIVE_WALL_LOOKAHEAD)

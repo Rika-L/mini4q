@@ -119,6 +119,12 @@ export function FreeBodyControls() {
             <span className="w-8 text-right tabular-nums">{params.wheelGrip.toFixed(1)}</span>
           </label>
           <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-muted-foreground">横向极限</span>
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0.2} max={2} step={0.05} value={params.lateralGripMu}
+              onChange={(event) => setParams({ lateralGripMu: Number(event.target.value) })} />
+            <span className="w-8 text-right tabular-nums">{params.lateralGripMu.toFixed(2)}</span>
+          </label>
+          <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">导轮助力</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0} max={40} step={1} value={params.wallAssist}
               onChange={(event) => setParams({ wallAssist: Number(event.target.value) })} />
