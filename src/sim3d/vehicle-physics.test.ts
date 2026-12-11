@@ -157,6 +157,17 @@ describe("vehicle dynamics", () => {
     expect(Math.abs(accelerating.lateralAcceleration)).toBeLessThan(Math.abs(coasting.lateralAcceleration));
   });
 
+  it("does not consume cornering grip for gravity-driven acceleration", () => {
+    // A downhill coast gains speed from gravity alone. Since the tyres are not
+    // driving, lateral grip should be unaffected compared with a flat coast.
+    const base = { forwardSpeed: 2, lateralSpeed: 2, yawRate: 0, wheelbase: 0.09, powered: false, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240 };
+    const flat = stepDynamics({ ...base, surface: surfaceFrame({ x: 0, y: 1, z: 0 }, Math.PI / 2) });
+    const downhill = stepDynamics({ ...base, surface: surfaceFrame({ x: 0.1, y: 0.995, z: 0 }, Math.PI / 2) });
+    // Only the small cos(theta) normal-load difference remains, not the large
+    // penalty that total-acceleration-based utilization would have introduced.
+    expect(Math.abs(Math.abs(downhill.lateralAcceleration) - Math.abs(flat.lateralAcceleration))).toBeLessThan(0.1);
+  });
+
   it("limits launch acceleration to a plausible multiple of grip", () => {
     const params = DEFAULT_PHYSICS_PARAMS;
     const launch = stepDynamics({
