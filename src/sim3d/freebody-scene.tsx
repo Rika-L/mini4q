@@ -149,6 +149,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         speed: state.speed,
         airborne: !state.grounded,
         uid: state.uid,
+        laneIndex: state.laneIndex,
         t: store.time,
         hit: state.grounded,
         quaternion: q,
@@ -170,6 +171,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         distance: state.distance,
         time: store.time,
         uid: state.uid,
+        laneIndex: state.laneIndex,
       };
       useFreeBodySimStore.setState({ telemetry });
       if (events.length) store.addEvents(events);

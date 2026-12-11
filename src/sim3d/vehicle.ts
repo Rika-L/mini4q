@@ -13,6 +13,7 @@ const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.055;
 const FIXED_STEP = 1 / 240;
 const MAX_YAW_RATE = Math.PI * 5;
+const MAX_GUIDE_YAW_RATE = 4;
 const MIN_STEER_SPEED = 1.2;
 const MAX_ACCELERATION = 14;
 
@@ -149,6 +150,7 @@ export class VehicleSimulation {
       distance: 0,
       time: 0,
       uid: null,
+      laneIndex: null,
       surfaceY: (start?.position.y ?? RIDE_HEIGHT) - RIDE_HEIGHT,
     };
   }
@@ -184,6 +186,7 @@ export class VehicleSimulation {
       distance: 0,
       time: 0,
       uid: null,
+      laneIndex: null,
       surfaceY: position.y - RIDE_HEIGHT,
     };
     this.accumulator = 0;
@@ -219,6 +222,7 @@ export class VehicleSimulation {
       state.velocity.y = 0;
       this.lastSurfaceNormal = ground.normal;
       state.uid = ground.uid || state.uid;
+      state.laneIndex = ground.laneIndex;
 
       let forwardSpeed = dot(state.velocity, forward);
       let lateralSpeed = dot(state.velocity, right);
@@ -245,7 +249,8 @@ export class VehicleSimulation {
           const dz = target.z - state.position.z;
           if (Math.hypot(dx, dz) > 1e-6) {
             const targetYaw = Math.atan2(dx, dz);
-            state.yaw += clamp(angleDelta(state.yaw, targetYaw), -params.wallAssist * dt, params.wallAssist * dt);
+            const guideYawRate = Math.min(params.wallAssist, MAX_GUIDE_YAW_RATE);
+            state.yaw += clamp(angleDelta(state.yaw, targetYaw), -guideYawRate * dt, guideYawRate * dt);
             steeredForward = forwardOf(state.yaw);
             steeredRight = rightOf(state.yaw);
             // Rotate the already-integrated velocity into the new basis instead of
@@ -313,6 +318,7 @@ export class VehicleSimulation {
       state.airborneTime = 0;
       this.lastSurfaceNormal = afterGround.normal;
       state.uid = afterGround.uid || state.uid;
+      state.laneIndex = afterGround.laneIndex;
       state.surfaceY = afterGround.y;
     } else {
       state.grounded = false;

@@ -58,6 +58,9 @@ export function FreeBodyControls() {
       <div className="mt-2 flex items-center gap-1.5 text-xs">
         <Gauge className="size-3.5 text-muted-foreground" />
         <span className="tabular-nums">{telemetry ? (telemetry.speed * 3.6).toFixed(1) : "0.0"} km/h</span>
+        <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 tabular-nums" data-lane-index>
+          {telemetry?.laneIndex === null || telemetry?.laneIndex === undefined ? "道次 —" : `第 ${telemetry.laneIndex + 1} 道`}
+        </span>
         <span className="text-muted-foreground">·</span>
         <span className={cn("tabular-nums", telemetry?.grounded === false ? "text-amber-600" : "text-muted-foreground")}>
           {telemetry?.grounded === false ? "腾空" : "着地"}
@@ -97,6 +100,12 @@ export function FreeBodyControls() {
 
       {showTuning && (
         <div className="mt-2 space-y-1.5 border-t pt-2 text-xs">
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-muted-foreground">最高车速</span>
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={1} max={5} step={0.1} value={params.maxSpeed}
+              aria-label="最高车速" onChange={(event) => setParams({ maxSpeed: Number(event.target.value) })} />
+            <span className="w-8 text-right tabular-nums">{params.maxSpeed.toFixed(1)}</span>
+          </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">马达力</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0.1} max={2} step={0.02} value={params.engineForce}

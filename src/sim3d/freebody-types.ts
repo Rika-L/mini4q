@@ -58,6 +58,7 @@ export interface VehicleState {
   distance: number;
   time: number;
   uid: string | null;
+  laneIndex: number | null;
   surfaceY: number;
 }
 
@@ -69,6 +70,7 @@ export interface VehicleTelemetry {
   distance: number;
   time: number;
   uid: string | null;
+  laneIndex: number | null;
 }
 
 export type SimCameraMode = "orbit" | "follow" | "onboard";

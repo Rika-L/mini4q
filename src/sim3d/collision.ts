@@ -11,6 +11,7 @@ export interface Triangle {
   normal: Vec3;
   uid: string;
   kind: "road" | "wall";
+  laneIndex: number | null;
   minX: number;
   maxX: number;
   minY: number;
@@ -50,13 +51,13 @@ function normalize(v: Vec3): Vec3 {
   return length > 1e-12 ? { x: v.x / length, y: v.y / length, z: v.z / length } : { x: 0, y: 1, z: 0 };
 }
 
-function makeTriangle(a: Vec3, b: Vec3, c: Vec3, uid: string, kind: Triangle["kind"]): Triangle | null {
+function makeTriangle(a: Vec3, b: Vec3, c: Vec3, uid: string, kind: Triangle["kind"], laneIndex: number | null): Triangle | null {
   const raw = cross(sub(b, a), sub(c, a));
   // Face winding is not authoritative: flip downward normals so the road always has an up normal.
   const normal = normalize(raw.y < 0 ? { x: -raw.x, y: -raw.y, z: -raw.z } : raw);
   if (!Number.isFinite(normal.x + normal.y + normal.z)) return null;
   return {
-    a, b, c, normal, uid, kind,
+    a, b, c, normal, uid, kind, laneIndex,
     minX: Math.min(a.x, b.x, c.x), maxX: Math.max(a.x, b.x, c.x),
     minY: Math.min(a.y, b.y, c.y), maxY: Math.max(a.y, b.y, c.y),
     minZ: Math.min(a.z, b.z, c.z), maxZ: Math.max(a.z, b.z, c.z),
@@ -76,8 +77,9 @@ export class CollisionWorld {
       const points = (face.points ?? []).map(toWorld);
       if (points.length < 3) continue;
       const uid = typeof face.moduleId === "string" ? face.moduleId : "";
+      const laneIndex = typeof face.laneIndex === "number" ? face.laneIndex : null;
       for (let index = 1; index < points.length - 1; index++) {
-        const triangle = makeTriangle(points[0]!, points[index]!, points[index + 1]!, uid, kind);
+        const triangle = makeTriangle(points[0]!, points[index]!, points[index + 1]!, uid, kind, laneIndex);
         if (triangle) this.addTriangle(triangle);
       }
     }
@@ -118,8 +120,8 @@ export class CollisionWorld {
   }
 
   /** Find the road surface below a point using a downward ray. */
-  sampleGround(x: number, z: number, fromY: number, maxDistance = 3): { y: number; normal: Vec3; uid: string } | null {
-    let best: { y: number; normal: Vec3; uid: string } | null = null;
+  sampleGround(x: number, z: number, fromY: number, maxDistance = 3): { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null {
+    let best: { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null = null;
     let bestGap = Infinity;
     for (const triangle of this.near(x, z, CELL_SIZE)) {
       if (triangle.kind !== "road") continue;
@@ -133,7 +135,7 @@ export class CollisionWorld {
       const gap = fromY - y;
       if (gap < -0.02 || gap > maxDistance) continue;
       if (!pointInTriangle2D(x, z, triangle)) continue;
-      if (gap < bestGap) bestGap = gap, best = { y, normal, uid: triangle.uid };
+      if (gap < bestGap) bestGap = gap, best = { y, normal, uid: triangle.uid, laneIndex: triangle.laneIndex };
     }
     return best;
   }
