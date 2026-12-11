@@ -597,6 +597,40 @@ describe("vehicle dynamics", () => {
     expect(slippingFrames).toBeGreaterThan(0);
   });
 
+  it("reports understeer as slipping when cornering demand exceeds grip", () => {
+    const track = trackSchema.parse(track111);
+    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+    const startUid = track.pieces.find((piece) => piece.defId.startsWith("start"))?.uid;
+    const pose = startPoseForLane(scene, 2, { startUid })!;
+    const guide = CorridorGuide.buildFromStartFace(scene, startUid, 2);
+    const vehicle = new VehicleSimulation(scene, {}, guide);
+    vehicle.reset(pose.position, pose.yaw);
+    vehicle.setPlaying(true);
+
+    let previousHeading: number | null = null;
+    let understeerFrames = 0;
+    let markedFrames = 0;
+    for (let step = 0; step < 12 * 60; step++) {
+      vehicle.update(1 / 60);
+      const state = vehicle.getState();
+      const heading = Math.atan2(state.velocity.x, state.velocity.z);
+      if (previousHeading !== null && state.grounded && state.wallContacts === 0) {
+        let delta = heading - previousHeading;
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+        const horizontal = Math.hypot(state.velocity.x, state.velocity.z);
+        const demand = horizontal * Math.abs(delta) * 60;
+        if (horizontal > 0.5 && demand > state.lateralGripLimit) {
+          understeerFrames++;
+          if (state.slipping) markedFrames++;
+        }
+      }
+      previousHeading = heading;
+    }
+    expect(understeerFrames, "encounters understeer on the default track").toBeGreaterThan(0);
+    expect(markedFrames, "understeer is reported as slipping").toBeGreaterThan(understeerFrames * 0.9);
+  });
+
   it("does not report slip during a straight launch", () => {
     const track = trackSchema.parse(track111);
     const scene = buildVisualScene(analyzeTrack(track).layout, "height");

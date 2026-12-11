@@ -655,6 +655,10 @@ export class VehicleSimulation {
           state.velocity.x *= scrubFactor;
           state.velocity.z *= scrubFactor;
           state.speed = length(state.velocity);
+          // The tires are saturated even when lateral slip is near zero: the
+          // guide asked for more centripetal force than the friction circle
+          // can supply, and the excess was paid for with understeer scrub.
+          state.slipping = true;
         }
       }
     }
