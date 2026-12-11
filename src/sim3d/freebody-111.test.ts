@@ -18,7 +18,6 @@ describe("111 free-body simulation", () => {
     for (let lane = 0; lane < 5; lane++) {
       const pose = startPoseForLane(scene, lane, { startUid });
       expect(pose).not.toBeNull();
-      console.log("SPAWN", lane, startUid, pose!.position, pose!.yaw);
       expect(Number.isFinite(pose!.position.x + pose!.position.y + pose!.position.z)).toBe(true);
       expect(Number.isFinite(pose!.yaw)).toBe(true);
       seen.add(`${pose!.position.x.toFixed(2)},${pose!.position.z.toFixed(2)}`);
