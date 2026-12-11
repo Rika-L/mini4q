@@ -94,6 +94,14 @@ describe("vehicle dynamics", () => {
     expect(frame.slope).toBeLessThan(0);
   });
 
+  it("measures the bank component perpendicular to travel", () => {
+    const flat = surfaceFrame({ x: 0, y: 1, z: 0 }, 0);
+    expect(flat.lateralNormal).toBeCloseTo(0, 6);
+    // Heading +X (right = -Z); a road banked so its normal tilts toward -Z.
+    const banked = surfaceFrame({ x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, Math.PI / 2);
+    expect(banked.lateralNormal).toBeCloseTo(Math.SQRT1_2, 6);
+  });
+
   it("matches the geometric slope of the ramp scene", () => {
     const world = new CollisionWorld(rampScene(0.05));
     const ground = world.sampleGround(0, 0, 0.5, 2);

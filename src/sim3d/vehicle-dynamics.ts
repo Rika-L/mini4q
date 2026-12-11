@@ -7,6 +7,10 @@ export interface SurfaceFrame {
   normal: { x: number; y: number; z: number };
   /** Signed slope along travel: positive means downhill (gravity assists). */
   slope: number;
+  /** Signed component of the surface normal perpendicular to travel. On a
+   * banked corner this points toward the inside of the turn and raises tyre
+   * load as centripetal force presses the car into the surface. */
+  lateralNormal: number;
 }
 
 export interface DynamicsInput {
@@ -43,7 +47,10 @@ export function surfaceFrame(normal: { x: number; y: number; z: number }, headin
   const forward = { x: Math.sin(heading), z: Math.cos(heading) };
   const normalY = Math.max(0.2, normal.y);
   const slope = clamp((normal.x * forward.x + normal.z * forward.z) / normalY, -2, 2);
-  return { forward, normal: { ...normal, y: normalY }, slope };
+  // right = (cos heading, -sin heading); the normal's lateral component is
+  // what converts centripetal acceleration into extra tyre load on a bank.
+  const lateralNormal = normal.x * forward.z - normal.z * forward.x;
+  return { forward, normal: { ...normal, y: normalY }, slope, lateralNormal };
 }
 
 /** Motor force curve: strong from rest, tapering to the rated force near top speed. */
@@ -74,8 +81,15 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // Tyre load is the component of weight perpendicular to the road. On a
   // slope that is mg*cos(theta), so both rolling resistance and available
   // grip fall as the road gets steeper. The downhill gravity component below
-  // must keep using the full mg.
-  const normalLoad = gravityForce * (input.surface?.normal.y ?? 1);
+  // must keep using the full mg. On a bank, centripetal acceleration presses
+  // the car into the road: the lateral normal component times the lateral
+  // (centripetal) acceleration adds load. Clamp it so a near-vertical wall can
+  // never manufacture unlimited grip, and keep the existing model unchanged
+  // on flat roads where lateralNormal is zero.
+  const bankLoad = input.surface
+    ? clamp(input.surface.lateralNormal * -input.lateralSpeed * params.wheelGrip / params.gravity, 0, 1)
+    : 0;
+  const normalLoad = gravityForce * ((input.surface?.normal.y ?? 1) + 0.3 * bankLoad);
 
   const drive = motorForce(params, speed, input.powered && !input.braking) * Math.sign(speed >= 0 ? 1 : -1);
   const aero = params.dragCoefficient * speed * Math.abs(speed);
