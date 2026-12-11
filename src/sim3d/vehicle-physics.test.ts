@@ -500,6 +500,28 @@ describe("vehicle dynamics", () => {
     expect(lowGrip, "low grip corners noticeably slower").toBeLessThan(normalGrip * 0.85);
   });
 
+  it("reports grip saturation and the available lateral limit in vehicle state", () => {
+    const track = trackSchema.parse(track111);
+    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+    const startUid = track.pieces.find((piece) => piece.defId.startsWith("start"))?.uid;
+    const pose = startPoseForLane(scene, 2, { startUid })!;
+    const guide = CorridorGuide.buildFromStartFace(scene, startUid, 2);
+    const vehicle = new VehicleSimulation(scene, { ...DEFAULT_PHYSICS_PARAMS, lateralGripMu: 0.2 }, guide);
+    vehicle.reset(pose.position, pose.yaw);
+    vehicle.setPlaying(true);
+
+    let slippingFrames = 0;
+    let positiveLimitFrames = 0;
+    for (let step = 0; step < 12 * 60; step++) {
+      vehicle.update(1 / 60);
+      const state = vehicle.getState();
+      if (state.slipping) slippingFrames++;
+      if (state.grounded && state.lateralGripLimit > 0) positiveLimitFrames++;
+    }
+    expect(positiveLimitFrames).toBeGreaterThan(0);
+    expect(slippingFrames).toBeGreaterThan(0);
+  });
+
   it("derates cornering grip capacity on a banked surface", () => {
     // Cornering scrub must use the same normal-load model as stepDynamics:
     // a banked road has less vertical grip available than flat road.

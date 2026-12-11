@@ -85,6 +85,10 @@ export interface VehicleState {
   wallContacts: number;
   wallImpulse: number;
   guideSuppressed: boolean;
+  /** Lateral acceleration the tyres can currently supply (m/s^2). */
+  lateralGripLimit: number;
+  /** True when the requested cornering acceleration exceeds tyre grip. */
+  slipping: boolean;
   braking: boolean;
 }
 
@@ -98,6 +102,8 @@ export interface VehicleTelemetry {
   time: number;
   uid: string | null;
   laneIndex: number | null;
+  lateralGripLimit: number;
+  slipping: boolean;
 }
 
 export type SimCameraMode = "orbit" | "follow" | "onboard";

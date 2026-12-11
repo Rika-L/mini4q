@@ -198,6 +198,8 @@ export class VehicleSimulation {
       wallContacts: 0,
       wallImpulse: 0,
       guideSuppressed: false,
+      lateralGripLimit: 0,
+      slipping: false,
       braking: false,
     };
   }
@@ -247,6 +249,8 @@ export class VehicleSimulation {
       wallContacts: 0,
       wallImpulse: 0,
       guideSuppressed: false,
+      lateralGripLimit: 0,
+      slipping: false,
       braking: this.braking,
     };
     this.accumulator = 0;
@@ -373,6 +377,8 @@ export class VehicleSimulation {
       forwardSpeed = dynamics.forwardSpeed;
       lateralSpeed = dynamics.lateralSpeed;
       this.corneringGripLimit = dynamics.lateralGripLimit;
+      state.lateralGripLimit = dynamics.lateralGripLimit;
+      state.slipping = dynamics.slipping;
 
       const preventiveNormal = state.grounded
         ? this.world.corridorNormal(state.position, forward, BODY_RADIUS, PREVENTIVE_WALL_LOOKAHEAD)
@@ -444,6 +450,8 @@ export class VehicleSimulation {
       // No tyre contact means no lateral grip this step; a landing frame must
       // not reuse the stale pre-takeoff limit in the cornering scrub.
       this.corneringGripLimit = 0;
+      state.lateralGripLimit = 0;
+      state.slipping = false;
       state.velocity.y -= params.gravity * dt;
       // Air drag still acts on the horizontal motion while airborne. Without
       // it a launched car keeps full speed until it lands, which looks like a

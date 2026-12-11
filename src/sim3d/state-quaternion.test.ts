@@ -25,6 +25,8 @@ describe("stateQuaternion", () => {
       wallContacts: 0,
       wallImpulse: 0,
       guideSuppressed: false,
+      lateralGripLimit: 0,
+      slipping: false,
       braking: false,
     });
     expect(quaternion[0]).toBeCloseTo(0, 5);
