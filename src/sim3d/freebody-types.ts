@@ -18,6 +18,8 @@ export interface PhysicsParams {
   wheelGrip: number;
   /** Effective lateral grip as a friction coefficient (g limit) for saturation. */
   lateralGripMu: number;
+  /** How much longitudinal demand steals lateral grip (0 = none, 1 = full circle). */
+  frictionCircleStrength: number;
   /** Front/rear load bias: >0 gives the rear more grip under power. */
   driveBias: number;
   wallFriction: number;
@@ -36,6 +38,7 @@ export const DEFAULT_PHYSICS_PARAMS: PhysicsParams = {
   dragCoefficient: 0.012,
   wheelGrip: 9,
   lateralGripMu: 0.95,
+  frictionCircleStrength: 0.5,
   driveBias: 0.1,
   wallFriction: 0.08,
   wallAssist: 22,

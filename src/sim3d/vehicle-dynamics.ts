@@ -92,7 +92,8 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // steering response usable because this model's drive force exceeds what
   // tyres could physically transmit.
   const longUtil = Math.min(1.5, Math.abs(longitudinalAcceleration) / Math.max(0.1, gripBudget));
-  const lateralShare = Math.sqrt(Math.max(0.49, 1 - 0.5 * longUtil * longUtil));
+  const strength = clamp(params.frictionCircleStrength, 0, 1);
+  const lateralShare = Math.sqrt(Math.max(1 - strength, 1 - strength * longUtil * longUtil));
   const gripLimit = gripBudget * lateralShare;
   const demand = -input.lateralSpeed * params.wheelGrip;
   const lateralAcceleration = clamp(demand, -gripLimit, gripLimit);
