@@ -11,6 +11,9 @@ export interface SurfaceFrame {
    * banked corner this points toward the inside of the turn and raises tyre
    * load as centripetal force presses the car into the surface. */
   lateralNormal: number;
+  /** Signed height gradient along travel's right-hand side; positive means
+   * road height increases as the car moves right. */
+  lateralSlope: number;
 }
 
 export interface DynamicsInput {
@@ -58,7 +61,9 @@ export function surfaceFrame(normal: { x: number; y: number; z: number }, headin
   // right = (cos heading, -sin heading); the normal's lateral component is
   // what converts centripetal acceleration into extra tyre load on a bank.
   const lateralNormal = normal.x * forward.z - normal.z * forward.x;
-  return { forward, normal: { ...normal, y: normalY }, slope, lateralNormal };
+  const right = { x: Math.cos(heading), z: -Math.sin(heading) };
+  const lateralSlope = -(normal.x * right.x + normal.z * right.z) / normalY;
+  return { forward, normal: { ...normal, y: normalY }, slope, lateralNormal, lateralSlope };
 }
 
 /** Motor force curve: strong from rest, tapering to the rated force near top speed. */

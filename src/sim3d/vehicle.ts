@@ -59,11 +59,12 @@ function angleDelta(from: number, to: number): number {
  * calculation; letting them drift apart caused landings to inject a different
  * climb rate than steady driving over the same ramp.
  */
-function surfaceFollowRate(forwardSpeed: number, surface: { slope: number }): number {
+export function surfaceFollowRate(forwardSpeed: number, surface: { slope: number; lateralSlope?: number }, lateralSpeed = 0): number {
   // surface.slope is n·forward / n.y, positive downhill, so the road's height
   // gradient along travel is -slope. The cap lets a short crest release the
   // car into flight instead of injecting an unbounded vertical velocity.
-  return clamp(-forwardSpeed * surface.slope, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
+  const verticalRate = -forwardSpeed * surface.slope - lateralSpeed * (surface.lateralSlope ?? 0);
+  return clamp(verticalRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -446,7 +447,7 @@ export class VehicleSimulation {
       // pre-steer slope makes the car climb or fall along its old direction
       // while already pointing somewhere else on a banked ramp.
       const finalSurface = surfaceFrame(ground.normal, state.yaw);
-      state.velocity.y = surfaceFollowRate(forwardSpeed, finalSurface);
+      state.velocity.y = surfaceFollowRate(forwardSpeed, finalSurface, dot(state.velocity, steeredRight));
       // yawRate is recomputed from the actual heading change at the end of
       // this step (including guide, wall and recovery rotations).
     } else {
@@ -554,7 +555,12 @@ export class VehicleSimulation {
       state.position.y = afterGround.y + RIDE_HEIGHT;
       const afterSurface = surfaceFrame(afterGround.normal, state.yaw);
       const landingImpactSpeed = -state.velocity.y;
-      state.velocity.y = surfaceFollowRate(dot(state.velocity, forwardOf(state.yaw)), afterSurface);
+      const landingForward = forwardOf(state.yaw);
+      state.velocity.y = surfaceFollowRate(
+        dot(state.velocity, landingForward),
+        afterSurface,
+        dot(state.velocity, rightOf(state.yaw)),
+      );
       if (!state.grounded && wasGrounded === false && state.airborneTime > 0.08 && state.time - this.lastLandingEvent > 0.5) {
         this.lastLandingEvent = state.time;
         // Report the actual impact speed (pre-clearance vertical component),
