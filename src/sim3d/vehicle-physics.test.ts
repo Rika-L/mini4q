@@ -97,6 +97,28 @@ describe("vehicle dynamics", () => {
     expect(state.grounded, "stays on the ramp").toBe(true);
   });
 
+  it("climbs mountain-grade slopes without launching off the surface", () => {
+    // The catalog's mountain pieces reach ~0.37 average grade with ~0.56 at
+    // the crest. At top speed that needs a vertical follow rate far above
+    // MAX_SURFACE_FOLLOW_RATE; the post-step projection must keep the car
+    // glued to the road instead of leaving the surface at every seam.
+    for (const slope of [0.3, 0.55]) {
+      const vehicle = new VehicleSimulation(rampScene(slope));
+      vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
+      vehicle.setPlaying(true);
+      let airborneFrames = 0;
+      for (let step = 0; step < 240; step++) {
+        vehicle.update(1 / 60);
+        if (!vehicle.getState().grounded) airborneFrames++;
+      }
+      const state = vehicle.getState();
+      expect(airborneFrames, `slope ${slope} stays grounded`).toBe(0);
+      expect(state.position.y, `slope ${slope} gains height`).toBeGreaterThan(1);
+      expect(state.position.y, `slope ${slope} follows the ramp`).toBeCloseTo(0.045 + slope * state.position.x, 1);
+      expect(state.speed, `slope ${slope} keeps climbing`).toBeGreaterThan(1);
+    }
+  });
+
   it("coasts downhill and uphill while staying on the surface", () => {
     for (const slope of [0.05, -0.05]) {
       const state = coastOnRamp(slope).getState();
