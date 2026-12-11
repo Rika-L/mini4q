@@ -1,12 +1,13 @@
 "use client";
 
-import { Camera, Maximize, MousePointerClick, ZoomIn, ZoomOut } from "lucide-react";
+import { Camera, Maximize, MousePointerClick, Settings2, ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { toast } from "sonner";
 import { Toggle } from "@/components/ui/toggle";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { analyzeTrack } from "@/core/geom";
 import { useEditorStore } from "@/state/editor-store";
@@ -25,22 +26,19 @@ import { useEditorShortcuts } from "./use-editor-shortcuts";
 import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
 
-/** 3D 场景依赖 WebGL，只在浏览器端加载；与江门 Canvas 同源，不再使用旧的简化建模 */
+/** 3D 场景依赖 WebGL，只在浏览器端加载；与闸门 Canvas 同源，不再使用旧的简化建模 */
 const EditorVisualScene = dynamic(() => import("./editor-visual-scene").then((module) => module.EditorVisualScene), {
   ssr: false,
   loading: () => <div className="absolute inset-0 grid place-items-center bg-[#0f172a] text-xs text-slate-400">正在加载 3D 预览…</div>,
 });
 
-/** Canvas 预览复用江门渲染内核，按需加载以免拖慢默认 2D 视图的首屏 */
+/** Canvas 预览复用闸门渲染内核，按需加载以免拖慢默认 2D 视图的首屏 */
 const CanvasTrackScene = dynamic(() => import("@/render3d/canvas-scene").then((module) => module.CanvasTrackScene), {
   ssr: false,
   loading: () => <div className="absolute inset-0 grid place-items-center bg-white text-xs text-slate-400">正在加载 Canvas 预览…</div>,
 });
 
-/**
- * 编辑器页面：紧凑工具条 + 画布 + 统计状态条。
- * 右侧编辑面板只在 2D 视图出现；3D / Canvas 预览时画布占满宽度。
- */
+/** 编辑器页面：紧凑工具栏 + 画布 + 统计状态条。右侧编辑面板只在 2D 视图出现。 */
 export function EditorShell() {
   const capture3dRef = useRef<(() => string | null) | null>(null);
   const track = useEditorStore((state) => state.track);
@@ -97,10 +95,11 @@ export function EditorShell() {
       : stats.pieceCount > 1
         ? `未成环 · ${Math.round(closure.offset)}cm`
         : stats.pieceCount === 1
-          ? "仅 1 个模块"
+          ? `仅 1 个模块`
           : "空画布";
 
   const is2d = viewMode === "2d";
+  const [viewSettingsOpen, setViewSettingsOpen] = useState(false);
 
   const capture3d = useCallback(() => {
     const dataUrl = capture3dRef.current?.();
@@ -138,58 +137,25 @@ export function EditorShell() {
         }}
       />
 
-      {/* 视图工具条：单行紧凑排布，视图专属控件只在对应视图出现 */}
+      {/* 视图栏：只保留视图切换、2D 缩放和统一的「视图设置」入口 */}
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b px-2">
-        <ButtonGroup>
-          <Button size="xs" variant={colorMode === "family" ? "secondary" : "ghost"} aria-pressed={colorMode === "family"} title="按模块家族着色" onClick={() => setColorMode("family")}>
-            家族色
-          </Button>
-          <Button size="xs" variant={colorMode === "height" ? "secondary" : "ghost"} aria-pressed={colorMode === "height"} title="按路面高度着色，显示右侧图例" onClick={() => setColorMode("height")}>
-            高度色
-          </Button>
-        </ButtonGroup>
-
-        <ButtonGroup aria-label="视图切换">
-          {(["2d", "3d", "canvas"] as const).map((mode) => (
-            <Button
-              key={mode}
-              size="xs"
-              variant={viewMode === mode ? "default" : "ghost"}
-              aria-pressed={viewMode === mode}
-              title={mode === "2d" ? "2D 编辑" : mode === "3d" ? "3D 预览（与江门 Canvas 同源）：拖动环绕，滚轮缩放，右键平移" : "Canvas 预览：江门四驱联盟画法"}
-              onClick={() => setViewMode(mode)}
-            >
-              {mode === "2d" ? "2D" : mode === "3d" ? "3D" : "Canvas"}
-            </Button>
-          ))}
-        </ButtonGroup>
-
-        <div className="flex items-center gap-1">
-          <Toggle size="sm" variant="outline" pressed={showLabels} onPressedChange={toggleLabels} title="标出难点模块的名称" className="h-6 px-1.5 text-xs">
-            难点
-          </Toggle>
-          {viewMode === "3d" && (
-            <Button size="icon-xs" variant="ghost" aria-label="3D 截图" title="保存当前 3D 画面为 PNG" onClick={capture3d}>
-              <Camera className="size-3.5" />
-            </Button>
-          )}
-          {viewMode === "canvas" && (
-            <Toggle
-              size="sm"
-              variant="outline"
-              pressed={canvasFreeView}
-              onPressedChange={toggleCanvasFreeView}
-              title="江门四驱联盟自由视角：拖动旋转、滚轮缩放、右键或双指平移"
-              className="h-6 px-1.5 text-xs"
-            >
-              自由视角
-            </Toggle>
-          )}
-          {is2d ? (
-            <ButtonGroup>
-              <Button size="icon-xs" variant={showGrid ? "secondary" : "ghost"} aria-label={showGrid ? "隐藏网格" : "显示网格"} title={showGrid ? "隐藏网格" : "显示网格"} onClick={toggleGrid}>
-                <span className={cn("block h-3.5 w-3.5 rounded-[2px] border border-current", showGrid && "bg-current opacity-30")} />
+        <div className="flex min-w-0 items-center gap-2">
+          <ButtonGroup aria-label="视图切换">
+            {(["2d", "3d", "canvas"] as const).map((mode) => (
+              <Button
+                key={mode}
+                size="xs"
+                variant={viewMode === mode ? "default" : "ghost"}
+                aria-pressed={viewMode === mode}
+                title={mode === "2d" ? "2D 编辑" : mode === "3d" ? "3D 预览（与闸门 Canvas 同源）：拖动环绕，滚轮缩放，右键平移" : "Canvas 预览：闸门四驱联盟画法"}
+                onClick={() => setViewMode(mode)}
+              >
+                {mode === "2d" ? "2D" : mode === "3d" ? "3D" : "Canvas"}
               </Button>
+            ))}
+          </ButtonGroup>
+          {is2d && (
+            <ButtonGroup>
               <Button size="icon-xs" variant="ghost" aria-label="缩小" title="缩小" onClick={() => zoomBy(1 / 1.25)}>
                 <ZoomOut className="size-3.5" />
               </Button>
@@ -201,11 +167,65 @@ export function EditorShell() {
                 <Maximize className="size-3.5" />
               </Button>
             </ButtonGroup>
-          ) : (
-            <span className="hidden text-[11px] text-muted-foreground lg:inline">
-              {viewMode === "3d" ? "与江门 Canvas 同源 · 拖动环绕 · 滚轮缩放 · 右键平移" : canvasFreeView ? "拖动旋转 · 滚轮缩放 · 右键平移" : "固定视角 · 自动适应窗口"}
-            </span>
           )}
+        </div>
+
+        <div className="flex items-center gap-1">
+          {viewMode === "3d" && (
+            <Button size="icon-xs" variant="ghost" aria-label="3D 截图" title="保存当前 3D 画面为 PNG" onClick={capture3d}>
+              <Camera className="size-3.5" />
+            </Button>
+          )}
+          <Sheet open={viewSettingsOpen} onOpenChange={setViewSettingsOpen}>
+            <button
+              type="button"
+              aria-label="视图设置"
+              title="视图设置：着色、难点标注、网格、Canvas 视角"
+              onClick={() => setViewSettingsOpen(true)}
+              className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Settings2 className="size-3.5" />
+              视图设置
+            </button>
+            <SheetContent side="right" className="w-72">
+              <SheetHeader>
+                <SheetTitle>视图设置</SheetTitle>
+                <SheetDescription className="sr-only">着色方式、标注、网格与预览视角</SheetDescription>
+              </SheetHeader>
+              <div className="flex flex-col gap-4 px-4 pb-4">
+                <section>
+                  <h3 className="mb-2 text-[11px] font-medium text-muted-foreground">着色方式</h3>
+                  <ButtonGroup>
+                    <Button size="xs" variant={colorMode === "family" ? "secondary" : "ghost"} aria-pressed={colorMode === "family"} title="按模块家族着色" onClick={() => setColorMode("family")}>家族色</Button>
+                    <Button size="xs" variant={colorMode === "height" ? "secondary" : "ghost"} aria-pressed={colorMode === "height"} title="按路面高度着色，显示右侧图例" onClick={() => setColorMode("height")}>高度色</Button>
+                  </ButtonGroup>
+                </section>
+                <section>
+                  <h3 className="mb-2 text-[11px] font-medium text-muted-foreground">显示内容</h3>
+                  <div className="flex flex-col gap-2">
+                    <Toggle size="sm" variant="outline" pressed={showLabels} onPressedChange={toggleLabels} title="标出难点模块的名称" className="justify-start text-xs">
+                      难点标注
+                    </Toggle>
+                    {is2d && (
+                      <Toggle size="sm" variant="outline" pressed={showGrid} onPressedChange={toggleGrid} title="显示或隐藏 2D 网格" className="justify-start text-xs">
+                        显示网格
+                      </Toggle>
+                    )}
+                    {viewMode === "canvas" && (
+                      <Toggle size="sm" variant="outline" pressed={canvasFreeView} onPressedChange={toggleCanvasFreeView} title="闸门四驱联盟自由视角：拖动旋转、滚轮缩放、右键或双指平移" className="justify-start text-xs">
+                        自由视角
+                      </Toggle>
+                    )}
+                  </div>
+                </section>
+                {viewMode !== "2d" && (
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    {viewMode === "3d" ? "与闸门 Canvas 同源 · 拖动环绕 · 滚轮缩放 · 右键平移" : canvasFreeView ? "拖动旋转 · 滚轮缩放 · 右键平移" : "固定视角 · 自动适应窗口"}
+                  </p>
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
 
@@ -231,7 +251,7 @@ export function EditorShell() {
                 <div>
                   <p className="text-sm font-medium">空画布</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    从右侧零件库点击第一块模块开始搭建，也可以先放「起点」再接直道与弯道。
+                    从右侧零件库点击第一块模块开始搭建，也可以先放「起点」再连接直道与弯道。
                   </p>
                 </div>
               </div>
@@ -240,9 +260,9 @@ export function EditorShell() {
           <PerfIndicator />
         </main>
 
-        {/* 编辑面板只在 2D 视图渲染：3D / Canvas 预览时画布占满宽度 */}
+        {/* 编辑面板只在 2D 视图渲染；3D / Canvas 预览时画布占满宽度 */}
         {is2d && (
-          <aside style={{ width: 240, minWidth: 240, maxWidth: 240 }} className="hidden shrink-0 flex-col overflow-hidden border-l md:flex">
+          <aside style={{ width: 272, minWidth: 272, maxWidth: 272 }} className="hidden shrink-0 flex-col overflow-hidden border-l md:flex">
             <EditorToolbar />
             <div className="min-h-0 flex-1 overflow-y-auto">
               <PiecePanel />
@@ -251,7 +271,7 @@ export function EditorShell() {
         )}
       </div>
 
-      {/* 手机端：工具栏 + 模块快捷栏。手机没有键盘和右键，必须提供编辑操作按钮 */}
+      {/* 手机端：工具条 + 模块快捷栏。手机没有键盘和右键，必须提供编辑操作按钮 */}
       {is2d && (
         <div className="shrink-0 border-t md:hidden">
           <EditorToolbar />
@@ -272,21 +292,11 @@ export function EditorShell() {
           {errors.length > 0 && ` · ${errors.length} 错误`}
           {errors.length === 0 && warnings.length > 0 && ` · ${warnings.length} 警告`}
         </span>
-        <span className="shrink-0 text-muted-foreground">
-          模块 <span className="font-medium tabular-nums text-foreground">{stats.pieceCount}</span>
-        </span>
-        <span className="shrink-0 text-muted-foreground">
-          长 <span className="font-medium tabular-nums text-foreground">{stats.totalLength.toFixed(2)}m</span>
-        </span>
-        <span className="shrink-0 text-muted-foreground">
-          场地 <span className="font-medium tabular-nums text-foreground">{(stats.footprint.w / 100).toFixed(1)}×{(stats.footprint.h / 100).toFixed(1)}m</span>
-        </span>
-        <span className="shrink-0 text-muted-foreground">
-          高 <span className="font-medium tabular-nums text-foreground">{stats.maxHeight}mm</span>
-        </span>
-        <span className="shrink-0 text-muted-foreground">
-          难点 <span className="font-medium tabular-nums text-foreground">{stats.challengeCount}</span>
-        </span>
+        <span className="shrink-0 text-muted-foreground">模块 <span className="font-medium tabular-nums text-foreground">{stats.pieceCount}</span></span>
+        <span className="shrink-0 text-muted-foreground">长 <span className="font-medium tabular-nums text-foreground">{stats.totalLength.toFixed(2)}m</span></span>
+        <span className="shrink-0 text-muted-foreground">场地 <span className="font-medium tabular-nums text-foreground">{(stats.footprint.w / 100).toFixed(1)}×{(stats.footprint.h / 100).toFixed(1)}m</span></span>
+        <span className="shrink-0 text-muted-foreground">高 <span className="font-medium tabular-nums text-foreground">{stats.maxHeight}mm</span></span>
+        <span className="shrink-0 text-muted-foreground">难点 <span className="font-medium tabular-nums text-foreground">{stats.challengeCount}</span></span>
       </footer>
     </div>
   );

@@ -76,6 +76,7 @@ export default function Home() {
             width={1600}
             height={900}
             loading="eager"
+            unoptimized
             className="h-full w-full object-cover opacity-70"
           />
           <div className="absolute inset-0 flex items-end p-8 sm:p-12">
