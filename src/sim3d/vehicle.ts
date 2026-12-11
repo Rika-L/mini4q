@@ -26,6 +26,8 @@ const GROUND_SNAP = 0.055;
  * and when landing. A short steep changer ramp is a guide feature, not a
  * launch ramp; an uncapped projection threw the car metres into the air. */
 const MAX_SURFACE_FOLLOW_RATE = 0.55;
+/** Visual body roll per m/s^2 of cornering acceleration; saturates at MAX_VISUAL_TILT. */
+const ROLL_PER_LATERAL_ACCEL = 0.025;
 export const MAX_VISUAL_TILT = Math.PI / 18;
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
@@ -527,10 +529,14 @@ export class VehicleSimulation {
     state.distance += Math.hypot(state.position.x - previousPosition.x, state.position.z - previousPosition.z);
     state.time += dt;
 
-    // Visual tilt from the road surface: pitch follows the slope along travel,
-    // roll follows the lateral banking. Longitudinal acceleration is not used.
+    // Visual tilt: pitch follows the road slope; roll combines road banking
+    // with the centrifugal lean from cornering so bends read visually.
     if (state.grounded) {
-      const targetRoll = clamp(Math.asin(clamp(-this.lastSurfaceNormal.x * right.x - this.lastSurfaceNormal.z * right.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
+      const bankRoll = Math.asin(clamp(-this.lastSurfaceNormal.x * right.x - this.lastSurfaceNormal.z * right.z, -0.6, 0.6));
+      // +yawRate turns right; the body leans outward (left), which is +roll
+      // about the forward axis. Add it to the road banking, then clamp total.
+      const centrifugalRoll = dot(state.velocity, forward) * state.yawRate * ROLL_PER_LATERAL_ACCEL;
+      const targetRoll = clamp(bankRoll + centrifugalRoll, -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
       const targetPitch = clamp(Math.asin(clamp(this.lastSurfaceNormal.x * forward.x + this.lastSurfaceNormal.z * forward.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
       state.roll += (targetRoll - state.roll) * Math.min(1, dt * 5);
       state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 5);

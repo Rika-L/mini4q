@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { analyzeTrack } from "@/core/geom";
 import { BUILTIN_TRACKS } from "@/core/builtin-tracks";
+import { trackSchema } from "@/core/model/schema";
 import { buildVisualScene } from "@/jiangmen/adapter";
 import type { KLVisualScene } from "@/jiangmen/types";
 import { CollisionWorld } from "./collision";
-import { startPoseFromScene, VehicleSimulation } from "./vehicle";
+import { CorridorGuide } from "./corridor";
+import { startPoseForLane, startPoseFromScene, VehicleSimulation } from "./vehicle";
+import track111 from "./fixtures/track-111.json";
 
 function boxScene(): KLVisualScene {
   // Junction units are cm; the test road is long enough for a full run.
@@ -81,6 +84,30 @@ describe("lane-free vehicle physics", () => {
     for (let step = 0; step < 60; step++) vehicle.update(1 / 60);
     expect(Math.abs(vehicle.getState().roll)).toBeLessThan(0.02);
     expect(Math.abs(vehicle.getState().pitch)).toBeLessThan(0.02);
+  });
+
+  it("leans the body outward while cornering", () => {
+    const track = trackSchema.parse(track111);
+    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+    const startUid = track.pieces.find((piece) => piece.defId.startsWith("start"))?.uid;
+    const lane = 2;
+    const pose = startPoseForLane(scene, lane, { startUid })!;
+    const guide = CorridorGuide.buildFromStartFace(scene, startUid, lane);
+    const vehicle = new VehicleSimulation(scene, {}, guide);
+    vehicle.reset(pose.position, pose.yaw);
+    vehicle.setPlaying(true);
+    let corneringRoll = 0;
+    let sawCorner = false;
+    for (let step = 0; step < 16 * 60; step++) {
+      vehicle.update(1 / 60);
+      const state = vehicle.getState();
+      if (Math.abs(state.yawRate) > 0.5 && state.speed > 1) {
+        sawCorner = true;
+        corneringRoll = Math.max(corneringRoll, Math.abs(state.roll));
+      }
+    }
+    expect(sawCorner, "encounters a corner").toBe(true);
+    expect(corneringRoll, "leans visibly through corners").toBeGreaterThan(0.02);
   });
 
   it("starts on the visible road and accelerates along its own heading", () => {
