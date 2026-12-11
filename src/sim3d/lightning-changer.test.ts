@@ -36,11 +36,15 @@ describe("lightning dragon changer", () => {
       let passed = false;
       let longestChangerStall = 0;
       let changerStall = 0;
+      let maxChangerRun = 0;
+      let changerRun = 0;
       for (let step = 0; step < 20 * 60; step++) {
         vehicle.update(1 / 60);
         const state = vehicle.getState();
         if (state.uid === "changer") {
           changerFrames++;
+          changerRun++;
+          maxChangerRun = Math.max(maxChangerRun, changerRun);
           // A wheeled mini car should never come to a sustained halt inside
           // the changer. Track the longest run of near-zero forward speed so
           // a car that enters and then wedges against a rail is caught here.
@@ -52,10 +56,12 @@ describe("lightning dragon changer", () => {
           }
         }
         if (state.uid === "tail") passed = true;
+        if (state.uid !== "changer") changerRun = 0;
       }
       expect(changerFrames, `lane ${lane} enters the changer`).toBeGreaterThan(0);
       expect(passed, `lane ${lane} passes the changer`).toBe(true);
       expect(longestChangerStall, `lane ${lane} does not stall in the changer`).toBeLessThan(60);
+      expect(maxChangerRun, `lane ${lane} crosses the changer promptly`).toBeLessThan(120);
     }
   }, 60000);
 });

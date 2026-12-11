@@ -577,4 +577,25 @@ describe("vehicle dynamics", () => {
     expect(bankedCapacity).toBeLessThan(flatCapacity);
     expect(bankedCapacity).toBeCloseTo(flatCapacity * Math.SQRT1_2, 6);
   });
+
+  it("keeps drag independent of the road normal load", () => {
+    const base = { ...DEFAULT_PHYSICS_PARAMS, rollingResistance: 0 };
+    const flat = surfaceFrame({ x: 0, y: 1, z: 0 }, 0);
+    const banked = surfaceFrame({ x: 0, y: 0.8, z: -0.6 }, Math.PI / 2);
+    const coasting = {
+      forwardSpeed: 4,
+      lateralSpeed: 0,
+      yawRate: 0,
+      wheelbase: 0.09,
+      powered: false,
+      params: base,
+      dt: 1 / 240,
+    };
+    const flatStep = stepDynamics({ ...coasting, surface: flat });
+    const bankedStep = stepDynamics({ ...coasting, surface: banked });
+    // The bank is purely lateral at this heading, so slope force is identical.
+    // Aero drag is a body force and must not be inflated just because the road
+    // carries less vertical load.
+    expect(bankedStep.longitudinalAcceleration).toBeCloseTo(flatStep.longitudinalAcceleration, 6);
+  });
 });
