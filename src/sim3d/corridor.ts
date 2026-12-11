@@ -116,7 +116,10 @@ export class CorridorGuide {
       let bestDistance = Infinity;
       for (let index = 0; index < nodes.length; index++) {
         const distance = Math.min(...startCenters.map((center) => distance2D(nodes[index]!.center, center)));
-        if (distance < bestDistance) bestDistance = distance, start = index;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          start = index;
+        }
       }
     }
     return new CorridorGuide(walk(nodes, start));
@@ -134,13 +137,19 @@ export class CorridorGuide {
     for (let index = from; index <= to; index++) {
       const point = this.waypoints[index]!;
       const distance = distance2D(point, position);
-      if (distance < bestDistance) bestDistance = distance, bestIndex = index;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestIndex = index;
+      }
     }
     if (bestDistance > 1.2) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
         const distance = distance2D(this.waypoints[index]!, position);
-        if (distance < bestDistance) bestDistance = distance, bestIndex = index;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = index;
+        }
       }
     }
     this.cursor = bestIndex;
@@ -172,7 +181,10 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
   let current = start;
   let heading = sub(nodes[start]!.exit, nodes[start]!.entry);
   let headingLength = distance2D({ x: 0, y: 0, z: 0 }, heading);
-  if (headingLength < 1e-6) heading = { x: 1, y: 0, z: 0 }, headingLength = 1;
+  if (headingLength < 1e-6) {
+    heading = { x: 1, y: 0, z: 0 };
+    headingLength = 1;
+  }
   heading = scale(heading, 1 / headingLength);
 
   for (let step = 0; step < 4000; step++) {
@@ -186,7 +198,10 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
       const length = distance2D({ x: 0, y: 0, z: 0 }, direction);
       if (length < 1e-6) continue;
       const score = (direction.x * heading.x + direction.z * heading.z) / length;
-      if (score > bestScore) bestScore = score, next = candidate;
+      if (score > bestScore) {
+        bestScore = score;
+        next = candidate;
+      }
     }
     if (next < 0 || bestScore < -0.2) break;
     const previous = node.center;

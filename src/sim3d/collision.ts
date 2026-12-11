@@ -147,7 +147,10 @@ export class CollisionWorld {
       const gap = fromY - y;
       if (gap < -0.02 || gap > maxDistance) continue;
       if (!pointInTriangle2D(x, z, triangle)) continue;
-      if (gap < bestGap) bestGap = gap, best = { y, normal, uid: triangle.uid, laneIndex: triangle.laneIndex };
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = { y, normal, uid: triangle.uid, laneIndex: triangle.laneIndex };
+      }
     }
     return best;
   }
