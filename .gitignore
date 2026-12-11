@@ -54,3 +54,21 @@ next-env.d.ts
 
 # env examples
 !.env.example
+tools/e2e/traces/
+
+# E2E 验证产物
+tools/e2e/artifacts/
+.next-dev-*.err.log
+.next-dev-*.out.log
+full-test-output.txt
+probe-output.txt
+tools/e2e/*-report.json
+tools/e2e/independent-*.json
+tools/e2e/independent-*.log
+tools/e2e/targeted-recheck.json
+tools/e2e/targeted-recheck.log
+tools/e2e/audit-skeptic-*.json
+tools/e2e/trustworthy-report.json
+tools/e2e/user-pov/*.png
+tools/e2e/user-pov/*.json
+tools/e2e/traces/

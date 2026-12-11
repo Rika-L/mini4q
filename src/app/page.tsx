@@ -21,6 +21,7 @@ const resources = [
   { href: "/models", label: "零件模型图鉴", value: "46 个五轨零件" },
   { href: "/catalog", label: "零件规范", value: "尺寸与数据来源" },
   { href: "/progress", label: "开发进度", value: "更新日志" },
+  { href: "/simulator", label: "3D 小车模拟", value: "111 默认赛道" },
 ];
 
 export default function Home() {
@@ -46,6 +47,13 @@ export default function Home() {
               style={{ borderRadius: 2 }}
             >
               <span>打开编辑器</span><span className="ml-2">→</span>
+            </Link>
+            <Link
+              href="/simulator"
+              className="mt-3 inline-flex items-center border border-[#0a0a0a] px-5 py-3 text-[15px] font-semibold transition-colors hover:bg-[#0a0a0a] hover:text-white"
+              style={{ borderRadius: 2 }}
+            >
+              看 3D 小车模拟 <span className="ml-2">→</span>
             </Link>
           </div>
 

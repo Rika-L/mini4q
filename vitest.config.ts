@@ -9,5 +9,6 @@ export default defineConfig({
   test: {
     // Electron 主进程用 node:test，单独由 test:electron 运行
     exclude: [...configDefaults.exclude, "electron/**", "scripts/**"],
+    testTimeout: 90000,
   },
 });

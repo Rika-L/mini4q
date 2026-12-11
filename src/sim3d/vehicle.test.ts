@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { analyzeTrack } from "@/core/geom";
+import { BUILTIN_TRACKS } from "@/core/builtin-tracks";
+import { buildVisualScene } from "@/jiangmen/adapter";
+import type { KLVisualScene } from "@/jiangmen/types";
+import { CollisionWorld } from "./collision";
+import { startPoseFromScene, VehicleSimulation } from "./vehicle";
+
+function boxScene(): KLVisualScene {
+  // Junction units are cm; the test road is long enough for a full run.
+  const road = (lane: number, z0: number, z1: number) => ({
+    type: "road", moduleId: `road-${lane}`, laneIndex: lane,
+    points: [
+      { x: -5000, y: z0, z: 0 }, { x: 5000, y: z0, z: 0 },
+      { x: 5000, y: z1, z: 0 }, { x: -5000, y: z1, z: 0 },
+    ],
+    color: "#fff",
+  });
+  const wall = (side: number) => ({
+    type: "wall", moduleId: `wall-${side}`, laneIndex: 0,
+    points: [
+      { x: -5000, y: side * 30, z: 0 }, { x: 5000, y: side * 30, z: 0 },
+      { x: 5000, y: side * 30, z: 10 }, { x: -5000, y: side * 30, z: 10 },
+    ],
+    color: "#fff",
+  });
+  return {
+    faces: [road(0, -30, -18), road(1, -18, -6), road(2, -6, 6), road(3, 6, 18), road(4, 18, 30), wall(-1), wall(1)],
+    lines: [], ground: [], supports: [], labels: [], difficultyLabels: [], roadPrints: [],
+    bounds: { minX: -5000, maxX: 5000, minY: -30, maxY: 30 },
+    extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+  } as KLVisualScene;
+}
+
+describe("lane-free vehicle physics", () => {
+  it("starts on the visible road and accelerates along its own heading", () => {
+    const scene = boxScene();
+    const start = startPoseFromScene(scene);
+    expect(start).not.toBeNull();
+    const vehicle = new VehicleSimulation(scene);
+    vehicle.reset(start!.position, start!.yaw);
+    vehicle.setPlaying(true);
+    // The synthetic quads run along +X; the initial heading comes from the visible geometry.
+    expect(start!.yaw).toBeCloseTo(Math.PI / 2, 6);
+    for (let i = 0; i < 240; i++) vehicle.update(1 / 60);
+    const state = vehicle.getState();
+    expect(state.position.x).toBeGreaterThan(start!.position.x + 0.5);
+    expect(state.speed).toBeGreaterThan(0.5);
+    expect(state.position.y).toBeGreaterThan(-0.1);
+  });
+
+  it("keeps the car inside the walls when it scrapes a corner", () => {
+    const scene = boxScene();
+    const vehicle = new VehicleSimulation(scene);
+    // Aim diagonally into the right wall; the physical wall must constrain it.
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 4);
+    vehicle.setPlaying(true);
+    for (let i = 0; i < 240; i++) vehicle.update(1 / 60);
+    const state = vehicle.getState();
+    expect(Math.abs(state.position.z)).toBeLessThan(0.6);
+    expect(state.distance).toBeGreaterThan(0.3);
+  });
+
+  it("falls under gravity when there is no road below", () => {
+    const scene = boxScene();
+    const vehicle = new VehicleSimulation(scene);
+    vehicle.reset({ x: 0, y: 2, z: 0 }, 0);
+    vehicle.setPlaying(true);
+    for (let i = 0; i < 30; i++) vehicle.update(1 / 60);
+    expect(vehicle.getState().position.y).toBeLessThan(1.5);
+  });
+
+  it("runs on built-in tracks containing reversed pieces without a lane path", () => {
+    for (const track of BUILTIN_TRACKS.slice(0, 5)) {
+      const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+      const vehicle = new VehicleSimulation(scene);
+      const start = startPoseFromScene(scene);
+      expect(start).not.toBeNull();
+      vehicle.reset(start!.position, start!.yaw);
+      vehicle.setPlaying(true);
+      for (let i = 0; i < 120; i++) vehicle.update(1 / 60);
+      const state = vehicle.getState();
+      expect(Number.isFinite(state.position.x + state.position.y + state.position.z)).toBe(true);
+      expect(state.distance).toBeGreaterThan(0.1);
+    }
+  }, 30000);
+
+  it("treats reversed pieces as ordinary geometry", () => {
+    const withReversed = BUILTIN_TRACKS.filter((track) => track.pieces.some((piece) => piece.reverse));
+    expect(withReversed.length).toBeGreaterThan(0);
+    for (const track of withReversed.slice(0, 3)) {
+      const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+      const vehicle = new VehicleSimulation(scene);
+      const start = startPoseFromScene(scene)!;
+      vehicle.reset(start.position, start.yaw);
+      vehicle.setPlaying(true);
+      for (let step = 0; step < 60; step++) vehicle.update(1 / 60);
+      const state = vehicle.getState();
+      expect(Number.isFinite(state.distance)).toBe(true);
+      expect(state.distance).toBeGreaterThan(0);
+    }
+  });
+
+  it("collision world only indexes road and wall triangles", () => {
+    const scene = boxScene();
+    scene.faces.push({ type: "road-paint", points: scene.faces[0]!.points, color: "#fff" });
+    const world = new CollisionWorld(scene);
+    expect(world.triangles.length).toBe(14);
+    expect(world.triangles.every((triangle) => triangle.kind === "road" || triangle.kind === "wall")).toBe(true);
+  });
+});

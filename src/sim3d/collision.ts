@@ -1,0 +1,353 @@
+import type { KLVisualScene } from "@/jiangmen/types";
+import type { Vec3 } from "./freebody-types";
+
+/** Junction units are centimetres; three.js world units are metres. */
+export const UNIT_SCALE = 0.01;
+
+export interface Triangle {
+  a: Vec3;
+  b: Vec3;
+  c: Vec3;
+  normal: Vec3;
+  uid: string;
+  kind: "road" | "wall";
+  laneIndex: number | null;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ: number;
+  maxZ: number;
+}
+
+const CELL_SIZE = 0.4;
+
+function toWorld(point: { x: number; y: number; z?: number }): Vec3 {
+  return { x: point.x * UNIT_SCALE, y: (point.z ?? 0) * UNIT_SCALE, z: point.y * UNIT_SCALE };
+}
+
+function sub(a: Vec3, b: Vec3): Vec3 {
+  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+}
+
+function cross(a: Vec3, b: Vec3): Vec3 {
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
+}
+
+function dot3(a: Vec3, b: Vec3): number {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+function toWorldDot(a: Vec3, b: Vec3): number {
+  return a.x * b.x + a.z * b.z;
+}
+
+function normalize(v: Vec3): Vec3 {
+  const length = Math.hypot(v.x, v.y, v.z);
+  return length > 1e-12 ? { x: v.x / length, y: v.y / length, z: v.z / length } : { x: 0, y: 1, z: 0 };
+}
+
+function makeTriangle(a: Vec3, b: Vec3, c: Vec3, uid: string, kind: Triangle["kind"], laneIndex: number | null): Triangle | null {
+  const raw = cross(sub(b, a), sub(c, a));
+  // Face winding is not authoritative: flip downward normals so the road always has an up normal.
+  const normal = normalize(raw.y < 0 ? { x: -raw.x, y: -raw.y, z: -raw.z } : raw);
+  if (!Number.isFinite(normal.x + normal.y + normal.z)) return null;
+  return {
+    a, b, c, normal, uid, kind, laneIndex,
+    minX: Math.min(a.x, b.x, c.x), maxX: Math.max(a.x, b.x, c.x),
+    minY: Math.min(a.y, b.y, c.y), maxY: Math.max(a.y, b.y, c.y),
+    minZ: Math.min(a.z, b.z, c.z), maxZ: Math.max(a.z, b.z, c.z),
+  };
+}
+
+/** Spatial hash over wall/road triangles so physics never scans the whole scene. */
+export class CollisionWorld {
+  readonly triangles: Triangle[] = [];
+  private readonly grid = new Map<string, number[]>();
+
+  constructor(scene: KLVisualScene) {
+    for (const face of scene.faces ?? []) {
+      const kind: Triangle["kind"] | null =
+        face.type === "road" ? "road" : face.type === "wall" ? "wall" : null;
+      if (!kind) continue;
+      const points = (face.points ?? []).map(toWorld);
+      if (points.length < 3) continue;
+      const uid = typeof face.moduleId === "string" ? face.moduleId : "";
+      const laneIndex = typeof face.laneIndex === "number" ? face.laneIndex : null;
+      for (let index = 1; index < points.length - 1; index++) {
+        const triangle = makeTriangle(points[0]!, points[index]!, points[index + 1]!, uid, kind, laneIndex);
+        if (triangle) this.addTriangle(triangle);
+      }
+    }
+  }
+
+  private cellKey(cx: number, cz: number): string {
+    return `${cx}:${cz}`;
+  }
+
+  private addTriangle(triangle: Triangle): void {
+    const index = this.triangles.push(triangle) - 1;
+    const minX = Math.floor(triangle.minX / CELL_SIZE);
+    const maxX = Math.floor(triangle.maxX / CELL_SIZE);
+    const minZ = Math.floor(triangle.minZ / CELL_SIZE);
+    const maxZ = Math.floor(triangle.maxZ / CELL_SIZE);
+    for (let cx = minX; cx <= maxX; cx++) {
+      for (let cz = minZ; cz <= maxZ; cz++) {
+        const key = this.cellKey(cx, cz);
+        const bucket = this.grid.get(key);
+        if (bucket) bucket.push(index);
+        else this.grid.set(key, [index]);
+      }
+    }
+  }
+
+  private near(x: number, z: number, radius: number): Triangle[] {
+    const found = new Set<number>();
+    const minX = Math.floor((x - radius) / CELL_SIZE);
+    const maxX = Math.floor((x + radius) / CELL_SIZE);
+    const minZ = Math.floor((z - radius) / CELL_SIZE);
+    const maxZ = Math.floor((z + radius) / CELL_SIZE);
+    for (let cx = minX; cx <= maxX; cx++) {
+      for (let cz = minZ; cz <= maxZ; cz++) {
+        for (const index of this.grid.get(this.cellKey(cx, cz)) ?? []) found.add(index);
+      }
+    }
+    return [...found].map((index) => this.triangles[index]!);
+  }
+
+  /** Find the road surface below a point using a downward ray. */
+  sampleGround(x: number, z: number, fromY: number, maxDistance = 3): { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null {
+    let best: { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null = null;
+    let bestGap = Infinity;
+    for (const triangle of this.near(x, z, CELL_SIZE)) {
+      if (triangle.kind !== "road") continue;
+      if (x < triangle.minX - 1e-6 || x > triangle.maxX + 1e-6 || z < triangle.minZ - 1e-6 || z > triangle.maxZ + 1e-6) continue;
+      const normal = triangle.normal.y < 0
+        ? { x: -triangle.normal.x, y: -triangle.normal.y, z: -triangle.normal.z }
+        : triangle.normal;
+      const denominator = normal.y;
+      if (Math.abs(denominator) < 0.05) continue;
+      const y = triangle.a.y - (normal.x * (x - triangle.a.x) + normal.z * (z - triangle.a.z)) / denominator;
+      const gap = fromY - y;
+      if (gap < -0.02 || gap > maxDistance) continue;
+      if (!pointInTriangle2D(x, z, triangle)) continue;
+      if (gap < bestGap) bestGap = gap, best = { y, normal, uid: triangle.uid, laneIndex: triangle.laneIndex };
+    }
+    return best;
+  }
+
+  /**
+   * Push a spherical car body out of nearby walls. Returns the number of contacts.
+   * Uses two-sided triangle normals: a wall constrains from whichever side the car is on.
+   */
+  resolveWalls(
+    position: Vec3,
+    velocity: Vec3,
+    radius: number,
+    wallFriction: number,
+    restitution: number,
+    dt = 1 / 240,
+    maxImpulse = Infinity,
+  ): { contacts: number; uid: string | null; normal: Vec3 | null; impulse: number } {
+    let contacts = 0;
+    let uid: string | null = null;
+    let normal: Vec3 | null = null;
+    const normals: Vec3[] = [];
+    let impulse = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      let touched = false;
+      const corrections = new Map<string, { normal: Vec3; penetration: number; intoWall: number }>();
+      for (const triangle of this.near(position.x, position.z, radius + 0.05)) {
+        if (triangle.kind !== "wall") continue;
+        if (position.y > triangle.maxY + radius || position.y < triangle.minY - radius) continue;
+        const closest = closestPointOnTriangle(position, triangle);
+        const offset = sub(position, closest);
+        const distance = Math.hypot(offset.x, offset.y, offset.z);
+        if (distance >= radius || distance < 1e-9) continue;
+
+        let normal = { x: offset.x / distance, y: offset.y / distance, z: offset.z / distance };
+        // The car centre may be nearly coplanar with a thin wall; use the face normal then,
+        // flipped to point from the triangle towards the car.
+        if (distance < 0.002) {
+          const sign = dot3(triangle.normal, offset) < 0 ? -1 : 1;
+          normal = { x: triangle.normal.x * sign, y: triangle.normal.y * sign, z: triangle.normal.z * sign };
+        }
+        if (normal.y < 0) normal = { x: -normal.x, y: -normal.y, z: -normal.z };
+        // A wall should not launch the car upwards; keep the correction horizontal where possible.
+        const horizontal = Math.hypot(normal.x, normal.z);
+        if (horizontal < 0.2) continue;
+        normal = { x: normal.x / horizontal, y: 0, z: normal.z / horizontal };
+
+        let contactNormal = { x: offset.x / Math.max(distance, 1e-6), y: 0, z: offset.z / Math.max(distance, 1e-6) };
+        if (distance < 0.002) contactNormal = { x: normal.x, y: 0, z: normal.z };
+        const normalLength = Math.hypot(contactNormal.x, contactNormal.z);
+        if (normalLength > 0.1) {
+          contactNormal = { x: contactNormal.x / normalLength, y: 0, z: contactNormal.z / normalLength };
+          normals.push(contactNormal);
+          normal = contactNormal;
+        }
+        const penetration = Math.min(radius - distance, 0.02);
+        const intoWall = velocity.x * normal.x + velocity.z * normal.z;
+        touched = true;
+        uid = triangle.uid || uid;
+        // Dense wall meshes tessellate one physical barrier into many tiny
+        // triangles. Applying the full push for every triangle sums the same
+        // correction repeatedly and can launch the car across a narrow lane.
+        // Keep only the deepest correction per wall/normal group in this pass.
+        const key = `${triangle.uid || "wall"}|${Math.round(normal.x * 20)}:${Math.round(normal.z * 20)}`;
+        const existing = corrections.get(key);
+        if (!existing || penetration > existing.penetration) {
+          corrections.set(key, { normal: { ...normal }, penetration, intoWall });
+        }
+      }
+      for (const correction of corrections.values()) {
+        const correctionNormal = correction.normal;
+        position.x += correctionNormal.x * correction.penetration;
+        position.z += correctionNormal.z * correction.penetration;
+        const intoWall = velocity.x * correctionNormal.x + velocity.z * correctionNormal.z;
+        if (intoWall < 0) {
+          const rawImpulse = -intoWall;
+          const affected = Number.isFinite(maxImpulse)
+            ? maxImpulse * Math.tanh(rawImpulse / maxImpulse)
+            : rawImpulse;
+          if (affected > 0) {
+            impulse = Math.max(impulse, affected);
+            velocity.x += affected * (1 + restitution) * correctionNormal.x;
+            velocity.z += affected * (1 + restitution) * correctionNormal.z;
+          }
+          const tangentialX = velocity.x - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.x;
+          const tangentialZ = velocity.z - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.z;
+          // wallFriction is a per-second coefficient. Applying the raw value on
+          // every 1/240s substep removed ~8% of tangential speed per step, so a
+          // long corner bled the car down to ~1m/s and it could never recover.
+          const friction = 1 - Math.exp(-Math.min(1, wallFriction) * 60 * dt);
+          velocity.x -= tangentialX * friction;
+          velocity.z -= tangentialZ * friction;
+        }
+      }
+      if (!touched) break;
+      contacts++;
+    }
+    if (normal === null && normals.length) {
+      normal = normals.reduce((sum, item) => ({ x: sum.x + item.x, y: 0, z: sum.z + item.z }), { x: 0, y: 0, z: 0 });
+      const length = Math.hypot(normal.x, normal.z);
+      normal = length > 0.1 ? { x: normal.x / length, y: 0, z: normal.z / length } : normals[0]!;
+    }
+    return { contacts, uid, normal, impulse };
+  }
+
+  /**
+   * Find the nearest wall delimiting the corridor ahead of the car.
+   * Probes both sides as well as straight ahead so a corner is detected early.
+   * Returns the inward normal (pointing into the drivable area).
+   */
+  corridorNormal(position: Vec3, forward: Vec3, radius: number, maxDistance = 1.2): Vec3 | null {
+    const right = { x: forward.z, y: 0, z: -forward.x };
+    let best: { score: number; normal: Vec3 } | null = null;
+    const probeRadius = radius * 0.9;
+    for (let step = 1; step <= 4; step++) {
+      const distance = 0.16 + step * (maxDistance / 4);
+      for (const lateral of [-0.9, -0.45, 0, 0.45, 0.9]) {
+        const probe = {
+          x: position.x + forward.x * distance + right.x * lateral,
+          y: position.y,
+          z: position.z + forward.z * distance + right.z * lateral,
+        };
+        const result = this.resolveWalls(probe, { x: 0, y: 0, z: 0 }, probeRadius, 0, 0);
+        if (!result.normal) continue;
+        const raw = result.normal;
+        const toCar = { x: position.x - probe.x, y: 0, z: position.z - probe.z };
+        const sign = toWorldDot(raw, toCar) < 0 ? -1 : 1;
+        const normal = { x: raw.x * sign, y: 0, z: raw.z * sign };
+        // Keep the normal closest to the car and roughly perpendicular to the heading.
+        const score = distance + Math.abs(lateral) * 0.3;
+        if (!best || score < best.score) best = { score, normal };
+      }
+      if (best) break;
+    }
+    return best?.normal ?? null;
+  }
+
+  /**
+   * Purely geometric look-ahead: find the road-surface point ahead that is closest
+   * to the car's current heading. This reads the visible road mesh only; it has no
+   * notion of lanes, pieces, entries or exits.
+   */
+  roadAhead(position: Vec3, forward: Vec3, radius: number, maxDistance = 1.5): Vec3 | null {
+    const right = { x: forward.z, y: 0, z: -forward.x };
+    let best: { score: number; point: Vec3 } | null = null;
+    for (let step = 2; step <= 8; step++) {
+      const distance = (step / 8) * maxDistance;
+      for (const lateral of [-2, -1, 0, 1, 2]) {
+        const offset = lateral * radius * 1.4;
+        const x = position.x + forward.x * distance + right.x * offset;
+        const z = position.z + forward.z * distance + right.z * offset;
+        const ground = this.sampleGround(x, z, position.y + 0.4, 0.8);
+        if (!ground) continue;
+        // Prefer near, centred samples that lie on roughly the same surface height.
+        const heightPenalty = Math.abs(ground.y - (position.y - 0.045)) * 4;
+        const score = distance + Math.abs(offset) * 0.4 + heightPenalty;
+        if (!best || score < best.score) {
+          best = { score, point: { x, y: ground.y, z } };
+        }
+      }
+    }
+    return best?.point ?? null;
+  }
+}
+
+function pointInTriangle2D(x: number, z: number, triangle: Triangle): boolean {
+  const { a, b, c } = triangle;
+  const area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+  if (Math.abs(area) < 1e-12) return false;
+  const s = ((b.x - x) * (c.z - z) - (c.x - x) * (b.z - z)) / area;
+  const t = ((c.x - x) * (a.z - z) - (a.x - x) * (c.z - z)) / area;
+  const u = 1 - s - t;
+  return s >= -1e-4 && t >= -1e-4 && u >= -1e-4;
+}
+
+function closestPointOnTriangle(point: Vec3, triangle: Triangle): Vec3 {
+  const ab = sub(triangle.b, triangle.a);
+  const ac = sub(triangle.c, triangle.a);
+  const ap = sub(point, triangle.a);
+  const d1 = ab.x * ap.x + ab.y * ap.y + ab.z * ap.z;
+  const d2 = ac.x * ap.x + ac.y * ap.y + ac.z * ap.z;
+  if (d1 <= 0 && d2 <= 0) return triangle.a;
+  const bp = sub(point, triangle.b);
+  const d3 = ab.x * bp.x + ab.y * bp.y + ab.z * bp.z;
+  const d4 = ac.x * bp.x + ac.y * bp.y + ac.z * bp.z;
+  if (d3 >= 0 && d4 <= d3) return triangle.b;
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+    const v = d1 / (d1 - d3);
+    return { x: triangle.a.x + ab.x * v, y: triangle.a.y + ab.y * v, z: triangle.a.z + ab.z * v };
+  }
+  const cp = sub(point, triangle.c);
+  const d5 = ab.x * cp.x + ab.y * cp.y + ab.z * cp.z;
+  const d6 = ac.x * cp.x + ac.y * cp.y + ac.z * cp.z;
+  if (d6 >= 0 && d5 <= d6) return triangle.c;
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+    const w = d2 / (d2 - d6);
+    return { x: triangle.a.x + ac.x * w, y: triangle.a.y + ac.y * w, z: triangle.a.z + ac.z * w };
+  }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    const w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+    return { x: triangle.b.x + (triangle.c.x - triangle.b.x) * w, y: triangle.b.y + (triangle.c.y - triangle.b.y) * w, z: triangle.b.z + (triangle.c.z - triangle.b.z) * w };
+  }
+  const denom = 1 / (va + vb + vc);
+  const v = vb * denom;
+  const w = vc * denom;
+  return {
+    x: triangle.a.x + ab.x * v + ac.x * w,
+    y: triangle.a.y + ab.y * v + ac.y * w,
+    z: triangle.a.z + ab.z * v + ac.z * w,
+  };
+}
+
+

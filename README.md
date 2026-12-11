@@ -6,6 +6,7 @@
 
 - **2D 编辑**：顺序对接或自由摆放，端口不分头尾，直道 / 弯道 / 坡道靠近即吸附；支持拖动、缩放、多点触控、撤销重做、多选与整体变换。
 - **3D 检查**：同一份几何数据实时建模，可自由环绕查看立体交叉、坡道高度与换道器翻顶结构。
+- **3D 小车模拟**：`/simulator` 使用浏览器赛道 111 作为默认赛道，也可选择已保存赛道；自由刚体小车支持五车道、换道器、跟随/车载视角与速度调节。
 - **江门画法**：2D / Canvas / 图鉴统一使用江门四驱联盟 TypeScript 内核，逐车道足迹、高度配色、弯道 / 坡道 / 换道器形状与原版一致。
 - **零件模型图鉴**：45 个五轨零件的 2D 平面图、江门画法 Canvas 与可环绕 3D 模型。
 - **保存与导出**：赛道存到浏览器本地，支持草稿恢复、JSON 导入导出、带标注和统计的 PNG 导出。
@@ -17,6 +18,7 @@
 | --- | --- |
 | `/` | 首页，项目入口 |
 | `/editor` | 赛道编辑器：2D / 3D / Canvas 三种视图 |
+| `/simulator` | 3D 自由刚体小车模拟：111 默认赛道、已保存赛道、五车道与视角切换 |
 | `/catalog` | 零件规范：五轨零件的尺寸、圈长与数据来源 |
 | `/models` | 零件模型图鉴：45 个零件的 2D / 江门画法 / 3D 预览 |
 | `/progress` | 开发进度：读取 `docs/development-plan.md` 的勾选状态 |
@@ -43,6 +45,7 @@ pnpm start          # 启动生产服务
   - [赛道规范来源](docs/research/track-spec-sources.md)
   - [Lane5 编辑器对标](docs/research/lane5-reference.md)
   - [2D 小车模拟方案](docs/research/simulation-approach.md)
+  - [3D 小车模拟方案](docs/research/simulation-3d-approach.md)
   - [Canvas 渲染器迁移](docs/research/canvas-renderer-migration.md)
 
 零件规范依据昆仑四驱「赛道数据库正式版 V2」（`src/core/catalog/kunlun-piece-data.json`，映射见 `kunlun-map.ts`）。
