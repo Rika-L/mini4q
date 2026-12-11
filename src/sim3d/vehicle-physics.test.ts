@@ -442,6 +442,33 @@ describe("vehicle dynamics", () => {
     expect(banked.lateralGripLimit / flat.lateralGripLimit).toBeCloseTo(banked.longitudinalAcceleration / flat.longitudinalAcceleration, 1);
   });
 
+  it("lets banking load the tyres during real cornering, not only sideways sliding", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS, rollingResistance: 0, dragCoefficient: 0 };
+    const heading = Math.PI / 2;
+    // Normal tilts toward the inside of a right-hand turn (right = -Z here).
+    const banked = surfaceFrame({ x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, heading);
+    const base = {
+      forwardSpeed: 4,
+      lateralSpeed: 0,
+      wheelbase: 0.09,
+      powered: true,
+      params,
+      dt: 1 / 240,
+    };
+    const cornering = stepDynamics({ ...base, yawRate: 2, surface: banked });
+    const straight = stepDynamics({ ...base, yawRate: 0, surface: banked });
+    // A banked road presses the car into the surface when it corners, even if
+    // the tyres are not sliding sideways. Using only lateral slip here leaves
+    // the bank unloaded during normal cornering and makes it behave like a
+    // permanently lower-grip flat road.
+    expect(cornering.lateralGripLimit, "bank loads the tyres while cornering").toBeGreaterThan(straight.lateralGripLimit);
+
+    const flat = surfaceFrame({ x: 0, y: 1, z: 0 }, heading);
+    const flatCornering = stepDynamics({ ...base, yawRate: 2, surface: flat });
+    const flatStraight = stepDynamics({ ...base, yawRate: 0, surface: flat });
+    expect(flatCornering.lateralGripLimit, "flat road has no bank to load").toBeCloseTo(flatStraight.lateralGripLimit, 6);
+  });
+
   it("does not consume cornering grip for gravity-driven acceleration", () => {
     // A downhill coast gains speed from gravity alone. Since the tyres are not
     // driving, lateral grip should be unaffected compared with a flat coast.

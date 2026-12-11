@@ -93,8 +93,9 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // (centripetal) acceleration adds load. Clamp it so a near-vertical wall can
   // never manufacture unlimited grip, and keep the existing model unchanged
   // on flat roads where lateralNormal is zero.
+  const corneringAcceleration = -input.lateralSpeed * params.wheelGrip + speed * input.yawRate;
   const bankLoad = input.surface
-    ? clamp(input.surface.lateralNormal * -input.lateralSpeed * params.wheelGrip / params.gravity, 0, 1)
+    ? clamp(input.surface.lateralNormal * corneringAcceleration / params.gravity, 0, 1)
     : 0;
   const normalLoad = gravityForce * ((input.surface?.normal.y ?? 1) + 0.3 * bankLoad);
 
