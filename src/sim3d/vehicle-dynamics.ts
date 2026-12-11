@@ -142,7 +142,8 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // Lateral grip falls as the tires spend capacity on driving/braking. Weight
   // transfer under acceleration shifts grip rearward, which also stabilises
   // corner exit (rear-biased drive) without faking a steering input.
-  const loadTransfer = clamp(Math.abs(longitudinalAcceleration) / params.gravity, 0, 1) * params.driveBias;
+  const tireLongitudinalAcceleration = (Math.abs(tractionForce) + Math.abs(brake)) / mass;
+  const loadTransfer = clamp(tireLongitudinalAcceleration / params.gravity, 0, 1) * params.driveBias;
   const gripMu = Math.max(0.05, params.lateralGripMu * (1 - 0.35 * loadTransfer));
   // Use the same normal load as the longitudinal forces above: on a banked
   // corner centripetal force presses the car into the road, which raises the

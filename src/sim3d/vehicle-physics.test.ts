@@ -479,6 +479,28 @@ describe("vehicle dynamics", () => {
     expect(Math.abs(Math.abs(downhill.lateralAcceleration) - Math.abs(flat.lateralAcceleration))).toBeLessThan(0.1);
   });
 
+  it("does not apply load transfer from gravity on a steep downhill coast", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS, rollingResistance: 0, dragCoefficient: 0 };
+    const base = {
+      forwardSpeed: 3,
+      lateralSpeed: 2,
+      yawRate: 0,
+      wheelbase: 0.09,
+      powered: false,
+      params,
+      dt: 1 / 240,
+    };
+    const normal = { x: 0.5, y: Math.sqrt(1 - 0.5 ** 2), z: 0 };
+    const downhill = surfaceFrame(normal, Math.PI / 2);
+    const result = stepDynamics({ ...base, surface: downhill });
+    // Gravity accelerates the car along the road but creates no axle load
+    // transfer: only tire longitudinal force pitches the chassis. The small
+    // remaining reduction is the cos(theta) normal-load term.
+    const expected = params.lateralGripMu * params.gravity * normal.y;
+    expect(result.lateralGripLimit).toBeCloseTo(expected, 2);
+    expect(result.longitudinalAcceleration).toBeGreaterThan(4);
+  });
+
   it("leaves more cornering grip when coasting than under power", () => {
     const base = {
       forwardSpeed: 2, lateralSpeed: 2, yawRate: 0, wheelbase: 0.09,
