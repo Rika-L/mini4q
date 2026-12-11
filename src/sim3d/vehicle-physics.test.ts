@@ -309,6 +309,33 @@ describe("vehicle dynamics", () => {
     expect(Math.abs(result.lateralAcceleration)).toBeLessThanOrEqual(params.lateralGripMu * params.gravity + 1e-6);
   });
 
+  it("keeps the dynamics finite across slider extremes", () => {
+    const extremes: Array<Partial<typeof DEFAULT_PHYSICS_PARAMS>> = [
+      { lateralGripMu: 0.2, frictionCircleStrength: 1, brakeForce: 4 },
+      { lateralGripMu: 2, frictionCircleStrength: 0, wallFriction: 0.1 },
+      { engineForce: 0.1, stallForce: 1, maxSpeed: 1 },
+      { engineForce: 8, stallForce: 8, maxSpeed: 15 },
+      { massKg: 0.08, wallAssist: 4 },
+      { massKg: 0.3, wheelGrip: 20, rollingResistance: 0.05 },
+    ];
+    for (const patch of extremes) {
+      const params = { ...DEFAULT_PHYSICS_PARAMS, ...patch };
+      const result = stepDynamics({
+        forwardSpeed: 2, lateralSpeed: 3, yawRate: 4, wheelbase: 0.09,
+        powered: true, braking: false, surface: surfaceFrame({ x: 0.2, y: 0.98, z: -0.1 }, 0.7),
+        params, dt: 1 / 240,
+      });
+      for (const value of [
+        result.forwardSpeed, result.lateralSpeed, result.yawRate, result.yawAcceleration,
+        result.longitudinalAcceleration, result.lateralAcceleration, result.lateralGripLimit,
+      ]) {
+        expect(Number.isFinite(value), JSON.stringify(patch)).toBe(true);
+      }
+      expect(Math.abs(result.lateralAcceleration), JSON.stringify(patch))
+        .toBeLessThanOrEqual(result.lateralGripLimit + 1e-6);
+    }
+  });
+
   it("does not turn a stationary car", () => {
     const result = stepDynamics({
       forwardSpeed: 0, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
