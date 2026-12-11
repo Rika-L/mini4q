@@ -217,10 +217,11 @@ export class CollisionWorld {
         if (normalLength > 0.1) {
           contactNormal = { x: contactNormal.x / normalLength, y: 0, z: contactNormal.z / normalLength };
           normals.push(contactNormal);
-          // Keep one representative per distinct wall direction so friction
-          // is applied once per physical wall, not once per mesh triangle.
+          // Keep one representative per wall axis. Opposite normals come from
+          // the two sides of one wall or two parallel rails; damping along
+          // both would apply the same tangential loss twice.
           const tracked = frictionNormals.some((existing) =>
-            existing.x * contactNormal.x + existing.z * contactNormal.z > 0.95);
+            Math.abs(existing.x * contactNormal.x + existing.z * contactNormal.z) > 0.95);
           if (!tracked) frictionNormals.push(contactNormal);
           normal = contactNormal;
         }
