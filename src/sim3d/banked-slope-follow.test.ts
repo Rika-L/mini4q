@@ -10,12 +10,10 @@ describe("banked surface following", () => {
     // A pure cross-slope has no height change along travel.
     expect(surfaceFollowRate(2, surface)).toBeCloseTo(0, 6);
 
-    // Sliding sideways down a cross-slope changes road height too. The old
-    // forward-only follow rate returns zero here, which makes the free body
-    // clip through or float above a bank the moment its path has lateral drift.
-    // Sliding sideways across the bank also changes road height. The old
-    // forward-only rate returns zero here, which makes the free body clip
-    // through or float above a bank as soon as its path has lateral drift.
-    expect(surfaceFollowRate(0, surface, 2)).toBeGreaterThan(0.15);
+    // Road height rises toward +Z, so at this heading "right" is -Z and a
+    // positive lateral speed travels downhill. The follow rate must be
+    // negative, matching the falling road surface instead of floating above
+    // or clipping through it.
+    expect(surfaceFollowRate(0, surface, 2)).toBeLessThan(-0.15);
   });
 });

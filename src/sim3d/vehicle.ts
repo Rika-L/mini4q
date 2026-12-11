@@ -63,7 +63,7 @@ export function surfaceFollowRate(forwardSpeed: number, surface: { slope: number
   // surface.slope is n·forward / n.y, positive downhill, so the road's height
   // gradient along travel is -slope. The cap lets a short crest release the
   // car into flight instead of injecting an unbounded vertical velocity.
-  const verticalRate = -forwardSpeed * surface.slope - lateralSpeed * (surface.lateralSlope ?? 0);
+  const verticalRate = -forwardSpeed * surface.slope + lateralSpeed * (surface.lateralSlope ?? 0);
   return clamp(verticalRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
 }
 
