@@ -95,8 +95,70 @@ export class CorridorGuide {
     }
 
     if (nodes.length === 0) return new CorridorGuide([]);
-    const waypoints = walk(nodes);
+    const waypoints = walk(nodes, 0);
     return new CorridorGuide(waypoints);
+  }
+
+  static buildFromStartFace(scene: KLVisualScene, startUid?: string, lane?: number): CorridorGuide {
+    const nodes: FaceNode[] = [];
+    const ends = new Map<string, number[]>();
+    const register = (key: string, index: number): void => {
+      const bucket = ends.get(key);
+      if (bucket) bucket.push(index);
+      else ends.set(key, [index]);
+    };
+    for (const face of scene.faces ?? []) {
+      if (face.type !== "road" || (face.points?.length ?? 0) < 4) continue;
+      if (lane !== undefined && face.laneIndex !== lane) continue;
+      const points = face.points!.slice(0, 4).map((point) => ({
+        x: point.x * 0.01,
+        y: (point.z ?? 0) * 0.01,
+        z: point.y * 0.01,
+      }));
+      const center = scale(points.reduce(add, { x: 0, y: 0, z: 0 }), 0.25);
+      const entry = midpoint(points[0]!, points[3]!);
+      const exit = midpoint(points[1]!, points[2]!);
+      if (distance2D(entry, exit) < 1e-5) continue;
+      const index = nodes.push({ center, entry, exit, neighbors: [] }) - 1;
+      for (const end of [entry, exit]) {
+        for (const key of nearbyKeys(end)) register(key, index);
+      }
+    }
+    for (let index = 0; index < nodes.length; index++) {
+      const node = nodes[index]!;
+      const candidates = new Set<number>();
+      for (const end of [node.entry, node.exit]) {
+        for (const key of nearbyKeys(end)) {
+          for (const other of ends.get(key) ?? []) {
+            if (other !== index) candidates.add(other);
+          }
+        }
+      }
+      node.neighbors = [...candidates];
+    }
+    if (nodes.length === 0) return new CorridorGuide([]);
+    let start = 0;
+    if (startUid) {
+      let startFace = -1;
+      for (let index = 0; index < (scene.faces ?? []).length; index++) {
+        const face = scene.faces![index]!;
+        if (face.type === "road" && face.moduleId === startUid && (lane === undefined || face.laneIndex === lane)) {
+          startFace = index;
+          break;
+        }
+      }
+      const startPoint = startFace >= 0 ? nodes[startFace]?.center : undefined;
+      if (startPoint) {
+        let best = 0;
+        let bestDistance = Infinity;
+        for (let index = 0; index < nodes.length; index++) {
+          const distance = distance2D(nodes[index]!.center, startPoint);
+          if (distance < bestDistance) bestDistance = distance, best = index;
+        }
+        start = best;
+      }
+    }
+    return new CorridorGuide(walk(nodes, start));
   }
 
   /** Steering target a short distance ahead of the nearest corridor point. */
@@ -138,15 +200,7 @@ export class CorridorGuide {
   }
 }
 
-function walk(nodes: FaceNode[]): Vec3[] {
-  let start = 0;
-  let bestStart = Infinity;
-  for (let index = 0; index < nodes.length; index++) {
-    const node = nodes[index]!;
-    const distance = distance2D(node.center, { x: 0, y: 0, z: 0 });
-    if (distance < bestStart) bestStart = distance, start = index;
-  }
-
+function walk(nodes: FaceNode[], start: number): Vec3[] {
   const points: Vec3[] = [nodes[start]!.center];
   const visited = new Set<number>([start]);
   let current = start;

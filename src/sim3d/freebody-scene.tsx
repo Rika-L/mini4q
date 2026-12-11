@@ -9,6 +9,7 @@ import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
 import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
 import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, stateQuaternion } from "./vehicle";
+import { CorridorGuide } from "./corridor";
 import type { VehicleTelemetry } from "./freebody-types";
 
 const CAR_HEIGHT = 0.045;
@@ -99,7 +100,7 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
 
 function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; resetKey: number; lane: number; startUid?: string }) {
   const meshRef = useRef<THREE.Group>(null);
-  const vehicle = useMemo(() => new VehicleSimulation(scene), [scene]);
+  const vehicle = useMemo(() => new VehicleSimulation(scene, {}, CorridorGuide.buildFromStartFace(scene, startUid, lane)), [scene, lane, startUid]);
   const lastEmit = useRef(0);
 
   useEffect(() => {

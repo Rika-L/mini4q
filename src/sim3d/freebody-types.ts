@@ -1,4 +1,4 @@
-/** Units are three.js world units: 1 unit = 1 m, +Y is up. */
+﻿/** Units are three.js world units: 1 unit = 1 m, +Y is up. */
 
 export interface Vec3 {
   x: number;
@@ -72,3 +72,5 @@ export interface VehicleTelemetry {
 }
 
 export type SimCameraMode = "orbit" | "follow" | "onboard";
+
+

@@ -127,9 +127,9 @@ export class VehicleSimulation {
   private lastSurfaceNormal: Vec3 = { x: 0, y: 1, z: 0 };
   private lowSpeedTime = 0;
 
-  constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}) {
+  constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
     this.world = new CollisionWorld(scene);
-    this.guide = CorridorGuide.build(scene);
+    this.guide = guide ?? CorridorGuide.build(scene);
     this.scene = scene;
     this.params = { ...DEFAULT_PHYSICS_PARAMS, ...params };
     const start = startPoseFromScene(scene);
@@ -345,4 +345,5 @@ export class VehicleSimulation {
     state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 12);
   }
 }
+
 

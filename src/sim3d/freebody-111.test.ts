@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { analyzeTrack } from "@/core/geom";
 import { trackSchema } from "@/core/model/schema";
 import { buildVisualScene } from "@/jiangmen/adapter";
 import { CollisionWorld } from "./collision";
+import { CorridorGuide } from "./corridor";
 import { startPoseForLane, VehicleSimulation } from "./vehicle";
 import track111 from "./fixtures/track-111.json";
 
@@ -17,6 +18,7 @@ describe("111 free-body simulation", () => {
     for (let lane = 0; lane < 5; lane++) {
       const pose = startPoseForLane(scene, lane, { startUid });
       expect(pose).not.toBeNull();
+      console.log("SPAWN", lane, startUid, pose!.position, pose!.yaw);
       expect(Number.isFinite(pose!.position.x + pose!.position.y + pose!.position.z)).toBe(true);
       expect(Number.isFinite(pose!.yaw)).toBe(true);
       seen.add(`${pose!.position.x.toFixed(2)},${pose!.position.z.toFixed(2)}`);
@@ -35,14 +37,16 @@ describe("111 free-body simulation", () => {
     expect(changerUid).toBeTruthy();
     for (let lane = 0; lane < 5; lane++) {
       const vehicle = new VehicleSimulation(scene);
+      const guide = new VehicleSimulation(scene, {}, CorridorGuide.buildFromStartFace(scene, startUid, lane));
       const pose = startPoseForLane(scene, lane, { startUid })!;
-      vehicle.reset(pose.position, pose.yaw);
-      vehicle.setPlaying(true);
-      for (let step = 0; step < 600; step++) vehicle.update(1 / 60);
-      const state = vehicle.getState();
+      guide.reset(pose.position, pose.yaw);
+      guide.setPlaying(true);
+      for (let step = 0; step < 600; step++) guide.update(1 / 60);
+      const state = guide.getState();
       expect(Number.isFinite(state.position.x + state.position.y + state.position.z)).toBe(true);
       expect(state.distance).toBeGreaterThan(0.1);
       expect(state.position.y).toBeGreaterThan(-0.6);
     }
   }, 30000);
 });
+
