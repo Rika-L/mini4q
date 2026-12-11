@@ -312,6 +312,7 @@ export class VehicleSimulation {
     const state = this.state;
     const params = this.params;
     const previousPosition = { ...state.position };
+    const previousYaw = state.yaw;
     state.guideYawDelta = 0;
     state.wallVelocityYawDelta = 0;
     state.wallTangentYawDelta = 0;
@@ -404,7 +405,8 @@ export class VehicleSimulation {
       // instead of injecting a huge vertical velocity.
       const climbRate = -forwardSpeed * surface.slope;
       state.velocity.y = clamp(climbRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
-      state.yawRate = dynamics.yawRate;
+      // yawRate is recomputed from the actual heading change at the end of
+      // this step (including guide, wall and recovery rotations).
     } else {
       // A descending road gives the car a downward surface velocity. Gravity
       // only accelerates it after it has actually left the road surface.
@@ -575,6 +577,11 @@ export class VehicleSimulation {
 
     state.speed = length(state.velocity);
     state.distance += Math.hypot(state.position.x - previousPosition.x, state.position.z - previousPosition.z);
+    // Report the real yaw rate the chassis underwent this step. Dynamics,
+    // guide steering, wall rollers and the reverse-recovery guard all rotate
+    // yaw; using only the dynamics term makes visual lean and telemetry
+    // under-report guide-driven turns by several rad/s.
+    state.yawRate = angleDelta(previousYaw, state.yaw) / dt;
     state.time += dt;
 
     // Visual tilt: pitch follows the road slope; roll combines road banking

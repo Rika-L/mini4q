@@ -160,6 +160,38 @@ describe("lane-free vehicle physics", () => {
     expect(corneringRoll, "leans visibly through corners").toBeGreaterThan(0.02);
   });
 
+  it("reports yaw rate that matches the heading change from guidance", () => {
+    const track = trackSchema.parse(track111);
+    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+    const startUid = track.pieces.find((piece) => piece.defId.startsWith("start"))?.uid;
+    const pose = startPoseForLane(scene, 2, { startUid })!;
+    const guide = CorridorGuide.buildFromStartFace(scene, startUid, 2);
+    const vehicle = new VehicleSimulation(scene, {}, guide);
+    vehicle.reset(pose.position, pose.yaw);
+    vehicle.setPlaying(true);
+    // Use a single physics substep so the reported rate and the observed
+    // heading change cover exactly the same integration interval.
+    const dt = 1 / 240;
+    let previousYaw = pose.yaw;
+    let worstGap = 0;
+    let strongTurns = 0;
+    for (let step = 0; step < 12 * 240; step++) {
+      vehicle.update(dt);
+      const state = vehicle.getState();
+      let delta = state.yaw - previousYaw;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      const actual = delta / dt;
+      previousYaw = state.yaw;
+      if (Math.abs(actual) > 1) {
+        strongTurns++;
+        worstGap = Math.max(worstGap, Math.abs(Math.abs(state.yawRate) - Math.abs(actual)));
+      }
+    }
+    expect(strongTurns, "encounters guide-driven turns").toBeGreaterThan(0);
+    expect(worstGap, "reported yaw rate tracks real heading change").toBeLessThan(0.1);
+  });
+
   it("starts on the visible road and accelerates along its own heading", () => {
     const scene = boxScene();
     const start = startPoseFromScene(scene);
