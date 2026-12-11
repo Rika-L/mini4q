@@ -1,0 +1,110 @@
+import type { PhysicsParams } from "./freebody-types";
+
+export interface SurfaceFrame {
+  /** Unit vector along travel projected onto the surface. */
+  forward: { x: number; z: number };
+  /** Surface-normal components; y is always positive. */
+  normal: { x: number; y: number; z: number };
+  /** Signed slope along travel: positive means uphill. */
+  slope: number;
+}
+
+export interface DynamicsInput {
+  forwardSpeed: number;
+  lateralSpeed: number;
+  yawRate: number;
+  wheelbase: number;
+  powered: boolean;
+  surface: SurfaceFrame | null;
+  params: PhysicsParams;
+  dt: number;
+}
+
+export interface DynamicsOutput {
+  forwardSpeed: number;
+  lateralSpeed: number;
+  yawRate: number;
+  yawAcceleration: number;
+  longitudinalAcceleration: number;
+  lateralAcceleration: number;
+  slipping: boolean;
+}
+
+const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+
+/**
+ * Determine the slope and forward direction from a road surface normal.
+ *
+ * Gravity component along travel is `-g * slope / sqrt(1 + slope^2)`, with
+ * slope = -n·forward / n.y. A positive slope is uphill (deceleration).
+ */
+export function surfaceFrame(normal: { x: number; y: number; z: number }, heading: number): SurfaceFrame {
+  const forward = { x: Math.sin(heading), z: Math.cos(heading) };
+  const normalY = Math.max(0.2, normal.y);
+  const slope = clamp((normal.x * forward.x + normal.z * forward.z) / normalY, -2, 2);
+  return { forward, normal: { ...normal, y: normalY }, slope };
+}
+
+/** Motor force curve: strong from rest, tapering to the rated force near top speed. */
+export function motorForce(params: PhysicsParams, speed: number, powered: boolean): number {
+  if (!powered) return 0;
+  const ratio = clamp(Math.abs(speed) / Math.max(0.1, params.maxSpeed), 0, 1);
+  const stall = Math.max(params.engineForce, params.stallForce);
+  return stall + (params.engineForce - stall) * ratio;
+}
+
+/**
+ * Semi-implicit vehicle step in the local car frame.
+ *
+ * Longitudinal: motor - quadratic aero drag - rolling resistance - gravity.
+ * Lateral: a tire model relaxes lateral slip toward zero, capped by a friction
+ * circle whose radius depends on normal load and longitudinal demand. The yaw
+ * response to that lateral force gives cornering behaviour; saturation makes
+ * the car understeer wide instead of magically sticking to a path.
+ */
+export function stepDynamics(input: DynamicsInput): DynamicsOutput {
+  const { params, dt } = input;
+  const speed = input.forwardSpeed;
+  const mass = Math.max(0.01, params.massKg);
+  const gravityLoad = mass * params.gravity;
+
+  const drive = motorForce(params, speed, input.powered) * Math.sign(speed >= 0 ? 1 : -1);
+  const aero = params.dragCoefficient * speed * Math.abs(speed);
+  const rolling = params.rollingResistance * gravityLoad * Math.tanh(speed / 0.15);
+  const slopeForce = input.surface ? gravityLoad * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
+  const longitudinalForce = drive - aero - rolling - slopeForce;
+  const longitudinalAcceleration = clamp(longitudinalForce / mass, -25, 25);
+
+  // Lateral grip falls as the tires spend capacity on driving/braking. Weight
+  // transfer under acceleration shifts grip rearward, which also stabilises
+  // corner exit (rear-biased drive) without faking a steering input.
+  const loadTransfer = clamp(Math.abs(longitudinalAcceleration) / params.gravity, 0, 1) * params.driveBias;
+  const gripMu = Math.max(0.05, params.lateralGripMu * (1 - 0.35 * loadTransfer));
+  const gripLimit = gripMu * params.gravity;
+  const demand = -input.lateralSpeed * params.wheelGrip;
+  const lateralAcceleration = clamp(demand, -gripLimit, gripLimit);
+
+  let forwardSpeed = speed + longitudinalAcceleration * dt;
+  forwardSpeed = clamp(forwardSpeed, -params.maxSpeed * 0.35, params.maxSpeed);
+
+  let lateralSpeed = input.lateralSpeed + lateralAcceleration * dt;
+  // Keep energy bounded when lateral grip saturates: excess slip is bled off
+  // by scrub, but never converted into forward propulsion.
+  if (Math.abs(lateralSpeed) > gripLimit / Math.max(1, params.wheelGrip * 0.25)) {
+    lateralSpeed *= Math.exp(-0.8 * dt);
+  }
+
+  const wheelbase = Math.max(0.05, input.wheelbase);
+  const yawAcceleration = clamp(lateralAcceleration / wheelbase, -8, 8);
+  const yawRate = clamp(input.yawRate + yawAcceleration * dt, -6, 6);
+
+  return {
+    forwardSpeed,
+    lateralSpeed,
+    yawRate,
+    yawAcceleration,
+    longitudinalAcceleration,
+    lateralAcceleration,
+    slipping: Math.abs(input.lateralSpeed) > gripLimit / Math.max(1, params.wheelGrip),
+  };
+}

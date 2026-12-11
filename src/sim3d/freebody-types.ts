@@ -9,10 +9,17 @@ export interface Vec3 {
 export interface PhysicsParams {
   massKg: number;
   engineForce: number;
+  /** Peak motor force available from rest; falls to `engineForce` at top speed. */
+  stallForce: number;
   brakeForce: number;
   rollingResistance: number;
   dragCoefficient: number;
+  /** Lateral velocity relaxation rate (1/s) used by the tire model. */
   wheelGrip: number;
+  /** Effective lateral grip as a friction coefficient (g limit) for saturation. */
+  lateralGripMu: number;
+  /** Front/rear load bias: >0 gives the rear more grip under power. */
+  driveBias: number;
   wallFriction: number;
   wallAssist: number;
   restitution: number;
@@ -23,10 +30,13 @@ export interface PhysicsParams {
 export const DEFAULT_PHYSICS_PARAMS: PhysicsParams = {
   massKg: 0.15,
   engineForce: 1.6,
+  stallForce: 2.6,
   brakeForce: 1.2,
   rollingResistance: 0.012,
   dragCoefficient: 0.012,
   wheelGrip: 9,
+  lateralGripMu: 0.95,
+  driveBias: 0.1,
   wallFriction: 0.08,
   wallAssist: 22,
   restitution: 0.02,

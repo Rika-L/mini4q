@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import type { KLVisualScene } from "../jiangmen/types";
+import { DEFAULT_PHYSICS_PARAMS } from "./freebody-types";
+import { motorForce, stepDynamics, surfaceFrame } from "./vehicle-dynamics";
+import { VehicleSimulation } from "./vehicle";
+
+function rampScene(slope: number): KLVisualScene {
+  const points = (x0: number, x1: number, y0: number, y1: number) => [
+    { x: x0 * 100, y: -200, z: y0 * 100 },
+    { x: x1 * 100, y: -200, z: y1 * 100 },
+    { x: x1 * 100, y: 200, z: y1 * 100 },
+    { x: x0 * 100, y: 200, z: y0 * 100 },
+  ];
+  const faces = [];
+  for (let index = -20; index < 20; index++) {
+    faces.push({
+      type: "road", moduleId: `r${index}`, laneIndex: 2, color: "#fff",
+      points: points(index, index + 1, index * slope, (index + 1) * slope),
+    });
+  }
+  return {
+    faces, lines: [], ground: [], supports: [], labels: [], difficultyLabels: [], roadPrints: [],
+    bounds: { minX: -2000, maxX: 2000, minY: -100, maxY: 100 },
+    extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+  } as KLVisualScene;
+}
+
+function coastOnRamp(slope: number): VehicleSimulation {
+  const vehicle = new VehicleSimulation(rampScene(slope));
+  vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
+  for (let step = 0; step < 60; step++) vehicle.update(1 / 60);
+  return vehicle;
+}
+
+describe("vehicle dynamics", () => {
+  it("rolls to rest on a flat road when unpowered", () => {
+    const state = coastOnRamp(0).getState();
+    expect(state.position.x).toBeCloseTo(0, 3);
+    expect(state.speed).toBeLessThan(0.01);
+    expect(state.grounded).toBe(true);
+  });
+
+  it("coasts downhill and uphill while staying on the surface", () => {
+    for (const slope of [0.05, -0.05]) {
+      const state = coastOnRamp(slope).getState();
+      const expectedX = Math.sign(slope) * 0.2;
+      expect(state.position.x, `slope ${slope}`).toBeCloseTo(expectedX, 1);
+      expect(state.position.y, `slope ${slope}`).toBeCloseTo(0.045 + Math.abs(slope * expectedX), 2);
+      expect(state.grounded, `slope ${slope}`).toBe(true);
+      expect(state.speed, `slope ${slope}`).toBeGreaterThan(0.3);
+    }
+  });
+
+  it("uses slope sign for the direction of travel", () => {
+    const frame = surfaceFrame({ x: -0.1, y: 0.995, z: 0 }, Math.PI / 2);
+    expect(frame.slope).toBeLessThan(0);
+  });
+
+  it("tapers motor force toward the rated force at top speed", () => {
+    const params = DEFAULT_PHYSICS_PARAMS;
+    expect(motorForce(params, 0, true)).toBeGreaterThan(params.engineForce);
+    expect(motorForce(params, params.maxSpeed, true)).toBeCloseTo(params.engineForce, 6);
+    expect(motorForce(params, 1, false)).toBe(0);
+  });
+
+  it("caps lateral grip by the friction circle", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS, lateralGripMu: 0.5 };
+    const result = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 3, yawRate: 0, wheelbase: 0.09,
+      powered: false, surface: null, params, dt: 1 / 240,
+    });
+    expect(result.lateralAcceleration).toBeGreaterThanOrEqual(-params.gravity * 0.5 - 1e-6);
+    expect(result.lateralAcceleration).toBeLessThanOrEqual(params.gravity * 0.5 + 1e-6);
+    expect(result.slipping).toBe(true);
+  });
+
+  it("does not turn a stationary car", () => {
+    const result = stepDynamics({
+      forwardSpeed: 0, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+      powered: true, surface: null, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+    });
+    expect(Math.abs(result.yawAcceleration)).toBeLessThan(1e-9);
+    expect(Math.abs(result.yawRate)).toBeLessThan(1e-9);
+  });
+});

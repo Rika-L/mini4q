@@ -8,16 +8,18 @@ import {
   type VehicleState,
   type Vec3,
 } from "./freebody-types";
+import { stepDynamics, surfaceFrame } from "./vehicle-dynamics";
 
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
+const WHEELBASE = 0.09;
 const FIXED_STEP = 1 / 240;
 const MAX_GUIDE_YAW_RATE = 4;
 const MIN_STEER_SPEED = 1.2;
-const MAX_ACCELERATION = 14;
 const PREVENTIVE_WALL_LOOKAHEAD = 0.9;
 const PREVENTIVE_WALL_BLEND = 0.45;
 const SOFT_WALL_IMPULSE = 0.6;
+const GROUND_SNAP = 0.055;
 export const MAX_VISUAL_TILT = Math.PI / 18;
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
@@ -141,6 +143,7 @@ export class VehicleSimulation {
   private lowSpeedTime = 0;
   private guideSuppressedUntil = -Infinity;
   private prevStepPose: { position: Vec3; yaw: number; pitch: number; roll: number } | null = null;
+  private contactGrip = 1;
 
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
     this.world = new CollisionWorld(scene);
@@ -292,33 +295,42 @@ export class VehicleSimulation {
     state.wallContacts = 0;
     state.wallImpulse = 0;
 
-    const ground = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.4, 1.5);
-    const groundGap = ground ? state.position.y - RIDE_HEIGHT - ground.y : Infinity;
+    const ground = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.5, 2.0);
+    const groundGap = ground ? Math.abs(state.position.y - RIDE_HEIGHT - ground.y) : Infinity;
     const wasGrounded = state.grounded;
-    state.grounded = !!ground && groundGap <= 0.035 && state.velocity.y <= 0.35;
+    state.grounded = !!ground && groundGap <= GROUND_SNAP && state.velocity.y <= 2.5;
 
     const forward = forwardOf(state.yaw);
     const right = rightOf(state.yaw);
 
     if (state.grounded && ground) {
       state.position.y = ground.y + RIDE_HEIGHT;
-      state.velocity.y = 0;
       this.lastSurfaceNormal = ground.normal;
       state.uid = ground.uid || state.uid;
       state.laneIndex = ground.laneIndex;
+      state.surfaceY = ground.y;
 
       let forwardSpeed = dot(state.velocity, forward);
       let lateralSpeed = dot(state.velocity, right);
       let steeredForward = forward;
       let steeredRight = right;
 
-      const drive = this.powered ? params.engineForce / params.massKg : 0;
-      const drag = params.dragCoefficient * forwardSpeed * Math.abs(forwardSpeed);
-      const rolling = params.rollingResistance * (forwardSpeed > 0 ? 1 : -1);
-      const gravityAlongForward = -params.gravity * (ground.normal.x * forward.x + ground.normal.z * forward.z) * ground.normal.y;
-      const acceleration = clamp(drive - drag - rolling + gravityAlongForward, -MAX_ACCELERATION, MAX_ACCELERATION);
-      forwardSpeed += acceleration * dt;
-      forwardSpeed = clamp(forwardSpeed, -params.maxSpeed * 0.35, params.maxSpeed);
+      const surface = surfaceFrame(ground.normal, state.yaw);
+      const dynamics = stepDynamics({
+        forwardSpeed,
+        lateralSpeed,
+        yawRate: state.yawRate,
+        wheelbase: WHEELBASE,
+        powered: this.powered,
+        surface,
+        params,
+        dt,
+      });
+      forwardSpeed = dynamics.forwardSpeed;
+      lateralSpeed = dynamics.lateralSpeed;
+      // Tires resist sideways motion; the friction circle above caps this at a
+      // physical grip limit instead of the old unbounded exponential decay.
+      lateralSpeed *= Math.exp(-params.wheelGrip * dt * this.contactGrip);
 
       const preventiveNormal = state.grounded
         ? this.world.corridorNormal(state.position, forward, BODY_RADIUS, PREVENTIVE_WALL_LOOKAHEAD)
@@ -326,9 +338,6 @@ export class VehicleSimulation {
       const nearWall = state.wallContacts > 0 || !!preventiveNormal;
       if (nearWall) this.guideSuppressedUntil = state.time + 0.04;
       const wallProximity = nearWall || state.time < this.guideSuppressedUntil ? 1 : 0;
-
-      // Tyres resist sideways motion; walls still supply the real centripetal constraint.
-      lateralSpeed *= Math.exp(-params.wheelGrip * (1 - 0.12 * wallProximity) * dt);
 
       // The car stays a free rigid body; this only supplies steering intent.
       // The guide is reconstructed from shared road-face edges, with no piece ports or lane order.
@@ -368,8 +377,24 @@ export class VehicleSimulation {
       }
 
       state.velocity = add(scale(steeredForward, forwardSpeed), scale(steeredRight, lateralSpeed));
+      // Follow the road vertically: positive slope is uphill, so vertical speed
+      // is forwardSpeed * slope. Downhill travel stays glued to the surface
+      // instead of free-falling through it.
+      state.velocity.y = forwardSpeed * surface.slope;
+      state.yawRate = dynamics.yawRate;
     } else {
-      state.velocity.y -= params.gravity * dt;
+      // A descending road gives the car a downward surface velocity. Gravity
+      // only accelerates it after it has actually left the road surface.
+      const descendingRoad = !!ground && ground.y < state.position.y - RIDE_HEIGHT - 0.01;
+      if (!descendingRoad) state.velocity.y -= params.gravity * dt;
+      if (ground && state.velocity.y < 0) {
+        const surface = surfaceFrame(ground.normal, state.yaw);
+        const followSpeed = dot(state.velocity, forwardOf(state.yaw)) * surface.slope;
+        const gap = state.position.y - RIDE_HEIGHT - ground.y;
+        // When close to a descending surface, never fall through it faster than
+        // the surface itself drops away.
+        if (gap < GROUND_SNAP) state.velocity.y = Math.max(state.velocity.y, followSpeed);
+      }
       state.airborneTime += dt;
       if (state.position.y < -0.6 && this.spawn) {
         this.reset(this.spawn.position, this.spawn.yaw);
@@ -426,10 +451,13 @@ export class VehicleSimulation {
     }
 
     // Re-project onto the road after wall correction, so a wall never pushes the car through the floor.
-    const afterGround = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.4, 1.5);
-    if (afterGround && state.position.y <= afterGround.y + RIDE_HEIGHT + 0.02 && state.velocity.y <= 0) {
+    const afterGround = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.5, 2.0);
+    const landingGap = afterGround ? state.position.y - RIDE_HEIGHT - afterGround.y : Infinity;
+    const airborneNow = landingGap > GROUND_SNAP && (landingGap > 0.12 || !afterGround);
+    if (afterGround && !airborneNow && state.velocity.y <= 2.5) {
       state.position.y = afterGround.y + RIDE_HEIGHT;
-      state.velocity.y = 0;
+      const afterSurface = surfaceFrame(afterGround.normal, state.yaw);
+      state.velocity.y = dot(state.velocity, forwardOf(state.yaw)) * afterSurface.slope;
       if (!state.grounded && wasGrounded === false && state.airborneTime > 0.08 && state.time - this.lastLandingEvent > 0.5) {
         this.lastLandingEvent = state.time;
         events.push({ type: "landing", t: state.time, speed: length(state.velocity), position: { ...state.position }, uid: afterGround.uid || state.uid });
