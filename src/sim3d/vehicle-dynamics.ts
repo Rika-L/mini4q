@@ -85,7 +85,15 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // corner exit (rear-biased drive) without faking a steering input.
   const loadTransfer = clamp(Math.abs(longitudinalAcceleration) / params.gravity, 0, 1) * params.driveBias;
   const gripMu = Math.max(0.05, params.lateralGripMu * (1 - 0.35 * loadTransfer));
-  const gripLimit = gripMu * params.gravity * (input.surface?.normal.y ?? 1);
+  const gripBudget = gripMu * params.gravity * (input.surface?.normal.y ?? 1);
+  // Friction circle: tyres have one shared grip budget. Heavy throttle or
+  // braking spends part of it longitudinally, leaving less for cornering, so
+  // the car understeers wide instead of cornering on rails. A floor keeps the
+  // steering response usable because this model's drive force exceeds what
+  // tyres could physically transmit.
+  const longUtil = Math.min(1.5, Math.abs(longitudinalAcceleration) / Math.max(0.1, gripBudget));
+  const lateralShare = Math.sqrt(Math.max(0.49, 1 - 0.5 * longUtil * longUtil));
+  const gripLimit = gripBudget * lateralShare;
   const demand = -input.lateralSpeed * params.wheelGrip;
   const lateralAcceleration = clamp(demand, -gripLimit, gripLimit);
 

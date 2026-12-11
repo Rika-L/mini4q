@@ -120,4 +120,17 @@ describe("vehicle dynamics", () => {
     expect(sliding.forwardSpeed).toBeLessThan(straight.forwardSpeed);
     expect(sliding.forwardSpeed).toBeGreaterThan(straight.forwardSpeed - 0.05);
   });
+
+  it("spends grip budget on acceleration, reducing lateral grip", () => {
+    const surface = surfaceFrame({ x: 0, y: 1, z: 0 }, 0);
+    const coasting = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 2, yawRate: 0, wheelbase: 0.09,
+      powered: false, surface, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+    });
+    const accelerating = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 2, yawRate: 0, wheelbase: 0.09,
+      powered: true, surface, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+    });
+    expect(Math.abs(accelerating.lateralAcceleration)).toBeLessThan(Math.abs(coasting.lateralAcceleration));
+  });
 });
