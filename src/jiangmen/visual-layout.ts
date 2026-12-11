@@ -413,9 +413,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   // A/B 标注只在同一类模块之间传播；起点不与 A/B 模块同类，原版借起点判断首个字母，
   // 多起点赛道无法保证那个起点就在当前 A/B 链上。这里直接从当前模块开始，按它在
   // 所有同类模块中的连通顺序交替 A/B，结果对单起点和多起点都一致。
-  const sameKindIds = (layout.modules || [])
-    .filter((item: Module) => item.catalogId === module.catalogId)
-    .map((item: Module) => item.id);
+  const sameKind = (item: Module) => item.catalogId === module.catalogId;
+  const sameKindIds = (layout.modules || []).filter(sameKind).map((item: Module) => item.id);
   const sameKindSet = new Set(sameKindIds);
   const orderedQueue = anchor ? [anchor.id] : [module.id];
   const ordered = new Set<string>();
@@ -441,11 +440,11 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     if (visited.has(id)) continue;
     visited.add(id);
     const current = moduleMap.get(id);
-    if (!current || current.catalogId !== module.catalogId) continue;
+    if (!current || !sameKind(current)) continue;
     for (const next of adjacency.get(id) || []) {
       if (visited.has(next) || !letterMap.has(id)) continue;
       const nextModule = moduleMap.get(next);
-      if (!nextModule || nextModule.catalogId !== module.catalogId) continue;
+      if (!nextModule || !sameKind(nextModule)) continue;
       const letter = letterMap.get(id)!;
       letterMap.set(next, letter === "A" ? "B" : "A");
       queue.push(next);
