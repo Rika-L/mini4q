@@ -196,6 +196,34 @@ describe("vehicle dynamics", () => {
     expect(result.slipping).toBe(true);
   });
 
+  it("caps lateral grip by the friction circle on a banked surface", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS, lateralGripMu: 0.5 };
+    const banked = surfaceFrame({ x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, 0);
+    const result = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 3, yawRate: 0, wheelbase: 0.09,
+      powered: false, surface: banked, params, dt: 1 / 240,
+    });
+    expect(Math.abs(result.lateralAcceleration)).toBeLessThanOrEqual(
+      params.lateralGripMu * params.gravity * banked.normal.y + 1e-6,
+    );
+  });
+
+  it("keeps a derated friction circle above zero when tyre demand is extreme", () => {
+    const params = {
+      ...DEFAULT_PHYSICS_PARAMS,
+      lateralGripMu: 0.2,
+      brakeForce: 20,
+      frictionCircleStrength: 1,
+    };
+    const result = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 3, yawRate: 0, wheelbase: 0.09,
+      powered: true, braking: true, surface: null, params, dt: 1 / 240,
+    });
+    expect(Number.isFinite(result.lateralAcceleration)).toBe(true);
+    expect(Math.abs(result.lateralAcceleration)).toBeGreaterThan(0);
+    expect(Math.abs(result.lateralAcceleration)).toBeLessThanOrEqual(params.lateralGripMu * params.gravity + 1e-6);
+  });
+
   it("does not turn a stationary car", () => {
     const result = stepDynamics({
       forwardSpeed: 0, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,

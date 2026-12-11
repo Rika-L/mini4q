@@ -38,6 +38,9 @@ export interface DynamicsOutput {
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 /** Mini 4WD tyres briefly exceed steady-state grip during launches and stops. */
 const PEAK_GRIP_FACTOR = 1.4;
+/** Keep a little steering authority even when the friction circle is fully
+ * spent on braking, so a hard stop never feels like driving on ice. */
+const MIN_LATERAL_SHARE = 0.08;
 
 /**
  * Determine the slope and forward direction from a road surface normal.
@@ -144,7 +147,7 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   const tireLongUtil = (Math.abs(tractionForce) + Math.abs(brake)) / mass;
   const longUtil = Math.min(1.5, tireLongUtil / Math.max(0.1, gripBudget));
   const strength = clamp(params.frictionCircleStrength, 0, 1);
-  const lateralShare = Math.sqrt(Math.max(1 - strength, 1 - strength * longUtil * longUtil));
+  const lateralShare = Math.max(MIN_LATERAL_SHARE, Math.sqrt(Math.max(1 - strength, 1 - strength * longUtil * longUtil)));
   const gripLimit = gripBudget * lateralShare;
   const demand = -input.lateralSpeed * params.wheelGrip;
   const lateralAcceleration = clamp(demand, -gripLimit, gripLimit);
