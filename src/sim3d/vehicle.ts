@@ -322,7 +322,7 @@ export class VehicleSimulation {
     state.wallContacts = 0;
     state.wallImpulse = 0;
 
-    const ground = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.5, 2.0);
+    const ground = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.5, 2.0, this.guide.targetY);
     const groundGap = ground ? Math.abs(state.position.y - RIDE_HEIGHT - ground.y) : Infinity;
     const wasGrounded = state.grounded;
     state.grounded = !!ground && groundGap <= GROUND_SNAP && state.velocity.y <= 2.5;
@@ -515,7 +515,7 @@ export class VehicleSimulation {
     }
 
     // Re-project onto the road after wall correction, so a wall never pushes the car through the floor.
-    const afterGround = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.5, 2.0);
+    const afterGround = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.5, 2.0, this.guide.targetY);
     const landingGap = afterGround ? state.position.y - RIDE_HEIGHT - afterGround.y : Infinity;
     const airborneNow = landingGap > GROUND_SNAP && (landingGap > 0.12 || !afterGround);
     if (afterGround && !airborneNow && state.velocity.y <= 2.5) {

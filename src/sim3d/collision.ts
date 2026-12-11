@@ -131,10 +131,16 @@ export class CollisionWorld {
     return [...found].map((index) => this.triangles[index]!);
   }
 
-  /** Find the road surface below a point using a downward ray. */
-  sampleGround(x: number, z: number, fromY: number, maxDistance = 3): { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null {
+  /**
+   * Find the road surface below a point using a downward ray. When several
+   * overlapping layers exist (the lightning changer bridge over its lower
+   * deck), `preferredY` selects the layer nearest the car's intended surface.
+   * Without it the highest layer wins, which yanks a flat-lane car onto the
+   * bridge overhead and makes it fall off the side.
+   */
+  sampleGround(x: number, z: number, fromY: number, maxDistance = 3, preferredY?: number): { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null {
     let best: { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null = null;
-    let bestGap = Infinity;
+    let bestScore = Infinity;
     for (const triangle of this.near(x, z, CELL_SIZE)) {
       if (triangle.kind !== "road") continue;
       if (x < triangle.minX - 1e-6 || x > triangle.maxX + 1e-6 || z < triangle.minZ - 1e-6 || z > triangle.maxZ + 1e-6) continue;
@@ -147,8 +153,9 @@ export class CollisionWorld {
       const gap = fromY - y;
       if (gap < -0.02 || gap > maxDistance) continue;
       if (!pointInTriangle2D(x, z, triangle)) continue;
-      if (gap < bestGap) {
-        bestGap = gap;
+      const score = preferredY === undefined ? gap : Math.abs(y - preferredY);
+      if (score < bestScore) {
+        bestScore = score;
         best = { y, normal, uid: triangle.uid, laneIndex: triangle.laneIndex };
       }
     }

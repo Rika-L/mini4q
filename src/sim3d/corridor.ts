@@ -48,6 +48,12 @@ function nearbyKeys(point: Vec3): string[] {
 export class CorridorGuide {
   readonly waypoints: Vec3[] = [];
   private cursor = 0;
+  private currentTargetY = 0;
+
+  /** Height of the guide waypoint nearest the car, for layer disambiguation. */
+  get targetY(): number {
+    return this.currentTargetY;
+  }
 
   private constructor(waypoints: Vec3[]) {
     this.waypoints = waypoints;
@@ -171,6 +177,7 @@ export class CorridorGuide {
       }
     }
     this.cursor = bestIndex;
+    this.currentTargetY = this.waypoints[bestIndex]!.y;
 
     let traveled = 0;
     let previous = this.waypoints[bestIndex]!;

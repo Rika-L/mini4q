@@ -34,6 +34,25 @@ function coastOnRamp(slope: number): VehicleSimulation {
 }
 
 describe("vehicle dynamics", () => {
+  it("samples the road layer nearest the preferred height on overlapping decks", () => {
+    const face = (heightCm: number) => ({
+      type: "road" as const, moduleId: "bridge", laneIndex: 0, drivable: true, color: "#fff",
+      points: [
+        { x: -100, y: -100, z: heightCm }, { x: 100, y: -100, z: heightCm },
+        { x: 100, y: 100, z: heightCm }, { x: -100, y: 100, z: heightCm },
+      ],
+    });
+    const scene = {
+      faces: [face(0), face(50)], lines: [], ground: [], supports: [], labels: [],
+      difficultyLabels: [], roadPrints: [], bounds: { minX: -100, maxX: 100, minY: -100, maxY: 100 },
+      extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+    } as KLVisualScene;
+    const world = new CollisionWorld(scene);
+    expect(world.sampleGround(0, 0, 1, 2)?.y).toBeCloseTo(0.5, 6);
+    expect(world.sampleGround(0, 0, 1, 2, 0)?.y).toBeCloseTo(0, 6);
+    expect(world.sampleGround(0, 0, 1, 2, 0.5)?.y).toBeCloseTo(0.5, 6);
+  });
+
   it("rolls to rest on a flat road when unpowered", () => {
     const state = coastOnRamp(0).getState();
     expect(state.position.x).toBeCloseTo(0, 3);
