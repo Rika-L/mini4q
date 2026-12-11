@@ -466,7 +466,6 @@ export class VehicleSimulation {
         const turn = clamp(angleDelta(state.yaw, desiredYaw), -wallYawRate * dt, wallYawRate * dt);
         state.wallVelocityYawDelta = turn;
         state.yaw += turn;
-        state.yawRate = turn / dt;
         // Roller guidance: turn toward the wall tangent so corners do not dead-end.
         if (wall.normal) {
           const tangent = { x: -wall.normal.z, y: 0, z: wall.normal.x };
@@ -486,8 +485,6 @@ export class VehicleSimulation {
         this.lastWallEvent = state.time;
         events.push({ type: "wall", t: state.time, speed: horizontalSpeed, position: { ...state.position }, uid: state.uid, magnitude: wall.contacts });
       }
-    } else {
-      state.yawRate *= Math.exp(-8 * dt);
     }
     // Walls may bleed forward speed but must never reverse it: bouncing back
     // off a crossing rail makes the motor drive the car the wrong way and it
