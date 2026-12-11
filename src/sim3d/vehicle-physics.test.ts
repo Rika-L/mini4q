@@ -203,11 +203,11 @@ describe("vehicle dynamics", () => {
 
   it("spends grip under braking as well as acceleration", () => {
     const base = {
-      lateralSpeed: 2, yawRate: 0, wheelbase: 0.09,
+      forwardSpeed: 2, lateralSpeed: 2, yawRate: 0, wheelbase: 0.09,
       surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0), params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
     };
-    const coasting = stepDynamics({ ...base, forwardSpeed: 2, powered: false });
-    const braking = stepDynamics({ ...base, forwardSpeed: -2, powered: true });
+    const coasting = stepDynamics({ ...base, powered: false });
+    const braking = stepDynamics({ ...base, powered: true, braking: true });
     expect(Math.abs(braking.lateralAcceleration)).toBeLessThan(Math.abs(coasting.lateralAcceleration));
   });
 

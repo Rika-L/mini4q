@@ -51,7 +51,14 @@ export function FreeBodyControls() {
           onPointerDown={() => setBraking(true)}
           onPointerUp={() => setBraking(false)}
           onPointerCancel={() => setBraking(false)}
-          onPointerLeave={() => setBraking(false)}>
+          onPointerLeave={() => setBraking(false)}
+          onKeyDown={(event) => {
+            if (event.key === " " || event.key === "Enter") setBraking(true);
+          }}
+          onKeyUp={(event) => {
+            if (event.key === " " || event.key === "Enter") setBraking(false);
+          }}
+          onBlur={() => setBraking(false)}>
           ■
         </Button>
         <span className="tabular-nums text-xs text-muted-foreground">{time.toFixed(1)}s</span>
