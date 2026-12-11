@@ -255,6 +255,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const strokeEdges = [true, outletEdge, true, inletEdge];
       const undersideEdges = [inletEdge, true, outletEdge, true];
       const quad = [mesh.left[from]!, mesh.left[to]!, mesh.right[to]!, mesh.right[from]!];
+      // Loop-style changers contain elevated decorative decks above the lane
+      // surface. They are visible road but must not become a ground target for
+      // the free-body car: sampleGround() only sees a downward ray and would
+      // snap the car metres up onto the loop canopy.
+      const elevatedDeck = shape.kind === "loop" && quad.some((point) => point.z > 20);
       const dbLocalZ =
         (laneShape.left[from]!.z + laneShape.left[to]!.z + laneShape.right[to]!.z + laneShape.right[from]!.z) / 4 / MM_TO_UNITS +
         (shape.originZ || 0);
@@ -288,6 +293,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         type: "road",
         moduleId: module.id,
         laneIndex: mesh.laneIndex,
+        drivable: !elevatedDeck,
         points: quad,
         color: roadColor,
         paintLayer,
@@ -309,6 +315,14 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       for (const side of [mesh.left, mesh.right] as Point[][]) {
         const isLeft = side === mesh.left;
         if (shape.kind === "cliff" && !((mesh.laneIndex === 0 && isLeft) || (mesh.laneIndex === layout.lanes.length - 1 && !isLeft))) continue;
+        // Loop-style changers route lanes across each other. Their internal
+        // dividers are guide rails the chassis may cross, not hard barriers;
+        // the outer edges of the track still constrain the car.
+        // Even the outermost mesh edge can be an internal divider on a loop
+        // changer: lanes cross and bank through the piece, so any low guide
+        // rail is something a chassis can ride over. Only collision walls of
+        // ordinary track pieces remain hard barriers.
+        const isCrossableRail = shape.kind === "loop";
         const laneSide = isLeft ? laneShape.left : laneShape.right;
         let color = "#D1D5D5";
         if (shape.key === "start") color = "#F7F6F2";
@@ -320,6 +334,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           moduleId: module.id,
           laneIndex: mesh.laneIndex,
           wallSide: isLeft ? "left" : "right",
+          crossable: isCrossableRail,
           paintLayer,
           points: [side[from]!, side[to]!, wallTop(side[to]!, laneSide[to]!, to), wallTop(side[from]!, laneSide[from]!, from)],
           color,

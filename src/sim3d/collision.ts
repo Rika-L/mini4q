@@ -11,6 +11,8 @@ export interface Triangle {
   normal: Vec3;
   uid: string;
   kind: "road" | "wall";
+  /** Internal guide rail that the chassis can roll over (loop changers). */
+  crossable: boolean;
   laneIndex: number | null;
   minX: number;
   maxX: number;
@@ -51,13 +53,21 @@ function normalize(v: Vec3): Vec3 {
   return length > 1e-12 ? { x: v.x / length, y: v.y / length, z: v.z / length } : { x: 0, y: 1, z: 0 };
 }
 
-function makeTriangle(a: Vec3, b: Vec3, c: Vec3, uid: string, kind: Triangle["kind"], laneIndex: number | null): Triangle | null {
+function makeTriangle(
+  a: Vec3,
+  b: Vec3,
+  c: Vec3,
+  uid: string,
+  kind: Triangle["kind"],
+  laneIndex: number | null,
+  crossable: boolean,
+): Triangle | null {
   const raw = cross(sub(b, a), sub(c, a));
   // Face winding is not authoritative: flip downward normals so the road always has an up normal.
   const normal = normalize(raw.y < 0 ? { x: -raw.x, y: -raw.y, z: -raw.z } : raw);
   if (!Number.isFinite(normal.x + normal.y + normal.z)) return null;
   return {
-    a, b, c, normal, uid, kind, laneIndex,
+    a, b, c, normal, uid, kind, laneIndex, crossable,
     minX: Math.min(a.x, b.x, c.x), maxX: Math.max(a.x, b.x, c.x),
     minY: Math.min(a.y, b.y, c.y), maxY: Math.max(a.y, b.y, c.y),
     minZ: Math.min(a.z, b.z, c.z), maxZ: Math.max(a.z, b.z, c.z),
@@ -74,12 +84,14 @@ export class CollisionWorld {
       const kind: Triangle["kind"] | null =
         face.type === "road" ? "road" : face.type === "wall" ? "wall" : null;
       if (!kind) continue;
+      if (kind === "road" && face.drivable === false) continue;
       const points = (face.points ?? []).map(toWorld);
       if (points.length < 3) continue;
       const uid = typeof face.moduleId === "string" ? face.moduleId : "";
       const laneIndex = typeof face.laneIndex === "number" ? face.laneIndex : null;
+      const crossable = kind === "wall" && face.crossable === true;
       for (let index = 1; index < points.length - 1; index++) {
-        const triangle = makeTriangle(points[0]!, points[index]!, points[index + 1]!, uid, kind, laneIndex);
+        const triangle = makeTriangle(points[0]!, points[index]!, points[index + 1]!, uid, kind, laneIndex, crossable);
         if (triangle) this.addTriangle(triangle);
       }
     }
@@ -163,6 +175,7 @@ export class CollisionWorld {
       const corrections = new Map<string, { normal: Vec3; penetration: number; intoWall: number }>();
       for (const triangle of this.near(position.x, position.z, radius + 0.05)) {
         if (triangle.kind !== "wall") continue;
+        if (triangle.crossable) continue;
         if (position.y > triangle.maxY + radius || position.y < triangle.minY - radius) continue;
         const closest = closestPointOnTriangle(position, triangle);
         const offset = sub(position, closest);

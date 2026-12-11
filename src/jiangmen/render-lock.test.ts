@@ -8,8 +8,23 @@ import { buildVisualScene, buildTrackLayout } from "./adapter";
 import { PLAN_CATALOG } from "./plan-footprint";
 
 /** 用摘要锁定场景数据，避免把上百万行几何明细写进快照文件。 */
+/** Physics-only face flags are consumed by CollisionWorld, not by the renderer.
+ * Keep them out of the render snapshot so physics iterations don't churn it. */
+function stripPhysicsFlags(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripPhysicsFlags);
+  if (value && typeof value === "object") {
+    const result: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (key === "crossable" || key === "drivable") continue;
+      result[key] = stripPhysicsFlags(item);
+    }
+    return result;
+  }
+  return value;
+}
+
 function digest(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return createHash("sha256").update(JSON.stringify(stripPhysicsFlags(value))).digest("hex");
 }
 
 describe("jiangmen render data lock", () => {

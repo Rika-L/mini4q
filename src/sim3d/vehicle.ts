@@ -378,7 +378,10 @@ export class VehicleSimulation {
       // Cap the follow rate so a steep crest releases the car into flight
       // instead of injecting a huge vertical velocity.
       const climbRate = -forwardSpeed * surface.slope;
-      const maxFollowRate = 1.2;
+      // A short steep ramp inside a changer is a guide feature, not a launch
+      // ramp: cap the injected climb rate so the car cannot be thrown metres
+      // into the air above a flat road a few centimetres away.
+      const maxFollowRate = 0.55;
       state.velocity.y = clamp(climbRate, -maxFollowRate, maxFollowRate);
       state.yawRate = dynamics.yawRate;
     } else {
@@ -394,10 +397,10 @@ export class VehicleSimulation {
 
     state.position = add(state.position, scale(state.velocity, dt));
 
+    const preWallForwardSpeed = dot(state.velocity, forwardOf(state.yaw));
     const wall = this.world.resolveWalls(
       state.position, state.velocity, BODY_RADIUS, params.wallFriction, params.restitution, dt, SOFT_WALL_IMPULSE,
     );
-    const preWallForwardSpeed = dot(state.velocity, forwardOf(state.yaw));
     if (wall.contacts > 0) {
       state.wallContacts = wall.contacts;
       state.wallImpulse = wall.impulse;
@@ -459,7 +462,11 @@ export class VehicleSimulation {
     if (afterGround && !airborneNow && state.velocity.y <= 2.5) {
       state.position.y = afterGround.y + RIDE_HEIGHT;
       const afterSurface = surfaceFrame(afterGround.normal, state.yaw);
-      state.velocity.y = dot(state.velocity, forwardOf(state.yaw)) * afterSurface.slope;
+      // slope is positive downhill, so the height gradient is -slope. Mirror
+      // the grounded branch and clamp it: an unclamped projection on a short
+      // changer ramp launched the car metres into the air above flat road.
+      const followRate = -dot(state.velocity, forwardOf(state.yaw)) * afterSurface.slope;
+      state.velocity.y = clamp(followRate, -0.55, 0.55);
       if (!state.grounded && wasGrounded === false && state.airborneTime > 0.08 && state.time - this.lastLandingEvent > 0.5) {
         this.lastLandingEvent = state.time;
         events.push({ type: "landing", t: state.time, speed: length(state.velocity), position: { ...state.position }, uid: afterGround.uid || state.uid });

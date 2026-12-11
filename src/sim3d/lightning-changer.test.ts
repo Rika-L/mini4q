@@ -33,12 +33,15 @@ describe("lightning dragon changer", () => {
       vehicle.reset(pose.position, pose.yaw);
       vehicle.setPlaying(true);
       let changerFrames = 0;
+      let passed = false;
       for (let step = 0; step < 20 * 60; step++) {
         vehicle.update(1 / 60);
         const state = vehicle.getState();
         if (state.uid === "changer") changerFrames++;
+        if (state.uid === "tail") passed = true;
       }
       expect(changerFrames, `lane ${lane} enters the changer`).toBeGreaterThan(0);
+      expect(passed, `lane ${lane} passes the changer`).toBe(true);
     }
   }, 60000);
 });
