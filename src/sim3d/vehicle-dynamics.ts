@@ -88,6 +88,11 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
       )
     : 0;
   const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
+  // Once stopped, a brake can hold the car against gravity. Without this the
+  // grip-capped brake lets a steep downhill push a braked car backwards.
+  const hold = input.braking && Math.abs(speed) <= 1e-6
+    ? clamp(slopeForce, -1.4 * params.lateralGripMu * normalLoad, 1.4 * params.lateralGripMu * normalLoad)
+    : 0;
   // Traction limit: the driven wheels can only put down mu*normalLoad before
   // spinning. Without this, the stall force (2.6N on a 0.15kg car) produced
   // 17 m/s^2, nearly twice the tyre friction limit, i.e. impossible launch
@@ -97,7 +102,7 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // 1.86x overshoot that gave impossible acceleration everywhere.
   const tractionLimit = 1.4 * params.lateralGripMu * normalLoad;
   const tractionForce = clamp(drive, -tractionLimit, tractionLimit);
-  const longitudinalForce = tractionForce - brake - aero - rolling + slopeForce;
+  const longitudinalForce = tractionForce - brake - aero - rolling + slopeForce - hold;
   const longitudinalAcceleration = clamp(longitudinalForce / mass, -25, 25);
 
   // Lateral grip falls as the tires spend capacity on driving/braking. Weight
