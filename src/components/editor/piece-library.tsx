@@ -19,18 +19,12 @@ import { PieceGlyph } from "./piece-glyph";
 
 /**
  * 零件库：桌面端为固定右栏，手机端为横向快捷栏 + 底部抽屉。
- * 默认展示「常用」并支持搜索/分类切换，避免一次性铺开 40+ 按钮。
+ * 默认按分类平铺展示全部零件，方便直接查找；搜索框作为辅助过滤。
  * 点击零件接到赛道末端：有选中时插在它后面，否则追加到末尾。
  */
 
-type CategoryKey = "quick" | "straight" | "corner" | "challenge";
-
-const CATEGORY_TABS: { key: CategoryKey; label: string }[] = [
-  { key: "quick", label: "常用" },
-  { key: "straight", label: "直道" },
-  { key: "corner", label: "弯道" },
-  { key: "challenge", label: "难点" },
-];
+/** 零件库分类顺序 */
+const CATEGORY_ORDER: PieceDef["category"][] = ["straight", "corner", "challenge"];
 
 /** 零件按钮的提示文案 */
 function describe(def: PieceDef): string {
@@ -59,67 +53,50 @@ function PieceButton({ def, onPick, className }: { def: PieceDef; onPick: (def: 
   );
 }
 
-/** 零件库主体：搜索 + 分类 Tab + 紧凑网格 */
+/** 按类别分组平铺的完整零件列表；搜索时只显示匹配项 */
 export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
-  const [category, setCategory] = useState<CategoryKey>("quick");
   const [query, setQuery] = useState("");
   const catalog = useMemo(() => getCatalog(5), []);
-  const quickIds = useMemo(() => new Set(getQuickPieces(5).map((def) => def.id)), []);
 
   const groups = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
-    const pieces = catalog.filter((def) => {
-      if (category === "quick" && !quickIds.has(def.id)) return false;
-      if (category !== "quick" && def.category !== category) return false;
-      if (!normalized) return true;
-      return `${def.name} ${def.id} ${categoryLabel(def.category)} ${heightLabel(def)}`.toLocaleLowerCase().includes(normalized);
-    });
-    if (category === "quick") return [{ key: "quick", label: "常用零件", pieces }];
-    return [{ key: category, label: categoryLabel(category as PieceDef["category"]), pieces }];
-  }, [catalog, category, query, quickIds]);
+    return CATEGORY_ORDER.map((category) => ({
+      category,
+      label: categoryLabel(category),
+      pieces: catalog.filter((def) => {
+        if (def.category !== category) return false;
+        if (!normalized) return true;
+        return `${def.name} ${def.id} ${heightLabel(def)}`.toLocaleLowerCase().includes(normalized);
+      }),
+    })).filter((group) => group.pieces.length > 0);
+  }, [catalog, query]);
 
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <label className="relative block">
         <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索零件名称或类型"
+          placeholder="搜索零件名称"
           aria-label="搜索零件"
           className="h-8 w-full rounded-md border bg-background pl-7 pr-2 text-xs outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/40"
         />
       </label>
-      <div role="tablist" aria-label="零件分类" className="flex flex-wrap gap-1">
-        {CATEGORY_TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={category === tab.key}
-            onClick={() => setCategory(tab.key)}
-            className={`h-7 rounded-md px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${category === tab.key ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"}`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-      {groups.map((group) => (
-        <section key={group.key} aria-label={group.label}>
-          <h3 className="mb-1 text-[10px] font-medium tracking-wide text-muted-foreground">
-            {group.label} · {group.pieces.length}
-          </h3>
-          {group.pieces.length === 0 ? (
-            <p className="rounded-md border border-dashed px-2 py-4 text-center text-[11px] text-muted-foreground">没有匹配的零件，换个关键词试试</p>
-          ) : (
+      {groups.length === 0 ? (
+        <p className="rounded-md border border-dashed px-2 py-4 text-center text-[11px] text-muted-foreground">没有匹配的零件，换个关键词试试</p>
+      ) : (
+        groups.map((group) => (
+          <section key={group.category} aria-label={group.label}>
+            <h3 className="mb-1 text-[10px] font-medium tracking-wide text-muted-foreground">{group.label}</h3>
             <div className="grid grid-cols-3 gap-1">
               {group.pieces.map((def) => (
                 <PieceButton key={def.id} def={def} onPick={onPick} />
               ))}
             </div>
-          )}
-        </section>
-      ))}
+          </section>
+        ))
+      )}
     </div>
   );
 }

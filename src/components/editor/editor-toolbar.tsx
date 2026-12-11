@@ -64,7 +64,8 @@ export function EditorToolbar() {
   const closure = layout.closure;
   const closureGap = Math.round(closure.offset);
   const closureHeight = Math.round(closure.heightDiff);
-  const hasClosureGap = closureGap > 10 || Math.abs(closureHeight) > 2;
+  // 闭合以拓扑成环为准（与底部状态栏一致）；首尾距离仅对单链赛道有意义。
+  const hasClosureGap = !closure.closed && (closureGap > 10 || Math.abs(closureHeight) > 2);
 
   const isCorner = selectedDef ? isTurningPath(selectedDef.path) : false;
   const canReverse = selectedDef?.height.kind === "profile" || selectedDef?.height.kind === "slope";
@@ -93,7 +94,9 @@ export function EditorToolbar() {
         ? `${misalignmentCount} 处接缝未对齐 · 点击磁铁按钮自动修复`
         : hasClosureGap
           ? `末端距起点 ${closureGap}cm · 高差 ${closureHeight}mm · 需手动接线`
-          : "拖动模块排序 · 右键快捷操作 · 更多操作在右上";
+          : closure.closed
+            ? `已闭合 · ${closure.loops} 环赛道`
+            : "拖动模块排序 · 右键快捷操作 · 更多操作在右上";
 
   const moreItems: MoreAction[] = [
     {
