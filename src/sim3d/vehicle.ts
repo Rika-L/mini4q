@@ -29,6 +29,8 @@ const GROUND_SNAP = 0.055;
 const MAX_SURFACE_FOLLOW_RATE = 0.55;
 /** Visual body roll per m/s^2 of cornering acceleration; saturates at MAX_VISUAL_TILT. */
 const ROLL_PER_LATERAL_ACCEL = 0.025;
+/** How strongly excess cornering demand is converted into speed loss. */
+const CORNER_SCRUB_RATE = 0.4;
 export const MAX_VISUAL_TILT = Math.PI / 18;
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
@@ -599,6 +601,25 @@ export class VehicleSimulation {
     // under-report guide-driven turns by several rad/s.
     state.yawRate = angleDelta(previousYaw, state.yaw) / dt;
     state.time += dt;
+
+    // Cornering scrub: on a roller-guided car the guide/walls choose the path,
+    // but the tyres still have to supply the centripetal force. When the
+    // requested lateral acceleration exceeds what the friction circle allows,
+    // the excess is paid for with speed (understeer) rather than the car
+    // carrying full throttle through every bend. Wall contact is excluded:
+    // there the rollers provide the cornering force, not the tyres.
+    if (state.grounded && state.wallContacts === 0 && !this.braking) {
+      const horizontal = Math.hypot(state.velocity.x, state.velocity.z);
+      const lateralDemand = horizontal * Math.abs(state.yawRate);
+      const gripCapacity = params.lateralGripMu * params.gravity;
+      if (horizontal > 0.5 && lateralDemand > gripCapacity) {
+        const excess = lateralDemand - gripCapacity;
+        const scrubFactor = Math.max(0.9, 1 - CORNER_SCRUB_RATE * excess * dt / Math.max(0.5, horizontal));
+        state.velocity.x *= scrubFactor;
+        state.velocity.z *= scrubFactor;
+        state.speed = length(state.velocity);
+      }
+    }
 
     // Visual tilt: pitch follows the road slope; roll combines road banking
     // with the centrifugal lean from cornering so bends read visually.

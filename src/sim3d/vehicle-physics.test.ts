@@ -3,7 +3,12 @@ import type { KLVisualScene } from "../jiangmen/types";
 import { DEFAULT_PHYSICS_PARAMS } from "./freebody-types";
 import { motorForce, stepDynamics, surfaceFrame } from "./vehicle-dynamics";
 import { CollisionWorld } from "./collision";
-import { VehicleSimulation } from "./vehicle";
+import { startPoseForLane, VehicleSimulation } from "./vehicle";
+import { CorridorGuide } from "./corridor";
+import track111 from "./fixtures/track-111.json";
+import { analyzeTrack } from "../core/geom";
+import { trackSchema } from "../core/model/schema";
+import { buildVisualScene } from "../jiangmen/adapter";
 
 function rampScene(slope: number): KLVisualScene {
   const points = (x0: number, x1: number, y0: number, y1: number) => [
@@ -372,5 +377,34 @@ describe("vehicle dynamics", () => {
     // the ~13 m/s^2 friction limit without eliminating the launch burst.
     expect(launch.longitudinalAcceleration).toBeLessThan(15);
     expect(launch.longitudinalAcceleration).toBeGreaterThan(9);
+  });
+
+  it("makes corner speed depend on lateral grip", () => {
+    const track = trackSchema.parse(track111);
+    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+    const startUid = track.pieces.find((piece) => piece.defId.startsWith("start"))?.uid;
+    const pose = startPoseForLane(scene, 2, { startUid })!;
+
+    const cornerSpeedFor = (lateralGripMu: number): number => {
+      const guide = CorridorGuide.buildFromStartFace(scene, startUid, 2);
+      const vehicle = new VehicleSimulation(scene, { ...DEFAULT_PHYSICS_PARAMS, lateralGripMu }, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let sum = 0;
+      let turns = 0;
+      for (let step = 0; step < 12 * 60; step++) {
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (Math.abs(state.yawRate) > 0.5 && state.speed > 1) {
+          sum += state.speed;
+          turns++;
+        }
+      }
+      return turns > 0 ? sum / turns : 0;
+    };
+
+    const lowGrip = cornerSpeedFor(0.2);
+    const normalGrip = cornerSpeedFor(DEFAULT_PHYSICS_PARAMS.lateralGripMu);
+    expect(lowGrip, "low grip corners noticeably slower").toBeLessThan(normalGrip * 0.85);
   });
 });
