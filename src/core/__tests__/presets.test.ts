@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { getCatalog } from "../catalog";
 import { BUILTIN_TRACKS, copyBuiltinTrack } from "../builtin-tracks";
 import { analyzeTrack } from "../geom";
 import { autoAlignTrack } from "../geom/auto-align";
@@ -19,17 +18,15 @@ describe("默认赛道", () => {
   });
 });
 
-describe("内置原创赛道", () => {
-  it("四条赛道平面闭合、无重叠", () => {
-    expect(BUILTIN_TRACKS).toHaveLength(4);
+describe("内置测试赛道", () => {
+  it("平面闭合、无重叠、无警告", () => {
+    expect(BUILTIN_TRACKS).toHaveLength(1);
     for (const track of BUILTIN_TRACKS) {
       expect(track.competition).toBeTruthy();
-      expect(track.prototypeImage).toMatch(/^\/builtin-tracks\//);
       const { layout, issues } = analyzeTrack(track);
       expect(layout.closure.closed).toBe(true);
-      expect(layout.closure.offset).toBeLessThan(3);
-      expect(Math.abs(layout.closure.headingDiff)).toBeLessThan(1);
       expect(issues.filter((issue) => issue.level === "error")).toEqual([]);
+      expect(issues.filter((issue) => issue.level === "warning")).toEqual([]);
     }
   });
 
@@ -42,14 +39,6 @@ describe("内置原创赛道", () => {
       expect(aligned.count, track.name).toBe(0);
       expect(aligned.track.pieces).toEqual(copy.pieces);
     }
-  });
-
-  it("合计覆盖除断崖外的全部难点模块", () => {
-    const used = new Set(BUILTIN_TRACKS.flatMap((track) => track.pieces.map((piece) => piece.defId)));
-    const challenges = getCatalog(5)
-      .filter((piece) => piece.challenge && !piece.id.startsWith("cliff-") && !["rainbow-changer","xl-saddle"].includes(piece.id))
-      .map((piece) => piece.id);
-    expect(challenges.every((id) => used.has(id))).toBe(true);
   });
 
   it("复制件拥有新 id 与 uid，且不会修改模板", () => {

@@ -125,10 +125,10 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
       <SheetContent side="right" className="flex w-80 flex-col gap-0">
         <SheetHeader>
           <SheetTitle>已保存赛道</SheetTitle>
-          <SheetDescription>内置赛道为原创高复杂度赛道，只读；复制后即可修改。个人赛道保存在本机浏览器里。</SheetDescription>
+          <SheetDescription>内置赛道只读；复制后即可修改。个人赛道保存在本机浏览器里。</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          <h3 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">内置原创赛道 · 只读</h3>
+          <h3 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">内置赛道 · 只读</h3>
           <ul className="list-none">
             {BUILTIN_TRACKS.map((track, index) => (
               <li key={track.id} className="flex items-start gap-2 border-b py-3 last:border-b-0">
