@@ -46,15 +46,15 @@ describe("导出画布的内容区与说明区分段", () => {
     const withCaption = imageLayout(bounds, 1600, 60, true);
     const without = imageLayout(bounds, 1600, 60, false);
     expect(withCaption.captionHeight).toBeGreaterThan(0);
-    expect(withCaption.contentHeight).toBe(withCaption.height - withCaption.captionHeight);
-    // 内容区恰好是不带说明时的画布高度，赛道不会被压缩或溢出
-    expect(withCaption.contentHeight).toBe(without.height);
+    // 内容区高度固定，不因是否带说明而改变；总高度只多出说明区
+    expect(withCaption.contentHeight).toBe(without.contentHeight);
+    expect(withCaption.height - without.height).toBe(withCaption.captionHeight);
   });
 
   it("无说明文字时说明区高度为 0", () => {
     const image = imageLayout(bounds, 1600, 60, false);
     expect(image.captionHeight).toBe(0);
-    expect(image.contentHeight).toBe(image.height);
+    expect(image.contentHeight).toBe(image.height - 120);
   });
 });
 
@@ -118,9 +118,10 @@ describe("导出图片底部说明文字的位置", () => {
     expect(image).toBe(canvas);
 
     const layout = imageLayout(analyzeTrack(track).layout.stats.bounds, 1600, 60, true);
-    const y = layout.height - layout.captionHeight / 2;
+    const y = layout.contentHeight + 60 + layout.captionHeight / 2;
     expect(layout.contentHeight).toBeLessThan(y);
-    expect(y).toBeLessThan(layout.height);
+    // 说明文字与水印在底部 padding 之上，距图片底边至少 60px，不再贴边被裁
+    expect(layout.height - y).toBeGreaterThanOrEqual(60);
     expect(fillText).toHaveBeenCalledWith(caption, 60, y);
   });
 });

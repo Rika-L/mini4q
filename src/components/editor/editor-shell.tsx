@@ -1,8 +1,8 @@
 "use client";
 
-import { Maximize, MousePointerClick, ZoomIn, ZoomOut } from "lucide-react";
+import { Camera, Maximize, MousePointerClick, ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { toast } from "sonner";
@@ -16,6 +16,8 @@ import { SelectionInfo } from "./selection-info";
 import { EditorHeader } from "./editor-header";
 import { useTrackPersistence, exportTrackFile, importTrackFile } from "./use-track-persistence";
 import { saveTrackImage } from "./save-image";
+import { downloadDataUrl } from "@/lib/download-data-url";
+import { safeFileName } from "@/lib/file-name";
 import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
 import { PerfIndicator } from "./perf-indicator";
@@ -40,6 +42,7 @@ const CanvasTrackScene = dynamic(() => import("@/render3d/canvas-scene").then((m
  * 右侧编辑面板只在 2D 视图出现；3D / Canvas 预览时画布占满宽度。
  */
 export function EditorShell() {
+  const capture3dRef = useRef<(() => string | null) | null>(null);
   const track = useEditorStore((state) => state.track);
   const zoom = useEditorStore((state) => Math.round(state.camera.scale * 100));
   const zoomBy = useEditorStore((state) => state.zoomBy);
@@ -99,6 +102,16 @@ export function EditorShell() {
 
   const is2d = viewMode === "2d";
 
+  const capture3d = useCallback(() => {
+    const dataUrl = capture3dRef.current?.();
+    if (!dataUrl) {
+      toast.error("3D 截图失败，请稍后重试");
+      return;
+    }
+    downloadDataUrl(dataUrl, `${safeFileName(track.name)}-3D.png`);
+    toast.success("3D 截图已保存");
+  }, [track.name]);
+
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-background text-sm">
       <EditorHeader
@@ -155,6 +168,11 @@ export function EditorShell() {
           <Toggle size="sm" variant="outline" pressed={showLabels} onPressedChange={toggleLabels} title="标出难点模块的名称" className="h-6 px-1.5 text-xs">
             难点
           </Toggle>
+          {viewMode === "3d" && (
+            <Button size="icon-xs" variant="ghost" aria-label="3D 截图" title="保存当前 3D 画面为 PNG" onClick={capture3d}>
+              <Camera className="size-3.5" />
+            </Button>
+          )}
           {viewMode === "canvas" && (
             <Toggle
               size="sm"
@@ -200,7 +218,7 @@ export function EditorShell() {
               <SelectionInfo layout={analysis.layout} />
             </>
           ) : viewMode === "3d" ? (
-            <EditorVisualScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} selectedUids={selectedUids} showLabels={showLabels} trackId={track.id} />
+            <EditorVisualScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} selectedUids={selectedUids} showLabels={showLabels} trackId={track.id} captureRef={capture3dRef} />
           ) : (
             <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
           )}

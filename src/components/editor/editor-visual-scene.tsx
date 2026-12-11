@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type RefObject } from "react";
 import type { TrackLayout } from "@/core/geom";
 import { buildVisualScene } from "@/jiangmen/adapter";
 import type { MeshColorMode } from "@/render3d/geometry";
@@ -13,6 +13,7 @@ export interface EditorVisualSceneProps {
   selectedUids?: readonly string[];
   showLabels?: boolean;
   trackId: string;
+  captureRef?: RefObject<(() => string | null) | null>;
 }
 
 /** 编辑器 3D 视图：直接复用江门 Canvas 的场景数据，不再走旧简化建模 */
@@ -23,6 +24,7 @@ export function EditorVisualScene({
   selectedUids,
   showLabels,
   trackId,
+  captureRef,
 }: EditorVisualSceneProps) {
   const scene = useMemo(() => buildVisualScene(layout, colorMode), [layout, colorMode]);
 
@@ -33,6 +35,7 @@ export function EditorVisualScene({
       selectedUid={selectedUid}
       selectedUids={selectedUids}
       showLabels={showLabels}
+      captureRef={captureRef}
     />
   );
 }

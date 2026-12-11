@@ -26,7 +26,7 @@ export interface RenderImageOptions {
 }
 
 /** 底部说明区域的高度（像素） */
-const CAPTION_HEIGHT = 64;
+const CAPTION_HEIGHT = 96;
 /** 导出画布最大高度：极端高宽比的赛道按比例整体缩小，避免生成上亿像素导致浏览器内存溢出 */
 const MAX_IMAGE_HEIGHT = 4000;
 
@@ -45,8 +45,15 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
     contentW *= scale;
   }
   const contentWidth = Math.round(contentW + padding * 2);
-  const total = Math.round(contentH + captionHeight + padding * 2);
-  return { width: contentWidth, height: total, contentHeight: total - captionHeight, captionHeight };
+  // 赛道内容区 + caption 区 + 四周留白；内容区高度明确不含 caption
+  const contentHeight = Math.round(contentH);
+  const total = contentHeight + captionHeight + padding * 2;
+  return {
+    width: contentWidth,
+    height: total,
+    contentHeight,
+    captionHeight,
+  };
 }
 
 /**
@@ -88,22 +95,38 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
     showLabels: options.showLabels ?? true,
     colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,
     rendererId: options.rendererId,
-    watermark: options.watermark,
   });
 
+  // caption 区紧接内容区与 padding 之后；中心留在说明区内，距底边至少 padding
+  const captionCenterY = contentAreaHeight + padding + CAPTION_HEIGHT / 2;
   if (options.caption) {
     const fontFamily = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-    fitCaptionFont(ctx, options.caption, imageWidth - padding * 2, fontFamily);
+    // 说明区预留水印位置，避免长赛道说明与水印重叠
+    const watermarkWidth = options.watermark ? 190 : 0;
+    const captionMaxWidth = Math.max(120, imageWidth - padding * 2 - watermarkWidth);
+    fitCaptionFont(ctx, options.caption, captionMaxWidth, fontFamily);
     ctx.fillStyle = "#0f172a";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     // 字号降到最小时仍放不下的极长文本，按像素宽度截断并加省略号
     let text = options.caption;
-    if (ctx.measureText(text).width > imageWidth - padding * 2) {
-      while (text.length > 1 && ctx.measureText(`${text}…`).width > imageWidth - padding * 2) text = text.slice(0, -1);
+    if (ctx.measureText(text).width > captionMaxWidth) {
+      while (text.length > 1 && ctx.measureText(`${text}…`).width > captionMaxWidth) text = text.slice(0, -1);
       text += "…";
     }
-    ctx.fillText(text, padding, height - CAPTION_HEIGHT / 2);
+    ctx.fillText(text, padding, captionCenterY);
+  }
+
+  // 水印放在说明区右上角，与赛道本体和说明文字分离，避免贴边/重叠
+  if (options.watermark) {
+    ctx.font = `13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+    ctx.fillStyle = "rgba(100, 116, 139, 0.7)";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    const watermarkY = options.caption
+      ? captionCenterY
+      : height - 16;
+    ctx.fillText(options.watermark, imageWidth - padding, watermarkY);
   }
 
   return canvas;

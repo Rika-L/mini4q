@@ -2,7 +2,7 @@
 
 import { Canvas, useThree } from "@react-three/fiber";
 import { Line, OrbitControls } from "@react-three/drei";
-import { useEffect, useMemo, useRef, type ElementRef } from "react";
+import { useEffect, useMemo, useRef, type ElementRef, type RefObject } from "react";
 import * as THREE from "three";
 import type { KLPoint, KLVisualLabel, KLVisualScene } from "@/jiangmen/types";
 import {
@@ -262,10 +262,12 @@ export interface VisualSceneProps {
   selectedUid?: string | null;
   /** 多选时其余选中模块 */
   selectedUids?: readonly string[];
+  /** 截图回调引用：写入后可通过该引用把当前 3D 画面导出为 PNG dataURL */
+  captureRef?: RefObject<(() => string | null) | null>;
 }
 
 /** 与江门 Canvas 3D 同源的可自由环绕预览：深蓝背景、柔和光照、环绕 / 缩放 / 平移相机 */
-export function VisualScene({ scene, trackId, showLabels = true, selectedUid, selectedUids }: VisualSceneProps) {
+export function VisualScene({ scene, trackId, showLabels = true, selectedUid, selectedUids, captureRef }: VisualSceneProps) {
   const controls = useRef<OrbitControlsRef>(null);
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
   const highlightUids = useMemo(() => {
@@ -287,12 +289,26 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
   );
   const shadowHalf = Math.min(40, span * 1.2 + 1);
   const labels = showLabels ? [...scene.labels, ...scene.difficultyLabels] : [];
+  const glRef = useRef<THREE.WebGLRenderer | null>(null);
+
+  useEffect(() => {
+    if (!captureRef) return;
+    captureRef.current = () => {
+      const canvas = glRef.current?.domElement;
+      return canvas ? canvas.toDataURL("image/png") : null;
+    };
+    return () => {
+      captureRef.current = null;
+    };
+  }, [captureRef]);
 
   return (
     <div className="absolute inset-0 touch-none" style={{ backgroundColor: VISUAL_SCENE_BACKGROUND }}>
       <Canvas
         camera={{ fov: FOV, near: 0.01, far: Math.max(500, span * 40) }}
         dpr={[1, 2]}
+        gl={{ preserveDrawingBuffer: true }}
+        onCreated={({ gl }) => { glRef.current = gl; }}
       >
         <color attach="background" args={[VISUAL_SCENE_BACKGROUND]} />
         <ambientLight intensity={0.85} />
