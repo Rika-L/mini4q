@@ -611,7 +611,11 @@ export class VehicleSimulation {
     if (state.grounded && state.wallContacts === 0 && !this.braking) {
       const horizontal = Math.hypot(state.velocity.x, state.velocity.z);
       const lateralDemand = horizontal * Math.abs(state.yawRate);
-      const gripCapacity = params.lateralGripMu * params.gravity;
+      // Match stepDynamics: tyre capacity scales with the normal load, so a
+      // banked or sloped road has proportionally less grip available.
+      const gripCapacity = params.lateralGripMu
+        * params.gravity
+        * Math.max(0.2, this.lastSurfaceNormal.y);
       if (horizontal > 0.5 && lateralDemand > gripCapacity) {
         const excess = lateralDemand - gripCapacity;
         const scrubFactor = Math.max(0.9, 1 - CORNER_SCRUB_RATE * excess * dt / Math.max(0.5, horizontal));

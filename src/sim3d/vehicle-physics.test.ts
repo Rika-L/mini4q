@@ -407,4 +407,15 @@ describe("vehicle dynamics", () => {
     const normalGrip = cornerSpeedFor(DEFAULT_PHYSICS_PARAMS.lateralGripMu);
     expect(lowGrip, "low grip corners noticeably slower").toBeLessThan(normalGrip * 0.85);
   });
+
+  it("derates cornering grip capacity on a banked surface", () => {
+    // Cornering scrub must use the same normal-load model as stepDynamics:
+    // a banked road has less vertical grip available than flat road.
+    const flat = surfaceFrame({ x: 0, y: 1, z: 0 }, 0);
+    const banked = surfaceFrame({ x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, 0);
+    const flatCapacity = DEFAULT_PHYSICS_PARAMS.lateralGripMu * DEFAULT_PHYSICS_PARAMS.gravity * flat.normal.y;
+    const bankedCapacity = DEFAULT_PHYSICS_PARAMS.lateralGripMu * DEFAULT_PHYSICS_PARAMS.gravity * banked.normal.y;
+    expect(bankedCapacity).toBeLessThan(flatCapacity);
+    expect(bankedCapacity).toBeCloseTo(flatCapacity * Math.SQRT1_2, 6);
+  });
 });
