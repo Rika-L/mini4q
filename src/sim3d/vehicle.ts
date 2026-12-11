@@ -278,7 +278,7 @@ export class VehicleSimulation {
 
     state.position = add(state.position, scale(state.velocity, dt));
 
-    const wall = this.world.resolveWalls(state.position, state.velocity, BODY_RADIUS, params.wallFriction, params.restitution);
+    const wall = this.world.resolveWalls(state.position, state.velocity, BODY_RADIUS, params.wallFriction, params.restitution, dt);
     if (wall.contacts > 0) {
       state.uid = wall.uid ?? state.uid;
       const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);

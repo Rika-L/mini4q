@@ -150,6 +150,7 @@ export class CollisionWorld {
     radius: number,
     wallFriction: number,
     restitution: number,
+    dt = 1 / 240,
   ): { contacts: number; uid: string | null; normal: Vec3 | null } {
     let contacts = 0;
     let uid: string | null = null;
@@ -212,7 +213,10 @@ export class CollisionWorld {
           velocity.z -= intoWall * (1 + restitution) * correctionNormal.z;
           const tangentialX = velocity.x - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.x;
           const tangentialZ = velocity.z - (velocity.x * correctionNormal.x + velocity.z * correctionNormal.z) * correctionNormal.z;
-          const friction = Math.min(1, wallFriction);
+          // wallFriction is a per-second coefficient. Applying the raw value on
+          // every 1/240s substep removed ~8% of tangential speed per step, so a
+          // long corner bled the car down to ~1m/s and it could never recover.
+          const friction = 1 - Math.exp(-Math.min(1, wallFriction) * 60 * dt);
           velocity.x -= tangentialX * friction;
           velocity.z -= tangentialZ * friction;
         }

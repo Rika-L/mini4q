@@ -11,6 +11,7 @@ import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, stateQuaternion } from "./vehicle";
 import { CorridorGuide } from "./corridor";
 import type { VehicleTelemetry } from "./freebody-types";
+import { MiniCarModel } from "./mini-car-model";
 
 const CAR_HEIGHT = 0.045;
 
@@ -180,16 +181,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
 
   return (
     <group ref={meshRef} visible={useFreeBodySimStore.getState().cameraMode !== "onboard"}>
-      <mesh>
-        <boxGeometry args={[0.14, 0.055, 0.26]} />
-        <meshStandardMaterial color="#dc2626" roughness={0.6} />
-      </mesh>
-      {[-1, 1].flatMap((side) => [1, -1].map((front) => (
-        <mesh key={`${side}-${front}`} position={[side * 0.076, -0.02, front * 0.09]}>
-          <sphereGeometry args={[0.011, 8, 8]} />
-          <meshStandardMaterial color="#111827" />
-        </mesh>
-      )))}
+      <MiniCarModel />
     </group>
   );
 }

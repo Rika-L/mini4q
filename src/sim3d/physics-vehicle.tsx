@@ -24,6 +24,7 @@ import { VehiclePose } from "./vehicle-pose";
 import { smoothGroundHeight } from "./ground-height";
 import { RoadHeightProbe } from "./road-height";
 import type { Sim3dTelemetry, Sim3dEventType } from "./types";
+import { MiniCarModel } from "./mini-car-model";
 
 const CAR_HEIGHT = 0.05;
 // 射线起点贴近当前车道层：高拱桥赛道有多层路面，从高处发射会先撞到上层拱桥
@@ -187,18 +188,7 @@ export function PhysicsVehicle({ scene, startX, startY, startZ, yaw, onEvents }:
       colliders={false}
     >
       <group ref={meshRef} visible={cameraMode !== "onboard"}>
-        <mesh>
-          <boxGeometry args={[0.14, 0.06, 0.26]} />
-          <meshStandardMaterial color="#dc2626" roughness={0.6} />
-        </mesh>
-        {[-1, 1].flatMap((side) =>
-          [1, -1].map((front) => (
-            <mesh key={`${side}-${front}`} position={[side * 0.076, 0, front * 0.091]}>
-              <sphereGeometry args={[0.011, 8, 8]} />
-              <meshStandardMaterial color="#1f2937" />
-            </mesh>
-          )),
-        )}
+        <MiniCarModel />
       </group>
     </RigidBody>
   );
