@@ -388,6 +388,16 @@ export class VehicleSimulation {
       // A descending road gives the car a downward surface velocity. Gravity
       // only accelerates it after it has actually left the road surface.
       state.velocity.y -= params.gravity * dt;
+      // Air drag still acts on the horizontal motion while airborne. Without
+      // it a launched car keeps full speed until it lands, which looks like a
+      // frictionless projectile rather than a light plastic mini car.
+      const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
+      if (horizontalSpeed > 0.1) {
+        const dragAccel = params.dragCoefficient * horizontalSpeed * horizontalSpeed / Math.max(0.01, params.massKg);
+        const factor = Math.max(0, 1 - dragAccel * dt / horizontalSpeed);
+        state.velocity.x *= factor;
+        state.velocity.z *= factor;
+      }
       state.airborneTime += dt;
       if (state.position.y < -0.6 && this.spawn) {
         this.reset(this.spawn.position, this.spawn.yaw);
@@ -511,7 +521,8 @@ export class VehicleSimulation {
     state.distance += Math.hypot(state.position.x - previousPosition.x, state.position.z - previousPosition.z);
     state.time += dt;
 
-    // Visual tilt: small pitch from longitudinal acceleration, roll from surface banking.
+    // Visual tilt from the road surface: pitch follows the slope along travel,
+    // roll follows the lateral banking. Longitudinal acceleration is not used.
     const targetRoll = clamp(Math.asin(clamp(-this.lastSurfaceNormal.x * right.x - this.lastSurfaceNormal.z * right.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
     const targetPitch = clamp(Math.asin(clamp(this.lastSurfaceNormal.x * forward.x + this.lastSurfaceNormal.z * forward.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
     state.roll += (targetRoll - state.roll) * Math.min(1, dt * 5);

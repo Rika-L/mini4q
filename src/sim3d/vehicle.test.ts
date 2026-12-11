@@ -33,6 +33,41 @@ function boxScene(): KLVisualScene {
 }
 
 describe("lane-free vehicle physics", () => {
+  it("bleeds horizontal speed while airborne via air drag", () => {
+    // A short elevated road: the car accelerates, runs off the edge and flies.
+    // Landing distance should shrink as air drag increases.
+    const scene = {
+      faces: [{
+        type: "road", moduleId: "cliff", laneIndex: 2, color: "#fff",
+        points: [
+          { x: 0, y: -200, z: 200 }, { x: 120, y: -200, z: 200 },
+          { x: 120, y: 200, z: 200 }, { x: 0, y: 200, z: 200 },
+        ],
+      }],
+      lines: [], ground: [], supports: [], labels: [], difficultyLabels: [], roadPrints: [],
+      bounds: { minX: 0, maxX: 120, minY: -200, maxY: 200 },
+      extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+    } as KLVisualScene;
+
+    const flyDistance = (dragCoefficient: number): number => {
+      const vehicle = new VehicleSimulation(scene, { dragCoefficient });
+      vehicle.reset({ x: 0, y: 2.045, z: 0 }, Math.PI / 2);
+      vehicle.setPlaying(true);
+      let leftRoad = false;
+      for (let step = 0; step < 240; step++) {
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (!state.grounded) leftRoad = true;
+        if (leftRoad && !state.grounded && state.position.y < 1.0) return state.position.x;
+      }
+      return vehicle.getState().position.x;
+    };
+
+    const dragDistance = flyDistance(0.05);
+    const noDragDistance = flyDistance(0);
+    expect(dragDistance).toBeLessThan(noDragDistance);
+  });
+
   it("starts on the visible road and accelerates along its own heading", () => {
     const scene = boxScene();
     const start = startPoseFromScene(scene);
