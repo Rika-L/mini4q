@@ -168,6 +168,18 @@ describe("vehicle dynamics", () => {
     expect(Math.abs(Math.abs(downhill.lateralAcceleration) - Math.abs(flat.lateralAcceleration))).toBeLessThan(0.1);
   });
 
+  it("leaves more cornering grip when coasting than under power", () => {
+    const base = {
+      forwardSpeed: 2, lateralSpeed: 2, yawRate: 0, wheelbase: 0.09,
+      surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0), params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+    };
+    const coasting = stepDynamics({ ...base, powered: false });
+    const accelerating = stepDynamics({ ...base, powered: true });
+    expect(Math.abs(coasting.lateralAcceleration)).toBeGreaterThan(
+      Math.abs(accelerating.lateralAcceleration) + 1,
+    );
+  });
+
   it("limits launch acceleration to a plausible multiple of grip", () => {
     const params = DEFAULT_PHYSICS_PARAMS;
     const launch = stepDynamics({
