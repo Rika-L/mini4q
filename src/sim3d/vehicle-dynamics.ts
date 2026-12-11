@@ -5,7 +5,7 @@ export interface SurfaceFrame {
   forward: { x: number; z: number };
   /** Surface-normal components; y is always positive. */
   normal: { x: number; y: number; z: number };
-  /** Signed slope along travel: positive means uphill. */
+  /** Signed slope along travel: positive means downhill (gravity assists). */
   slope: number;
 }
 
@@ -66,12 +66,17 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   const { params, dt } = input;
   const speed = input.forwardSpeed;
   const mass = Math.max(0.01, params.massKg);
-  const gravityLoad = mass * params.gravity;
+  const gravityForce = mass * params.gravity;
+  // Tyre load is the component of weight perpendicular to the road. On a
+  // slope that is mg*cos(theta), so both rolling resistance and available
+  // grip fall as the road gets steeper. The downhill gravity component below
+  // must keep using the full mg.
+  const normalLoad = gravityForce * (input.surface?.normal.y ?? 1);
 
   const drive = motorForce(params, speed, input.powered) * Math.sign(speed >= 0 ? 1 : -1);
   const aero = params.dragCoefficient * speed * Math.abs(speed);
-  const rolling = params.rollingResistance * gravityLoad * Math.tanh(speed / 0.15);
-  const slopeForce = input.surface ? gravityLoad * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
+  const rolling = params.rollingResistance * normalLoad * Math.tanh(speed / 0.15);
+  const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
   const longitudinalForce = drive - aero - rolling + slopeForce;
   const longitudinalAcceleration = clamp(longitudinalForce / mass, -25, 25);
 
@@ -80,7 +85,7 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // corner exit (rear-biased drive) without faking a steering input.
   const loadTransfer = clamp(Math.abs(longitudinalAcceleration) / params.gravity, 0, 1) * params.driveBias;
   const gripMu = Math.max(0.05, params.lateralGripMu * (1 - 0.35 * loadTransfer));
-  const gripLimit = gripMu * params.gravity;
+  const gripLimit = gripMu * params.gravity * (input.surface?.normal.y ?? 1);
   const demand = -input.lateralSpeed * params.wheelGrip;
   const lateralAcceleration = clamp(demand, -gripLimit, gripLimit);
 

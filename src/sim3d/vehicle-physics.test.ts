@@ -74,6 +74,18 @@ describe("vehicle dynamics", () => {
     expect(uphill.longitudinalAcceleration).toBeLessThan(flat.longitudinalAcceleration);
   });
 
+  it("reduces rolling resistance and grip with the slope normal load", () => {
+    const base = { lateralSpeed: 0, yawRate: 0, wheelbase: 0.09, powered: false, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240 };
+    const flat = stepDynamics({ ...base, forwardSpeed: 2, surface: surfaceFrame({ x: 0, y: 1, z: 0 }, Math.PI / 2) });
+    // A 45-degree bank gives normal.y = cos(45deg) ~ 0.707.
+    const banked = stepDynamics({ ...base, forwardSpeed: 2, surface: surfaceFrame({ x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, Math.PI / 2) });
+    // Same slope force sign (uphill), but less rolling drag on the steeper face.
+    expect(banked.longitudinalAcceleration).toBeGreaterThan(flat.longitudinalAcceleration);
+    const gripFlat = stepDynamics({ ...base, forwardSpeed: 2, lateralSpeed: 5, surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0) });
+    const gripBanked = stepDynamics({ ...base, forwardSpeed: 2, lateralSpeed: 5, surface: surfaceFrame({ x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, 0) });
+    expect(Math.abs(gripBanked.lateralAcceleration)).toBeLessThan(Math.abs(gripFlat.lateralAcceleration) + 1e-6);
+  });
+
   it("tapers motor force toward the rated force at top speed", () => {
     const params = DEFAULT_PHYSICS_PARAMS;
     expect(motorForce(params, 0, true)).toBeGreaterThan(params.engineForce);
