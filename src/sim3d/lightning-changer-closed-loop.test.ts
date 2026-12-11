@@ -46,9 +46,11 @@ describe("lightning changer in a closed loop", () => {
       let changerFrames = 0;
       let longestStall = 0;
       let stall = 0;
+      const distanceSamples: number[] = [];
       for (let step = 0; step < 40 * 60; step++) {
         vehicle.update(1 / 60);
         const state = vehicle.getState();
+        distanceSamples.push(state.distance);
         if (state.uid !== "changer") continue;
         changerFrames++;
         if (Math.hypot(state.velocity.x, state.velocity.z) < 0.2) {
@@ -58,8 +60,14 @@ describe("lightning changer in a closed loop", () => {
           stall = 0;
         }
       }
+      let progressStalled = false;
+      for (let start = 0; start + 120 < distanceSamples.length; start++) {
+        const delta = distanceSamples[start + 120]! - distanceSamples[start]!;
+        if (delta < 0.3) progressStalled = true;
+      }
       expect(changerFrames, `lane ${lane} reaches the changer`).toBeGreaterThan(0);
       expect(longestStall, `lane ${lane} does not stall in the changer`).toBeLessThan(60);
+      expect(progressStalled, `lane ${lane} keeps making progress in every 2s window`).toBe(false);
       expect(vehicle.getState().distance, `lane ${lane} keeps circulating`).toBeGreaterThan(50);
     }
   }, 120000);
