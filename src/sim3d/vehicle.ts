@@ -502,8 +502,12 @@ export class VehicleSimulation {
       }
     }
 
-    // A powered car wedged against geometry gets a small nudge along the wall, avoiding permanent stalls.
-    if (state.grounded && this.powered && length(state.velocity) < 0.04) {
+    // A powered car wedged against geometry gets a small nudge along the wall,
+    // avoiding permanent stalls. Use horizontal speed: on a steep slope the
+    // vertical follow component can exceed the threshold while the car is
+    // actually stuck with zero forward motion.
+    const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
+    if (state.grounded && this.powered && horizontalSpeed < 0.04) {
       this.lowSpeedTime += dt;
       if (this.lowSpeedTime > 0.8) {
         const tangent = wall.normal ? { x: -wall.normal.z, y: 0, z: wall.normal.x } : forward;
