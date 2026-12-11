@@ -53,6 +53,17 @@ describe("vehicle dynamics", () => {
     expect(vehicle.getState().position.x).toBeGreaterThan(0.1);
   });
 
+  it("does not apply the anti-stall nudge while braking", () => {
+    const vehicle = new VehicleSimulation(rampScene(0));
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
+    vehicle.setPlaying(true);
+    vehicle.setBraking(true);
+    for (let step = 0; step < 240; step++) vehicle.update(1 / 60);
+    const state = vehicle.getState();
+    expect(state.position.x).toBeLessThan(0.01);
+    expect(state.speed).toBeLessThan(0.01);
+  });
+
   it("climbs a steady uphill ramp without stalling", () => {
     // Heading +X on a ramp whose height rises with x; surfaceFrame slope is
     // negative (uphill). A powered car must still make net forward progress.
