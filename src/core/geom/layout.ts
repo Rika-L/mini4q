@@ -429,7 +429,31 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
   const end = pieces[pieces.length - 1]?.exit;
   const offset = start && end ? distance(end.x, end.y, start.x, start.y) : 0;
   const headingDiff = start && end ? normalizeAngle(end.heading - start.heading) : 0;
-  const heightDiff = start && end ? end.z - start.z : 0;
+
+  // 高度不闭合要按“实际接在一起的端口”计算，而不是数组首尾：模块可自由拖动后，
+  // 数组首尾往往根本不相邻，拿它们的高度做差会凭空报出成环高度差。
+  // 合并后的同一节点里、来自不同模块的端口高度应一致；差异最大的一对就是成环处的高度落差。
+  const heightAtPort = (portIndex: number) => {
+    const port = ports[portIndex]!;
+    const piece = pieces[port.index]!;
+    return port.end === "entry" ? piece.entry.z : piece.exit.z;
+  };
+  let heightDiff = 0;
+  for (const indices of groupByRoot(ports.length, merged.find.bind(merged))) {
+    for (let i = 0; i < indices.length; i++) {
+      for (let j = i + 1; j < indices.length; j++) {
+        const first = ports[indices[i]!]!;
+        const second = ports[indices[j]!]!;
+        if (first.index === second.index) continue;
+        // 用模块下标定向：后段模块高度减前段模块高度，符号稳定（终点高于起点为正）。
+        const [lower, upper] = first.index < second.index
+          ? [indices[i]!, indices[j]!]
+          : [indices[j]!, indices[i]!];
+        const diff = heightAtPort(upper) - heightAtPort(lower);
+        if (Math.abs(diff) > Math.abs(heightDiff)) heightDiff = diff;
+      }
+    }
+  }
 
   return {
     closed: loops === 1,
@@ -463,6 +487,18 @@ class DisjointSet {
     const rb = this.find(b);
     if (ra !== rb) this.parent[rb] = ra;
   }
+}
+
+/** 按并查集的根节点把端口编号分组，用于统计同一接合点上的端口高度差。 */
+function groupByRoot(size: number, find: (value: number) => number): number[][] {
+  const groups = new Map<number, number[]>();
+  for (let index = 0; index < size; index++) {
+    const root = find(index);
+    const group = groups.get(root);
+    if (group) group.push(index);
+    else groups.set(root, [index]);
+  }
+  return [...groups.values()];
 }
 
 function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
