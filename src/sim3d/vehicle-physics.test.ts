@@ -41,6 +41,20 @@ describe("vehicle dynamics", () => {
     expect(state.grounded).toBe(true);
   });
 
+  it("climbs a steady uphill ramp without stalling", () => {
+    // Heading +X on a ramp whose height rises with x; surfaceFrame slope is
+    // negative (uphill). A powered car must still make net forward progress.
+    const vehicle = new VehicleSimulation(rampScene(0.12));
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
+    vehicle.setPlaying(true);
+    for (let step = 0; step < 120; step++) vehicle.update(1 / 60);
+    const state = vehicle.getState();
+    expect(state.position.x, "climbs forward").toBeGreaterThan(0.5);
+    expect(state.position.y, "gains height").toBeGreaterThan(0.05);
+    expect(state.speed, "keeps moving uphill").toBeGreaterThan(0.5);
+    expect(state.grounded, "stays on the ramp").toBe(true);
+  });
+
   it("coasts downhill and uphill while staying on the surface", () => {
     for (const slope of [0.05, -0.05]) {
       const state = coastOnRamp(slope).getState();
