@@ -110,7 +110,7 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // Use only the tyre's own longitudinal force for the friction circle.
   // Gravity and aero drag also appear in longitudinalAcceleration but do not
   // consume tyre grip: coasting downhill should not rob cornering ability.
-  const tireLongUtil = Math.abs(tractionForce) / mass;
+  const tireLongUtil = (Math.abs(tractionForce) + Math.abs(brake)) / mass;
   const longUtil = Math.min(1.5, tireLongUtil / Math.max(0.1, gripBudget));
   const strength = clamp(params.frictionCircleStrength, 0, 1);
   const lateralShare = Math.sqrt(Math.max(1 - strength, 1 - strength * longUtil * longUtil));
