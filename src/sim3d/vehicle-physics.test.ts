@@ -323,6 +323,38 @@ describe("vehicle dynamics", () => {
     expect(Math.abs(accelerating.lateralAcceleration)).toBeLessThan(Math.abs(coasting.lateralAcceleration));
   });
 
+  it("reports the exact friction-circle lateral limit", () => {
+    // Remove rolling/drag so an unpowered step has no tyre longitudinal
+    // demand and therefore no load-transfer reduction of the grip budget.
+    const params = { ...DEFAULT_PHYSICS_PARAMS, rollingResistance: 0, dragCoefficient: 0 };
+    const base = {
+      forwardSpeed: 2, lateralSpeed: 2, yawRate: 0, wheelbase: 0.09,
+      powered: false, surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0), params, dt: 1 / 240,
+    };
+
+    const coasting = stepDynamics(base);
+    // With no tyre longitudinal demand the whole budget is available laterally.
+    expect(coasting.lateralGripLimit).toBeCloseTo(params.lateralGripMu * params.gravity, 4);
+    expect(Math.abs(coasting.lateralAcceleration)).toBeLessThanOrEqual(coasting.lateralGripLimit + 1e-9);
+
+    // A banked road carries less vertical load, so the limit drops with normal.y.
+    // Heading +X (π/2) makes this bank purely lateral: no slope force, so the
+    // only change to the budget is the reduced vertical load.
+    const banked = stepDynamics({ ...base, lateralSpeed: 0, surface: surfaceFrame({ x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, Math.PI / 2) });
+    expect(banked.lateralGripLimit).toBeCloseTo(params.lateralGripMu * params.gravity * Math.SQRT1_2, 4);
+    expect(banked.lateralGripLimit).toBeLessThan(coasting.lateralGripLimit);
+
+    // Throttle and brakes spend part of the shared budget, shrinking the limit.
+    const accelerating = stepDynamics({ ...base, powered: true });
+    const braking = stepDynamics({ ...base, powered: true, braking: true });
+    expect(accelerating.lateralGripLimit).toBeLessThan(coasting.lateralGripLimit);
+    expect(braking.lateralGripLimit).toBeLessThan(coasting.lateralGripLimit);
+
+    for (const result of [coasting, banked, accelerating, braking]) {
+      expect(Math.abs(result.lateralAcceleration)).toBeLessThanOrEqual(result.lateralGripLimit + 1e-9);
+    }
+  });
+
   it("does not consume cornering grip for gravity-driven acceleration", () => {
     // A downhill coast gains speed from gravity alone. Since the tyres are not
     // driving, lateral grip should be unaffected compared with a flat coast.

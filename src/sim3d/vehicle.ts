@@ -152,6 +152,7 @@ export class VehicleSimulation {
   private lastWallEvent = -Infinity;
   private lastLandingEvent = -Infinity;
   private lastSurfaceNormal: Vec3 = { x: 0, y: 1, z: 0 };
+  private corneringGripLimit = 0;
   private lowSpeedTime = 0;
   private guideSuppressedUntil = -Infinity;
   private prevStepPose: { position: Vec3; yaw: number; pitch: number; roll: number } | null = null;
@@ -358,6 +359,7 @@ export class VehicleSimulation {
       });
       forwardSpeed = dynamics.forwardSpeed;
       lateralSpeed = dynamics.lateralSpeed;
+      this.corneringGripLimit = dynamics.lateralGripLimit;
 
       const preventiveNormal = state.grounded
         ? this.world.corridorNormal(state.position, forward, BODY_RADIUS, PREVENTIVE_WALL_LOOKAHEAD)
@@ -431,6 +433,9 @@ export class VehicleSimulation {
     } else {
       // A descending road gives the car a downward surface velocity. Gravity
       // only accelerates it after it has actually left the road surface.
+      // No tyre contact means no lateral grip this step; a landing frame must
+      // not reuse the stale pre-takeoff limit in the cornering scrub.
+      this.corneringGripLimit = 0;
       state.velocity.y -= params.gravity * dt;
       // Air drag still acts on the horizontal motion while airborne. Without
       // it a launched car keeps full speed until it lands, which looks like a
@@ -611,13 +616,10 @@ export class VehicleSimulation {
     if (state.grounded && state.wallContacts === 0 && !this.braking) {
       const horizontal = Math.hypot(state.velocity.x, state.velocity.z);
       const lateralDemand = horizontal * Math.abs(state.yawRate);
-      // Match stepDynamics: tyre capacity scales with the normal load, so a
-      // banked or sloped road has proportionally less grip available.
-      const gripCapacity = params.lateralGripMu
-        * params.gravity
-        * Math.max(0.2, this.lastSurfaceNormal.y);
-      if (horizontal > 0.5 && lateralDemand > gripCapacity) {
-        const excess = lateralDemand - gripCapacity;
+      // Use the same friction-circle limit the tyre model computed this step,
+      // including normal load, load transfer and longitudinal demand.
+      if (horizontal > 0.5 && lateralDemand > this.corneringGripLimit) {
+        const excess = lateralDemand - this.corneringGripLimit;
         const scrubFactor = Math.max(0.9, 1 - CORNER_SCRUB_RATE * excess * dt / Math.max(0.5, horizontal));
         state.velocity.x *= scrubFactor;
         state.velocity.z *= scrubFactor;

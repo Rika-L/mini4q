@@ -32,6 +32,8 @@ export interface DynamicsOutput {
   yawAcceleration: number;
   longitudinalAcceleration: number;
   lateralAcceleration: number;
+  /** Available lateral acceleration (m/s^2) after the friction circle. */
+  lateralGripLimit: number;
   slipping: boolean;
 }
 
@@ -194,6 +196,7 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
     yawAcceleration,
     longitudinalAcceleration,
     lateralAcceleration,
+    lateralGripLimit: gripLimit,
     slipping: Math.abs(input.lateralSpeed) > gripLimit / Math.max(1, params.wheelGrip),
   };
 }
