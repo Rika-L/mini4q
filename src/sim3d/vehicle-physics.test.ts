@@ -153,6 +153,21 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("does not let a braked car creep downhill at low speed", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS, brakeForce: 1.2 };
+    const surface = surfaceFrame({ x: 0.5, y: 0.8, z: 0 }, Math.PI / 2);
+    let speed = 0.4;
+    for (let step = 0; step < 60; step++) {
+      const result = stepDynamics({
+        forwardSpeed: speed, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+        powered: false, braking: true, surface, params, dt: 1 / 240,
+      });
+      expect(result.forwardSpeed, `step ${step}`).toBeGreaterThanOrEqual(0);
+      speed = result.forwardSpeed;
+    }
+    expect(speed, "comes to a full stop on the downhill").toBeLessThan(0.01);
+  });
+
   it("scales the whole motor curve with engineForce", () => {
     // The engine-force slider must change launch force at every setting;
     // a fixed stall value used to leave the low end of the slider dead.

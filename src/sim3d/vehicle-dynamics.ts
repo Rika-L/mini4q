@@ -80,14 +80,20 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   const drive = motorForce(params, speed, input.powered && !input.braking) * Math.sign(speed >= 0 ? 1 : -1);
   const aero = params.dragCoefficient * speed * Math.abs(speed);
   const rolling = params.rollingResistance * normalLoad * Math.tanh(speed / 0.15);
+  const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
+  // The no-reverse cap must account for gravity pushing the car along its
+  // direction of travel. Capping the brake at |speed|*mass/dt alone lets a
+  // braked car creep down a slope: at low speed the cap shrinks below the
+  // downhill force, so gravity keeps accelerating it. Gravity that opposes
+  // travel already helps the brake and needs no extra allowance.
+  const gravityAssist = Math.max(0, Math.sign(speed) * slopeForce);
   const brake = input.braking && Math.abs(speed) > 1e-6
     ? Math.sign(speed) * Math.min(
         Math.abs(params.brakeForce) * normalLoad,
         1.4 * params.lateralGripMu * normalLoad,
-        Math.abs(speed) * mass / dt,
+        Math.abs(speed) * mass / dt + gravityAssist,
       )
     : 0;
-  const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
   // Once stopped, a brake can hold the car against gravity. Without this the
   // grip-capped brake lets a steep downhill push a braked car backwards.
   const hold = input.braking && Math.abs(speed) <= 1e-6
