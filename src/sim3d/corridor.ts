@@ -126,7 +126,7 @@ export class CorridorGuide {
   }
 
   /** Steering target a short distance ahead of the nearest corridor point. */
-  targetAhead(position: Vec3, lookahead = 1.1): Vec3 | null {
+  targetAhead(position: Vec3, lookahead = 1.1, heading?: Vec3): Vec3 | null {
     if (this.waypoints.length < 2) return null;
     // Score candidates by 3D distance: a multi-layer changer has upper and
     // lower roads sharing the same x/z footprint. Using only x/z let the car
@@ -164,10 +164,27 @@ export class CorridorGuide {
 
     let traveled = 0;
     let previous = this.waypoints[bestIndex]!;
+    let lastStep: Vec3 | null = null;
+    if (bestIndex > 0) {
+      const before = this.waypoints[bestIndex - 1]!;
+      const segment = distance2D(previous, before);
+      if (segment > 1e-6) {
+        lastStep = {
+          x: (previous.x - before.x) / segment,
+          y: (previous.y - before.y) / segment,
+          z: (previous.z - before.z) / segment,
+        };
+      }
+    }
     for (let index = bestIndex + 1; index < this.waypoints.length; index++) {
       const point = this.waypoints[index]!;
       const segment = distance2D(point, previous);
       if (segment < 1e-6) continue;
+      lastStep = {
+        x: (point.x - previous.x) / segment,
+        y: (point.y - previous.y) / segment,
+        z: (point.z - previous.z) / segment,
+      };
       if (traveled + segment >= lookahead) {
         const ratio = Math.min(1, (lookahead - traveled) / segment);
         return {
@@ -179,7 +196,30 @@ export class CorridorGuide {
       traveled += segment;
       previous = point;
     }
-    return previous;
+    // The nearest waypoint can be the end of the guide when the car overshoots
+    // a short path (e.g. a launch ramp in a loop changer). Returning the last
+    // waypoint then puts the steering target *behind* the car, so the guide
+    // turns it back into the dead end and it sticks there. Extrapolate along
+    // the final segment instead so the car keeps travelling forward.
+    // Keep the extrapolated target on the current surface height: a launch
+    // ramp's final segment points steeply upward, so a 3D extrapolation asks
+    // the car to steer into the air and makes it climb instead of flying off.
+    // Blend with the real heading when available so the target never points
+    // back toward the dead end after an overshoot.
+    const remaining = Math.max(0, lookahead - traveled);
+    const direction = lastStep
+      ? { x: lastStep.x, y: 0, z: lastStep.z }
+      : heading
+        ? { x: heading.x, y: 0, z: heading.z }
+        : null;
+    if (direction && Math.hypot(direction.x, direction.z) > 1e-6) {
+      return {
+        x: previous.x + direction.x * remaining,
+        y: position.y,
+        z: previous.z + direction.z * remaining,
+      };
+    }
+    return { ...previous, y: position.y };
   }
 }
 

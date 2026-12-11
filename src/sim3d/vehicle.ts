@@ -346,7 +346,7 @@ export class VehicleSimulation {
       // The car stays a free rigid body; this only supplies steering intent.
       // The guide is reconstructed from shared road-face edges, with no piece ports or lane order.
       if (this.powered && forwardSpeed > MIN_STEER_SPEED) {
-        const target = wallProximity > 0 ? null : this.guide.targetAhead(state.position);
+        const target = wallProximity > 0 ? null : this.guide.targetAhead(state.position, 1.1, forward);
         if (target) {
           const dx = target.x - state.position.x;
           const dz = target.z - state.position.z;
