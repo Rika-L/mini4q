@@ -55,7 +55,12 @@ export class CorridorGuide {
 
   /** Build and connect road-face nodes, optionally restricted to one lane.
    * Returns the centers of faces belonging to `startUid` for start selection. */
-  private static buildNodes(scene: KLVisualScene, lane?: number, startUid?: string): { nodes: FaceNode[]; startCenters: Vec3[] } {
+  private static buildNodes(
+    scene: KLVisualScene,
+    lane?: number,
+    startUid?: string,
+    startLane?: number,
+  ): { nodes: FaceNode[]; startCenters: Vec3[] } {
     const nodes: FaceNode[] = [];
     const ends = new Map<string, number[]>();
     const startCenters: Vec3[] = [];
@@ -77,7 +82,9 @@ export class CorridorGuide {
         z: point.y * 0.01,
       }));
       const center = scale(points.reduce(add, { x: 0, y: 0, z: 0 }), 0.25);
-      if (startUid && face.moduleId === startUid) startCenters.push(center);
+      if (startUid && face.moduleId === startUid && (startLane === undefined || face.laneIndex === startLane)) {
+        startCenters.push(center);
+      }
       const entry = midpoint(points[0]!, points[3]!);
       const exit = midpoint(points[1]!, points[2]!);
       if (distance2D(entry, exit) < 1e-5) continue;
@@ -109,7 +116,10 @@ export class CorridorGuide {
   }
 
   static buildFromStartFace(scene: KLVisualScene, startUid?: string, lane?: number): CorridorGuide {
-    const { nodes, startCenters } = this.buildNodes(scene, lane, startUid);
+    // Lane identity is only a start-face selector. Changers physically swap
+    // lanes, so restricting every waypoint to one lane cuts the guide at the
+    // first changer seam and leaves the car steering into a dead end.
+    const { nodes, startCenters } = this.buildNodes(scene, undefined, startUid, lane);
     if (nodes.length === 0) return new CorridorGuide([]);
     let start = 0;
     if (startCenters.length) {
