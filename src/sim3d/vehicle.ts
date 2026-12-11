@@ -505,9 +505,10 @@ export class VehicleSimulation {
           const tangentDelta = angleDelta(state.yaw, tangentYaw);
           const tangentYawRate = Math.min(params.wallAssist, MAX_WALL_TANGENT_YAW_RATE);
           state.wallTangentYawDelta = clamp(tangentDelta, -tangentYawRate * dt, tangentYawRate * dt);
-          const combinedWallYawDelta = turn + state.wallTangentYawDelta;
-          const totalWallYawRate = Math.max(wallYawRate, tangentYawRate);
-          state.yaw += clamp(combinedWallYawDelta, -totalWallYawRate * dt, totalWallYawRate * dt);
+          // `turn` was already applied above. Re-adding it here can rotate the
+          // chassis at twice the alignment rate, which makes wall rides twitch
+          // and needlessly scrubs speed through the cornering-loss model.
+          state.yaw += state.wallTangentYawDelta;
         }
       }
       if (state.time - this.lastWallEvent > 0.6) {
