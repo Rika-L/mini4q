@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { CorridorGuide } from "./corridor";
 import { startPoseForLane, VehicleSimulation } from "./vehicle";
 
-function downhillScene(): KLVisualScene {
+function downhillScene(grade = 0.2): KLVisualScene {
   const faces = [] as KLVisualScene["faces"];
   for (let index = -10; index < 400; index++) {
     const x0 = index * 0.5;
     const x1 = x0 + 0.5;
-    const y0 = Math.max(0, -x0) * 0.2;
-    const y1 = Math.max(0, -x1) * 0.2;
+    const y0 = Math.max(0, -x0) * grade;
+    const y1 = Math.max(0, -x1) * grade;
     faces.push({
       type: "road", moduleId: `road-${index}`, laneIndex: 2, drivable: true, color: "#fff",
       points: [
@@ -50,5 +50,27 @@ describe("downhill ramp landing", () => {
     expect(maxAirborne, "brief airborne gaps only").toBeLessThan(0.3);
     expect(reverseFrames, "no sustained reverse").toBeLessThan(30);
     expect(state.distance, "keeps moving").toBeGreaterThan(10);
+  }, 60000);
+
+  it("keeps a steep downhill crest within the surface-follow cap", () => {
+    const scene = downhillScene(0.5);
+    const vehicle = new VehicleSimulation(scene, {}, CorridorGuide.build(scene));
+    vehicle.reset({ x: -3, y: 3.045, z: 0 }, Math.PI / 2);
+    vehicle.setPlaying(true);
+    let maxVerticalSpeed = 0;
+    let maxAirborne = 0;
+    for (let step = 0; step < 15 * 60; step++) {
+      vehicle.update(1 / 60);
+      const state = vehicle.getState();
+      maxVerticalSpeed = Math.max(maxVerticalSpeed, Math.abs(state.velocity.y));
+      if (!state.grounded) maxAirborne = Math.max(maxAirborne, state.airborneTime);
+    }
+    const final = vehicle.getState();
+    // A 50% downhill crest is a real jump: airborne gravity and a short fall
+    // are expected. What must not happen is an unbounded launch or a car that
+    // never rejoins the flat road.
+    expect(maxVerticalSpeed, "no unbounded launch").toBeLessThan(8);
+    expect(maxAirborne, "lands after the jump").toBeLessThan(1.5);
+    expect(final.distance, "keeps moving").toBeGreaterThan(10);
   }, 60000);
 });
