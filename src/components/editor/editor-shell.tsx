@@ -100,7 +100,7 @@ export function EditorShell() {
   const is2d = viewMode === "2d";
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background text-sm">
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-background text-sm">
       <EditorHeader
         actions={{
           save: () => void save(),
