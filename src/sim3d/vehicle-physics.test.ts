@@ -549,6 +549,24 @@ describe("vehicle dynamics", () => {
     expect(slippingFrames).toBeGreaterThan(0);
   });
 
+  it("does not report slip during a straight launch", () => {
+    const track = trackSchema.parse(track111);
+    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+    const startUid = track.pieces.find((piece) => piece.defId.startsWith("start"))?.uid;
+    const pose = startPoseForLane(scene, 2, { startUid })!;
+    const guide = CorridorGuide.buildFromStartFace(scene, startUid, 2);
+    const vehicle = new VehicleSimulation(scene, {}, guide);
+    vehicle.reset(pose.position, pose.yaw);
+    vehicle.setPlaying(true);
+
+    let slipFrames = 0;
+    for (let step = 0; step < 60; step++) {
+      vehicle.update(1 / 60);
+      if (vehicle.getState().slipping) slipFrames++;
+    }
+    expect(slipFrames).toBe(0);
+  });
+
   it("derates cornering grip capacity on a banked surface", () => {
     // Cornering scrub must use the same normal-load model as stepDynamics:
     // a banked road has less vertical grip available than flat road.
