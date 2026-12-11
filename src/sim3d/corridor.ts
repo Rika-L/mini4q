@@ -128,6 +128,14 @@ export class CorridorGuide {
   /** Steering target a short distance ahead of the nearest corridor point. */
   targetAhead(position: Vec3, lookahead = 1.1): Vec3 | null {
     if (this.waypoints.length < 2) return null;
+    // Score candidates by 3D distance: a multi-layer changer has upper and
+    // lower roads sharing the same x/z footprint. Using only x/z let the car
+    // on the upper deck latch onto a waypoint on the lower deck, steering
+    // toward a target a metre below and eventually spinning the chassis.
+    const score = (point: Vec3): number => {
+      const flat = distance2D(point, position);
+      return Math.hypot(flat, (point.y - position.y) * 1.5);
+    };
     let bestIndex = this.cursor;
     let bestDistance = Infinity;
     // Search a window first, then fall back to a full scan after a reset/teleport.
@@ -136,7 +144,7 @@ export class CorridorGuide {
     const to = Math.min(this.waypoints.length - 1, this.cursor + window);
     for (let index = from; index <= to; index++) {
       const point = this.waypoints[index]!;
-      const distance = distance2D(point, position);
+      const distance = score(point);
       if (distance < bestDistance) {
         bestDistance = distance;
         bestIndex = index;
@@ -145,7 +153,7 @@ export class CorridorGuide {
     if (bestDistance > 1.2) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
-        const distance = distance2D(this.waypoints[index]!, position);
+        const distance = score(this.waypoints[index]!);
         if (distance < bestDistance) {
           bestDistance = distance;
           bestIndex = index;
