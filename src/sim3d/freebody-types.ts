@@ -92,6 +92,7 @@ export interface VehicleTelemetry {
   quaternion: [number, number, number, number];
   speed: number;
   grounded: boolean;
+  braking: boolean;
   distance: number;
   time: number;
   uid: string | null;

@@ -222,6 +222,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         quaternion,
         speed: state.speed,
         grounded: state.grounded,
+        braking: state.braking,
         distance: state.distance,
         time: store.time,
         uid: state.uid,

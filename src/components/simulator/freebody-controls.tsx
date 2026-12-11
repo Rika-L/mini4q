@@ -81,6 +81,7 @@ export function FreeBodyControls() {
         <span className={cn("tabular-nums", telemetry?.grounded === false ? "text-amber-600" : "text-muted-foreground")}>
           {telemetry?.grounded === false ? "腾空" : "着地"}
         </span>
+        {telemetry?.braking && <span className="text-red-600">刹车</span>}
         <span className="ml-auto tabular-nums text-muted-foreground" data-pos>
           {telemetry ? `${telemetry.position[0].toFixed(2)},${telemetry.position[1].toFixed(2)},${telemetry.position[2].toFixed(2)}` : "—"}
         </span>
