@@ -38,4 +38,29 @@ describe("free-body speed and stability", () => {
       expect(airborneFrames, `lane ${lane} stays grounded`).toBeLessThan(30);
     }
   }, 60000);
+
+  it("keeps corner speed ordered by lateral grip at default wall tuning", () => {
+    const cornerSpeedFor = (lateralGripMu: number): number => {
+      const pose = startPoseForLane(scene, 2, { startUid })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, startUid, 2);
+      const vehicle = new VehicleSimulation(scene, { lateralGripMu }, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let sum = 0;
+      let turns = 0;
+      for (let step = 0; step < 12 * 60; step++) {
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (Math.abs(state.yawRate) > 0.5 && state.speed > 1) {
+          sum += state.speed;
+          turns++;
+        }
+      }
+      return turns > 0 ? sum / turns : 0;
+    };
+
+    expect(cornerSpeedFor(0.2), "low grip corners slower than default").toBeLessThan(
+      cornerSpeedFor(DEFAULT_PHYSICS_PARAMS.lateralGripMu) * 0.9,
+    );
+  }, 60000);
 });
