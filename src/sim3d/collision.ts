@@ -268,13 +268,19 @@ export class CollisionWorld {
     }
     if (frictionNormals.length > 0 && wallFriction > 0) {
       const keep = Math.exp(-wallFriction * dt);
+      // Removing each normal component in turn double-damps velocity in a
+      // corner: the second projection sees a component already damped by the
+      // first. Tangential friction should be one exponential decay applied to
+      // the velocity that is actually free along all contacted wall planes.
+      let freeX = velocity.x;
+      let freeZ = velocity.z;
       for (const normal of frictionNormals) {
-        const intoWall = velocity.x * normal.x + velocity.z * normal.z;
-        const tangentX = velocity.x - intoWall * normal.x;
-        const tangentZ = velocity.z - intoWall * normal.z;
-        velocity.x = intoWall * normal.x + tangentX * keep;
-        velocity.z = intoWall * normal.z + tangentZ * keep;
+        const intoWall = freeX * normal.x + freeZ * normal.z;
+        freeX -= intoWall * normal.x;
+        freeZ -= intoWall * normal.z;
       }
+      velocity.x = freeX * keep + (velocity.x - freeX);
+      velocity.z = freeZ * keep + (velocity.z - freeZ);
     }
     if (normal === null && normals.length) {
       normal = normals.reduce((sum, item) => ({ x: sum.x + item.x, y: 0, z: sum.z + item.z }), { x: 0, y: 0, z: 0 });
