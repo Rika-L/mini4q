@@ -401,11 +401,16 @@ export class VehicleSimulation {
       }
 
       state.velocity = add(scale(steeredForward, forwardSpeed), scale(steeredRight, lateralSpeed));
+      // Recompute the slope for the final heading: guide/wall steering can
+      // rotate the chassis substantially within one step, and using the
+      // pre-steer slope makes the car climb or fall along its old direction
+      // while already pointing somewhere else on a banked ramp.
+      const finalSurface = surfaceFrame(ground.normal, state.yaw);
       // surface.slope is `n·forward / n.y`, which is positive when the road
       // descends along travel. The surface height gradient is its negation.
       // Cap the follow rate so a steep crest releases the car into flight
       // instead of injecting a huge vertical velocity.
-      const climbRate = -forwardSpeed * surface.slope;
+      const climbRate = -forwardSpeed * finalSurface.slope;
       state.velocity.y = clamp(climbRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
       // yawRate is recomputed from the actual heading change at the end of
       // this step (including guide, wall and recovery rotations).
