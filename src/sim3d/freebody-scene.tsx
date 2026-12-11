@@ -1,0 +1,238 @@
+﻿"use client";
+
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import { useEffect, useMemo, useRef, type ElementRef } from "react";
+import * as THREE from "three";
+import type { KLVisualScene } from "@/jiangmen/types";
+import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
+import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
+import { useFreeBodySimStore } from "@/state/sim-freebody-store";
+import { startPoseForLane, VehicleSimulation, stateQuaternion } from "./vehicle";
+import type { VehicleTelemetry } from "./freebody-types";
+
+const CAR_HEIGHT = 0.045;
+
+const livePose = {
+  x: 0, y: 0, z: 0,
+  qx: 0, qy: 0, qz: 0, qw: 1,
+  speed: 0,
+  ready: false,
+};
+
+function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
+  const geometry = useMemo(() => {
+    if (buffer.indices.length === 0) return null;
+    const result = new THREE.BufferGeometry();
+    result.setAttribute("position", new THREE.BufferAttribute(buffer.positions, 3));
+    result.setAttribute("color", new THREE.BufferAttribute(buffer.colors, 3));
+    result.setIndex(new THREE.BufferAttribute(buffer.indices, 1));
+    return result;
+  }, [buffer]);
+  if (!geometry) return null;
+  return (
+    <mesh geometry={geometry} position={buffer.key === "ground" ? [0, -0.25, 0] : undefined} renderOrder={buffer.renderOrder ?? 0}>
+      <meshBasicMaterial vertexColors side={THREE.DoubleSide} toneMapped={false} />
+    </mesh>
+  );
+}
+
+type ControlsRef = ElementRef<typeof OrbitControls>;
+
+function CameraRig({ controls, center, span }: { controls: React.RefObject<ControlsRef | null>; center: [number, number, number]; span: number }) {
+  const { camera } = useThree();
+  const mode = useFreeBodySimStore((state) => state.cameraMode);
+  const saved = useRef<{ position: THREE.Vector3; target: THREE.Vector3; fov: number } | null>(null);
+  const fitted = useRef(false);
+
+  useEffect(() => {
+    if (!controls.current || fitted.current) return;
+    fitted.current = true;
+    const distance = Math.max(2, span * 0.9);
+    camera.position.set(center[0] + distance * 0.55, center[1] + distance * 0.75, center[2] + distance * 0.55);
+    controls.current.target.set(...center);
+    controls.current.update();
+  }, [camera, controls, center, span]);
+
+  useEffect(() => {
+    const perspective = camera as THREE.PerspectiveCamera;
+    if (mode === "onboard") {
+      if (!saved.current) saved.current = { position: camera.position.clone(), target: controls.current?.target.clone() ?? new THREE.Vector3(), fov: perspective.fov };
+      if (controls.current) controls.current.enabled = false;
+      perspective.fov = 78;
+    } else {
+      if (saved.current) {
+        camera.position.copy(saved.current.position);
+        controls.current?.target.copy(saved.current.target);
+        perspective.fov = saved.current.fov;
+        saved.current = null;
+      }
+      if (controls.current) controls.current.enabled = true;
+    }
+    perspective.updateProjectionMatrix();
+  }, [camera, controls, mode]);
+
+  useFrame(() => {
+    if (!livePose.ready) return;
+    const target = new THREE.Vector3(livePose.x, livePose.y, livePose.z);
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(livePose.qx, livePose.qy, livePose.qz, livePose.qw));
+    forward.y = 0;
+    if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
+    forward.normalize();
+
+    if (mode === "onboard") {
+      const eye = target.clone().addScaledVector(forward, 0.18).add(new THREE.Vector3(0, 0.04, 0));
+      camera.position.copy(eye);
+      camera.lookAt(eye.clone().addScaledVector(forward, 2));
+      return;
+    }
+    if (mode !== "follow") return;
+    const desired = target.clone().addScaledVector(forward, -0.9).add(new THREE.Vector3(0, 1.6, 0));
+    camera.position.lerp(desired, 0.12);
+    if (controls.current) {
+      controls.current.target.lerp(target, 0.15);
+      controls.current.update();
+    }
+  });
+  return null;
+}
+
+function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; resetKey: number; lane: number; startUid?: string }) {
+  const meshRef = useRef<THREE.Group>(null);
+  const vehicle = useMemo(() => new VehicleSimulation(scene), [scene]);
+  const lastEmit = useRef(0);
+
+  useEffect(() => {
+    const start = startPoseForLane(scene, lane, { startUid });
+    if (start) vehicle.reset(start.position, start.yaw);
+  }, [scene, vehicle, resetKey]);
+
+  useFrame((_, rawDelta) => {
+    const store = useFreeBodySimStore.getState();
+    vehicle.setParams(store.params);
+    vehicle.setPowered(store.playing);
+    const events = vehicle.update(Math.min(rawDelta, 0.05));
+    if (store.playing) store.advance(rawDelta);
+    const state = vehicle.getState();
+    const quaternion = stateQuaternion(state);
+
+    if (meshRef.current) {
+      meshRef.current.position.set(state.position.x, state.position.y, state.position.z);
+      meshRef.current.quaternion.set(quaternion[0], quaternion[1], quaternion[2], quaternion[3]);
+    }
+    livePose.x = state.position.x;
+    livePose.y = state.position.y;
+    livePose.z = state.position.z;
+    livePose.qx = quaternion[0];
+    livePose.qy = quaternion[1];
+    livePose.qz = quaternion[2];
+    livePose.qw = quaternion[3];
+    livePose.speed = state.speed;
+    livePose.ready = true;
+
+    const now = performance.now();
+    if (typeof window !== "undefined") {
+      const q = quaternion;
+      // stateQuaternion is YXZ; forward is +Z rotated by yaw: (sin(2*asin(qx)), 0, cos(2*asin(qx))).
+      const heading = 2 * Math.atan2(q[0], q[3]);
+      const forwardX = Math.sin(heading);
+      const forwardZ = Math.cos(heading);
+      const windowRef = window as unknown as Record<string, unknown>;
+      windowRef.__sim3dE2E = {
+        lane,
+        x: state.position.x,
+        y: state.position.y,
+        z: state.position.z,
+        distances: Array.from({ length: 5 }, (_, index) => index),
+        progress: state.distance,
+        speed: state.speed,
+        airborne: !state.grounded,
+        uid: state.uid,
+        t: store.time,
+        hit: state.grounded,
+        quaternion: q,
+        forward: [forwardX, 0, forwardZ],
+        hereY: state.surfaceY,
+        rawGroundY: state.surfaceY,
+        visibleGroundY: state.surfaceY,
+        freeBody: true,
+      };
+    }
+
+    if (events.length || now - lastEmit.current > 100) {
+      lastEmit.current = now;
+      const telemetry: VehicleTelemetry = {
+        position: [state.position.x, state.position.y, state.position.z],
+        quaternion,
+        speed: state.speed,
+        grounded: state.grounded,
+        distance: state.distance,
+        time: store.time,
+        uid: state.uid,
+      };
+      useFreeBodySimStore.setState({ telemetry });
+      if (events.length) store.addEvents(events);
+    }
+  });
+
+  return (
+    <group ref={meshRef} visible={useFreeBodySimStore.getState().cameraMode !== "onboard"}>
+      <mesh>
+        <boxGeometry args={[0.14, 0.055, 0.26]} />
+        <meshStandardMaterial color="#dc2626" roughness={0.6} />
+      </mesh>
+      {[-1, 1].flatMap((side) => [1, -1].map((front) => (
+        <mesh key={`${side}-${front}`} position={[side * 0.076, -0.02, front * 0.09]}>
+          <sphereGeometry args={[0.011, 8, 8]} />
+          <meshStandardMaterial color="#111827" />
+        </mesh>
+      )))}
+    </group>
+  );
+}
+
+function SceneContents({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; resetKey: number; lane: number; startUid?: string }) {
+  const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
+  const controls = useRef<ControlsRef>(null);
+  const center = useMemo<[number, number, number]>(() => {
+    const bounds = geometry.bounds;
+    if (!Number.isFinite(bounds.minX)) return [0, 0, 0];
+    return [(bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2, (bounds.minZ + bounds.maxZ) / 2];
+  }, [geometry.bounds]);
+  const span = useMemo(() => {
+    const bounds = geometry.bounds;
+    return Math.max(1, bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
+  }, [geometry.bounds]);
+
+  return (
+    <>
+      <color attach="background" args={[VISUAL_SCENE_BACKGROUND]} />
+      <ambientLight intensity={0.85} />
+      <hemisphereLight intensity={0.55} color="#ffffff" groundColor="#1c2733" />
+      <directionalLight position={[2, 6, 3]} intensity={1.1} castShadow />
+      {geometry.meshes.map((buffer) => <StaticMesh key={buffer.key} buffer={buffer} />)}
+      <Vehicle key={`${resetKey}-${lane}`} scene={scene} resetKey={resetKey} lane={lane} startUid={startUid} />
+      <OrbitControls ref={controls} makeDefault enableDamping target={[0, 0, 0]} maxPolarAngle={Math.PI / 2 - 0.02} />
+      <CameraRig controls={controls} center={center} span={span} />
+    </>
+  );
+}
+
+export interface SimSceneProps {
+  scene: KLVisualScene;
+  trackId: string;
+  resetKey: number;
+}
+
+export default function FreeBodySimScene({ scene, trackId, resetKey, lane = 2, startUid }: SimSceneProps & { lane?: number; startUid?: string }) {
+  return (
+    <div className="absolute inset-0 touch-none" style={{ backgroundColor: VISUAL_SCENE_BACKGROUND }}>
+      <Canvas key={trackId} shadows camera={{ fov: 48, near: 0.02, far: 500 }} dpr={[1, 2]}>
+        <SceneContents scene={scene} resetKey={resetKey} lane={lane} startUid={startUid} />
+      </Canvas>
+    </div>
+  );
+}
+
+
+

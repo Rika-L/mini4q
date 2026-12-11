@@ -1,0 +1,133 @@
+"use client";
+
+import { Camera, Gauge, Pause, Play, RotateCcw, Settings2 } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { cn } from "@/lib/utils";
+import { FREE_BODY_SIM_RATES, useFreeBodySimStore } from "@/state/sim-freebody-store";
+import type { SimCameraMode } from "@/sim3d/freebody-types";
+
+const EVENT_LABEL: Record<string, string> = {
+  wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
+};
+
+export function FreeBodyControls() {
+  const playing = useFreeBodySimStore((state) => state.playing);
+  const time = useFreeBodySimStore((state) => state.time);
+  const rate = useFreeBodySimStore((state) => state.rate);
+  const cameraMode = useFreeBodySimStore((state) => state.cameraMode);
+  const lane = useFreeBodySimStore((state) => state.lane);
+  const telemetry = useFreeBodySimStore((state) => state.telemetry);
+  const events = useFreeBodySimStore((state) => state.events);
+  const params = useFreeBodySimStore((state) => state.params);
+  const toggle = useFreeBodySimStore((state) => state.toggle);
+  const reset = useFreeBodySimStore((state) => state.reset);
+  const setRate = useFreeBodySimStore((state) => state.setRate);
+  const setCameraMode = useFreeBodySimStore((state) => state.setCameraMode);
+  const setLane = useFreeBodySimStore((state) => state.setLane);
+  const setParams = useFreeBodySimStore((state) => state.setParams);
+  const resetParams = useFreeBodySimStore((state) => state.resetParams);
+  const [showTuning, setShowTuning] = useState(false);
+
+  const modes: Array<{ value: SimCameraMode; label: string }> = [
+    { value: "orbit", label: "环绕" },
+    { value: "follow", label: "跟随" },
+    { value: "onboard", label: "小车视角" },
+  ];
+
+  return (
+    <div className="pointer-events-auto absolute right-3 top-3 z-10 w-[min(360px,calc(100%-24px))] rounded-lg border bg-card/95 p-2.5 shadow-sm backdrop-blur-sm">
+      <div className="flex items-center gap-1.5">
+        <Button size="icon-xs" variant={playing ? "secondary" : "default"} aria-label={playing ? "暂停" : "播放"} onClick={toggle}>
+          {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+        </Button>
+        <Button size="icon-xs" variant="ghost" aria-label="重置" title="重置车辆" onClick={reset}>
+          <RotateCcw className="size-3.5" />
+        </Button>
+        <span className="tabular-nums text-xs text-muted-foreground">{time.toFixed(1)}s</span>
+        <ButtonGroup className="ml-auto">
+          {FREE_BODY_SIM_RATES.map((item) => (
+            <Button key={item} size="xs" variant={rate === item ? "secondary" : "ghost"} onClick={() => setRate(item)}>
+              {item}×
+            </Button>
+          ))}
+        </ButtonGroup>
+      </div>
+
+      <div className="mt-2 flex items-center gap-1.5 text-xs">
+        <Gauge className="size-3.5 text-muted-foreground" />
+        <span className="tabular-nums">{telemetry ? (telemetry.speed * 3.6).toFixed(1) : "0.0"} km/h</span>
+        <span className="text-muted-foreground">·</span>
+        <span className={cn("tabular-nums", telemetry?.grounded === false ? "text-amber-600" : "text-muted-foreground")}>
+          {telemetry?.grounded === false ? "腾空" : "着地"}
+        </span>
+        <span className="ml-auto tabular-nums text-muted-foreground" data-pos>
+          {telemetry ? `${telemetry.position[0].toFixed(2)},${telemetry.position[1].toFixed(2)},${telemetry.position[2].toFixed(2)}` : "—"}
+        </span>
+      </div>
+
+      <div className="mt-2 flex items-center gap-1.5">
+        <span className="text-xs text-muted-foreground">起点车道</span>
+        <ButtonGroup>
+          {[0, 1, 2, 3, 4].map((index) => (
+            <Button key={index} size="xs" variant={lane === index ? "secondary" : "ghost"}
+              aria-pressed={lane === index} title={`第 ${index + 1} 车道`} onClick={() => setLane(index)}>
+              {index + 1}
+            </Button>
+          ))}
+        </ButtonGroup>
+      </div>
+
+      <div className="mt-2 flex items-center gap-1.5">
+        <Camera className="size-3.5 text-muted-foreground" />
+        <span className="text-xs text-muted-foreground">视角</span>
+        <ButtonGroup>
+          {modes.map((mode) => (
+            <Button key={mode.value} size="xs" variant={cameraMode === mode.value ? "secondary" : "ghost"}
+              aria-pressed={cameraMode === mode.value} onClick={() => setCameraMode(mode.value)}>
+              {mode.label}
+            </Button>
+          ))}
+        </ButtonGroup>
+        <Button size="icon-xs" variant="ghost" className="ml-auto" aria-label="调校参数" onClick={() => setShowTuning((value) => !value)}>
+          <Settings2 className="size-3.5" />
+        </Button>
+      </div>
+
+      {showTuning && (
+        <div className="mt-2 space-y-1.5 border-t pt-2 text-xs">
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-muted-foreground">马达力</span>
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0.1} max={2} step={0.02} value={params.engineForce}
+              onChange={(event) => setParams({ engineForce: Number(event.target.value) })} />
+            <span className="w-8 text-right tabular-nums">{params.engineForce.toFixed(2)}</span>
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-muted-foreground">轮胎抓地</span>
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={1} max={20} step={0.5} value={params.wheelGrip}
+              onChange={(event) => setParams({ wheelGrip: Number(event.target.value) })} />
+            <span className="w-8 text-right tabular-nums">{params.wheelGrip.toFixed(1)}</span>
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 text-muted-foreground">导轮助力</span>
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0} max={40} step={1} value={params.wallAssist}
+              onChange={(event) => setParams({ wallAssist: Number(event.target.value) })} />
+            <span className="w-8 text-right tabular-nums">{params.wallAssist}</span>
+          </label>
+          <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
+        </div>
+      )}
+
+      {events.length > 0 && (
+        <div className="mt-2 truncate text-[10px] text-muted-foreground">
+          {events.slice(-3).reverse().map((event, index) => (
+            <span key={`${event.t}-${event.type}-${index}`} className="mr-2">
+              {EVENT_LABEL[event.type] ?? event.type}@{event.t.toFixed(1)}s
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
