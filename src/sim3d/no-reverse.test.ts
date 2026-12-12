@@ -12,6 +12,29 @@ const startUid = track.pieces.find((piece) => piece.defId.startsWith("start"))?.
 
 /** A wheeled mini car must never end up travelling backwards for long. */
 describe("no sustained reverse travel", () => {
+  const longRun = process.env.SIM_LONG_RUN === "1" ? it : it.skip;
+  longRun("recovers from low-speed wall crawls on every lane", () => {
+    for (const lane of [0, 1]) {
+      const pose = startPoseForLane(scene, lane, { startUid })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, startUid, lane);
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let lowRun = 0;
+      let longestLowRun = 0;
+      for (let step = 0; step < 185 * 60; step++) {
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (state.speed < 0.6) {
+          lowRun++;
+          longestLowRun = Math.max(longestLowRun, lowRun);
+        } else lowRun = 0;
+      }
+      expect(longestLowRun, `lane ${lane} low-speed frames`).toBeLessThan(120);
+      expect(vehicle.getState().distance, `lane ${lane} distance`).toBeGreaterThan(300);
+    }
+  }, 300000);
+
   it("keeps every lane aligned with its direction of travel", () => {
     for (let lane = 0; lane < 5; lane++) {
       const pose = startPoseForLane(scene, lane, { startUid })!;

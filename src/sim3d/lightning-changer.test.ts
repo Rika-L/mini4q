@@ -119,6 +119,54 @@ describe("lightning dragon changer", () => {
     }
   }, 120000);
 
+  it("still crosses the changer when braked under extreme tuning sliders", () => {
+    const layouts: Array<{ name: string; params: Partial<PhysicsParams> }> = [
+      { name: "slow motor", params: { engineForce: 0.1, maxSpeed: 1 } },
+      { name: "fast motor", params: { engineForce: 8, stallForce: 8, maxSpeed: 15 } },
+      { name: "low grip", params: { lateralGripMu: 0.2, wheelGrip: 1, frictionCircleStrength: 1 } },
+      { name: "high grip", params: { lateralGripMu: 2, wheelGrip: 20, frictionCircleStrength: 0 } },
+      { name: "sticky walls", params: { wallFriction: 0.1, wallAssist: 0 } },
+      { name: "slippery walls", params: { wallFriction: 0, wallAssist: 4 } },
+    ];
+    for (const layout of layouts) {
+      for (let lane = 0; lane < 5; lane++) {
+        const pose = startPoseForLane(scene, lane, { startUid: "start" })!;
+        const guide = CorridorGuide.buildFromStartFace(scene, "start", lane);
+        const vehicle = new VehicleSimulation(scene, layout.params, guide);
+        vehicle.reset(pose.position, pose.yaw);
+        vehicle.setPlaying(true);
+        let brakeFrames = 0;
+        let braked = false;
+        let changerRun = 0;
+        let maxChangerRun = 0;
+        let longestStall = 0;
+        let stall = 0;
+        for (let step = 0; step < 45 * 60; step++) {
+          if (!braked && vehicle.getState().uid === "changer" && changerRun > 10) {
+            vehicle.setBraking(true);
+            brakeFrames = 30;
+            braked = true;
+          }
+          if (brakeFrames > 0 && --brakeFrames === 0) vehicle.setBraking(false);
+          vehicle.update(1 / 60);
+          const state = vehicle.getState();
+          if (state.uid === "changer") {
+            changerRun++;
+            maxChangerRun = Math.max(maxChangerRun, changerRun);
+            if (Math.hypot(state.velocity.x, state.velocity.z) < 0.2) {
+              stall++;
+              longestStall = Math.max(longestStall, stall);
+            } else stall = 0;
+          } else changerRun = 0;
+        }
+        const label = `${layout.name} lane ${lane}`;
+        expect(braked, `${label} reaches the changer`).toBe(true);
+        expect(longestStall, `${label} does not wedge after braking`).toBeLessThan(300);
+        expect(maxChangerRun, `${label} leaves after braking`).toBeLessThan(300);
+      }
+    }
+  }, 180000);
+
   it("lets every lane enter the changer and keep moving", () => {
     for (let lane = 0; lane < 5; lane++) {
       const pose = startPoseForLane(scene, lane, { startUid: "start" })!;

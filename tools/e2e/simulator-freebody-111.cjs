@@ -13,10 +13,16 @@ const BASE_URL = process.env.SIM_BASE_URL || "http://localhost:3100/simulator";
 const OUT_DIR = path.resolve(process.env.SIM_E2E_OUT || "tools/e2e/artifacts/simulator-freebody-111");
 const CHROME = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const RUN_SECONDS = Number(process.env.SIM_RUN_SECONDS || 5);
+const CAMERA_MODE = process.env.SIM_CAMERA_MODE || "跟随";
+const CAMERA_MODE_ID = process.env.SIM_CAMERA_MODE_ID || "follow";
+const BRAKE_IN_CHANGER = process.env.SIM_BRAKE_IN_CHANGER === "1";
+const BRAKE_HOLD_MS = Number(process.env.SIM_BRAKE_HOLD_MS || 500);
+const GATE_CAMERA = process.env.SIM_GATE_CAMERA === "1";
 const LANE_TOLERANCE = Number(process.env.SIM_LANE_TOLERANCE || 9);
 const HEIGHT_JUMP = Number(process.env.SIM_HEIGHT_JUMP || 0.35);
 const MIN_FRAMES = 5;
 const LANES = [1, 2, 3, 4, 5];
+const CHANGER_UID = "mxfjivju-q9i9oqq0";
 
 const round = (value, digits = 3) => {
   if (!Number.isFinite(value)) return value;
@@ -126,8 +132,13 @@ async function collectCameraStability(outDirectory) {
     positionStepMaxM: maxMetric("positionStepM"),
     targetStepMaxM: maxMetric("targetStepM"),
   } : null;
+  if (summary) {
+    summary.pass = summary.yawMaxDeg <= 6 && summary.yawP95Deg <= 2 && summary.yawRateMaxDegPerSec <= 260;
+  }
   return {
-    note: "camera samples are informational only; app default camera mode is orbit, this run samples follow mode",
+    note: GATE_CAMERA
+      ? `camera stability gate enabled; this run samples ${CAMERA_MODE_ID} mode`
+      : `camera samples are informational only; this run samples ${CAMERA_MODE_ID} mode`,
     byLane,
     summary,
   };
@@ -209,7 +220,8 @@ async function collectYawStability(results, outDirectory) {
     rateP99DegPerSec: round(Math.max(...yawValues.map((value) => value.rateP99DegPerSec)), 1),
     rateMaxDegPerSec: round(Math.max(...yawValues.map((value) => value.rateMaxDegPerSec)), 1),
   };
-  summary.pass = summary.meanProgress >= 29.0 && summary.rmsDeg <= 1.35 &&
+  const minimumProgress = BRAKE_IN_CHANGER ? 10.0 : 29.0;
+  summary.pass = summary.meanProgress >= minimumProgress && summary.rmsDeg <= 1.35 &&
     summary.rateP95DegPerSec <= 360 && summary.rateP99DegPerSec <= 520 &&
     summary.rateMaxDegPerSec <= 1500;
   return { byLane: yawByLane, summary };
@@ -329,7 +341,7 @@ function analyze(records, laneIndex) {
     airborneFrames,
     changerFrames,
     uniqueUids: uids.size,
-    visitedChangerUids: [...uids].filter((uid) => typeof uid === "string" && uid.includes("rainbow")),
+    visitedChangerUids: [...uids].filter((uid) => uid === CHANGER_UID),
     examples,
   };
   if (stats.frames < MIN_FRAMES) failures.push(`too few frames (${stats.frames} < ${MIN_FRAMES})`);
@@ -483,7 +495,7 @@ async function main() {
     );
     const laneTitles = LANES.map((lane) => `第 ${lane} 车道`);
     const unwantedTrackButtons = trackButtons.filter((title) =>
-      title && !laneTitles.includes(title) && title !== "重置车辆" && title !== "调校参数",
+      title && !laneTitles.includes(title) && title !== "重置车辆" && title !== "调校参数" && title !== "刹车",
     );
     const snapshotOk = unwantedTrackButtons.length === 0;
 
@@ -526,23 +538,51 @@ async function main() {
         await ensurePaused(page);
         await resetVehicle(page);
         await selectLane(page, lane);
-        await selectCameraMode(page, "跟随");
+        await selectCameraMode(page, CAMERA_MODE);
         await ensurePlaying(page);
-        await page.waitForFunction(() => {
+        await page.waitForFunction((expectedMode) => {
           const camera = window.__sim3dCameraE2E;
-          return Boolean(camera) && camera.mode === "follow" && Number.isFinite(camera.yaw) &&
+          return Boolean(camera) && camera.mode === expectedMode && Number.isFinite(camera.yaw) &&
             Array.isArray(camera.position) && Array.isArray(camera.target);
-        }, undefined, { timeout: 15000 });
+        }, CAMERA_MODE_ID, { timeout: 15000 });
         await installSampler(page, true);
+        let brakeDone = !BRAKE_IN_CHANGER;
+        let brakeTimer = null;
+        if (BRAKE_IN_CHANGER) {
+          await page.waitForFunction((uid) => window.__sim3dE2E?.uid === uid, CHANGER_UID, {
+            timeout: Math.max(30000, RUN_SECONDS * 6000),
+          });
+          const brakeButton = page.locator('button[aria-label="刹车"]');
+          await brakeButton.dispatchEvent("pointerdown");
+          brakeTimer = setTimeout(() => {
+            brakeButton.dispatchEvent("pointerup").finally(() => { brakeDone = true; });
+          }, BRAKE_HOLD_MS);
+        }
         await page.waitForFunction((seconds) => {
           const records = window.__sim111Sampler?.records;
           return Boolean(records && records.length > 1 && (records.at(-1).t - records[0].t) >= seconds);
         }, RUN_SECONDS, { timeout: Math.max(30000, RUN_SECONDS * 6000) });
+        if (brakeTimer) clearTimeout(brakeTimer);
+        if (!brakeDone) {
+          await page.locator('button[aria-label="刹车"]').dispatchEvent("pointerup");
+          brakeDone = true;
+        }
         const samplerResult = await stopSampler(page);
         const records = samplerResult.records;
         await ensurePaused(page);
         const cameraRecords = Array.isArray(samplerResult.cameraRecords) ? samplerResult.cameraRecords : [];
         Object.assign(record, analyze(records, lane - 1));
+        if (BRAKE_IN_CHANGER) {
+          const changerFrames = records.filter((sample) => sample.uid === CHANGER_UID);
+          const leftAfterBrake = changerFrames.length > 0 &&
+            records.some((sample, index) => index > records.indexOf(changerFrames.at(-1)) && sample.uid !== CHANGER_UID);
+          record.brakeInChanger = true;
+          record.leftAfterBrake = leftAfterBrake;
+          if (!leftAfterBrake) {
+            record.pass = false;
+            record.failures.push("did not leave the changer after braking");
+          }
+        }
         await page.screenshot({ path: path.join(OUT_DIR, `lane-${lane}.png`), fullPage: false });
         await fs.writeFile(path.join(OUT_DIR, `lane-${lane}.json`), JSON.stringify(records, null, 2), "utf8");
         await fs.writeFile(path.join(OUT_DIR, `lane-${lane}.camera.json`), JSON.stringify(cameraRecords, null, 2), "utf8");
@@ -597,6 +637,15 @@ async function main() {
     } else {
       console.log("YAW_STABILITY unavailable: lane artifacts missing");
       process.exitCode = 1;
+    }
+    if (GATE_CAMERA) {
+      if (!cameraStability.summary) {
+        console.log("CAMERA_STABILITY unavailable: lane artifacts missing");
+        process.exitCode = 1;
+      } else if (!cameraStability.summary.pass) {
+        console.log("CAMERA_STABILITY gate failed");
+        process.exitCode = 1;
+      }
     }
   } catch (error) {
     fatal = error;
