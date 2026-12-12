@@ -1,0 +1,52 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+describe("withBasePath", () => {
+  const original = process.env.NEXT_PUBLIC_BASE_PATH;
+
+  beforeEach(() => {
+    vi.resetModules();
+    process.env.NEXT_PUBLIC_BASE_PATH = "/mini4q";
+  });
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_BASE_PATH = original;
+    vi.resetModules();
+  });
+
+  async function loadWithBasePath() {
+    const basePathModule = await import("./base-path");
+    return basePathModule.withBasePath;
+  }
+
+  it("adds the base path and .html to page links", async () => {
+    const withBasePath = await loadWithBasePath();
+    expect(withBasePath("/simulator")).toBe("/mini4q/simulator.html");
+    expect(withBasePath("/models/straight-full")).toBe("/mini4q/models/straight-full.html");
+    expect(withBasePath("/")).toBe("/mini4q/");
+  });
+
+  it("does not append .html to asset paths", async () => {
+    const withBasePath = await loadWithBasePath();
+    expect(withBasePath("/images/structure-1.jpg")).toBe("/mini4q/images/structure-1.jpg");
+    expect(withBasePath("/_next/static/chunk.js")).toBe("/mini4q/_next/static/chunk.js");
+  });
+
+  it("is idempotent for already prefixed links", async () => {
+    const withBasePath = await loadWithBasePath();
+    expect(withBasePath("/mini4q/simulator.html")).toBe("/mini4q/simulator.html");
+    expect(withBasePath("/mini4q/simulator")).toBe("/mini4q/simulator.html");
+  });
+
+  it("leaves links untouched without a base path", async () => {
+    delete process.env.NEXT_PUBLIC_BASE_PATH;
+    vi.resetModules();
+    const withBasePath = await loadWithBasePath();
+    expect(withBasePath("/simulator")).toBe("/simulator");
+    expect(withBasePath("https://example.com/simulator")).toBe("https://example.com/simulator");
+  });
+
+  it("normalizes a bare base path to the site root", async () => {
+    const withBasePath = await loadWithBasePath();
+    expect(withBasePath("/mini4q")).toBe("/mini4q/");
+  });
+});

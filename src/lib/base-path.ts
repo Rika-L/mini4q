@@ -5,9 +5,33 @@
  */
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/\/$/, "") ?? "";
 
-/** 给站内根相对路径补上部署子路径；外部链接和已经是子路径的地址原样返回。 */
+/**
+ * 给站内根相对路径补上部署子路径；外部链接和已经是子路径的地址原样返回。
+ *
+ * Pages 构建是静态导出，产物是 `/editor.html` 这样的文件；GitHub Pages 不会
+ * 自动把无扩展名路径解析到对应 HTML，因此站内链接必须带 `.html`。
+ * 本地开发和桌面端静态导出仍用无扩展名路径：开发服务器能正常路由，桌面端
+ * WebView 的协议处理器也会自动回退到 `.html`。
+ */
 export function withBasePath(path: string): string {
-  if (!BASE_PATH || !path.startsWith("/")) return path;
-  if (path === BASE_PATH || path.startsWith(`${BASE_PATH}/`)) return path;
-  return `${BASE_PATH}${path}`;
+  if (!path.startsWith("/")) return path;
+
+  const withoutBase = BASE_PATH && (path === BASE_PATH || path.startsWith(`${BASE_PATH}/`))
+    ? path.slice(BASE_PATH.length) || "/"
+    : path;
+
+  if (!BASE_PATH) return path;
+  return `${BASE_PATH}${withHtmlExtension(withoutBase)}`;
+}
+
+function isPagePath(path: string): boolean {
+  if (path === "/") return true;
+  const lastSegment = path.slice(path.lastIndexOf("/") + 1);
+  if (!lastSegment || lastSegment.startsWith(".")) return false;
+  return !lastSegment.includes(".");
+}
+
+function withHtmlExtension(path: string): string {
+  if (path === "/" || !isPagePath(path)) return path;
+  return `${path}.html`;
 }
