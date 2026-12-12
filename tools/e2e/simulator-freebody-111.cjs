@@ -17,6 +17,7 @@ const CAMERA_MODE = process.env.SIM_CAMERA_MODE || "跟随";
 const CAMERA_MODE_ID = process.env.SIM_CAMERA_MODE_ID || "follow";
 const BRAKE_IN_CHANGER = process.env.SIM_BRAKE_IN_CHANGER === "1";
 const BRAKE_HOLD_MS = Number(process.env.SIM_BRAKE_HOLD_MS || 500);
+const GATE_CAMERA = process.env.SIM_GATE_CAMERA === "1";
 const LANE_TOLERANCE = Number(process.env.SIM_LANE_TOLERANCE || 9);
 const HEIGHT_JUMP = Number(process.env.SIM_HEIGHT_JUMP || 0.35);
 const MIN_FRAMES = 5;
@@ -131,8 +132,13 @@ async function collectCameraStability(outDirectory) {
     positionStepMaxM: maxMetric("positionStepM"),
     targetStepMaxM: maxMetric("targetStepM"),
   } : null;
+  if (summary) {
+    summary.pass = summary.yawMaxDeg <= 6 && summary.yawP95Deg <= 2 && summary.yawRateMaxDegPerSec <= 260;
+  }
   return {
-      note: `camera samples are informational only; this run samples ${CAMERA_MODE_ID} mode`,
+    note: GATE_CAMERA
+      ? `camera stability gate enabled; this run samples ${CAMERA_MODE_ID} mode`
+      : `camera samples are informational only; this run samples ${CAMERA_MODE_ID} mode`,
     byLane,
     summary,
   };
@@ -631,6 +637,15 @@ async function main() {
     } else {
       console.log("YAW_STABILITY unavailable: lane artifacts missing");
       process.exitCode = 1;
+    }
+    if (GATE_CAMERA) {
+      if (!cameraStability.summary) {
+        console.log("CAMERA_STABILITY unavailable: lane artifacts missing");
+        process.exitCode = 1;
+      } else if (!cameraStability.summary.pass) {
+        console.log("CAMERA_STABILITY gate failed");
+        process.exitCode = 1;
+      }
     }
   } catch (error) {
     fatal = error;
