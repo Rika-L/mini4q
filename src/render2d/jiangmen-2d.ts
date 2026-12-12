@@ -21,6 +21,7 @@ interface JiangmenDrawInput {
   /** 多选时的其它选中模块：江门画法用虚线高亮，与主选中的实线区分 */
   selectedUids?: readonly string[];
   showGrid?: boolean;
+  gridStep?: number;
   colorMode?: "family" | "height";
   /** 使用标准平面足迹（图鉴、缩略图与编辑器 2D 画布均已启用） */
   planFootprint?: boolean;
@@ -270,6 +271,12 @@ export function drawJiangmenTrack2D(
   });
 
   const heightMode = input.colorMode !== "family";
+  const gridStepCm = [1, 5, 10, 20, 50, 100].find((step) => step === input.gridStep) ?? 10;
+  const gridStepPx = (gridStepCm / CM_TO_UNITS) * camera.scale;
+  // 江门绘制器按屏幕像素画装饰网格；这里把仓库的厘米步长换算成当前缩放下的像素间距。
+  // 小于 10px 时直接隐藏，避免高密度网格把赛道淹掉。
+  const customGrid = input.gridStep !== undefined;
+  const showGrid = (input.showGrid ?? true) && gridStepPx >= 10;
   const draw = () => drawTrack2D(
     ctx,
     size.width,
@@ -280,7 +287,8 @@ export function drawJiangmenTrack2D(
       transform: { scale: camera.scale / CM_TO_UNITS, toScreen, toWorld },
       zoom: camera.scale,
       viewport: { x: 0, y: 0 },
-      showGrid: input.showGrid ?? true,
+      // 自定义步长时由本文件在赛道绘制后覆盖网格；关闭原生装饰网格避免双层网格。
+      showGrid: customGrid ? false : showGrid,
       showConnections: false,
       showDifficultyLabels: false,
       overlay: false,
@@ -292,6 +300,28 @@ export function drawJiangmenTrack2D(
 
   if (heightMode) withHeightSurfaceColor(draw);
   else draw();
+
+  if (showGrid && input.gridStep !== undefined) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.save();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.lineWidth = 1;
+    const originX = size.width / 2 - camera.x * camera.scale;
+    const originY = size.height / 2 - camera.y * camera.scale;
+    const startX = ((originX % gridStepPx) + gridStepPx) % gridStepPx;
+    const startY = ((originY % gridStepPx) + gridStepPx) % gridStepPx;
+    ctx.beginPath();
+    for (let x = startX; x <= size.width; x += gridStepPx) {
+      ctx.moveTo(Math.round(x) + 0.5, 0);
+      ctx.lineTo(Math.round(x) + 0.5, size.height);
+    }
+    for (let y = startY; y <= size.height; y += gridStepPx) {
+      ctx.moveTo(0, Math.round(y) + 0.5);
+      ctx.lineTo(size.width, Math.round(y) + 0.5);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
 
   blendJoinedSeams(ctx, layout, camera, size, dpr);
   drawModuleSeams(ctx, layout, camera, size, dpr);

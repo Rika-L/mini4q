@@ -2,6 +2,7 @@
 
 import { Ellipsis, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import type { DragEvent } from "react";
 import { getCatalog, getPieceDef, getQuickPieces } from "@/core/catalog";
 import type { PieceDef } from "@/core/model/types";
 import { categoryLabel, heightLabel, pairingHint, rollLabel, sizeLabel } from "@/lib/piece-format";
@@ -21,6 +22,7 @@ import { PieceGlyph } from "./piece-glyph";
  * 零件库：桌面端为固定右栏，手机端为横向快捷栏 + 底部抽屉。
  * 默认按分类平铺展示全部零件，方便直接查找；搜索框作为辅助过滤。
  * 点击零件接到赛道末端：有选中时插在它后面，否则追加到末尾。
+ * 也支持把零件拖到画布指定位置：落点写入自由位姿，可按 Alt/Shift/Ctrl/⌘ 选择插到命中模块前/后。
  */
 
 /** 零件库分类顺序 */
@@ -38,6 +40,10 @@ function describe(def: PieceDef): string {
 }
 
 function PieceButton({ def, onPick, className }: { def: PieceDef; onPick: (def: PieceDef) => void; className?: string }) {
+  const onDragStart = (event: DragEvent<HTMLButtonElement>) => {
+    event.dataTransfer.setData("application/x-mini4qu-piece", def.id);
+    event.dataTransfer.effectAllowed = "copy";
+  };
   return (
     <Button
       variant="outline"
@@ -46,6 +52,8 @@ function PieceButton({ def, onPick, className }: { def: PieceDef; onPick: (def: 
       title={describe(def)}
       aria-label={`添加${def.name}`}
       onClick={() => onPick(def)}
+      draggable
+      onDragStart={onDragStart}
     >
       <PieceGlyph def={def} />
       <span className="truncate text-[10px] leading-tight">{def.name}</span>
@@ -70,6 +78,8 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
       }),
     })).filter((group) => group.pieces.length > 0);
   }, [catalog, query]);
+  const resultCount = groups.reduce((sum, group) => sum + group.pieces.length, 0);
+  const firstMatch = groups[0]?.pieces[0];
 
   return (
     <div className="flex flex-col gap-3">
@@ -78,11 +88,18 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索零件名称"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setQuery("");
+            else if (event.key === "Enter" && firstMatch) onPick(firstMatch);
+          }}
+          placeholder="搜索零件名称，回车添加"
           aria-label="搜索零件"
           className="h-8 w-full rounded-md border bg-background pl-7 pr-2 text-xs outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/40"
         />
       </label>
+      {query.trim() && (
+        <p className="text-[10px] text-muted-foreground" aria-live="polite">找到 {resultCount} 个零件</p>
+      )}
       {groups.length === 0 ? (
         <p className="rounded-md border border-dashed px-2 py-4 text-center text-[11px] text-muted-foreground">没有匹配的零件，换个关键词试试</p>
       ) : (

@@ -1,13 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Flag, Layers3, LibraryBig, MapPinned, House } from "lucide-react";
+import { ArrowLeft, CarFront, Flag, Layers3, LibraryBig, MapPinned, House } from "lucide-react";
 import { SiteLink as Link } from "@/components/site-link";
 import { withBasePath } from "@/lib/base-path";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/editor", label: "编辑器", icon: Layers3 },
+  { href: "/simulator", label: "小车模拟", icon: CarFront },
   { href: "/catalog", label: "零件规范", icon: MapPinned },
   { href: "/models", label: "模型图鉴", icon: LibraryBig },
   { href: "/progress", label: "开发进度", icon: Flag },

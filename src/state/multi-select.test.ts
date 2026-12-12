@@ -38,6 +38,14 @@ describe("连续多选", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([2]);
   });
 
+  it("选中同型号可跨区间选择所有相同 defId 的模块", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((p) => p.uid);
+    store.select(uids[1]!);
+    store.selectSameType();
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2, 3]);
+  });
+
   it("整体旋转只影响选区内的模块", () => {
     const store = useEditorStore.getState();
     const uids = store.track.pieces.map((p) => p.uid);
@@ -71,6 +79,54 @@ describe("连续多选", () => {
     // 选区外不动
     expect(after[0]!.x).toBeCloseTo(before[0]!.x, 3);
     expect(after[3]!.x).toBeCloseTo(before[3]!.x, 3);
+  });
+});
+
+describe("非连续多选", () => {
+  beforeEach(() => setup());
+
+  it("Ctrl/⌘+点击加入离散模块，再点一次移出", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 3]);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1]);
+  });
+
+  it("离散选择参与整体旋转与镜像", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    useEditorStore.getState().rotateSelected(15);
+    useEditorStore.getState().toggleFlipSelected();
+    const pieces = useEditorStore.getState().track.pieces;
+    expect(pieces[1]).toMatchObject({ turn: 15, flip: true });
+    expect(pieces[3]).toMatchObject({ turn: 15, flip: true });
+    expect(pieces[2]).toMatchObject({ turn: 0, flip: false });
+  });
+
+  it("离散选择删除后只移除选中的模块", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    useEditorStore.getState().removeSelected();
+    expect(useEditorStore.getState().track.pieces.map((piece) => piece.uid)).toEqual([uids[0], uids[2]]);
+  });
+
+  it("离散选择拖动时整组一起平移", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    const before = buildLayout(useEditorStore.getState().track).pieces.map((piece) => ({ x: piece.entry.x, y: piece.entry.y }));
+    useEditorStore.getState().beginDrag(uids[1]!, { x: before[1]!.x, y: before[1]!.y });
+    expect(useEditorStore.getState().drag?.groupOrigins?.size).toBe(2);
+    useEditorStore.getState().moveDrag({ x: before[1]!.x + 30, y: before[1]!.y + 20 });
+    useEditorStore.getState().endDrag();
+    const after = buildLayout(useEditorStore.getState().track).pieces.map((piece) => ({ x: piece.entry.x, y: piece.entry.y }));
+    expect(after[1]!.x - before[1]!.x).toBeCloseTo(30, 3);
+    expect(after[3]!.x - before[3]!.x).toBeCloseTo(30, 3);
+    expect(after[2]!.x).toBeCloseTo(before[2]!.x, 3);
   });
 });
 
@@ -116,6 +172,49 @@ describe("框选", () => {
     store.selectBox({ x: 5000, y: 5000, w: 10, h: 10 });
     expect(useEditorStore.getState().selection).toBeNull();
     expect(useEditorStore.getState().selectedIndices()).toEqual([]);
+  });
+
+  it("Shift 框选加入选区，Alt 框选移出选区", () => {
+    const store = useEditorStore.getState();
+    store.selectBox({ x: -20, y: -30, w: 120, h: 60 });
+    const initial = useEditorStore.getState().selectedIndices();
+    expect(initial.length).toBeGreaterThan(0);
+
+    store.select(useEditorStore.getState().track.pieces[0]!.uid);
+    store.selectBoxWithMode({ x: 100, y: -30, w: 200, h: 60 }, "add");
+    const added = useEditorStore.getState().selectedIndices();
+    expect(added.length).toBeGreaterThan(1);
+    expect(added).toContain(0);
+
+    store.selectBoxWithMode({ x: -20, y: -30, w: 120, h: 60 }, "remove");
+    const removed = useEditorStore.getState().selectedIndices();
+    expect(removed).not.toContain(0);
+  });
+});
+
+describe("选区批量操作", () => {
+  beforeEach(() => setup());
+
+  it("全选覆盖所有模块，反选得到补集", () => {
+    const store = useEditorStore.getState();
+    const total = store.track.pieces.length;
+    store.selectAll();
+    expect(useEditorStore.getState().selectedIndices()).toEqual([0, 1, 2, 3]);
+    store.invertSelection();
+    expect(useEditorStore.getState().selectedIndices()).toEqual([]);
+    store.select(useEditorStore.getState().track.pieces[1]!.uid);
+    store.invertSelection();
+    expect(useEditorStore.getState().selectedIndices()).toEqual([0, 2, 3]);
+    expect(total).toBe(4);
+  });
+
+  it("仅保留选中把离散选择收拢为完整选区", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    useEditorStore.getState().keepOnlySelected();
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 3]);
+    expect(useEditorStore.getState().selection).toEqual({ anchor: 1, head: 1, extra: [3] });
   });
 });
 
@@ -216,6 +315,39 @@ describe("多选批量镜像与反接", () => {
     }
     expect(useEditorStore.getState().drag).toBeNull();
   });
+
+  it("拖动中复制时剪贴板保存当前预览位姿，并结束拖拽", () => {
+    const track = setup();
+    const uids = track.pieces.map((p) => p.uid);
+    const store = useEditorStore.getState();
+    store.select(uids[1]!);
+    store.beginDrag(uids[1]!, { x: 0, y: 0 });
+    store.moveDrag({ x: 80, y: 40 });
+    const draggedPose = useEditorStore.getState().drag!.pose;
+
+    store.copySelection();
+
+    expect(useEditorStore.getState().drag).toBeNull();
+    expect(useEditorStore.getState().clipboard).toHaveLength(1);
+    expect(useEditorStore.getState().clipboard[0]!.free).toEqual(draggedPose);
+  });
+
+  it("多选转向只作用于弯道，不给直道写入转向数据", () => {
+    useEditorStore.getState().setTrack({
+      ...createTrack(),
+      pieces: [createPiece("straight-full"), createPiece("corner-90"), createPiece("straight-full")],
+    });
+    const pieces = useEditorStore.getState().track.pieces;
+    useEditorStore.getState().selectRangeByIndex(0, 2);
+    useEditorStore.getState().setTurnMode("right");
+    const after = useEditorStore.getState().track.pieces;
+    expect(after[1]).toMatchObject({ autoTurn: false, flip: true });
+    expect(after[0]).not.toHaveProperty("autoTurn");
+    expect(after[0]!.flip).toBeFalsy();
+    expect(after[2]).not.toHaveProperty("autoTurn");
+    expect(after[2]!.flip).toBeFalsy();
+    expect(pieces[1]!.defId).toBe("corner-90");
+  });
 });
 
 function setupAutoTurnGroup() {
@@ -276,5 +408,111 @@ describe("多选拖动保留各模块解析镜像", () => {
     // 解析 flip=true 先落盘，再被批量镜像翻成 false；修复后会错误地翻成 true
     expect(after.pieces[2]!.flip).toBe(false);
     expect(after.pieces[2]!.free).toEqual(groupPoses!.get(corner.uid));
+  });
+});
+
+describe("全选、轻推与复制", () => {
+  beforeEach(() => setup());
+
+  it("全选后按方向键整体轻推选区", () => {
+    const store = useEditorStore.getState();
+    const starts = store.track.pieces.map((_, i) => buildLayout(store.track).pieces[i]!.entry);
+    store.selectAll();
+    expect(store.selectedIndices()).toEqual([0, 1, 2, 3]);
+    store.nudgeSelection(1, -2);
+    const next = useEditorStore.getState();
+    for (let i = 0; i < 4; i++) {
+      expect(next.track.pieces[i]!.free!.x).toBeCloseTo(starts[i]!.x + 1, 6);
+      expect(next.track.pieces[i]!.free!.y).toBeCloseTo(starts[i]!.y - 2, 6);
+    }
+  });
+
+  it("复制选区在末尾插入副本并选中副本", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((p) => p.uid);
+    store.select(uids[1]!);
+    store.selectRange(uids[2]!);
+    store.duplicateSelected();
+    const next = useEditorStore.getState();
+    expect(next.track.pieces).toHaveLength(6);
+    // 副本插在选区最后一块（下标 2）之后，即下标 3、4
+    expect(next.track.pieces.slice(3, 5).map((p) => p.defId)).toEqual(next.track.pieces.slice(1, 3).map((p) => p.defId));
+    // 复制后选中新插入的副本，方便立即拖动/旋转刚复制的模块
+    expect(next.selectedIndices()).toEqual([3, 4]);
+  });
+
+  it("复制保留转角、镜像与自由位姿，并生成全新 uid", () => {
+    const store = useEditorStore.getState();
+    const target = store.track.pieces[1]!;
+    const pose = { x: 12, y: 34, heading: 90 };
+    useEditorStore.setState({
+      track: {
+        ...store.track,
+        pieces: store.track.pieces.map((p, i) => i === 1 ? { ...p, turn: 15, flip: true, free: pose } : p),
+      },
+    });
+    useEditorStore.getState().select(target.uid);
+    useEditorStore.getState().duplicateSelected();
+    // 目标在下标 1，副本插在其后即下标 2
+    const clone = useEditorStore.getState().track.pieces[2]!;
+    expect(clone.uid).not.toBe(target.uid);
+    expect(clone.turn).toBe(15);
+    expect(clone.flip).toBe(true);
+    expect(clone.free).toEqual(pose);
+  });
+
+  it("复制选中模块保留属性，粘贴生成新 uid，连续粘贴错开位置", () => {
+    const store = useEditorStore.getState();
+    const target = store.track.pieces[1]!;
+    const pose = { x: 12, y: 34, heading: 90 };
+    useEditorStore.setState({
+      track: {
+        ...store.track,
+        pieces: store.track.pieces.map((piece, index) => index === 1 ? { ...piece, turn: 15, flip: true, free: pose } : piece),
+      },
+    });
+    useEditorStore.getState().select(target.uid);
+    useEditorStore.getState().copySelection();
+
+    const clipboard = useEditorStore.getState().clipboard;
+    expect(clipboard).toHaveLength(1);
+    expect(clipboard[0]).toMatchObject({ defId: target.defId, turn: 15, flip: true, free: pose });
+    expect(clipboard[0]!.uid).toBe(target.uid);
+
+    useEditorStore.getState().pasteClipboard();
+    const firstPaste = useEditorStore.getState().track.pieces[2]!;
+    expect(firstPaste.uid).not.toBe(target.uid);
+    expect(firstPaste).toMatchObject({ defId: target.defId, turn: 15, flip: true });
+    expect(firstPaste.free).toEqual({ ...pose, x: pose.x + 20, y: pose.y - 20 });
+
+    useEditorStore.getState().pasteClipboard();
+    const secondPaste = useEditorStore.getState().track.pieces[3]!;
+    expect(secondPaste.uid).not.toBe(firstPaste.uid);
+    expect(secondPaste.free).toEqual({ ...pose, x: pose.x + 40, y: pose.y - 40 });
+  });
+
+  it("空剪贴板粘贴时轨道与选中项保持不变", () => {
+    const store = useEditorStore.getState();
+    const uid = store.track.pieces[1]!.uid;
+    useEditorStore.getState().select(uid);
+    useEditorStore.setState({ clipboard: [], clipboardPastes: 0 });
+    const before = useEditorStore.getState().track;
+
+    useEditorStore.getState().pasteClipboard();
+
+    expect(useEditorStore.getState().track).toBe(before);
+    expect(useEditorStore.getState().selectedUid).toBe(uid);
+  });
+
+  it("方向切换在端点处停留，不会越界", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((p) => p.uid);
+    store.select(uids[2]!);
+    store.selectRelative(1);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[3]);
+    useEditorStore.getState().selectRelative(1);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[3]);
+    useEditorStore.getState().selectRelative(-10);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[0]);
   });
 });

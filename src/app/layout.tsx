@@ -29,7 +29,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh bg-background text-foreground antialiased [padding-bottom:env(safe-area-inset-bottom)]">
       <SiteHeader />
       {children}
-      <Toaster position="top-center" />
+      {/* 顶栏是 sticky 的；默认顶部居中 toast 会压在导航链接上，导致「小车模拟」等入口点不动。下移到顶栏下方。 */}
+      <Toaster position="top-center" offset={64} />
     </body>
     </html>
   );

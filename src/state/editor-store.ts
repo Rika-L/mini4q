@@ -1,6 +1,6 @@
 import { autoAlignTrack, buildLayout, isPortConnected, snapFreePose, type SnapTarget, type TrackLayout } from "@/core/geom";
 import { advance, samplePiece } from "@/core/geom/sample";
-import { clearTrack, insertPiece, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, updatePiece } from "@/core/edit";
+import { clearTrack, duplicatePieces, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece } from "@/core/edit";
 import { createTrack } from "@/core/model/factory";
 import { defaultTrack } from "@/core/presets";
 import { getPieceDef } from "@/core/catalog";
@@ -21,6 +21,45 @@ import { temporal } from "zundo";
 
 /** 撤销与重做的最大步数 */
 export const HISTORY_LIMIT = 50;
+
+/** 连续同向键盘编辑超过这个间隔后另起一次撤销记录 */
+const EDIT_GROUP_INTERVAL_MS = 600;
+
+/** 网格步长序列：快捷键、命令面板与工具栏共用同一组值。 */
+export const GRID_STEPS = [1, 5, 10, 20, 50, 100] as const;
+
+interface EditBatch {
+  startedAt: number;
+  kind: "nudge" | "rotate";
+  delta: string;
+  track: Track;
+}
+
+let editBatch: EditBatch | null = null;
+
+function endEditBatch(): void {
+  editBatch = null;
+}
+
+function extendEditBatch(kind: EditBatch["kind"], delta: string, track: Track, startedAt?: number): void {
+  const batch = editBatch;
+  if (!batch) return;
+  editBatch = {
+    startedAt: startedAt ?? batch.startedAt,
+    kind: batch.kind,
+    delta: batch.delta,
+    track,
+  };
+}
+
+function isContinuingEdit(kind: EditBatch["kind"], delta: string, now: number): boolean {
+  const continuing = editBatch !== null
+    && editBatch.kind === kind
+    && editBatch.delta === delta
+    && now - editBatch.startedAt <= EDIT_GROUP_INTERVAL_MS;
+  if (!continuing) endEditBatch();
+  return continuing;
+}
 
 const RENDERER_STORAGE_KEY = "mini4qu.rendererId";
 
@@ -78,6 +117,11 @@ export interface DragState {
    */
   following?: { uid: string; pose: FreePose };
   /**
+   * 非连续多选时，选区中每个模块之后紧邻的未选中模块都要固定；
+   * 否则选区间隙里的顺序拼接模块会被前一个被拖模块带着走。
+   */
+  followers?: Array<{ uid: string; pose: FreePose }>;
+  /**
    * 按下时算好的布局：拖拽期间 track 不变，吸附只需要这份静态布局。
    * 缓存它避免 moveDrag 每帧重建整条赛道的采样。
    */
@@ -117,6 +161,10 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
       const at = pieces.findIndex((piece) => piece.uid === drag.following!.uid);
       if (at >= 0) pieces[at] = { ...pieces[at]!, free: drag.following.pose };
     }
+    for (const follower of drag.followers ?? []) {
+      const at = pieces.findIndex((piece) => piece.uid === follower.uid);
+      if (at >= 0) pieces[at] = { ...pieces[at]!, free: follower.pose };
+    }
     return { ...track, pieces };
   }
   // 显示时同样固定镜像，保证预览、吸附计算与松手后的形状是同一块模块
@@ -154,10 +202,12 @@ interface Viewport {
   height: number;
 }
 
-/** 连续选区：数组下标的锚点与当前端；anchor===head 即单选 */
+/** 选区：连续区间 + 离散附加下标；anchor===head 且 extra 为空即单选 */
 export interface Selection {
   anchor: number;
   head: number;
+  /** Ctrl/⌘+点击加入的非连续下标，始终按升序去重且不含连续区间内的下标 */
+  extra?: number[];
 }
 
 interface EditorState {
@@ -170,6 +220,8 @@ interface EditorState {
   viewport: Viewport;
   /** 是否显示网格 */
   showGrid: boolean;
+  /** 网格间距（厘米），同时作为方向键轻推的默认步长 */
+  gridStep: number;
   /** 是否显示难点说明（画布上的难点名称标签） */
   showLabels: boolean;
   /** 正在拖动的模块 */
@@ -184,6 +236,12 @@ interface EditorState {
   canvasFreeView: boolean;
   /** 多选模式：开启后点击即扩展选区、空白拖动即框选，无需按住 Shift（移动端友好） */
   multiSelectMode: boolean;
+  /** 按住空格：画布临时进入滚轮平移模式 */
+  spacePan: boolean;
+  /** 内部剪贴板：复制的模块（不含 uid 复用） */
+  clipboard: Piece[];
+  /** 连续粘贴次数，用于自动错开位置 */
+  clipboardPastes: number;
   /** 渲染器：江门四驱联盟 */
   rendererId: RendererId;
   setHover: (uid: string | null) => void;
@@ -194,6 +252,7 @@ interface EditorState {
   setViewMode: (mode: ViewMode) => void;
   toggleCanvasFreeView: () => void;
   toggleMultiSelectMode: () => void;
+  setSpacePan: (active: boolean) => void;
   /** 开始拖动模块 */
   beginDrag: (uid: string, world: { x: number; y: number }) => void;
   /** 拖动到某个世界坐标 */
@@ -222,15 +281,47 @@ interface EditorState {
   select: (uid: string | null) => void;
   /** Shift+点击：以当前 head 为锚点扩展/收缩连续选区 */
   selectRange: (uid: string) => void;
+  /** Ctrl/⌘+点击：加入或移出选区，支持非连续多选 */
+  toggleSelected: (uid: string) => void;
   /** 框选：选中世界坐标矩形内的所有模块（取连续区间，与当前选区模型一致） */
   selectBox: (rect: { x: number; y: number; w: number; h: number }) => void;
-  /** 当前连续选区覆盖的模块下标（升序） */
+  /** 框选追加：mode 为 add 时并入选区，remove 时从选区移出 */
+  selectBoxWithMode: (rect: { x: number; y: number; w: number; h: number }, mode: "replace" | "add" | "remove") => void;
+  /** 全选赛道上的所有模块 */
+  selectAll: () => void;
+  /** 反选赛道上的所有模块 */
+  invertSelection: () => void;
+  /** 只保留指定下标的模块（可由右键菜单调用） */
+  keepOnlySelected: () => void;
+  /** 选中赛道上所有与当前选中项同型号的模块 */
+  selectSameType: () => void;
+  /** 按数组顺序选择上一个/下一个模块，用于键盘连续浏览 */
+  selectRelative: (delta: number) => void;
+    /** 把选区替换成指定下标的连续区间 */
+    selectRangeByIndex: (anchor: number, head: number) => void;
+  /** 聚焦到指定模块：选中并把画布相机平移到它的中心 */
+  focusPiece: (index: number) => void;
+  /** 把画布缩放并居中到当前选区（单选/多选均可） */
+  focusSelection: () => void;
+  focusPieceByIndex: (index: number) => void;
+  /** 当前选区覆盖的模块下标（升序，含离散选择） */
   selectedIndices: () => number[];
   /** 整体旋转选区内的模块 */
   rotateSelection: (delta: number) => void;
+  /** 按屏幕方向轻推选区（厘米）：方向键移动 1cm，Shift+方向键移动 10cm */
+  nudgeSelection: (dx: number, dy: number) => void;
+  /** 复制选区：在选区之后插入副本并选中副本 */
+  duplicateSelected: () => void;
+  /** 内部剪贴板：复制选区中的模块（含属性与位姿） */
+  copySelection: () => void;
+  /** 粘贴剪贴板：在当前选中模块之后插入，连续粘贴自动错开避免重叠 */
+  pasteClipboard: () => void;
   setCamera: (camera: Camera) => void;
   setViewport: (width: number, height: number) => void;
   toggleGrid: () => void;
+  setGridStep: (step: number) => void;
+  /** 循环切换网格步长：正数前进一步，负数后退一步，到两端后回绕。 */
+  cycleGridStep: (direction: 1 | -1) => void;
   toggleLabels: () => void;
   /** 让整条赛道适应窗口 */
   fitToView: () => void;
@@ -239,10 +330,18 @@ interface EditorState {
 
   /** 添加模块：插在选中模块后面，没有选中项时追加到末尾；新模块成为选中项 */
   addPiece: (defId: string, partial?: Partial<Piece>) => void;
+  /** 把模块放到画布指定世界坐标；可指定插入到某模块前/后，用于从零件库拖拽落件 */
+  addPieceAt: (
+    defId: string,
+    point: { x: number; y: number },
+    options?: { beforeUid?: string | null; afterUid?: string | null; heading?: number },
+  ) => void;
   /** 删除选中模块（含起点） */
   removeSelected: () => void;
   /** 选中模块入口处的附加转角，delta 为正数逆旋、负数顺旋 */
   rotateSelected: (delta: number) => void;
+    /** 把选中模块的入口附加转角设成精确值 */
+    setSelectedTurn: (turn: number) => void;
   /** 整条赛道绕起点旋转，delta 为正数逆旋、负数顺旋 */
   rotateTrack: (delta: number) => void;
   /** 规整自由位姿的浮点误差；数值真的变化时才换引用让布局缓存失效，不进入撤销历史 */
@@ -274,6 +373,7 @@ export const useEditorStore = create<EditorState>()(
       camera: { scale: 1, x: 0, y: 0 },
       viewport: { width: 0, height: 0 },
       showGrid: true,
+      gridStep: 10,
       showLabels: true,
       savedSnapshot: null,
       persisted: false,
@@ -283,6 +383,9 @@ export const useEditorStore = create<EditorState>()(
       viewMode: "2d",
       canvasFreeView: false,
       multiSelectMode: false,
+      spacePan: false,
+      clipboard: [],
+      clipboardPastes: 0,
       rendererId: DEFAULT_RENDERER_ID,
 
       setHover: (uid) => {
@@ -300,6 +403,9 @@ export const useEditorStore = create<EditorState>()(
       setViewMode: (viewMode) => set({ viewMode }),
       toggleCanvasFreeView: () => set((state) => ({ canvasFreeView: !state.canvasFreeView })),
       toggleMultiSelectMode: () => set((state) => ({ multiSelectMode: !state.multiSelectMode })),
+      setSpacePan: (active) => {
+        if (get().spacePan !== active) set({ spacePan: active });
+      },
 
       beginDrag: (uid, world) => {
         const { track, selection } = get();
@@ -320,13 +426,18 @@ export const useEditorStore = create<EditorState>()(
             // 每个弯道都要固定自己按下时解析出的镜像，不能统一用主拖模块的 flip
             groupFlips.set(p.piece.uid, p.flip);
           }
-          // 选区后紧邻的模块若未自由摆放，整组移动会带动它；先固定它的位置
-          const afterIndex = Math.max(...selectedIdx) + 1;
-          const afterPiece = layout.pieces[afterIndex];
-          const following = afterPiece?.def && !afterPiece.piece.free
-            ? { uid: afterPiece.piece.uid, pose: freePoseOf(afterPiece) }
-            : undefined;
-          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, groupFlips, following, layout } });
+          // 非连续选区里，每个选中模块后面紧邻的未选中模块都可能被顺序拼接带动；
+          // 拖整组时先把这些下游模块固定在按下时的位置，避免选区间隙的模块跟着跑。
+          const selectedSet = new Set(selectedIdx);
+          const followers: NonNullable<DragState["followers"]> = [];
+          for (const i of selectedIdx) {
+            const nextIndex = i + 1;
+            const nextPiece = layout.pieces[nextIndex];
+            if (!selectedSet.has(nextIndex) && nextPiece?.def && !nextPiece.piece.free) {
+              followers.push({ uid: nextPiece.piece.uid, pose: freePoseOf(nextPiece) });
+            }
+          }
+          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, groupFlips, followers, layout } });
           return;
         }
 
@@ -386,6 +497,7 @@ export const useEditorStore = create<EditorState>()(
             track = updatePiece(track, uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) });
           });
           if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
+          for (const follower of drag.followers ?? []) track = updatePiece(track, follower.uid, { free: follower.pose });
           set({ drag: null, track });
           return;
         }
@@ -398,7 +510,7 @@ export const useEditorStore = create<EditorState>()(
       setTrack: (track) => {
         // 外部载入的赛道（导入、草稿恢复）都是未保存内容，必须清掉旧快照，
         // 否则会沿用上一条赛道的「已保存」状态。
-        set({ track, selectedUid: null, selection: null, drag: null, hoverUid: null, savedSnapshot: null, persisted: false });
+        set({ track, selectedUid: null, selection: null, drag: null, hoverUid: null, savedSnapshot: null, persisted: false, clipboardPastes: 0 });
         // 赛道是一次全新载入，撤销不能跳回上一条赛道
         clearHistory();
       },
@@ -430,14 +542,14 @@ export const useEditorStore = create<EditorState>()(
       },
 
       loadTrack: (track) => {
-        set({ track, selectedUid: null, selection: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: true });
+        set({ track, selectedUid: null, selection: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: true, clipboardPastes: 0 });
         clearHistory();
       },
 
       newTrack: () => {
         const track = createTrack();
         // 新赛道内容是干净的，但还没有保存过
-        set({ track, selectedUid: null, selection: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: false });
+        set({ track, selectedUid: null, selection: null, drag: null, hoverUid: null, savedSnapshot: track, persisted: false, clipboardPastes: 0 });
         clearHistory();
       },
 
@@ -458,6 +570,45 @@ export const useEditorStore = create<EditorState>()(
         set({ selectedUid: uid, selection: index >= 0 ? { anchor: index, head: index } : null });
       },
 
+      toggleSelected: (uid) => {
+        const { track, selection } = get();
+        const index = track.pieces.findIndex((piece) => piece.uid === uid);
+        if (index < 0) return;
+        if (!selection) {
+          set({ selectedUid: uid, selection: { anchor: index, head: index } });
+          return;
+        }
+        const from = Math.min(selection.anchor, selection.head);
+        const to = Math.max(selection.anchor, selection.head);
+        const inRange = index >= from && index <= to;
+        const extra = selection.extra ?? [];
+        if (inRange) {
+          // 点在连续区间内：只收缩连续区间时保留区间外的离散选择
+          if (from === to) {
+            set({ selectedUid: null, selection: null });
+            return;
+          }
+          const nextFrom = index === from ? from + 1 : from;
+          const nextTo = index === to ? to - 1 : to;
+          const nextSelection = nextFrom <= nextTo
+            ? { anchor: nextFrom, head: nextTo, extra }
+            : extra.length > 0
+              ? { anchor: extra[0]!, head: extra[0]!, extra: extra.slice(1) }
+              : null;
+          set({
+            selectedUid: nextSelection ? track.pieces[nextSelection.head]!.uid : null,
+            selection: nextSelection,
+          });
+          return;
+        }
+        const hasExtra = extra.includes(index);
+        const nextExtra = hasExtra ? extra.filter((value) => value !== index) : [...extra, index].sort((a, b) => a - b);
+        set({
+          selectedUid: hasExtra ? track.pieces[selection.head]!.uid : uid,
+          selection: { ...selection, extra: nextExtra },
+        });
+      },
+
       selectRange: (uid) => {
         const { track, selection } = get();
         const index = track.pieces.findIndex((piece) => piece.uid === uid);
@@ -469,9 +620,12 @@ export const useEditorStore = create<EditorState>()(
       },
 
       selectBox: (rect) => {
+        get().selectBoxWithMode(rect, "replace");
+      },
+
+      selectBoxWithMode: (rect, mode) => {
         const { track } = get();
         const layout = buildLayout(track);
-        // 与矩形相交的模块：包围盒有重叠即命中
         const hits = layout.pieces.filter(
           (p) =>
             p.def &&
@@ -480,13 +634,135 @@ export const useEditorStore = create<EditorState>()(
             p.bounds.maxY >= rect.y &&
             p.bounds.minY <= rect.y + rect.h,
         );
-        if (hits.length === 0) {
+        const hitIndices = hits.map((p) => p.index).sort((a, b) => a - b);
+        if (mode === "replace") {
+          if (hitIndices.length === 0) {
+            set({ selection: null, selectedUid: null });
+            return;
+          }
+          const head = hitIndices[hitIndices.length - 1]!;
+          set({ selection: { anchor: hitIndices[0]!, head }, selectedUid: track.pieces[head]!.uid });
+          return;
+        }
+        if (hitIndices.length === 0) return;
+        const current = new Set(get().selectedIndices());
+        for (const index of hitIndices) {
+          if (mode === "add") current.add(index);
+          else current.delete(index);
+        }
+        const indices = [...current].sort((a, b) => a - b);
+        if (indices.length === 0) {
           set({ selection: null, selectedUid: null });
           return;
         }
-        const indices = hits.map((p) => p.index).sort((a, b) => a - b);
-        const head = indices[indices.length - 1]!;
-        set({ selection: { anchor: indices[0]!, head }, selectedUid: track.pieces[head]!.uid });
+        const selection = selectionFromIndices(indices);
+        set({ selection, selectedUid: track.pieces[selection.head]!.uid });
+      },
+
+      selectAll: () => {
+        const { track } = get();
+        if (track.pieces.length === 0) return;
+        set({ selection: { anchor: 0, head: track.pieces.length - 1 }, selectedUid: track.pieces[track.pieces.length - 1]!.uid });
+      },
+
+      invertSelection: () => {
+        const { track } = get();
+        if (track.pieces.length === 0) return;
+        const selected = new Set(get().selectedIndices());
+        const indices = track.pieces.map((_, index) => index).filter((index) => !selected.has(index));
+        if (indices.length === 0) {
+          set({ selection: null, selectedUid: null });
+          return;
+        }
+        const selection = selectionFromIndices(indices);
+        set({ selection, selectedUid: track.pieces[selection.head]!.uid });
+      },
+
+      keepOnlySelected: () => {
+        const indices = get().selectedIndices();
+        if (indices.length === 0) return;
+        const selection = selectionFromIndices(indices);
+        set({ selection, selectedUid: get().track.pieces[selection.head]!.uid });
+      },
+
+      selectSameType: () => {
+        const { track, selectedUid } = get();
+        const current = selectedUid ? track.pieces.find((piece) => piece.uid === selectedUid) : null;
+        if (!current) return;
+        const indices = track.pieces
+          .map((piece, index) => (piece.defId === current.defId ? index : -1))
+          .filter((index) => index >= 0);
+        if (indices.length === 0) return;
+        const selection = selectionFromIndices(indices);
+        set({ selection, selectedUid: track.pieces[selection.head]!.uid });
+      },
+
+      selectRelative: (delta) => {
+        const { track, selection } = get();
+        if (track.pieces.length === 0) return;
+        const head = selection?.head ?? track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
+        const next = Math.max(0, Math.min(track.pieces.length - 1, (head < 0 ? 0 : head) + delta));
+        set({ selectedUid: track.pieces[next]!.uid, selection: { anchor: next, head: next } });
+      },
+
+      selectRangeByIndex: (anchor, head) => {
+        const { track } = get();
+        if (track.pieces.length === 0) return;
+        const safeAnchor = Math.max(0, Math.min(track.pieces.length - 1, Math.round(anchor)));
+        const safeHead = Math.max(0, Math.min(track.pieces.length - 1, Math.round(head)));
+        set({
+          selectedUid: track.pieces[safeHead]!.uid,
+          selection: { anchor: safeAnchor, head: safeHead },
+        });
+      },
+
+      focusPiece: (index) => {
+        const { track, viewport, camera } = get();
+        const piece = buildLayout(track).pieces[index];
+        if (!piece || viewport.width === 0 || viewport.height === 0) return;
+        set({
+          selectedUid: piece.piece.uid,
+          selection: { anchor: index, head: index },
+          camera: {
+            ...camera,
+            x: (piece.entry.x + piece.exit.x) / 2,
+            y: (piece.entry.y + piece.exit.y) / 2,
+          },
+        });
+      },
+
+      focusSelection: () => {
+        const { viewport } = get();
+        if (viewport.width === 0 || viewport.height === 0) return;
+        const indices = get().selectedIndices();
+        if (indices.length === 0) return;
+        const pieces = buildLayout(get().track).pieces;
+        const bounds = pieces
+          .filter((_, index) => indices.includes(index))
+          .map((piece) => piece.bounds);
+        if (bounds.length === 0) return;
+        const merged = {
+          minX: Math.min(...bounds.map((b) => b.minX)),
+          maxX: Math.max(...bounds.map((b) => b.maxX)),
+          minY: Math.min(...bounds.map((b) => b.minY)),
+          maxY: Math.max(...bounds.map((b) => b.maxY)),
+        };
+        set({ camera: fitCamera(merged, viewport.width, viewport.height, 80, 2.5) });
+      },
+
+      focusPieceByIndex: (index) => {
+        const { track, viewport } = get();
+        if (viewport.width === 0 || viewport.height === 0) return;
+        const targetIndex = index < 0 ? track.pieces.length + index : index;
+        const target = track.pieces[targetIndex];
+        if (!target) return;
+        const layout = buildLayout(track).pieces[targetIndex];
+        if (!layout) return;
+        set({
+          selectedUid: target.uid,
+          selection: { anchor: targetIndex, head: targetIndex },
+          camera: fitCamera(layout.bounds, viewport.width, viewport.height, 80, 2.5),
+        });
       },
 
       selectedIndices: () => {
@@ -497,20 +773,114 @@ export const useEditorStore = create<EditorState>()(
         }
         const from = Math.min(selection.anchor, selection.head);
         const to = Math.max(selection.anchor, selection.head);
-        return Array.from({ length: to - from + 1 }, (_, offset) => from + offset).filter(
-          (index) => index >= 0 && index < track.pieces.length,
-        );
+        const indices = Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
+        for (const index of selection.extra ?? []) {
+          if (index < from || index > to) indices.push(index);
+        }
+        return [...new Set(indices)].filter((index) => index >= 0 && index < track.pieces.length).sort((a, b) => a - b);
       },
 
       rotateSelection: (delta) => {
+        finishDragOfSelected(get);
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
         const uids = new Set(indices.map((index) => get().track.pieces[index]!.uid));
         set({ track: rotatePieces(get().track, uids, delta) });
       },
 
+      nudgeSelection: (dx, dy) => {
+        if (dx === 0 && dy === 0) return;
+        finishDragOfSelected(get);
+        const indices = get().selectedIndices();
+        if (indices.length === 0) return;
+        const uids = new Set(indices.map((index) => get().track.pieces[index]!.uid));
+        const currentTrack = get().track;
+        const now = Date.now();
+        const continuing = editBatch !== null
+          && editBatch.track === currentTrack
+          && isContinuingEdit("nudge", `${dx},${dy}`, now);
+        if (!continuing) {
+          endEditBatch();
+          set({ track: translatePieces(currentTrack, uids, dx, dy) });
+          editBatch = { startedAt: now, kind: "nudge", delta: `${dx},${dy}`, track: get().track };
+          return;
+        }
+        const history = useEditorStore.temporal.getState();
+        history.pause();
+        set({ track: translatePieces(get().track, uids, dx, dy) });
+        history.resume();
+        extendEditBatch("nudge", `${dx},${dy}`, get().track, now);
+      },
+
+      duplicateSelected: () => {
+        finishDragOfSelected(get);
+        const indices = get().selectedIndices();
+        if (indices.length === 0) return;
+        const uids = new Set(indices.map((index) => get().track.pieces[index]!.uid));
+        const result = duplicatePieces(get().track, uids);
+        if (!result) return;
+        const first = result.track.pieces.findIndex((piece) => piece.uid === result.newUids[0]);
+        const last = result.track.pieces.findIndex((piece) => piece.uid === result.newUids[result.newUids.length - 1]);
+        const contiguous = result.newUids.length === last - first + 1;
+        set({
+          track: result.track,
+          selection: first >= 0 && last >= 0
+            ? contiguous
+              ? { anchor: first, head: last }
+              : { anchor: first, head: first, extra: indices.slice(1).map((_, offset) => first + offset + 1) }
+            : null,
+          selectedUid: result.newUids[result.newUids.length - 1] ?? null,
+        });
+      },
+
+      copySelection: () => {
+        // 拖拽中复制时先落盘当前位姿，剪贴板才与用户看到的预览一致
+        finishDragOfSelected(get);
+        const { track } = get();
+        const indices = get().selectedIndices();
+        if (indices.length === 0) return;
+        set({
+          clipboard: indices.map((index) => ({ ...track.pieces[index]!, free: track.pieces[index]!.free ? { ...track.pieces[index]!.free } : undefined })),
+          clipboardPastes: 0,
+        });
+      },
+
+      pasteClipboard: () => {
+        finishDragOfSelected(get);
+        const clipboard = get().clipboard;
+        if (clipboard.length === 0) return;
+        const { track, selectedUid } = get();
+        // 每次粘贴都整体错开一个模块宽度：第一次也不与源模块重叠，后续逐次累加
+        const pastedCount = get().clipboardPastes;
+        const offset = (pastedCount + 1) * 20;
+        const shifted = clipboard.map((piece) => ({
+          ...piece,
+          free: piece.free ? { ...piece.free, x: piece.free.x + offset, y: piece.free.y - offset } : undefined,
+        }));
+        const result = pastePieces(track, shifted, selectedUid);
+        if (!result) return;
+        const first = result.track.pieces.findIndex((piece) => piece.uid === result.pieces[0]!.uid);
+        const last = result.track.pieces.findIndex((piece) => piece.uid === result.pieces[result.pieces.length - 1]!.uid);
+        set({
+          track: result.track,
+          clipboardPastes: pastedCount + 1,
+          selection: first >= 0 && last >= 0 ? { anchor: first, head: last } : null,
+          selectedUid: result.pieces[result.pieces.length - 1]!.uid,
+        });
+      },
+
       setCamera: (camera) => set({ camera }),
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
+      setGridStep: (step) => {
+        const next = GRID_STEPS.find((value) => value === step) ?? 10;
+        if (get().gridStep !== next) set({ gridStep: next });
+      },
+      cycleGridStep: (direction) => {
+        const current = GRID_STEPS.findIndex((value) => value === get().gridStep);
+        const from = current >= 0 ? current : GRID_STEPS.indexOf(10);
+        const next = GRID_STEPS[(from + direction + GRID_STEPS.length) % GRID_STEPS.length]!;
+        if (get().gridStep !== next) set({ gridStep: next });
+      },
       toggleLabels: () => set((state) => ({ showLabels: !state.showLabels })),
       setViewport: (width, height) => {
         const prev = get().viewport;
@@ -585,6 +955,30 @@ export const useEditorStore = create<EditorState>()(
         });
       },
 
+      addPieceAt: (defId, point, options = {}) => {
+        const { track } = get();
+        const def = getPieceDef(defId);
+        if (!def) return;
+        const auto = isTurningPath(def.path) ? { autoTurn: true } : {};
+        const free = {
+          x: point.x,
+          y: point.y,
+          heading: normalizeAngle(options.heading ?? 0),
+        };
+        const partial: Partial<Piece> = { ...auto, free };
+        const afterUid = options.afterUid ?? null;
+        const result = options.beforeUid
+          ? insertPiece(track, defId, options.beforeUid, partial, {}, "before")
+          : insertPiece(track, defId, afterUid, partial);
+        if (!result) return;
+        const addedIndex = result.track.pieces.findIndex((piece) => piece.uid === result.piece.uid);
+        set({
+          track: result.track,
+          selectedUid: result.piece.uid,
+          selection: addedIndex >= 0 ? { anchor: addedIndex, head: addedIndex } : null,
+        });
+      },
+
       removeSelected: () => {
         const { track, selectedUid } = get();
         if (!selectedUid) return;
@@ -598,14 +992,44 @@ export const useEditorStore = create<EditorState>()(
       },
 
       rotateSelected: (delta) => {
+        if (!delta) return;
         finishDragOfSelected(get);
+        const { track, selectedUid } = get();
         const indices = get().selectedIndices();
-        if (indices.length > 1) {
-          get().rotateSelection(delta);
+        const now = Date.now();
+        const continuing = editBatch !== null
+          && editBatch.track === track
+          && isContinuingEdit("rotate", String(delta), now);
+        const nextTrack = indices.length > 1
+          ? rotatePieces(track, new Set(indices.map((index) => track.pieces[index]!.uid)), delta)
+          : selectedUid
+            ? rotatePiece(track, selectedUid, delta)
+            : track;
+        if (nextTrack === track) return;
+        if (!continuing) {
+          endEditBatch();
+          set({ track: nextTrack });
+          editBatch = { startedAt: now, kind: "rotate", delta: String(delta), track: get().track };
           return;
         }
-        const { track, selectedUid } = get();
-        if (selectedUid) set({ track: rotatePiece(track, selectedUid, delta) });
+        const history = useEditorStore.temporal.getState();
+        history.pause();
+        set({ track: nextTrack });
+        history.resume();
+        extendEditBatch("rotate", String(delta), get().track, now);
+      },
+
+      setSelectedTurn: (turn) => {
+        finishDragOfSelected(get);
+        const { track } = get();
+        const indices = get().selectedIndices();
+        let next = track;
+        for (const index of indices) {
+          const piece = next.pieces[index];
+          if (!piece) continue;
+          next = updatePiece(next, piece.uid, { turn: normalizeAngle(turn) });
+        }
+        if (next !== track) set({ track: next });
       },
 
       rotateTrack: (delta) => {
@@ -683,7 +1107,7 @@ export const useEditorStore = create<EditorState>()(
         set({ track: updatePiece(current, selectedUid, { reverse: !current.pieces.find((p) => p.uid === selectedUid)!.reverse }) });
       },
 
-      clear: () => set({ track: clearTrack(get().track), selectedUid: null, selection: null, drag: null }),
+      clear: () => set({ track: clearTrack(get().track), selectedUid: null, selection: null, drag: null, clipboardPastes: 0 }),
 
       setTurnMode: (mode) => {
         finishDragOfSelected(get);
@@ -691,9 +1115,14 @@ export const useEditorStore = create<EditorState>()(
         if (indices.length === 0) return;
         const { track } = get();
         const flip = mode === "right";
-        // 多选：统一设置整个选区的转向模式
+        // 多选：只设置选区内弯道的转向模式；直道等没有转向概念，写入 flip 只会产生无意义数据。
         let next = track;
-        for (const i of indices) next = updatePiece(next, track.pieces[i]!.uid, { autoTurn: mode === "auto", flip });
+        for (const i of indices) {
+          const piece = next.pieces[i]!;
+          const def = getPieceDef(piece.defId);
+          if (!def || !isTurningPath(def.path)) continue;
+          next = updatePiece(next, piece.uid, { autoTurn: mode === "auto", flip });
+        }
         set({ track: next });
       },
 
@@ -715,20 +1144,51 @@ export const useEditorStore = create<EditorState>()(
   ),
 );
 
+/** 从任意下标集合重建 Selection：取最长的连续段作为 anchor/head，其余放进 extra */
+function selectionFromIndices(indices: readonly number[]): Selection {
+  const sorted = [...new Set(indices)].sort((a, b) => a - b);
+  const first = sorted[0]!;
+  if (sorted.length === 1) return { anchor: first, head: first };
+  let bestStart = first;
+  let bestEnd = first;
+  let runStart = first;
+  let runEnd = first;
+  for (const index of sorted.slice(1)) {
+    if (index === runEnd + 1) {
+      runEnd = index;
+    } else {
+      runStart = index;
+      runEnd = index;
+    }
+    if (runEnd - runStart > bestEnd - bestStart) {
+      bestStart = runStart;
+      bestEnd = runEnd;
+    }
+  }
+  const extra = sorted.filter((index) => index < bestStart || index > bestEnd);
+  return { anchor: bestStart, head: bestEnd, extra };
+}
+
 /** 给定 uid 返回应一起操作的连续下标：有选区且包含该 uid 时用选区，否则只用该模块 */
 function selectedIndicesOf(track: Track, selection: Selection | null, uid: string): number[] {
   const index = track.pieces.findIndex((piece) => piece.uid === uid);
   if (index < 0) return [];
-  if (!selection || (selection.anchor !== index && selection.head !== index && (index < Math.min(selection.anchor, selection.head) || index > Math.max(selection.anchor, selection.head)))) {
-    return [index];
-  }
+  if (!selection) return [index];
   const from = Math.min(selection.anchor, selection.head);
   const to = Math.max(selection.anchor, selection.head);
-  return Array.from({ length: to - from + 1 }, (_, offset) => from + offset).filter((i) => i >= 0 && i < track.pieces.length);
+  const inRange = index >= from && index <= to;
+  const inExtra = selection.extra?.includes(index) ?? false;
+  if (!inRange && !inExtra) return [index];
+  const indices = Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
+  for (const extraIndex of selection.extra ?? []) {
+    if (extraIndex < from || extraIndex > to) indices.push(extraIndex);
+  }
+  return [...new Set(indices)].filter((i) => i >= 0 && i < track.pieces.length);
 }
 
 /** 载入/新建赛道时清空撤销历史，避免 Ctrl+Z 跳回上一条完全不同的赛道 */
 function clearHistory(): void {
+  endEditBatch();
   useEditorStore.temporal.getState().clear();
 }
 
@@ -751,6 +1211,7 @@ function finishDragOfSelected(get: () => EditorState): void {
     track = updatePiece(track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
   }
   if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
+  for (const follower of drag.followers ?? []) track = updatePiece(track, follower.uid, { free: follower.pose });
   useEditorStore.setState({ drag: null, track });
 }
 
@@ -771,7 +1232,7 @@ function dropMissingSelection() {
       const anchor = Math.min(selection.anchor, last);
       const head = Math.min(selection.head, last);
       useEditorStore.setState({
-        selection: { anchor, head },
+        selection: { anchor, head, extra: (selection.extra ?? []).filter((index) => index >= 0 && index <= last) },
         selectedUid: track.pieces[head]?.uid ?? null,
       });
     }

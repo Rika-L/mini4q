@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildLayout } from "@/core/geom/layout";
-import { HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
+import { GRID_STEPS, HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
 
 /** 编辑器默认为空画布；多数编辑用例显式放一个起点作为基准 */
 function reset() {
@@ -12,6 +12,45 @@ function reset() {
 
 describe("编辑动作", () => {
   beforeEach(reset);
+
+  it("切换赛道或清空后重置粘贴计数，避免沿用旧偏移", () => {
+    const store = useEditorStore.getState();
+    useEditorStore.setState({ clipboardPastes: 5 });
+    store.newTrack();
+    expect(useEditorStore.getState().clipboardPastes).toBe(0);
+    useEditorStore.setState({ clipboardPastes: 5 });
+    store.setTrack(createTrack());
+    expect(useEditorStore.getState().clipboardPastes).toBe(0);
+    useEditorStore.setState({ clipboardPastes: 5 });
+    store.clear();
+    expect(useEditorStore.getState().clipboardPastes).toBe(0);
+  });
+
+  it("网格步长按共享序列循环，正反向到两端后回绕", () => {
+    const store = useEditorStore.getState();
+    store.setGridStep(10);
+    store.cycleGridStep(1);
+    expect(useEditorStore.getState().gridStep).toBe(20);
+    store.cycleGridStep(-1);
+    expect(useEditorStore.getState().gridStep).toBe(10);
+    useEditorStore.setState({ gridStep: GRID_STEPS[0] });
+    store.cycleGridStep(-1);
+    expect(useEditorStore.getState().gridStep).toBe(GRID_STEPS[GRID_STEPS.length - 1]);
+    store.cycleGridStep(1);
+    expect(useEditorStore.getState().gridStep).toBe(GRID_STEPS[0]);
+  });
+
+  it("聚焦选区把相机缩放并居中到选中模块", () => {
+    const far = createPiece("straight-full", { free: { x: 2000, y: 1500, heading: 0 } });
+    useEditorStore.getState().setTrack({ ...createTrack(), pieces: [createPiece("start"), far] });
+    useEditorStore.setState({ viewport: { width: 800, height: 600 } });
+    useEditorStore.getState().select(far.uid);
+    useEditorStore.getState().focusSelection();
+    const camera = useEditorStore.getState().camera;
+    expect(camera.x).toBeGreaterThan(1500);
+    expect(camera.y).toBeGreaterThan(1000);
+    expect(camera.scale).toBeGreaterThan(0.05);
+  });
 
   it("添加模块后自动选中它，再次添加时接在它后面", () => {
     const store = useEditorStore.getState();
@@ -374,6 +413,71 @@ describe("撤销与重做", () => {
   it("历史最多保留设定的步数", () => {
     for (let i = 0; i < HISTORY_LIMIT + 5; i++) useEditorStore.getState().addPiece("straight-full");
     expect(useEditorStore.temporal.getState().pastStates).toHaveLength(HISTORY_LIMIT);
+  });
+
+  it("连续同向轻推合并为一步撤销", () => {
+    const store = useEditorStore.getState();
+    store.setTrack({
+      ...store.track,
+      pieces: [createPiece("start"), createPiece("straight-full", { free: { x: 10, y: 0, heading: 0 } })],
+    });
+    store.select(useEditorStore.getState().track.pieces[1]!.uid);
+    const start = useEditorStore.getState().track.pieces[1]!.free!.x;
+    useEditorStore.temporal.getState().clear();
+
+    for (let i = 0; i < 10; i++) useEditorStore.getState().nudgeSelection(1, 0);
+
+    expect(useEditorStore.getState().track.pieces[1]!.free!.x).toBeCloseTo(start + 10, 6);
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(1);
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().track.pieces[1]!.free!.x).toBeCloseTo(start, 6);
+  });
+
+  it("切换轻推方向会另起一步撤销", () => {
+    const store = useEditorStore.getState();
+    store.setTrack({
+      ...store.track,
+      pieces: [createPiece("start"), createPiece("straight-full", { free: { x: 10, y: 0, heading: 0 } })],
+    });
+    store.select(useEditorStore.getState().track.pieces[1]!.uid);
+    useEditorStore.temporal.getState().clear();
+
+    useEditorStore.getState().nudgeSelection(1, 0);
+    useEditorStore.getState().nudgeSelection(0, 1);
+
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(2);
+  });
+
+  it("连续同向旋转合并为一步撤销", () => {
+    const store = useEditorStore.getState();
+    store.setTrack({
+      ...store.track,
+      pieces: [createPiece("start"), createPiece("straight-full")],
+    });
+    store.select(useEditorStore.getState().track.pieces[1]!.uid);
+    useEditorStore.temporal.getState().clear();
+
+    for (let i = 0; i < 10; i++) useEditorStore.getState().rotateSelected(-15);
+
+    expect(useEditorStore.getState().track.pieces[1]!.turn).toBeCloseTo(-150, 6);
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(1);
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().track.pieces[1]!.turn).toBe(0);
+  });
+
+  it("切换旋转方向会另起一步撤销", () => {
+    const store = useEditorStore.getState();
+    store.setTrack({
+      ...store.track,
+      pieces: [createPiece("start"), createPiece("straight-full")],
+    });
+    store.select(useEditorStore.getState().track.pieces[1]!.uid);
+    useEditorStore.temporal.getState().clear();
+
+    useEditorStore.getState().rotateSelected(-15);
+    useEditorStore.getState().rotateSelected(15);
+
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(2);
   });
 });
 

@@ -1,4 +1,4 @@
-import { createPiece } from "./model/factory";
+import { createId, createPiece } from "./model/factory";
 import type { Piece, Track } from "./model/types";
 import { buildLayout } from "./geom/layout";
 import { normalizeAngle } from "./geom/math";
@@ -230,4 +230,54 @@ export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: num
     return { ...piece, autoTurn: false, free: { ...positioned, x: positioned.x + dx, y: positioned.y + dy } };
   });
   return commit(track, pieces, context.now);
+}
+
+/**
+ * 复制模块：在选区最后一块之后插入一份完整副本（新 uid），保留转角、镜像、反接与自由位姿。
+ * 连续选区作为一整段复制，副本之间的顺序与原来一致；未选中的模块保持原位。
+ * 返回新赛道与新增模块的 uid，便于调用方把选中项移到副本上。
+ */
+export function duplicatePieces(
+  track: Track,
+  uids: ReadonlySet<string>,
+  context: EditContext = {},
+): { track: Track; newUids: string[] } | null {
+  if (uids.size === 0) return null;
+  const indices = track.pieces
+    .map((piece, index) => (uids.has(piece.uid) ? index : -1))
+    .filter((index) => index >= 0);
+  if (indices.length === 0) return null;
+  const last = indices[indices.length - 1]!;
+  const clones = indices.map((index) => {
+    const source = track.pieces[index]!;
+    const clone: Piece = { ...source, uid: createId(), free: source.free ? { ...source.free } : undefined };
+    return clone;
+  });
+  const pieces = [...track.pieces];
+  pieces.splice(last + 1, 0, ...clones);
+  return { track: commit(track, pieces, context.now), newUids: clones.map((piece) => piece.uid) };
+}
+
+/**
+ * 把一组模块（已带全新 uid）插入赛道指定模块之后。
+ * copy/paste 用：复制时保留原 uid 仅用于记忆，粘贴时先生成新 uid 再调用本函数。
+ */
+export function pastePieces(
+  track: Track,
+  piecesToPaste: readonly Piece[],
+  afterUid: string | null = null,
+  context: EditContext = {},
+): { track: Track; pieces: Piece[] } | null {
+  if (piecesToPaste.length === 0) return null;
+  const index = afterUid ? track.pieces.findIndex((piece) => piece.uid === afterUid) : -1;
+  if (afterUid && index < 0) return null;
+  const at = index < 0 ? track.pieces.length : index + 1;
+  const clones = piecesToPaste.map((piece) => ({
+    ...piece,
+    uid: createId(),
+    free: piece.free ? { ...piece.free } : undefined,
+  }));
+  const pieces = [...track.pieces];
+  pieces.splice(at, 0, ...clones);
+  return { track: commit(track, pieces, context.now), pieces: clones };
 }

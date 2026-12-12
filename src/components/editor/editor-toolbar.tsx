@@ -2,6 +2,9 @@
 
 import {
   ChevronDown,
+  ChevronsLeft,
+  ChevronsLeftRight,
+  Copy,
   FlipHorizontal2,
   Magnet,
   MousePointer2,
@@ -9,53 +12,57 @@ import {
   Redo2,
   RotateCcw,
   RotateCw,
+  SquareDashedMousePointer,
   Trash2,
   Undo2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { buildLayout, findMisalignments } from "@/core/geom";
 import { isTurningPath, TURN_STEP } from "@/core/model/types";
 import { pairingHint } from "@/lib/piece-format";
-import { TURN_MODES, TURN_MODE_LABELS, turnModeOf, useCanRedo, useCanUndo, useEditorStore, type TurnMode } from "@/state/editor-store";
+import { GRID_STEPS, TURN_MODES, TURN_MODE_LABELS, turnModeOf, useCanRedo, useCanUndo, useEditorStore, type TurnMode } from "@/state/editor-store";
 import { useSelectedDef } from "./piece-library";
 
+export interface EditorToolbarProps {
+  onRequestClearTrack?: () => void;
+}
+
 /** 编辑命令栏：高频操作保持在单行，低频操作收进「更多」抽屉；所有功能路径保留。 */
-export function EditorToolbar() {
+export function EditorToolbar({ onRequestClearTrack }: EditorToolbarProps = {}) {
   const selectedUid = useEditorStore((state) => state.selectedUid);
   const track = useEditorStore((state) => state.track);
   const pieceCount = track.pieces.length;
-  const clear = useEditorStore((state) => state.clear);
   const undo = useEditorStore((state) => state.undo);
   const redo = useEditorStore((state) => state.redo);
   const removeSelected = useEditorStore((state) => state.removeSelected);
   const rotateSelected = useEditorStore((state) => state.rotateSelected);
   const rotateTrack = useEditorStore((state) => state.rotateTrack);
   const autoAlign = useEditorStore((state) => state.autoAlign);
+  const focusPieceByIndex = useEditorStore((state) => state.focusPieceByIndex);
   const toggleFlipSelected = useEditorStore((state) => state.toggleFlipSelected);
   const toggleReverseSelected = useEditorStore((state) => state.toggleReverseSelected);
   const setTurnMode = useEditorStore((state) => state.setTurnMode);
   const canUndo = useCanUndo();
   const multiSelectMode = useEditorStore((state) => state.multiSelectMode);
   const toggleMultiSelectMode = useEditorStore((state) => state.toggleMultiSelectMode);
+  const selectAll = useEditorStore((state) => state.selectAll);
+  const invertSelection = useEditorStore((state) => state.invertSelection);
+  const selectSameType = useEditorStore((state) => state.selectSameType);
+  const focusPiece = useEditorStore((state) => state.focusPiece);
+  const duplicateSelected = useEditorStore((state) => state.duplicateSelected);
+  const copySelection = useEditorStore((state) => state.copySelection);
+  const pasteClipboard = useEditorStore((state) => state.pasteClipboard);
+  const clipboardCount = useEditorStore((state) => state.clipboard.length);
+  const cycleGridStep = useEditorStore((state) => state.cycleGridStep);
+  const selectedCount = useEditorStore((state) => state.selectedIndices().length);
   const canRedo = useCanRedo();
   const selectedDef = useSelectedDef();
 
   const hasSelection = selectedUid !== null;
-  const [confirmClear, setConfirmClear] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const selectedIndex = track.pieces.findIndex((piece) => piece.uid === selectedUid);
   const selected = track.pieces.find((piece) => piece.uid === selectedUid) ?? null;
@@ -87,7 +94,7 @@ export function EditorToolbar() {
   };
 
   const status = selected
-    ? `第 ${selectedIndex + 1} 块 · ${selectedDef?.name ?? selected.defId}${selected.turn !== 0 ? ` · 转角 ${selected.turn}°` : ""}${hint ? ` · ${hint}` : ""}`
+    ? `${selectedCount > 1 ? `已选 ${selectedCount} 块 · ` : `第 ${selectedIndex + 1} 块 · `}${selectedDef?.name ?? selected.defId}${selected.turn !== 0 ? ` · 转角 ${selected.turn}°` : ""}${hint ? ` · ${hint}` : ""}`
     : pieceCount === 0
       ? "从右侧零件库点击第一块模块开始搭建"
       : misalignmentCount > 0
@@ -99,19 +106,28 @@ export function EditorToolbar() {
             : "拖动模块排序 · 右键快捷操作 · 更多操作在右上";
 
   const moreItems: MoreAction[] = [
+    { label: "全选模块", detail: "选中赛道上所有模块 (Ctrl/⌘+A)", icon: SquareDashedMousePointer, onClick: selectAll, disabled: pieceCount === 0 },
+    { label: "反选模块", detail: "切换为当前未选中的模块 (Ctrl/⌘+Shift+A)", icon: SquareDashedMousePointer, onClick: invertSelection, disabled: pieceCount === 0 },
+    { label: "选中所有同型号", detail: "按型号选中赛道上所有相同模块 (S)", icon: SquareDashedMousePointer, onClick: selectSameType, disabled: !hasSelection },
+    { label: "跳到选中编号", detail: "选中模块后平移画布到它", icon: MousePointer2, onClick: () => { if (selectedIndex >= 0) focusPiece(selectedIndex); }, disabled: selectedIndex < 0 },
     {
       label: "自动对齐",
       detail: misalignmentCount > 0 ? `可修复 ${misalignmentCount} 处接缝` : "扫描整条赛道的接缝",
       icon: Magnet,
       onClick: runAutoAlign,
     },
-    { label: "多选模式", detail: "点选多块或拖拽框选", icon: MousePointer2, active: multiSelectMode, onClick: toggleMultiSelectMode },
+    { label: "多选模式", detail: "点选跳选/取消、空白拖动框选；连续选区用 Shift+点击或右键「选到这里」", icon: MousePointer2, active: multiSelectMode, onClick: toggleMultiSelectMode },
     { label: "赛道逆时针 90°", detail: "整条赛道旋转", icon: RotateCcw, onClick: () => rotateTrack(90) },
     { label: "赛道顺时针 90°", detail: "整条赛道旋转", icon: RotateCw, onClick: () => rotateTrack(-90) },
+    { label: "增大网格步长", detail: `循环 ${GRID_STEPS.join(" / ")} cm (Alt+G)`, icon: Magnet, onClick: () => cycleGridStep(1) },
+    { label: "减小网格步长", detail: `循环 ${GRID_STEPS.join(" / ")} cm (Alt+Shift+G)`, icon: Magnet, onClick: () => cycleGridStep(-1) },
   ];
 
   if (hasSelection) {
     moreItems.push(
+      { label: "复制选中模块", detail: "在选区后插入副本 (Ctrl/⌘+D)", icon: Copy, onClick: duplicateSelected },
+      { label: "复制到剪贴板", detail: "可连续粘贴 (Ctrl/⌘+C)", icon: Copy, onClick: copySelection },
+      { label: clipboardCount > 0 ? `粘贴（${clipboardCount} 块）` : "粘贴", detail: "粘贴到选中模块之后 (Ctrl/⌘+V)", icon: MousePointer2, disabled: clipboardCount === 0, onClick: pasteClipboard },
       { label: `顺时针旋转 ${TURN_STEP}°`, detail: `快捷键 Q · 旋转选中模块`, icon: RotateCw, onClick: () => rotateSelected(-TURN_STEP) },
       { label: `逆时针旋转 ${TURN_STEP}°`, detail: `快捷键 E · 旋转选中模块`, icon: RotateCcw, onClick: () => rotateSelected(TURN_STEP) },
       { label: "顺时针旋转 90°", detail: "快捷键 Shift+Q", icon: RotateCw, onClick: () => rotateSelected(-90) },
@@ -128,7 +144,7 @@ export function EditorToolbar() {
       });
     }
   }
-  moreItems.push({ label: "清空赛道", detail: `清除 ${pieceCount} 块模块，可撤销`, icon: Trash2, disabled: pieceCount === 0, danger: true, onClick: () => setConfirmClear(true) });
+  moreItems.push({ label: "清空赛道", detail: `清除 ${pieceCount} 块模块，可撤销`, icon: Trash2, disabled: pieceCount === 0, danger: true, onClick: () => onRequestClearTrack?.() });
 
   return (
     <div className="min-w-0 shrink-0 border-b px-2 py-1.5">
@@ -149,8 +165,25 @@ export function EditorToolbar() {
         >
           <Magnet className="size-3.5" />
         </ToolButton>
+        <ToolButton label="跳到最后一块" title="跳到最后一块并居中 (Shift+F2)" disabled={pieceCount === 0} onClick={() => focusPieceByIndex(-1)}>
+          <ChevronsLeftRight className="size-3.5" />
+        </ToolButton>
+        <ToolButton label="跳到第一块" title="跳到第一块并居中" disabled={pieceCount === 0} onClick={() => focusPieceByIndex(0)}>
+          <ChevronsLeft className="size-3.5" />
+        </ToolButton>
+        <ToolButton
+          label={multiSelectMode ? "退出多选模式" : "开启多选模式"}
+          title={multiSelectMode ? "退出多选模式 (M) · 点选跳选/取消，空白拖动框选" : "开启多选模式 (M) · 点选跳选/取消，空白拖动框选"}
+          active={multiSelectMode}
+          onClick={toggleMultiSelectMode}
+        >
+          <MousePointer2 className="size-3.5" />
+        </ToolButton>
         {hasSelection ? (
           <>
+            <ToolButton label="复制" title="复制选中模块 (Ctrl+D)" onClick={duplicateSelected}>
+              <Copy className="size-3.5" />
+            </ToolButton>
             <ToolButton label="左右镜像" title="左右镜像选中模块 (F)" onClick={toggleFlipSelected}>
               <FlipHorizontal2 className="size-3.5" />
             </ToolButton>
@@ -188,18 +221,6 @@ export function EditorToolbar() {
         </span>
       </div>
 
-      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>清空赛道？</AlertDialogTitle>
-            <AlertDialogDescription>将删除全部 {pieceCount} 块模块，回到空画布。清空后可以用「撤销」恢复。</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { setConfirmClear(false); clear(); }}>清空</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

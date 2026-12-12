@@ -9,6 +9,8 @@ export interface Render2DOptions {
   /** 多选时的其它选中模块，画虚线高亮 */
   selectedUids?: readonly string[];
   showGrid?: boolean;
+  /** 网格间距（厘米）；江门绘制器按屏幕像素画装饰网格，这里暂只透传 */
+  gridStep?: number;
   colorMode?: ColorMode;
   /** 平面图鉴用标准足迹替代三维倾斜面的俯视投影；编辑器画布不使用 */
   planFootprint?: boolean;

@@ -18,6 +18,8 @@ export const GRID_STEP = 100;
 export interface DrawOptions {
   /** 是否绘制网格，默认绘制 */
   showGrid?: boolean;
+  /** 网格间距（厘米） */
+  gridStep?: number;
   /** 当前选中的模块 */
   selectedUid?: string | null;
   /** 多选时的其它选中模块 */
@@ -89,6 +91,7 @@ export function drawTrack(
     selectedUid: options.draggingUid ?? options.selectedUid,
     selectedUids: options.selectedUids,
     showGrid: options.showGrid ?? true,
+    gridStep: options.gridStep,
     colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,
     planFootprint: options.planFootprint,
   });

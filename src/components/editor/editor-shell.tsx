@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Maximize, MousePointerClick, Settings2, ZoomIn, ZoomOut } from "lucide-react";
+import { Camera, CircleHelp, Command, Maximize, MousePointerClick, Settings2, ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -8,9 +8,19 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { toast } from "sonner";
 import { Toggle } from "@/components/ui/toggle";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { analyzeTrack } from "@/core/geom";
-import { useEditorStore } from "@/state/editor-store";
+import { GRID_STEPS, useEditorStore } from "@/state/editor-store";
 import { EditorToolbar } from "./editor-toolbar";
 import { HeightLegend } from "./height-legend";
 import { SelectionInfo } from "./selection-info";
@@ -23,6 +33,8 @@ import { PiecePanel, QuickBar } from "./piece-library";
 import { TrackCanvas } from "./track-canvas";
 import { PerfIndicator } from "./perf-indicator";
 import { useEditorShortcuts } from "./use-editor-shortcuts";
+import { CommandPalette } from "./command-palette";
+import { PieceDropLayer } from "./piece-drop-layer";
 import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
 
@@ -47,6 +59,8 @@ export function EditorShell() {
   const fitToView = useEditorStore((state) => state.fitToView);
   const showGrid = useEditorStore((state) => state.showGrid);
   const toggleGrid = useEditorStore((state) => state.toggleGrid);
+  const gridStep = useEditorStore((state) => state.gridStep);
+  const setGridStep = useEditorStore((state) => state.setGridStep);
   const showLabels = useEditorStore((state) => state.showLabels);
   const toggleLabels = useEditorStore((state) => state.toggleLabels);
   const colorMode = useEditorStore((state) => state.colorMode);
@@ -61,17 +75,66 @@ export function EditorShell() {
   const selection = useEditorStore((state) => state.selection);
   // 多选时其余选中模块，传给 3D 视图一起高亮
   const selectedUids = useMemo(() => {
-    if (!selection || selection.anchor === selection.head) return [];
+    if (!selection) return [];
     const from = Math.min(selection.anchor, selection.head);
     const to = Math.max(selection.anchor, selection.head);
-    return track.pieces.slice(from, to + 1).map((piece) => piece.uid).filter((uid) => uid !== selectedUid);
+    const indices = [...Array.from({ length: to - from + 1 }, (_, offset) => from + offset), ...(selection.extra ?? [])];
+    return [...new Set(indices)]
+      .filter((index) => index >= 0 && index < track.pieces.length)
+      .map((index) => track.pieces[index]!.uid)
+      .filter((uid) => uid !== selectedUid);
   }, [selection, track.pieces, selectedUid]);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
   const { save } = useTrackPersistence();
   const newTrack = useEditorStore((state) => state.newTrack);
+  const focusPiece = useEditorStore((state) => state.focusPiece);
   // 稳定回调：包装成新箭头函数会让快捷键 effect 每次渲染都重绑监听器
   const handleSaveShortcut = useCallback(() => { void save(); }, [save]);
-  useEditorShortcuts({ onSave: handleSaveShortcut });
+  const handleSaveImage = useCallback(() => {
+    void saveTrackImage(track, { showLabels, colorMode, rendererId })
+      .then((result) => toast.success(result === "shared" ? "已打开系统分享" : "图片已保存"))
+      .catch((error: unknown) => toast.error("保存图片失败", { description: error instanceof Error ? error.message : undefined }));
+  }, [track, showLabels, colorMode, rendererId]);
+  const handleExportFile = useCallback(() => {
+    exportTrackFile(track);
+    toast.success("赛道文件已导出");
+  }, [track]);
+  const handleImportFile = useCallback((file: File) => {
+    void importTrackFile(file)
+      .then((imported) => {
+        useEditorStore.getState().setTrack(imported);
+        toast.success(`已导入「${imported.name}」`);
+      })
+      .catch((error: unknown) => toast.error("导入失败", { description: error instanceof Error ? error.message : undefined }));
+  }, []);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const toggleShortcuts = useCallback(() => setShortcutsOpen((open) => !open), []);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const toggleCommandPalette = useCallback(() => setCommandPaletteOpen((open) => !open), []);
+  const [clearTrackRequest, setClearTrackRequest] = useState(0);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [seenClearRequest, setSeenClearRequest] = useState(clearTrackRequest);
+  if (clearTrackRequest !== seenClearRequest) {
+    setSeenClearRequest(clearTrackRequest);
+    if (clearTrackRequest) setConfirmClear(true);
+  }
+  const [issuesOpen, setIssuesOpen] = useState(false);
+  const [issueFilter, setIssueFilter] = useState<"all" | "error" | "warning">("all");
+  const requestClearTrack = useCallback(() => setClearTrackRequest((value) => value + 1), []);
+  const clearTrack = useEditorStore((state) => state.clear);
+  const toggleIssues = useCallback(() => setIssuesOpen((open) => !open), []);
+  const handleEscape = useCallback(() => {
+    if (!issuesOpen) return false;
+    setIssuesOpen(false);
+    return true;
+  }, [issuesOpen]);
+  const cycleIssueFilter = issuesOpen
+    ? (direction: -1 | 1) => setIssueFilter((current) => {
+        const filters = ["all", "error", "warning"] as const;
+        const index = filters.indexOf(current);
+        return filters[(index + direction + filters.length) % filters.length]!;
+      })
+    : undefined;
   usePerfSampler();
   // 客户端挂载后再恢复渲染器选择，避免首屏 SSR/CSR 属性不一致触发 hydration mismatch
   useEffect(() => {
@@ -87,6 +150,41 @@ export function EditorShell() {
   const { issues } = analysis;
   const errors = issues.filter((issue) => issue.level === "error");
   const warnings = issues.filter((issue) => issue.level === "warning");
+  // 只有带有效模块下标的问题才能点击定位；闭环整体问题没有归属模块，不能错误定位到第一块。
+  const focusableIssue = [...errors, ...warnings].find((issue) => issue.pieceIndex !== undefined && issue.pieceIndex >= 0);
+  const nextIssue = () => {
+    const filtered = [...errors, ...warnings].filter((issue) => issueFilter === "all" || issue.level === issueFilter);
+    const seen = new Set<number>();
+    const locatable = filtered.filter((issue) => {
+      if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) return false;
+      seen.add(issue.pieceIndex);
+      return true;
+    });
+    if (locatable.length === 0) return;
+    const current = useEditorStore.getState().selectedUid;
+    const currentIndex = locatable.findIndex((issue) => {
+      const uid = track.pieces[issue.pieceIndex!]?.uid;
+      return uid === current;
+    });
+    const next = locatable[(currentIndex + 1) % locatable.length]!;
+    focusPiece(next.pieceIndex!);
+  };
+  const navigateIssue = (direction: -1 | 1) => {
+    const filtered = [...errors, ...warnings].filter((issue) => issueFilter === "all" || issue.level === issueFilter);
+    const seen = new Set<number>();
+    const locatable = filtered.filter((issue) => {
+      if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) return false;
+      seen.add(issue.pieceIndex);
+      return true;
+    });
+    if (locatable.length === 0) return;
+    const current = useEditorStore.getState().selectedUid;
+    const currentIndex = locatable.findIndex((issue) => track.pieces[issue.pieceIndex!]?.uid === current);
+    const base = currentIndex < 0 ? (direction > 0 ? -1 : 0) : currentIndex;
+    const next = locatable[(base + direction + locatable.length) % locatable.length]!;
+    focusPiece(next.pieceIndex!);
+  };
+  useEditorShortcuts({ onSave: handleSaveShortcut, onToggleHelp: toggleShortcuts, onCommandPalette: toggleCommandPalette, onClearTrack: requestClearTrack, onToggleIssues: toggleIssues, onNextIssue: nextIssue, onEscape: handleEscape, onCycleIssueFilter: cycleIssueFilter, onNavigateIssue: issuesOpen ? navigateIssue : undefined });
 
   const closureText = closure.closed
     ? `已闭合 · ${closure.loops} 环`
@@ -117,23 +215,9 @@ export function EditorShell() {
         actions={{
           save: () => void save(),
           newTrack,
-          saveImage: () => {
-            void saveTrackImage(track, { showLabels, colorMode, rendererId })
-              .then((result) => toast.success(result === "shared" ? "已打开系统分享" : "图片已保存"))
-              .catch((error: unknown) => toast.error("保存图片失败", { description: error instanceof Error ? error.message : undefined }));
-          },
-          exportFile: () => {
-            exportTrackFile(track);
-            toast.success("赛道文件已导出");
-          },
-          importFile: (file) => {
-            void importTrackFile(file)
-              .then((imported) => {
-                useEditorStore.getState().setTrack(imported);
-                toast.success(`已导入「${imported.name}」`);
-              })
-              .catch((error: unknown) => toast.error("导入失败", { description: error instanceof Error ? error.message : undefined }));
-          },
+          saveImage: handleSaveImage,
+          exportFile: handleExportFile,
+          importFile: handleImportFile,
         }}
       />
 
@@ -147,7 +231,7 @@ export function EditorShell() {
                 size="xs"
                 variant={viewMode === mode ? "default" : "ghost"}
                 aria-pressed={viewMode === mode}
-              title={mode === "2d" ? "2D 编辑" : mode === "3d" ? "3D 预览：拖动环绕，双指缩放，长按平移" : "Canvas 预览：闸门四驱联盟画法"}
+                title={mode === "2d" ? "2D 编辑" : mode === "3d" ? "3D 预览：拖动环绕，双指缩放，长按平移" : "Canvas 预览：闸门四驱联盟画法"}
                 onClick={() => setViewMode(mode)}
               >
                 {mode === "2d" ? "2D" : mode === "3d" ? "3D" : "Canvas"}
@@ -231,6 +315,19 @@ export function EditorShell() {
                       </Toggle>
                     )}
                   </div>
+                  {is2d && (
+                    <label className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground">
+                      网格步长
+                      <select
+                        value={gridStep}
+                        onChange={(event) => setGridStep(Number(event.target.value))}
+                        aria-label="网格步长"
+                        className="h-7 rounded-md border bg-background px-2 text-xs text-foreground outline-none"
+                      >
+                        {GRID_STEPS.map((step) => <option key={step} value={step}>{step} cm</option>)}
+                      </select>
+                    </label>
+                  )}
                 </section>
                 {viewMode !== "2d" && (
                   <p className="text-[11px] leading-relaxed text-muted-foreground">
@@ -240,14 +337,125 @@ export function EditorShell() {
               </div>
             </SheetContent>
           </Sheet>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label="快捷键说明"
+            title="快捷键说明 (?)"
+            onClick={toggleShortcuts}
+          >
+            <CircleHelp className="size-3.5" />
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label="命令面板"
+            title="命令面板 (Ctrl/⌘+K)"
+            onClick={toggleCommandPalette}
+          >
+            <Command className="size-3.5" />
+          </Button>
         </div>
       </div>
+
+      <CommandPalette
+        open={commandPaletteOpen}
+        onOpenChange={setCommandPaletteOpen}
+        onClearTrack={requestClearTrack}
+        onSave={handleSaveShortcut}
+        onSaveImage={handleSaveImage}
+        onExportFile={handleExportFile}
+        onImportFile={handleImportFile}
+        onToggleIssues={toggleIssues}
+        onNextIssue={nextIssue}
+        onToggleHelp={toggleShortcuts}
+      />
+
+      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>清空赛道？</AlertDialogTitle>
+            <AlertDialogDescription>将删除全部 {track.pieces.length} 块模块，回到空画布。清空后可以用「撤销」恢复。</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setConfirmClear(false); clearTrack(); }}>清空</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Sheet open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
+        <SheetContent side="right" className="w-[min(24rem,90vw)] max-h-[85dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+          <SheetHeader>
+            <SheetTitle>快捷键</SheetTitle>
+            <SheetDescription className="sr-only">编辑器键盘操作速查表</SheetDescription>
+          </SheetHeader>
+          <div className="flex flex-col gap-4 px-4 pb-4 text-xs">
+            <section>
+              <h3 className="mb-2 text-[11px] font-medium text-muted-foreground">编辑</h3>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+                <dt className="font-mono text-muted-foreground">Q / E</dt><dd>顺旋 / 逆旋 15°（Shift 为 90°）</dd>
+                <dt className="font-mono text-muted-foreground">F / R</dt><dd>左右镜像 / 反接坡道</dd>
+                <dt className="font-mono text-muted-foreground">C</dt><dd>切换家族配色 / 高度配色</dd>
+                <dt className="font-mono text-muted-foreground">S</dt><dd>选中赛道上所有同型号模块</dd>
+                <dt className="font-mono text-muted-foreground">T</dt><dd>循环切换弯道转向（自动 → 右转 → 左转）</dd>
+                <dt className="font-mono text-muted-foreground">Shift+[ / ]</dt><dd>整条赛道逆时针 / 顺时针旋转 90°</dd>
+                <dt className="font-mono text-muted-foreground">方向键</dt><dd>轻推选中模块 1cm（Shift 按网格步长）</dd>
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘ + D</dt><dd>复制选中模块</dd>
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘ + C / V</dt><dd>复制 / 粘贴模块（连续粘贴逐次错开 20cm）</dd>
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘ + A</dt><dd>全选模块</dd>
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘ + Shift + A</dt><dd>反选模块</dd>
+                <dt className="font-mono text-muted-foreground">Del / Backspace</dt><dd>删除选中模块</dd>
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘+Shift+Backspace</dt><dd>清空整条赛道（弹出确认）</dd>
+                <dt className="font-mono text-muted-foreground">[ / ]</dt><dd>选择上一个 / 下一个模块</dd>
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘+点击</dt><dd>加入或移出选区，支持非连续多选</dd>
+                <dt className="font-mono text-muted-foreground">Shift+点击</dt><dd>扩展或收缩连续选区；Shift+拖动空白框选</dd>
+                <dt className="font-mono text-muted-foreground">Alt+拖动空白</dt><dd>框选并从当前选区移出</dd>
+                <dt className="font-mono text-muted-foreground">鼠标中键拖动 / 空格+滚轮</dt><dd>平移画布，不会选中或拖动模块</dd>
+                <dt className="font-mono text-muted-foreground">拖拽零件</dt><dd>从零件库拖到画布指定位置；Alt/Shift/Ctrl/⌘ 插到命中模块前，空白处插到最前</dd>
+                <dt className="font-mono text-muted-foreground">右键</dt><dd>模块快捷菜单：复制、粘贴、全选、反选、选到这里</dd>
+              </dl>
+            </section>
+            <section>
+              <h3 className="mb-2 text-[11px] font-medium text-muted-foreground">视图</h3>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+                <dt className="font-mono text-muted-foreground">1 / 2 / 3</dt><dd>2D / 3D / Canvas 预览</dd>
+                <dt className="font-mono text-muted-foreground">G / L / M</dt><dd>网格 / 难点标注 / 多选模式开关</dd>
+                <dt className="font-mono text-muted-foreground">Alt+G / Alt+Shift+G</dt><dd>循环增大 / 减小网格步长</dd>
+                <dt className="font-mono text-muted-foreground">P</dt><dd>显示 / 隐藏问题详情列表</dd>
+                <dt className="font-mono text-muted-foreground">Shift+P</dt><dd>定位下一个问题（按当前筛选）</dd>
+                <dt className="font-mono text-muted-foreground">← / →</dt><dd>问题详情展开时切换全部 / 错误 / 警告筛选</dd>
+                <dt className="font-mono text-muted-foreground">↑ / ↓</dt><dd>问题详情展开时逐个定位可修复问题</dd>
+                <dt className="font-mono text-muted-foreground">0</dt><dd>适应窗口</dd>
+                <dt className="font-mono text-muted-foreground">F2</dt><dd>缩放居中到当前选区</dd>
+                <dt className="font-mono text-muted-foreground">Shift+F2</dt><dd>在第一块 / 最后一块之间跳转并居中</dd>
+                <dt className="font-mono text-muted-foreground">双击模块</dt><dd>缩放居中到双击的模块</dd>
+                <dt className="font-mono text-muted-foreground">+ / −</dt><dd>放大 / 缩小</dd>
+              </dl>
+            </section>
+            <section>
+              <h3 className="mb-2 text-[11px] font-medium text-muted-foreground">文件与历史</h3>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘ + Z</dt><dd>撤销（Shift 重做）</dd>
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘ + Y</dt><dd>重做</dd>
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘ + S</dt><dd>保存赛道</dd>
+                <dt className="font-mono text-muted-foreground">Esc</dt><dd>取消选中</dd>
+                <dt className="font-mono text-muted-foreground">? / Ctrl/⌘ + /</dt><dd>显示本说明</dd>
+                <dt className="font-mono text-muted-foreground">Ctrl/⌘ + K</dt><dd>命令面板（动作与添加零件）</dd>
+              </dl>
+            </section>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">输入框、对话框或右键菜单打开时，编辑快捷键自动暂停。</p>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <div className="flex min-h-0 flex-1">
         <main className="relative min-w-0 flex-1">
           {is2d ? (
             <>
-              <TrackCanvas />
+              <PieceDropLayer>
+                <TrackCanvas />
+              </PieceDropLayer>
               <HeightLegend />
               <SelectionInfo layout={analysis.layout} />
             </>
@@ -266,7 +474,7 @@ export function EditorShell() {
                   <p className="text-sm font-medium">空画布</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     <span className="max-sm:hidden">从右侧零件库点击第一块模块开始搭建，也可以先放「起点」再连接直道与弯道。</span>
-                    <span className="sm:hidden">从下方零件栏点击第一块模块开始搭建，也可以先放「起点」再连接直道与弯道。</span>
+                    <span className="sm:hidden">从下方零件栏点击或拖拽第一块模块开始搭建，也可以先放「起点」再连接直道与弯道。</span>
                   </p>
                 </div>
               </div>
@@ -278,7 +486,7 @@ export function EditorShell() {
         {/* 编辑面板只在 2D 视图渲染；3D / Canvas 预览时画布占满宽度 */}
         {is2d && (
           <aside style={{ width: 272, minWidth: 272, maxWidth: 272 }} className="hidden shrink-0 flex-col overflow-hidden border-l md:flex">
-            <EditorToolbar />
+            <EditorToolbar onRequestClearTrack={requestClearTrack} />
             <div className="min-h-0 flex-1 overflow-y-auto">
               <PiecePanel />
             </div>
@@ -289,29 +497,96 @@ export function EditorShell() {
       {/* 手机端：工具条 + 模块快捷栏。手机没有键盘和右键，必须提供编辑操作按钮 */}
       {is2d && (
         <div className="shrink-0 border-t md:hidden">
-          <EditorToolbar />
+          <EditorToolbar onRequestClearTrack={requestClearTrack} />
           <QuickBar />
         </div>
       )}
 
-      {/* 统计状态条：单行紧凑显示，错误与警告以图标提示 */}
-      <footer className="flex min-h-7 shrink-0 flex-wrap items-center gap-x-4 gap-y-0.5 border-t px-3 py-1 text-[11px] whitespace-nowrap max-sm:pb-[calc(0.25rem+env(safe-area-inset-bottom))]">
+      {/* 统计状态条：单行紧凑显示，错误与警告展开后逐条可定位 */}
+      <footer className="relative flex min-h-7 shrink-0 flex-wrap items-center gap-x-4 gap-y-0.5 border-t px-3 py-1 text-[11px] whitespace-nowrap max-sm:pb-[calc(0.25rem+env(safe-area-inset-bottom))]">
         <span
+          role={focusableIssue ? "button" : undefined}
+          tabIndex={focusableIssue ? 0 : undefined}
+          aria-label={focusableIssue ? `定位问题：${focusableIssue.message}` : undefined}
+          onClick={focusableIssue ? () => {
+            focusPiece(focusableIssue.pieceIndex!);
+          } : undefined}
+          onKeyDown={focusableIssue ? (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              focusPiece(focusableIssue.pieceIndex!);
+            }
+          } : undefined}
           className={cn(
             "shrink-0 font-medium",
             closure.closed ? "text-green-600" : errors.length ? "text-red-600" : "text-amber-600",
+            focusableIssue && "cursor-pointer hover:underline",
           )}
-          title={errors[0]?.message ?? warnings[0]?.message ?? closureText}
+          title={focusableIssue ? `${focusableIssue.message}（点击定位）` : closureText}
         >
           {closureText}
           {errors.length > 0 && ` · ${errors.length} 错误`}
-          {errors.length === 0 && warnings.length > 0 && ` · ${warnings.length} 警告`}
+          {warnings.length > 0 && ` · ${warnings.length} 警告`}
         </span>
+        {(errors.length > 0 || warnings.length > 0) && (
+          <button
+            type="button"
+            className="shrink-0 rounded px-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-expanded={issuesOpen}
+            aria-label={issuesOpen ? "收起问题列表" : "展开问题列表"}
+            onClick={() => setIssuesOpen((open) => !open)}
+          >
+            {issuesOpen ? "收起" : "详情"}
+          </button>
+        )}
+        {issuesOpen && (errors.length > 0 || warnings.length > 0) && (
+          <div className="absolute inset-x-0 bottom-full z-40 mb-1 max-h-[min(18rem,55dvh)] overflow-y-auto rounded-t-md border border-b-0 bg-popover p-1 text-popover-foreground shadow-lg whitespace-normal">
+            <div className="sticky top-0 z-10 mb-1 flex gap-1 border-b bg-popover pb-1">
+              {(["all", "error", "warning"] as const).map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  aria-pressed={issueFilter === filter}
+                  className={cn(
+                    "rounded px-2 py-0.5 text-[10px]",
+                    issueFilter === filter ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted",
+                  )}
+                  onClick={() => setIssueFilter(filter)}
+                >
+                  {filter === "all" ? `全部 ${errors.length + warnings.length}` : filter === "error" ? `错误 ${errors.length}` : `警告 ${warnings.length}`}
+                </button>
+              ))}
+            </div>
+            {[...errors, ...warnings]
+              .filter((issue) => issueFilter === "all" || issue.level === issueFilter)
+              .map((issue, index) => (
+              <button
+                key={`${issue.code}-${issue.pieceIndex ?? -1}-${issue.otherIndex ?? -1}-${index}`}
+                type="button"
+                disabled={issue.pieceIndex === undefined}
+                aria-label={`${issue.level === "error" ? "错误" : "警告"}：${issue.message}${issue.pieceIndex === undefined ? "（整体）" : `（第 ${issue.pieceIndex + 1} 块）`}`}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-accent disabled:cursor-default disabled:opacity-60"
+                onClick={() => {
+                  if (issue.pieceIndex === undefined) return;
+                  focusPiece(issue.pieceIndex);
+                  setIssuesOpen(false);
+                }}
+              >
+                <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium", issue.level === "error" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700")}>
+                  {issue.level === "error" ? "错误" : "警告"}
+                </span>
+                <span className="min-w-0 flex-1">{issue.message}</span>
+                <span className="shrink-0 text-muted-foreground">{issue.pieceIndex === undefined ? "整体" : `第 ${issue.pieceIndex + 1} 块`}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <span className="shrink-0 text-muted-foreground">模块 <span className="font-medium tabular-nums text-foreground">{stats.pieceCount}</span></span>
         <span className="shrink-0 text-muted-foreground">长 <span className="font-medium tabular-nums text-foreground">{stats.totalLength.toFixed(2)}m</span></span>
         <span className="shrink-0 text-muted-foreground">场地 <span className="font-medium tabular-nums text-foreground">{(stats.footprint.w / 100).toFixed(1)}×{(stats.footprint.h / 100).toFixed(1)}m</span></span>
         <span className="shrink-0 text-muted-foreground">高 <span className="font-medium tabular-nums text-foreground">{stats.maxHeight}mm</span></span>
         <span className="shrink-0 text-muted-foreground">难点 <span className="font-medium tabular-nums text-foreground">{stats.challengeCount}</span></span>
+        {is2d && <span className="shrink-0 text-muted-foreground">步长 <span className="font-medium tabular-nums text-foreground">{gridStep}cm</span></span>}
       </footer>
     </div>
   );
