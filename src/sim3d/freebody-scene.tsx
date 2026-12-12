@@ -55,6 +55,7 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
   const saved = useRef<{ position: THREE.Vector3; target: THREE.Vector3; fov: number } | null>(null);
   const fitted = useRef(false);
   const cameraYawState = useRef<FollowCameraState>({ yaw: 0, ready: false });
+  const onboardYawState = useRef<FollowCameraState>({ yaw: 0, ready: false });
   const cameraTarget = useRef(new THREE.Vector3());
   const cameraPosition = useRef(new THREE.Vector3());
   const cameraReady = useRef(false);
@@ -72,8 +73,10 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
     const perspective = camera as THREE.PerspectiveCamera;
     if (mode === "follow") {
       cameraReady.current = false;
+      cameraYawState.current.ready = false;
     }
     if (mode === "onboard") {
+      onboardYawState.current.ready = false;
       if (!saved.current) saved.current = { position: camera.position.clone(), target: controls.current?.target.clone() ?? new THREE.Vector3(), fov: perspective.fov };
       if (controls.current) controls.current.enabled = false;
       perspective.fov = 78;
@@ -98,9 +101,25 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
       forward.y = 0;
       if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
       forward.normalize();
-      const eye = target.clone().addScaledVector(forward, 0.18).add(new THREE.Vector3(0, 0.04, 0));
+      const delta = Math.min(rawDelta, 0.1);
+      const yaw = stepFollowCameraYaw(
+        onboardYawState.current,
+        { yaw: Math.atan2(forward.x, forward.z) },
+        delta,
+        { yawTimeConstant: 0.08 },
+      );
+      const smoothedForward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const eye = target.clone().addScaledVector(smoothedForward, 0.18).add(new THREE.Vector3(0, 0.04, 0));
       camera.position.copy(eye);
-      camera.lookAt(eye.clone().addScaledVector(forward, 2));
+      camera.lookAt(eye.clone().addScaledVector(smoothedForward, 2));
+      const windowRef = window as unknown as Record<string, unknown>;
+      windowRef.__sim3dCameraE2E = {
+        t: performance.now(),
+        mode,
+        yaw,
+        position: eye.toArray(),
+        target: eye.clone().addScaledVector(smoothedForward, 2).toArray(),
+      };
       return;
     }
     if (mode !== "follow") return;

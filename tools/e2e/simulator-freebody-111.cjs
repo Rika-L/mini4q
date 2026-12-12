@@ -13,6 +13,8 @@ const BASE_URL = process.env.SIM_BASE_URL || "http://localhost:3100/simulator";
 const OUT_DIR = path.resolve(process.env.SIM_E2E_OUT || "tools/e2e/artifacts/simulator-freebody-111");
 const CHROME = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const RUN_SECONDS = Number(process.env.SIM_RUN_SECONDS || 5);
+const CAMERA_MODE = process.env.SIM_CAMERA_MODE || "跟随";
+const CAMERA_MODE_ID = process.env.SIM_CAMERA_MODE_ID || "follow";
 const LANE_TOLERANCE = Number(process.env.SIM_LANE_TOLERANCE || 9);
 const HEIGHT_JUMP = Number(process.env.SIM_HEIGHT_JUMP || 0.35);
 const MIN_FRAMES = 5;
@@ -128,7 +130,7 @@ async function collectCameraStability(outDirectory) {
     targetStepMaxM: maxMetric("targetStepM"),
   } : null;
   return {
-    note: "camera samples are informational only; app default camera mode is orbit, this run samples follow mode",
+      note: `camera samples are informational only; this run samples ${CAMERA_MODE_ID} mode`,
     byLane,
     summary,
   };
@@ -527,13 +529,13 @@ async function main() {
         await ensurePaused(page);
         await resetVehicle(page);
         await selectLane(page, lane);
-        await selectCameraMode(page, "跟随");
+        await selectCameraMode(page, CAMERA_MODE);
         await ensurePlaying(page);
-        await page.waitForFunction(() => {
+        await page.waitForFunction((expectedMode) => {
           const camera = window.__sim3dCameraE2E;
-          return Boolean(camera) && camera.mode === "follow" && Number.isFinite(camera.yaw) &&
+          return Boolean(camera) && camera.mode === expectedMode && Number.isFinite(camera.yaw) &&
             Array.isArray(camera.position) && Array.isArray(camera.target);
-        }, undefined, { timeout: 15000 });
+        }, CAMERA_MODE_ID, { timeout: 15000 });
         await installSampler(page, true);
         await page.waitForFunction((seconds) => {
           const records = window.__sim111Sampler?.records;
