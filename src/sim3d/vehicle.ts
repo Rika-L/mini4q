@@ -552,10 +552,10 @@ export class VehicleSimulation {
     // from ending up travelling backwards indefinitely through a banked
     // changer, which looks broken and is not physical for a wheeled vehicle.
     const horizontalSpeedAfterWalls = Math.hypot(state.velocity.x, state.velocity.z);
-    if (state.grounded && this.powered && horizontalSpeedAfterWalls > 0.12) {
+    if (state.grounded && this.powered) {
       const velocityHeading = Math.atan2(state.velocity.x, state.velocity.z);
       const headingError = angleDelta(state.yaw, velocityHeading);
-      if (Math.abs(headingError) > Math.PI / 2) {
+      if (horizontalSpeedAfterWalls > 0.12 && Math.abs(headingError) > Math.PI / 2) {
         const recoverRate = 4;
         state.yaw += clamp(headingError, -recoverRate * dt, recoverRate * dt);
       }
@@ -621,7 +621,7 @@ export class VehicleSimulation {
     // vertical follow component can exceed the threshold while the car is
     // actually stuck with zero forward motion.
     const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
-    if (state.grounded && this.powered && !this.braking && horizontalSpeed < 0.04) {
+    if (state.grounded && this.powered && !this.braking && horizontalSpeed < 0.12) {
       this.lowSpeedTime += dt;
       if (this.lowSpeedTime > 0.8) {
         let nudge = { x: forward.x, z: forward.z };

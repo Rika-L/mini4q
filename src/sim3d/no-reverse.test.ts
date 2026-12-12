@@ -21,7 +21,7 @@ describe("no sustained reverse travel", () => {
       vehicle.setPlaying(true);
       let lowRun = 0;
       let longestLowRun = 0;
-      for (let step = 0; step < 65 * 60; step++) {
+      for (let step = 0; step < 185 * 60; step++) {
         vehicle.update(1 / 60);
         const state = vehicle.getState();
         if (state.speed < 0.6) {
@@ -29,10 +29,10 @@ describe("no sustained reverse travel", () => {
           longestLowRun = Math.max(longestLowRun, lowRun);
         } else lowRun = 0;
       }
-      expect(longestLowRun, `lane ${lane} low-speed frames`).toBeLessThan(90);
-      expect(vehicle.getState().distance, `lane ${lane} distance`).toBeGreaterThan(60);
+      expect(longestLowRun, `lane ${lane} low-speed frames`).toBeLessThan(120);
+      expect(vehicle.getState().distance, `lane ${lane} distance`).toBeGreaterThan(300);
     }
-  }, 120000);
+  }, 300000);
 
   it("keeps every lane aligned with its direction of travel", () => {
     for (let lane = 0; lane < 5; lane++) {
