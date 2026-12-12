@@ -32,6 +32,23 @@ describe("111 default tuning guardrails", () => {
 });
 
 describe("111 turn stability", () => {
+  it("caps chassis yaw rate even when steering sources stack", () => {
+    for (let lane = 0; lane < 5; lane++) {
+      const pose = startPoseForLane(scene, lane, { startUid })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, startUid, lane);
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let maxYawRate = 0;
+      for (let step = 0; step < 6 * 60; step++) {
+        vehicle.update(1 / 60);
+        maxYawRate = Math.max(maxYawRate, Math.abs(vehicle.getState().yawRate));
+      }
+      expect(maxYawRate, `lane ${lane} max yaw rate`).toBeLessThanOrEqual(3.2 + 1e-6);
+      expect(vehicle.getState().distance, `lane ${lane} progress`).toBeGreaterThan(10);
+    }
+  }, 60000);
+
   it("keeps wall-tangent corrections smooth on every lane", () => {
     for (let lane = 0; lane < 5; lane++) {
       const pose = startPoseForLane(scene, lane, { startUid })!;

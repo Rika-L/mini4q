@@ -17,6 +17,7 @@ const LANE_TOLERANCE = Number(process.env.SIM_LANE_TOLERANCE || 9);
 const HEIGHT_JUMP = Number(process.env.SIM_HEIGHT_JUMP || 0.35);
 const MIN_FRAMES = 5;
 const LANES = [1, 2, 3, 4, 5];
+const CHANGER_UID = "mxfjivju-q9i9oqq0";
 
 const round = (value, digits = 3) => {
   if (!Number.isFinite(value)) return value;
@@ -329,7 +330,7 @@ function analyze(records, laneIndex) {
     airborneFrames,
     changerFrames,
     uniqueUids: uids.size,
-    visitedChangerUids: [...uids].filter((uid) => typeof uid === "string" && uid.includes("rainbow")),
+    visitedChangerUids: [...uids].filter((uid) => uid === CHANGER_UID),
     examples,
   };
   if (stats.frames < MIN_FRAMES) failures.push(`too few frames (${stats.frames} < ${MIN_FRAMES})`);
@@ -483,7 +484,7 @@ async function main() {
     );
     const laneTitles = LANES.map((lane) => `第 ${lane} 车道`);
     const unwantedTrackButtons = trackButtons.filter((title) =>
-      title && !laneTitles.includes(title) && title !== "重置车辆" && title !== "调校参数",
+      title && !laneTitles.includes(title) && title !== "重置车辆" && title !== "调校参数" && title !== "刹车",
     );
     const snapshotOk = unwantedTrackButtons.length === 0;
 

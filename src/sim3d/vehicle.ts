@@ -32,6 +32,8 @@ const ROLL_PER_LATERAL_ACCEL = 0.025;
 /** How strongly excess cornering demand is converted into speed loss. */
 const CORNER_SCRUB_RATE = 0.4;
 export const MAX_VISUAL_TILT = Math.PI / 18;
+/** Maximum chassis yaw-change per fixed substep, shared by all steering sources. */
+const MAX_YAW_STEP = 3.2 / 240;
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const scale = (a: Vec3, factor: number): Vec3 => ({ x: a.x * factor, y: a.y * factor, z: a.z * factor });
@@ -170,6 +172,7 @@ export class VehicleSimulation {
   private corneringGripLimit = 0;
   private lowSpeedTime = 0;
   private guideSuppressedUntil = -Infinity;
+  private guideTargetYaw: number | null = null;
   private prevStepPose: { position: Vec3; yaw: number; pitch: number; roll: number } | null = null;
 
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
@@ -263,6 +266,7 @@ export class VehicleSimulation {
     // wall/landing events for the first seconds after a respawn: the car
     // drives straight into the changer rail and looks stuck.
     this.guideSuppressedUntil = -Infinity;
+    this.guideTargetYaw = null;
     this.lastWallEvent = -Infinity;
     this.lastLandingEvent = -Infinity;
     this.lastAirborneEvent = -Infinity;
@@ -426,7 +430,15 @@ export class VehicleSimulation {
             }
             const steerScale = clamp((forwardSpeed - STEER_FADE_SPEED) / (MIN_STEER_SPEED - STEER_FADE_SPEED), 0, 1);
             const guideYawRate = Math.min(params.wallAssist, MAX_GUIDE_YAW_RATE) * steerScale;
-            state.guideYawDelta = clamp(angleDelta(state.yaw, targetYaw), -guideYawRate * dt, guideYawRate * dt);
+            // The lookahead target can jump between neighbouring road faces at
+            // segment boundaries. Rate-limit the steering *intent* as well as
+            // the applied chassis rotation so a single boundary sample cannot
+            // stack several frames of target error into an 8 rad/s yaw spike.
+            const desiredTargetYaw = this.guideTargetYaw === null || guideDisabled
+              ? targetYaw
+              : this.guideTargetYaw + clamp(angleDelta(this.guideTargetYaw, targetYaw), -guideYawRate * dt, guideYawRate * dt);
+            this.guideTargetYaw = desiredTargetYaw;
+            state.guideYawDelta = clamp(angleDelta(state.yaw, desiredTargetYaw), -guideYawRate * dt, guideYawRate * dt);
             state.yaw += state.guideYawDelta;
             steeredForward = forwardOf(state.yaw);
             steeredRight = rightOf(state.yaw);
@@ -548,6 +560,11 @@ export class VehicleSimulation {
         state.yaw += clamp(headingError, -recoverRate * dt, recoverRate * dt);
       }
     }
+    // A single substep can stack guide, wall-tangent and recovery rotations.
+    // Wheeled cars cannot change heading that quickly; clamp the total so a
+    // guide boundary or wall corner cannot produce a several-radian-per-second
+    // visual flick. Keep the car usable by leaving guide intent untouched.
+    state.yaw = previousYaw + clamp(angleDelta(previousYaw, state.yaw), -MAX_YAW_STEP, MAX_YAW_STEP);
 
     // Re-project onto the road after wall correction, so a wall never pushes the car through the floor.
     const afterGround = this.world.sampleGround(state.position.x, state.position.z, state.position.y + 0.5, 2.0, this.guide.targetY);
