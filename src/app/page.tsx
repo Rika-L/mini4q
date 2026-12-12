@@ -49,7 +49,7 @@ export default function Home() {
               <span>打开编辑器</span><span className="ml-2">→</span>
             </Link>
             <Link
-              href="/simulator"
+              href={withBasePath("/simulator")}
               className="mt-3 inline-flex items-center border border-[#0a0a0a] px-5 py-3 text-[15px] font-semibold transition-colors hover:bg-[#0a0a0a] hover:text-white"
               style={{ borderRadius: 2 }}
             >
