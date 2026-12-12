@@ -12,7 +12,8 @@ const startUid = track.pieces.find((piece) => piece.defId.startsWith("start"))?.
 
 /** A wheeled mini car must never end up travelling backwards for long. */
 describe("no sustained reverse travel", () => {
-  it.skip("recovers from low-speed wall crawls on every lane", () => {
+  const longRun = process.env.SIM_LONG_RUN === "1" ? it : it.skip;
+  longRun("recovers from low-speed wall crawls on every lane", () => {
     for (const lane of [0, 1]) {
       const pose = startPoseForLane(scene, lane, { startUid })!;
       const guide = CorridorGuide.buildFromStartFace(scene, startUid, lane);
