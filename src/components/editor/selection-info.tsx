@@ -44,7 +44,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   return (
     <section
       aria-label="选中模块的信息"
-      className="pointer-events-none absolute bottom-3 left-3 z-10 w-[17rem] max-w-[calc(100%-1.5rem)] max-md:w-[15rem] rounded-lg border bg-background/95 shadow-md backdrop-blur"
+      className="pointer-events-none absolute bottom-3 left-3 z-10 w-[17rem] max-w-[calc(100%-1.5rem)] rounded-lg border bg-background/95 shadow-md backdrop-blur max-md:bottom-2 max-md:left-2 max-md:right-2 max-md:w-auto max-md:max-w-none"
     >
       <div className="flex items-start justify-between gap-2 border-b px-3 py-2">
         <div className="min-w-0">
@@ -80,7 +80,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
         </dl>
         {hint && <p className="mt-2 border-t pt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p>}
         <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-          Shift+点击连选 · Shift+拖动空白框选
+          <span className="max-md:hidden">Shift+点击连选 · Shift+拖动空白框选</span>
+          <span className="md:hidden">在「更多」里开启多选后可连选，双指缩放画布</span>
         </p>
       </div>
     </section>

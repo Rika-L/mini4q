@@ -111,16 +111,16 @@ export function QuickBar() {
   };
 
   return (
-    <div className="flex items-stretch gap-2 border-b px-3 py-2">
-      <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+    <div className="flex items-stretch gap-2 px-3 py-2">
+      <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {getQuickPieces(5).map((def) => (
-          <PieceButton key={def.id} def={def} onPick={pick} className="w-[4.5rem] shrink-0" />
+          <PieceButton key={def.id} def={def} onPick={pick} className="w-[4.5rem] min-h-[3.5rem] shrink-0" />
         ))}
       </div>
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerTrigger
           render={
-            <Button variant="secondary" size="sm" className="w-[4.5rem] shrink-0 flex-col gap-1" aria-label="更多零件" />
+            <Button variant="secondary" size="sm" className="w-[4.5rem] min-h-[3.5rem] shrink-0 flex-col gap-1" aria-label="更多零件" />
           }
         >
           <Ellipsis className="size-5" />
@@ -131,7 +131,7 @@ export function QuickBar() {
             <DrawerTitle>全部零件</DrawerTitle>
             <DrawerDescription className="sr-only">按分类列出所有五轨模块，点击添加到赛道</DrawerDescription>
           </DrawerHeader>
-          <div className="max-h-[70dvh] overflow-y-auto px-4 pb-[env(safe-area-inset-bottom)]">
+          <div className="max-h-[70dvh] overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <PieceGrid onPick={pick} />
           </div>
         </DrawerContent>

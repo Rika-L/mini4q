@@ -88,14 +88,14 @@ export default function SimulatorPage() {
     <main className="relative h-dvh w-full overflow-hidden bg-[#101B2B]">
       <FreeBodySimScene scene={scene} trackId={activeTrack.id} resetKey={resetKey} lane={lane} startUid={startUid} />
       <FreeBodyControls />
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex items-center gap-1.5 rounded-lg border bg-card/95 px-2 py-1.5 text-xs shadow-sm backdrop-blur-sm">
-        <div className="mr-1 max-w-[180px]">
+      <div className="pointer-events-auto absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center gap-1.5 rounded-lg border bg-card/95 px-2 py-1.5 text-xs shadow-sm backdrop-blur-sm sm:right-auto">
+        <div className="mr-1 max-w-[180px] flex-1 sm:flex-none">
           <div className="truncate font-medium">{activeTrack.id === TRACK.id ? "111 · 基线刷新测试" : activeTrack.name}</div>
           <div className="truncate text-[11px] text-muted-foreground">自由刚体模拟 · 与车道出入口无关</div>
         </div>
         <span className="whitespace-nowrap text-muted-foreground">模拟赛道</span>
         <Select value={selectedId} onValueChange={(value) => { if (value !== null) void selectTrack(value); }}>
-          <SelectTrigger size="sm" className="h-7 w-[min(220px,calc(100vw-170px))] text-xs" aria-label="选择模拟赛道">
+          <SelectTrigger size="sm" className="h-8 w-[min(220px,calc(100vw-2.5rem))] text-xs sm:h-7" aria-label="选择模拟赛道">
             <SelectValue placeholder="选择赛道" />
           </SelectTrigger>
           <SelectContent>

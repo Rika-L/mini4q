@@ -122,7 +122,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   return (
     <Fragment>
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-80 flex-col gap-0">
+      <SheetContent side="right" className="flex w-[min(20rem,85vw)] max-h-[85dvh] flex-col gap-0 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
         <SheetHeader>
           <SheetTitle>已保存赛道</SheetTitle>
           <SheetDescription>内置赛道只读；复制后即可修改。个人赛道保存在本机浏览器里。</SheetDescription>

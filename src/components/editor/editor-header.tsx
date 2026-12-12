@@ -55,21 +55,21 @@ export function EditorHeader({ actions }: { actions: HeaderActions }) {
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5">
-        <Button size="xs" onClick={actions.save} title="保存到浏览器本地 (Ctrl+S)">
+        <Button size="sm" className="max-sm:h-8 max-sm:px-2" onClick={actions.save} title="保存到浏览器本地 (Ctrl+S)">
           <Save className="size-3.5" data-icon="inline-start" />
           <span className="max-sm:sr-only">保存</span>
         </Button>
-        <Button size="icon-xs" variant="ghost" aria-label="已保存赛道" title="已保存赛道" onClick={() => setSavedOpen(true)}>
+        <Button size="icon-sm" className="max-sm:size-8" variant="ghost" aria-label="已保存赛道" title="已保存赛道" onClick={() => setSavedOpen(true)}>
           <FolderOpen className="size-3.5" />
         </Button>
 
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger
-            render={<Button size="icon-xs" variant="ghost" aria-label="更多操作" title="更多操作" />}
+            render={<Button size="icon-sm" className="max-sm:size-8" variant="ghost" aria-label="更多操作" title="更多操作" />}
           >
             <MoreHorizontal className="size-3.5" />
           </SheetTrigger>
-          <SheetContent side="right" className="w-72">
+          <SheetContent side="right" className="w-[min(18rem,85vw)] max-h-[85dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
             <SheetHeader>
               <SheetTitle>更多操作</SheetTitle>
               <SheetDescription className="sr-only">新建赛道、保存图片、导入与导出文件</SheetDescription>

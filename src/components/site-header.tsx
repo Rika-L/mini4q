@@ -34,12 +34,12 @@ export function SiteHeader() {
   return (
     <header
       data-site-header
-      className="sticky top-0 z-50 flex h-14 w-full items-center border-b border-[#e7e7e7] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80"
+      className="sticky top-0 z-50 box-border flex h-12 w-full items-center border-b border-[#e7e7e7] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 sm:h-14 [padding-top:env(safe-area-inset-top)]"
     >
-      <div className="mx-auto flex w-full max-w-[1600px] items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">
           {atHome ? (
-            <span className="grid size-9 place-items-center text-[#d92b21]" aria-hidden>
+            <span className="grid size-8 place-items-center text-[#d92b21] sm:size-9" aria-hidden>
               <House className="size-[18px]" strokeWidth={2.2} />
             </span>
           ) : (
@@ -47,20 +47,20 @@ export function SiteHeader() {
               href={withBasePath(backHref)}
               aria-label={backLabel}
               title={backLabel}
-              className="grid size-11 place-items-center rounded-md text-[#0a0a0a] transition-colors hover:bg-[#f5f5f5] hover:text-[#d92b21] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92b21] focus-visible:ring-offset-2"
+              className="grid size-10 place-items-center rounded-md text-[#0a0a0a] transition-colors hover:bg-[#f5f5f5] hover:text-[#d92b21] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92b21] focus-visible:ring-offset-2 sm:size-11"
             >
               <ArrowLeft className="size-[18px]" strokeWidth={2.2} />
             </Link>
           )}
           <Link
             href={withBasePath("/")}
-            className="font-display shrink-0 text-[15px] font-bold tracking-tight text-[#0a0a0a] hover:text-[#d92b21] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92b21] focus-visible:ring-offset-2"
+            className="font-display min-w-0 truncate text-[13px] font-bold tracking-tight text-[#0a0a0a] hover:text-[#d92b21] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92b21] focus-visible:ring-offset-2 sm:shrink-0 sm:text-[15px]"
           >
             江门四驱联盟 · 五轨赛道编辑器
           </Link>
         </div>
 
-        <nav aria-label="主导航" className="ml-auto flex items-center gap-0.5 sm:gap-1">
+        <nav aria-label="主导航" className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isActive(pathname, item.href);
@@ -70,7 +70,7 @@ export function SiteHeader() {
                 href={withBasePath(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-2 rounded-md px-2.5 text-[13px] font-semibold transition-colors sm:px-3 sm:text-[14px]",
+                  "flex min-h-10 items-center gap-2 rounded-md px-2 text-[13px] font-semibold transition-colors sm:min-h-11 sm:px-3 sm:text-[14px]",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d92b21] focus-visible:ring-offset-2",
                   active
                     ? "bg-[#0a0a0a] text-white"
