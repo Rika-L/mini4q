@@ -22,6 +22,9 @@ const STEER_FADE_SPEED = 0.3;
 const PREVENTIVE_WALL_LOOKAHEAD = 0.9;
 const PREVENTIVE_WALL_BLEND = 0.45;
 const SOFT_WALL_IMPULSE = 0.6;
+/** Preserve a little of the along-wall speed when a powered car is pressed
+ * into a corner by two opposing rails. */
+const CORNER_WALL_SPEED_FLOOR = 0.45;
 const GROUND_SNAP = 0.055;
 /** Cap on vertical velocity injected by following a slope, both on the ground
  * and when landing. A short steep changer ramp is a guide feature, not a
@@ -506,6 +509,35 @@ export class VehicleSimulation {
       // step removed most tangential speed on contact and made the car
       // repeatedly re-collide instead of rolling along the guide.
       const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
+      // Two crossing rails can cancel nearly all tangential motion while the
+      // motor is still pushing into the corner. Without a small powered assist
+      // the drive force is consumed by the next normal impulse and the car
+      // creeps along the wall at a few cm/s for seconds. Preserve a fraction
+      // of the speed it had before the collision, directed along the wall the
+      // solver is actually using.
+      if (state.grounded && this.powered && !this.braking && wall.normal) {
+        if (this.lowSpeedTime > 0.8 && horizontalSpeed < 0.12) {
+          const tangent = { x: -wall.normal.z, z: wall.normal.x };
+          const along = tangent.x * forward.x + tangent.z * forward.z >= 0 ? 1 : -1;
+          state.velocity.x += tangent.x * along * 0.12;
+          state.velocity.z += tangent.z * along * 0.12;
+          this.lowSpeedTime = 0;
+        }
+        const tangent = { x: -wall.normal.z, z: wall.normal.x };
+        const along = tangent.x * forward.x + tangent.z * forward.z >= 0 ? 1 : -1;
+        const tangentialBefore = Math.abs(
+          state.velocity.x * tangent.x * along + state.velocity.z * tangent.z * along,
+        );
+        const targetSpeed = Math.min(
+          CORNER_WALL_SPEED_FLOOR,
+          Math.max(preWallForwardSpeed, CORNER_WALL_SPEED_FLOOR * 0.7),
+        );
+        if (targetSpeed > tangentialBefore) {
+          const gain = Math.min(targetSpeed - tangentialBefore, 1.6 * dt);
+          state.velocity.x += tangent.x * along * gain;
+          state.velocity.z += tangent.z * along * gain;
+        }
+      }
       if (state.grounded && horizontalSpeed > 0.15) {
         const desiredYaw = Math.atan2(state.velocity.x, state.velocity.z);
         const wallYawRate = 1.2;
