@@ -62,10 +62,12 @@ function cameraDistribution(values, digits = 3) {
 
 function cameraStatsFromRecords(records) {
   const yawSteps = [];
+  const stableYawSteps = [];
   const yawRates = [];
   const positionSteps = [];
   const targetSteps = [];
   const modes = new Set();
+  let stutterFrames = 0;
   for (let index = 0; index < records.length; index++) {
     const record = records[index];
     if (record.mode) modes.add(record.mode);
@@ -96,6 +98,12 @@ function cameraStatsFromRecords(records) {
       const degrees = Math.abs(delta - Math.PI) * 180 / Math.PI;
       yawSteps.push(degrees);
       yawRates.push(degrees * 1000 / dtMs);
+      // A stalled render frame produces a large per-sample step purely
+      // because the camera had 80+ ms to move, while its angular rate stays
+      // normal. Exclude those frames from the single-step stability gate;
+      // the rate gate still covers them.
+      if (dtMs <= 50) stableYawSteps.push(degrees);
+      else stutterFrames++;
     }
   }
   if (!records.length) return null;
@@ -103,9 +111,11 @@ function cameraStatsFromRecords(records) {
     samples: records.length,
     modes: [...modes],
     yawStepDeg: cameraDistribution(yawSteps),
+    stableYawStepDeg: cameraDistribution(stableYawSteps),
     yawRateDegPerSec: cameraDistribution(yawRates),
     positionStepM: cameraDistribution(positionSteps),
     targetStepM: cameraDistribution(targetSteps),
+    stutterFrames,
   };
 }
 
@@ -128,12 +138,15 @@ async function collectCameraStability(outDirectory) {
     samples: values.reduce((sum, value) => sum + value.samples, 0),
     yawMaxDeg: maxMetric("yawStepDeg"),
     yawP95Deg: round(Math.max(0, ...values.map((value) => value.yawStepDeg?.p95 ?? 0)), 3),
+    stableYawMaxDeg: maxMetric("stableYawStepDeg"),
+    stableYawP95Deg: round(Math.max(0, ...values.map((value) => value.stableYawStepDeg?.p95 ?? 0)), 3),
     yawRateMaxDegPerSec: round(Math.max(0, ...values.map((value) => value.yawRateDegPerSec?.max ?? 0)), 1),
     positionStepMaxM: maxMetric("positionStepM"),
     targetStepMaxM: maxMetric("targetStepM"),
+    stutterFrames: values.reduce((sum, value) => sum + (value.stutterFrames ?? 0), 0),
   } : null;
   if (summary) {
-    summary.pass = summary.yawMaxDeg <= 6 && summary.yawP95Deg <= 2 && summary.yawRateMaxDegPerSec <= 260;
+    summary.pass = summary.stableYawMaxDeg <= 6 && summary.stableYawP95Deg <= 2 && summary.yawRateMaxDegPerSec <= 260;
   }
   return {
     note: GATE_CAMERA
