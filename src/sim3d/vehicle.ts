@@ -552,7 +552,7 @@ export class VehicleSimulation {
     // from ending up travelling backwards indefinitely through a banked
     // changer, which looks broken and is not physical for a wheeled vehicle.
     const horizontalSpeedAfterWalls = Math.hypot(state.velocity.x, state.velocity.z);
-    if (state.grounded && horizontalSpeedAfterWalls > 0.4) {
+    if (state.grounded && this.powered && horizontalSpeedAfterWalls > 0.12) {
       const velocityHeading = Math.atan2(state.velocity.x, state.velocity.z);
       const headingError = angleDelta(state.yaw, velocityHeading);
       if (Math.abs(headingError) > Math.PI / 2) {
