@@ -65,6 +65,39 @@ describe("vehicle dynamics", () => {
     expect(state.grounded).toBe(true);
   });
 
+  it("holds a coasting car at rest when slope force cannot overcome rolling resistance", () => {
+    const vehicle = new VehicleSimulation(rampScene(0.0001));
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
+    vehicle.setPlaying(false);
+    for (let step = 0; step < 240; step++) vehicle.update(1 / 60);
+    const state = vehicle.getState();
+    expect(Math.abs(state.speed), "coasting car settles to rest").toBeLessThan(1e-6);
+    expect(Math.abs(state.position.x), "coasting car does not jitter back and forth").toBeLessThan(0.005);
+  });
+
+  it("lets a coasting car roll downhill when slope force exceeds rolling resistance", () => {
+    const vehicle = new VehicleSimulation(rampScene(0.05));
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
+    vehicle.setPlaying(false);
+    for (let step = 0; step < 120; step++) vehicle.update(1 / 60);
+    const state = vehicle.getState();
+    expect(state.position.x, "rolls downhill").toBeLessThan(-0.2);
+    expect(state.speed, "keeps rolling").toBeGreaterThan(0.3);
+  });
+
+  it("does not freeze a car already rolling downhill at near-zero speed", () => {
+    const vehicle = new VehicleSimulation(rampScene(0.05));
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
+    // Nudge it downhill (negative X) with almost no speed; the static hold
+    // must not clamp this to zero because gravity is trying to accelerate it.
+    const internals = vehicle as unknown as { state: { velocity: { x: number; y: number; z: number } } };
+    internals.state.velocity.x = -0.0005;
+    vehicle.setPlaying(false);
+    for (let step = 0; step < 60; step++) vehicle.update(1 / 60);
+    const state = vehicle.getState();
+    expect(state.position.x, "continues downhill").toBeLessThan(-0.05);
+  });
+
   it("clears braking on reset", () => {
     const vehicle = new VehicleSimulation(rampScene(0));
     vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);

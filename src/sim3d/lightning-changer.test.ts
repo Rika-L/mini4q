@@ -158,4 +158,89 @@ describe("lightning dragon changer", () => {
       expect(maxChangerRun, `lane ${lane} crosses the changer promptly`).toBeLessThan(120);
     }
   }, 60000);
+
+  it("leaves the changer after the brake is tapped inside it", () => {
+    for (let lane = 0; lane < 5; lane++) {
+      const pose = startPoseForLane(scene, lane, { startUid: "start" })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, "start", lane);
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let changerFrames = 0;
+      let left = false;
+      let stall = 0;
+      let longestStall = 0;
+      let brakeFrames = 0;
+      let brakingStarted = false;
+      let brakingDone = false;
+      for (let step = 0; step < 25 * 60; step++) {
+        const before = vehicle.getState();
+        if (!brakingStarted && before.uid === "changer" && changerFrames > 10) {
+          vehicle.setBraking(true);
+          brakeFrames = 30;
+          brakingStarted = true;
+        }
+        if (brakeFrames > 0) {
+          brakeFrames--;
+          if (brakeFrames === 0) {
+            vehicle.setBraking(false);
+            brakingDone = true;
+          }
+        }
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (state.uid === "changer") {
+          changerFrames++;
+          if (Math.hypot(state.velocity.x, state.velocity.z) < 0.2) {
+            stall++;
+            longestStall = Math.max(longestStall, stall);
+          } else {
+            stall = 0;
+          }
+        } else if (changerFrames > 0) {
+          left = true;
+          break;
+        }
+      }
+      expect(brakingDone, `lane ${lane} actually brakes in the changer`).toBe(true);
+      expect(changerFrames, `lane ${lane} reaches the changer`).toBeGreaterThan(0);
+      expect(left, `lane ${lane} exits after braking`).toBe(true);
+      expect(longestStall, `lane ${lane} never wedges after braking`).toBeLessThan(90);
+    }
+  }, 60000);
+
+  it("leaves the changer after repeated brake taps", () => {
+    for (let lane = 0; lane < 5; lane++) {
+      const pose = startPoseForLane(scene, lane, { startUid: "start" })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, "start", lane);
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let taps = 0;
+      let tapCooldown = 0;
+      let changerFrames = 0;
+      let left = false;
+      for (let step = 0; step < 30 * 60; step++) {
+        const before = vehicle.getState();
+        if (before.uid === "changer" && changerFrames > 10 && taps < 3 && tapCooldown === 0) {
+          vehicle.setBraking(true);
+          tapCooldown = 20;
+          taps++;
+        } else if (tapCooldown === 1) {
+          vehicle.setBraking(false);
+        }
+        if (tapCooldown > 0) tapCooldown--;
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (state.uid === "changer") changerFrames++;
+        else if (changerFrames > 0) {
+          left = true;
+          break;
+        }
+      }
+      expect(taps, `lane ${lane} taps the brake three times`).toBe(3);
+      expect(changerFrames, `lane ${lane} reaches the changer`).toBeGreaterThan(0);
+      expect(left, `lane ${lane} exits after repeated braking`).toBe(true);
+    }
+  }, 60000);
 });

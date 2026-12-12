@@ -107,7 +107,12 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
 
   const drive = motorForce(params, speed, input.powered && !input.braking) * Math.sign(speed >= 0 ? 1 : -1);
   const aero = params.dragCoefficient * speed * Math.abs(speed);
-  const rolling = params.rollingResistance * normalLoad * Math.tanh(speed / 0.15);
+  // Rolling resistance is a roughly constant Coulomb force, not a viscous
+  // drag that fades to zero as speed approaches zero. The old tanh(speed/0.15)
+  // form left an exponential creep that never truly stopped. Smooth only the
+  // sign change near zero so the fixed-step solver stays stable.
+  const rollingLimit = params.rollingResistance * normalLoad;
+  const rolling = rollingLimit * Math.tanh(speed / 0.02);
   const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
   // The no-reverse cap must account for gravity pushing the car along its
   // direction of travel. Capping the brake at |speed|*mass/dt alone lets a
@@ -167,6 +172,18 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   const lateralAcceleration = clamp(demand, -gripLimit, gripLimit);
 
   let forwardSpeed = speed + longitudinalAcceleration * dt;
+  // An unpowered car that reaches zero stays there when gravity is too weak
+  // to overcome rolling resistance. Without this hold the constant resistance
+  // would reverse the speed every step and make a stopped car jitter.
+  if (
+    !input.powered &&
+    !input.braking &&
+    Math.abs(forwardSpeed) <= rollingLimit * dt / mass + 1e-9 &&
+    Math.abs(slopeForce) <= rollingLimit &&
+    slopeForce * forwardSpeed >= 0
+  ) {
+    forwardSpeed = 0;
+  }
   // Brakes must never push the car backwards: once the requested stop is
   // reached the tyres simply hold the wheels, they do not motor in reverse.
   if (
