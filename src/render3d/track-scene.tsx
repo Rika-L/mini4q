@@ -65,7 +65,7 @@ function Mesh({ buffers, color, opacity = 1 }: { buffers: MeshBuffers; color?: s
   useEffect(() => () => geometry?.dispose(), [geometry]);
   if (!geometry) return null;
   return (
-    <mesh geometry={geometry} castShadow receiveShadow>
+    <mesh geometry={geometry} castShadow={!color} receiveShadow={!color}>
       <meshStandardMaterial
         vertexColors={!color}
         color={color ?? "#ffffff"}
