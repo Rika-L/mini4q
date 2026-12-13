@@ -14,19 +14,11 @@ type Vec3 = [number, number, number];
 /** 选中模块的高亮色，与 three.js 场景一致 */
 export const SELECT_COLOR = "#38bdf8";
 
-/** 选中面高亮色按原色与提亮比例缓存，避免逐面重复生成颜色字符串。 */
-const selectColorCache = new Map<string, string>();
 /** 标注文本宽度缓存：标签文本集合稳定，跨帧复用避免重复 measureText。 */
 const textWidths = new Map<string, number>();
 
 function selectColor(color: string, ratio: number): string {
-  const key = `${ratio}:${color}`;
-  let mixed = selectColorCache.get(key);
-  if (!mixed) {
-    mixed = mixColor(color, SELECT_COLOR, ratio);
-    selectColorCache.set(key, mixed);
-  }
-  return mixed;
+  return mixColor(color, SELECT_COLOR, ratio);
 }
 
 /** 地台比赛道占地每侧多出的距离、厚度（米）与顶面内缩距离 */
