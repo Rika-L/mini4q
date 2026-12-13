@@ -1022,31 +1022,26 @@ export function createFitTransform(width: number, height: number, bounds: Bounds
     toWorld: (point) => ({ x: (point.x - offsetX) / scale, y: (point.y - offsetY) / scale }),
   };
 }
-interface EdgeStyle {
-  strokeStyle?: string;
-  lineWidth?: number;
-  hideStart?: boolean;
-  hideEnd?: boolean;
-}
-
 function drawRoadEdges(
   ctx: CanvasRenderingContext2D,
   left: Point[],
   right: Point[],
   transform: KLTransform,
-  style: EdgeStyle = {},
+  strokeStyle = "#8F8C86",
+  hideStart = false,
+  hideEnd = false,
 ): void {
-  ctx.strokeStyle = style.strokeStyle || "#8F8C86";
-  ctx.lineWidth = style.lineWidth || 1;
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = 1;
   tracePath(ctx, left, transform);
   ctx.stroke();
   tracePath(ctx, right, transform);
   ctx.stroke();
-  if (!style.hideStart) {
+  if (!hideStart) {
     traceSegment(ctx, left[0]!, right[0]!, transform);
     ctx.stroke();
   }
-  if (!style.hideEnd) {
+  if (!hideEnd) {
     traceSegment(ctx, left.at(-1)!, right.at(-1)!, transform);
     ctx.stroke();
   }
@@ -1192,11 +1187,7 @@ export function drawTrack2DBase(
       traceMeshOutline(ctx, mesh.left, mesh.right, transform, true);
       ctx.fillStyle = mesh.laneIndex === 2 ? "#FFBF00" : "#F7F6F2";
       ctx.fill();
-      drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
-        strokeStyle: "#898C8E",
-        hideStart: connectedPorts.has(inletKey(mesh.moduleId)),
-        hideEnd: connectedPorts.has(outletKey(mesh.moduleId)),
-      });
+      drawRoadEdges(ctx, mesh.left, mesh.right, transform, "#898C8E", connectedPorts.has(inletKey(mesh.moduleId)), connectedPorts.has(outletKey(mesh.moduleId)));
       continue;
     }
     if (module?.databaseShape) {
@@ -1211,11 +1202,7 @@ export function drawTrack2DBase(
         traceMeshOutline(ctx, firstLeft, lastRight, transform, true);
         ctx.fillStyle = "#E65459";
         ctx.fill();
-        drawRoadEdges(ctx, firstLeft, lastRight, transform, {
-          strokeStyle: "#9B494B",
-          hideStart: connectedPorts.has(inletKey(module.id)) || cliffPorts.has(inletKey(module.id)),
-          hideEnd: connectedPorts.has(outletKey(module.id)) || cliffPorts.has(outletKey(module.id)),
-        });
+        drawRoadEdges(ctx, firstLeft, lastRight, transform, "#9B494B", connectedPorts.has(inletKey(module.id)) || cliffPorts.has(inletKey(module.id)), connectedPorts.has(outletKey(module.id)) || cliffPorts.has(outletKey(module.id)));
         continue;
       }
       const segmentCount = mesh.left.length - 1;
@@ -1252,10 +1239,7 @@ export function drawTrack2DBase(
           traceMeshOutline(ctx, mesh.left, mesh.right, transform, true);
           ctx.fillStyle = gradient;
           ctx.fill();
-          drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
-            hideStart: connectedPorts.has(inletKey(module.id)),
-            hideEnd: connectedPorts.has(outletKey(module.id)),
-          });
+          drawRoadEdges(ctx, mesh.left, mesh.right, transform, undefined, connectedPorts.has(inletKey(module.id)), connectedPorts.has(outletKey(module.id)));
           continue;
         }
       }
@@ -1334,10 +1318,7 @@ export function drawTrack2DBase(
         ctx.fillStyle = "rgba(255,255,255,0.5)";
         ctx.fill();
       }
-      drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
-        hideStart: connectedPorts.has(inletKey(mesh.moduleId)),
-        hideEnd: connectedPorts.has(outletKey(mesh.moduleId)),
-      });
+      drawRoadEdges(ctx, mesh.left, mesh.right, transform, undefined, connectedPorts.has(inletKey(mesh.moduleId)), connectedPorts.has(outletKey(mesh.moduleId)));
       if (shape.profileStyle === "three-faces") {
         for (const fraction of [1 / 3, 2 / 3]) {
           const index = Math.round(fraction * (mesh.left.length - 1));
@@ -1374,19 +1355,11 @@ export function drawTrack2DBase(
       ctx.fillStyle = bankApproach ? "#e9c490" : ramp ? "#eee39b" : "#e9e5df";
     }
     ctx.fill();
-    drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
-      strokeStyle: "#a7a19b",
-      hideStart: connectedPorts.has(inletKey(mesh.moduleId)),
-      hideEnd: connectedPorts.has(outletKey(mesh.moduleId)),
-    });
+    drawRoadEdges(ctx, mesh.left, mesh.right, transform, "#a7a19b", connectedPorts.has(inletKey(mesh.moduleId)), connectedPorts.has(outletKey(mesh.moduleId)));
   }
   for (const module of layout.modules || []) {
     if (module.id === excluded || module.databaseShape?.kind !== "single-side-jump") continue;
-    drawRoadEdges(ctx, module.boundaries[0]!, module.boundaries.at(-1)!, transform, {
-      strokeStyle: "#898C8E",
-      hideStart: connectedPorts.has(inletKey(module.id)),
-      hideEnd: connectedPorts.has(outletKey(module.id)),
-    });
+    drawRoadEdges(ctx, module.boundaries[0]!, module.boundaries.at(-1)!, transform, "#898C8E", connectedPorts.has(inletKey(module.id)), connectedPorts.has(outletKey(module.id)));
   }
   drawConnectionCaps(ctx, layout, moduleById, transform, trackMeta, excluded);
   drawConnectionSeams(ctx, layout, moduleById, transform, excluded);
@@ -1751,7 +1724,7 @@ export function drawTrack2DDragPreview(
     });
     if (customMeshes) {
       for (const mesh of customMeshes) {
-        drawRoadEdges(ctx, shiftPoints(mesh.left), shiftPoints(mesh.right), transform, { strokeStyle: "#777d84" });
+        drawRoadEdges(ctx, shiftPoints(mesh.left), shiftPoints(mesh.right), transform, "#777d84");
       }
     }
     const raised = customMeshes ? [] : meshesForModule(layout, module).filter((mesh) => meshTopZ(mesh) > 0);
