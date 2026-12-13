@@ -24,6 +24,15 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
+  // 分类计数只依赖目录；搜索框每次按键都会重渲染，避免每项都重新 filter 整个列表。
+  const filterCounts = useMemo(() => {
+    const counts: Record<Filter, number> = { all: defs.length, straight: 0, corner: 0, challenge: 0 };
+    for (const def of defs) {
+      if (def.category in counts) counts[def.category]++;
+    }
+    return counts;
+  }, [defs]);
+
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return defs.filter((def) => {
@@ -38,7 +47,6 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-2" aria-label="按类别筛选">
           {FILTERS.map((item) => {
-            const count = item.value === "all" ? defs.length : defs.filter((def) => def.category === item.value).length;
             return (
               <button
                 key={item.value}
@@ -49,7 +57,7 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
                   filter === item.value ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted"
                 }`}
               >
-                {item.label} <span className="opacity-60">{count}</span>
+                {item.label} <span className="opacity-60">{filterCounts[item.value]}</span>
               </button>
             );
           })}
