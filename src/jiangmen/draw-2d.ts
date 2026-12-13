@@ -171,6 +171,28 @@ function sortMeshesByStack(meshes: Mesh[], def: Module): Mesh[] {
 }
 
 const meshesByModuleCache = new WeakMap<KLLayout, Map<string, Mesh[]>>();
+const difficultySceneCache = new WeakMap<KLLayout, {
+  difficultyLabels: Array<{ moduleId: string; text?: string; point: Point }>;
+  faces: Array<{ type: string; points: Point[] }>;
+}>();
+
+/** 难点标注的静态输入只依赖 layout 与目录；缓存标签源和路面轮廓，避免每帧重建。 */
+function difficultyLabelsScene(
+  layout: KLLayout,
+  trackMeta: TrackMeta,
+): { difficultyLabels: Array<{ moduleId: string; text?: string; point: Point }>; faces: Array<{ type: string; points: Point[] }> } {
+  const cached = difficultySceneCache.get(layout);
+  if (cached) return cached;
+  const difficultyLabels = difficultyLabelModules(layout, trackMeta).flatMap((module) => {
+    const def = trackMeta[module.catalogId];
+    const point = module.centerline && module.centerline[Math.floor(module.centerline.length / 2)];
+    return def.label && point ? [{ moduleId: module.id, text: difficultyLabelText(layout, module, trackMeta), point }] : [];
+  });
+  const faces = (layout.meshes || []).map((mesh) => ({ type: "road", points: append(mesh.left, mesh.right.slice().reverse()) }));
+  const scene = { difficultyLabels, faces };
+  difficultySceneCache.set(layout, scene);
+  return scene;
+}
 
 function meshesForModule(layout: KLLayout, module: Module): Mesh[] {
   let index = meshesByModuleCache.get(layout);
@@ -1222,17 +1244,12 @@ export function drawTrack2DBase(
     }
   }
   if (options.showDifficultyLabels) {
-    const labels = difficultyLabelModules(layout, trackMeta).flatMap((module) => {
-      const def = trackMeta[module.catalogId];
-      const point = module.centerline && module.centerline[Math.floor(module.centerline.length / 2)];
-      return def.label && point ? [{ moduleId: module.id, text: difficultyLabelText(layout, module, trackMeta), point }] : [];
-    });
-    const roadFaces = (layout.meshes || []).map((mesh) => ({ type: "road", points: append(mesh.left, mesh.right.slice().reverse()) }));
+    const scene = difficultyLabelsScene(layout, trackMeta);
     renderDifficultyLabels(
       ctx,
       width,
       height,
-      { difficultyLabels: labels, faces: roadFaces },
+      scene,
       (point) => transform.toScreen(point),
       {
         variant: "2d",
