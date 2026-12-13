@@ -31,12 +31,16 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: Vis
   if (cached) return cached;
   const triangles: VisualTriangle[] = [];
   const points: Projected[] = [];
+  const scratchPoint: [number, number, number] = [0, 0, 0];
   for (const mesh of meshes) {
     const { positions, colors, indices, transparent } = mesh;
     const opacity = mesh.opacity ?? 0.55;
     const projected: Projected[] = [];
     for (let index = 0; index < positions.length; index += 3) {
-      const point = project([positions[index]!, positions[index + 1]!, positions[index + 2]!]);
+      scratchPoint[0] = positions[index]!;
+      scratchPoint[1] = positions[index + 1]!;
+      scratchPoint[2] = positions[index + 2]!;
+      const point = project(scratchPoint);
       projected.push(point);
       points.push(point);
     }
