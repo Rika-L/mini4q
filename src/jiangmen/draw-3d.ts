@@ -248,6 +248,8 @@ function clampPreviewViewport(width: number, height: number, zoom: number, viewp
 
 /** 原 te()：跨层交叉区排序，下层模块的面排到上层之前 */
 let crossingTouching = new Uint8Array(0);
+let crossingBefore: Drawable[] = [];
+let crossingRest: Drawable[] = [];
 
 function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[] {
   let result = faces;
@@ -274,16 +276,23 @@ function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[]
       if (upperIndex < 0 && face.moduleId === zone.upper) upperIndex = index;
     }
     if (lowerIndex < 0 || lowerIndex >= upperIndex) continue;
-    const before: Drawable[] = [];
-    const rest: Drawable[] = [];
+    const before = crossingBefore;
+    const rest = crossingRest;
+    before.length = 0;
+    rest.length = 0;
     for (let index = 0; index < result.length; index++) {
       const face = result[index]!;
       const touches = crossingTouching[index] === 1;
       if (index < lowerIndex && face.moduleId === zone.upper && touches) before.push(face);
       else rest.push(face);
-      if (index === lowerIndex) rest.push(...before.splice(0));
+      if (index === lowerIndex) {
+        for (let i = 0; i < before.length; i++) rest.push(before[i]!);
+        before.length = 0;
+      }
     }
-    result = rest;
+    result = rest.slice();
+    crossingBefore = before;
+    crossingRest = rest;
   }
   return result;
 }
