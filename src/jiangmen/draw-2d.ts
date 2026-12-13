@@ -155,16 +155,19 @@ function traceMeshOutline(
   right: Point[],
   transform: KLTransform,
   close = false,
+  first = 0,
+  lastExclusive = left.length,
 ): void {
   ctx.beginPath();
-  const count = left.length + right.length;
+  const leftCount = lastExclusive - first;
+  const count = leftCount * 2;
   while (pathScreenPoints.length < count) pathScreenPoints.push({ x: 0, y: 0 });
   if (pathKept.length < count) pathKept = new Int32Array(count);
   const generation = ++pathKeptGeneration;
   const writeScreen = transform.writeScreen;
-  for (let index = 0; index < left.length; index++) {
+  for (let index = 0; index < leftCount; index++) {
     const target = pathScreenPoints[index]!;
-    const point = left[index]!;
+    const point = left[first + index]!;
     if (writeScreen) writeScreen(point, target);
     else {
       const at = transform.toScreen(point);
@@ -172,9 +175,9 @@ function traceMeshOutline(
       target.y = at.y;
     }
   }
-  for (let index = 0; index < right.length; index++) {
-    const target = pathScreenPoints[left.length + index]!;
-    const point = right[right.length - 1 - index]!;
+  for (let index = 0; index < leftCount; index++) {
+    const target = pathScreenPoints[leftCount + index]!;
+    const point = right[lastExclusive - 1 - index]!;
     if (writeScreen) writeScreen(point, target);
     else {
       const at = transform.toScreen(point);
@@ -1125,8 +1128,7 @@ export function drawTrack2DBase(
           let last = segment;
           while (last + 1 < mesh.left.length && colorAt(last + 1) === color) last++;
           const first = segment - 1;
-          const outline = append(mesh.left.slice(first, last + 1), mesh.right.slice(first, last + 1).reverse());
-          tracePath(ctx, outline, transform, true);
+          traceMeshOutline(ctx, mesh.left, mesh.right, transform, true, first, last + 1);
           ctx.fillStyle = color;
           ctx.fill();
           ctx.strokeStyle = color;
