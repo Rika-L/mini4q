@@ -234,6 +234,27 @@ function tracePath(ctx: CanvasRenderingContext2D, points: Point[] | undefined, t
   }
 }
 
+/** 直接描两点线段，省去端盖每次分配的临时点数组。 */
+function traceSegment(ctx: CanvasRenderingContext2D, a: Point, b: Point, transform: KLTransform): void {
+  ctx.beginPath();
+  const scratch = pathScreenPoints;
+  while (scratch.length < 2) scratch.push({ x: 0, y: 0 });
+  const writeScreen = transform.writeScreen;
+  if (writeScreen) {
+    writeScreen(a, scratch[0]!);
+    writeScreen(b, scratch[1]!);
+  } else {
+    const atA = transform.toScreen(a);
+    const atB = transform.toScreen(b);
+    scratch[0]!.x = atA.x;
+    scratch[0]!.y = atA.y;
+    scratch[1]!.x = atB.x;
+    scratch[1]!.y = atB.y;
+  }
+  ctx.moveTo(scratch[0]!.x, scratch[0]!.y);
+  ctx.lineTo(scratch[1]!.x, scratch[1]!.y);
+}
+
 function meshTopZ(mesh: Mesh): number {
   let maxZ = 0;
   for (const point of mesh.left || []) maxZ = Math.max(maxZ, point.z || 0);
@@ -956,11 +977,11 @@ function drawRoadEdges(
   tracePath(ctx, right, transform);
   ctx.stroke();
   if (!style.hideStart) {
-    tracePath(ctx, [left[0]!, right[0]!], transform);
+    traceSegment(ctx, left[0]!, right[0]!, transform);
     ctx.stroke();
   }
   if (!style.hideEnd) {
-    tracePath(ctx, [left.at(-1)!, right.at(-1)!], transform);
+    traceSegment(ctx, left.at(-1)!, right.at(-1)!, transform);
     ctx.stroke();
   }
 }
