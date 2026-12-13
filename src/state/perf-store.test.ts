@@ -1,5 +1,34 @@
-import { describe, expect, it } from "vitest";
-import { measurePrepare, usePerfStore } from "./perf-store";
+import { beforeEach, describe, expect, it } from "vitest";
+import { measurePrepare, recordDraw, usePerfStore } from "./perf-store";
+
+describe("绘制耗时滑窗", () => {
+  beforeEach(() => usePerfStore.getState().reset());
+
+  it("按最近 60 次绘制统计均值与 P95，滑窗滚动后淘汰旧值", () => {
+    for (let index = 1; index <= 100; index++) recordDraw(index, "2d");
+    const state = usePerfStore.getState();
+    const window = Array.from({ length: 60 }, (_, index) => 41 + index);
+    const sorted = [...window].sort((a, b) => a - b);
+    const expectedAvg = window.reduce((sum, value) => sum + value, 0) / window.length;
+    const expectedP95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]!;
+
+    expect(state.drawMs).toBe(100);
+    expect(state.drawCount).toBe(100);
+    expect(state.avgDrawMs).toBeCloseTo(expectedAvg);
+    expect(state.p95DrawMs).toBe(expectedP95);
+  });
+
+  it("reset 后从空窗重新统计", () => {
+    recordDraw(10, "2d");
+    recordDraw(20, "2d");
+    usePerfStore.getState().reset();
+    recordDraw(5, "3d");
+    const state = usePerfStore.getState();
+    expect(state.drawCount).toBe(1);
+    expect(state.avgDrawMs).toBe(5);
+    expect(state.p95DrawMs).toBe(5);
+  });
+});
 
 describe("measurePrepare", () => {
   it("只计时并返回结果，不在渲染期间写性能 store", () => {

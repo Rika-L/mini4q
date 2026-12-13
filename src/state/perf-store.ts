@@ -43,7 +43,6 @@ export interface PerfSample {
 const FRAME_WINDOW = 60;
 
 interface PerfState extends PerfSample {
-  drawTimes: number[];
   setPrepare: (ms: number, faces: number, rendererId: string, viewMode: PerfSample["viewMode"]) => void;
   pushDraw: (ms: number, viewMode: PerfSample["viewMode"]) => void;
   reportFrames: (intervals: number[]) => void;
@@ -69,30 +68,51 @@ const initial: PerfSample = {
   active: false,
 };
 
-function summarize(times: number[]) {
-  if (!times.length) return { avg: 0, p95: 0 };
-  const sorted = [...times].sort((a, b) => a - b);
-  const sum = times.reduce((total, value) => total + value, 0);
+/**
+ * 绘制耗时滑窗：固定长度循环缓冲，避免每帧 pushDraw 复制并排序数组。
+ * 写入位置、已存数量保存在模块级；只在本模块同步调用，不跨渲染帧持有临时数组。
+ */
+const drawRing = new Float64Array(FRAME_WINDOW);
+let drawRingStart = 0;
+let drawRingCount = 0;
+/** summarize 的排序暂存区：调用同步完成，不与其它调用交叉。 */
+const sortScratch: number[] = [];
+
+/** 统计滑窗的均值与 P95；times 长度即有效窗口，sortScratch 按需要增长。 */
+function summarize(times: ArrayLike<number>, length: number, start = 0) {
+  if (length === 0) return { avg: 0, p95: 0 };
+  let sum = 0;
+  sortScratch.length = length;
+  for (let index = 0; index < length; index++) {
+    const value = times[(start + index) % times.length]!;
+    sum += value;
+    sortScratch[index] = value;
+  }
+  sortScratch.sort((a, b) => a - b);
   return {
-    avg: sum / times.length,
-    p95: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]!,
+    avg: sum / length,
+    p95: sortScratch[Math.min(length - 1, Math.floor(length * 0.95))]!,
   };
 }
 
 export const usePerfStore = create<PerfState>((set) => ({
   ...initial,
-  drawTimes: [],
 
   setPrepare: (prepareMs, faces, rendererId, metricsViewMode) =>
     set({ prepareMs, faces, rendererId, metricsViewMode, active: true }),
 
   pushDraw: (drawMs, viewMode) =>
     set((state) => {
-      const drawTimes = [...state.drawTimes, drawMs].slice(-FRAME_WINDOW);
-      const { avg, p95 } = summarize(drawTimes);
+      if (drawRingCount < FRAME_WINDOW) {
+        drawRing[drawRingStart + drawRingCount] = drawMs;
+        drawRingCount++;
+      } else {
+        drawRing[drawRingStart] = drawMs;
+        drawRingStart = (drawRingStart + 1) % FRAME_WINDOW;
+      }
+      const { avg, p95 } = summarize(drawRing, drawRingCount, drawRingStart);
       return {
         drawMs,
-        drawTimes,
         avgDrawMs: avg,
         p95DrawMs: p95,
         drawCount: state.drawCount + 1,
@@ -106,7 +126,7 @@ export const usePerfStore = create<PerfState>((set) => ({
     set((state) => {
       if (!intervals.length) return state;
       const window = intervals.slice(-FRAME_WINDOW);
-      const { avg, p95 } = summarize(window);
+      const { avg, p95 } = summarize(window, window.length);
       return {
         frameMs: window[window.length - 1]!,
         avgFrameMs: avg,
@@ -118,7 +138,11 @@ export const usePerfStore = create<PerfState>((set) => ({
 
   setViewMode: (viewMode) => set({ viewMode }),
   setRendererId: (rendererId) => set({ rendererId }),
-  reset: () => set({ ...initial, drawTimes: [] }),
+  reset: () => {
+    drawRingStart = 0;
+    drawRingCount = 0;
+    set({ ...initial });
+  },
 }));
 
 /** 视图渲染器在绘制后调用，记录单次绘制耗时与来源视图 */
