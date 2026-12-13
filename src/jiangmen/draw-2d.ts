@@ -133,9 +133,11 @@ function traceSimplifiedPath(
     let farthestDistanceSq = LINE_SIMPLIFY_TOLERANCE * LINE_SIMPLIFY_TOLERANCE;
     for (let index = start + 1; index < end; index++) {
       const candidate = screenPoints[index]!;
-      const ratio = lengthSq
-        ? Math.max(0, Math.min(1, ((candidate.x - startPoint.x) * dx + (candidate.y - startPoint.y) * dy) / lengthSq))
-        : 0;
+      let ratio = 0;
+      if (lengthSq) {
+        const raw = ((candidate.x - startPoint.x) * dx + (candidate.y - startPoint.y) * dy) / lengthSq;
+        ratio = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
+      }
       const distanceSq =
         (candidate.x - startPoint.x - ratio * dx) ** 2 +
         (candidate.y - startPoint.y - ratio * dy) ** 2;
@@ -210,9 +212,11 @@ function traceMeshOutline(
     let farthestDistanceSq = LINE_SIMPLIFY_TOLERANCE * LINE_SIMPLIFY_TOLERANCE;
     for (let index = start + 1; index < end; index++) {
       const candidate = screenPoints[index]!;
-      const ratio = lengthSq
-        ? Math.max(0, Math.min(1, ((candidate.x - startPoint.x) * dx + (candidate.y - startPoint.y) * dy) / lengthSq))
-        : 0;
+      let ratio = 0;
+      if (lengthSq) {
+        const raw = ((candidate.x - startPoint.x) * dx + (candidate.y - startPoint.y) * dy) / lengthSq;
+        ratio = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
+      }
       const distanceSq =
         (candidate.x - startPoint.x - ratio * dx) ** 2 +
         (candidate.y - startPoint.y - ratio * dy) ** 2;
