@@ -277,14 +277,22 @@ function meshTopZ(mesh: Mesh): number {
   return maxZ;
 }
 
-function sortMeshesByStack(meshes: Mesh[], def: Module): Mesh[] {
-  if (def.databaseShape?.fourUp) {
-    return meshes.slice().sort((a, b) => meshTopZ(a) - meshTopZ(b) || a.laneIndex - b.laneIndex);
-  }
-  return meshes;
-}
-
 const meshesByModuleCache = new WeakMap<KLLayout, Map<string, Mesh[]>>();
+/** fourUp 模块按堆叠高度排序的结果只依赖 layout 与模块定义；每帧绘制复用，避免 slice+sort。 */
+const stackSortedMeshesCache = new WeakMap<KLLayout, Map<string, Mesh[]>>();
+function sortMeshesByStack(layout: KLLayout, meshes: Mesh[], def: Module): Mesh[] {
+  if (!def.databaseShape?.fourUp) return meshes;
+  let cache = stackSortedMeshesCache.get(layout);
+  if (!cache) {
+    cache = new Map();
+    stackSortedMeshesCache.set(layout, cache);
+  }
+  const cached = cache.get(def.id);
+  if (cached) return cached;
+  const sorted = meshes.slice().sort((a, b) => meshTopZ(a) - meshTopZ(b) || a.laneIndex - b.laneIndex);
+  cache.set(def.id, sorted);
+  return sorted;
+}
 type DifficultyScene = {
   difficultyLabels: Array<{ moduleId: string; text?: string; point: Point }>;
   faces: Array<{ type: string; points: Point[] }>;
@@ -325,7 +333,7 @@ function meshesForModule(layout: KLLayout, module: Module): Mesh[] {
     }
     meshesByModuleCache.set(layout, index);
   }
-  return sortMeshesByStack(index.get(module.id) || [], module);
+  return sortMeshesByStack(layout, index.get(module.id) || [], module);
 }
 const rainbowChangerMeshesCache = new WeakMap<Module, Mesh[] | null>();
 
@@ -433,7 +441,7 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
   const result: Mesh[] = [];
   for (const { module } of ordered) {
     if (!moduleById.has(module.id)) continue;
-    result.push(...(rainbowChangerMeshes(module) || sortMeshesByStack(byModule.get(module.id) || [], module)));
+    result.push(...(rainbowChangerMeshes(module) || sortMeshesByStack(layout, byModule.get(module.id) || [], module)));
   }
   orderedMeshesCache.set(layout, result);
   return result;
