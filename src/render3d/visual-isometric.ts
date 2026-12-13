@@ -71,6 +71,25 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: Vis
   return result;
 }
 
+interface VisualIsometricCache {
+  triangles: VisualTriangle[];
+  points: Projected[];
+}
+
+/** 同批网格按固定顺序绘制；draw 不能直接给缓存数组排序，否则共享缓存会被就地改写。 */
+function sortedTriangles(cache: VisualIsometricCache): VisualTriangle[] {
+  let sorted = drawOrderCache.get(cache.triangles);
+  if (!sorted) {
+    sorted = cache.triangles.slice().sort(
+      (a, b) => a.renderOrder - b.renderOrder || Number(a.transparent) - Number(b.transparent) || a.depth - b.depth,
+    );
+    drawOrderCache.set(cache.triangles, sorted);
+  }
+  return sorted;
+}
+
+const drawOrderCache = new WeakMap<VisualTriangle[], VisualTriangle[]>();
+
 /** 缩略图在容器尺寸变化时会重绘；投影几何只依赖网格内容，按场景缓存复用。 */
 const triangleCache = new WeakMap<readonly VisualMeshBuffer[], { triangles: VisualTriangle[]; points: Projected[] }>();
 
@@ -109,11 +128,9 @@ export function drawVisualIsometric(
 
   const fit = fitProjection(points, width, height, 10);
   // 画家算法：远三角形先画；透明的 drop-face 统一留到最后叠加
-  triangles.sort(
-    (a, b) => a.renderOrder - b.renderOrder || Number(a.transparent) - Number(b.transparent) || a.depth - b.depth,
-  );
+  const ordered = sortedTriangles({ triangles, points });
 
-  for (const triangle of triangles) {
+  for (const triangle of ordered) {
     ctx.beginPath();
     ctx.moveTo(triangle.ax * fit.scale + fit.offsetX, triangle.ay * fit.scale + fit.offsetY);
     ctx.lineTo(triangle.bx * fit.scale + fit.offsetX, triangle.by * fit.scale + fit.offsetY);
