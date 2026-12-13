@@ -367,10 +367,13 @@ export function drawTrack3D(
 
   for (const face of scene.faces || []) {
     if (face.type !== "drop-face") continue;
-    const { min: minZ, max: maxZ } = face.points.reduce(
-      (acc, point) => ({ min: Math.min(acc.min, zOf(point)), max: Math.max(acc.max, zOf(point)) }),
-      { min: Infinity, max: -Infinity },
-    );
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const point of face.points) {
+      const z = zOf(point);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
     const label = `${Math.round((maxZ - minZ) / 0.12 / 10)}cm`;
     let [a, b, c, d] = face.points as [KLPoint, KLPoint, KLPoint, KLPoint];
     if (project(b).x < project(a).x) {
