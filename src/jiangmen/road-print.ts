@@ -36,15 +36,17 @@ const glyphBoundsCache = new Map<string, { x0: number; y0: number; x1: number; y
 function glyphBounds(text: string, glyph: Glyph[]): { x0: number; y0: number; x1: number; y1: number } {
   const cached = glyphBoundsCache.get(text);
   if (cached) return cached;
-  const bounds = glyph.reduce(
-    (acc, rect) => ({
-      x0: Math.min(acc.x0, rect[0]),
-      y0: Math.min(acc.y0, rect[1]),
-      x1: Math.max(acc.x1, rect[2]),
-      y1: Math.max(acc.y1, rect[3]),
-    }),
-    { x0: 1, y0: 1, x1: 0, y1: 0 },
-  );
+  let x0 = 1;
+  let y0 = 1;
+  let x1 = 0;
+  let y1 = 0;
+  for (const rect of glyph) {
+    if (rect[0] < x0) x0 = rect[0]!;
+    if (rect[1] < y0) y0 = rect[1]!;
+    if (rect[2] > x1) x1 = rect[2]!;
+    if (rect[3] > y1) y1 = rect[3]!;
+  }
+  const bounds = { x0, y0, x1, y1 };
   glyphBoundsCache.set(text, bounds);
   return bounds;
 }
