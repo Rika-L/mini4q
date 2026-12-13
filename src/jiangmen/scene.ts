@@ -113,6 +113,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const solidMeshes = visual.meshes.filter((mesh: Mesh) => drawn.has(mesh.moduleId));
   const connectedConnections = (layout.connections || []).filter((connection: any) => connection.connected);
   const solidMeshesByModule = new Map<string, Mesh[]>();
+  const meshesByModuleSortedCache = new Map<string, Mesh[]>();
   for (const mesh of solidMeshes) {
     const bucket = solidMeshesByModule.get(mesh.moduleId);
     if (bucket) bucket.push(mesh);
@@ -120,7 +121,13 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
   const meshesByModuleSorted = (moduleId: string): Mesh[] => {
     const meshes = solidMeshesByModule.get(moduleId) || [];
-    return meshes.length > 1 ? [...meshes].sort((a: Mesh, b: Mesh) => a.laneIndex - b.laneIndex) : meshes;
+    if (meshes.length <= 1) return meshes;
+    let sorted = meshesByModuleSortedCache.get(moduleId);
+    if (!sorted) {
+      sorted = [...meshes].sort((a: Mesh, b: Mesh) => a.laneIndex - b.laneIndex);
+      meshesByModuleSortedCache.set(moduleId, sorted);
+    }
+    return sorted;
   };
   const extents = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: 0, maxZ: 0 };
   let hasGeometryPoint = false;
