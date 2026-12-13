@@ -170,12 +170,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const cliffCuts = visual.cliffCuts as Point[];
   const crossings = findCrossingZones(solidMeshes, layout.connections);
   const connectedPorts = new Set(
-    (layout.connections || [])
-      .filter((connection: any) => connection.connected)
-      .flatMap((connection: any) => [
-        `${connection.from}:${connection.fromPort || "outlet"}`,
-        `${connection.to}:${connection.toPort || "inlet"}`,
-      ]),
+    connectedConnections.flatMap((connection: any) => [
+      `${connection.from}:${connection.fromPort || "outlet"}`,
+      `${connection.to}:${connection.toPort || "inlet"}`,
+    ]),
   );
   const visuallyJoinedCliffPorts = findVisuallyJoinedCliffPorts(visual.modules, solidMeshes);
 
