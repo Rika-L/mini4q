@@ -253,10 +253,12 @@ export interface VisualSceneProps {
   selectedUids?: readonly string[];
   /** 截图回调引用：写入后可通过该引用把当前 3D 画面导出为 PNG dataURL */
   captureRef?: RefObject<(() => string | null) | null>;
+  /** 是否需要导出 PNG；仅此时开启 preserveDrawingBuffer，避免图鉴页无谓的性能开销。 */
+  glCapture?: boolean;
 }
 
 /** 与江门 Canvas 3D 同源的可自由环绕预览：深蓝背景、柔和光照、环绕 / 缩放 / 平移相机 */
-export function VisualScene({ scene, trackId, showLabels = true, selectedUid, selectedUids, captureRef }: VisualSceneProps) {
+export function VisualScene({ scene, trackId, showLabels = true, selectedUid, selectedUids, captureRef, glCapture = false }: VisualSceneProps) {
   const controls = useRef<OrbitControlsRef>(null);
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
   const highlightUids = useMemo(() => {
@@ -295,7 +297,7 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
       <Canvas
         camera={{ fov: FOV, near: 0.01, far: Math.max(500, span * 40) }}
         dpr={[1, 2]}
-        gl={{ preserveDrawingBuffer: true }}
+        gl={{ preserveDrawingBuffer: Boolean(glCapture) }}
         onCreated={({ gl }) => { glRef.current = gl; }}
       >
         <color attach="background" args={[VISUAL_SCENE_BACKGROUND]} />

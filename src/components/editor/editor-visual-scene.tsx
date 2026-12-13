@@ -36,6 +36,7 @@ export function EditorVisualScene({
       selectedUids={selectedUids}
       showLabels={showLabels}
       captureRef={captureRef}
+      glCapture={Boolean(captureRef)}
     />
   );
 }
