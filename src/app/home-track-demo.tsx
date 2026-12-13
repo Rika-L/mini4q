@@ -74,6 +74,7 @@ export function HomeTrackDemo() {
     () => (limit >= track.pieces.length ? track : { ...track, pieces: track.pieces.slice(0, limit) }),
     [track, limit],
   );
+  const visibleLayout = useMemo(() => analyzeTrack(visibleTrack).layout, [visibleTrack]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -94,9 +95,8 @@ export function HomeTrackDemo() {
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const layout = analyzeTrack(visibleTrack).layout;
-      const camera: Camera = fitCamera(layout.stats.bounds, width, height, 36, 1.6);
-      drawTrack(ctx, layout, camera, { width, height }, dpr, {
+      const camera: Camera = fitCamera(visibleLayout.stats.bounds, width, height, 36, 1.6);
+      drawTrack(ctx, visibleLayout, camera, { width, height }, dpr, {
         showGrid: false,
         showLabels: false,
         colorMode: "height",
@@ -105,7 +105,7 @@ export function HomeTrackDemo() {
 
       // 生长动画期间：在最新一段末端画一个发光尖端，像车头正在铺出赛道
       const growing = limit < track.pieces.length;
-      const tipPiece = layout.pieces[layout.pieces.length - 1];
+      const tipPiece = visibleLayout.pieces[visibleLayout.pieces.length - 1];
       if (growing && tipPiece) {
         const tip = {
           x: width / 2 + (tipPiece.exit.x - camera.x) * camera.scale,
@@ -129,7 +129,7 @@ export function HomeTrackDemo() {
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [visibleTrack, pulse, track.pieces.length]);
+  }, [visibleLayout, pulse, track.pieces.length]);
 
   // 首屏赛道逐段生长：只在用户没有要求减少动态时播放
   useEffect(() => {
