@@ -142,7 +142,11 @@ function profileHeight(def: PieceDef, t: number): number {
       return t < 1 ? 1.2 : -0.8;
     case "profile": {
       const samples = h.samples;
-      const max = Math.max(0.001, ...samples.map(Math.abs));
+      let max = 0.001;
+      for (const sample of samples) {
+        const magnitude = Math.abs(sample);
+        if (magnitude > max) max = magnitude;
+      }
       const p = t * (samples.length - 1);
       const i = Math.min(Math.floor(p), samples.length - 2);
       const v = samples[i] + (samples[i + 1] - samples[i]) * (p - i);
