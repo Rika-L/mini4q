@@ -344,9 +344,9 @@ export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: P
   const candidates = [false, true].map((flip) => ({ flip, samples: samplePiece(def, entry, flip, width) }));
   const rank = (samples: PieceSamples) => {
     let overlaps = 0;
+    const own = [samples.centerline, samples.left, samples.right];
     for (const other of earlier) {
       if (!other.def || other.samples.outline.length === 0) continue;
-      const own = [samples.centerline, samples.left, samples.right];
       const theirs = [other.samples.centerline, other.samples.left, other.samples.right];
       if (own.some((line) => line.some((s) => pointInPolygon(s, other.samples.outline)))) overlaps += 1;
       else if (theirs.some((line) => line.some((s) => pointInPolygon(s, samples.outline)))) overlaps += 1;
