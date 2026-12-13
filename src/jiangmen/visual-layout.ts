@@ -818,6 +818,8 @@ function polygonsOverlap(a: Point[], b: Point[]) {
 }
 
 /** 检测跨层交叉区：检测不属于同一连接的跨层交叉区 */
+/** 交叉区候选桶边长（毫米级渲染单位）：过小会让长 segment 跨多桶增大插入成本，过大桶内配对爆炸。10 是实测平衡点。 */
+const CROSSING_BUCKET_SIZE = 10;
 export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   // moduleId 映射为数字索引，避免配对循环里反复拼接字符串键
   const moduleIndex = new Map<string, number>();
@@ -854,8 +856,8 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
         z += (point.z || 0) / 4;
       }
       const id = zones.push({ moduleId: mesh.moduleId, moduleIdx, points, minX, maxX, minY, maxY, z }) - 1;
-      for (let x = Math.floor(minX / 40); x <= Math.floor(maxX / 40); x++) {
-        for (let y = Math.floor(minY / 40); y <= Math.floor(maxY / 40); y++) {
+      for (let x = Math.floor(minX / CROSSING_BUCKET_SIZE); x <= Math.floor(maxX / CROSSING_BUCKET_SIZE); x++) {
+        for (let y = Math.floor(minY / CROSSING_BUCKET_SIZE); y <= Math.floor(maxY / CROSSING_BUCKET_SIZE); y++) {
           const key = `${x},${y}`;
           let bucket = buckets.get(key);
           if (!bucket) buckets.set(key, (bucket = []));
