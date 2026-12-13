@@ -709,6 +709,7 @@ const DIFFICULTY_LABEL_DIRECTIONS = [
 const DIFFICULTY_LABEL_DISTANCES = [20, 30, 42, 56, 72, 90, 112, 136];
 /** 难度标签的保留框列表每帧重建，复用同一数组避免分配。 */
 const reservedScratch: Box[] = [];
+const placedBoxScratch: Box[] = [];
 
 export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: PlacedLabel[]; fallback: FallbackLabel[] } {
   const labels = input.labels || [];
@@ -819,10 +820,12 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   const ordering = entries
     .map((entry) => ({ entry, count: countCandidates(entry) }))
     .sort((a, b) => a.count - b.count || b.entry.width - a.entry.width || a.entry.index - b.entry.index);
+  placedBoxScratch.length = 0;
   for (const { entry } of ordering) {
-    const placement = candidatesFor(entry, placed.map((item) => item.box))[0];
+    const placement = candidatesFor(entry, placedBoxScratch)[0];
     if (placement) {
       placed.push(placement);
+      placedBoxScratch.push(placement.box);
     } else {
       fallback.push({ text: entry.label.text, index: entry.index, number: fallback.length + 1, point: entry.label.point });
     }
