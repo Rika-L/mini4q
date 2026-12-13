@@ -125,6 +125,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
 
     const pointers = new Map<number, PointerRecord>();
     let pinch: { distance: number; x: number; y: number } | null = null;
+    const ctx2d = canvas.getContext("2d");
     let lastCursor = "";
     const setCursor = (value: string) => {
       if (lastCursor === value) return;
@@ -147,7 +148,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       const width = Math.round(rect.width);
       const height = Math.round(rect.height);
       if (width === 0 || height === 0) return;
-      const ctx = canvas.getContext("2d");
+      const ctx = ctx2d;
       if (!ctx) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.round(width * dpr);
