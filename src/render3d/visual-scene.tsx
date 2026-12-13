@@ -67,7 +67,6 @@ function VisualMesh({ buffer }: { buffer: VisualMeshBuffer }) {
     g.setAttribute("position", new THREE.BufferAttribute(buffer.positions, 3));
     g.setAttribute("color", new THREE.BufferAttribute(buffer.colors, 3));
     g.setIndex(new THREE.BufferAttribute(buffer.indices, 1));
-    g.computeVertexNormals();
     return g;
   }, [buffer]);
 

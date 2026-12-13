@@ -17,6 +17,7 @@ import type { KLLayout, KLPoint } from "@/jiangmen/types";
  */
 
 const cache = new WeakMap<TrackLayout, KLLayout>();
+const pickCache = new WeakMap<TrackLayout, Array<{ id: string; polygons: Point[][]; centerline: Point[] }>>();
 
 function planLayout(layout: TrackLayout): KLLayout {
   const cached = cache.get(layout);
@@ -38,15 +39,28 @@ function hitPolygons(module: { boundaries: KLPoint[][] }): Point[][] {
   return polygons;
 }
 
+/** 预换算所有模块的命中几何：pointermove 每次拾取都调用，避免反复分配多边形与中心线。 */
+function pickGeometry(layout: TrackLayout): Array<{ id: string; polygons: Point[][]; centerline: Point[] }> {
+  const cached = pickCache.get(layout);
+  if (cached) return cached;
+  const solved = planLayout(layout);
+  const geometry = solved.modules.map((module) => ({
+    id: module.id,
+    polygons: hitPolygons(module),
+    centerline: module.centerline.map((point) => ({ x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS })),
+  }));
+  pickCache.set(layout, geometry);
+  return geometry;
+}
+
 /** 命中时返回模块 uid（即江门 module.id），否则返回 null */
 export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm = 4): string | null {
-  const solved = planLayout(layout);
   // 后画的模块优先命中，与内核 pickPiece 的顺序一致
-  for (let i = solved.modules.length - 1; i >= 0; i--) {
-    const solvedModule = solved.modules[i]!;
-    if (hitPolygons(solvedModule).some((polygon) => polygon.length > 2 && pointInPolygon(point, polygon))) return solvedModule.id;
-    const centerline = solvedModule.centerline.map((p) => ({ x: p.x / CM_TO_UNITS, y: p.y / CM_TO_UNITS }));
-    if (toleranceCm > 0 && distanceToPolyline(point, centerline) <= toleranceCm) return solvedModule.id;
+  const geometry = pickGeometry(layout);
+  for (let i = geometry.length - 1; i >= 0; i--) {
+    const entry = geometry[i]!;
+    if (entry.polygons.some((polygon) => polygon.length > 2 && pointInPolygon(point, polygon))) return entry.id;
+    if (toleranceCm > 0 && distanceToPolyline(point, entry.centerline) <= toleranceCm) return entry.id;
   }
   return null;
 }

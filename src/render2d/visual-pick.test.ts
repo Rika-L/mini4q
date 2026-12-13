@@ -41,4 +41,13 @@ describe("visual-pick", () => {
   it("empty canvas picks nothing", () => {
     expect(pickVisualPiece(buildLayout(createTrack()), { x: 0, y: 0 })).toBeNull();
   });
+
+  it("repeated picks on the same layout stay stable", () => {
+    const layout = buildLayout({ ...createTrack(), pieces: [createPiece("rainbow-changer")] });
+    // 命中几何按 layout 缓存；重复拾取必须给出与首次一致的结果。
+    const point = { x: 136, y: 35 };
+    const first = pickVisualPiece(layout, point);
+    expect(first).not.toBeNull();
+    for (let i = 0; i < 5; i++) expect(pickVisualPiece(layout, point)).toBe(first);
+  });
 });
