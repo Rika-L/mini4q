@@ -126,10 +126,15 @@ type SurfaceColorFn = (shape: PaintShape, z: number, t: number) => string;
 
 const colorModule = surfaceColors as unknown as { surfaceColor: SurfaceColorFn };
 
-const heightLayoutCache = new WeakMap<KLLayout, KLLayout>();
+const heightLayoutCache = new WeakMap<KLLayout, WeakMap<object, KLLayout>>();
 
 export function withWorldBaseZ(layout: KLLayout, catalog: Record<string, KLCatalogDef>): KLLayout {
-  const cached = heightLayoutCache.get(layout);
+  let byCatalog = heightLayoutCache.get(layout);
+  if (!byCatalog) {
+    byCatalog = new WeakMap();
+    heightLayoutCache.set(layout, byCatalog);
+  }
+  const cached = byCatalog.get(catalog);
   if (cached) return cached;
   // 横坡弯道在昆仑场景里由 visualBank 整体抬升，下游模块随之被抬高；求解层的高度传播
   // 不感知这一步，仍按横坡件的 elevation 首末等高算。取色必须与 3D/Canvas 看到的真实
@@ -184,7 +189,7 @@ export function withWorldBaseZ(layout: KLLayout, catalog: Record<string, KLCatal
       };
     }),
   };
-  heightLayoutCache.set(layout, result);
+  byCatalog.set(catalog, result);
   return result;
 }
 
