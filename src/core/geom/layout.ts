@@ -345,8 +345,14 @@ export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: P
   const rank = (samples: PieceSamples) => {
     let overlaps = 0;
     const own = [samples.centerline, samples.left, samples.right];
+    const ownBounds = boundsOf(samples.outline);
     for (const other of earlier) {
       if (!other.def || other.samples.outline.length === 0) continue;
+      const otherBounds = other.bounds;
+      if (
+        ownBounds.maxX < otherBounds.minX || otherBounds.maxX < ownBounds.minX ||
+        ownBounds.maxY < otherBounds.minY || otherBounds.maxY < ownBounds.minY
+      ) continue;
       const theirs = [other.samples.centerline, other.samples.left, other.samples.right];
       if (own.some((line) => line.some((s) => pointInPolygon(s, other.samples.outline)))) overlaps += 1;
       else if (theirs.some((line) => line.some((s) => pointInPolygon(s, samples.outline)))) overlaps += 1;
