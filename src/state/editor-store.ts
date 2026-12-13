@@ -146,9 +146,9 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   const index = track.pieces.findIndex((piece) => piece.uid === drag.uid);
   if (index < 0) return track;
   const pieces = [...track.pieces];
-  const indices = new Map(track.pieces.map((piece, pieceIndex) => [piece.uid, pieceIndex] as const));
   // 多选整组：预览时把所有选中模块都换成当前位姿
   if (drag.groupPoses) {
+    const indices = new Map(track.pieces.map((piece, pieceIndex) => [piece.uid, pieceIndex] as const));
     drag.groupPoses.forEach((pose, uid) => {
       const at = indices.get(uid) ?? -1;
       const current = pieces[at];
@@ -171,7 +171,7 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   // 显示时同样固定镜像，保证预览、吸附计算与松手后的形状是同一块模块
   pieces[index] = { ...pieces[index], free: drag.pose, autoTurn: false, flip: drag.flip };
   if (drag.following) {
-    const at = indices.get(drag.following.uid) ?? -1;
+    const at = drag.following.uid === drag.uid ? index : track.pieces.findIndex((piece) => piece.uid === drag.following!.uid);
     if (at >= 0) pieces[at] = { ...pieces[at], free: drag.following.pose };
   }
   return { ...track, pieces };
