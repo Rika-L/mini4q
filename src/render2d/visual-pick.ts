@@ -1,8 +1,8 @@
 import type { Point, TrackLayout } from "@/core/geom";
 import { distanceToPolyline, pointInPolygon } from "@/core/geom/polygon";
-import { buildTrackLayout, CM_TO_UNITS } from "@/jiangmen/adapter";
-import { PLAN_CATALOG } from "@/jiangmen/plan-footprint";
+import { CM_TO_UNITS } from "@/jiangmen/adapter";
 import type { KLLayout, KLPoint } from "@/jiangmen/types";
+import { getPlanLayout } from "./jiangmen-2d";
 
 /**
  * 与 2D 画布绘制完全一致的命中检测。
@@ -16,7 +16,6 @@ import type { KLLayout, KLPoint } from "@/jiangmen/types";
  * 江门内部单位 1cm = 1.2 单位；输入与输出都使用世界坐标（厘米）。
  */
 
-const cache = new WeakMap<TrackLayout, KLLayout>();
 interface PickEntry {
   id: string;
   polygons: Point[][];
@@ -30,11 +29,7 @@ interface PickEntry {
 const pickCache = new WeakMap<TrackLayout, PickEntry[]>();
 
 function planLayout(layout: TrackLayout): KLLayout {
-  const cached = cache.get(layout);
-  if (cached) return cached;
-  const solved = buildTrackLayout(layout, PLAN_CATALOG);
-  cache.set(layout, solved);
-  return solved;
+  return getPlanLayout(layout);
 }
 
 /** 每条车道由相邻两条边界围成；逐条测试才能覆盖换道器这种车道不共边的外形 */
