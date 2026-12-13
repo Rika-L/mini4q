@@ -218,6 +218,17 @@ export function roadColor(
 
 type EdgeSample = Pick<Sample, "x" | "y" | "z" | "roll" | "lateralOffsetCm">;
 
+/** 横坡 roll 取值有限；同一角度的弧度换算在整条赛道构建中复用。 */
+const rollSinCache = new Map<number, number>();
+function rollSin(roll: number): number {
+  let value = rollSinCache.get(roll);
+  if (value === undefined) {
+    value = Math.sin((roll * Math.PI) / 180);
+    if (rollSinCache.size < 512) rollSinCache.set(roll, value);
+  }
+  return value;
+}
+
 /**
  * 车道带内（或带外）的一个点。
  * left / right 是这条车道的左、右边缘采样点；ratio 0 = 右边缘，1 = 左边缘，
@@ -232,7 +243,7 @@ function pointAt(left: EdgeSample, right: EdgeSample, ratio: number, halfWidthCm
     ? rightOffset + ((left.lateralOffsetCm ?? 0) - rightOffset) * ratio
     : rightOffset + (ratio * 2 - 1) * halfWidthCm;
   const z = right.z + (left.z - right.z) * ratio;
-  const bankMm = lateralCm * 10 * Math.sin((right.roll * Math.PI) / 180);
+  const bankMm = lateralCm * 10 * rollSin(right.roll);
   const height = (z / 1000) * HEIGHT_SCALE + (bankMm / 1000) * ROLL_SCALE + lift;
   return [x / 100, height, -y / 100];
 }
@@ -249,7 +260,7 @@ function lower(p: Vec3, distance: number): Vec3 {
 
 /** 采样点处的横向高差（毫米，不放大） */
 function bankMmAt(sample: EdgeSample): number {
-  return (sample.lateralOffsetCm ?? 0) * 10 * Math.sin((sample.roll * Math.PI) / 180);
+  return (sample.lateralOffsetCm ?? 0) * 10 * rollSin(sample.roll);
 }
 
 /** 一面墙的横向范围：ratio 从 r0（靠右）到 r1（靠左） */
