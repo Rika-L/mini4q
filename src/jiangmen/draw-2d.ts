@@ -1020,10 +1020,17 @@ export function drawTrack2DBase(
     if (ramp && typeof ctx.createLinearGradient === "function") {
       const gradientStart = transform.toScreen(module!.inlet);
       const gradientEnd = transform.toScreen(module!.outlet);
-      const gradient = ctx.createLinearGradient(gradientStart.x, gradientStart.y, gradientEnd.x, gradientEnd.y);
+      const gradientKey = `${module!.id}:${gradientStart.x}:${gradientStart.y}:${gradientEnd.x}:${gradientEnd.y}:${bankApproach}`;
+      let gradient = gradients.get(gradientKey) ?? null;
+      if (!gradient) {
+        gradient = ctx.createLinearGradient(gradientStart.x, gradientStart.y, gradientEnd.x, gradientEnd.y);
+        if (gradient) {
+          gradient.addColorStop(0, bankApproach ? "#dfa35d" : "#e7d85f");
+          gradient.addColorStop(1, "#e9e5df");
+        }
+        gradients.set(gradientKey, gradient);
+      }
       if (gradient) {
-        gradient.addColorStop(0, bankApproach ? "#dfa35d" : "#e7d85f");
-        gradient.addColorStop(1, "#e9e5df");
         ctx.fillStyle = gradient;
       } else {
         ctx.fillStyle = bankApproach ? "#e9c490" : "#eee39b";
