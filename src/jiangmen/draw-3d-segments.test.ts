@@ -96,4 +96,24 @@ describe("drawTrack3D 线段缓存", () => {
     drawTrack3D(viaFresh.ctx, 900, 500, fresh, options);
     expect(viaCache.calls).toEqual(viaFresh.calls);
   });
+
+  it("selectedModuleId 叠加半透明高亮，不影响未选中输出", () => {
+    const track = {
+      ...createTrack(),
+      pieces: getCatalog(5)
+        .slice(0, 5)
+        .map((def, index) => createPiece(def.id, { uid: `piece-${index}` })),
+    };
+    const scene = buildVisualScene(buildLayout(track));
+    const plain = recordingContext();
+    drawTrack3D(plain.ctx, 800, 600, scene, options);
+    const noMatch = recordingContext();
+    drawTrack3D(noMatch.ctx, 800, 600, scene, { ...options, selectedModuleId: "missing" });
+    expect(noMatch.calls).toEqual(plain.calls);
+
+    const selectedUid = scene.faces.find((face) => face.moduleId)?.moduleId as string;
+    const selected = recordingContext();
+    drawTrack3D(selected.ctx, 800, 600, scene, { ...options, selectedModuleId: selectedUid });
+    expect(selected.calls.some((call) => call.includes("rgba(56, 189, 248, 0.6)"))).toBe(true);
+  });
 });

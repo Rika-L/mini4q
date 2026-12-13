@@ -372,6 +372,15 @@ export function drawTrack3D(
     drawFace(ctx, face.points, face.color || "#d7d9d7", face.color || "#7d888e", face.strokeEdges, face.type !== "road-paint", project);
   }
 
+  const selectedModuleId = options.selectedModuleId;
+  if (selectedModuleId) {
+    for (const face of scene.faces || []) {
+      const fromModuleId = (face as { fromModuleId?: unknown }).fromModuleId;
+      if (face.moduleId !== selectedModuleId && fromModuleId !== selectedModuleId) continue;
+      drawFace(ctx, face.points, "rgba(56, 189, 248, 0.6)", null, undefined, false, project);
+    }
+  }
+
   const roadPrints = scene.roadPrints || [];
   if (roadPrints.length) {
     ctx.beginPath();
