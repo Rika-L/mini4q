@@ -380,6 +380,7 @@ function meshesForDrawing(layout: KLLayout, module: Module): Mesh[] {
 }
 
 const roadPrintCache = new WeakMap<KLLayout, Map<string, Array<{ laneIndex: number; points: Point[]; text: string }>>>();
+const roadPrintPointScratch: ScreenPoint = { x: 0, y: 0 };
 
 /** layout 在一次编辑内不可变；绘制每帧都会调用，缓存排序结果避免重复扫描所有顶点。 */
 const orderedMeshesCache = new WeakMap<KLLayout, Mesh[]>();
@@ -1279,7 +1280,7 @@ export function drawTrack2DBase(
         }
         for (const face of cache.get(module.id)!) {
           if (face.laneIndex !== mesh.laneIndex) continue;
-          const printPoint: ScreenPoint = { x: 0, y: 0 };
+          const printPoint = roadPrintPointScratch;
           const write = transform.writeScreen;
           for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
             if (write) write(face.points[pointIndex]!, printPoint);
