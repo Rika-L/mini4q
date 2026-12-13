@@ -112,7 +112,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
 
     const renderNow = () => {
       rafId = 0;
-      const rect = measure();
+      const rect = rectRef.current;
       const width = Math.round(rect.width);
       const height = Math.round(rect.height);
       if (width === 0 || height === 0) return;
@@ -305,8 +305,12 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
     canvas.addEventListener("pointercancel", onPointerEnd);
     canvas.addEventListener("wheel", onWheel, { passive: false });
     canvas.addEventListener("contextmenu", onContextMenu);
-    const observer = new ResizeObserver(requestRender);
+    const observer = new ResizeObserver(() => {
+      measure();
+      requestRender();
+    });
     observer.observe(canvas);
+    measure();
     requestRender();
 
     return () => {
