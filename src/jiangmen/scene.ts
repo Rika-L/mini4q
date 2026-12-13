@@ -527,13 +527,14 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const addCovers = (type: string, coverType: string, layer: number) => {
       const fromList = relevantFaces(connection.from, fromPort, type);
       const toList = relevantFaces(connection.to, toPort, type).slice();
+      const toCenters = toList.map((face) => edgeCenter(face, toPort));
       for (const fromFace of fromList) {
         if (!toList.length) break;
         const center = edgeCenter(fromFace, fromPort);
         let nearest = 0;
-        let nearestDistance = distance(center, edgeCenter(toList[0]!, toPort));
+        let nearestDistance = distance(center, toCenters[0]!);
         for (let index = 1; index < toList.length; index++) {
-          const value = distance(center, edgeCenter(toList[index]!, toPort));
+          const value = distance(center, toCenters[index]!);
           if (value < nearestDistance) {
             nearestDistance = value;
             nearest = index;
@@ -541,6 +542,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         }
         if (isJump && nearestDistance > 1) continue;
         const toFace = toList.splice(nearest, 1)[0]!;
+        toCenters.splice(nearest, 1);
         if (type === "base" || type === "underside") {
           const fromEdge = edgePairs(fromFace, fromPort);
           const toEdge = edgePairs(toFace, toPort);
