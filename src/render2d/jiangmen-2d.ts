@@ -358,6 +358,7 @@ function drawModuleSeams(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.strokeStyle = "#8F8C86";
   ctx.lineWidth = 1;
+  ctx.beginPath();
   for (let i = 0; i < pieces.length; i++) {
     const piece = pieces[i]!;
     if (!piece.def || piece.samples.outline.length === 0) continue;
@@ -375,10 +376,9 @@ function drawModuleSeams(
         x: size.width / 2 + (port.x - px - camera.x) * camera.scale,
         y: size.height / 2 + (port.y - py - camera.y) * camera.scale,
       };
-      ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
-      ctx.stroke();
     }
   }
+  ctx.stroke();
 }
