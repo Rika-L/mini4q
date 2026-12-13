@@ -84,6 +84,17 @@ function expandHex(color: string): string | null {
 
 /** 与 geometry.ts 的 colorChannels 共用 sRGB → 线性换算，支持 #rgb/#rrggbb/#rrggbbaa 与 rgb()/rgba() */
 function parseColor(raw: string | undefined, fallback: string): { rgb: RGB; alpha: number } {
+  const key = `${raw ?? ""}\u0000${fallback}`;
+  const cached = colorCache.get(key);
+  if (cached) return cached;
+  const parsed = parseColorUncached(raw, fallback);
+  if (colorCache.size < 2048) colorCache.set(key, parsed);
+  return parsed;
+}
+
+const colorCache = new Map<string, { rgb: RGB; alpha: number }>();
+
+function parseColorUncached(raw: string | undefined, fallback: string): { rgb: RGB; alpha: number } {
   const source = typeof raw === "string" && raw.trim() ? raw.trim() : fallback;
   const functional = /^rgba?\(([^)]*)\)$/i.exec(source);
   if (functional) {
