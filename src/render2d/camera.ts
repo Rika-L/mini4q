@@ -66,13 +66,17 @@ export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point
  * 缩放前后，这个屏幕点对应的世界坐标保持不变（滚轮和双指捏合都用它）。
  */
 export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: ScreenSize): Camera {
-  const before = screenToWorld(camera, anchor, size);
   const scale = clampScale(camera.scale * factor);
   if (scale === camera.scale) return camera;
+  const halfWidth = size.width / 2;
+  const halfHeight = size.height / 2;
+  const beforeX = camera.x + (anchor.x - halfWidth) / camera.scale;
+  const beforeY = camera.y + (anchor.y - halfHeight) / camera.scale;
   const next: Camera = { ...camera, scale };
-  const after = screenToWorld(next, anchor, size);
-  next.x += before.x - after.x;
-  next.y += before.y - after.y;
+  const afterX = camera.x + (anchor.x - halfWidth) / scale;
+  const afterY = camera.y + (anchor.y - halfHeight) / scale;
+  next.x += beforeX - afterX;
+  next.y += beforeY - afterY;
   return next;
 }
 
