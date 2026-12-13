@@ -27,6 +27,7 @@ const zOf = (point: KLPoint) => Number(point.z) || 0;
 const segmentsCache = new WeakMap<KLVisualScene, Drawable[]>();
 const framingPointsCache = new WeakMap<KLVisualScene, KLPoint[]>();
 const drawablesCache = new WeakMap<KLVisualScene, Map<string, Drawable[]>>();
+const roadPrintModulesCache = new WeakMap<KLVisualScene, Set<string | undefined>>();
 type HighlightFace = { points: KLPoint[]; moduleId?: string; fromModuleId?: string };
 const highlightFacesCache = new WeakMap<KLVisualScene, Map<string, HighlightFace[]>>();
 
@@ -172,6 +173,15 @@ function lineSegments(scene: KLVisualScene): Drawable[] {
   }
   segmentsCache.set(scene, segments);
   return segments;
+}
+
+/** 路印涉及的模块集合只依赖场景；每帧重绘无需重复构造 Set 与中间数组。 */
+function roadPrintModules(scene: KLVisualScene): Set<string | undefined> {
+  const cached = roadPrintModulesCache.get(scene);
+  if (cached) return cached;
+  const modules = new Set((scene.roadPrints || []).map((print) => print.moduleId));
+  roadPrintModulesCache.set(scene, modules);
+  return modules;
 }
 
 /** 面拼接、交叉重排、断崖切分与深度排序只依赖场景与相机角度；按 (scene, yaw, pitch) 缓存，避免每帧 O(n log n) 重排上万面。 */
@@ -482,7 +492,7 @@ export function drawTrack3D(
     ctx.fill();
     ctx.save();
     ctx.clip();
-    const modules = new Set(roadPrints.map((print) => print.moduleId));
+    const modules = roadPrintModules(scene);
     for (const line of scene.lines || []) {
       if (line.moduleId && modules.has(line.moduleId)) drawFace(ctx, line.points, null, line.color || null, undefined, true, project);
     }
