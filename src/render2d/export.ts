@@ -1,8 +1,8 @@
 import { buildLayout, type TrackLayout } from "@/core/geom";
 import type { Track } from "@/core/model/types";
 import type { RendererId } from "@/state/editor-store";
-import { buildTrackLayout, CM_TO_UNITS } from "@/jiangmen/adapter";
-import { PLAN_CATALOG } from "@/jiangmen/plan-footprint";
+import { CM_TO_UNITS } from "@/jiangmen/adapter";
+import { getPlanLayout } from "./jiangmen-2d";
 import { fitCamera } from "./camera";
 import { drawTrack } from "./draw";
 import { DEFAULT_COLOR_MODE } from "./height-color";
@@ -41,7 +41,7 @@ const MAX_IMAGE_HEIGHT = 4000;
 function renderedBounds(layout: TrackLayout) {
   const core = layout.stats.bounds;
   try {
-    const klLayout = buildTrackLayout(layout, PLAN_CATALOG);
+    const klLayout = getPlanLayout(layout);
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;

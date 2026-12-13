@@ -68,6 +68,23 @@ function joinedSeams(layout: TrackLayout): JoinedSeam[] {
   return seams;
 }
 
+/** 供导出取景复用已缓存的标准平面布局，避免与 drawTrack 重复求解。 */
+export function getPlanLayout(layout: TrackLayout): KLLayout {
+  const cached = planLayoutCache.get(layout);
+  if (cached) return cached;
+  const solved = buildTrackLayout(layout, PLAN_CATALOG);
+  planLayoutCache.set(layout, solved);
+  return solved;
+}
+
+function getDefaultLayout(layout: TrackLayout): KLLayout {
+  const cached = layoutCache.get(layout);
+  if (cached) return cached;
+  const solved = buildTrackLayout(layout);
+  layoutCache.set(layout, solved);
+  return solved;
+}
+
 /** 连接判定只依赖布局几何；相机/选中变化会重绘，但无需重复 O(n²) 扫描所有端口。 */
 function connectedSeams(layout: TrackLayout): boolean[] {
   const cached = connectedSeamsCache.get(layout);
@@ -304,12 +321,7 @@ export function drawJiangmenTrack2D(
 ): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const cache = input.planFootprint ? planLayoutCache : layoutCache;
-  let klLayout = cache.get(layout);
-  if (!klLayout) {
-    klLayout = input.planFootprint ? buildTrackLayout(layout, PLAN_CATALOG) : buildTrackLayout(layout);
-    cache.set(layout, klLayout);
-  }
+  const klLayout = input.planFootprint ? getPlanLayout(layout) : getDefaultLayout(layout);
   const drawCatalog = input.planFootprint ? PLAN_CATALOG : TRACK_CATALOG;
 
   const halfWidth = size.width / 2;
