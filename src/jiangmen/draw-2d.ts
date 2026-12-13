@@ -196,6 +196,7 @@ const roadPrintCache = new WeakMap<KLLayout, Map<string, Array<{ laneIndex: numb
 
 /** layout 在一次编辑内不可变；绘制每帧都会调用，缓存排序结果避免重复扫描所有顶点。 */
 const orderedMeshesCache = new WeakMap<KLLayout, Mesh[]>();
+const layoutPortsCache = new WeakMap<KLLayout, { connected: Set<string>; cliffs: Set<string> }>();
 
 function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>): Mesh[] {
   const cached = orderedMeshesCache.get(layout);
@@ -813,15 +814,23 @@ export function drawTrack2DBase(
     }
     ctx.stroke();
   }
-  const connectedPorts = new Set(
-    (layout.connections || [])
-      .filter((connection) => connection.connected)
-      .flatMap((connection) => [
-        `${connection.from}:${connection.fromPort || "outlet"}`,
-        `${connection.to}:${connection.toPort || "inlet"}`,
-      ]),
-  );
-  const cliffPorts = findVisuallyJoinedCliffPorts(layout.modules, layout.meshes);
+  let ports = layoutPortsCache.get(layout);
+  if (!ports) {
+    ports = {
+      connected: new Set(
+        (layout.connections || [])
+          .filter((connection) => connection.connected)
+          .flatMap((connection) => [
+            `${connection.from}:${connection.fromPort || "outlet"}`,
+            `${connection.to}:${connection.toPort || "inlet"}`,
+          ]),
+      ),
+      cliffs: findVisuallyJoinedCliffPorts(layout.modules, layout.meshes),
+    };
+    layoutPortsCache.set(layout, ports);
+  }
+  const connectedPorts = ports.connected;
+  const cliffPorts = ports.cliffs;
   const moduleById = new Map<string, Module>((layout.modules || []).map((module) => [module.id, module as Module]));
   const gradients = new Map<string, CanvasGradient | null>();
   const excluded = options.excludeModuleId;
