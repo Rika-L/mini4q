@@ -175,10 +175,11 @@ function createLabelTexture(text: string): LabelTexture {
 function DifficultyLabel({ label, stagger }: { label: FaceLabel; stagger: boolean }) {
   const lift = stagger ? 0.42 : 0.22;
   const image = useMemo(() => labelTexture(label.text), [label.text]);
+  const leaderPoints = useMemo<[number, number, number][]>(() => [[0, -0.03, 0], [0, lift, 0]], [lift]);
 
   return (
     <group position={label.anchor}>
-      <Line points={[[0, -0.03, 0], [0, lift, 0]]} color="#7dd3fc" lineWidth={1.4} />
+      <Line points={leaderPoints} color="#7dd3fc" lineWidth={1.4} />
       {image && (
         <sprite
           position={[0, lift + 0.18, 0]}
