@@ -116,4 +116,29 @@ describe("drawTrack3D 线段缓存", () => {
     drawTrack3D(selected.ctx, 800, 600, scene, { ...options, selectedModuleId: selectedUid });
     expect(selected.calls.some((call) => call.includes("rgba(56, 189, 248, 0.6)"))).toBe(true);
   });
+
+  it("selectedModuleIds 高亮其它选中模块，重复 uid 不重复绘制", () => {
+    const track = {
+      ...createTrack(),
+      pieces: getCatalog(5)
+        .slice(0, 5)
+        .map((def, index) => createPiece(def.id, { uid: `piece-${index}` })),
+    };
+    const scene = buildVisualScene(buildLayout(track));
+    const ids = Array.from(new Set(scene.faces.map((face) => face.moduleId).filter(Boolean))).slice(0, 2) as string[];
+    expect(ids.length).toBe(2);
+
+    const multi = recordingContext();
+    drawTrack3D(multi.ctx, 800, 600, scene, { ...options, selectedModuleIds: ids });
+    const highlightCalls = multi.calls.filter((call) => call.includes("rgba(56, 189, 248, 0.6)"));
+    expect(highlightCalls.length).toBeGreaterThan(0);
+
+    const duplicated = recordingContext();
+    drawTrack3D(duplicated.ctx, 800, 600, scene, {
+      ...options,
+      selectedModuleId: ids[0],
+      selectedModuleIds: ids,
+    });
+    expect(duplicated.calls).toEqual(multi.calls);
+  });
 });

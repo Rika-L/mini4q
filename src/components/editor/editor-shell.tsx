@@ -462,7 +462,7 @@ export function EditorShell() {
           ) : viewMode === "3d" ? (
             <EditorVisualScene layout={analysis.layout} colorMode={colorMode} selectedUid={selectedUid} selectedUids={selectedUids} showLabels={showLabels} trackId={track.id} captureRef={capture3dRef} />
           ) : (
-            <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
+            <CanvasTrackScene layout={analysis.layout} selectedUid={selectedUid} selectedUids={selectedUids} showLabels={showLabels} freeView={canvasFreeView} colorMode={colorMode} rendererId={rendererId} />
           )}
           {stats.pieceCount === 0 && (
             <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center px-6">

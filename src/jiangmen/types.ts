@@ -177,6 +177,8 @@ export interface KLVisualScene {
 export interface KLDrawOptions {
   moduleCount: number;
   selectedModuleId?: string;
+  /** 多选时的其它选中模块，与 selectedModuleId 一并高亮 */
+  selectedModuleIds?: readonly string[];
   showDifficultyLabels?: boolean;
   /** 交互时覆盖场景自带的固定取景角度，无需每帧克隆整个 scene。 */
   previewYaw?: number;

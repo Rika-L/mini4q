@@ -19,6 +19,8 @@ export interface Render2DOptions {
 export interface RenderCanvasOptions {
   colorMode: ColorMode;
   selectedUid: string | null;
+  /** 多选时的其它选中模块 */
+  selectedUids?: readonly string[];
   showLabels: boolean;
   zoom: number;
   viewport: { x: number; y: number };

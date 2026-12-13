@@ -20,6 +20,8 @@ import type { MeshColorMode } from "./geometry";
 export interface CanvasTrackSceneProps {
   layout: TrackLayout;
   selectedUid: string | null;
+  /** 多选时的其它选中模块 */
+  selectedUids?: readonly string[];
   /** 是否显示难点模块的名称标注 */
   showLabels?: boolean;
   /** 开启后可拖动旋转、缩放和平移江门四驱联盟画法 */
@@ -54,7 +56,7 @@ interface CanvasRect {
  *
  * 自由视角只接管 previewYaw / zoom / viewport，不改渲染内核，俯仰角仍由画法决定。
  */
-export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeView = false, colorMode = "height", rendererId = "jiangmen" }: CanvasTrackSceneProps) {
+export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels = true, freeView = false, colorMode = "height", rendererId = "jiangmen" }: CanvasTrackSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef<() => void>(() => {});
   const viewRef = useRef<CanvasFreeView>(createCanvasFreeView());
@@ -80,16 +82,16 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
   /** 拖动期间的简化场景：把 2.7 万面压到千级，避免每帧 7 万次路径调用 */
   const interactiveVisual = useMemo(() => renderer.canvas.createInteractiveScene(visual), [renderer, visual]);
 
-  const stateRef = useRef({ selectedUid, showLabels, freeView });
+  const stateRef = useRef({ selectedUid, selectedUids, showLabels, freeView });
   /** 交互中或交互刚结束的短暂窗口内使用简化场景；静止后恢复完整精绘 */
   const interactingRef = useRef(false);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 高频交互参数同步到 ref，避免重绑指针事件与 ResizeObserver。
   useEffect(() => {
-    stateRef.current = { ...stateRef.current, selectedUid, showLabels, freeView };
+    stateRef.current = { ...stateRef.current, selectedUid, selectedUids, showLabels, freeView };
     drawRef.current();
-  }, [selectedUid, showLabels, freeView]);
+  }, [selectedUid, selectedUids, showLabels, freeView]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -135,12 +137,14 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
 
       const view = viewRef.current;
       const selectedUid = stateRef.current.selectedUid;
+      const selectedUids = stateRef.current.selectedUids;
       // 拖动中用简化场景保证流畅，停下后恢复完整精绘；渲染器自己决定如何使用视角
       const interactive = free && interactingRef.current;
       const scene = interactive ? interactiveVisual : visual;
       const options = {
         colorMode,
         selectedUid,
+        selectedUids,
         showLabels: labels,
         zoom: free ? view.zoom : 1,
         viewport: free ? view.viewport : { x: 0, y: 0 },
@@ -150,7 +154,7 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
 
       // 固定视角内容完全静态：缓存离屏结果，跳过自动选角与逐面绘制。
       if (!free) {
-        const key = `${width}x${height}x${dpr}|${labels}|${colorMode}|${rendererId}|${selectedUid ?? ""}`;
+        const key = `${width}x${height}x${dpr}|${labels}|${colorMode}|${rendererId}|${selectedUid ?? ""}|${selectedUids?.join(",") ?? ""}`;
         const cached = staticCacheRef.current;
         if (cached?.key === key) {
           ctx.drawImage(cached.canvas, 0, 0, width, height);

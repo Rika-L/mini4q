@@ -24,6 +24,7 @@ export const jiangmenRenderer: TrackRenderer<KLVisualScene> = {
       drawTrack3D(ctx, width, height, scene, {
         moduleCount: scene.moduleCount,
         selectedModuleId: options.selectedUid ?? "",
+        selectedModuleIds: options.selectedUids,
         showDifficultyLabels: options.showLabels,
         previewYaw: options.previewYaw,
         overlay: false,

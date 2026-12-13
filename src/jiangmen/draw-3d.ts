@@ -417,10 +417,20 @@ export function drawTrack3D(
   }
 
   const selectedModuleId = options.selectedModuleId;
-  if (selectedModuleId) {
-    for (const face of highlightFacesByModule(scene).get(selectedModuleId) || []) {
-      drawFace(ctx, face.points, "rgba(56, 189, 248, 0.6)", null, undefined, false, project);
-    }
+  const extraSelected = options.selectedModuleIds;
+  if (selectedModuleId || (extraSelected && extraSelected.length)) {
+    const index = highlightFacesByModule(scene);
+    const drawn = new Set<HighlightFace>();
+    const highlight = (uid: string | undefined) => {
+      if (!uid) return;
+      for (const face of index.get(uid) || []) {
+        if (drawn.has(face)) continue;
+        drawn.add(face);
+        drawFace(ctx, face.points, "rgba(56, 189, 248, 0.6)", null, undefined, false, project);
+      }
+    };
+    highlight(selectedModuleId);
+    for (const uid of extraSelected ?? []) highlight(uid);
   }
 
   const roadPrints = scene.roadPrints || [];
