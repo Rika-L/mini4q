@@ -1454,6 +1454,18 @@ function drawConnectionCaps(
   trackMeta: TrackMeta,
   excluded?: string,
 ): void {
+  const capLeft: ScreenPoint = { x: 0, y: 0 };
+  const capRight: ScreenPoint = { x: 0, y: 0 };
+  const writeScreen = transform.writeScreen;
+  const screen = (point: Point, out: ScreenPoint): ScreenPoint => {
+    if (writeScreen) writeScreen(point, out);
+    else {
+      const at = transform.toScreen(point);
+      out.x = at.x;
+      out.y = at.y;
+    }
+    return out;
+  };
   for (const connection of layout.connections || []) {
     if (!connection.connected || connection.from === excluded || connection.to === excluded) continue;
     const module = moduleById.get(connection.to);
@@ -1470,8 +1482,8 @@ function drawConnectionCaps(
     const normal = { x: dx / length, y: dy / length };
     const radius = 0.75;
     for (const mesh of meshesForDrawing(layout, module)) {
-      const left = transform.toScreen(mesh.left.at(atInlet ? 0 : -1)!);
-      const right = transform.toScreen(mesh.right.at(atInlet ? 0 : -1)!);
+      const left = screen(mesh.left.at(atInlet ? 0 : -1)!, capLeft);
+      const right = screen(mesh.right.at(atInlet ? 0 : -1)!, capRight);
       ctx.beginPath();
       ctx.moveTo(left.x - normal.x * radius, left.y - normal.y * radius);
       ctx.lineTo(left.x + normal.x * radius, left.y + normal.y * radius);
@@ -1502,17 +1514,22 @@ function drawConnectionSeams(
   transform: KLTransform,
   excluded?: string,
 ): void {
+  const seamLeft: ScreenPoint = { x: 0, y: 0 };
+  const seamRight: ScreenPoint = { x: 0, y: 0 };
+  const writeScreen = transform.writeScreen;
   for (const connection of layout.connections || []) {
     if (!connection.connected || connection.from === excluded || connection.to === excluded) continue;
     const module = moduleById.get(connection.to);
     if (!module) continue;
     const index = (connection.toPort || "inlet") === "inlet" ? 0 : -1;
     for (const mesh of meshesForDrawing(layout, module)) {
-      const left = transform.toScreen(mesh.left.at(index)!);
-      const right = transform.toScreen(mesh.right.at(index)!);
+      const left = mesh.left.at(index)!;
+      const right = mesh.right.at(index)!;
+      const leftAt = writeScreen ? (writeScreen(left, seamLeft), seamLeft) : transform.toScreen(left);
+      const rightAt = writeScreen ? (writeScreen(right, seamRight), seamRight) : transform.toScreen(right);
       ctx.beginPath();
-      ctx.moveTo(left.x, left.y);
-      ctx.lineTo(right.x, right.y);
+      ctx.moveTo(leftAt.x, leftAt.y);
+      ctx.lineTo(rightAt.x, rightAt.y);
       ctx.strokeStyle = "#8F8C86";
       ctx.lineWidth = 1;
       ctx.stroke();
