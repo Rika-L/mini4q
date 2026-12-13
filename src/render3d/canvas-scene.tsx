@@ -167,7 +167,8 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
           ctx.drawImage(cached.canvas, 0, 0, width, height);
           return;
         }
-        const offscreen = document.createElement("canvas");
+        // 复用同一张离屏画布：切换选中只重绘内容，不反复分配画布上下文。
+        const offscreen = staticCacheRef.current?.canvas ?? document.createElement("canvas");
         offscreen.width = pixelWidth;
         offscreen.height = pixelHeight;
         const offCtx = offscreen.getContext("2d");
