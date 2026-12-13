@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { drawFixedView, type Viewport } from "./fixed-view";
+import { buildTrackFaces, type TrackFaces } from "./geometry";
+import { buildLayout } from "@/core/geom";
+import { createTrack, createPiece } from "@/core/model/factory";
+
+function recordingContext() {
+  const calls: unknown[][] = [];
+  const target: Record<string, unknown> = {};
+  const ctx = new Proxy(target, {
+    get(_target, prop) {
+      if (prop === "measureText") return (text: string) => ({ width: text.length * 6 });
+      return (...args: unknown[]) => {
+        calls.push([prop, ...args]);
+      };
+    },
+    set(_target, prop, value) {
+      calls.push(["set:" + String(prop), value]);
+      return true;
+    },
+  }) as unknown as CanvasRenderingContext2D;
+  return { ctx, calls };
+}
+
+const viewport: Viewport = { width: 320, height: 240, dpr: 1 };
+
+function sampleTrack(): TrackFaces {
+  const track = {
+    ...createTrack(),
+    pieces: ["start", "straight-full", "corner-90", "bank-30", "cliff-15"].map((id, index) =>
+      createPiece(id, { uid: `piece-${index}` }),
+    ),
+  };
+  return buildTrackFaces(buildLayout(track), "height");
+}
+
+describe("drawFixedView 缓存", () => {
+  it("重复绘制与首次绘制产生完全一致的结果，切换选中也只改变高亮", () => {
+    const track = sampleTrack();
+    expect(track.faces.length).toBeGreaterThan(100);
+
+    const first = recordingContext();
+    drawFixedView(first.ctx, track, viewport, { selectedUid: null, showLabels: false });
+    const second = recordingContext();
+    drawFixedView(second.ctx, track, viewport, { selectedUid: null, showLabels: false });
+    expect(second.calls).toEqual(first.calls);
+
+    const selected = recordingContext();
+    drawFixedView(selected.ctx, track, viewport, { selectedUid: "piece-2", showLabels: false });
+    expect(selected.calls).not.toEqual(first.calls);
+    const selectedAgain = recordingContext();
+    drawFixedView(selectedAgain.ctx, track, viewport, { selectedUid: "piece-2", showLabels: false });
+    expect(selectedAgain.calls).toEqual(selected.calls);
+  });
+
+  it("尺寸变化只影响 fit，投影与面顺序保持缓存", () => {
+    const track = sampleTrack();
+    const wide = recordingContext();
+    drawFixedView(wide.ctx, track, { ...viewport, width: 480 }, { selectedUid: null, showLabels: false });
+    const tall = recordingContext();
+    drawFixedView(tall.ctx, track, { ...viewport, height: 360 }, { selectedUid: null, showLabels: false });
+    expect(wide.calls.length).toBe(tall.calls.length);
+    expect(wide.calls).not.toEqual(tall.calls);
+  });
+});

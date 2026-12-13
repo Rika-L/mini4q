@@ -35,6 +35,32 @@ const LABEL_LIFT = [22, 42] as const;
 /** 取景边距（像素） */
 const VIEW_PADDING = 28;
 
+interface FixedViewCache {
+  plate: Face[];
+  projected: Projected[][];
+  fitPoints: Projected[];
+  order: number[];
+}
+
+/** 投影与排序只依赖面集合；TrackFaces 不可变，切换选中或尺寸时复用缓存。 */
+const fixedViewCache = new WeakMap<TrackFaces, FixedViewCache>();
+
+function cachedFixedView(track: TrackFaces): FixedViewCache {
+  const cached = fixedViewCache.get(track);
+  if (cached) return cached;
+  const plate = plateFaces(track.bounds);
+  const all = [...plate, ...track.faces];
+  const projected = all.map((face) => face.points.map(project));
+  const built: FixedViewCache = {
+    plate,
+    projected,
+    fitPoints: projected.flat(),
+    order: sortFaces(track.faces),
+  };
+  fixedViewCache.set(track, built);
+  return built;
+}
+
 /** 相机的水平朝向（three.js 坐标的 x、z 分量）：地台侧面朝向这一侧时才可见 */
 const TOWARD_CAMERA: [number, number] = [Math.sin(YAW), Math.cos(YAW)];
 
@@ -106,6 +132,7 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width:
 function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[], toScreen: (point: Projected) => { x: number; y: number }): void {
   ctx.font = LABEL_FONT;
   ctx.textBaseline = "middle";
+  const textWidths = new Map<string, number>();
   labels.forEach((label, index) => {
     const base = toScreen(project(label.anchor));
     const lift = LABEL_LIFT[index % LABEL_LIFT.length]!;
@@ -116,7 +143,12 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     ctx.lineTo(base.x, base.y - lift);
     ctx.stroke();
 
-    const width = ctx.measureText(label.text).width + LABEL_PADDING_X * 2;
+    let textWidth = textWidths.get(label.text);
+    if (textWidth === undefined) {
+      textWidth = ctx.measureText(label.text).width;
+      textWidths.set(label.text, textWidth);
+    }
+    const width = textWidth + LABEL_PADDING_X * 2;
     const left = base.x - width / 2;
     const top = base.y - lift - LABEL_HEIGHT - 4;
     roundedRect(ctx, left, top, width, LABEL_HEIGHT, LABEL_HEIGHT / 2);
@@ -144,10 +176,8 @@ export function drawFixedView(
   if (track.faces.length === 0) return;
 
   // 地台先画：它在最低处，任何赛道面都在它上方，不会遮挡赛道
-  const plate = plateFaces(track.bounds);
-  const all = [...plate, ...track.faces];
-  const projected = all.map((face) => face.points.map(project));
-  const fit = fitProjection(projected.flat(), width, height, VIEW_PADDING);
+  const { plate, projected, fitPoints, order } = cachedFixedView(track);
+  const fit = fitProjection(fitPoints, width, height, VIEW_PADDING);
   const fill = (index: number, color: string) => {
     const points = projected[index]!;
     ctx.beginPath();
@@ -165,7 +195,7 @@ export function drawFixedView(
   const { selectedUid } = options;
   const selectedHasArch = selectedUid !== null && track.archUids.has(selectedUid);
   const plateCount = plate.length;
-  for (const index of sortFaces(track.faces)) {
+  for (const index of order) {
     const face = track.faces[index]!;
     const isSelected = face.pieceUid === selectedUid && face.type === "road";
     fill(plateCount + index, isSelected ? mixColor(face.color, SELECT_COLOR, selectedHasArch ? 0.08 : 0.6) : face.color);
