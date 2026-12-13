@@ -69,7 +69,11 @@ export function heightBandIndex(z: number): number {
  * 高度对应的颜色：相邻锚点之间按高度线性插值。
  * 因此 0、60、75、150、225 mm 的颜色都不同，叠几层坡就能区分几层。
  */
+const HEIGHT_COLOR_CACHE_LIMIT = 2048;
+const heightColorCache = new Map<number, string>();
 export function heightColor(z: number): string {
+  const cached = heightColorCache.get(z);
+  if (cached !== undefined) return cached;
   if (z <= STOPS[0]!.z) return STOPS[0]!.color;
   const last = STOPS[STOPS.length - 1]!;
   if (z >= last.z) return last.color;
@@ -80,7 +84,13 @@ export function heightColor(z: number): string {
     const ratio = (z - lower.z) / (upper.z - lower.z);
     const a = RGB_STOPS[i - 1]!;
     const b = RGB_STOPS[i]!;
-    return `#${byteToHex(a[0] + (b[0] - a[0]) * ratio)}${byteToHex(a[1] + (b[1] - a[1]) * ratio)}${byteToHex(a[2] + (b[2] - a[2]) * ratio)}`;
+    const color = `#${byteToHex(a[0] + (b[0] - a[0]) * ratio)}${byteToHex(a[1] + (b[1] - a[1]) * ratio)}${byteToHex(a[2] + (b[2] - a[2]) * ratio)}`;
+    if (heightColorCache.size >= HEIGHT_COLOR_CACHE_LIMIT) {
+      const oldest = heightColorCache.keys().next().value;
+      if (oldest !== undefined) heightColorCache.delete(oldest);
+    }
+    heightColorCache.set(z, color);
+    return color;
   }
   return last.color;
 }
