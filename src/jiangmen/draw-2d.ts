@@ -422,15 +422,22 @@ function isRainbowModule(module: Module): boolean {
   return module.databaseShape?.kind === "rainbow";
 }
 
+const rainbowOutlinesCache = new WeakMap<Module, Point[][]>();
+
 function rainbowOutlines(layout: KLLayout, module: Module): Point[][] {
+  const cached = rainbowOutlinesCache.get(module);
+  if (cached) return cached;
   const meshes = meshesForDrawing(layout, module);
   if (module.databaseShape?.key === "rainbow-changer" && module.databaseShape.lanes.length === 3) {
-    return meshes.map((mesh) => append(mesh.left, mesh.right.slice().reverse()));
+    const outlines = meshes.map((mesh) => append(mesh.left, mesh.right.slice().reverse()));
+    rainbowOutlinesCache.set(module, outlines);
+    return outlines;
   }
   const flat = meshes.filter((mesh) => meshTopZ(mesh) === 0);
   const raised = meshes.filter((mesh) => meshTopZ(mesh) > 0);
   const outlines = flat.map((mesh) => append(mesh.left, mesh.right.slice().reverse()));
   if (raised.length) outlines.push(append(raised[0]!.left, raised.at(-1)!.right.slice().reverse()));
+  rainbowOutlinesCache.set(module, outlines);
   return outlines;
 }
 
