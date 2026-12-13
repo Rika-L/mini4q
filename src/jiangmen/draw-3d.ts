@@ -73,6 +73,8 @@ function clampPreviewViewport(width: number, height: number, zoom: number, viewp
 }
 
 /** 原 te()：跨层交叉区排序，下层模块的面排到上层之前 */
+let crossingTouching = new Uint8Array(0);
+
 function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[] {
   let result = faces;
   for (const raw of crossings || []) {
@@ -80,22 +82,29 @@ function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[]
     let lowerIndex = -1;
     let upperIndex = -1;
     // 每个面是否落在本层交叉区只算一次：上万吨面时避免重复的点级扫描。
-    const touching = new Array<boolean>(result.length);
+    if (crossingTouching.length < result.length) crossingTouching = new Uint8Array(result.length);
     for (let index = 0; index < result.length; index++) {
-      const touchingThis = result[index]!.points.some((point) =>
-        point.x >= zone.minX - 3 && point.x <= zone.maxX + 3 && point.y >= zone.minY - 3 && point.y <= zone.maxY + 3);
-      touching[index] = touchingThis;
-      if (!touchingThis) continue;
       const face = result[index]!;
-      if (face.moduleId === zone.lower && touchingThis) lowerIndex = index;
-      if (upperIndex < 0 && face.moduleId === zone.upper && touchingThis) upperIndex = index;
+      let touchingThis = false;
+      const points = face.points;
+      for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
+        const point = points[pointIndex]!;
+        if (point.x >= zone.minX - 3 && point.x <= zone.maxX + 3 && point.y >= zone.minY - 3 && point.y <= zone.maxY + 3) {
+          touchingThis = true;
+          break;
+        }
+      }
+      crossingTouching[index] = touchingThis ? 1 : 0;
+      if (!touchingThis) continue;
+      if (face.moduleId === zone.lower) lowerIndex = index;
+      if (upperIndex < 0 && face.moduleId === zone.upper) upperIndex = index;
     }
     if (lowerIndex < 0 || lowerIndex >= upperIndex) continue;
     const before: Drawable[] = [];
     const rest: Drawable[] = [];
     for (let index = 0; index < result.length; index++) {
       const face = result[index]!;
-      const touches = touching[index];
+      const touches = crossingTouching[index] === 1;
       if (index < lowerIndex && face.moduleId === zone.upper && touches) before.push(face);
       else rest.push(face);
       if (index === lowerIndex) rest.push(...before.splice(0));
