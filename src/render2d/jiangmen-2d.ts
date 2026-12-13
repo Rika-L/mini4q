@@ -178,6 +178,11 @@ function blendJoinedSeams(
   const halfWidth = (TRACK_WIDTH[5] / 2) * camera.scale * dpr;
   const band = 3 * dpr;
   const reach = 7 * dpr;
+  const seamRadius = Math.ceil(halfWidth + reach + 4);
+
+  // 预筛选真正需要融合的接缝，避免为每条相邻模块都读写整块像素。
+  type Seam = { cx: number; cy: number; ax: number; ay: number; bx: number; by: number };
+  const seams: Seam[] = [];
 
   for (let i = 0; i + 1 < pieces.length; i++) {
     const from = pieces[i]!;
@@ -203,40 +208,47 @@ function blendJoinedSeams(
       const ay = Math.sin(rad);
       const bx = -ay;
       const by = ax;
-      const radius = Math.ceil(halfWidth + reach + 4);
-      const left = Math.max(0, cx - radius);
-      const top = Math.max(0, cy - radius);
-      const right = Math.min(ctx.canvas.width, cx + radius + 1);
-      const bottom = Math.min(ctx.canvas.height, cy + radius + 1);
-      if (right <= left || bottom <= top) break;
-      const image = ctx.getImageData(left, top, right - left, bottom - top);
-      const luminance = (o: number) => (image.data[o]! * 299 + image.data[o + 1]! * 587 + image.data[o + 2]! * 114) / 1000;
-      const pixelAt = (u: number, v: number) => {
-        const x = Math.round(cx + u * ax + v * bx);
-        const y = Math.round(cy + u * ay + v * by);
-        if (x < left || x >= right || y < top || y >= bottom) return -1;
-        return ((y - top) * image.width + (x - left)) * 4;
-      };
-
-      for (let y = top; y < bottom; y++) {
-        for (let x = left; x < right; x++) {
-          const dx = x - cx;
-          const dy = y - cy;
-          const u = dx * ax + dy * ay;
-          const v = dx * bx + dy * by;
-          if (Math.abs(u) > band || Math.abs(v) > halfWidth - 2) continue;
-          const o = ((y - top) * image.width + (x - left)) * 4;
-          const lo = pixelAt(-reach, v);
-          const ro = pixelAt(reach, v);
-          if (lo < 0 || ro < 0) continue;
-          const center = luminance(o);
-          if (center >= Math.min(luminance(lo), luminance(ro)) - 18) continue;
-          for (let c = 0; c < 3; c++) image.data[o + c] = (image.data[lo + c]! + image.data[ro + c]!) / 2;
-        }
-      }
-      ctx.putImageData(image, left, top);
+      seams.push({ cx, cy, ax, ay, bx, by });
       break;
     }
+  }
+
+  if (seams.length === 0) return;
+
+  const canvasWidth = ctx.canvas.width;
+  const canvasHeight = ctx.canvas.height;
+  for (const { cx, cy, ax, ay, bx, by } of seams) {
+    const left = Math.max(0, cx - seamRadius);
+    const top = Math.max(0, cy - seamRadius);
+    const right = Math.min(canvasWidth, cx + seamRadius + 1);
+    const bottom = Math.min(canvasHeight, cy + seamRadius + 1);
+    if (right <= left || bottom <= top) continue;
+    const image = ctx.getImageData(left, top, right - left, bottom - top);
+    const luminance = (o: number) => (image.data[o]! * 299 + image.data[o + 1]! * 587 + image.data[o + 2]! * 114) / 1000;
+    const pixelAt = (u: number, v: number) => {
+      const x = Math.round(cx + u * ax + v * bx);
+      const y = Math.round(cy + u * ay + v * by);
+      if (x < left || x >= right || y < top || y >= bottom) return -1;
+      return ((y - top) * image.width + (x - left)) * 4;
+    };
+
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const u = dx * ax + dy * ay;
+        const v = dx * bx + dy * by;
+        if (Math.abs(u) > band || Math.abs(v) > halfWidth - 2) continue;
+        const o = ((y - top) * image.width + (x - left)) * 4;
+        const lo = pixelAt(-reach, v);
+        const ro = pixelAt(reach, v);
+        if (lo < 0 || ro < 0) continue;
+        const center = luminance(o);
+        if (center >= Math.min(luminance(lo), luminance(ro)) - 18) continue;
+        for (let c = 0; c < 3; c++) image.data[o + c] = (image.data[lo + c]! + image.data[ro + c]!) / 2;
+      }
+    }
+    ctx.putImageData(image, left, top);
   }
 }
 

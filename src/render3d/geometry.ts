@@ -132,14 +132,26 @@ function hexToRgb(hex: string): RGB {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
+/** 常用调色板颜色反复参与混色，缓存解析结果避免每次 parseInt 与数组分配。 */
+const RGB_CACHE = new Map<string, RGB>();
+
+function cachedRgb(hex: string): RGB {
+  let rgb = RGB_CACHE.get(hex);
+  if (!rgb) {
+    rgb = hexToRgb(hex);
+    RGB_CACHE.set(hex, rgb);
+  }
+  return rgb;
+}
+
 function rgbToHex(rgb: RGB): string {
   return `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** 两种颜色按比例混合：ratio = 0 得到 a，1 得到 b */
 export function mixColor(a: string, b: string, ratio: number): string {
-  const ca = hexToRgb(a);
-  const cb = hexToRgb(b);
+  const ca = cachedRgb(a);
+  const cb = cachedRgb(b);
   const t = clamp01(ratio);
   return rgbToHex([
     ca[0] + (cb[0] - ca[0]) * t,
@@ -149,7 +161,7 @@ export function mixColor(a: string, b: string, ratio: number): string {
 }
 
 function darken(hex: string, factor: number): string {
-  const [r, g, b] = hexToRgb(hex);
+  const [r, g, b] = cachedRgb(hex);
   return rgbToHex([r * factor, g * factor, b * factor]);
 }
 
@@ -476,12 +488,24 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
 
 /** three.js 顶点色按线性空间解释，把 #rrggbb 转成线性 0～1 通道 */
 export function colorChannels(hex: string): RGB {
-  const [r, g, b] = hexToRgb(hex);
+  const [r, g, b] = cachedRgb(hex);
   const encode = (channel: number) => {
     const srgb = channel / 255;
     return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
   };
   return [encode(r), encode(g), encode(b)];
+}
+
+/** 线性颜色缓存：`buildTrackMesh` 逐面调用，颜色集合很小，缓存后省去重复幂运算。 */
+const LINEAR_COLOR_CACHE = new Map<string, RGB>();
+
+function cachedColorChannels(hex: string): RGB {
+  let rgb = LINEAR_COLOR_CACHE.get(hex);
+  if (!rgb) {
+    rgb = colorChannels(hex);
+    LINEAR_COLOR_CACHE.set(hex, rgb);
+  }
+  return rgb;
 }
 
 class MeshBuilder {
@@ -500,10 +524,8 @@ class MeshBuilder {
    */
   quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, color: RGB): void {
     const base = this.positions.length / 3;
-    for (const point of [a, b, c, d]) {
-      this.positions.push(point[0], point[1], point[2]);
-      this.colors.push(...color);
-    }
+    this.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+    this.colors.push(color[0], color[1], color[2], color[0], color[1], color[2], color[0], color[1], color[2], color[0], color[1], color[2]);
     this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
@@ -552,12 +574,22 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
   const paint = new MeshBuilder();
 
   const extraSelected = selectedUids?.length ? new Set(selectedUids) : undefined;
-  const isUidSelected = (uid: string) => uid === selectedUid || !!extraSelected?.has(uid);
-  const selectedHasArch = (selectedUid != null && faces.archUids.has(selectedUid)) || !!extraSelected && [...extraSelected].some((uid) => faces.archUids.has(uid));
+  const selectedSet = selectedUid != null
+    ? new Set(extraSelected ? [selectedUid, ...extraSelected] : [selectedUid])
+    : extraSelected;
+  let selectedHasArch = false;
+  if (selectedSet) {
+    for (const uid of selectedSet) {
+      if (faces.archUids.has(uid)) {
+        selectedHasArch = true;
+        break;
+      }
+    }
+  }
   for (const face of faces.faces) {
-    const isSelected = isUidSelected(face.pieceUid);
+    const isSelected = selectedSet?.has(face.pieceUid) ?? false;
     const preservePalette = isSelected && selectedHasArch;
-    const color = colorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
+    const color = cachedColorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
     const [a, b, c, d] = face.points;
     switch (face.type) {
       case "road":

@@ -118,6 +118,18 @@ interface LabelTexture {
   height: number;
 }
 
+/** 共享同文案的标注贴图，避免重复模块各建一张 Canvas 与 GPU 纹理。 */
+const labelTextureCache = new Map<string, LabelTexture>();
+
+function labelTexture(text: string): LabelTexture {
+  let image = labelTextureCache.get(text);
+  if (!image) {
+    image = createLabelTexture(text);
+    labelTextureCache.set(text, image);
+  }
+  return image;
+}
+
 /** 用 Canvas 生成标注贴图，避免 drei Html 的 DOM portal 在渲染期同步卸载 */
 function createLabelTexture(text: string): LabelTexture {
   const fallback: LabelTexture = { texture: new THREE.Texture(), width: 1, height: 1 };
@@ -168,29 +180,7 @@ function createLabelTexture(text: string): LabelTexture {
 /** 标注：从锚点引一条短线，顶端是名称标签；尺寸随模型跨度自适应 */
 function LabelSprite({ label, span }: { label: KLVisualLabel; span: number }) {
   const text = label.text?.trim() || "标注";
-  const image = useMemo(() => createLabelTexture(text), [text]);
-  const mountedRef = useRef(false);
-  const currentTextureRef = useRef<THREE.Texture | null>(null);
-  const previousTextureRef = useRef<THREE.Texture | null>(null);
-
-  // StrictMode 延迟释放，避免把仍在使用的贴图销毁。
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      const texture = currentTextureRef.current;
-      queueMicrotask(() => {
-        if (!mountedRef.current) texture?.dispose();
-      });
-    };
-  }, []);
-
-  useEffect(() => {
-    const previous = previousTextureRef.current;
-    if (previous && previous !== image.texture) previous.dispose();
-    previousTextureRef.current = image.texture;
-    currentTextureRef.current = image.texture;
-  }, [image]);
+  const image = useMemo(() => labelTexture(text), [text]);
 
   const point = label.point;
   if (!point) return null;
@@ -287,7 +277,6 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
     bounds.maxY - bounds.minY,
     bounds.maxZ - bounds.minZ,
   );
-  const shadowHalf = Math.min(40, span * 1.2 + 1);
   const labels = showLabels ? [...scene.labels, ...scene.difficultyLabels] : [];
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
 
@@ -311,23 +300,6 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
         onCreated={({ gl }) => { glRef.current = gl; }}
       >
         <color attach="background" args={[VISUAL_SCENE_BACKGROUND]} />
-        <ambientLight intensity={0.85} />
-        <hemisphereLight intensity={0.55} color="#ffffff" groundColor="#1c2733" />
-        <directionalLight
-          position={[cx + span, span * 2, cz + span]}
-          intensity={1.15}
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-shadowHalf}
-          shadow-camera-right={shadowHalf}
-          shadow-camera-top={shadowHalf}
-          shadow-camera-bottom={-shadowHalf}
-          shadow-camera-near={0.1}
-          shadow-camera-far={Math.max(60, span * 8)}
-          shadow-bias={-0.0001}
-          shadow-normalBias={0.05}
-        />
-        <directionalLight position={[cx - span, span, cz - span]} intensity={0.3} color="#bcd2ff" />
         {geometry.meshes.map((buffer) => (
           <VisualMesh key={buffer.key} buffer={buffer} />
         ))}
