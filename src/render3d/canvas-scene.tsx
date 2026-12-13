@@ -70,6 +70,11 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
   const previousFreeViewRef = useRef(freeView);
   const rectRef = useRef<CanvasRect>({ left: 0, top: 0, width: 0, height: 0 });
   const staticCacheRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
+  /** 让缓存内容失效但保留离屏画布，避免布局切换时反复分配上下文。 */
+  const invalidateStaticCache = () => {
+    const cache = staticCacheRef.current;
+    if (cache) cache.key = "";
+  };
   const renderer = getRenderer(rendererId);
   const preparedVisual = useMemo(
     () =>
@@ -103,7 +108,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    staticCacheRef.current = null;
+    invalidateStaticCache();
 
     const pointers = new Map<number, PointerRecord>();
     let pinch: { distance: number; x: number; y: number } | null = null;
@@ -138,7 +143,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       if (previousFreeViewRef.current !== free) {
         viewRef.current = createCanvasFreeView();
         previousFreeViewRef.current = free;
-        staticCacheRef.current = null;
+        invalidateStaticCache();
       }
       canvas.style.cursor = free ? (pointers.size ? "grabbing" : "grab") : "default";
 
