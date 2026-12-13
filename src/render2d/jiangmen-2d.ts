@@ -30,6 +30,23 @@ interface JiangmenDrawInput {
 const layoutCache = new WeakMap<TrackLayout, KLLayout>();
 const planLayoutCache = new WeakMap<TrackLayout, KLLayout>();
 const familyCatalogCache = new WeakMap<TrackLayout, Record<string, KLCatalogDef>>();
+const connectedSeamsCache = new WeakMap<TrackLayout, boolean[]>();
+
+/** 连接判定只依赖布局几何；相机/选中变化会重绘，但无需重复 O(n²) 扫描所有端口。 */
+function connectedSeams(layout: TrackLayout): boolean[] {
+  const cached = connectedSeamsCache.get(layout);
+  if (cached) return cached;
+  const pieces = layout.pieces;
+  const seams: boolean[] = [];
+  for (let index = 0; index < pieces.length; index++) {
+    seams.push(
+      isPortConnected(pieces, index, "entry"),
+      isPortConnected(pieces, index, "exit"),
+    );
+  }
+  connectedSeamsCache.set(layout, seams);
+  return seams;
+}
 
 const FAMILY_FILL: Record<string, string> = {
   base: "#e2e8f0",
@@ -354,6 +371,7 @@ function drawModuleSeams(
   dpr: number,
 ): void {
   const pieces = layout.pieces;
+  const seams = connectedSeams(layout);
   const half = TRACK_WIDTH[5] / 2;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.strokeStyle = "#8F8C86";
@@ -363,7 +381,8 @@ function drawModuleSeams(
     const piece = pieces[i]!;
     if (!piece.def || piece.samples.outline.length === 0) continue;
     for (const end of ["entry", "exit"] as const) {
-      if (!isPortConnected(pieces, i, end)) continue;
+      const endIndex = i * 2 + (end === "entry" ? 0 : 1);
+      if (!seams[endIndex]) continue;
       const port = end === "entry" ? piece.entry : piece.exit;
       const rad = (port.heading * Math.PI) / 180;
       const px = -Math.sin(rad) * half;
