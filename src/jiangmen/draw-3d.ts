@@ -20,6 +20,7 @@ type CrossingZone = { lower?: string; upper?: string; minX: number; maxX: number
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2;
+const ZERO_VIEWPORT: ScreenPoint = { x: 0, y: 0 };
 
 const zOf = (point: KLPoint) => Number(point.z) || 0;
 
@@ -440,7 +441,7 @@ export function drawTrack3D(
   );
   const baseScale = scene.moduleCount > 2 ? fit : Math.max(0.02, fit);
   const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(options.zoom) || MIN_ZOOM));
-  const viewport = clampPreviewViewport(width, height, zoom, options.viewport ?? { x: 0, y: 0 });
+  const viewport = clampPreviewViewport(width, height, zoom, options.viewport ?? ZERO_VIEWPORT);
   const scale = baseScale * zoom;
   const centerX = width / 2 + viewport.x;
   const centerY = height * (scene.moduleCount > 1 && previewYaw == null ? 0.5 : 0.56) + viewport.y;
