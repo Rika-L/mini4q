@@ -135,13 +135,14 @@ export function drawPieceIsometric(
   }
   const { projected, fitPoints, order } = cached;
   const fit = fitProjection(fitPoints, width, height, 12);
+  const { scale, offsetX, offsetY } = fit;
 
   for (const index of order) {
     const points = projected[index]!;
     ctx.beginPath();
-    ctx.moveTo(points[0]!.x * fit.scale + fit.offsetX, points[0]!.y * fit.scale + fit.offsetY);
+    ctx.moveTo(points[0]!.x * scale + offsetX, points[0]!.y * scale + offsetY);
     for (let i = 1; i < points.length; i++) {
-      ctx.lineTo(points[i]!.x * fit.scale + fit.offsetX, points[i]!.y * fit.scale + fit.offsetY);
+      ctx.lineTo(points[i]!.x * scale + offsetX, points[i]!.y * scale + offsetY);
     }
     ctx.closePath();
     ctx.fillStyle = faces[index]!.color;

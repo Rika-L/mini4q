@@ -199,12 +199,15 @@ export function drawFixedView(
   // 地台先画：它在最低处，任何赛道面都在它上方，不会遮挡赛道
   const { plate, projected, fitPoints, order } = cachedFixedView(track);
   const fit = fitProjection(fitPoints, width, height, VIEW_PADDING);
+  const fitScale = fit.scale;
+  const fitOffsetX = fit.offsetX;
+  const fitOffsetY = fit.offsetY;
   const fill = (index: number, color: string) => {
     const points = projected[index]!;
     ctx.beginPath();
-    ctx.moveTo(points[0]!.x * fit.scale + fit.offsetX, points[0]!.y * fit.scale + fit.offsetY);
+    ctx.moveTo(points[0]!.x * fitScale + fitOffsetX, points[0]!.y * fitScale + fitOffsetY);
     for (let i = 1; i < points.length; i++) {
-      ctx.lineTo(points[i]!.x * fit.scale + fit.offsetX, points[i]!.y * fit.scale + fit.offsetY);
+      ctx.lineTo(points[i]!.x * fitScale + fitOffsetX, points[i]!.y * fitScale + fitOffsetY);
     }
     ctx.closePath();
     ctx.fillStyle = color;
@@ -223,7 +226,7 @@ export function drawFixedView(
   }
 
   if (options.showLabels) {
-    const toScreen = (point: Projected) => ({ x: point.x * fit.scale + fit.offsetX, y: point.y * fit.scale + fit.offsetY });
+    const toScreen = (point: Projected) => ({ x: point.x * fitScale + fitOffsetX, y: point.y * fitScale + fitOffsetY });
     drawLabels(ctx, track.labels, toScreen);
   }
 }
