@@ -530,12 +530,20 @@ export function drawTrack3D(
       maxZ = Math.max(maxZ, z);
     }
     const label = `${Math.round((maxZ - minZ) / 0.12 / 10)}cm`;
-    let [a, b, c, d] = face.points as [KLPoint, KLPoint, KLPoint, KLPoint];
+    const points = face.points as [KLPoint, KLPoint, KLPoint, KLPoint];
+    let a = points[0];
+    let b = points[1];
+    let c = points[2];
+    let d = points[3];
     const projectedA = project(a, scratchScreenA);
     const projectedB = project(b, scratchScreenB);
     if (projectedB.x < projectedA.x) {
-      [a, b] = [b, a];
-      [c, d] = [d, c];
+      const swapA = a;
+      a = b;
+      b = swapA;
+      const swapC = c;
+      c = d;
+      d = swapC;
     }
     const span = Math.hypot(b.x - a.x, b.y - a.y);
     const drop = a.z! - d.z!;
