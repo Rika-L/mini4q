@@ -1,6 +1,7 @@
 import { isPortConnected, normalizeAngle, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { drawTrack2D, type KLCatalogDef, type KLLayout } from "@/jiangmen";
+import type { KLTransform } from "@/jiangmen/types";
 import { buildTrackLayout, TRACK_CATALOG, CM_TO_UNITS, MM_TO_UNITS } from "@/jiangmen/adapter";
 import { PLAN_CATALOG } from "@/jiangmen/plan-footprint";
 import { prepareVisualLayout } from "@/jiangmen/visual-layout";
@@ -311,6 +312,23 @@ function blendJoinedSeams(
   }
 }
 
+/** 每帧绘制参数容器：闭包读取可变标量，容器与数组跨帧复用，避免热路径分配。 */
+const transformState = { originX: 0, originY: 0, centerX: 0, centerY: 0, scale: 1 };
+const transformScratch: KLTransform = {
+  scale: 1,
+  toScreen: (point) => ({ x: transformState.originX + point.x * transformState.scale, y: transformState.originY + point.y * transformState.scale }),
+  writeScreen: (point, out) => {
+    out.x = transformState.originX + point.x * transformState.scale;
+    out.y = transformState.originY + point.y * transformState.scale;
+  },
+  toWorld: (point) => ({
+    x: (point.x - transformState.centerX) / transformState.scale,
+    y: (point.y - transformState.centerY) / transformState.scale,
+  }),
+};
+const drawViewportScratch = { x: 0, y: 0 };
+const replacementIdsScratch: string[] = [];
+
 export function drawJiangmenTrack2D(
   ctx: CanvasRenderingContext2D,
   layout: TrackLayout,
@@ -332,18 +350,16 @@ export function drawJiangmenTrack2D(
   // 江门四驱联盟原生 2D 坐标系 y 向下（toScreen: y = u + p.y·f）。编辑器世界坐标 y 也按江门四驱联盟方向
   // 解释，因此这里直接用正号映射，保证 2D 与 Canvas（江门四驱联盟 3D 投影）手性一致，
   // 彩虹换道器等非对称零件的贴地车道不会因多翻一次 y 而跑到另一侧。
-  const toScreen = (p: { x: number; y: number; z?: number }) => ({
-    x: originX + p.x * scale,
-    y: originY + p.y * scale,
-  });
-  const writeScreen = (p: { x: number; y: number; z?: number }, out: { x: number; y: number }) => {
-    out.x = originX + p.x * scale;
-    out.y = originY + p.y * scale;
-  };
-  const toWorld = (p: { x: number; y: number }) => ({
-    x: (p.x - halfWidth) / scale,
-    y: (p.y - halfHeight) / scale,
-  });
+  transformState.originX = originX;
+  transformState.originY = originY;
+  transformState.centerX = halfWidth;
+  transformState.centerY = halfHeight;
+  transformState.scale = scale;
+  transformScratch.scale = scale;
+  replacementIdsScratch.length = 0;
+  if (input.selectedUids) {
+    for (const uid of input.selectedUids) replacementIdsScratch.push(uid);
+  }
 
   const heightMode = input.colorMode !== "family";
   const gridStepCm = [1, 5, 10, 20, 50, 100].find((step) => step === input.gridStep) ?? 10;
@@ -359,16 +375,16 @@ export function drawJiangmenTrack2D(
     heightMode ? withWorldBaseZ(klLayout, drawCatalog) : klLayout,
     heightMode ? drawCatalog : familyCatalog(layout),
     {
-      transform: { scale: camera.scale / CM_TO_UNITS, toScreen, writeScreen, toWorld },
+      transform: transformScratch,
       zoom: camera.scale,
-      viewport: { x: 0, y: 0 },
+      viewport: drawViewportScratch,
       // 自定义步长时由本文件在赛道绘制后覆盖网格；关闭原生装饰网格避免双层网格。
       showGrid: customGrid ? false : showGrid,
       showConnections: false,
       showDifficultyLabels: false,
       overlay: false,
       emptyState: false,
-      replacementTargetIds: input.selectedUids?.length ? [...input.selectedUids] : [],
+      replacementTargetIds: replacementIdsScratch,
       selectedModuleId: input.selectedUid ?? "",
     },
   );
