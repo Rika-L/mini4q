@@ -242,12 +242,6 @@ function blendJoinedSeams(
     if (right <= left || bottom <= top) continue;
     const image = ctx.getImageData(left, top, right - left, bottom - top);
     const luminance = (o: number) => (image.data[o]! * 299 + image.data[o + 1]! * 587 + image.data[o + 2]! * 114) / 1000;
-    const pixelAt = (u: number, v: number) => {
-      const x = Math.round(cx + u * ax + v * bx);
-      const y = Math.round(cy + u * ay + v * by);
-      if (x < left || x >= right || y < top || y >= bottom) return -1;
-      return ((y - top) * image.width + (x - left)) * 4;
-    };
 
     for (let y = top; y < bottom; y++) {
       for (let x = left; x < right; x++) {
@@ -257,9 +251,14 @@ function blendJoinedSeams(
         const v = dx * bx + dy * by;
         if (Math.abs(u) > band || Math.abs(v) > halfWidth - 2) continue;
         const o = ((y - top) * image.width + (x - left)) * 4;
-        const lo = pixelAt(-reach, v);
-        const ro = pixelAt(reach, v);
-        if (lo < 0 || ro < 0) continue;
+        const loX = Math.round(cx - reach * ax + v * bx);
+        const loY = Math.round(cy - reach * ay + v * by);
+        const roX = Math.round(cx + reach * ax + v * bx);
+        const roY = Math.round(cy + reach * ay + v * by);
+        if (loX < left || loX >= right || loY < top || loY >= bottom) continue;
+        if (roX < left || roX >= right || roY < top || roY >= bottom) continue;
+        const lo = ((loY - top) * image.width + (loX - left)) * 4;
+        const ro = ((roY - top) * image.width + (roX - left)) * 4;
         const center = luminance(o);
         if (center >= Math.min(luminance(lo), luminance(ro)) - 18) continue;
         for (let c = 0; c < 3; c++) image.data[o + c] = (image.data[lo + c]! + image.data[ro + c]!) / 2;
