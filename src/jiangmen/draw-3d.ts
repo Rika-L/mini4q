@@ -25,6 +25,32 @@ const zOf = (point: KLPoint) => Number(point.z) || 0;
 /** 线段拆分只依赖 scene 的 lines 数组；Canvas 视图尺寸/缩放变化会重绘，但无需反复分配这些 Drawable。 */
 const segmentsCache = new WeakMap<KLVisualScene, Drawable[]>();
 const framingPointsCache = new WeakMap<KLVisualScene, KLPoint[]>();
+type HighlightFace = { points: KLPoint[]; moduleId?: string; fromModuleId?: string };
+const highlightFacesCache = new WeakMap<KLVisualScene, Map<string, HighlightFace[]>>();
+
+/** 选中高亮只按 moduleId / fromModuleId 取面；索引按场景缓存，避免选中时每帧全量扫描。 */
+function highlightFacesByModule(scene: KLVisualScene): Map<string, HighlightFace[]> {
+  const cached = highlightFacesCache.get(scene);
+  if (cached) return cached;
+  const index = new Map<string, HighlightFace[]>();
+  for (const face of scene.faces || []) {
+    const highlightFace = face as HighlightFace;
+    const moduleId = highlightFace.moduleId;
+    const fromModuleId = highlightFace.fromModuleId;
+    if (moduleId) {
+      const bucket = index.get(moduleId);
+      if (bucket) bucket.push(highlightFace);
+      else index.set(moduleId, [highlightFace]);
+    }
+    if (fromModuleId && fromModuleId !== moduleId) {
+      const bucket = index.get(fromModuleId);
+      if (bucket) bucket.push(highlightFace);
+      else index.set(fromModuleId, [highlightFace]);
+    }
+  }
+  highlightFacesCache.set(scene, index);
+  return index;
+}
 const faceScreenPoints: ScreenPoint[] = [];
 const autoYawCache = new WeakMap<KLVisualScene, Map<string, number>>();
 
@@ -374,9 +400,7 @@ export function drawTrack3D(
 
   const selectedModuleId = options.selectedModuleId;
   if (selectedModuleId) {
-    for (const face of scene.faces || []) {
-      const fromModuleId = (face as { fromModuleId?: unknown }).fromModuleId;
-      if (face.moduleId !== selectedModuleId && fromModuleId !== selectedModuleId) continue;
+    for (const face of highlightFacesByModule(scene).get(selectedModuleId) || []) {
       drawFace(ctx, face.points, "rgba(56, 189, 248, 0.6)", null, undefined, false, project);
     }
   }
