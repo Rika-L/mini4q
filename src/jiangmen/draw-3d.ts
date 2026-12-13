@@ -280,10 +280,6 @@ export function drawTrack3D(
   const cosYaw = Math.cos(yaw);
   const sinPitch = Math.sin(pitch);
   const cosPitch = Math.cos(pitch);
-  const projectRaw = (point: KLPoint) => ({
-    x: cosYaw * point.x - sinYaw * point.y,
-    y: sinYaw * sinPitch * point.x + cosYaw * sinPitch * point.y - cosPitch * zOf(point),
-  });
   // 复杂赛道会投影出上万个点，不能用 Math.min(...array) 展开，否则会爆栈。
   const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   for (const raw of points) {
@@ -307,9 +303,10 @@ export function drawTrack3D(
   const centerMidX = (bounds.minX + bounds.maxX) / 2;
   const centerMidY = (bounds.minY + bounds.maxY) / 2;
   const project = (point: KLPoint, out: ScreenPoint): ScreenPoint => {
-    const at = projectRaw(point);
-    out.x = centerX + (at.x - centerMidX) * scale;
-    out.y = centerY + (at.y - centerMidY) * scale;
+    const rawX = cosYaw * point.x - sinYaw * point.y;
+    const rawY = sinYaw * sinPitch * point.x + cosYaw * sinPitch * point.y - cosPitch * zOf(point);
+    out.x = centerX + (rawX - centerMidX) * scale;
+    out.y = centerY + (rawY - centerMidY) * scale;
     return out;
   };
   const depthCache = new WeakMap<Drawable, number>();
