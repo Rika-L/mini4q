@@ -122,19 +122,25 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const meshes = solidMeshesByModule.get(moduleId) || [];
     return meshes.length > 1 ? [...meshes].sort((a: Mesh, b: Mesh) => a.laneIndex - b.laneIndex) : meshes;
   };
-  const extentsPoints = solidMeshes.flatMap((mesh: Mesh) => [mesh.left, mesh.right]).flat();
-  const geometryPoints = extentsPoints.length ? extentsPoints : [{ x: -40, y: -40, z: 0 }, { x: 40, y: 40, z: 0 }];
-  const extents = geometryPoints.reduce(
-    (acc: any, point: Point) => ({
-      minX: Math.min(acc.minX, point.x),
-      maxX: Math.max(acc.maxX, point.x),
-      minY: Math.min(acc.minY, point.y),
-      maxY: Math.max(acc.maxY, point.y),
-      minZ: Math.min(acc.minZ, point.z),
-      maxZ: Math.max(acc.maxZ, point.z),
-    }),
-    { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: 0, maxZ: 0 },
-  );
+  const extents = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: 0, maxZ: 0 };
+  let hasGeometryPoint = false;
+  const includeExtentPoint = (point: Point) => {
+    hasGeometryPoint = true;
+    extents.minX = Math.min(extents.minX, point.x);
+    extents.maxX = Math.max(extents.maxX, point.x);
+    extents.minY = Math.min(extents.minY, point.y);
+    extents.maxY = Math.max(extents.maxY, point.y);
+    extents.minZ = Math.min(extents.minZ, point.z || 0);
+    extents.maxZ = Math.max(extents.maxZ, point.z || 0);
+  };
+  for (const mesh of solidMeshes) {
+    for (const point of mesh.left) includeExtentPoint(point);
+    for (const point of mesh.right) includeExtentPoint(point);
+  }
+  if (!hasGeometryPoint) {
+    includeExtentPoint({ x: -40, y: -40, z: 0 });
+    includeExtentPoint({ x: 40, y: 40, z: 0 });
+  }
   const bounds = {
     minX: extents.minX - 22,
     maxX: extents.maxX + 22,
