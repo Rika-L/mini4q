@@ -27,6 +27,8 @@ interface VisualTriangle {
 
 /** 把顶点色三角网格展开为带投影坐标的三角形列表，投影点同时用于统一取景 */
 function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: VisualTriangle[]; points: Projected[] } {
+  const cached = triangleCache.get(meshes);
+  if (cached) return cached;
   const triangles: VisualTriangle[] = [];
   const points: Projected[] = [];
   for (const mesh of meshes) {
@@ -64,8 +66,13 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: Vis
       });
     }
   }
-  return { triangles, points };
+  const result = { triangles, points };
+  triangleCache.set(meshes, result);
+  return result;
 }
+
+/** 缩略图在容器尺寸变化时会重绘；投影几何只依赖网格内容，按场景缓存复用。 */
+const triangleCache = new WeakMap<readonly VisualMeshBuffer[], { triangles: VisualTriangle[]; points: Projected[] }>();
 
 /**
  * 图鉴卡片用的静态 3D 缩略图：与江门 Canvas / 详情页 three.js 共用 buildVisualGeometry 的场景几何，
