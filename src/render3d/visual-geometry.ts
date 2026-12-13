@@ -206,6 +206,34 @@ class VisualMeshBuilder {
     }
   }
 
+  /** 直接把江门原始点转换后写入缓冲，省去每个面一份 Vec3 中间数组。 */
+  addKlPolygon(points: readonly KLPoint[], rgb: RGB): void {
+    if (points.length < 3) return;
+    const base = this.positions.length / 3;
+    let written = 0;
+    for (const point of points) {
+      const x = Number(point.x);
+      const y = Number(point.y);
+      const z = point.z == null ? 0 : Number(point.z);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+      const wx = x * VISUAL_UNIT_SCALE;
+      const wy = z * VISUAL_UNIT_SCALE;
+      const wz = y * VISUAL_UNIT_SCALE;
+      this.positions.push(wx, wy, wz);
+      this.colors.push(rgb[0], rgb[1], rgb[2]);
+      this.bounds.minX = Math.min(this.bounds.minX, wx);
+      this.bounds.maxX = Math.max(this.bounds.maxX, wx);
+      this.bounds.minY = Math.min(this.bounds.minY, wy);
+      this.bounds.maxY = Math.max(this.bounds.maxY, wy);
+      this.bounds.minZ = Math.min(this.bounds.minZ, wz);
+      this.bounds.maxZ = Math.max(this.bounds.maxZ, wz);
+      written++;
+    }
+    for (let index = 1; index < written - 1; index++) {
+      this.indices.push(base, base + index, base + index + 1);
+    }
+  }
+
   build(): VisualMeshBuffer | null {
     if (this.empty) return null;
     return {
@@ -303,18 +331,14 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   ground.addPolygon(groundPoints, parseColor("#263440", "#263440").rgb);
 
   for (const face of scene.faces || []) {
-    const points: Vec3[] = [];
-    for (const point of face.points || []) {
-      const world = toWorld(point);
-      if (world) points.push(world);
-    }
-    if (points.length < 3) continue;
+    const points = face.points;
+    if (!points || points.length < 3) continue;
     const { rgb, alpha } = parseColor(face.color, "#d7d9d7");
     if (face.type === "drop-face") {
       if (Number.isFinite(alpha)) dropFaces.opacity = alpha;
-      dropFaces.addPolygon(points, rgb);
+      dropFaces.addKlPolygon(points, rgb);
     } else {
-      faceBuilderFor(Number(face.paintLayer) || 0, String(face.type ?? "road")).addPolygon(points, rgb);
+      faceBuilderFor(Number(face.paintLayer) || 0, String(face.type ?? "road")).addKlPolygon(points, rgb);
     }
   }
 
@@ -397,12 +421,7 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
 
   for (const face of scene.faces || []) {
     if (!matchesUid(face, selected)) continue;
-    const points: Vec3[] = [];
-    for (const point of face.points || []) {
-      const world = toWorld(point);
-      if (world) points.push(world);
-    }
-    builder.addPolygon(points, rgb);
+    builder.addKlPolygon(face.points || [], rgb);
   }
 
   for (const line of scene.lines || []) {
