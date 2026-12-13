@@ -269,6 +269,8 @@ function addSupport(builder: VisualMeshBuilder, from: Vec3, to: Vec3, rgb: RGB):
  * three.js 用 y 轴向上，因此 (x, z, y) × VISUAL_UNIT_SCALE，与 Canvas 投影保持同向。
  */
 export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
+  const cached = geometryCache.get(scene);
+  if (cached) return cached;
   const ground = new VisualMeshBuilder("ground", { renderOrder: -1 });
   const faceBuilders = new Map<string, VisualMeshBuilder>();
   const faceBuilderFor = (layer: number, type: string): VisualMeshBuilder => {
@@ -350,8 +352,13 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   if (!Number.isFinite(bounds.minX)) {
     Object.assign(bounds, { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, maxZ: 0 });
   }
-  return { meshes, bounds };
+  const result = { meshes, bounds };
+  geometryCache.set(scene, result);
+  return result;
 }
+
+/** 场景对象不可变；缩略图尺寸变化与多视图共用时无需重复构建三角网格。 */
+const geometryCache = new WeakMap<KLVisualScene, VisualGeometry>();
 
 /** 编辑器选中模块的高亮色，沿用旧 3D 视图的蓝色 */
 const HIGHLIGHT_COLOR = "#38bdf8";
