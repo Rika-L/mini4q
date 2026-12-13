@@ -139,20 +139,25 @@ export function roadPrintFaces(
     );
 
     for (const rect of glyph) {
-      const outline: UV[] = [
-        [rect[0], rect[1]],
-        [rect[2], rect[1]],
-        [rect[2], rect[3]],
-        [rect[0], rect[3]],
-      ].map(([x, y]) => ({
+      const pointAt = (x: number, y: number): UV => ({
         t: offset + (((x - 0.5) * px + (y - 0.5) * py) * halfWidth) / forwardLength,
         v: 0.5 + (((x - 0.5) * gx + (y - 0.5) * gy) * halfWidth) / sideLength,
-      }));
+      });
+      const outline: UV[] = [
+        pointAt(rect[0], rect[1]),
+        pointAt(rect[2], rect[1]),
+        pointAt(rect[2], rect[3]),
+        pointAt(rect[0], rect[3]),
+      ];
+      const minT = Math.min(outline[0]!.t, outline[1]!.t, outline[2]!.t, outline[3]!.t);
+      const maxT = Math.max(outline[0]!.t, outline[1]!.t, outline[2]!.t, outline[3]!.t);
+      const minV = Math.min(outline[0]!.v, outline[1]!.v, outline[2]!.v, outline[3]!.v);
+      const maxV = Math.max(outline[0]!.v, outline[1]!.v, outline[2]!.v, outline[3]!.v);
 
-      const fromSegment = Math.max(0, Math.floor(Math.min(...outline.map((point) => point.t)) * last));
-      const toSegment = Math.min(last, Math.ceil(Math.max(...outline.map((point) => point.t)) * last));
-      const fromLane = Math.max(0, Math.floor(Math.min(...outline.map((point) => point.v)) * meshes.length));
-      const toLane = Math.min(meshes.length, Math.ceil(Math.max(...outline.map((point) => point.v)) * meshes.length));
+      const fromSegment = Math.max(0, Math.floor(minT * last));
+      const toSegment = Math.min(last, Math.ceil(maxT * last));
+      const fromLane = Math.max(0, Math.floor(minV * meshes.length));
+      const toLane = Math.min(meshes.length, Math.ceil(maxV * meshes.length));
 
       for (let segment = fromSegment; segment < toSegment; segment++) {
         const alongBand = clipAxis(
