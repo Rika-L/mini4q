@@ -1520,8 +1520,8 @@ export function drawTrack2DDragPreview(
       ctx.stroke();
     }
   }
-  const inlet = transform.toScreen({ ...module.inlet, x: module.inlet.x + deltaX, y: module.inlet.y + deltaY });
-  const outlet = transform.toScreen({ ...module.outlet, x: module.outlet.x + deltaX, y: module.outlet.y + deltaY });
+  const inlet = transform.toScreen({ x: module.inlet.x + deltaX, y: module.inlet.y + deltaY });
+  const outlet = transform.toScreen({ x: module.outlet.x + deltaX, y: module.outlet.y + deltaY });
   if (Number(options.zoom || 1) > 0.5) {
     ctx.beginPath();
     ctx.arc(inlet.x, inlet.y, 3.2, 0, 2 * Math.PI);
