@@ -96,8 +96,8 @@ export function drawTrack(
     planFootprint: options.planFootprint,
   });
 
+  if (options.showLabels ?? true) drawChallengeLabels(ctx, layout, camera, camera.scale, size);
   const toScreen = (p: Point) => worldToScreen(camera, p, size);
-  if (options.showLabels ?? true) drawChallengeLabels(ctx, layout, toScreen, camera.scale, size);
   // 两端同时吸附时画多个圆环，让用户看清接到了哪些端口
   const snapPoints = options.snapPoints?.length
     ? options.snapPoints
@@ -141,26 +141,37 @@ export function drawTrack(
 function drawChallengeLabels(
   ctx: CanvasRenderingContext2D,
   layout: TrackLayout,
-  toScreen: (p: Point) => Point,
+  camera: Camera,
   scale: number,
   size: ScreenSize,
 ) {
   // 缩得太小时标签会挤成一团，不画
   if (scale < LABEL_MIN_SCALE) return;
   const center = { x: (layout.stats.bounds.minX + layout.stats.bounds.maxX) / 2, y: (layout.stats.bounds.minY + layout.stats.bounds.maxY) / 2 };
+  const halfW = size.width / 2;
+  const halfH = size.height / 2;
+  const cameraScale = camera.scale;
+  const cameraX = camera.x;
+  const cameraY = camera.y;
   const items = layout.pieces
     .filter((piece) => piece.def?.challenge)
     .map((piece) => {
       const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
-      return { text: piece.def?.name ?? "", target: toScreen(middle), outward: { x: middle.x - center.x, y: middle.y - center.y } };
+      return {
+        text: piece.def?.name ?? "",
+        target: { x: halfW + (middle.x - cameraX) * cameraScale, y: halfH + (middle.y - cameraY) * cameraScale },
+        outward: { x: middle.x - center.x, y: middle.y - center.y },
+      };
     });
   if (items.length === 0) return;
 
   // 相机只有平移与缩放、无旋转：预计算的世界包围盒映射后仍是精确屏幕包围盒。
   const obstacles: Rect[] = layout.pieces.map((piece) => {
-    const topLeft = toScreen({ x: piece.bounds.minX, y: piece.bounds.minY });
-    const bottomRight = toScreen({ x: piece.bounds.maxX, y: piece.bounds.maxY });
-    return { x: topLeft.x, y: topLeft.y, w: bottomRight.x - topLeft.x, h: bottomRight.y - topLeft.y };
+    const left = halfW + (piece.bounds.minX - cameraX) * cameraScale;
+    const top = halfH + (piece.bounds.minY - cameraY) * cameraScale;
+    const right = halfW + (piece.bounds.maxX - cameraX) * cameraScale;
+    const bottom = halfH + (piece.bounds.maxY - cameraY) * cameraScale;
+    return { x: left, y: top, w: right - left, h: bottom - top };
   });
   ctx.font = `12px ${FONT}`;
   const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, {
