@@ -14,6 +14,19 @@ type Vec3 = [number, number, number];
 /** 选中模块的高亮色，与 three.js 场景一致 */
 export const SELECT_COLOR = "#38bdf8";
 
+/** 选中面高亮色按原色与提亮比例缓存，避免逐面重复生成颜色字符串。 */
+const selectColorCache = new Map<string, string>();
+
+function selectColor(color: string, ratio: number): string {
+  const key = `${ratio}:${color}`;
+  let mixed = selectColorCache.get(key);
+  if (!mixed) {
+    mixed = mixColor(color, SELECT_COLOR, ratio);
+    selectColorCache.set(key, mixed);
+  }
+  return mixed;
+}
+
 /** 地台比赛道占地每侧多出的距离、厚度（米）与顶面内缩距离 */
 const PLATE_MARGIN = 0.35;
 const PLATE_THICKNESS = 0.04;
@@ -209,7 +222,7 @@ export function drawFixedView(
   for (const index of order) {
     const face = track.faces[index]!;
     const isSelected = face.pieceUid === selectedUid && face.type === "road";
-    fill(plateCount + index, isSelected ? mixColor(face.color, SELECT_COLOR, selectedHasArch ? 0.08 : 0.6) : face.color);
+    fill(plateCount + index, isSelected ? selectColor(face.color, selectedHasArch ? 0.08 : 0.6) : face.color);
   }
 
   if (options.showLabels) {
