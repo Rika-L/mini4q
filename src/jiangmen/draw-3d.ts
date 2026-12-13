@@ -6,6 +6,7 @@ import { drawDifficultyLabels } from "./draw-2d";
 import type { KLDrawOptions, KLPoint, KLVisualScene } from "./types";
 
 type ScreenPoint = { x: number; y: number };
+type ProjectBounds = { minX: number; maxX: number; minY: number; maxY: number };
 type Drawable = {
   points: KLPoint[];
   moduleId?: string;
@@ -53,6 +54,32 @@ function highlightFacesByModule(scene: KLVisualScene): Map<string, HighlightFace
 }
 const faceScreenPoints: ScreenPoint[] = [];
 const autoYawCache = new WeakMap<KLVisualScene, Map<string, number>>();
+const boundsCache = new WeakMap<KLVisualScene, Map<string, ProjectBounds>>();
+
+/** 取景边界只依赖场景几何与相机角度；复杂赛道上万点，按角度缓存避免每帧重扫。 */
+function projectBounds(scene: KLVisualScene, points: KLPoint[], yaw: number, pitch: number): ProjectBounds {
+  const key = `${yaw}:${pitch}`;
+  const entry = boundsCache.get(scene);
+  const cached = entry?.get(key);
+  if (cached) return cached;
+  const sinYaw = Math.sin(yaw);
+  const cosYaw = Math.cos(yaw);
+  const sinPitch = Math.sin(pitch);
+  const cosPitch = Math.cos(pitch);
+  const bounds: ProjectBounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (const raw of points) {
+    const x = cosYaw * raw.x - sinYaw * raw.y;
+    const y = sinYaw * sinPitch * raw.x + cosYaw * sinPitch * raw.y - cosPitch * zOf(raw);
+    if (x < bounds.minX) bounds.minX = x;
+    if (x > bounds.maxX) bounds.maxX = x;
+    if (y < bounds.minY) bounds.minY = y;
+    if (y > bounds.maxY) bounds.maxY = y;
+  }
+  const target = entry ?? new Map<string, ProjectBounds>();
+  target.set(key, bounds);
+  if (!entry) boundsCache.set(scene, target);
+  return bounds;
+}
 
 /** 自动选角只依赖场景几何与画布尺寸；对上万取景点 × 候选角度的扫描按场景缓存。 */
 function resolveAutoYaw(scene: KLVisualScene, points: KLPoint[], width: number, height: number): number {
@@ -338,16 +365,7 @@ export function drawTrack3D(
   const cosYaw = Math.cos(yaw);
   const sinPitch = Math.sin(pitch);
   const cosPitch = Math.cos(pitch);
-  // 复杂赛道会投影出上万个点，不能用 Math.min(...array) 展开，否则会爆栈。
-  const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
-  for (const raw of points) {
-    const x = cosYaw * raw.x - sinYaw * raw.y;
-    const y = sinYaw * sinPitch * raw.x + cosYaw * sinPitch * raw.y - cosPitch * zOf(raw);
-    bounds.minX = Math.min(bounds.minX, x);
-    bounds.maxX = Math.max(bounds.maxX, x);
-    bounds.minY = Math.min(bounds.minY, y);
-    bounds.maxY = Math.max(bounds.maxY, y);
-  }
+  const bounds = projectBounds(scene, points, yaw, pitch);
   const fit = Math.min(
     (width - 2 * padding) / Math.max(bounds.maxX - bounds.minX, 1),
     (height - 64) / Math.max(bounds.maxY - bounds.minY, 1),
