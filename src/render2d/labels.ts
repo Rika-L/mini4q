@@ -45,6 +45,10 @@ export interface LabelOptions {
 
 /** 尝试的方向：先正外侧，再向两侧展开 */
 const ANGLES = [0, 25, -25, 50, -50, 75, -75, 100, -100, 135, -135, 180];
+const ANGLE_VECTORS = ANGLES.map((degrees) => {
+  const radians = (degrees * Math.PI) / 180;
+  return { cos: Math.cos(radians), sin: Math.sin(radians) };
+});
 
 const defaults = { height: 22, gap: 14, padding: 6 };
 
@@ -66,11 +70,10 @@ export function layoutLabels(
     const base = { x: item.outward.x / length, y: item.outward.y / length };
     let chosen: LabelBox | null = null;
 
-    for (const degrees of ANGLES) {
-      const a = (degrees * Math.PI) / 180;
+    for (const angle of ANGLE_VECTORS) {
       const dir = {
-        x: base.x * Math.cos(a) - base.y * Math.sin(a),
-        y: base.x * Math.sin(a) + base.y * Math.cos(a),
+        x: base.x * angle.cos - base.y * angle.sin,
+        y: base.x * angle.sin + base.y * angle.cos,
       };
       // 标签中心离目标的距离：近端留出 gap
       const reach = gap + Math.max((Math.abs(dir.x) * w) / 2, (Math.abs(dir.y) * height) / 2) + (w + height) / 4;
