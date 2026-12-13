@@ -31,16 +31,19 @@ export function normalizeCanvasYaw(yaw: number): number {
   return ((yaw % turn) + turn) % turn;
 }
 
-/** 视口边界：缩放为 1 时不允许平移，放大后按画布尺寸夹紧 */
-export function clampCanvasViewport(width: number, height: number, zoom: number, viewport: CanvasViewport): CanvasViewport {
+/** 视口边界：缩放为 1 时不允许平移，放大后按画布尺寸夹紧。传入 out 可原地复用对象。 */
+export function clampCanvasViewport(width: number, height: number, zoom: number, viewport: CanvasViewport, out: CanvasViewport = { x: 0, y: 0 }): CanvasViewport {
   const scale = clampCanvasZoom(zoom);
-  if (scale === CANVAS_MIN_ZOOM) return { x: 0, y: 0 };
+  if (scale === CANVAS_MIN_ZOOM) {
+    out.x = 0;
+    out.y = 0;
+    return out;
+  }
   const maxX = Math.max(0, (width * (scale - 1)) / 2);
   const maxY = Math.max(0, (height * (scale - 1)) / 2);
-  return {
-    x: Math.min(maxX, Math.max(-maxX, Number.isFinite(viewport.x) ? viewport.x : 0)),
-    y: Math.min(maxY, Math.max(-maxY, Number.isFinite(viewport.y) ? viewport.y : 0)),
-  };
+  out.x = Math.min(maxX, Math.max(-maxX, Number.isFinite(viewport.x) ? viewport.x : 0));
+  out.y = Math.min(maxY, Math.max(-maxY, Number.isFinite(viewport.y) ? viewport.y : 0));
+  return out;
 }
 
 /** 以画布内某一点为锚点缩放，锚点在缩放前后保持同一屏幕位置 */
@@ -51,17 +54,18 @@ export function zoomCanvasViewport(
   newZoom: number,
   viewport: CanvasViewport,
   pointer: { x: number; y: number },
+  out: CanvasViewport = { x: 0, y: 0 },
 ): CanvasViewport {
   const from = clampCanvasZoom(oldZoom);
   const to = clampCanvasZoom(newZoom);
-  if (from === to) return clampCanvasViewport(width, height, to, viewport);
+  if (from === to) return clampCanvasViewport(width, height, to, viewport, out);
   const ratio = to / from;
   const centerX = width / 2;
   const centerY = height / 2;
   return clampCanvasViewport(width, height, to, {
     x: pointer.x - centerX - (pointer.x - centerX - viewport.x) * ratio,
     y: pointer.y - centerY - (pointer.y - centerY - viewport.y) * ratio,
-  });
+  }, out);
 }
 
 export function panCanvasViewport(
@@ -71,11 +75,12 @@ export function panCanvasViewport(
   viewport: CanvasViewport,
   dx: number,
   dy: number,
+  out: CanvasViewport = { x: 0, y: 0 },
 ): CanvasViewport {
   return clampCanvasViewport(width, height, zoom, {
     x: viewport.x + (Number.isFinite(dx) ? dx : 0),
     y: viewport.y + (Number.isFinite(dy) ? dy : 0),
-  });
+  }, out);
 }
 
 /** 原地更新指针记录，返回本帧相对上一帧的位移。 */

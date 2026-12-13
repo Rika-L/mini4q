@@ -132,7 +132,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
     invalidateStaticCache();
 
     const pointers = new Map<number, PointerRecord>();
-    const pinch: { distance: number; x: number; y: number } = { distance: 0, x: 0, y: 0 };
+    const pinch: { distance: number; x: number; y: number; viewport: { x: number; y: number } } = { distance: 0, x: 0, y: 0, viewport: { x: 0, y: 0 } };
     let pinchActive = false;
     const pinchPointer = { x: 0, y: 0 };
     const ctx2d = canvas.getContext("2d");
@@ -271,8 +271,8 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       const nextZoom = clampCanvasZoom(view.zoom * (distance / (pinch.distance || distance)));
       pinchPointer.x = x;
       pinchPointer.y = y;
-      const zoomed = zoomCanvasViewport(rect.width, rect.height, view.zoom, nextZoom, view.viewport, pinchPointer);
-      view.viewport = panCanvasViewport(rect.width, rect.height, nextZoom, zoomed, x - pinch.x, y - pinch.y);
+      const zoomed = zoomCanvasViewport(rect.width, rect.height, view.zoom, nextZoom, view.viewport, pinchPointer, pinch.viewport);
+      view.viewport = panCanvasViewport(rect.width, rect.height, nextZoom, zoomed, x - pinch.x, y - pinch.y, view.viewport);
       view.zoom = nextZoom;
       pinch.distance = distance;
       pinch.x = x;
@@ -305,7 +305,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       const rect = rectRef.current;
       const view = viewRef.current;
       if (previous.pan) {
-        view.viewport = panCanvasViewport(rect.width, rect.height, view.zoom, view.viewport, dx, dy);
+        view.viewport = panCanvasViewport(rect.width, rect.height, view.zoom, view.viewport, dx, dy, view.viewport);
       } else {
         // 负号让画法跟随拖动方向；灵敏度单独放在 canvas-view 中统一管理
         view.yaw = normalizeCanvasYaw(view.yaw - dx * CANVAS_YAW_DRAG_SCALE);
@@ -336,6 +336,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
         nextZoom,
         view.viewport,
         localPoint(event),
+        view.viewport,
       );
       view.zoom = nextZoom;
       markInteracting();
