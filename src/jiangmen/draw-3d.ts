@@ -41,20 +41,23 @@ function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[]
     const zone = raw as CrossingZone;
     let lowerIndex = -1;
     let upperIndex = -1;
+    // 每个面是否落在本层交叉区只算一次：上万吨面时避免重复的点级扫描。
+    const touching = new Array<boolean>(result.length);
     for (let index = 0; index < result.length; index++) {
-      const face = result[index]!;
-      const touches = face.points.some((point) =>
+      const touchingThis = result[index]!.points.some((point) =>
         point.x >= zone.minX - 3 && point.x <= zone.maxX + 3 && point.y >= zone.minY - 3 && point.y <= zone.maxY + 3);
-      if (face.moduleId === zone.lower && touches) lowerIndex = index;
-      if (upperIndex < 0 && face.moduleId === zone.upper && touches) upperIndex = index;
+      touching[index] = touchingThis;
+      if (!touchingThis) continue;
+      const face = result[index]!;
+      if (face.moduleId === zone.lower && touchingThis) lowerIndex = index;
+      if (upperIndex < 0 && face.moduleId === zone.upper && touchingThis) upperIndex = index;
     }
     if (lowerIndex < 0 || lowerIndex >= upperIndex) continue;
     const before: Drawable[] = [];
     const rest: Drawable[] = [];
     for (let index = 0; index < result.length; index++) {
       const face = result[index]!;
-      const touches = face.points.some((point) =>
-        point.x >= zone.minX - 3 && point.x <= zone.maxX + 3 && point.y >= zone.minY - 3 && point.y <= zone.maxY + 3);
+      const touches = touching[index];
       if (index < lowerIndex && face.moduleId === zone.upper && touches) before.push(face);
       else rest.push(face);
       if (index === lowerIndex) rest.push(...before.splice(0));
