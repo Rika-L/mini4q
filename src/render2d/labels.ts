@@ -77,7 +77,11 @@ export function layoutLabels(
       const center = { x: item.target.x + dir.x * reach, y: item.target.y + dir.y * reach };
       const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
       if (options.bounds && !inside(rect, options.bounds)) continue;
-      if (blocked.some((other) => intersects(rect, inflate(other, padding)))) continue;
+      if (blocked.some((other) =>
+        rect.x <= other.x + other.w + padding &&
+        other.x <= rect.x + rect.w + padding &&
+        rect.y <= other.y + other.h + padding &&
+        other.y <= rect.y + rect.h + padding)) continue;
       chosen = { text: item.text, rect, anchor: edgePoint(center, rect, item.target), target: item.target };
       break;
     }
@@ -103,10 +107,6 @@ function edgePoint(center: Point, rect: Rect, target: Point): Point {
   if (dx === 0 && dy === 0) return { x: center.x, y: center.y + rect.h / 2 };
   const t = Math.min(Math.abs(dx) > 0 ? rect.w / 2 / Math.abs(dx) : Infinity, Math.abs(dy) > 0 ? rect.h / 2 / Math.abs(dy) : Infinity);
   return { x: center.x + dx * t, y: center.y + dy * t };
-}
-
-function inflate(rect: Rect, by: number): Rect {
-  return { x: rect.x - by, y: rect.y - by, w: rect.w + by * 2, h: rect.h + by * 2 };
 }
 
 export function intersects(a: Rect, b: Rect): boolean {
