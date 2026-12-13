@@ -140,12 +140,15 @@ export function EditorShell() {
   }, [rendererId]);
   const { stats, closure } = analysis.layout;
   const { issues } = analysis;
-  const errors = issues.filter((issue) => issue.level === "error");
-  const warnings = issues.filter((issue) => issue.level === "warning");
+  const { errors, warnings, actionableIssues } = useMemo(() => {
+    const errors = issues.filter((issue) => issue.level === "error");
+    const warnings = issues.filter((issue) => issue.level === "warning");
+    return { errors, warnings, actionableIssues: [...errors, ...warnings] };
+  }, [issues]);
   // 只有带有效模块下标的问题才能点击定位；闭环整体问题没有归属模块，不能错误定位到第一块。
-  const focusableIssue = [...errors, ...warnings].find((issue) => issue.pieceIndex !== undefined && issue.pieceIndex >= 0);
+  const focusableIssue = actionableIssues.find((issue) => issue.pieceIndex !== undefined && issue.pieceIndex >= 0);
   const nextIssue = () => {
-    const filtered = [...errors, ...warnings].filter((issue) => issueFilter === "all" || issue.level === issueFilter);
+    const filtered = actionableIssues.filter((issue) => issueFilter === "all" || issue.level === issueFilter);
     const seen = new Set<number>();
     const locatable = filtered.filter((issue) => {
       if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) return false;
@@ -162,7 +165,7 @@ export function EditorShell() {
     focusPiece(next.pieceIndex!);
   };
   const navigateIssue = (direction: -1 | 1) => {
-    const filtered = [...errors, ...warnings].filter((issue) => issueFilter === "all" || issue.level === issueFilter);
+    const filtered = actionableIssues.filter((issue) => issueFilter === "all" || issue.level === issueFilter);
     const seen = new Set<number>();
     const locatable = filtered.filter((issue) => {
       if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) return false;
@@ -549,7 +552,7 @@ export function EditorShell() {
                 </button>
               ))}
             </div>
-            {[...errors, ...warnings]
+            {actionableIssues
               .filter((issue) => issueFilter === "all" || issue.level === issueFilter)
               .map((issue, index) => (
               <button
