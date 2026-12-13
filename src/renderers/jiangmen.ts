@@ -2,6 +2,10 @@ import { buildVisualScene, drawTrack3D, type KLVisualScene } from "@/jiangmen";
 import { createInteractiveLod } from "@/render3d/canvas-lod";
 import { drawJiangmenTrack2D } from "@/render2d/jiangmen-2d";
 import type { RenderCanvasOptions, TrackRenderer } from "./types";
+import type { Render2DOptions } from "./types";
+
+/** 2D 绘制选项容器跨帧复用：draw2D 同步消费后立即返回，不持有该对象。 */
+const draw2DOptions: Render2DOptions & { planFootprint: boolean } = { planFootprint: true };
 
 /**
  * 江门四驱联盟渲染器：2D 与 Canvas 共用同一套 TypeScript 场景内核。
@@ -14,7 +18,12 @@ export const jiangmenRenderer: TrackRenderer<KLVisualScene> = {
   capabilities: { freeView: true, thumbnails: true },
 
   draw2D: (ctx, layout, camera, size, dpr, options) => {
-    drawJiangmenTrack2D(ctx, layout, camera, size, dpr, { ...options, planFootprint: true });
+    draw2DOptions.selectedUid = options.selectedUid;
+    draw2DOptions.selectedUids = options.selectedUids;
+    draw2DOptions.showGrid = options.showGrid;
+    draw2DOptions.gridStep = options.gridStep;
+    draw2DOptions.colorMode = options.colorMode;
+    drawJiangmenTrack2D(ctx, layout, camera, size, dpr, draw2DOptions);
   },
 
   canvas: {
