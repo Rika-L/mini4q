@@ -196,7 +196,15 @@ const roadPrintCache = new WeakMap<KLLayout, Map<string, Array<{ laneIndex: numb
 
 /** layout 在一次编辑内不可变；绘制每帧都会调用，缓存排序结果避免重复扫描所有顶点。 */
 const orderedMeshesCache = new WeakMap<KLLayout, Mesh[]>();
-const layoutPortsCache = new WeakMap<KLLayout, { connected: Set<string>; cliffs: Set<string> }>();
+interface CachedPorts {
+  connected: Set<string>;
+  cliffs: Set<string>;
+  incoming: Set<string>;
+  outgoing: Set<string>;
+}
+
+const layoutPortsCache = new WeakMap<KLLayout, CachedPorts>();
+const moduleByIdCache = new WeakMap<KLLayout, Map<string, Module>>();
 
 function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>): Mesh[] {
   const cached = orderedMeshesCache.get(layout);
@@ -816,22 +824,27 @@ export function drawTrack2DBase(
   }
   let ports = layoutPortsCache.get(layout);
   if (!ports) {
+    const connectedConnections = (layout.connections || []).filter((connection) => connection.connected);
     ports = {
       connected: new Set(
-        (layout.connections || [])
-          .filter((connection) => connection.connected)
-          .flatMap((connection) => [
-            `${connection.from}:${connection.fromPort || "outlet"}`,
-            `${connection.to}:${connection.toPort || "inlet"}`,
-          ]),
+        connectedConnections.flatMap((connection) => [
+          `${connection.from}:${connection.fromPort || "outlet"}`,
+          `${connection.to}:${connection.toPort || "inlet"}`,
+        ]),
       ),
       cliffs: findVisuallyJoinedCliffPorts(layout.modules, layout.meshes),
+      incoming: new Set(connectedConnections.map((connection) => connection.to)),
+      outgoing: new Set(connectedConnections.map((connection) => connection.from)),
     };
     layoutPortsCache.set(layout, ports);
   }
   const connectedPorts = ports.connected;
   const cliffPorts = ports.cliffs;
-  const moduleById = new Map<string, Module>((layout.modules || []).map((module) => [module.id, module as Module]));
+  let moduleById = moduleByIdCache.get(layout);
+  if (!moduleById) {
+    moduleById = new Map<string, Module>((layout.modules || []).map((module) => [module.id, module as Module]));
+    moduleByIdCache.set(layout, moduleById);
+  }
   const gradients = new Map<string, CanvasGradient | null>();
   const excluded = options.excludeModuleId;
   const lowDetail = Number(options.zoom || 1) <= 0.5;
@@ -1117,8 +1130,8 @@ export function drawTrack2DBase(
     if (options.showConnections !== false && !lowDetail) {
       const inlet = transform.toScreen(module.inlet);
       const outlet = transform.toScreen(module.outlet);
-      const hasIncoming = (layout.connections || []).some((connection) => connection.connected && connection.to === module.id);
-      const hasOutgoing = (layout.connections || []).some((connection) => connection.connected && connection.from === module.id);
+      const hasIncoming = ports.incoming.has(module.id);
+      const hasOutgoing = ports.outgoing.has(module.id);
       ctx.beginPath();
       ctx.arc(inlet.x, inlet.y, 3.2, 0, 2 * Math.PI);
       ctx.fillStyle = hasIncoming ? "#65758a" : "#185aac";
