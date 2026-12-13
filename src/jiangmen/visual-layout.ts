@@ -917,9 +917,11 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
 export function prepareVisualLayout(layout: any, defs: Record<string, KLCatalogDef> = catalog) {
   const visitedModules = bankedCurveVisuals(layout, defs);
   const moduleMap = new Map<string, Module>(visitedModules.modules.map((module: Module) => [module.id, module]));
-  const meshMap = new Map<string, Mesh[]>(
-    visitedModules.modules.map((module: Module) => [module.id, visitedModules.meshes.filter((mesh: Mesh) => mesh.moduleId === module.id)]),
-  );
+  const meshMap = new Map<string, Mesh[]>(visitedModules.modules.map((module: Module) => [module.id, []]));
+  for (const mesh of visitedModules.meshes as Mesh[]) {
+    const bucket = meshMap.get(mesh.moduleId);
+    if (bucket) bucket.push(mesh);
+  }
   const adjacency = new Map<string, any[]>(visitedModules.modules.map((module: Module) => [module.id, []]));
   for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
     const ownPort = connection.fromPort || "outlet";
