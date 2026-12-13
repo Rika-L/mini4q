@@ -123,10 +123,17 @@ export function drawPieceIsometric(
   const faces = buildTrackFaces(layout, mode).faces;
   if (faces.length === 0) return false;
 
-  const projected = faces.map((face) => face.points.map(project));
-  const fit = fitProjection(projected.flat(), width, height, 12);
+  let cached = isometricCache.get(faces);
+  if (!cached) {
+    const mapped = faces.map((face) => face.points.map(project));
+    const fitPoints = mapped.flat();
+    cached = { projected: mapped, fitPoints, order: sortFaces(faces) };
+    isometricCache.set(faces, cached);
+  }
+  const { projected, fitPoints, order } = cached;
+  const fit = fitProjection(fitPoints, width, height, 12);
 
-  for (const index of sortFaces(faces)) {
+  for (const index of order) {
     const points = projected[index]!;
     ctx.beginPath();
     ctx.moveTo(points[0]!.x * fit.scale + fit.offsetX, points[0]!.y * fit.scale + fit.offsetY);
@@ -139,3 +146,6 @@ export function drawPieceIsometric(
   }
   return true;
 }
+
+/** 图鉴卡片在尺寸变化时会重绘；投影与排序只依赖面集合，按 faces 数组弱引用缓存。 */
+const isometricCache = new WeakMap<Face[], { projected: Projected[][]; fitPoints: Projected[]; order: number[] }>();
