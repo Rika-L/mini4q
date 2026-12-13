@@ -153,7 +153,16 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
   );
 
   const startPinch = useCallback(() => {
-    const [a, b] = [...pointers.current.values()];
+    let a: PointerSpot | undefined;
+    let b: PointerSpot | undefined;
+    for (const pointer of pointers.current.values()) {
+      if (!a) a = pointer;
+      else {
+        b = pointer;
+        break;
+      }
+    }
+    if (!a || !b) return;
     gesture.current = {
       mode: "pinch",
       middlePan: false,
@@ -309,7 +318,16 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         return;
       }
 
-      const [a, b] = [...pointers.current.values()];
+      let a: PointerSpot | undefined;
+      let b: PointerSpot | undefined;
+      for (const pointer of pointers.current.values()) {
+        if (!a) a = pointer;
+        else {
+          b = pointer;
+          break;
+        }
+      }
+      if (!a || !b) return;
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
       // 先以起始中点为中心缩放，再跟随中点的移动平移
