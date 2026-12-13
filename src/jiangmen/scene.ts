@@ -419,14 +419,22 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  const wallEnds = (moduleId: string, port: string) => {
-    const groups = new Map<string, Face[]>();
-    for (const face of faces) {
-      if (face.type !== "wall" || face.moduleId !== moduleId) continue;
-      const key = `${face.laneIndex}:${face.wallSide}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(face);
+  const wallGroupsByModule = new Map<string, Map<string, Face[]>>();
+  for (const face of faces) {
+    if (face.type !== "wall") continue;
+    let moduleGroups = wallGroupsByModule.get(face.moduleId);
+    if (!moduleGroups) {
+      moduleGroups = new Map<string, Face[]>();
+      wallGroupsByModule.set(face.moduleId, moduleGroups);
     }
+    const key = `${face.laneIndex}:${face.wallSide}`;
+    const bucket = moduleGroups.get(key);
+    if (bucket) bucket.push(face);
+    else moduleGroups.set(key, [face]);
+  }
+  const wallEnds = (moduleId: string, port: string) => {
+    const groups = wallGroupsByModule.get(moduleId);
+    if (!groups) return [];
     const bottomIndex = port === "inlet" ? 0 : 1;
     const topIndex = port === "inlet" ? 3 : 2;
     return [...groups.values()].map((group) => {
