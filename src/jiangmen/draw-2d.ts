@@ -966,6 +966,8 @@ function drawRoadEdges(
 }
 
 const colorCache = new WeakMap<object, string[]>();
+/** start 模块逐段四边形只临时使用，复用同一数组避免每段分配。 */
+const startQuadScratch: Point[] = [];
 
 function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; right: Point[] }, mesh: Mesh): string[] {
   const segmentCount = mesh.left.length - 1;
@@ -1182,8 +1184,11 @@ export function drawTrack2DBase(
           }
           segment = last + 1;
         } else {
-          const quad = [mesh.left[segment - 1]!, mesh.left[segment]!, mesh.right[segment]!, mesh.right[segment - 1]!];
-          tracePath(ctx, quad, transform, true);
+          startQuadScratch[0] = mesh.left[segment - 1]!;
+          startQuadScratch[1] = mesh.left[segment]!;
+          startQuadScratch[2] = mesh.right[segment]!;
+          startQuadScratch[3] = mesh.right[segment - 1]!;
+          tracePath(ctx, startQuadScratch, transform, true);
           ctx.fillStyle = color;
           ctx.fill();
           ctx.strokeStyle = ctx.fillStyle;
