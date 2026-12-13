@@ -241,7 +241,6 @@ function blendJoinedSeams(
   size: ScreenSize,
   dpr: number,
 ): void {
-  const pieces = layout.pieces;
   // 当前编辑器画布是五轨；三轨只在数据模型里保留，渲染器仍按五轨宽度绘制
   const halfWidth = (TRACK_WIDTH[5] / 2) * camera.scale * dpr;
   const band = 3 * dpr;
