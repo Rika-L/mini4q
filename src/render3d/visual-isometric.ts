@@ -79,19 +79,14 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: Vis
   return result;
 }
 
-interface VisualIsometricCache {
-  triangles: VisualTriangle[];
-  points: Projected[];
-}
-
 /** 同批网格按固定顺序绘制；draw 不能直接给缓存数组排序，否则共享缓存会被就地改写。 */
-function sortedTriangles(cache: VisualIsometricCache): VisualTriangle[] {
-  let sorted = drawOrderCache.get(cache.triangles);
+function sortedTriangles(triangles: VisualTriangle[]): VisualTriangle[] {
+  let sorted = drawOrderCache.get(triangles);
   if (!sorted) {
-    sorted = cache.triangles.slice().sort(
+    sorted = triangles.slice().sort(
       (a, b) => a.renderOrder - b.renderOrder || Number(a.transparent) - Number(b.transparent) || a.depth - b.depth,
     );
-    drawOrderCache.set(cache.triangles, sorted);
+    drawOrderCache.set(triangles, sorted);
   }
   return sorted;
 }
@@ -136,7 +131,7 @@ export function drawVisualIsometric(
 
   const fit = fitProjection(points, width, height, 10);
   // 画家算法：远三角形先画；透明的 drop-face 统一留到最后叠加
-  const ordered = sortedTriangles({ triangles, points });
+  const ordered = sortedTriangles(triangles);
 
   for (const triangle of ordered) {
     ctx.beginPath();
