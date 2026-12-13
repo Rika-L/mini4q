@@ -271,11 +271,13 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       indices = Array.from({ length: lastIndex + 1 }, (_, index) => index);
     }
 
+    const inletConnected = connectedPorts.has(`${module.id}:inlet`);
+    const outletConnected = connectedPorts.has(`${module.id}:outlet`);
     for (let segment = 1; segment < indices.length; segment++) {
       const from = indices[segment - 1]!;
       const to = indices[segment]!;
-      const inletEdge = from === 0 && !connectedPorts.has(`${module.id}:inlet`);
-      const outletEdge = to === lastIndex && !connectedPorts.has(`${module.id}:outlet`);
+      const inletEdge = from === 0 && !inletConnected;
+      const outletEdge = to === lastIndex && !outletConnected;
       const strokeEdges = [true, outletEdge, true, inletEdge];
       const undersideEdges = [inletEdge, true, outletEdge, true];
       const quad = [mesh.left[from]!, mesh.left[to]!, mesh.right[to]!, mesh.right[from]!];
