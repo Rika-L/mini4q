@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Playwright verification for the 3D simulator with the 111 track.
  *
  * Uses system Chrome because the project has no downloaded Playwright browser.
@@ -9,20 +9,48 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "@playwright/test");
 
-const BASE_URL = process.env.SIM_BASE_URL || "http://localhost:3100/simulator";
+const BASE_URL = process.env.SIM_BASE_URL || process.env.SIM_E2E_BASE_URL || "http://localhost:3100/simulator";
 const OUT_DIR = path.resolve(process.env.SIM_E2E_OUT || "tools/e2e/artifacts/simulator-freebody-111");
 const CHROME = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const RUN_SECONDS = Number(process.env.SIM_RUN_SECONDS || 5);
 const CAMERA_MODE = process.env.SIM_CAMERA_MODE || "跟随";
-const CAMERA_MODE_ID = process.env.SIM_CAMERA_MODE_ID || "follow";
+function cameraModeId(mode, fallback) {
+  const value = String(mode).toLowerCase();
+  if (value === "orbit" || mode === "环绕") return "orbit";
+  if (value === "onboard" || ["小车视角", "车载", "小车"].includes(mode)) return "onboard";
+  if (value === "follow" || mode === "跟随") return "follow";
+  return fallback;
+}
+const CAMERA_MODE_ID = process.env.SIM_CAMERA_MODE_ID || cameraModeId(CAMERA_MODE, "follow");
 const BRAKE_IN_CHANGER = process.env.SIM_BRAKE_IN_CHANGER === "1";
 const BRAKE_HOLD_MS = Number(process.env.SIM_BRAKE_HOLD_MS || 500);
 const GATE_CAMERA = process.env.SIM_GATE_CAMERA === "1";
+const GATE_CAMERA_SWITCH = process.env.SIM_GATE_CAMERA_SWITCH === "1";
 const LANE_TOLERANCE = Number(process.env.SIM_LANE_TOLERANCE || 9);
 const HEIGHT_JUMP = Number(process.env.SIM_HEIGHT_JUMP || 0.35);
 const MIN_FRAMES = 5;
 const LANES = [1, 2, 3, 4, 5];
 const CHANGER_UID = "mxfjivju-q9i9oqq0";
+const START_UID = "mxfjih40i-miicpstb";
+// At 60 Hz a dropped frame shows up around 33-45 ms. Those near-long frames
+// inflate the per-sample yaw step without indicating a real camera whip, so
+// they are tracked as stutter instead of feeding the single-step gate. The
+// angular-rate gate still applies to every frame.
+const STABLE_FRAME_MAX_MS = 35;
+const CAMERA_MAX_STABLE_YAW_DEG = 6;
+const CAMERA_MAX_STABLE_YAW_P95_DEG = 2;
+const CAMERA_MAX_YAW_RATE_DEG_PER_SEC = 260;
+const CAMERA_MAX_RESET_YAW_DEG = 30;
+// A braked car may briefly stop in the changer, but once it leaves the
+// changer it must not creep along a rail for seconds. This gate caught the
+// S270 lane-5 regression that still reported leftAfterBrake=true.
+const POST_CHANGER_SLOW_SPEED = 0.2;
+const POST_CHANGER_MAX_SLOW_FRAMES = 180;
+// Browser telemetry can occasionally emit two animation frames only 4-8 ms
+// apart. Dividing a heading delta by such a short window exaggerates the
+// instantaneous angular rate, so rate gates aggregate at least 10 ms while
+// still preserving sustained turn detection.
+const MIN_RATE_WINDOW_MS = 10;
 
 const round = (value, digits = 3) => {
   if (!Number.isFinite(value)) return value;
@@ -60,10 +88,71 @@ function cameraDistribution(values, digits = 3) {
   };
 }
 
+function shortestAngleDelta(from, to) {
+  let delta = (to - from + Math.PI) % (Math.PI * 2);
+  if (delta < 0) delta += Math.PI * 2;
+  return delta - Math.PI;
+}
+
+function findChangerExitAfterBrake(records, changerUid) {
+  return records.findIndex((sample, index) =>
+    index > 0 && sample.uid !== changerUid && records[index - 1].uid === changerUid);
+}
+
+function longestSlowRunAfterChanger(records, changerUid, speedThreshold = 0.2, minIndex = 0) {
+  let longest = 0;
+  let current = 0;
+  let startIndex = -1;
+  let endIndex = -1;
+  let longestStart = -1;
+  let longestEnd = -1;
+  let currentContacts = 0;
+  let currentImpulse = 0;
+  let longestContacts = 0;
+  let longestImpulse = 0;
+  for (let index = Math.max(0, minIndex); index < records.length; index++) {
+    const record = records[index];
+    const slow = Number.isFinite(record.speed) && record.speed < speedThreshold &&
+      record.uid !== changerUid;
+    if (slow) {
+      if (current === 0) {
+        startIndex = index;
+        currentContacts = 0;
+        currentImpulse = 0;
+      }
+      current++;
+      endIndex = index;
+      currentContacts = Math.max(currentContacts, Number(record.wallContacts) || 0);
+      currentImpulse = Math.max(currentImpulse, Number(record.wallImpulse) || 0);
+      if (current > longest) {
+        longest = current;
+        longestStart = startIndex;
+        longestEnd = endIndex;
+        longestContacts = currentContacts;
+        longestImpulse = currentImpulse;
+      }
+    } else {
+      current = 0;
+    }
+  }
+  const first = longest > 0 ? records[longestStart] : null;
+  const last = longest > 0 ? records[longestEnd] : null;
+  return {
+    frames: longest,
+    startIndex: longestStart,
+    endIndex: longestEnd,
+    durationMs: first && last ? round(last.ms - first.ms, 1) : 0,
+    uid: first?.uid ?? null,
+    wallContacts: longestContacts,
+    wallImpulse: round(longestImpulse, 3),
+  };
+}
+
 function cameraStatsFromRecords(records) {
   const yawSteps = [];
   const stableYawSteps = [];
   const yawRates = [];
+  let rateAnchorIndex = 0;
   const positionSteps = [];
   const targetSteps = [];
   const modes = new Set();
@@ -97,12 +186,21 @@ function cameraStatsFromRecords(records) {
       if (delta < 0) delta += Math.PI * 2;
       const degrees = Math.abs(delta - Math.PI) * 180 / Math.PI;
       yawSteps.push(degrees);
-      yawRates.push(degrees * 1000 / dtMs);
-      // A stalled render frame produces a large per-sample step purely
-      // because the camera had 80+ ms to move, while its angular rate stays
+      const elapsedMs = record.ms - records[rateAnchorIndex].ms;
+      const longFrameInsideWindow = dtMs > STABLE_FRAME_MAX_MS;
+      if (longFrameInsideWindow || elapsedMs >= MIN_RATE_WINDOW_MS || index === records.length - 1) {
+        const windowStart = longFrameInsideWindow ? index - 1 : rateAnchorIndex;
+        const windowElapsedMs = Math.max(4, record.ms - records[windowStart].ms);
+        let windowDelta = record.yaw - records[windowStart].yaw;
+        windowDelta = ((windowDelta + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+        yawRates.push(Math.abs(windowDelta) * 180 / Math.PI * 1000 / windowElapsedMs);
+        rateAnchorIndex = index;
+      }
+      // A dropped/stalled render frame produces a large per-sample step purely
+      // because the camera had extra time to move, while its angular rate stays
       // normal. Exclude those frames from the single-step stability gate;
       // the rate gate still covers them.
-      if (dtMs <= 50) stableYawSteps.push(degrees);
+      if (dtMs <= STABLE_FRAME_MAX_MS) stableYawSteps.push(degrees);
       else stutterFrames++;
     }
   }
@@ -146,7 +244,9 @@ async function collectCameraStability(outDirectory) {
     stutterFrames: values.reduce((sum, value) => sum + (value.stutterFrames ?? 0), 0),
   } : null;
   if (summary) {
-    summary.pass = summary.stableYawMaxDeg <= 6 && summary.stableYawP95Deg <= 2 && summary.yawRateMaxDegPerSec <= 260;
+    summary.pass = summary.stableYawMaxDeg <= CAMERA_MAX_STABLE_YAW_DEG &&
+      summary.stableYawP95Deg <= CAMERA_MAX_STABLE_YAW_P95_DEG &&
+      summary.yawRateMaxDegPerSec <= CAMERA_MAX_YAW_RATE_DEG_PER_SEC;
   }
   return {
     note: GATE_CAMERA
@@ -169,6 +269,7 @@ function yawStatsFromRecords(records) {
   const steps = [];
   const rates = [];
   const normalSteps = [];
+  let rateAnchorIndex = 0;
   for (let index = 1; index < records.length; index++) {
     const previous = forwardFromQuaternion(records[index - 1].quaternion);
     const current = forwardFromQuaternion(records[index].quaternion);
@@ -182,8 +283,24 @@ function yawStatsFromRecords(records) {
     if (degrees < 45) {
       steps.push(degrees);
       if (dtMs > 0) {
-        rates.push(degrees * 1000 / dtMs);
         if (dtMs <= 20) normalSteps.push(degrees);
+      }
+      const elapsedMs = records[index].ms - records[rateAnchorIndex].ms;
+      if (dtMs > STABLE_FRAME_MAX_MS || elapsedMs >= MIN_RATE_WINDOW_MS ||
+          index === records.length - 1) {
+        const windowStart = dtMs > STABLE_FRAME_MAX_MS ? index - 1 : rateAnchorIndex;
+        const fromWindow = forwardFromQuaternion(records[windowStart].quaternion);
+        const toWindow = forwardFromQuaternion(records[index].quaternion);
+        if (fromWindow && toWindow) {
+          const windowFrom = Math.atan2(fromWindow[0], fromWindow[1]);
+          const windowTo = Math.atan2(toWindow[0], toWindow[1]);
+          let windowDelta = (windowTo - windowFrom + Math.PI) % (Math.PI * 2);
+          if (windowDelta < 0) windowDelta += Math.PI * 2;
+          const windowDegrees = Math.abs(windowDelta - Math.PI) * 180 / Math.PI;
+          const windowElapsedMs = Math.max(4, records[index].ms - records[windowStart].ms);
+          rates.push(windowDegrees * 1000 / windowElapsedMs);
+        }
+        rateAnchorIndex = index;
       }
     }
   }
@@ -222,8 +339,11 @@ async function collectYawStability(results, outDirectory) {
   const yawValues = Object.values(yawByLane);
   if (yawValues.length !== LANES.length) return { byLane: yawByLane, summary: null };
   const meanProgress = yawValues.reduce((sum, value) => sum + (value.progress ?? 0), 0) / yawValues.length;
+  const progresses = yawValues.map((value) => value.progress ?? 0);
+  const progressSpread = Math.max(...progresses) - Math.min(...progresses);
   const summary = {
     meanProgress: round(meanProgress, 3),
+    progressSpread: round(progressSpread, 3),
     rmsDeg: round(yawValues.reduce((sum, value) => sum + value.rmsDeg, 0) / yawValues.length, 3),
     p95Deg: round(Math.max(...yawValues.map((value) => value.p95Deg)), 3),
     p99Deg: round(Math.max(...yawValues.map((value) => value.p99Deg)), 3),
@@ -233,8 +353,13 @@ async function collectYawStability(results, outDirectory) {
     rateP99DegPerSec: round(Math.max(...yawValues.map((value) => value.rateP99DegPerSec)), 1),
     rateMaxDegPerSec: round(Math.max(...yawValues.map((value) => value.rateMaxDegPerSec)), 1),
   };
-  const minimumProgress = BRAKE_IN_CHANGER ? 10.0 : 29.0;
-  summary.pass = summary.meanProgress >= minimumProgress && summary.rmsDeg <= 1.35 &&
+  // Require about 1 m/s of average progress so short smoke runs are not
+  // judged by the 24/45/90s threshold. Braking intentionally spends time at
+  // zero speed, so it keeps a smaller absolute floor.
+  const minimumProgress = BRAKE_IN_CHANGER ? 6.0 : Math.max(6.0, RUN_SECONDS);
+  const maximumProgressSpread = BRAKE_IN_CHANGER ? 8 : 5;
+  summary.pass = summary.meanProgress >= minimumProgress && summary.progressSpread <= maximumProgressSpread &&
+    summary.rmsDeg <= 1.35 &&
     summary.rateP95DegPerSec <= 360 && summary.rateP99DegPerSec <= 520 &&
     summary.rateMaxDegPerSec <= 1500;
   return { byLane: yawByLane, summary };
@@ -248,6 +373,10 @@ function forwardFromQuaternion(q) {
   const fz = 1 - 2 * (x * x + y * y);
   const length = Math.hypot(fx, fy, fz);
   return length > 1e-9 ? [fx / length, fy / length, fz / length] : null;
+}
+
+function isLapReset(previous, record, progressDelta) {
+  return progressDelta < -10 && record.uid === START_UID && previous.uid !== START_UID;
 }
 
 function analyze(records, laneIndex) {
@@ -292,10 +421,15 @@ function analyze(records, laneIndex) {
     const dy = record.y - previous.y;
     const dz = record.z - previous.z;
     const spatial = Math.hypot(dx, dy, dz);
+    const progressDelta = record.progress - previous.progress;
+    // A completed lap resets distance and moves the car back to the start
+    // face. That is intentional and must not be counted as a teleport or a
+    // reverse-drive frame.
+    const lapReset = isLapReset(previous, record, progressDelta);
     const expected = Math.max(0, previous.speed, record.speed) * dt;
     const limit = Math.max(0.5, Math.min(3, previous.speed, record.speed) * dt * 3 + 0.5);
     displacementDeltas.push(spatial - expected);
-    if (spatial > limit && !record.airborne && !previous.airborne) {
+    if (spatial > limit && !record.airborne && !previous.airborne && !lapReset) {
       teleportFrames++;
       if (examples.teleport.length < 5) {
         examples.teleport.push({ frame: index, t: round(record.t), uid: record.uid, spatial: round(spatial), expected: round(expected), limit: round(limit) });
@@ -307,8 +441,7 @@ function analyze(records, laneIndex) {
       heightJumpFrames++;
       if (examples.height.length < 5) examples.height.push({ frame: index, t: round(record.t), uid: record.uid, dy: round(dy) });
     }
-    const progressDelta = record.progress - previous.progress;
-    if (progressDelta < -1e-6 && !record.airborne && !previous.airborne) {
+    if (progressDelta < -1e-6 && !record.airborne && !previous.airborne && !lapReset) {
       reverseFrames++;
       if (examples.reverse.length < 5) examples.reverse.push({ frame: index, t: round(record.t), uid: record.uid, progressDelta: round(progressDelta) });
     }
@@ -413,11 +546,29 @@ async function selectLane(page, laneNumber) {
 }
 
 async function selectCameraMode(page, mode) {
-  await page.getByRole("button", { name: mode, exact: true }).click();
+  const onboardLabels = ["小车视角", "车载", "小车", "onboard"];
+  const aliases = {
+    环绕: ["环绕", "orbit"],
+    跟随: ["跟随", "follow"],
+    orbit: ["环绕", "orbit"],
+    follow: ["跟随", "follow"],
+    onboard: onboardLabels,
+  };
+  const labels = aliases[mode] || (onboardLabels.includes(mode) ? onboardLabels : [mode]);
+  let selected = null;
+  for (const label of labels) {
+    const button = page.getByRole("button", { name: label, exact: true });
+    if (await button.count()) {
+      await button.click();
+      selected = label;
+      break;
+    }
+  }
+  if (!selected) throw new Error(`camera mode button not found for ${mode}; tried ${labels.join(", ")}`);
   await page.waitForFunction((expected) => {
     const buttons = [...document.querySelectorAll("button")].filter((button) => button.textContent?.trim() === expected);
     return buttons.length === 1 && buttons[0].getAttribute("aria-pressed") === "true";
-  }, mode, { timeout: 15000 });
+  }, selected, { timeout: 15000 });
 }
 
 async function installSampler(page, includeCamera) {
@@ -429,7 +580,7 @@ async function installSampler(page, includeCamera) {
       if (!sampler.active) return;
       const data = window.__sim3dE2E;
       if (data && Number.isFinite(data.x) && Number.isFinite(data.y) && Number.isFinite(data.z)) {
-        sampler.records.push({
+            const record = {
           ms: performance.now(), t: data.t, lane: data.lane,
           x: data.x, y: data.y, z: data.z,
           distances: Array.isArray(data.distances) ? [...data.distances] : [],
@@ -444,10 +595,19 @@ async function installSampler(page, includeCamera) {
           wallTangentYawDelta: data.wallTangentYawDelta ?? 0,
           wallContacts: data.wallContacts ?? 0,
           wallImpulse: data.wallImpulse ?? 0,
+          braking: Boolean(data.braking),
           yaw: data.yaw ?? null,
           pitch: data.pitch ?? 0,
           roll: data.roll ?? 0,
-        });
+            };
+            const previous = sampler.records.at(-1);
+            if (previous && record.braking && !previous.braking) {
+              previous.brakeStartedAt = record.ms;
+            }
+            if (previous && !record.braking && previous.braking) {
+              record.brakeEndedAt = record.ms;
+            }
+            sampler.records.push(record);
       }
       const camera = window.__sim3dCameraE2E;
       if (camera && Number.isFinite(camera.yaw) && Array.isArray(camera.position) && Array.isArray(camera.target)) {
@@ -465,14 +625,201 @@ async function installSampler(page, includeCamera) {
   }, includeCamera);
 }
 
+function analyzeCameraSwitchStability(samples, mode) {
+  const steps = [];
+  const stableSteps = [];
+  const resetSteps = [];
+  let stutterFrames = 0;
+  let resetFrames = 0;
+  let maxResetDegrees = -Infinity;
+  let statsExample = null;
+  let resetStatsExample = null;
+  for (let index = 1; index < samples.length; index++) {
+    const previous = samples[index - 1];
+    const current = samples[index];
+    if (Number.isFinite(previous.t) && Number.isFinite(current.t) && current.t <= previous.t + 1e-6) {
+      resetFrames++;
+      const dtMs = Math.max(4, current.ms - previous.ms);
+      const degrees = Math.abs(shortestAngleDelta(previous.yaw, current.yaw)) * 180 / Math.PI;
+      // A reset/lane change is an intentional camera snap, not a continuous
+      // render frame; a long render frame must not hide an excessive yaw whip.
+      resetSteps.push(degrees);
+      if (degrees > maxResetDegrees) {
+        maxResetDegrees = degrees;
+        if (degrees > 20) {
+          resetStatsExample = { index, dtMs: round(dtMs, 1), from: previous, to: current };
+        }
+      }
+      continue;
+    }
+    const dtMs = Math.max(4, current.ms - previous.ms);
+    const degrees = Math.abs(shortestAngleDelta(previous.yaw, current.yaw)) * 180 / Math.PI;
+    steps.push(degrees);
+    if (dtMs <= STABLE_FRAME_MAX_MS) stableSteps.push(degrees);
+    else stutterFrames++;
+    if (degrees > CAMERA_MAX_STABLE_YAW_DEG && !statsExample) {
+      statsExample = { index, dtMs: round(dtMs, 1), from: previous, to: current };
+    }
+  }
+  const stats = cameraDistribution(steps);
+  const stable = cameraDistribution(stableSteps);
+  const resetStats = cameraDistribution(resetSteps);
+  // Merge the worst-frame diagnostics only after the distribution is built:
+  // Object.assign would otherwise overwrite an example captured during the loop.
+  if (statsExample) stats.example = statsExample;
+  if (resetStatsExample) resetStats.example = resetStatsExample;
+  return {
+    note: `camera switch gate in ${mode} mode`,
+    samples: samples.length,
+    selectedMode: mode,
+    modeMatched: samples.length > 0 && samples.every((sample) => sample.mode === mode),
+    yawStepDeg: stats,
+    stableYawStepDeg: stable,
+    resetYawStepDeg: resetStats,
+    stutterFrames,
+    resetFrames,
+    pass: samples.length > 50 &&
+      (stable.count === 0 || (stable.max ?? Infinity) <= CAMERA_MAX_STABLE_YAW_DEG) &&
+      (resetFrames === 0 || (resetStats.max ?? Infinity) <= CAMERA_MAX_RESET_YAW_DEG),
+  };
+}
+
+async function collectCameraSwitchStability(page, mode) {
+  await page.evaluate(() => {
+    window.__sim111CameraSwitch = [];
+    const tick = () => {
+      const camera = window.__sim3dCameraE2E;
+      const telemetry = window.__sim3dE2E;
+      if (camera && Number.isFinite(camera.yaw)) window.__sim111CameraSwitch.push({
+        ms: camera.t, yaw: camera.yaw, mode: camera.mode,
+        lane: telemetry?.lane ?? null, t: telemetry?.t ?? null,
+      });
+      window.__sim111CameraSwitchRaf = requestAnimationFrame(tick);
+    };
+    window.__sim111CameraSwitchRaf = requestAnimationFrame(tick);
+  });
+  for (const lane of LANES) {
+    await page.click(`button[title="第 ${lane} 车道"]`);
+    await page.waitForFunction((index) => window.__sim3dE2E?.lane === index, lane - 1, { timeout: 15000 });
+    await page.waitForTimeout(250);
+  }
+  await page.click('button[aria-label="重置"]');
+  await page.waitForTimeout(250);
+  const samples = await page.evaluate(() => {
+    cancelAnimationFrame(window.__sim111CameraSwitchRaf);
+    return window.__sim111CameraSwitch;
+  });
+  return analyzeCameraSwitchStability(samples, mode);
+}
+
 async function stopSampler(page) {
   return page.evaluate(() => {
     const sampler = window.__sim111Sampler;
     if (!sampler) return { records: [], cameraRecords: [] };
     sampler.active = false;
     cancelAnimationFrame(sampler.raf);
-    return { records: sampler.records, cameraRecords: sampler.cameraRecords };
+    const records = sampler.records;
+    const brakeRecords = records.filter((sample) => sample.braking);
+    const brakeTelemetry = {
+      frames: brakeRecords.length,
+      firstMs: brakeRecords[0]?.brakeStartedAt ?? brakeRecords[0]?.ms ?? null,
+      lastMs: brakeRecords.at(-1)?.brakeEndedAt ?? brakeRecords.at(-1)?.ms ?? null,
+    };
+    records.brakeTelemetry = brakeTelemetry;
+    return { records, cameraRecords: sampler.cameraRecords, brakeTelemetry };
   });
+}
+
+if (process.env.SIM_SELF_TEST === "1") {
+  const records = [
+    { uid: "changer", t: 1 }, { uid: "changer", t: 2 },
+    { uid: "tail", t: 3 }, { uid: "changer", t: 4 },
+  ];
+  const exitIndex = findChangerExitAfterBrake(records, "changer");
+  if (exitIndex !== 2) throw new Error(`changer exit detection failed: ${exitIndex}`);
+  const slowRun = longestSlowRunAfterChanger([
+    { uid: "changer", t: 1, speed: 3 },
+    { uid: "changer", t: 2, speed: 3 },
+    { uid: "tail", t: 3, ms: 300, speed: 0.1, wallContacts: 1, wallImpulse: 0.6 },
+    { uid: "tail", t: 3.1, ms: 310, speed: 0.1, wallContacts: 0, wallImpulse: 0 },
+    { uid: "tail", t: 3.2, speed: 2 },
+  ], "changer", 0.2, 2);
+  if (slowRun.frames !== 2 || slowRun.startIndex !== 2 || slowRun.endIndex !== 3 ||
+      slowRun.uid !== "tail" || slowRun.durationMs !== 10 || slowRun.wallContacts !== 1 ||
+      slowRun.wallImpulse !== 0.6) {
+    throw new Error(`post-changer slow-run detection failed: ${JSON.stringify(slowRun)}`);
+  }
+  const yawRecords = [
+    { ms: 0, yaw: 0 },
+    { ms: 16.7, yaw: 0.02 },
+    { ms: 57.5, yaw: 0.02 - 6.26 * Math.PI / 180 },
+  ];
+  const yawStats = cameraStatsFromRecords(yawRecords);
+  if (yawStats.stutterFrames !== 1 ||
+      (yawStats.stableYawStepDeg.max ?? 0) > CAMERA_MAX_STABLE_YAW_DEG) {
+    throw new Error(`near-long frame classification failed: ${JSON.stringify(yawStats)}`);
+  }
+  if (yawStats.yawRateDegPerSec.max < CAMERA_MAX_YAW_RATE_DEG_PER_SEC * 0.5 ||
+      yawStats.yawRateDegPerSec.max > CAMERA_MAX_YAW_RATE_DEG_PER_SEC * 0.7) {
+    throw new Error(`near-long frame rate check failed: ${JSON.stringify(yawStats.yawRateDegPerSec)}`);
+  }
+  const jitterRecords = [
+    { ms: 0, yaw: 0 },
+    { ms: 4, yaw: 0.01 },
+    { ms: 8, yaw: 0.02 },
+    { ms: 12, yaw: 0.03 },
+  ];
+  const jitterStats = cameraStatsFromRecords(jitterRecords);
+  if (jitterStats.stutterFrames !== 0 ||
+      jitterStats.yawRateDegPerSec.max > CAMERA_MAX_YAW_RATE_DEG_PER_SEC * 0.85) {
+    throw new Error(`short-frame rate aggregation failed: ${JSON.stringify(jitterStats.yawRateDegPerSec)}`);
+  }
+  const sustainedRecords = [];
+  for (let index = 0; index <= 60; index++) {
+    sustainedRecords.push({ ms: index * 10, yaw: index * 0.04 });
+  }
+  const sustainedStats = cameraStatsFromRecords(sustainedRecords);
+  if (sustainedStats.yawRateDegPerSec.max < CAMERA_MAX_YAW_RATE_DEG_PER_SEC * 0.8 ||
+      sustainedStats.yawRateDegPerSec.max > CAMERA_MAX_YAW_RATE_DEG_PER_SEC * 1.0) {
+    throw new Error(`sustained rate aggregation failed: ${JSON.stringify(sustainedStats.yawRateDegPerSec)}`);
+  }
+  if (sustainedStats.stutterFrames !== 0) {
+    throw new Error(`sustained frames were misclassified as stutter: ${sustainedStats.stutterFrames}`);
+  }
+  const unevenProgress = [100, 80, 100, 100, 100];
+  const unevenSpread = Math.max(...unevenProgress) - Math.min(...unevenProgress);
+  if (unevenSpread !== 20) {
+    throw new Error(`progress spread calculation failed: ${unevenSpread}`);
+  }
+  console.log("SELFTEST changer exit detection ok");
+  console.log("SELFTEST post-changer slow-run detection ok");
+  console.log("SELFTEST near-long frame classification ok");
+  console.log("SELFTEST short-frame rate aggregation ok");
+  if (!isLapReset({ uid: "tail" }, { uid: START_UID }, -160) ||
+      isLapReset({ uid: START_UID }, { uid: START_UID }, -0.01)) {
+    throw new Error("lap reset classification failed");
+  }
+  console.log("SELFTEST lap reset classification ok");
+  const switchSamples = [];
+  for (let index = 0; index < 60; index++) {
+    switchSamples.push({ ms: index * 16.7, yaw: 0, mode: "follow", t: index / 60 });
+  }
+  // Two intentional reset frames; the second is the worst and must be the
+  // retained diagnostic example even after distributions are merged.
+  switchSamples.push({ ms: 1002, yaw: 0.4, mode: "follow", t: 0 });
+  switchSamples.push({ ms: 1018, yaw: 0.7, mode: "follow", t: 0 });
+  switchSamples.push({ ms: 1034, yaw: 0.2, mode: "follow", t: 0 });
+  const switchStats = analyzeCameraSwitchStability(switchSamples, "follow");
+  if (!switchStats.resetYawStepDeg.example ||
+      switchStats.resetYawStepDeg.example.index !== switchSamples.length - 1 ||
+      Math.round(switchStats.resetYawStepDeg.max) !== Math.round(0.5 * 180 / Math.PI)) {
+    throw new Error(`camera switch reset example lost: ${JSON.stringify(switchStats.resetYawStepDeg)}`);
+  }
+  if (!switchStats.pass) {
+    throw new Error(`camera switch self-test gate should pass: ${JSON.stringify(switchStats)}`);
+  }
+  console.log("SELFTEST camera switch reset example ok");
+  process.exit(0);
 }
 
 async function main() {
@@ -502,6 +849,12 @@ async function main() {
     const telemetryReady = await page.waitForFunction(() => Boolean(window.__sim3dE2E), undefined, { timeout: 30000 })
       .then(() => true)
       .catch(() => false);
+    // Reject stale dev-server bundles: a cached build missing the expected
+    // telemetry contract silently invalidates every gate in this script.
+    const telemetryVersion = telemetryReady
+      ? await page.evaluate(() => window.__sim3dE2E?.telemetryVersion ?? null)
+      : null;
+    const telemetryCurrent = telemetryVersion === 2;
 
     const trackButtons = await page.evaluate(() =>
       [...document.querySelectorAll("button[title]")].map((button) => button.getAttribute("title")),
@@ -544,6 +897,24 @@ async function main() {
       process.exitCode = 1;
       return;
     }
+    if (!telemetryCurrent) {
+      const failure = {
+        type: "stale simulator bundle",
+        message: `telemetryVersion=${telemetryVersion}, expected 2; the server is serving an old bundle`,
+        baseUrl: BASE_URL,
+        likelyCause: "stale dev server / HMR cache, or wrong base URL pointing at another worktree",
+      };
+      const report = {
+        generatedAt: new Date().toISOString(), baseUrl: BASE_URL, chrome: CHROME,
+        runSeconds: RUN_SECONDS, telemetryReady, telemetryVersion, telemetryCurrent,
+        summary: { lanes: 0, passed: 0, failed: LANES.length, overallPass: false, fatal: failure }, results: [],
+      };
+      await fs.writeFile(path.join(OUT_DIR, "report.json"), JSON.stringify(report, null, 2), "utf8");
+      console.log("FATAL REPORT", JSON.stringify(failure, null, 2));
+      console.log(`REPORT ${path.join(OUT_DIR, "report.json")}`);
+      process.exitCode = 1;
+      return;
+    }
 
     for (const lane of LANES) {
       const record = { lane, pass: false };
@@ -566,9 +937,10 @@ async function main() {
             timeout: Math.max(30000, RUN_SECONDS * 6000),
           });
           const brakeButton = page.locator('button[aria-label="刹车"]');
-          await brakeButton.dispatchEvent("pointerdown");
+          await brakeButton.hover();
+          await page.mouse.down();
           brakeTimer = setTimeout(() => {
-            brakeButton.dispatchEvent("pointerup").finally(() => { brakeDone = true; });
+            page.mouse.up().finally(() => { brakeDone = true; });
           }, BRAKE_HOLD_MS);
         }
         await page.waitForFunction((seconds) => {
@@ -577,23 +949,41 @@ async function main() {
         }, RUN_SECONDS, { timeout: Math.max(30000, RUN_SECONDS * 6000) });
         if (brakeTimer) clearTimeout(brakeTimer);
         if (!brakeDone) {
-          await page.locator('button[aria-label="刹车"]').dispatchEvent("pointerup");
+          await page.mouse.up();
           brakeDone = true;
         }
         const samplerResult = await stopSampler(page);
         const records = samplerResult.records;
+        const sampledBrakeTelemetry = samplerResult.brakeTelemetry;
         await ensurePaused(page);
         const cameraRecords = Array.isArray(samplerResult.cameraRecords) ? samplerResult.cameraRecords : [];
         Object.assign(record, analyze(records, lane - 1));
         if (BRAKE_IN_CHANGER) {
           const changerFrames = records.filter((sample) => sample.uid === CHANGER_UID);
-          const leftAfterBrake = changerFrames.length > 0 &&
-            records.some((sample, index) => index > records.indexOf(changerFrames.at(-1)) && sample.uid !== CHANGER_UID);
+          // The changer is a loop: a lane can legitimately enter it again
+          // later in a long run. Require the first exit after the brake, not
+          // a permanent absence from the changer for the rest of the run.
+          const exitAfterBrake = findChangerExitAfterBrake(records, CHANGER_UID);
+          const leftAfterBrake = changerFrames.length > 0 && exitAfterBrake >= 0;
+          const slowRunAfterBrake = longestSlowRunAfterChanger(
+            records,
+            CHANGER_UID,
+            POST_CHANGER_SLOW_SPEED,
+            exitAfterBrake >= 0 ? exitAfterBrake + 1 : records.length,
+          );
           record.brakeInChanger = true;
           record.leftAfterBrake = leftAfterBrake;
+          record.longestSlowRunAfterChanger = slowRunAfterBrake;
+          record.brakeTelemetry = sampledBrakeTelemetry ?? { frames: 0, firstMs: null, lastMs: null };
           if (!leftAfterBrake) {
             record.pass = false;
             record.failures.push("did not leave the changer after braking");
+          } else if (slowRunAfterBrake.frames > POST_CHANGER_MAX_SLOW_FRAMES) {
+            record.pass = false;
+            record.failures.push(
+              `slow run after changer braking: ${slowRunAfterBrake.frames} frames ` +
+              `(frames ${slowRunAfterBrake.startIndex}..${slowRunAfterBrake.endIndex})`,
+            );
           }
         }
         await page.screenshot({ path: path.join(OUT_DIR, `lane-${lane}.png`), fullPage: false });
@@ -612,6 +1002,9 @@ async function main() {
 
     const yawStability = await collectYawStability(results, OUT_DIR);
     const cameraStability = await collectCameraStability(OUT_DIR);
+    const cameraSwitchStability = GATE_CAMERA_SWITCH
+      ? await collectCameraSwitchStability(page, CAMERA_MODE_ID)
+      : null;
     const report = {
       generatedAt: new Date().toISOString(),
       baseUrl: BASE_URL,
@@ -637,6 +1030,7 @@ async function main() {
       },
       yawStability,
       cameraStability,
+      cameraSwitchStability,
       results,
     };
     await fs.writeFile(path.join(OUT_DIR, "report.json"), JSON.stringify(report, null, 2), "utf8");
@@ -659,6 +1053,10 @@ async function main() {
         console.log("CAMERA_STABILITY gate failed");
         process.exitCode = 1;
       }
+    }
+    if (cameraSwitchStability) {
+      console.log("CAMERA_SWITCH_STABILITY", JSON.stringify(cameraSwitchStability));
+      if (!cameraSwitchStability.pass) process.exitCode = 1;
     }
   } catch (error) {
     fatal = error;

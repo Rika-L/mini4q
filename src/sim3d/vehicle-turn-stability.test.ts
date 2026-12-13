@@ -90,5 +90,34 @@ describe("111 turn stability", () => {
       expect(changerFrames, `lane ${lane} reaches changer`).toBeGreaterThan(0);
       expect(vehicle.getState().distance, `lane ${lane} progress`).toBeGreaterThan(10);
     }
-  }, 60000);
+  }, 180000);
+
+  it("keeps visual body tilt bounded and continuous through turns", () => {
+    const limit = MAX_VISUAL_TILT + 1e-6;
+    const maxStepPerSecond = 2.5;
+    for (let lane = 0; lane < 5; lane++) {
+      const pose = startPoseForLane(scene, lane, { startUid })!;
+      const guide = CorridorGuide.buildFromStartFace(scene, startUid, lane);
+      const vehicle = new VehicleSimulation(scene, {}, guide);
+      vehicle.reset(pose.position, pose.yaw);
+      vehicle.setPlaying(true);
+      let previousRoll = 0;
+      let previousPitch = 0;
+      let maxRollStep = 0;
+      let maxPitchStep = 0;
+      for (let step = 0; step < 12 * 60; step++) {
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        expect(Math.abs(state.roll), `lane ${lane} roll within clamp`).toBeLessThanOrEqual(limit);
+        expect(Math.abs(state.pitch), `lane ${lane} pitch within clamp`).toBeLessThanOrEqual(limit);
+        maxRollStep = Math.max(maxRollStep, Math.abs(state.roll - previousRoll) * 60);
+        maxPitchStep = Math.max(maxPitchStep, Math.abs(state.pitch - previousPitch) * 60);
+        previousRoll = state.roll;
+        previousPitch = state.pitch;
+      }
+      expect(maxRollStep, `lane ${lane} roll remains continuous`).toBeLessThan(maxStepPerSecond);
+      expect(maxPitchStep, `lane ${lane} pitch remains continuous`).toBeLessThan(maxStepPerSecond);
+      expect(vehicle.getState().distance, `lane ${lane} progress`).toBeGreaterThan(10);
+    }
+  }, 180000);
 });

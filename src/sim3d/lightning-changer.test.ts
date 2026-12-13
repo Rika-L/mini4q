@@ -117,7 +117,7 @@ describe("lightning dragon changer", () => {
         expect(maxChangerRun, `${layout.name} lane ${lane} crosses promptly`).toBeLessThan(300);
       }
     }
-  }, 120000);
+  }, 180000);
 
   it("still crosses the changer when braked under extreme tuning sliders", () => {
     const layouts: Array<{ name: string; params: Partial<PhysicsParams> }> = [

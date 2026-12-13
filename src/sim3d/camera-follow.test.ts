@@ -1,5 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { angleDelta, stepFollowCameraYaw } from "./camera-follow";
+import { angleDelta, onboardCameraOptions, stepFollowCameraYaw } from "./camera-follow";
+
+describe("onboard camera options", () => {
+  it("scales response with playback rate", () => {
+    expect(onboardCameraOptions(0.5, false)).toEqual({
+      yawTimeConstant: 0.04,
+      teleportThreshold: Math.PI,
+      maxYawRate: 2.5,
+      ignoreSpeedLag: true,
+    });
+    expect(onboardCameraOptions(2, false)).toEqual({
+      yawTimeConstant: 0.01,
+      teleportThreshold: Math.PI,
+      maxYawRate: 10,
+      ignoreSpeedLag: true,
+    });
+  });
+
+  it("keeps a fixed gentle cap during lane/reset realigning", () => {
+    expect(onboardCameraOptions(2, true).maxYawRate).toBe(5);
+    expect(onboardCameraOptions(0.5, true).maxYawRate).toBe(5);
+    expect(onboardCameraOptions(2, true).yawTimeConstant).toBeCloseTo(0.01, 6);
+  });
+
+  it("falls back to 1x for invalid rates", () => {
+    const expected = onboardCameraOptions(1, false);
+    expect(onboardCameraOptions(0, false)).toEqual(expected);
+    expect(onboardCameraOptions(-2, false)).toEqual(expected);
+    expect(onboardCameraOptions(Number.NaN, false)).toEqual(expected);
+  });
+
+  it("opts out of the chase speed lag so the nose stays locked", () => {
+    expect(onboardCameraOptions(1, false).ignoreSpeedLag).toBe(true);
+    expect(onboardCameraOptions(1, true).ignoreSpeedLag).toBe(true);
+  });
+});
 
 describe("follow camera heading", () => {
   it("takes the shortest path across the -PI/+PI seam", () => {
@@ -33,5 +68,70 @@ describe("follow camera heading", () => {
     stepFollowCameraYaw(one, { yaw: 1 }, 0.1);
     for (let index = 0; index < 10; index++) stepFollowCameraYaw(many, { yaw: 1 }, 0.01);
     expect(one.yaw).toBeCloseTo(many.yaw, 6);
+  });
+
+  it("does not treat a single stalled frame as a teleport", () => {
+    const state = { yaw: 0, ready: true };
+    const yaw = stepFollowCameraYaw(state, { yaw: 0.9 }, 0.085);
+    const moved = angleDelta(0, yaw);
+    expect(moved).toBeGreaterThan(0);
+    expect(moved).toBeLessThan(0.9);
+  });
+
+  it("caps the heading change of a long frame by its elapsed time", () => {
+    const state = { yaw: 0, ready: true };
+    const yaw = stepFollowCameraYaw(state, { yaw: 1.4 }, 0.1, { maxYawRate: 4 });
+    const moved = angleDelta(0, yaw);
+    expect(moved).toBeCloseTo(0.4, 6);
+  });
+
+  it("eases the camera heading slightly at higher speed", () => {
+    const slow = { yaw: 0, ready: true };
+    const fast = { yaw: 0, ready: true };
+    for (let index = 0; index < 12; index++) {
+      stepFollowCameraYaw(slow, { yaw: 0.25, speed: 0.5 }, 1 / 60);
+      stepFollowCameraYaw(fast, { yaw: 0.25, speed: 3.5 }, 1 / 60);
+    }
+    expect(fast.yaw).toBeLessThan(slow.yaw);
+    expect(fast.yaw).toBeGreaterThan(0);
+  });
+
+  it("bounds the speed lag so fast turns keep a predictable yaw rate", () => {
+    const normal = { yaw: 0, ready: true };
+    const extreme = { yaw: 0, ready: true };
+    const step = 1 / 60;
+    for (let frame = 0; frame < 12; frame++) {
+      stepFollowCameraYaw(normal, { yaw: 0.6, speed: 7 }, step);
+      stepFollowCameraYaw(extreme, { yaw: 0.6, speed: 40 }, step);
+    }
+    expect(extreme.yaw).toBeCloseTo(normal.yaw, 6);
+  });
+
+  it("does not let extreme speed stall the camera behind the car", () => {
+    const normal = { yaw: 0, ready: true };
+    const extreme = { yaw: 0, ready: true };
+    const step = 1 / 60;
+    let normalError = 0;
+    let extremeError = 0;
+    for (let frame = 0; frame < 120; frame++) {
+      const target = Math.sin(frame / 20) * 0.5;
+      stepFollowCameraYaw(normal, { yaw: target, speed: 7 }, step);
+      stepFollowCameraYaw(extreme, { yaw: target, speed: 40 }, step);
+      normalError = Math.max(normalError, Math.abs(angleDelta(normal.yaw, target)));
+      extremeError = Math.max(extremeError, Math.abs(angleDelta(extreme.yaw, target)));
+    }
+    expect(extremeError, "bounded lag tracks like normal speed").toBeLessThan(normalError * 1.35 + 1e-6);
+  });
+
+  it("tracks at the same lag at any speed when the chase lag is ignored", () => {
+    const slow = { yaw: 0, ready: true };
+    const fast = { yaw: 0, ready: true };
+    const step = 1 / 60;
+    for (let frame = 0; frame < 120; frame++) {
+      const target = Math.sin(frame / 20) * 0.5;
+      stepFollowCameraYaw(slow, { yaw: target, speed: 0.5 }, step, { ignoreSpeedLag: true });
+      stepFollowCameraYaw(fast, { yaw: target, speed: 40 }, step, { ignoreSpeedLag: true });
+    }
+    expect(fast.yaw).toBeCloseTo(slow.yaw, 9);
   });
 });

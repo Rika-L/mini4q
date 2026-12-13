@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KLVisualScene } from "../jiangmen/types";
-import { DEFAULT_PHYSICS_PARAMS } from "./freebody-types";
+import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_UI_RANGES } from "./freebody-types";
 import { motorForce, stepDynamics, surfaceFrame } from "./vehicle-dynamics";
 import { CollisionWorld } from "./collision";
 import { startPoseForLane, VehicleSimulation } from "./vehicle";
@@ -168,6 +168,26 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("lets a too-weak motor roll backwards on a mountain grade instead of stalling", () => {
+    // A trimmed-down motor cannot hold an extreme uphill: gravity wins and
+    // the car reaches a bounded terminal rollback speed. With the old torque
+    // sign it was driven backwards without limit; the fixed-axle motor model
+    // must oppose the rollback and settle at a modest speed instead.
+    const params = { ...DEFAULT_PHYSICS_PARAMS, engineForce: 0.1, stallForce: 1.6 };
+    let speed = 0;
+    for (let step = 0; step < 480; step++) {
+      const result = stepDynamics({
+        forwardSpeed: speed, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+        powered: true, braking: false,
+        surface: surfaceFrame({ x: -0.48, y: 0.877, z: 0 }, Math.PI / 2),
+        params, dt: 1 / 240,
+      });
+      speed = result.forwardSpeed;
+    }
+    expect(speed, "weak motor rolls back at a bounded speed").toBeGreaterThan(-2);
+    expect(speed, "gravity clearly beats the weak motor").toBeLessThan(-0.5);
+  });
+
   it("uses slope sign for the direction of travel", () => {
     const frame = surfaceFrame({ x: -0.1, y: 0.995, z: 0 }, Math.PI / 2);
     expect(frame.slope).toBeLessThan(0);
@@ -215,6 +235,19 @@ describe("vehicle dynamics", () => {
     expect(motorForce(params, 0, true)).toBeGreaterThan(params.engineForce);
     expect(motorForce(params, params.maxSpeed, true)).toBeCloseTo(params.engineForce, 6);
     expect(motorForce(params, 1, false)).toBe(0);
+  });
+
+  it("drives forward relative to the chassis when sliding backwards", () => {
+    // A mini 4WD motor has a fixed drive direction: it always pushes the car
+    // along +forward (the chassis heading), even while the car is sliding
+    // backwards relative to that heading. Reversing the torque with the sign
+    // of speed accelerated a backwards car further backwards.
+    const result = stepDynamics({
+      forwardSpeed: -1, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
+      powered: true, braking: false, surface: null,
+      params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+    });
+    expect(result.longitudinalAcceleration, "motor opposes backward motion").toBeGreaterThan(0);
   });
 
   it("uses brake force to stop without reversing", () => {
@@ -387,6 +420,81 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("keeps core dynamics invariants across seeded parameter fuzzing", () => {
+    // Deterministic LCG keeps this cheap regression reproducible. Each case
+    // mixes a reachable slider range with randomized states, surfaces and
+    // braking so the fixed-step solver's dissipation/no-reverse invariants
+    // are checked together instead of relying on isolated examples.
+    let seed = 0x5eed1234;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 0x100000000;
+    };
+    const between = (min: number, max: number) => min + (max - min) * random();
+    const fromUiRange = <K extends keyof typeof DEFAULT_PHYSICS_PARAMS>(key: K) => {
+      const range = PHYSICS_PARAM_UI_RANGES[key];
+      return range ? between(range[0], range[1]) : DEFAULT_PHYSICS_PARAMS[key];
+    };
+
+    for (let index = 0; index < 600; index++) {
+      const params = {
+        ...DEFAULT_PHYSICS_PARAMS,
+        massKg: between(0.05, 0.6),
+        engineForce: fromUiRange("engineForce"),
+        brakeForce: fromUiRange("brakeForce"),
+        wheelGrip: fromUiRange("wheelGrip"),
+        lateralGripMu: fromUiRange("lateralGripMu"),
+        frictionCircleStrength: fromUiRange("frictionCircleStrength"),
+        driveBias: random(),
+        rollingResistance: between(0, 0.05),
+        dragCoefficient: between(0, 0.05),
+        gravity: between(7, 12),
+        maxSpeed: fromUiRange("maxSpeed"),
+      };
+      const forwardSpeed = between(-params.maxSpeed * 0.35, params.maxSpeed);
+      const lateralSpeed = between(-3, 3);
+      const braking = random() < 0.4;
+      const powered = !braking && random() < 0.7;
+      const surface = random() < 0.8
+        ? surfaceFrame(
+            { x: between(-0.4, 0.4), y: between(0.75, 1), z: between(-0.4, 0.4) },
+            between(-Math.PI, Math.PI),
+          )
+        : null;
+      const result = stepDynamics({
+        forwardSpeed,
+        lateralSpeed,
+        yawRate: between(-4, 4),
+        wheelbase: 0.09,
+        powered,
+        braking,
+        surface,
+        params,
+        dt: 1 / 240,
+      });
+
+      for (const value of [
+        result.forwardSpeed, result.lateralSpeed, result.yawAcceleration,
+        result.longitudinalAcceleration, result.lateralAcceleration,
+        result.lateralGripLimit,
+      ]) {
+        expect(Number.isFinite(value), `case ${index}: non-finite output`).toBe(true);
+      }
+      expect(result.forwardSpeed, `case ${index}: forward envelope`).toBeGreaterThanOrEqual(-params.maxSpeed * 0.35 - 1e-6);
+      expect(result.forwardSpeed, `case ${index}: forward envelope`).toBeLessThanOrEqual(params.maxSpeed + 1e-6);
+      expect(Math.abs(result.lateralAcceleration), `case ${index}: friction circle`).toBeLessThanOrEqual(result.lateralGripLimit + 1e-6);
+      expect(result.lateralGripLimit, `case ${index}: grip limit`).toBeGreaterThanOrEqual(0);
+      if (braking && forwardSpeed > 1e-6) {
+        expect(result.forwardSpeed, `case ${index}: brake reversed car`).toBeGreaterThanOrEqual(-1e-6);
+      }
+      if (!surface && !powered && !braking) {
+        const beforeEnergy = forwardSpeed ** 2 + lateralSpeed ** 2;
+        const afterEnergy = result.forwardSpeed ** 2 + result.lateralSpeed ** 2;
+        expect(afterEnergy, `case ${index}: flat-ground energy gain`).toBeLessThanOrEqual(beforeEnergy + 1e-6);
+      }
+    }
+  });
+
   it("does not generate tyre yaw acceleration on a stationary car", () => {
     const result = stepDynamics({
       forwardSpeed: 0, lateralSpeed: 0, yawRate: 0, wheelbase: 0.09,
@@ -395,12 +503,52 @@ describe("vehicle dynamics", () => {
     expect(Math.abs(result.yawAcceleration)).toBeLessThan(1e-9);
   });
 
+  it("keeps forward speed inside the envelope after tyre scrub at low maxSpeed", () => {
+    // Tyre scrub divides its energy loss by a floored speed; at very low
+    // maxSpeed that floor can exceed the post-clamp magnitude and flip a
+    // small reverse speed into a larger one. Re-clamp after scrub so a
+    // dissipative correction can never break the speed envelope.
+    const params = {
+      ...DEFAULT_PHYSICS_PARAMS,
+      maxSpeed: 0.12, engineForce: 0.1, stallForce: 1,
+      lateralGripMu: 0.2, wheelGrip: 1,
+    };
+    const result = stepDynamics({
+      forwardSpeed: -2.96, lateralSpeed: -2.91, yawRate: -5, wheelbase: 0.09,
+      powered: false, braking: false,
+      surface: surfaceFrame({ x: 0.15, y: 0.6, z: -0.3 }, 1.2),
+      params, dt: 1 / 240,
+    });
+    expect(result.forwardSpeed).toBeGreaterThanOrEqual(-params.maxSpeed * 0.35 - 1e-6);
+    expect(result.forwardSpeed).toBeLessThanOrEqual(params.maxSpeed + 1e-6);
+  });
+
   it("loses forward speed to tyre scrub only when sliding sideways", () => {
     const base = { yawRate: 0, wheelbase: 0.09, powered: true, surface: null, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240 };
     const straight = stepDynamics({ ...base, forwardSpeed: 2, lateralSpeed: 0 });
     const sliding = stepDynamics({ ...base, forwardSpeed: 2, lateralSpeed: 2 });
     expect(sliding.forwardSpeed).toBeLessThan(straight.forwardSpeed);
     expect(sliding.forwardSpeed).toBeGreaterThan(straight.forwardSpeed - 0.05);
+  });
+
+  it("never lets tyre scrub reverse a braked car that is almost stopped", () => {
+    // The no-reverse brake guard runs before scrub. Scrub dissipates lateral
+    // energy out of forward speed; if its loss is larger than the remaining
+    // forward speed it must stop at zero, not flip the sign and drive the car
+    // backwards. Found by fuzzing 30k parameter combinations.
+    const params = {
+      ...DEFAULT_PHYSICS_PARAMS,
+      massKg: 1.0068, brakeForce: 37.7, wheelGrip: 44, lateralGripMu: 4.45,
+      gravity: 7.9, maxSpeed: 43.8,
+    };
+    const surface = surfaceFrame(
+      { x: -0.3385, y: 0.6415, z: -0.7056 }, 0.7973,
+    );
+    const result = stepDynamics({
+      forwardSpeed: 0.124, lateralSpeed: 2.87, yawRate: 5.57, wheelbase: 0.09,
+      powered: false, braking: true, surface, params, dt: 1 / 240,
+    });
+    expect(result.forwardSpeed, "braked car never reverses from scrub").toBeGreaterThanOrEqual(0);
   });
 
   it("makes tyre scrub frame-rate independent", () => {
@@ -574,6 +722,73 @@ describe("vehicle dynamics", () => {
     expect(Math.abs(braking.lateralAcceleration)).toBeLessThan(Math.abs(coasting.lateralAcceleration));
   });
 
+  it("does not spend tyre friction budget on rolling resistance", () => {
+    const params = {
+      ...DEFAULT_PHYSICS_PARAMS,
+      rollingResistance: 0.08,
+      dragCoefficient: 0,
+      frictionCircleStrength: 1,
+    };
+    const base = {
+      forwardSpeed: 2,
+      lateralSpeed: 2,
+      yawRate: 0,
+      wheelbase: 0.09,
+      powered: false,
+      surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0),
+      params,
+      dt: 1 / 240,
+    };
+    const rolling = stepDynamics(base);
+    const noRolling = stepDynamics({ ...base, params: { ...params, rollingResistance: 0 } });
+    expect(rolling.lateralGripLimit).toBeCloseTo(noRolling.lateralGripLimit, 6);
+    expect(rolling.lateralAcceleration).toBeLessThan(noRolling.lateralAcceleration + 1e-6);
+  });
+
+  it("caps rolling resistance at the low-friction tyre limit", () => {
+    const params = {
+      ...DEFAULT_PHYSICS_PARAMS,
+      lateralGripMu: 0.02,
+      rollingResistance: 0.08,
+      dragCoefficient: 0,
+    };
+    const result = stepDynamics({
+      forwardSpeed: 1,
+      lateralSpeed: 0,
+      yawRate: 0,
+      wheelbase: 0.09,
+      powered: false,
+      surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0),
+      params,
+      dt: 1 / 240,
+    });
+    const allowedRollingForce = 1.4 * params.lateralGripMu * params.massKg * params.gravity;
+    expect(allowedRollingForce).toBeLessThan(params.rollingResistance * params.massKg * params.gravity);
+    expect(result.longitudinalAcceleration).toBeGreaterThan(
+      -allowedRollingForce / params.massKg - 1e-6,
+    );
+  });
+
+  it("does not use unattainable rolling resistance to hold a low-grip coast", () => {
+    const params = {
+      ...DEFAULT_PHYSICS_PARAMS,
+      lateralGripMu: 0.02,
+      rollingResistance: 0.08,
+      dragCoefficient: 0,
+    };
+    const result = stepDynamics({
+      forwardSpeed: 0.003,
+      lateralSpeed: 0,
+      yawRate: 0,
+      wheelbase: 0.09,
+      powered: false,
+      surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0),
+      params,
+      dt: 1 / 240,
+    });
+    expect(result.forwardSpeed, "low-grip coast is not frozen by nominal drag").toBeGreaterThan(0);
+  });
+
   it("caps braking deceleration at the tire grip limit", () => {
     const params = { ...DEFAULT_PHYSICS_PARAMS, brakeForce: 20, dragCoefficient: 0, rollingResistance: 0 };
     const result = stepDynamics({
@@ -711,6 +926,37 @@ describe("vehicle dynamics", () => {
     expect(bankedCapacity).toBeCloseTo(flatCapacity * Math.SQRT1_2, 6);
   });
 
+  it("keeps slope, banking and friction-circle effects bounded together", () => {
+    // An uphill banked corner stacks all three load models at once: uphill
+    // gravity opposes drive, the bank reduces vertical grip, and lateral
+    // demand spends the shared friction budget. Check the combined result is
+    // finite, respects the tyre limit and loses speed rather than gaining it
+    // from the Cornering dynamics itself.
+    const params = DEFAULT_PHYSICS_PARAMS;
+    const normal = { x: 0.15, y: 0.85, z: -0.5 };
+    for (const speed of [0.5, 2, 4]) {
+      const surface = surfaceFrame(normal, 0);
+      const result = stepDynamics({
+        forwardSpeed: speed,
+        lateralSpeed: 0.4,
+        yawRate: 1.5,
+        wheelbase: 0.09,
+        powered: true,
+        surface,
+        params,
+        dt: 1 / 240,
+      });
+      for (const [field, value] of Object.entries(result)) {
+        if (typeof value === "number") {
+          expect(Number.isFinite(value), `speed ${speed} ${field}`).toBe(true);
+        }
+      }
+      expect(Math.abs(result.lateralAcceleration), `speed ${speed} lateral within grip`).toBeLessThanOrEqual(result.lateralGripLimit + 1e-9);
+      expect(result.lateralGripLimit, `speed ${speed} positive grip`).toBeGreaterThan(0);
+      expect(result.lateralGripLimit, `speed ${speed} bank derates grip`).toBeLessThan(params.lateralGripMu * params.gravity);
+    }
+  });
+
   it("keeps drag independent of the road normal load", () => {
     const base = { ...DEFAULT_PHYSICS_PARAMS, rollingResistance: 0 };
     const flat = surfaceFrame({ x: 0, y: 1, z: 0 }, 0);
@@ -730,5 +976,73 @@ describe("vehicle dynamics", () => {
     // Aero drag is a body force and must not be inflated just because the road
     // carries less vertical load.
     expect(bankedStep.longitudinalAcceleration).toBeCloseTo(flatStep.longitudinalAcceleration, 6);
+  });
+
+  it("keeps braking on a downhill corner bounded and grip-limited", () => {
+    // Descending a steep banked corner while braking spends the shared tyre
+    // budget on three things at once: gravity assists along travel, braking
+    // fights it, and lateral slip demands cornering grip. The brake must not
+    // reverse the car, exceed the friction circle, or rob all steering grip.
+    const params = DEFAULT_PHYSICS_PARAMS;
+    const normal = { x: 0.32, y: 0.86, z: -0.4 };
+    for (const speed of [0.5, 2, 4, 7]) {
+      const surface = surfaceFrame(normal, 0);
+      const result = stepDynamics({
+        forwardSpeed: speed,
+        lateralSpeed: 0.6,
+        yawRate: 1.2,
+        wheelbase: 0.09,
+        powered: false,
+        braking: true,
+        surface,
+        params,
+        dt: 1 / 240,
+      });
+      for (const [field, value] of Object.entries(result)) {
+        if (typeof value === "number") {
+          expect(Number.isFinite(value), `speed ${speed} ${field}`).toBe(true);
+        }
+      }
+      expect(result.forwardSpeed, `speed ${speed} no reverse under braking`).toBeGreaterThanOrEqual(-1e-9);
+      expect(result.forwardSpeed, `speed ${speed} brake slows`).toBeLessThanOrEqual(speed + 1e-9);
+      expect(Math.abs(result.lateralAcceleration), `speed ${speed} lateral within grip`).toBeLessThanOrEqual(result.lateralGripLimit + 1e-9);
+      expect(result.lateralGripLimit, `speed ${speed} retains steering grip`).toBeGreaterThan(0);
+    }
+  });
+
+  it("stays bounded on an extreme downhill corner with minimum grip and brake", () => {
+    // The UI allows mu=0.2 and brakeForce=0.2 on the steepest catalog slopes.
+    // Gravity can outrun such a weak brake; the car may accelerate downhill,
+    // but speed must stay finite, grip-limited and never reverse. This probes
+    // the reachable edge of the terminal-speed model under lateral load.
+    const params = {
+      ...DEFAULT_PHYSICS_PARAMS,
+      lateralGripMu: PHYSICS_PARAM_UI_RANGES.lateralGripMu![0],
+      brakeForce: PHYSICS_PARAM_UI_RANGES.brakeForce![0],
+      frictionCircleStrength: 1,
+    };
+    const surface = surfaceFrame({ x: 0.6, y: 0.8, z: 0 }, 0);
+    for (const speed of [0, 0.2, 2, 8, 15]) {
+      const result = stepDynamics({
+        forwardSpeed: speed,
+        lateralSpeed: 1.2,
+        yawRate: 2,
+        wheelbase: 0.09,
+        powered: false,
+        braking: true,
+        surface,
+        params,
+        dt: 1 / 240,
+      });
+      for (const [field, value] of Object.entries(result)) {
+        if (typeof value === "number") {
+          expect(Number.isFinite(value), `speed ${speed} ${field}`).toBe(true);
+        }
+      }
+      expect(result.forwardSpeed, `speed ${speed} stays within envelope`).toBeLessThanOrEqual(params.maxSpeed + 1e-6);
+      expect(result.forwardSpeed, `speed ${speed} never reverses`).toBeGreaterThanOrEqual(-params.maxSpeed * 0.35 - 1e-6);
+      expect(Math.abs(result.lateralAcceleration), `speed ${speed} lateral within grip`).toBeLessThanOrEqual(result.lateralGripLimit + 1e-6);
+      expect(result.lateralGripLimit, `speed ${speed} retains steering grip`).toBeGreaterThan(0);
+    }
   });
 });

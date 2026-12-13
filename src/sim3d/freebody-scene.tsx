@@ -8,13 +8,11 @@ import type { KLVisualScene } from "@/jiangmen/types";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
 import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
 import { useFreeBodySimStore } from "@/state/sim-freebody-store";
-import { startPoseForLane, VehicleSimulation, stateQuaternion } from "./vehicle";
+import { startPoseForLane, VehicleSimulation } from "./vehicle";
 import { CorridorGuide } from "./corridor";
-import { stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
+import { onboardCameraOptions, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
 import type { VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
-
-const CAR_HEIGHT = 0.045;
 
 /** Convert a real frame delta into simulated time, with a stall guard. */
 export function simulationDeltaFor(rawDelta: number, rate: number): number {
@@ -49,16 +47,28 @@ function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
 
 type ControlsRef = ElementRef<typeof OrbitControls>;
 
-function CameraRig({ controls, center, span }: { controls: React.RefObject<ControlsRef | null>; center: [number, number, number]; span: number }) {
+function CameraRig({ controls, center, span, resetKey, lane }: {
+  controls: React.RefObject<ControlsRef | null>;
+  center: [number, number, number];
+  span: number;
+  resetKey: number;
+  lane: number;
+}) {
   const { camera } = useThree();
   const mode = useFreeBodySimStore((state) => state.cameraMode);
+  const rate = useFreeBodySimStore((state) => state.rate);
   const saved = useRef<{ position: THREE.Vector3; target: THREE.Vector3; fov: number } | null>(null);
   const fitted = useRef(false);
   const cameraYawState = useRef<FollowCameraState>({ yaw: 0, ready: false });
   const onboardYawState = useRef<FollowCameraState>({ yaw: 0, ready: false });
+  const lastResetKey = useRef(resetKey);
+  const lastLane = useRef(lane);
+  const realignFramesLeft = useRef(0);
   const cameraTarget = useRef(new THREE.Vector3());
   const cameraPosition = useRef(new THREE.Vector3());
   const cameraReady = useRef(false);
+  const lastCarPosition = useRef<THREE.Vector3 | null>(null);
+  const lastOnboardCarPosition = useRef<THREE.Vector3 | null>(null);
 
   useEffect(() => {
     if (!controls.current || fitted.current) return;
@@ -74,8 +84,14 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
     if (mode === "follow") {
       cameraReady.current = false;
       cameraYawState.current.ready = false;
+      lastCarPosition.current = null;
     }
     if (mode === "onboard") {
+      // Mirror the follow-mode reset: a camera that was left in onboard mode
+      // keeps its unwrapped yaw, which can be ~pi away from the car's current
+      // heading after a stint in another mode. Re-entering onboard must start
+      // from the live forward heading instead of sweeping back through a
+      // stale value (observed as a 170 deg whip in the browser).
       onboardYawState.current.ready = false;
       if (!saved.current) saved.current = { position: camera.position.clone(), target: controls.current?.target.clone() ?? new THREE.Vector3(), fov: perspective.fov };
       if (controls.current) controls.current.enabled = false;
@@ -90,13 +106,49 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
       if (controls.current) controls.current.enabled = true;
     }
     cameraReady.current = false;
+    lastOnboardCarPosition.current = null;
     perspective.updateProjectionMatrix();
   }, [camera, controls, mode]);
 
   useFrame((_, rawDelta) => {
     if (!livePose.ready) return;
+    if (lastResetKey.current !== resetKey || lastLane.current !== lane) {
+      lastResetKey.current = resetKey;
+      lastLane.current = lane;
+      // Consume the reset/lane change once for both camera modes. Doing it
+      // here (before the mode switch) means the follow-mode block below must
+      // not wait on these refs again, or it never sees the change and treats
+      // the respawn as a teleport, hard-snapping yaw to the spawn heading.
+      realignFramesLeft.current = 2;
+    }
     if (mode === "onboard") {
+      // CameraRig renders before the newly remounted Vehicle, so livePose still
+      // carries the previous spawn on the first frame after a reset/lane change.
+      // The follow branch below waits out that stale frame with the same
+      // realign window; do the same here before snapping the onboard heading,
+      // otherwise the first frame locks onto the old heading and then sweeps
+      // back to the new spawn over the following frames (up to ~90 deg at
+      // speed). Mode switches do not set the window, so those still align on
+      // the first frame as the S343 gate requires.
+      const staleRealignFrame = realignFramesLeft.current === 2;
+      // Capture realignment BEFORE decrementing: the fresh-pose frame drops
+      // the counter to zero, but it is still a lane/reset transition that must
+      // keep the gentle cap rather than the rate-scaled corner-tracking cap.
+      const onboardRealigning = realignFramesLeft.current > 0;
+      if (realignFramesLeft.current > 0) realignFramesLeft.current--;
+      if (staleRealignFrame) return;
       const target = new THREE.Vector3(livePose.x, livePose.y, livePose.z);
+      // A fall respawn does not change resetKey/lane, so the lane realign
+      // window above does not cover it. Detect it from the car's own per-frame
+      // displacement, exactly like the follow camera (S345), and snap the
+      // onboard view to the new spawn heading instead of easing through a
+      // ~22 deg error for several frames. Ordinary driving moves far less
+      // than 3 m per frame even at 2x; only a genuine teleport does.
+      const onboardTeleported = !onboardRealigning &&
+        lastOnboardCarPosition.current !== null &&
+        lastOnboardCarPosition.current.distanceToSquared(target) > 9;
+      if (onboardTeleported) onboardYawState.current.ready = false;
+      lastOnboardCarPosition.current = target.clone();
       const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(livePose.qx, livePose.qy, livePose.qz, livePose.qw));
       forward.y = 0;
       if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
@@ -106,7 +158,10 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
         onboardYawState.current,
         { yaw: Math.atan2(forward.x, forward.z) },
         delta,
-        { yawTimeConstant: 0.08 },
+        // Tuning lives in onboardCameraOptions (camera-follow.ts): the time
+        // constant and normal yaw cap scale with playback rate while lane/reset
+        // realigning keeps a fixed, gentle cap.
+        onboardCameraOptions(rate, onboardRealigning),
       );
       const smoothedForward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
       const eye = target.clone().addScaledVector(smoothedForward, 0.18).add(new THREE.Vector3(0, 0.04, 0));
@@ -133,19 +188,55 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
     carForward.normalize();
     const rawYaw = Math.atan2(carForward.x, carForward.z);
     const cameraEyeHeight = 1.6 * Math.max(0.9, Math.cos(livePose.roll) * Math.cos(livePose.pitch));
-    const teleported = cameraReady.current && cameraTarget.current.distanceToSquared(carTarget) > 1.44;
-    if (!cameraReady.current || teleported) {
-      cameraYawState.current = { yaw: rawYaw, ready: true };
+    // CameraRig renders before the newly remounted Vehicle, so livePose still
+    // contains the old spawn on the first frame after a reset. Wait one frame
+    // before re-anchoring to avoid a stale-position teleport snap.
+    const intentionalRealign = realignFramesLeft.current > 0;
+    const staleRealignFrame = realignFramesLeft.current === 2;
+    if (intentionalRealign) realignFramesLeft.current--;
+    // Detect a genuine teleport from the car's own per-frame movement, not
+    // from the lag of the smoothed camera target. At ~8 m/s the target sits a
+    // legitimate speed * 0.18s ~= 1.44 m behind the car, so the old 1.2 m
+    // target-lag threshold fired every few frames and hard-snapped the chase
+    // yaw by 25-33 deg on fast laps. A respawn moves the car several metres in
+    // one frame; ordinary driving at 2x rate and max speed moves at most
+    // ~1.5 m, so 3 m cleanly separates the two.
+    const teleported = cameraReady.current && !intentionalRealign &&
+      lastCarPosition.current !== null &&
+      lastCarPosition.current.distanceToSquared(carTarget) > 9;
+    const freshRealign = intentionalRealign && !staleRealignFrame;
+    if (!cameraReady.current || teleported || freshRealign) {
+      if (!cameraYawState.current.ready || teleported) {
+        cameraYawState.current = { yaw: rawYaw, ready: true };
+      } else if (freshRealign) {
+        // The lane change intentionally re-anchors position, but a hard yaw
+        // snap is visible during switching. Ease the heading within the same
+        // frame-rate-independent rate cap used for ordinary following.
+        const delta = Math.min(rawDelta, 0.1);
+        stepFollowCameraYaw(
+          cameraYawState.current,
+          { yaw: rawYaw, speed: livePose.speed },
+          delta,
+          { teleportThreshold: Math.PI, yawTimeConstant: 0.12, maxYawRate: 8 },
+        );
+      }
+      // Re-anchor position to the new spawn immediately. The heading is eased
+      // with the faster constant above and then kept by the common follow
+      // step below; earlier variants that hard-snapped here produced a whip.
       cameraTarget.current.copy(carTarget);
-      const initialForward = new THREE.Vector3(Math.sin(rawYaw), 0, Math.cos(rawYaw));
+      const initialForward = new THREE.Vector3(Math.sin(cameraYawState.current.yaw), 0, Math.cos(cameraYawState.current.yaw));
       cameraPosition.current.copy(carTarget).addScaledVector(initialForward, -0.9).add(new THREE.Vector3(0, cameraEyeHeight, 0));
       cameraReady.current = true;
     }
 
     const delta = Math.min(rawDelta, 0.1);
-    stepFollowCameraYaw(cameraYawState.current, { yaw: rawYaw }, delta);
+    // Position teleports and intentional lane/reset realignments are handled
+    // above. A heading-only delta above PI/2 can still be a legitimate spawn
+    // heading after reset, so never hard-snap it here; smoothing is stable.
+    stepFollowCameraYaw(cameraYawState.current, { yaw: rawYaw, speed: livePose.speed }, delta, { teleportThreshold: Math.PI });
     const cameraYaw = cameraYawState.current.yaw;
     cameraTarget.current.lerp(carTarget, 1 - Math.exp(-delta / 0.18));
+    lastCarPosition.current = carTarget.clone();
 
     const forward = new THREE.Vector3(Math.sin(cameraYaw), 0, Math.cos(cameraYaw));
     const desired = cameraTarget.current.clone().addScaledVector(forward, -0.9).add(new THREE.Vector3(0, cameraEyeHeight, 0));
@@ -187,7 +278,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
     const events = vehicle.update(simulationDelta);
     if (store.playing) store.advance(simulationDelta);
     const state = vehicle.getState();
-    const quaternion = stateQuaternion(state);
+    const frameTelemetry = vehicle.getFrameTelemetry();
     const renderPose = vehicle.getRenderPose();
     const renderQuaternion = renderPose.quaternion;
 
@@ -209,11 +300,20 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
 
     const now = performance.now();
     if (typeof window !== "undefined") {
-      const q = quaternion;
-      // stateQuaternion is YXZ; yaw lives on the Y axis, so +Z forward is (sin(2*atan2(qy,qw)), 0, cos(...)).
-      const heading = 2 * Math.atan2(q[1], q[3]);
-      const forwardX = Math.sin(heading);
-      const forwardZ = Math.cos(heading);
+      // Report the same projected +Z heading that the camera uses. Deriving
+      // yaw from qy/qw alone is exact only on flat ground; pitch and roll on
+      // banked changers made the telemetry disagree with the rendered car by
+      // several degrees.
+      const telemetryForward = new THREE.Vector3(0, 0, 1).applyQuaternion(
+        new THREE.Quaternion(
+          renderQuaternion[0], renderQuaternion[1], renderQuaternion[2], renderQuaternion[3],
+        ),
+      );
+      telemetryForward.y = 0;
+      if (telemetryForward.lengthSq() < 1e-8) telemetryForward.set(0, 0, 1);
+      telemetryForward.normalize();
+      const forwardX = telemetryForward.x;
+      const forwardZ = telemetryForward.z;
       const windowRef = window as unknown as Record<string, unknown>;
       windowRef.__sim3dE2E = {
         lane,
@@ -228,7 +328,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         laneIndex: state.laneIndex,
         t: store.time,
         hit: state.grounded,
-        quaternion: q,
+        quaternion: renderQuaternion,
         forward: [forwardX, 0, forwardZ],
         hereY: state.surfaceY,
         rawGroundY: state.surfaceY,
@@ -237,9 +337,11 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         guideYawDelta: state.guideYawDelta,
         wallVelocityYawDelta: state.wallVelocityYawDelta,
         wallTangentYawDelta: state.wallTangentYawDelta,
-        wallContacts: state.wallContacts,
-        wallImpulse: state.wallImpulse,
+        wallContacts: frameTelemetry.wallContacts,
+        wallImpulse: frameTelemetry.wallImpulse,
         guideSuppressed: state.guideSuppressed,
+        braking: state.braking,
+        telemetryVersion: 2,
         yaw: state.yaw,
         pitch: state.pitch,
         roll: state.roll,
@@ -250,7 +352,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
       lastEmit.current = now;
       const telemetry: VehicleTelemetry = {
         position: [state.position.x, state.position.y, state.position.z],
-        quaternion,
+        quaternion: renderQuaternion,
         speed: state.speed,
         grounded: state.grounded,
         braking: state.braking,
@@ -295,7 +397,7 @@ function SceneContents({ scene, resetKey, lane, startUid }: { scene: KLVisualSce
       {geometry.meshes.map((buffer) => <StaticMesh key={buffer.key} buffer={buffer} />)}
       <Vehicle key={`${resetKey}-${lane}`} scene={scene} resetKey={resetKey} lane={lane} startUid={startUid} />
       <OrbitControls ref={controls} makeDefault enableDamping target={[0, 0, 0]} maxPolarAngle={Math.PI / 2 - 0.02} />
-      <CameraRig controls={controls} center={center} span={span} />
+      <CameraRig controls={controls} center={center} span={span} resetKey={resetKey} lane={lane} />
     </>
   );
 }

@@ -1,4 +1,4 @@
-﻿import type { KLVisualScene } from "@/jiangmen/types";
+import type { KLVisualScene } from "@/jiangmen/types";
 import { CollisionWorld, UNIT_SCALE } from "./collision";
 import { CorridorGuide } from "./corridor";
 import {
@@ -17,14 +17,18 @@ const FIXED_STEP = 1 / 240;
 const MAX_GUIDE_YAW_RATE = 4;
 /** Cap on the wall-tangent correction rate; slightly softer than the guide. */
 const MAX_WALL_TANGENT_YAW_RATE = 3;
-const MIN_STEER_SPEED = 1.2;
-const STEER_FADE_SPEED = 0.3;
+const MIN_STEER_SPEED = 0.6;
+const STEER_FADE_SPEED = 0.05;
 const PREVENTIVE_WALL_LOOKAHEAD = 0.9;
 const PREVENTIVE_WALL_BLEND = 0.45;
 const SOFT_WALL_IMPULSE = 0.6;
 /** Preserve a little of the along-wall speed when a powered car is pressed
  * into a corner by two opposing rails. */
 const CORNER_WALL_SPEED_FLOOR = 0.45;
+/** Along-wall acceleration used for ordinary wall assistance. */
+const CORNER_WALL_ASSIST_GAIN = 1.6;
+/** Faster acceleration only while the post-impact recovery window is active. */
+const CORNER_WALL_RECOVERY_GAIN = 4;
 const GROUND_SNAP = 0.055;
 /** Cap on vertical velocity injected by following a slope, both on the ground
  * and when landing. A short steep changer ramp is a guide feature, not a
@@ -176,6 +180,12 @@ export class VehicleSimulation {
   private lowSpeedTime = 0;
   private guideSuppressedUntil = -Infinity;
   private guideTargetYaw: number | null = null;
+  private wallRecoveryUntil = -Infinity;
+  private reverseRecoveryTime = 0;
+  private wallProgressIntent: { x: number; z: number } | null = null;
+  private nextWallIntentRefresh = -Infinity;
+  private frameWallContacts = 0;
+  private frameWallImpulse = 0;
   private prevStepPose: { position: Vec3; yaw: number; pitch: number; roll: number } | null = null;
 
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
@@ -273,12 +283,48 @@ export class VehicleSimulation {
     this.lastWallEvent = -Infinity;
     this.lastLandingEvent = -Infinity;
     this.lastAirborneEvent = -Infinity;
+    this.wallRecoveryUntil = -Infinity;
+    this.reverseRecoveryTime = 0;
+    this.wallProgressIntent = null;
+    this.nextWallIntentRefresh = -Infinity;
+    this.frameWallContacts = 0;
+    this.frameWallImpulse = 0;
   }
 
   /** Advance by a real-time delta; physics always runs at a fixed step. */
   update(delta: number): VehicleEvent[] {
     this.accumulator += clamp(delta, 0, 0.1);
     const events: VehicleEvent[] = [];
+    const previousFrameWallContacts = this.frameWallContacts;
+    this.frameWallContacts = 0;
+    this.frameWallImpulse = 0;
+    // Wall contact freezes normal guide steering, but a cached heading can
+    // still be from before a hard brake. Refresh the progress direction at a
+    // bounded 10 Hz only while the car is slow near a wall: this is enough to
+    // recover from a stale branch without making the 240 Hz physics step pay
+    // for a corridor query.
+    const frameState = this.state;
+    const frameSpeed = Math.hypot(frameState.velocity.x, frameState.velocity.z);
+    const nearWall = previousFrameWallContacts > 0 || frameState.wallContacts > 0 ||
+      this.wallRecoveryUntil > frameState.time;
+    if (frameState.grounded && frameSpeed < 0.5 && nearWall &&
+        frameState.time >= this.nextWallIntentRefresh) {
+      this.nextWallIntentRefresh = frameState.time + 0.1;
+      const guideAhead = this.guide.targetAhead(frameState.position, 1.1, forwardOf(frameState.yaw), frameState.position.y);
+      if (guideAhead) {
+        const dx = guideAhead.x - frameState.position.x;
+        const dz = guideAhead.z - frameState.position.z;
+        const length = Math.hypot(dx, dz);
+        if (length > 0.05) this.wallProgressIntent = { x: dx / length, z: dz / length };
+      }
+    } else if (frameSpeed >= 0.5 || (this.wallProgressIntent !== null && !nearWall &&
+      frameState.time > this.nextWallIntentRefresh + 0.2)) {
+      // A slow car can leave wall contact without speeding up. Keep the
+      // refreshed intent only for a short grace period after the last wall
+      // evidence; otherwise a later weak contact would steer along a branch
+      // that no longer exists.
+      this.wallProgressIntent = null;
+    }
     while (this.accumulator >= FIXED_STEP) {
       this.accumulator -= FIXED_STEP;
       const state = this.state;
@@ -291,6 +337,11 @@ export class VehicleSimulation {
       this.step(FIXED_STEP, events);
     }
     return events;
+  }
+
+  /** Frame-level contact evidence for telemetry; physics uses per-substep state. */
+  getFrameTelemetry(): { wallContacts: number; wallImpulse: number } {
+    return { wallContacts: this.frameWallContacts, wallImpulse: this.frameWallImpulse };
   }
 
   /** Pose for rendering only, interpolated across the leftover fixed-step accumulator. */
@@ -408,14 +459,19 @@ export class VehicleSimulation {
 
       // The car stays a free rigid body; this only supplies steering intent.
       // The guide is reconstructed from shared road-face edges, with no piece ports or lane order.
-      if (this.powered && forwardSpeed > STEER_FADE_SPEED) {
+      // After a real wall impact the chassis can be left nearly stationary
+      // while still pointing along the rail. Allow steering to engage at a
+      // lower speed for a short recovery window; ordinary low-speed driving
+      // keeps the original fade so weak motors are not nudged off their path.
+      const steerFadeSpeed = state.time < this.wallRecoveryUntil ? 0.05 : STEER_FADE_SPEED;
+      if (this.powered && forwardSpeed > steerFadeSpeed) {
         // Active wall contact still disables the guide: the wall solver owns
         // steering there. Preventive proximity only biases the guide target
         // toward the corridor tangent below, so keep steering active instead
         // of freezing navigation whenever the lookahead sees a rail.
         const target = guideDisabled
           ? null
-          : this.guide.targetAhead(state.position, 1.1, forward);
+          : this.guide.targetAhead(state.position, 1.1, forward, state.position.y);
         if (target) {
           const dx = target.x - state.position.x;
           const dz = target.z - state.position.z;
@@ -431,7 +487,7 @@ export class VehicleSimulation {
                 targetYaw += angleDelta(targetYaw, tangentYaw) * Math.min(1, approach * PREVENTIVE_WALL_BLEND);
               }
             }
-            const steerScale = clamp((forwardSpeed - STEER_FADE_SPEED) / (MIN_STEER_SPEED - STEER_FADE_SPEED), 0, 1);
+            const steerScale = clamp((forwardSpeed - steerFadeSpeed) / (MIN_STEER_SPEED - steerFadeSpeed), 0, 1);
             const guideYawRate = Math.min(params.wallAssist, MAX_GUIDE_YAW_RATE) * steerScale;
             // The lookahead target can jump between neighbouring road faces at
             // segment boundaries. Rate-limit the steering *intent* as well as
@@ -496,12 +552,16 @@ export class VehicleSimulation {
     state.position = add(state.position, scale(state.velocity, dt));
 
     const preWallForwardSpeed = dot(state.velocity, forwardOf(state.yaw));
+    const preWallHorizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
     const wall = this.world.resolveWalls(
       state.position, state.velocity, BODY_RADIUS, params.wallFriction, params.restitution, dt, SOFT_WALL_IMPULSE,
     );
     if (wall.contacts > 0) {
       state.wallContacts = wall.contacts;
       state.wallImpulse = wall.impulse;
+      this.frameWallContacts = Math.max(this.frameWallContacts, wall.contacts);
+      this.frameWallImpulse = Math.max(this.frameWallImpulse, wall.impulse);
+      if (wall.impulse > 0.15) this.wallRecoveryUntil = state.time + 0.25;
       state.uid = wall.uid ?? state.uid;
       // CollisionWorld.resolveWalls already cancelled the into-wall component
       // and applied wallFriction to the tangential velocity. Do not apply a
@@ -509,6 +569,12 @@ export class VehicleSimulation {
       // step removed most tangential speed on contact and made the car
       // repeatedly re-collide instead of rolling along the guide.
       const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
+      // The corridor target is the best available evidence of which direction
+      // along a rail means progress. Querying it every wall-contact substep is
+      // too expensive in long fixed-step regressions, so use the cached guide
+      // heading maintained on normal steering frames, falling back to chassis
+      // forward before the guide has produced any target.
+      const alongIntent = this.wallProgressIntent ?? (this.guideTargetYaw === null ? forward : forwardOf(this.guideTargetYaw));
       // Two crossing rails can cancel nearly all tangential motion while the
       // motor is still pushing into the corner. Without a small powered assist
       // the drive force is consumed by the next normal impulse and the car
@@ -516,24 +582,41 @@ export class VehicleSimulation {
       // of the speed it had before the collision, directed along the wall the
       // solver is actually using.
       if (state.grounded && this.powered && !this.braking && wall.normal) {
+        // After a hard brake the chassis can point against its actual travel
+        // direction while the corridor target still knows which way is
+        // progress. Choosing the rail direction from chassis forward then
+        // accelerates into the wall repeatedly and wedges the car. Use the
+        // frozen corridor intent when it is available; keep the old forward
+        // fallback only before the guide has produced a target.
         if (this.lowSpeedTime > 0.8 && horizontalSpeed < 0.12) {
           const tangent = { x: -wall.normal.z, z: wall.normal.x };
-          const along = tangent.x * forward.x + tangent.z * forward.z >= 0 ? 1 : -1;
+          const along = tangent.x * alongIntent.x + tangent.z * alongIntent.z >= 0 ? 1 : -1;
           state.velocity.x += tangent.x * along * 0.12;
           state.velocity.z += tangent.z * along * 0.12;
           this.lowSpeedTime = 0;
         }
         const tangent = { x: -wall.normal.z, z: wall.normal.x };
-        const along = tangent.x * forward.x + tangent.z * forward.z >= 0 ? 1 : -1;
+        const along = tangent.x * alongIntent.x + tangent.z * alongIntent.z >= 0 ? 1 : -1;
         const tangentialBefore = Math.abs(
           state.velocity.x * tangent.x * along + state.velocity.z * tangent.z * along,
         );
+        // A chassis wedged nearly perpendicular to a crossing rail can have a
+        // near-zero pre-wall *forward* speed while still carrying usable
+        // horizontal momentum. Raise the floor from that stale projection to
+        // the horizontal momentum it still has, but never below the original
+        // 0.315m/s floor and never above the original 0.45m/s cap.
         const targetSpeed = Math.min(
           CORNER_WALL_SPEED_FLOOR,
-          Math.max(preWallForwardSpeed, CORNER_WALL_SPEED_FLOOR * 0.7),
+          Math.max(
+            CORNER_WALL_SPEED_FLOOR * 0.7,
+            Math.max(preWallForwardSpeed, preWallHorizontalSpeed, Math.hypot(state.velocity.x, state.velocity.z)),
+          ),
         );
         if (targetSpeed > tangentialBefore) {
-          const gain = Math.min(targetSpeed - tangentialBefore, 1.6 * dt);
+          const recoveryGain = state.time < this.wallRecoveryUntil
+            ? CORNER_WALL_RECOVERY_GAIN
+            : CORNER_WALL_ASSIST_GAIN;
+          const gain = Math.min(targetSpeed - tangentialBefore, recoveryGain * dt);
           state.velocity.x += tangent.x * along * gain;
           state.velocity.z += tangent.z * along * gain;
         }
@@ -544,21 +627,27 @@ export class VehicleSimulation {
         const turn = clamp(angleDelta(state.yaw, desiredYaw), -wallYawRate * dt, wallYawRate * dt);
         state.wallVelocityYawDelta = turn;
         state.yaw += turn;
-        // Roller guidance: turn toward the wall tangent so corners do not dead-end.
-        if (wall.normal) {
-          const tangent = { x: -wall.normal.z, y: 0, z: wall.normal.x };
-          const currentForward = forwardOf(state.yaw);
-          const aligned = tangent.x * currentForward.x + tangent.z * currentForward.z >= 0;
-          const direction = aligned ? tangent : { x: -tangent.x, y: 0, z: -tangent.z };
-          const tangentYaw = Math.atan2(direction.x, direction.z);
-          const tangentDelta = angleDelta(state.yaw, tangentYaw);
-          const tangentYawRate = Math.min(params.wallAssist, MAX_WALL_TANGENT_YAW_RATE);
-          state.wallTangentYawDelta = clamp(tangentDelta, -tangentYawRate * dt, tangentYawRate * dt);
-          // `turn` was already applied above. Re-adding it here can rotate the
-          // chassis at twice the alignment rate, which makes wall rides twitch
-          // and needlessly scrubs speed through the cornering-loss model.
-          state.yaw += state.wallTangentYawDelta;
-        }
+      }
+      // Roller guidance: turn toward the wall tangent so corners do not dead-end.
+      // This stays active at near-zero speed: the corridor target is stable even
+      // when the velocity direction is numerical noise, and a wedged car needs
+      // tangent alignment to free itself from crossing rails. Velocity-heading
+      // alignment above intentionally keeps the higher threshold.
+      if (state.grounded && horizontalSpeed > 0.05 && wall.normal) {
+        const tangent = { x: -wall.normal.z, y: 0, z: wall.normal.x };
+        const currentForward = forwardOf(state.yaw);
+        // When the chassis points into a wall, the forward/tangent dot
+        // product is near zero and its sign is numerical noise. Use the
+        // corridor target heading, which remains valid while the wall owns
+        // steering, to choose which way along the rail is progress.
+        const intent = alongIntent;
+        const aligned = tangent.x * intent.x + tangent.z * intent.z >= 0;
+        const direction = aligned ? tangent : { x: -tangent.x, y: 0, z: -tangent.z };
+        const tangentYaw = Math.atan2(direction.x, direction.z);
+        const tangentDelta = angleDelta(state.yaw, tangentYaw);
+        const tangentYawRate = Math.min(params.wallAssist, MAX_WALL_TANGENT_YAW_RATE);
+        state.wallTangentYawDelta = clamp(tangentDelta, -tangentYawRate * dt, tangentYawRate * dt);
+        state.yaw += state.wallTangentYawDelta;
       }
       if (state.time - this.lastWallEvent > 0.6) {
         this.lastWallEvent = state.time;
@@ -589,7 +678,31 @@ export class VehicleSimulation {
       const headingError = angleDelta(state.yaw, velocityHeading);
       if (horizontalSpeedAfterWalls > 0.12 && Math.abs(headingError) > Math.PI / 2) {
         const recoverRate = 4;
-        state.yaw += clamp(headingError, -recoverRate * dt, recoverRate * dt);
+        this.reverseRecoveryTime += dt;
+        const forwardComponent = state.velocity.x * Math.sin(state.yaw) + state.velocity.z * Math.cos(state.yaw);
+        const wedged = wall.contacts === 0 && forwardComponent < -0.05 &&
+          params.engineForce <= 0.2 && params.maxSpeed <= 2 && this.reverseRecoveryTime > 0.5;
+        if (wedged) {
+          // Weak motor + sticky walls can form a yaw/thrust limit cycle: the
+          // chassis chases velocity while thrust rotates velocity away, and
+          // the car spins in place. Reorient momentum back to the chassis to
+          // break the cycle; keep yaw recovery for all normal tuning.
+          const heading = forwardOf(state.yaw);
+          const right = { x: Math.cos(state.yaw), z: -Math.sin(state.yaw) };
+          const along = state.velocity.x * heading.x + state.velocity.z * heading.z;
+          const lateral = state.velocity.x * right.x + state.velocity.z * right.z;
+          const correction = clamp(-headingError, -recoverRate * dt, recoverRate * dt);
+          const cos = Math.cos(correction);
+          const sin = Math.sin(correction);
+          const newAlong = along * cos - lateral * sin;
+          const newLateral = along * sin + lateral * cos;
+          state.velocity.x = heading.x * newAlong + right.x * newLateral;
+          state.velocity.z = heading.z * newAlong + right.z * newLateral;
+        } else {
+          state.yaw += clamp(headingError, -recoverRate * dt, recoverRate * dt);
+        }
+      } else {
+        this.reverseRecoveryTime = 0;
       }
     }
     // A single substep can stack guide, wall-tangent and recovery rotations.
@@ -666,7 +779,7 @@ export class VehicleSimulation {
           // No active contact means the car is wedged at a seam or a
           // crossable rail. Steer toward the guide target instead of blindly
           // pushing along the heading, which can point into the obstacle.
-          const target = this.guide.targetAhead(state.position, 1.1, forward);
+          const target = this.guide.targetAhead(state.position, 1.1, forward, state.position.y);
           if (target) {
             const dx = target.x - state.position.x;
             const dz = target.z - state.position.z;

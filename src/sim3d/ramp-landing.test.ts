@@ -90,4 +90,30 @@ describe("downhill ramp landing", () => {
     expect(airborneEvents.length, "jump emits an airborne event").toBeGreaterThan(0);
     expect(airborneEvents[0]?.speed ?? 0).toBeGreaterThan(0);
   }, 60000);
+
+  it("stays finite and recovers after a steep crest with minimal grip", () => {
+    const scene = downhillScene(0.5);
+    const vehicle = new VehicleSimulation(scene, { lateralGripMu: 0.1, wallFriction: 0.1, wallAssist: 0 }, CorridorGuide.build(scene));
+    vehicle.reset({ x: -3, y: 3.045, z: 0 }, Math.PI / 2);
+    vehicle.setPlaying(true);
+    let maxAirborne = 0;
+    let maxSpeed = 0;
+    let reverseFrames = 0;
+    for (let step = 0; step < 15 * 60; step++) {
+      vehicle.update(1 / 60);
+      const state = vehicle.getState();
+      for (const [field, value] of Object.entries({ ...state.position, ...state.velocity, speed: state.speed, yaw: state.yaw })) {
+        expect(Number.isFinite(value), `${field} stays finite`).toBe(true);
+      }
+      const forwardSpeed = state.velocity.x * Math.sin(state.yaw) + state.velocity.z * Math.cos(state.yaw);
+      if (forwardSpeed < -0.1) reverseFrames++;
+      maxAirborne = Math.max(maxAirborne, state.grounded ? 0 : state.airborneTime);
+      maxSpeed = Math.max(maxSpeed, Math.hypot(state.velocity.x, state.velocity.z));
+    }
+    const state = vehicle.getState();
+    expect(maxAirborne, "lands after the jump").toBeLessThan(2);
+    expect(maxSpeed, "speed stays bounded").toBeLessThan(20);
+    expect(reverseFrames, "no sustained reverse").toBeLessThan(30);
+    expect(state.distance, "keeps moving").toBeGreaterThan(10);
+  }, 60000);
 });

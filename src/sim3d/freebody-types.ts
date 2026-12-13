@@ -53,6 +53,37 @@ export const DEFAULT_PHYSICS_PARAMS: PhysicsParams = {
   maxSpeed: 3.2,
 };
 
+export const PHYSICS_PARAM_LIMITS: Record<keyof PhysicsParams, readonly [number, number]> = {
+  massKg: [0.01, 2],
+  engineForce: [0, 50],
+  stallForce: [1, 20],
+  brakeForce: [0, 50],
+  rollingResistance: [0, 1],
+  dragCoefficient: [0, 1],
+  wheelGrip: [0.1, 100],
+  lateralGripMu: [0.05, 5],
+  frictionCircleStrength: [0, 1],
+  driveBias: [0, 1],
+  wallFriction: [0, 5],
+  wallAssist: [0, 20],
+  restitution: [0, 1],
+  gravity: [0, 30],
+  maxSpeed: [0.1, 50],
+};
+
+/** Ranges exposed by the tuning sliders: deliberately narrower than the
+ * safety clamp above so users cannot dial values that break the simulation. */
+export const PHYSICS_PARAM_UI_RANGES: Partial<Record<keyof PhysicsParams, readonly [number, number]>> = {
+  maxSpeed: [1, 15],
+  engineForce: [0.1, 8],
+  wheelGrip: [1, 20],
+  lateralGripMu: [0.2, 2],
+  frictionCircleStrength: [0, 1],
+  wallAssist: [0, 4],
+  wallFriction: [0, 0.1],
+  brakeForce: [0.2, 4],
+};
+
 export type VehicleEventType = "wall" | "airborne" | "landing" | "offtrack";
 
 export interface VehicleEvent {

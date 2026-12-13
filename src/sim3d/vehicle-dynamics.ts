@@ -105,14 +105,28 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
     : 0;
   const normalLoad = gravityForce * ((input.surface?.normal.y ?? 1) + 0.3 * bankLoad);
 
-  const drive = motorForce(params, speed, input.powered && !input.braking) * Math.sign(speed >= 0 ? 1 : -1);
+  // A mini 4WD has a fixed drive axle: the motor always pushes the car along
+  // +forward (the chassis heading), never along the sign of travel. Reversing
+  // torque with velocity made a car sliding backwards relative to its chassis
+  // accelerate further backwards instead of recovering. Drag and rolling
+  // resistance below still oppose the actual direction of travel.
+  const drive = motorForce(params, Math.abs(speed), input.powered && !input.braking);
   const aero = params.dragCoefficient * speed * Math.abs(speed);
   // Rolling resistance is a roughly constant Coulomb force, not a viscous
   // drag that fades to zero as speed approaches zero. The old tanh(speed/0.15)
   // form left an exponential creep that never truly stopped. Smooth only the
   // sign change near zero so the fixed-step solver stays stable.
   const rollingLimit = params.rollingResistance * normalLoad;
-  const rolling = rollingLimit * Math.tanh(speed / 0.02);
+  // Rolling resistance is a body/drivetrain loss, not a tyre force used for
+  // cornering, so it must not consume the friction circle below. It still
+  // cannot exceed what the contact patch could transmit: without this cap a
+  // low-grip setup could brake harder via rolling resistance than the tyre
+  // friction limit allows.
+  const rollingForceLimit = Math.min(
+    rollingLimit,
+    PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad,
+  );
+  const rolling = rollingForceLimit * Math.tanh(speed / 0.02);
   const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
   // The no-reverse cap must account for gravity pushing the car along its
   // direction of travel. Capping the brake at |speed|*mass/dt alone lets a
@@ -178,8 +192,8 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   if (
     !input.powered &&
     !input.braking &&
-    Math.abs(forwardSpeed) <= rollingLimit * dt / mass + 1e-9 &&
-    Math.abs(slopeForce) <= rollingLimit &&
+    Math.abs(forwardSpeed) <= rollingForceLimit * dt / mass + 1e-9 &&
+    Math.abs(slopeForce) <= rollingForceLimit &&
     slopeForce * forwardSpeed >= 0
   ) {
     forwardSpeed = 0;
@@ -216,8 +230,17 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
     // linear in dt and makes high-speed slides cost noticeably more speed.
     const scrubEnergy = 0.5 * mass * (beforeLateralSpeedSquared - afterLateralSpeedSquared);
     const scrubSpeedLoss = 0.2 * scrubEnergy / (mass * Math.max(0.1, Math.abs(forwardSpeed)));
-    forwardSpeed -= Math.sign(forwardSpeed) * Math.min(scrubSpeedLoss, gripLimit * dt);
+    // Dissipation can remove at most the motion that exists: cap the loss at
+    // |forwardSpeed| so scrub can never reverse a braked car that the earlier
+    // no-reverse guard had already brought almost to a stop.
+    const appliedLoss = Math.min(scrubSpeedLoss, gripLimit * dt, Math.abs(forwardSpeed));
+    forwardSpeed -= Math.sign(forwardSpeed) * appliedLoss;
   }
+  // Scrub is dissipative: it must never push the car past the speed envelope.
+  // The pre-scrub clamp alone is not enough because the loss is divided by a
+  // floored speed, which can exceed the remaining magnitude at very low
+  // maxSpeed settings and flip a small reverse speed into a larger one.
+  forwardSpeed = clamp(forwardSpeed, -params.maxSpeed * 0.35, params.maxSpeed);
 
   const wheelbase = Math.max(0.05, input.wheelbase);
   const yawAcceleration = clamp(lateralAcceleration / wheelbase, -8, 8);
