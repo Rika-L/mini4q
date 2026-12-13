@@ -383,6 +383,16 @@ function meshesForDrawing(layout: KLLayout, module: Module): Mesh[] {
   return rainbowChangerMeshes(module) || meshesForModule(layout, module);
 }
 
+/** 按车道序号排序的绘制网格只依赖模块几何；悬崖描边与路面字每帧都要，缓存避免重复 slice+sort。 */
+const laneSortedMeshesCache = new WeakMap<Module, Mesh[]>();
+function laneSortedMeshes(layout: KLLayout, module: Module): Mesh[] {
+  const cached = laneSortedMeshesCache.get(module);
+  if (cached) return cached;
+  const sorted = meshesForDrawing(layout, module).slice().sort((a, b) => a.laneIndex - b.laneIndex);
+  laneSortedMeshesCache.set(module, sorted);
+  return sorted;
+}
+
 const roadPrintCache = new WeakMap<KLLayout, Map<string, Array<{ laneIndex: number; points: Point[]; text: string }>>>();
 const roadPrintPointScratch: ScreenPoint = { x: 0, y: 0 };
 
@@ -1180,7 +1190,7 @@ export function drawTrack2DBase(
       if (!laneShape) continue;
       if (shape.kind === "cliff") {
         if (mesh.laneIndex !== 0) continue;
-        const meshes = meshesForDrawing(layout, module).slice().sort((a, b) => a.laneIndex - b.laneIndex);
+        const meshes = laneSortedMeshes(layout, module);
         const firstLeft = meshes[0]?.left || module.boundaries[0]!;
         const lastRight = meshes.at(-1)?.right || module.boundaries.at(-1)!;
         traceMeshOutline(ctx, firstLeft, lastRight, transform, true);
@@ -1286,7 +1296,7 @@ export function drawTrack2DBase(
             module.id,
             roadPrintFaces(
               module.catalogId,
-              meshesForDrawing(layout, module).slice().sort((a, b) => a.laneIndex - b.laneIndex),
+              laneSortedMeshes(layout, module),
             ) as Array<{ laneIndex: number; points: Point[]; text: string }>,
           );
         }
