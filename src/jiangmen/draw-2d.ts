@@ -350,6 +350,9 @@ interface CachedPorts {
   cliffs: Set<string>;
   incoming: Set<string>;
   outgoing: Set<string>;
+  /** `${moduleId}:inlet/outlet`，绘制时逐面查询，预先拼好避免每帧生成大量临时字符串。 */
+  inletKeys: Map<string, string>;
+  outletKeys: Map<string, string>;
 }
 
 const layoutPortsCache = new WeakMap<KLLayout, CachedPorts>();
@@ -1032,21 +1035,33 @@ export function drawTrack2DBase(
   let ports = layoutPortsCache.get(layout);
   if (!ports) {
     const connectedConnections = (layout.connections || []).filter((connection) => connection.connected);
+    const connected = new Set(
+      connectedConnections.flatMap((connection) => [
+        `${connection.from}:${connection.fromPort || "outlet"}`,
+        `${connection.to}:${connection.toPort || "inlet"}`,
+      ]),
+    );
+    const cliffs = findVisuallyJoinedCliffPorts(layout.modules, layout.meshes);
+    const inletKeys = new Map<string, string>();
+    const outletKeys = new Map<string, string>();
+    for (const module of layout.modules || []) {
+      inletKeys.set(module.id, `${module.id}:inlet`);
+      outletKeys.set(module.id, `${module.id}:outlet`);
+    }
     ports = {
-      connected: new Set(
-        connectedConnections.flatMap((connection) => [
-          `${connection.from}:${connection.fromPort || "outlet"}`,
-          `${connection.to}:${connection.toPort || "inlet"}`,
-        ]),
-      ),
-      cliffs: findVisuallyJoinedCliffPorts(layout.modules, layout.meshes),
+      connected,
+      cliffs,
       incoming: new Set(connectedConnections.map((connection) => connection.to)),
       outgoing: new Set(connectedConnections.map((connection) => connection.from)),
+      inletKeys,
+      outletKeys,
     };
     layoutPortsCache.set(layout, ports);
   }
   const connectedPorts = ports.connected;
   const cliffPorts = ports.cliffs;
+  const inletKey = (moduleId: string): string => ports!.inletKeys.get(moduleId) ?? `${moduleId}:inlet`;
+  const outletKey = (moduleId: string): string => ports!.outletKeys.get(moduleId) ?? `${moduleId}:outlet`;
   let moduleById = moduleByIdCache.get(layout);
   if (!moduleById) {
     moduleById = new Map<string, Module>((layout.modules || []).map((module) => [module.id, module as Module]));
@@ -1075,8 +1090,8 @@ export function drawTrack2DBase(
       ctx.fill();
       drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
         strokeStyle: "#898C8E",
-        hideStart: connectedPorts.has(`${mesh.moduleId}:inlet`),
-        hideEnd: connectedPorts.has(`${mesh.moduleId}:outlet`),
+        hideStart: connectedPorts.has(inletKey(mesh.moduleId)),
+        hideEnd: connectedPorts.has(outletKey(mesh.moduleId)),
       });
       continue;
     }
@@ -1094,8 +1109,8 @@ export function drawTrack2DBase(
         ctx.fill();
         drawRoadEdges(ctx, firstLeft, lastRight, transform, {
           strokeStyle: "#9B494B",
-          hideStart: connectedPorts.has(`${module.id}:inlet`) || cliffPorts.has(`${module.id}:inlet`),
-          hideEnd: connectedPorts.has(`${module.id}:outlet`) || cliffPorts.has(`${module.id}:outlet`),
+          hideStart: connectedPorts.has(inletKey(module.id)) || cliffPorts.has(inletKey(module.id)),
+          hideEnd: connectedPorts.has(outletKey(module.id)) || cliffPorts.has(outletKey(module.id)),
         });
         continue;
       }
@@ -1134,14 +1149,14 @@ export function drawTrack2DBase(
           ctx.fillStyle = gradient;
           ctx.fill();
           drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
-            hideStart: connectedPorts.has(`${module.id}:inlet`),
-            hideEnd: connectedPorts.has(`${module.id}:outlet`),
+            hideStart: connectedPorts.has(inletKey(module.id)),
+            hideEnd: connectedPorts.has(outletKey(module.id)),
           });
           continue;
         }
       }
-      const hideStart = connectedPorts.has(`${mesh.moduleId}:inlet`);
-      const hideEnd = connectedPorts.has(`${mesh.moduleId}:outlet`);
+      const hideStart = connectedPorts.has(inletKey(mesh.moduleId));
+      const hideEnd = connectedPorts.has(outletKey(mesh.moduleId));
       for (let segment = 1; segment < mesh.left.length; ) {
         const color = colorAt(segment);
         if (shape.key !== "start") {
@@ -1206,8 +1221,8 @@ export function drawTrack2DBase(
         ctx.fill();
       }
       drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
-        hideStart: connectedPorts.has(`${mesh.moduleId}:inlet`),
-        hideEnd: connectedPorts.has(`${mesh.moduleId}:outlet`),
+        hideStart: connectedPorts.has(inletKey(mesh.moduleId)),
+        hideEnd: connectedPorts.has(outletKey(mesh.moduleId)),
       });
       if (shape.profileStyle === "three-faces") {
         for (const fraction of [1 / 3, 2 / 3]) {
@@ -1247,16 +1262,16 @@ export function drawTrack2DBase(
     ctx.fill();
     drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
       strokeStyle: "#a7a19b",
-      hideStart: connectedPorts.has(`${mesh.moduleId}:inlet`),
-      hideEnd: connectedPorts.has(`${mesh.moduleId}:outlet`),
+      hideStart: connectedPorts.has(inletKey(mesh.moduleId)),
+      hideEnd: connectedPorts.has(outletKey(mesh.moduleId)),
     });
   }
   for (const module of layout.modules || []) {
     if (module.id === excluded || module.databaseShape?.kind !== "single-side-jump") continue;
     drawRoadEdges(ctx, module.boundaries[0]!, module.boundaries.at(-1)!, transform, {
       strokeStyle: "#898C8E",
-      hideStart: connectedPorts.has(`${module.id}:inlet`),
-      hideEnd: connectedPorts.has(`${module.id}:outlet`),
+      hideStart: connectedPorts.has(inletKey(module.id)),
+      hideEnd: connectedPorts.has(outletKey(module.id)),
     });
   }
   drawConnectionCaps(ctx, layout, moduleById, transform, trackMeta, excluded);
