@@ -21,11 +21,11 @@ export const jiangmenRenderer: TrackRenderer<KLVisualScene> = {
     prepare: (layout, colorMode) => buildVisualScene(layout, colorMode),
     createInteractiveScene: (scene) => createInteractiveLod(scene),
     draw: (ctx, scene: KLVisualScene, width: number, height: number, options: RenderCanvasOptions) => {
-      const sceneToDraw = options.previewYaw === undefined ? scene : { ...scene, previewYaw: options.previewYaw };
-      drawTrack3D(ctx, width, height, sceneToDraw, {
+      drawTrack3D(ctx, width, height, scene, {
         moduleCount: scene.moduleCount,
         selectedModuleId: options.selectedUid ?? "",
         showDifficultyLabels: options.showLabels,
+        previewYaw: options.previewYaw,
         overlay: false,
         difficultyToggle: false,
         zoomControls: false,

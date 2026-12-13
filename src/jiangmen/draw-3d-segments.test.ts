@@ -56,4 +56,20 @@ describe("drawTrack3D 线段缓存", () => {
     drawTrack3D(resized.ctx, 900, 500, scene, options);
     expect(resized.calls.length).toBe(first.calls.length);
   });
+
+  it("options.previewYaw 覆盖场景取景角，无需克隆场景", () => {
+    const track = {
+      ...createTrack(),
+      pieces: getCatalog(5)
+        .slice(0, 5)
+        .map((def, index) => createPiece(def.id, { uid: `piece-${index}` })),
+    };
+    const scene = buildVisualScene(buildLayout(track));
+    const yaw = 1.1;
+    const viaOption = recordingContext();
+    drawTrack3D(viaOption.ctx, 800, 600, scene, { ...options, previewYaw: yaw });
+    const viaClone = recordingContext();
+    drawTrack3D(viaClone.ctx, 800, 600, { ...scene, previewYaw: yaw }, options);
+    expect(viaOption.calls).toEqual(viaClone.calls);
+  });
 });

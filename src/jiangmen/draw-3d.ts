@@ -234,14 +234,15 @@ export function drawTrack3D(
   ctx.fillStyle = "#101B2B";
   ctx.fillRect(0, 0, width, height);
 
-  const yaw0 = scene.previewYaw ?? Math.PI / 5;
-  const pitch = scene.previewYaw != null && scene.moduleCount > 1 ? (25 * Math.PI) / 180 : Math.PI / 6;
+  const previewYaw = options.previewYaw ?? scene.previewYaw;
+  const yaw0 = previewYaw ?? Math.PI / 5;
+  const pitch = previewYaw != null && scene.moduleCount > 1 ? (25 * Math.PI) / 180 : Math.PI / 6;
   const points = framingPoints(scene);
   if (!points.length) return;
 
   let yaw = yaw0;
-  const padding = scene.moduleCount > 1 && scene.previewYaw == null ? 1 : 16;
-  if (scene.moduleCount > 2 && scene.previewYaw == null) {
+  const padding = scene.moduleCount > 1 && previewYaw == null ? 1 : 16;
+  if (scene.moduleCount > 2 && previewYaw == null) {
     const sinPitch = Math.sin(pitch);
     const cosPitch = Math.cos(pitch);
     let best = -Infinity;
@@ -299,7 +300,7 @@ export function drawTrack3D(
   const viewport = clampPreviewViewport(width, height, zoom, options.viewport ?? { x: 0, y: 0 });
   const scale = baseScale * zoom;
   const centerX = width / 2 + viewport.x;
-  const centerY = height * (scene.moduleCount > 1 && scene.previewYaw == null ? 0.5 : 0.56) + viewport.y;
+  const centerY = height * (scene.moduleCount > 1 && previewYaw == null ? 0.5 : 0.56) + viewport.y;
   const project = (point: KLPoint): ScreenPoint => {
     const at = projectRaw(point);
     return {
