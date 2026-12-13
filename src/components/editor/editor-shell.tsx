@@ -21,6 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { analyzeTrack } from "@/core/geom";
 import { GRID_STEPS, useEditorStore } from "@/state/editor-store";
+import { extraSelectedUids } from "@/state/selection";
 import { EditorToolbar } from "./editor-toolbar";
 import { HeightLegend } from "./height-legend";
 import { SelectionInfo } from "./selection-info";
@@ -74,16 +75,7 @@ export function EditorShell() {
   const selectedUid = useEditorStore((state) => state.selectedUid);
   const selection = useEditorStore((state) => state.selection);
   // 多选时其余选中模块，传给 3D 视图一起高亮
-  const selectedUids = useMemo(() => {
-    if (!selection) return [];
-    const from = Math.min(selection.anchor, selection.head);
-    const to = Math.max(selection.anchor, selection.head);
-    const indices = [...Array.from({ length: to - from + 1 }, (_, offset) => from + offset), ...(selection.extra ?? [])];
-    return [...new Set(indices)]
-      .filter((index) => index >= 0 && index < track.pieces.length)
-      .map((index) => track.pieces[index]!.uid)
-      .filter((uid) => uid !== selectedUid);
-  }, [selection, track.pieces, selectedUid]);
+  const selectedUids = useMemo(() => extraSelectedUids(selection, track.pieces, selectedUid), [selection, track.pieces, selectedUid]);
   const analysis = useMemo(() => analyzeTrack(track), [track]);
   const { save } = useTrackPersistence();
   const newTrack = useEditorStore((state) => state.newTrack);

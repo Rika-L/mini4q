@@ -7,6 +7,7 @@ import { screenToWorld } from "@/render2d/camera";
 import { pickVisualPiece } from "@/render2d/visual-pick";
 import { measureDraw } from "@/state/perf-store";
 import { trackWithDrag, useEditorStore } from "@/state/editor-store";
+import { extraSelectedUids } from "@/state/selection";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { useCanvasGestures, type ScreenRect } from "./use-canvas-gestures";
 
@@ -43,16 +44,7 @@ export function TrackCanvas() {
   const snapHints = useMemo(() => (dragHints?.length ? dragHints.map((target) => target.point) : []), [dragHints]);
   const draggingUid = drag?.uid ?? null;
   // 多选时，主选中画实线、其余画虚线高亮
-  const selectedUids = useMemo(() => {
-    if (!selection) return [];
-    const from = Math.min(selection.anchor, selection.head);
-    const to = Math.max(selection.anchor, selection.head);
-    const indices = [...Array.from({ length: to - from + 1 }, (_, offset) => from + offset), ...(selection.extra ?? [])];
-    return [...new Set(indices)]
-      .filter((index) => index >= 0 && index < track.pieces.length)
-      .map((index) => track.pieces[index]!.uid)
-      .filter((uid) => uid !== selectedUid);
-  }, [selection, track.pieces, selectedUid]);
+  const selectedUids = useMemo(() => extraSelectedUids(selection, track.pieces, selectedUid), [selection, track.pieces, selectedUid]);
 
   const select = useEditorStore((state) => state.select);
   const selectRange = useEditorStore((state) => state.selectRange);
