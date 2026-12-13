@@ -373,6 +373,10 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   if (uids.length === 0) return null;
   const selected = new Set(uids.filter((uid) => Boolean(uid)));
   if (selected.size === 0) return null;
+  const cacheKey = [...selected].sort().join("\u0000");
+  const cachedEntry = highlightCache.get(scene);
+  const cached = cachedEntry?.get(cacheKey);
+  if (cached !== undefined) return cached;
 
   const builder = new VisualMeshBuilder("selection-highlight", {
     transparent: true,
@@ -406,5 +410,18 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
     }
   }
 
-  return builder.build();
+  const result = builder.build();
+  let entry = highlightCache.get(scene);
+  if (!entry) {
+    entry = new Map();
+    highlightCache.set(scene, entry);
+  }
+  if (entry.size >= 8) {
+    const oldest = entry.keys().next().value;
+    if (oldest !== undefined) entry.delete(oldest);
+  }
+  entry.set(cacheKey, result);
+  return result;
 }
+
+const highlightCache = new WeakMap<KLVisualScene, Map<string, VisualMeshBuffer | null>>();
