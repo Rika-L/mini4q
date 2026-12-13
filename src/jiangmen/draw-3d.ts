@@ -106,6 +106,8 @@ function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[]
 }
 
 /** 原 drawTrack3D 内部的断崖切线拆分 */
+let cutDistances = new Float64Array(0);
+
 function splitFacesByCut(faces: Drawable[], cuts: KLPoint[], yaw: number): Drawable[] {
   let result = faces;
   for (const cut of cuts || []) {
@@ -120,12 +122,17 @@ function splitFacesByCut(faces: Drawable[], cuts: KLPoint[], yaw: number): Drawa
     const after: Drawable[] = [];
     for (const face of result) {
       const points = face.points;
-      const distances = points.map((point) => {
+      if (cutDistances.length < points.length) cutDistances = new Float64Array(points.length);
+      let positive = false;
+      let negative = false;
+      for (let index = 0; index < points.length; index++) {
+        const point = points[index]!;
         const value = ((point.x - cut.x) * cos + (point.y - cut.y) * sin) * sign;
-        return Math.abs(value) < 1e-7 ? 0 : value;
-      });
-      const positive = distances.some((value) => value > 0);
-      const negative = distances.some((value) => value < 0);
+        const distance = Math.abs(value) < 1e-7 ? 0 : value;
+        cutDistances[index] = distance;
+        if (distance > 0) positive = true;
+        else if (distance < 0) negative = true;
+      }
       if (!positive && !negative) {
         on.push(face);
         continue;
@@ -140,8 +147,8 @@ function splitFacesByCut(faces: Drawable[], cuts: KLPoint[], yaw: number): Drawa
         const next = (index + 1) % points.length;
         const from = points[index]!;
         const to = points[next]!;
-        const fromDistance = distances[index]!;
-        const toDistance = distances[next]!;
+        const fromDistance = cutDistances[index]!;
+        const toDistance = cutDistances[next]!;
         const edge = face.strokeEdges?.[index] !== false;
         for (let half = 0; half < 2; half++) {
           if (half === 0 ? fromDistance <= 0 : fromDistance >= 0) {
