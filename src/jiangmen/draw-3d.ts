@@ -409,10 +409,11 @@ function drawFace(
     ctx.lineCap = "round";
     if (strokeEdges) {
       ctx.beginPath();
+      const last = points.length - 1;
       for (let index = 0; index < points.length; index++) {
         if (!strokeEdges[index]) continue;
         const from = screen[index]!;
-        const to = screen[(index + 1) % points.length]!;
+        const to = screen[index === last ? 0 : index + 1]!;
         ctx.moveTo(from.x, from.y);
         ctx.lineTo(to.x, to.y);
       }
