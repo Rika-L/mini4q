@@ -854,7 +854,7 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
         maxX = Math.max(maxX, point.x);
         minY = Math.min(minY, point.y);
         maxY = Math.max(maxY, point.y);
-        z += (point.z || 0) / 4;
+        z += (point.z || 0) * 0.25;
       }
       const id = zones.push({ moduleId: mesh.moduleId, moduleIdx, points, minX, maxX, minY, maxY, z }) - 1;
       for (let x = Math.floor(minX / CROSSING_BUCKET_SIZE); x <= Math.floor(maxX / CROSSING_BUCKET_SIZE); x++) {
