@@ -130,14 +130,17 @@ export function drawVisualIsometric(
   if (triangles.length === 0) return false;
 
   const fit = fitProjection(points, width, height, 10);
+  const fitScale = fit.scale;
+  const fitOffsetX = fit.offsetX;
+  const fitOffsetY = fit.offsetY;
   // 画家算法：远三角形先画；透明的 drop-face 统一留到最后叠加
   const ordered = sortedTriangles(triangles);
 
   for (const triangle of ordered) {
     ctx.beginPath();
-    ctx.moveTo(triangle.ax * fit.scale + fit.offsetX, triangle.ay * fit.scale + fit.offsetY);
-    ctx.lineTo(triangle.bx * fit.scale + fit.offsetX, triangle.by * fit.scale + fit.offsetY);
-    ctx.lineTo(triangle.cx * fit.scale + fit.offsetX, triangle.cy * fit.scale + fit.offsetY);
+    ctx.moveTo(triangle.ax * fitScale + fitOffsetX, triangle.ay * fitScale + fitOffsetY);
+    ctx.lineTo(triangle.bx * fitScale + fitOffsetX, triangle.by * fitScale + fitOffsetY);
+    ctx.lineTo(triangle.cx * fitScale + fitOffsetX, triangle.cy * fitScale + fitOffsetY);
     ctx.closePath();
     ctx.fillStyle = triangle.color;
     ctx.fill();
