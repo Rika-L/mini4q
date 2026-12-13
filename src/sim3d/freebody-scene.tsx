@@ -41,6 +41,7 @@ function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
     result.setIndex(new THREE.BufferAttribute(buffer.indices, 1));
     return result;
   }, [buffer]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
   if (!geometry) return null;
   return (
     <mesh geometry={geometry} position={buffer.key === "ground" ? [0, -0.25, 0] : undefined} renderOrder={buffer.renderOrder ?? 0}>
