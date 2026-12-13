@@ -31,6 +31,7 @@ const layoutCache = new WeakMap<TrackLayout, KLLayout>();
 const planLayoutCache = new WeakMap<TrackLayout, KLLayout>();
 const familyCatalogCache = new WeakMap<TrackLayout, Record<string, KLCatalogDef>>();
 const connectedSeamsCache = new WeakMap<TrackLayout, boolean[]>();
+const seamNormalsCache = new WeakMap<TrackLayout, Array<{ px: number; py: number } | null>>();
 
 /** 连接判定只依赖布局几何；相机/选中变化会重绘，但无需重复 O(n²) 扫描所有端口。 */
 function connectedSeams(layout: TrackLayout): boolean[] {
@@ -46,6 +47,21 @@ function connectedSeams(layout: TrackLayout): boolean[] {
   }
   connectedSeamsCache.set(layout, seams);
   return seams;
+}
+
+/** 每个端口的接缝法向偏移只依赖布局；绘制每帧投影时复用，避免重复三角函数。 */
+function seamNormals(layout: TrackLayout, halfWidth: number): Array<{ px: number; py: number } | null> {
+  const cached = seamNormalsCache.get(layout);
+  if (cached) return cached;
+  const normals: Array<{ px: number; py: number } | null> = [];
+  for (const piece of layout.pieces) {
+    for (const port of [piece.entry, piece.exit]) {
+      const rad = (port.heading * Math.PI) / 180;
+      normals.push({ px: -Math.sin(rad) * halfWidth, py: Math.cos(rad) * halfWidth });
+    }
+  }
+  seamNormalsCache.set(layout, normals);
+  return normals;
 }
 
 const FAMILY_FILL: Record<string, string> = {
@@ -376,6 +392,7 @@ function drawModuleSeams(
   const pieces = layout.pieces;
   const seams = connectedSeams(layout);
   const half = TRACK_WIDTH[5] / 2;
+  const normals = seamNormals(layout, half);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.strokeStyle = "#8F8C86";
   ctx.lineWidth = 1;
@@ -387,9 +404,9 @@ function drawModuleSeams(
       const endIndex = i * 2 + (end === "entry" ? 0 : 1);
       if (!seams[endIndex]) continue;
       const port = end === "entry" ? piece.entry : piece.exit;
-      const rad = (port.heading * Math.PI) / 180;
-      const px = -Math.sin(rad) * half;
-      const py = Math.cos(rad) * half;
+      const normal = normals[endIndex]!;
+      const px = normal.px;
+      const py = normal.py;
       const a = {
         x: size.width / 2 + (port.x + px - camera.x) * camera.scale,
         y: size.height / 2 + (port.y + py - camera.y) * camera.scale,
