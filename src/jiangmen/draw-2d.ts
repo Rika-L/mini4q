@@ -428,40 +428,50 @@ function segmentsCross(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint, d: Screen
   return ((abC > 0 && abD < 0) || (abC < 0 && abD > 0)) && ((cdA > 0 && cdB < 0) || (cdA < 0 && cdB > 0));
 }
 
-function pointInPolygon(point: ScreenPoint, polygon: ScreenPoint[]): boolean {
-  let inside = false;
-  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index++) {
-    const current = polygon[index]!;
-    const before = polygon[previous]!;
-    if (
-      current.y > point.y !== before.y > point.y &&
-      point.x < ((before.x - current.x) * (point.y - current.y)) / (before.y - current.y || 1e-9) + current.x
-    ) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
+const boxCornerX = [0, 0, 0, 0];
+const boxCornerY = [0, 0, 0, 0];
 
 export function boxIntersectsPolygon(box: Box, polygon: ScreenPoint[] | undefined): boolean {
   if (!polygon || polygon.length < 3) return false;
-  const corners = [
-    { x: box.x, y: box.y },
-    { x: box.x + box.width, y: box.y },
-    { x: box.x + box.width, y: box.y + box.height },
-    { x: box.x, y: box.y + box.height },
-  ];
-  if (corners.some((corner) => pointInPolygon(corner, polygon))) return true;
-  if (
-    polygon.some(
-      (point) => point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height,
-    )
-  ) {
-    return true;
+  const minX = box.x;
+  const maxX = box.x + box.width;
+  const minY = box.y;
+  const maxY = box.y + box.height;
+  boxCornerX[0] = minX;
+  boxCornerX[1] = maxX;
+  boxCornerX[2] = maxX;
+  boxCornerX[3] = minX;
+  boxCornerY[0] = minY;
+  boxCornerY[1] = minY;
+  boxCornerY[2] = maxY;
+  boxCornerY[3] = maxY;
+  for (let cornerIndex = 0; cornerIndex < 4; cornerIndex++) {
+    const cornerX = boxCornerX[cornerIndex]!;
+    const cornerY = boxCornerY[cornerIndex]!;
+    let inside = false;
+    for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index++) {
+      const current = polygon[index]!;
+      const before = polygon[previous]!;
+      if (
+        current.y > cornerY !== before.y > cornerY &&
+        cornerX < ((before.x - current.x) * (cornerY - current.y)) / (before.y - current.y || 1e-9) + current.x
+      ) {
+        inside = !inside;
+      }
+    }
+    if (inside) return true;
   }
-  for (let cornerIndex = 0; cornerIndex < corners.length; cornerIndex++) {
-    const from = corners[cornerIndex]!;
-    const to = corners[(cornerIndex + 1) % corners.length]!;
+  for (const point of polygon) {
+    if (point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY) return true;
+  }
+  const from = { x: 0, y: 0 };
+  const to = { x: 0, y: 0 };
+  for (let cornerIndex = 0; cornerIndex < 4; cornerIndex++) {
+    const next = (cornerIndex + 1) % 4;
+    from.x = boxCornerX[cornerIndex]!;
+    from.y = boxCornerY[cornerIndex]!;
+    to.x = boxCornerX[next]!;
+    to.y = boxCornerY[next]!;
     for (let edgeIndex = 0; edgeIndex < polygon.length; edgeIndex++) {
       if (segmentsCross(from, to, polygon[edgeIndex]!, polygon[(edgeIndex + 1) % polygon.length]!)) return true;
     }
