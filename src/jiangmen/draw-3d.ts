@@ -278,22 +278,23 @@ export function drawTrack3D(
     }
   }
 
-  const projectRaw = (point: KLPoint) => ({
-    x: Math.cos(yaw) * point.x - Math.sin(yaw) * point.y,
-    y: Math.sin(yaw) * Math.sin(pitch) * point.x + Math.cos(yaw) * Math.sin(pitch) * point.y - Math.cos(pitch) * zOf(point),
-  });
   const sinYaw = Math.sin(yaw);
   const cosYaw = Math.cos(yaw);
   const sinPitch = Math.sin(pitch);
   const cosPitch = Math.cos(pitch);
+  const projectRaw = (point: KLPoint) => ({
+    x: cosYaw * point.x - sinYaw * point.y,
+    y: sinYaw * sinPitch * point.x + cosYaw * sinPitch * point.y - cosPitch * zOf(point),
+  });
   // 复杂赛道会投影出上万个点，不能用 Math.min(...array) 展开，否则会爆栈。
   const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   for (const raw of points) {
-    const projected = projectRaw(raw);
-    bounds.minX = Math.min(bounds.minX, projected.x);
-    bounds.maxX = Math.max(bounds.maxX, projected.x);
-    bounds.minY = Math.min(bounds.minY, projected.y);
-    bounds.maxY = Math.max(bounds.maxY, projected.y);
+    const x = cosYaw * raw.x - sinYaw * raw.y;
+    const y = sinYaw * sinPitch * raw.x + cosYaw * sinPitch * raw.y - cosPitch * zOf(raw);
+    bounds.minX = Math.min(bounds.minX, x);
+    bounds.maxX = Math.max(bounds.maxX, x);
+    bounds.minY = Math.min(bounds.minY, y);
+    bounds.maxY = Math.max(bounds.maxY, y);
   }
   const fit = Math.min(
     (width - 2 * padding) / Math.max(bounds.maxX - bounds.minX, 1),
