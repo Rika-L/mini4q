@@ -17,7 +17,17 @@ import type { KLLayout, KLPoint } from "@/jiangmen/types";
  */
 
 const cache = new WeakMap<TrackLayout, KLLayout>();
-const pickCache = new WeakMap<TrackLayout, Array<{ id: string; polygons: Point[][]; centerline: Point[] }>>();
+interface PickEntry {
+  id: string;
+  polygons: Point[][];
+  centerline: Point[];
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+const pickCache = new WeakMap<TrackLayout, PickEntry[]>();
 
 function planLayout(layout: TrackLayout): KLLayout {
   const cached = cache.get(layout);
@@ -40,15 +50,37 @@ function hitPolygons(module: { boundaries: KLPoint[][] }): Point[][] {
 }
 
 /** 预换算所有模块的命中几何：pointermove 每次拾取都调用，避免反复分配多边形与中心线。 */
-function pickGeometry(layout: TrackLayout): Array<{ id: string; polygons: Point[][]; centerline: Point[] }> {
+function pickGeometry(layout: TrackLayout): PickEntry[] {
   const cached = pickCache.get(layout);
   if (cached) return cached;
   const solved = planLayout(layout);
-  const geometry = solved.modules.map((module) => ({
-    id: module.id,
-    polygons: hitPolygons(module),
-    centerline: module.centerline.map((point) => ({ x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS })),
-  }));
+  const geometry: PickEntry[] = solved.modules.map((module) => {
+    const polygons = hitPolygons(module);
+    const centerline = module.centerline.map((point) => ({ x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS }));
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const poly of polygons) {
+      for (const p of poly) {
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
+      }
+    }
+    for (const p of centerline) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
+    if (!Number.isFinite(minX)) {
+      minX = maxX = 0;
+      minY = maxY = 0;
+    }
+    return { id: module.id, polygons, centerline, minX, minY, maxX, maxY };
+  });
   pickCache.set(layout, geometry);
   return geometry;
 }
@@ -59,6 +91,11 @@ export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm =
   const geometry = pickGeometry(layout);
   for (let i = geometry.length - 1; i >= 0; i--) {
     const entry = geometry[i]!;
+    const slack = toleranceCm > 0 ? toleranceCm : 0;
+    if (
+      point.x < entry.minX - slack || point.x > entry.maxX + slack ||
+      point.y < entry.minY - slack || point.y > entry.maxY + slack
+    ) continue;
     if (entry.polygons.some((polygon) => polygon.length > 2 && pointInPolygon(point, polygon))) return entry.id;
     if (toleranceCm > 0 && distanceToPolyline(point, entry.centerline) <= toleranceCm) return entry.id;
   }

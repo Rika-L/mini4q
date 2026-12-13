@@ -4,6 +4,8 @@ import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildTrackLayout } from "@/jiangmen/adapter";
 import { PLAN_CATALOG } from "@/jiangmen/plan-footprint";
+import { distanceToPolyline, pointInPolygon } from "@/core/geom/polygon";
+import { CM_TO_UNITS } from "@/jiangmen/adapter";
 import { pickVisualPiece } from "./visual-pick";
 
 /**
@@ -49,5 +51,34 @@ describe("visual-pick", () => {
     const first = pickVisualPiece(layout, point);
     expect(first).not.toBeNull();
     for (let i = 0; i < 5; i++) expect(pickVisualPiece(layout, point)).toBe(first);
+  });
+
+  it("包围盒预筛与逐模块遍历给出相同结果", () => {
+    const layout = buildLayout({
+      ...createTrack(),
+      pieces: ["start", "straight-full", "corner-90", "rainbow-changer", "cliff-15"].map((id, index) =>
+        createPiece(id, { uid: `piece-${index}` }),
+      ),
+    });
+    const solved = buildTrackLayout(layout, PLAN_CATALOG);
+    const bruteForce = (point: { x: number; y: number }, tolerance: number) => {
+      for (let i = solved.modules.length - 1; i >= 0; i--) {
+        const solvedModule = solved.modules[i]!;
+        const edges = solvedModule.boundaries;
+        for (let j = 0; j + 1 < edges.length; j++) {
+          const polygon = [...edges[j]!, ...[...edges[j + 1]!].reverse()].map((p) => ({ x: p.x / CM_TO_UNITS, y: p.y / CM_TO_UNITS }));
+          if (polygon.length > 2 && pointInPolygon(point, polygon)) return solvedModule.id;
+        }
+        const centerline = solvedModule.centerline.map((p) => ({ x: p.x / CM_TO_UNITS, y: p.y / CM_TO_UNITS }));
+        if (tolerance > 0 && distanceToPolyline(point, centerline) <= tolerance) return solvedModule.id;
+      }
+      return null;
+    };
+    for (let x = -40; x <= 340; x += 11) {
+      for (let y = -40; y <= 160; y += 9) {
+        const point = { x, y };
+        expect(pickVisualPiece(layout, point, 4), `${x},${y}`).toBe(bruteForce(point, 4));
+      }
+    }
   });
 });
