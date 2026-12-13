@@ -207,7 +207,17 @@ function meshesForModule(layout: KLLayout, module: Module): Mesh[] {
   }
   return sortMeshesByStack(index.get(module.id) || [], module);
 }
+const rainbowChangerMeshesCache = new WeakMap<Module, Mesh[] | null>();
+
 function rainbowChangerMeshes(module: Module): Mesh[] | null {
+  const cached = rainbowChangerMeshesCache.get(module);
+  if (cached !== undefined) return cached;
+  const meshes = buildRainbowChangerMeshes(module);
+  rainbowChangerMeshesCache.set(module, meshes);
+  return meshes;
+}
+
+function buildRainbowChangerMeshes(module: Module): Mesh[] | null {
   if (module.databaseShape?.key !== "rainbow-changer") return null;
   if (module.databaseShape.lanes.length !== 3) return null;
   const angle = (module.pose.angle * Math.PI) / 180;
