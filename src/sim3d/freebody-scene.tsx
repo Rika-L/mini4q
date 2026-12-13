@@ -59,6 +59,16 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
   const cameraTarget = useRef(new THREE.Vector3());
   const cameraPosition = useRef(new THREE.Vector3());
   const cameraReady = useRef(false);
+  // useFrame 每帧执行；复用临时向量与四元数，避免高频 GC 抖动。
+  const scratch = useRef({
+    target: new THREE.Vector3(),
+    forward: new THREE.Vector3(),
+    quaternion: new THREE.Quaternion(),
+    smoothedForward: new THREE.Vector3(),
+    eye: new THREE.Vector3(),
+    lookAt: new THREE.Vector3(),
+    desired: new THREE.Vector3(),
+  });
 
   useEffect(() => {
     if (!controls.current || fitted.current) return;
@@ -95,61 +105,60 @@ function CameraRig({ controls, center, span }: { controls: React.RefObject<Contr
 
   useFrame((_, rawDelta) => {
     if (!livePose.ready) return;
+    const temp = scratch.current;
+    temp.target.set(livePose.x, livePose.y, livePose.z);
+    temp.quaternion.set(livePose.qx, livePose.qy, livePose.qz, livePose.qw);
+    temp.forward.set(0, 0, 1).applyQuaternion(temp.quaternion);
+    temp.forward.y = 0;
+    if (temp.forward.lengthSq() < 1e-8) temp.forward.set(0, 0, 1);
+    temp.forward.normalize();
+    const rawYaw = Math.atan2(temp.forward.x, temp.forward.z);
+    const delta = Math.min(rawDelta, 0.1);
     if (mode === "onboard") {
-      const target = new THREE.Vector3(livePose.x, livePose.y, livePose.z);
-      const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(livePose.qx, livePose.qy, livePose.qz, livePose.qw));
-      forward.y = 0;
-      if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
-      forward.normalize();
-      const delta = Math.min(rawDelta, 0.1);
       const yaw = stepFollowCameraYaw(
         onboardYawState.current,
-        { yaw: Math.atan2(forward.x, forward.z) },
+        { yaw: rawYaw },
         delta,
         { yawTimeConstant: 0.08 },
       );
-      const smoothedForward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-      const eye = target.clone().addScaledVector(smoothedForward, 0.18).add(new THREE.Vector3(0, 0.04, 0));
-      camera.position.copy(eye);
-      camera.lookAt(eye.clone().addScaledVector(smoothedForward, 2));
+      temp.smoothedForward.set(Math.sin(yaw), 0, Math.cos(yaw));
+      temp.eye.copy(temp.target).addScaledVector(temp.smoothedForward, 0.18);
+      temp.eye.y += 0.04;
+      camera.position.copy(temp.eye);
+      temp.lookAt.copy(temp.eye).addScaledVector(temp.smoothedForward, 2);
+      camera.lookAt(temp.lookAt);
       const windowRef = window as unknown as Record<string, unknown>;
       windowRef.__sim3dCameraE2E = {
         t: performance.now(),
         mode,
         yaw,
-        position: eye.toArray(),
-        target: eye.clone().addScaledVector(smoothedForward, 2).toArray(),
+        position: temp.eye.toArray(),
+        target: temp.lookAt.toArray(),
       };
       return;
     }
     if (mode !== "follow") return;
 
-    const carTarget = new THREE.Vector3(livePose.x, livePose.y, livePose.z);
-    const carForward = new THREE.Vector3(0, 0, 1).applyQuaternion(
-      new THREE.Quaternion(livePose.qx, livePose.qy, livePose.qz, livePose.qw),
-    );
-    carForward.y = 0;
-    if (carForward.lengthSq() < 1e-8) carForward.set(0, 0, 1);
-    carForward.normalize();
-    const rawYaw = Math.atan2(carForward.x, carForward.z);
+    const carTarget = temp.target;
     const cameraEyeHeight = 1.6 * Math.max(0.9, Math.cos(livePose.roll) * Math.cos(livePose.pitch));
     const teleported = cameraReady.current && cameraTarget.current.distanceToSquared(carTarget) > 1.44;
     if (!cameraReady.current || teleported) {
       cameraYawState.current = { yaw: rawYaw, ready: true };
       cameraTarget.current.copy(carTarget);
-      const initialForward = new THREE.Vector3(Math.sin(rawYaw), 0, Math.cos(rawYaw));
-      cameraPosition.current.copy(carTarget).addScaledVector(initialForward, -0.9).add(new THREE.Vector3(0, cameraEyeHeight, 0));
+      temp.smoothedForward.set(Math.sin(rawYaw), 0, Math.cos(rawYaw));
+      cameraPosition.current.copy(carTarget).addScaledVector(temp.smoothedForward, -0.9);
+      cameraPosition.current.y += cameraEyeHeight;
       cameraReady.current = true;
     }
 
-    const delta = Math.min(rawDelta, 0.1);
     stepFollowCameraYaw(cameraYawState.current, { yaw: rawYaw }, delta);
     const cameraYaw = cameraYawState.current.yaw;
     cameraTarget.current.lerp(carTarget, 1 - Math.exp(-delta / 0.18));
 
-    const forward = new THREE.Vector3(Math.sin(cameraYaw), 0, Math.cos(cameraYaw));
-    const desired = cameraTarget.current.clone().addScaledVector(forward, -0.9).add(new THREE.Vector3(0, cameraEyeHeight, 0));
-    cameraPosition.current.lerp(desired, 1 - Math.exp(-delta / 0.24));
+    temp.forward.set(Math.sin(cameraYaw), 0, Math.cos(cameraYaw));
+    temp.desired.copy(cameraTarget.current).addScaledVector(temp.forward, -0.9);
+    temp.desired.y += cameraEyeHeight;
+    cameraPosition.current.lerp(temp.desired, 1 - Math.exp(-delta / 0.24));
     camera.position.copy(cameraPosition.current);
     camera.lookAt(cameraTarget.current);
     const windowRef = window as unknown as Record<string, unknown>;
