@@ -1279,11 +1279,18 @@ export function drawTrack2DBase(
         }
         for (const face of cache.get(module.id)!) {
           if (face.laneIndex !== mesh.laneIndex) continue;
-          face.points.forEach((point, index) => {
-            const screen = transform.toScreen(point);
-            if (index) ctx.lineTo(screen.x, screen.y);
-            else ctx.moveTo(screen.x, screen.y);
-          });
+          const printPoint: ScreenPoint = { x: 0, y: 0 };
+          const write = transform.writeScreen;
+          for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
+            if (write) write(face.points[pointIndex]!, printPoint);
+            else {
+              const at = transform.toScreen(face.points[pointIndex]!);
+              printPoint.x = at.x;
+              printPoint.y = at.y;
+            }
+            if (pointIndex) ctx.lineTo(printPoint.x, printPoint.y);
+            else ctx.moveTo(printPoint.x, printPoint.y);
+          }
           ctx.closePath();
         }
         ctx.fillStyle = "rgba(255,255,255,0.5)";
