@@ -144,10 +144,6 @@ function cachedRgb(hex: string): RGB {
   return rgb;
 }
 
-function rgbToHex(rgb: RGB): string {
-  return `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
-}
-
 const mixedRgb: RGB = [0, 0, 0];
 function mixToHex(a: RGB, b: RGB, ratio: number): string {
   mixedRgb[0] = a[0] + (b[0] - a[0]) * ratio;
@@ -168,8 +164,11 @@ export function mixColor(a: string, b: string, ratio: number): string {
 }
 
 function darken(hex: string, factor: number): string {
-  const [r, g, b] = cachedRgb(hex);
-  return rgbToHex([r * factor, g * factor, b * factor]);
+  const rgb = cachedRgb(hex);
+  const red = Math.round(rgb[0] * factor).toString(16).padStart(2, "0");
+  const green = Math.round(rgb[1] * factor).toString(16).padStart(2, "0");
+  const blue = Math.round(rgb[2] * factor).toString(16).padStart(2, "0");
+  return `#${red}${green}${blue}`;
 }
 
 /** 全局调色板：在相邻锚点之间线性插值 */
