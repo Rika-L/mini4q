@@ -140,6 +140,17 @@ function freePoseOf(piece: { entry: { x: number; y: number; heading: number }; p
   };
 }
 
+/** 拖动期间 track.pieces 不变；uid→下标索引按 track 引用缓存，避免每帧多选预览重建全量 Map。 */
+const trackPieceIndexCache = new WeakMap<Track, Map<string, number>>();
+function trackPieceIndex(track: Track): Map<string, number> {
+  let index = trackPieceIndexCache.get(track);
+  if (!index) {
+    index = new Map(track.pieces.map((piece, pieceIndex) => [piece.uid, pieceIndex] as const));
+    trackPieceIndexCache.set(track, index);
+  }
+  return index;
+}
+
 /** 拖动过程中显示的赛道：把被拖动模块换成当前摆放位置，并固定紧随其后的模块 */
 export function trackWithDrag(track: Track, drag: DragState | null): Track {
   if (!drag) return track;
@@ -148,7 +159,7 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   const pieces = [...track.pieces];
   // 多选整组：预览时把所有选中模块都换成当前位姿
   if (drag.groupPoses) {
-    const indices = new Map(track.pieces.map((piece, pieceIndex) => [piece.uid, pieceIndex] as const));
+    const indices = trackPieceIndex(track);
     drag.groupPoses.forEach((pose, uid) => {
       const at = indices.get(uid) ?? -1;
       const current = pieces[at];
