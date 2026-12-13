@@ -238,7 +238,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         if (bank.frame) normal = rotateAxis(normal, bank.frame);
         return { ...point, x: point.x + normal.x, y: point.y + normal.y, z: point.z + normal.z };
       }
-      if (isAngleSlopeCatalogId(module.catalogId)) {
+      if (angleSlope) {
         const previous = mesh.left[Math.max(0, index - 1)]!;
         const next = mesh.left[Math.min(mesh.left.length - 1, index + 1)]!;
         const tangent = { x: next.x - previous.x, y: next.y - previous.y, z: next.z - previous.z };
