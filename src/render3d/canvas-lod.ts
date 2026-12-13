@@ -15,6 +15,9 @@ export const CANVAS_INTERACTIVE_LOD: CanvasLodOptions = {
 
 const KEEP_FIRST = new Set(["road", "wall", "base", "underside", "ground"]);
 
+/** 同一场景与同一配置的 LOD 结果可复用；视图切换会重新调用但场景几何不变。 */
+const lodCache = new WeakMap<KLVisualScene, Map<string, KLVisualScene>>();
+
 /**
  * 生成交互期间的简化场景。
  *
@@ -25,8 +28,19 @@ const KEEP_FIRST = new Set(["road", "wall", "base", "underside", "ground"]);
  * 不修改传入的 visual，避免影响固定视角的完整缓存。
  */
 export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOptions = CANVAS_INTERACTIVE_LOD): KLVisualScene {
+  let byKey = lodCache.get(visual);
+  if (byKey) {
+    const cached = byKey.get(`${options.maxFaces}:${options.lineStep}`);
+    if (cached) return cached;
+  } else {
+    byKey = new Map();
+    lodCache.set(visual, byKey);
+  }
   const faces = visual.faces as KLVisualFace[];
-  if (faces.length <= options.maxFaces) return visual;
+  if (faces.length <= options.maxFaces) {
+    byKey.set(`${options.maxFaces}:${options.lineStep}`, visual);
+    return visual;
+  }
 
   const important: KLVisualFace[] = [];
   const rest: KLVisualFace[] = [];
@@ -47,7 +61,7 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   const remaining = Math.max(0, options.maxFaces - important.length);
   const kept = [...pick(important, options.maxFaces), ...pick(rest, remaining)];
 
-  return {
+  const lod = {
     ...visual,
     faces: kept,
     lines: visual.lines
@@ -56,4 +70,6 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
     labels: [],
     difficultyLabels: [],
   } as KLVisualScene;
+  byKey.set(`${options.maxFaces}:${options.lineStep}`, lod);
+  return lod;
 }
