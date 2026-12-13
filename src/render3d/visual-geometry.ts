@@ -138,7 +138,7 @@ function normalize(vector: Vec3): Vec3 | null {
 }
 
 /** 折线相邻两点之间生成一条水平细带，端点高度沿用各自原始高度 */
-function ribbon(a: Vec3, b: Vec3): Vec3[] | null {
+function ribbon(a: Vec3, b: Vec3, out: Vec3[]): Vec3[] | null {
   const dx = b[0] - a[0];
   const dz = b[2] - a[2];
   const length = Math.hypot(dx, dz);
@@ -147,12 +147,11 @@ function ribbon(a: Vec3, b: Vec3): Vec3[] | null {
   const nz = (dx / length) * (LINE_WIDTH / 2);
   const ay = a[1] + LINE_LIFT;
   const by = b[1] + LINE_LIFT;
-  return [
-    [a[0] + nx, ay, a[2] + nz],
-    [a[0] - nx, ay, a[2] - nz],
-    [b[0] - nx, by, b[2] - nz],
-    [b[0] + nx, by, b[2] + nz],
-  ];
+  out[0] = [a[0] + nx, ay, a[2] + nz];
+  out[1] = [a[0] - nx, ay, a[2] - nz];
+  out[2] = [b[0] - nx, by, b[2] - nz];
+  out[3] = [b[0] + nx, by, b[2] + nz];
+  return out;
 }
 
 class VisualMeshBuilder {
@@ -322,12 +321,13 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   for (const line of scene.lines || []) {
     const { rgb } = parseColor(line.color, "#ffffff");
     const points = line.points || [];
+    const strip: Vec3[] = [];
     for (let index = 1; index < points.length; index++) {
       const from = toWorld(points[index - 1]);
       const to = toWorld(points[index]);
       if (!from || !to) continue;
-      const strip = ribbon(from, to);
-      if (strip) rails.addPolygon(strip, rgb);
+      const ribbonPoints = ribbon(from, to, strip);
+      if (ribbonPoints) rails.addPolygon(ribbonPoints, rgb);
     }
   }
 
@@ -408,12 +408,13 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   for (const line of scene.lines || []) {
     if (!matchesUid(line, selected)) continue;
     const points = line.points || [];
+    const strip: Vec3[] = [];
     for (let index = 1; index < points.length; index++) {
       const from = toWorld(points[index - 1]);
       const to = toWorld(points[index]);
       if (!from || !to) continue;
-      const strip = ribbon(from, to);
-      if (strip) builder.addPolygon(strip, rgb);
+      const ribbonPoints = ribbon(from, to, strip);
+      if (ribbonPoints) builder.addPolygon(ribbonPoints, rgb);
     }
   }
 
