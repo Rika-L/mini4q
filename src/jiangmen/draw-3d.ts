@@ -56,6 +56,16 @@ function highlightFacesByModule(scene: KLVisualScene): Map<string, HighlightFace
 const faceScreenPoints: ScreenPoint[] = [];
 const autoYawCache = new WeakMap<KLVisualScene, Map<string, number>>();
 const boundsCache = new WeakMap<KLVisualScene, Map<string, ProjectBounds>>();
+const ANGLE_CACHE_LIMIT = 8;
+
+/** Map 按插入顺序淘汰最旧条目，避免自由视角连续角度导致缓存无界增长。 */
+function cacheAngleEntry<T>(entry: Map<string, T>, key: string, value: T): void {
+  entry.set(key, value);
+  if (entry.size > ANGLE_CACHE_LIMIT) {
+    const oldest = entry.keys().next().value;
+    if (oldest !== undefined) entry.delete(oldest);
+  }
+}
 
 /** 取景边界只依赖场景几何与相机角度；复杂赛道上万点，按角度缓存避免每帧重扫。 */
 function projectBounds(scene: KLVisualScene, points: KLPoint[], yaw: number, pitch: number): ProjectBounds {
@@ -77,7 +87,7 @@ function projectBounds(scene: KLVisualScene, points: KLPoint[], yaw: number, pit
     if (y > bounds.maxY) bounds.maxY = y;
   }
   const target = entry ?? new Map<string, ProjectBounds>();
-  target.set(key, bounds);
+  cacheAngleEntry(target, key, bounds);
   if (!entry) boundsCache.set(scene, target);
   return bounds;
 }
@@ -194,7 +204,7 @@ function sortedDrawables(scene: KLVisualScene, yaw: number, pitch: number): Draw
     return layerA !== layerB ? layerA - layerB : depthOf(a) - depthOf(b);
   });
   const target = entry ?? new Map<string, Drawable[]>();
-  target.set(key, drawables);
+  cacheAngleEntry(target, key, drawables);
   if (!entry) drawablesCache.set(scene, target);
   return drawables;
 }

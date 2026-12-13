@@ -163,4 +163,26 @@ describe("drawTrack3D 线段缓存", () => {
     drawTrack3D(againA.ctx, 800, 600, scene, { ...options, previewYaw: yawA });
     expect(againA.calls).toEqual(firstA.calls);
   });
+
+  it("连续切换大量视角不会污染缓存输出", () => {
+    const track = {
+      ...createTrack(),
+      pieces: getCatalog(5)
+        .slice(0, 5)
+        .map((def, index) => createPiece(def.id, { uid: `piece-${index}` })),
+    };
+    const scene = buildVisualScene(buildLayout(track));
+    const referenceYaw = 0.9;
+    const reference = recordingContext();
+    drawTrack3D(reference.ctx, 800, 600, scene, { ...options, previewYaw: referenceYaw });
+
+    for (let index = 0; index < 40; index++) {
+      const ctx = recordingContext();
+      drawTrack3D(ctx.ctx, 800, 600, scene, { ...options, previewYaw: 0.3 + index * 0.05 });
+    }
+
+    const after = recordingContext();
+    drawTrack3D(after.ctx, 800, 600, scene, { ...options, previewYaw: referenceYaw });
+    expect(after.calls).toEqual(reference.calls);
+  });
 });
