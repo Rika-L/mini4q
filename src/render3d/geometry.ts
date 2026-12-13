@@ -548,9 +548,10 @@ const MESH_CACHE_LIMIT = 8;
 /** 把面列表按类型合并成几组网格；选中模块的路面与标线单独一组 */
 export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, selectedUids?: readonly string[]): TrackMesh {
   const extra = selectedUids?.length ? new Set(selectedUids) : null;
+  const head = selectedUid ? `${selectedUid.length}:${selectedUid}` : "-";
   const key = extra
-    ? `${selectedUid ?? ""}|${[...extra].sort().join(",")}`
-    : `${selectedUid ?? ""}|`;
+    ? `${head}|${[...extra].sort().map((uid) => `${uid.length}:${uid}`).join(",")}`
+    : `${head}|`;
   let byUid = meshCache.get(faces);
   if (byUid) {
     const cached = byUid.get(key);

@@ -29,6 +29,14 @@ describe("3D 面集合缓存", () => {
     expect(buildTrackMesh(faces, uid)).toBe(buildTrackMesh(faces, uid));
     expect(buildTrackMesh(faces, null)).toBe(buildTrackMesh(faces, null));
   });
+
+  it("含分隔符的 uid 组合不会与拆分后的 uid 串用缓存", () => {
+    const layout = buildLayout(BUILTIN_TRACKS[0]!);
+    const faces = buildTrackFaces(layout, "height");
+    const joined = buildTrackMesh(faces, null, ["a,b"]);
+    const split = buildTrackMesh(faces, null, ["a", "b"]);
+    expect(joined).not.toBe(split);
+  });
 });
 
 describe("3D 多选高亮", () => {

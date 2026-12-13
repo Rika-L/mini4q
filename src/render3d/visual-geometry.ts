@@ -416,7 +416,7 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   if (uids.length === 0) return null;
   const selected = new Set(uids.filter((uid) => Boolean(uid)));
   if (selected.size === 0) return null;
-  const cacheKey = [...selected].sort().join("\u0000");
+  const cacheKey = [...selected].sort().map((uid) => `${uid.length}:${uid}`).join("\u0000");
   const cachedEntry = highlightCache.get(scene);
   const cached = cachedEntry?.get(cacheKey);
   if (cached !== undefined) return cached;
