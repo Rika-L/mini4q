@@ -31,6 +31,24 @@ export const ROAD_PRINT_LABELS: Record<string, Array<[string, number]>> = {
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const GLYPHS = glyphs as unknown as Record<string, Glyph[]>;
 
+/** 字形边界只依赖静态字形表；路印面生成时避免每次对数百个矩形重复 reduce。 */
+const glyphBoundsCache = new Map<string, { x0: number; y0: number; x1: number; y1: number }>();
+function glyphBounds(text: string, glyph: Glyph[]): { x0: number; y0: number; x1: number; y1: number } {
+  const cached = glyphBoundsCache.get(text);
+  if (cached) return cached;
+  const bounds = glyph.reduce(
+    (acc, rect) => ({
+      x0: Math.min(acc.x0, rect[0]),
+      y0: Math.min(acc.y0, rect[1]),
+      x1: Math.max(acc.x1, rect[2]),
+      y1: Math.max(acc.y1, rect[3]),
+    }),
+    { x0: 1, y0: 1, x1: 0, y1: 0 },
+  );
+  glyphBoundsCache.set(text, bounds);
+  return bounds;
+}
+
 /** 按 u/v 裁剪字形：按 u/v 的阈值裁剪字形多边形 */
 function clipAxis(polygon: UV[], axis: "t" | "v", limit: number, keepGreater: boolean): UV[] {
   const result: UV[] = [];
@@ -108,15 +126,7 @@ export function roadPrintFaces(
     if (!glyph?.length) continue;
     const position = mode === "3d" && (key === "local-ab" || key === "local-small-ba") && text === "B" ? 51 / 96 : labelPosition;
 
-    const bounds = glyph.reduce(
-      (acc, rect) => ({
-        x0: Math.min(acc.x0, rect[0]),
-        y0: Math.min(acc.y0, rect[1]),
-        x1: Math.max(acc.x1, rect[2]),
-        y1: Math.max(acc.y1, rect[3]),
-      }),
-      { x0: 1, y0: 1, x1: 0, y1: 0 },
-    );
+    const bounds = glyphBounds(text, glyph);
     const corners = [
       [bounds.x0, bounds.y0],
       [bounds.x1, bounds.y0],
