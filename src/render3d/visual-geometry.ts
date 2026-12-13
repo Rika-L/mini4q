@@ -199,6 +199,28 @@ class VisualMeshBuilder {
     return this.indices.length === 0;
   }
 
+  /** 直接写入一个顶点并更新包围盒，供 addSupport 等固定形状场景省去中间数组。 */
+  pushVertex(point: Vec3, rgb: RGB): void {
+    this.positions.push(point[0], point[1], point[2]);
+    this.colors.push(rgb[0], rgb[1], rgb[2]);
+    this.bounds.minX = Math.min(this.bounds.minX, point[0]);
+    this.bounds.maxX = Math.max(this.bounds.maxX, point[0]);
+    this.bounds.minY = Math.min(this.bounds.minY, point[1]);
+    this.bounds.maxY = Math.max(this.bounds.maxY, point[1]);
+    this.bounds.minZ = Math.min(this.bounds.minZ, point[2]);
+    this.bounds.maxZ = Math.max(this.bounds.maxZ, point[2]);
+  }
+
+  /** 写入共享四顶点的四边形（扇形三角化），与 addPolygon 的四点情形完全一致但省去临时数组。 */
+  addQuad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, rgb: RGB): void {
+    const base = this.positions.length / 3;
+    this.pushVertex(a, rgb);
+    this.pushVertex(b, rgb);
+    this.pushVertex(c, rgb);
+    this.pushVertex(d, rgb);
+    this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+
   /** 扇形三角化任意多边形；少于 3 点直接跳过 */
   addPolygon(points: readonly Vec3[], rgb: RGB): void {
     if (points.length < 3) return;
@@ -285,20 +307,22 @@ function addSupport(builder: VisualMeshBuilder, from: Vec3, to: Vec3, rgb: RGB):
   const m = normalize(cross(n, unit));
   if (!m) return;
 
-  const corner = (base: Vec3, sn: number, sm: number): Vec3 => [
-    base[0] + (n[0] * sn + m[0] * sm) * SUPPORT_HALF_SIZE,
-    base[1] + (n[1] * sn + m[1] * sm) * SUPPORT_HALF_SIZE,
-    base[2] + (n[2] * sn + m[2] * sm) * SUPPORT_HALF_SIZE,
-  ];
   const signs: Array<[number, number]> = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
-  const bottom = signs.map(([sn, sm]) => corner(from, sn, sm));
-  const top = signs.map(([sn, sm]) => corner(to, sn, sm));
+  const bottom: Vec3[] = [];
+  const top: Vec3[] = [];
+  for (const [sn, sm] of signs) {
+    const offsetX = (n[0] * sn + m[0] * sm) * SUPPORT_HALF_SIZE;
+    const offsetY = (n[1] * sn + m[1] * sm) * SUPPORT_HALF_SIZE;
+    const offsetZ = (n[2] * sn + m[2] * sm) * SUPPORT_HALF_SIZE;
+    bottom.push([from[0] + offsetX, from[1] + offsetY, from[2] + offsetZ]);
+    top.push([to[0] + offsetX, to[1] + offsetY, to[2] + offsetZ]);
+  }
   for (let index = 0; index < 4; index++) {
     const next = (index + 1) % 4;
-    builder.addPolygon([bottom[index]!, bottom[next]!, top[next]!, top[index]!], rgb);
+    builder.addQuad(bottom[index]!, bottom[next]!, top[next]!, top[index]!, rgb);
   }
-  builder.addPolygon(top, rgb);
-  builder.addPolygon([...bottom].reverse(), rgb);
+  builder.addQuad(top[0]!, top[1]!, top[2]!, top[3]!, rgb);
+  builder.addQuad(bottom[3]!, bottom[2]!, bottom[1]!, bottom[0]!, rgb);
 }
 
 /**
