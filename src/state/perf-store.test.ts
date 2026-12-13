@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { measurePrepare, recordDraw, usePerfStore } from "./perf-store";
+import { measurePrepare, recordDraw, reportFrameIntervals, usePerfStore } from "./perf-store";
 
 describe("绘制耗时滑窗", () => {
   beforeEach(() => usePerfStore.getState().reset());
@@ -27,6 +27,18 @@ describe("绘制耗时滑窗", () => {
     expect(state.drawCount).toBe(1);
     expect(state.avgDrawMs).toBe(5);
     expect(state.p95DrawMs).toBe(5);
+  });
+
+  it("帧间隔批量上报只取最近 60 帧统计", () => {
+    const intervals = Array.from({ length: 100 }, (_, index) => index + 1);
+    reportFrameIntervals(intervals);
+    const state = usePerfStore.getState();
+    const window = intervals.slice(-60);
+    const sorted = [...window].sort((a, b) => a - b);
+    expect(state.frameMs).toBe(100);
+    expect(state.avgFrameMs).toBeCloseTo(window.reduce((sum, value) => sum + value, 0) / window.length);
+    expect(state.p95FrameMs).toBe(sorted[Math.floor(sorted.length * 0.95)]!);
+    expect(state.fps).toBeCloseTo(1000 / state.avgFrameMs);
   });
 });
 

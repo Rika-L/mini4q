@@ -125,10 +125,11 @@ export const usePerfStore = create<PerfState>((set) => ({
   reportFrames: (intervals) =>
     set((state) => {
       if (!intervals.length) return state;
-      const window = intervals.slice(-FRAME_WINDOW);
-      const { avg, p95 } = summarize(window, window.length);
+      const start = Math.max(0, intervals.length - FRAME_WINDOW);
+      const length = intervals.length - start;
+      const { avg, p95 } = summarize(intervals, length, start);
       return {
-        frameMs: window[window.length - 1]!,
+        frameMs: intervals[intervals.length - 1]!,
         avgFrameMs: avg,
         p95FrameMs: p95,
         fps: avg > 0 ? 1000 / avg : 0,
