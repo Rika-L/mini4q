@@ -354,8 +354,14 @@ export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: P
         ownBounds.maxY < otherBounds.minY || otherBounds.maxY < ownBounds.minY
       ) continue;
       const theirs = [other.samples.centerline, other.samples.left, other.samples.right];
-      if (own.some((line) => line.some((s) => pointInPolygon(s, other.samples.outline)))) overlaps += 1;
-      else if (theirs.some((line) => line.some((s) => pointInPolygon(s, samples.outline)))) overlaps += 1;
+      const otherOutline = other.samples.outline;
+      const ownOutline = samples.outline;
+      if (own.some((line) => line.some((s) =>
+        s.x >= otherBounds.minX && s.x <= otherBounds.maxX && s.y >= otherBounds.minY && s.y <= otherBounds.maxY &&
+        pointInPolygon(s, otherOutline)))) overlaps += 1;
+      else if (theirs.some((line) => line.some((s) =>
+        s.x >= ownBounds.minX && s.x <= ownBounds.maxX && s.y >= ownBounds.minY && s.y <= ownBounds.maxY &&
+        pointInPolygon(s, ownOutline)))) overlaps += 1;
     }
     return { overlaps, toStart: distance(samples.exit.x, samples.exit.y, start.x, start.y) };
   };
