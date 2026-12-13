@@ -111,6 +111,16 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     layout.modules.slice(0, unmodeledIndex < 0 ? undefined : unmodeledIndex).map((module) => module.id),
   );
   const solidMeshes = visual.meshes.filter((mesh: Mesh) => drawn.has(mesh.moduleId));
+  const solidMeshesByModule = new Map<string, Mesh[]>();
+  for (const mesh of solidMeshes) {
+    const bucket = solidMeshesByModule.get(mesh.moduleId);
+    if (bucket) bucket.push(mesh);
+    else solidMeshesByModule.set(mesh.moduleId, [mesh]);
+  }
+  const meshesByModuleSorted = (moduleId: string): Mesh[] => {
+    const meshes = solidMeshesByModule.get(moduleId) || [];
+    return meshes.length > 1 ? [...meshes].sort((a: Mesh, b: Mesh) => a.laneIndex - b.laneIndex) : meshes;
+  };
   const extentsPoints = solidMeshes.flatMap((mesh: Mesh) => [mesh.left, mesh.right]).flat();
   const geometryPoints = extentsPoints.length ? extentsPoints : [{ x: -40, y: -40, z: 0 }, { x: 40, y: 40, z: 0 }];
   const extents = geometryPoints.reduce(
@@ -541,7 +551,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const shell = (Number(shape.shellThickness) || 5) * unitsPerMm;
     const fallbackZ = (module.visualBank ? module.visualBank.baseZ : module.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
     const lowerCap = (point: Point): Point => (shape.intentionalClearance || module.visualBank ? { ...point, z: point.z - shell } : { ...point, z: fallbackZ });
-    const perLane = shape.kind === "cliff" || shape.kind === "single-side-jump" ? solidMeshes.filter((mesh: Mesh) => mesh.moduleId === module.id).sort((a: Mesh, b: Mesh) => a.laneIndex - b.laneIndex) : null;
+    const perLane = shape.kind === "cliff" || shape.kind === "single-side-jump" ? meshesByModuleSorted(module.id) : null;
     for (const port of ["inlet", "outlet"]) {
       if (connectedPorts.has(`${module.id}:${port}`) || visuallyJoinedCliffPorts.has(`${module.id}:${port}`)) continue;
       if (shape.kind === "single-side-jump" && port === "outlet") {
@@ -582,7 +592,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     if (!drawn.has(module.id)) continue;
     const def = moduleDefs[module.catalogId] as any;
     if (def?.family !== "ramp") continue;
-    const meshes = solidMeshes.filter((mesh: Mesh) => mesh.moduleId === module.id);
+    const meshes = solidMeshesByModule.get(module.id) || [];
     const point = meshes[Math.floor(meshes.length / 2)]?.points;
     if (point?.length) {
       labels.push({
@@ -595,14 +605,14 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
   for (const module of visual.modules) {
     if (!drawn.has(module.id) || !ROAD_PRINT_LABELS[module.catalogId]) continue;
-    const meshes = solidMeshes.filter((mesh: Mesh) => mesh.moduleId === module.id).sort((a: Mesh, b: Mesh) => a.laneIndex - b.laneIndex);
+    const meshes = meshesByModuleSorted(module.id);
     roadPrints.push(...roadPrintFaces(module.catalogId, meshes, "3d").map((face) => ({ ...face, moduleId: module.id })));
   }
 
   const labelIds = new Set(difficultyLabelModules(layout, moduleDefs).map((module: Module) => module.id));
   for (const module of visual.modules) {
     if (!drawn.has(module.id) || !labelIds.has(module.id)) continue;
-    const meshes = solidMeshes.filter((mesh: Mesh) => mesh.moduleId === module.id);
+    const meshes = solidMeshesByModule.get(module.id) || [];
     const point = meshes[Math.floor(meshes.length / 2)]?.points;
     if (point?.length) {
       difficultyLabels.push({
@@ -645,7 +655,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         const key = `${module.id}:${port}`;
         if (!point || distance(point, cut) >= 0.01 || point.z <= cut.z + 1 || dropHandled.has(key)) continue;
         dropHandled.add(key);
-        const meshes = solidMeshes.filter((mesh: Mesh) => mesh.moduleId === module.id).sort((a: Mesh, b: Mesh) => a.laneIndex - b.laneIndex);
+        const meshes = meshesByModuleSorted(module.id);
         if (!meshes.length) continue;
         const index = port === "inlet" ? 0 : -1;
         const upperLeft = meshes[0]!.left.at(index)!;
