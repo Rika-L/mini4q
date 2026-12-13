@@ -414,12 +414,8 @@ function drawModuleOutline(
   transform: KLTransform,
   style: OutlineStyle = {},
 ): void {
-  const outlines = isRainbowModule(module)
-    ? rainbowOutlines(layout, module)
-    : [append(module.boundaries[0]!, module.boundaries.at(-1)!.slice().reverse())];
   if (style.lineDash) ctx.setLineDash(style.lineDash);
-  for (const outline of outlines) {
-    tracePath(ctx, outline, transform, true);
+  const paintOutline = () => {
     if (style.fillStyle) {
       ctx.fillStyle = style.fillStyle;
       ctx.fill();
@@ -429,6 +425,17 @@ function drawModuleOutline(
       ctx.lineWidth = style.lineWidth || 2.5;
       ctx.stroke();
     }
+  };
+  if (isRainbowModule(module)) {
+    for (const outline of rainbowOutlines(layout, module)) {
+      ctx.beginPath();
+      traceSimplifiedPath(ctx, outline, transform);
+      ctx.closePath();
+      paintOutline();
+    }
+  } else {
+    traceMeshOutline(ctx, module.boundaries[0]!, module.boundaries.at(-1)!, transform, true);
+    paintOutline();
   }
   if (style.lineDash) ctx.setLineDash([]);
 }
