@@ -155,15 +155,9 @@ function drawChallengeLabels(
   const cameraY = camera.y;
   const items: LabelItem[] = [];
 
-  // 相机只有平移与缩放、无旋转：预计算的世界包围盒映射后仍是精确屏幕包围盒。
-  const obstacles: Rect[] = new Array(layout.pieces.length);
+  // 先收集难点标注；没有难点时跳过整份障碍物包围盒计算。
   for (let index = 0; index < layout.pieces.length; index++) {
     const piece = layout.pieces[index]!;
-    const left = halfW + (piece.bounds.minX - cameraX) * cameraScale;
-    const top = halfH + (piece.bounds.minY - cameraY) * cameraScale;
-    const right = halfW + (piece.bounds.maxX - cameraX) * cameraScale;
-    const bottom = halfH + (piece.bounds.maxY - cameraY) * cameraScale;
-    obstacles[index] = { x: left, y: top, w: right - left, h: bottom - top };
     if (!piece.def?.challenge) continue;
     const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
     if (!middle) continue;
@@ -174,6 +168,16 @@ function drawChallengeLabels(
     });
   }
   if (items.length === 0) return;
+  // 相机只有平移与缩放、无旋转：预计算的世界包围盒映射后仍是精确屏幕包围盒。
+  const obstacles: Rect[] = new Array(layout.pieces.length);
+  for (let index = 0; index < layout.pieces.length; index++) {
+    const piece = layout.pieces[index]!;
+    const left = halfW + (piece.bounds.minX - cameraX) * cameraScale;
+    const top = halfH + (piece.bounds.minY - cameraY) * cameraScale;
+    const right = halfW + (piece.bounds.maxX - cameraX) * cameraScale;
+    const bottom = halfH + (piece.bounds.maxY - cameraY) * cameraScale;
+    obstacles[index] = { x: left, y: top, w: right - left, h: bottom - top };
+  }
   ctx.font = `12px ${FONT}`;
   const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, {
     bounds: { x: 4, y: 4, w: size.width - 8, h: size.height - 8 },
