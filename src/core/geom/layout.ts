@@ -320,7 +320,9 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
   for (const piece of pieces) {
     const id = entryId.get(piece.index);
     if (id === undefined) continue;
-    const entry = { ...piece.entry, z: heights.get(merged.find(id)) ?? 0 };
+    const z = heights.get(merged.find(id)) ?? 0;
+    if (z === piece.entry.z) continue;
+    const entry = { ...piece.entry, z };
     const samples = samplePiece(piece.def!, entry, piece.flip, width, piece.piece.reverse);
     piece.entry = entry;
     piece.exit = samples.exit;
