@@ -195,12 +195,12 @@ export function drawTrack3D(
 
   const yaw0 = scene.previewYaw ?? Math.PI / 5;
   const pitch = scene.previewYaw != null && scene.moduleCount > 1 ? (25 * Math.PI) / 180 : Math.PI / 6;
-  const points = [
-    ...(scene.ground || []).flat(),
-    ...(scene.faces || []).flatMap((face) => face.points),
-    ...(scene.lines || []).flatMap((line) => line.points),
-    ...(scene.supports || []).flatMap((support) => [support.from, support.to]),
-  ];
+  // 原先的 flatMap 链会为复杂赛道创建多层临时数组；直接追加到单个数组即可。
+  const points: KLPoint[] = [];
+  points.push(...(scene.ground || []));
+  for (const face of scene.faces || []) points.push(...face.points);
+  for (const line of scene.lines || []) points.push(...line.points);
+  for (const support of scene.supports || []) points.push(support.from, support.to);
   if (!points.length) return;
 
   let yaw = yaw0;
