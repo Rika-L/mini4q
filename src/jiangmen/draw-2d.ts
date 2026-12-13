@@ -1456,6 +1456,8 @@ function drawConnectionCaps(
 ): void {
   const capLeft: ScreenPoint = { x: 0, y: 0 };
   const capRight: ScreenPoint = { x: 0, y: 0 };
+  const capFrom: ScreenPoint = { x: 0, y: 0 };
+  const capNext: ScreenPoint = { x: 0, y: 0 };
   const writeScreen = transform.writeScreen;
   const screen = (point: Point, out: ScreenPoint): ScreenPoint => {
     if (writeScreen) writeScreen(point, out);
@@ -1473,8 +1475,8 @@ function drawConnectionCaps(
     const atInlet = (connection.toPort || "inlet") === "inlet";
     const centerline = module.centerline || [];
     if (centerline.length < 2) continue;
-    const from = transform.toScreen(centerline.at(atInlet ? 0 : -1)!);
-    const next = transform.toScreen(centerline.at(atInlet ? 1 : -2)!);
+    const from = screen(centerline.at(atInlet ? 0 : -1)!, capFrom);
+    const next = screen(centerline.at(atInlet ? 1 : -2)!, capNext);
     const dx = atInlet ? next.x - from.x : from.x - next.x;
     const dy = atInlet ? next.y - from.y : from.y - next.y;
     const length = Math.hypot(dx, dy);
