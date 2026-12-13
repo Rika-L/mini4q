@@ -488,15 +488,25 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
     }
   });
 
+  let boundsMinX = bounds.minX;
+  let boundsMaxX = bounds.maxX;
+  let boundsMinZ = bounds.minZ;
+  let boundsMaxZ = bounds.maxZ;
+  let boundsMaxY = bounds.maxY;
   for (const face of faces) {
     for (const p of face.points) {
-      bounds.minX = Math.min(bounds.minX, p[0]);
-      bounds.maxX = Math.max(bounds.maxX, p[0]);
-      bounds.minZ = Math.min(bounds.minZ, p[2]);
-      bounds.maxZ = Math.max(bounds.maxZ, p[2]);
-      bounds.maxY = Math.max(bounds.maxY, p[1]);
+      if (p[0] < boundsMinX) boundsMinX = p[0];
+      if (p[0] > boundsMaxX) boundsMaxX = p[0];
+      if (p[2] < boundsMinZ) boundsMinZ = p[2];
+      if (p[2] > boundsMaxZ) boundsMaxZ = p[2];
+      if (p[1] > boundsMaxY) boundsMaxY = p[1];
     }
   }
+  bounds.minX = boundsMinX;
+  bounds.maxX = boundsMaxX;
+  bounds.minZ = boundsMinZ;
+  bounds.maxZ = boundsMaxZ;
+  bounds.maxY = boundsMaxY;
   if (!Number.isFinite(bounds.minX)) Object.assign(bounds, { minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
 
   return { faces, labels, archUids, bounds };
