@@ -64,6 +64,21 @@ const rotateAxis = (point: Point, frame: Point): Point => {
 };
 const dedupe = (values: number[]) => [...new Set(values)];
 
+/** strokeEdges/undersideEdges 只有 inlet/outlet 两个布尔量的 4 种组合，全局共享只读数组避免每面分配。 */
+const STROKE_EDGES = [
+  [true, false, true, false],
+  [true, true, true, false],
+  [true, false, true, true],
+  [true, true, true, true],
+] as const;
+const UNDERSIDE_EDGES = [
+  [false, true, false, true],
+  [false, true, true, true],
+  [true, true, false, true],
+  [true, true, true, true],
+] as const;
+const edgesIndex = (inletEdge: boolean, outletEdge: boolean) => (inletEdge ? 2 : 0) + (outletEdge ? 1 : 0);
+
 export interface SceneOptions {
   /** 世界高度注入（与 projectHeightColor 一致） */
   projectHeightColor?: (worldZMm: number, shape: SurfaceShape, localZMm: number, t: number) => string;
@@ -276,8 +291,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const to = indices[segment]!;
       const inletEdge = from === 0 && !inletConnected;
       const outletEdge = to === lastIndex && !outletConnected;
-      const strokeEdges = [true, outletEdge, true, inletEdge];
-      const undersideEdges = [inletEdge, true, outletEdge, true];
+      const edgeKey = edgesIndex(inletEdge, outletEdge);
+      const strokeEdges = STROKE_EDGES[edgeKey] as unknown as boolean[];
+      const undersideEdges = UNDERSIDE_EDGES[edgeKey] as unknown as boolean[];
       const quad = [mesh.left[from]!, mesh.left[to]!, mesh.right[to]!, mesh.right[from]!];
       // Loop-style changers route a lane over the top of the module. That
       // elevated surface is real road, not decoration: the car must be able to
