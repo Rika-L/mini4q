@@ -163,7 +163,11 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     let textWidth = textWidths.get(label.text);
     if (textWidth === undefined) {
       textWidth = ctx.measureText(label.text).width;
-      if (textWidths.size < 512) textWidths.set(label.text, textWidth);
+      if (textWidths.size >= 512) {
+        const oldest = textWidths.keys().next().value;
+        if (oldest !== undefined) textWidths.delete(oldest);
+      }
+      textWidths.set(label.text, textWidth);
     }
     const width = textWidth + LABEL_PADDING_X * 2;
     const left = base.x - width / 2;
