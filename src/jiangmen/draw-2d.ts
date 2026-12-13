@@ -801,12 +801,17 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
     const anchor = entry.label.point!;
     const anchorAngle = Math.atan2(anchor.y - center.y, anchor.x - center.x);
     const expanded: Box = { x: 0, y: 0, width: 0, height: 0 };
+    const scratchBox: Box = { x: 0, y: 0, width: 0, height: 0 };
     for (const direction of DIFFICULTY_LABEL_DIRECTIONS) {
       const directionAngle = direction.angle;
       for (const distance of distances) {
         const x = anchor.x + direction.x * distance;
         const y = anchor.y + direction.y * distance;
-        const box = { x: x - entry.width / 2, y: y - entry.height / 2, width: entry.width, height: entry.height };
+        const box = scratchBox;
+        box.x = x - entry.width / 2;
+        box.y = y - entry.height / 2;
+        box.width = entry.width;
+        box.height = entry.height;
         if (!inBounds(box)) continue;
         if (!clearOfBoxes(box, reserved, reservedMargin) || !clearOfBoxes(box, occupied, reservedMargin)) continue;
         expanded.x = box.x - clearance;
@@ -830,7 +835,7 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
         text: entry.label.text,
         index: entry.index,
         anchor: { x: anchor.x, y: anchor.y },
-        box,
+        box: { x: box.x, y: box.y, width: box.width, height: box.height },
         line: { x1: anchor.x, y1: anchor.y, x2: closestX, y2: closestY },
         cost: distance + 0.35 * leaderLength + 8 * angleDelta * unit,
       });
