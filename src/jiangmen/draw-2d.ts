@@ -1493,16 +1493,17 @@ function drawConnectionCaps(
     const dy = atInlet ? next.y - from.y : from.y - next.y;
     const length = Math.hypot(dx, dy);
     if (!length) continue;
-    const normal = { x: dx / length, y: dy / length };
+    const normalX = dx / length;
+    const normalY = dy / length;
     const radius = 0.75;
     for (const mesh of meshesForDrawing(layout, module)) {
       const left = screen(mesh.left.at(atInlet ? 0 : -1)!, capLeft);
       const right = screen(mesh.right.at(atInlet ? 0 : -1)!, capRight);
       ctx.beginPath();
-      ctx.moveTo(left.x - normal.x * radius, left.y - normal.y * radius);
-      ctx.lineTo(left.x + normal.x * radius, left.y + normal.y * radius);
-      ctx.lineTo(right.x + normal.x * radius, right.y + normal.y * radius);
-      ctx.lineTo(right.x - normal.x * radius, right.y - normal.y * radius);
+      ctx.moveTo(left.x - normalX * radius, left.y - normalY * radius);
+      ctx.lineTo(left.x + normalX * radius, left.y + normalY * radius);
+      ctx.lineTo(right.x + normalX * radius, right.y + normalY * radius);
+      ctx.lineTo(right.x - normalX * radius, right.y - normalY * radius);
       ctx.closePath();
       const shape = module.databaseShape;
       if (shape?.key === "rainbow-changer" && shape.lanes.length === 3) {
