@@ -869,11 +869,15 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   // 一个 zone 对会落入多个网格桶；早期用 zone id 拼 key 查询 pairs（其键实为 moduleId 对），
   // 格式不同导致去重失效，同一对在不同桶里被反复做 polygonsOverlap。此处显式按 zone 对去重。
   for (const bucket of buckets.values()) {
+    const checkedPairs = new Set<number>();
     for (let i = 0; i < bucket.length; i++) {
       const zi = bucket[i]!;
       const first = zones[zi]!;
       for (let j = i + 1; j < bucket.length; j++) {
         const zj = bucket[j]!;
+        const pairCode = zi * 1e6 + zj;
+        if (checkedPairs.has(pairCode)) continue;
+        checkedPairs.add(pairCode);
         const second = zones[zj]!;
         if (first.moduleIdx === second.moduleIdx || connected.has(modulePairCode(first.moduleIdx, second.moduleIdx))) continue;
         if (Math.abs(first.z - second.z) < 2 || first.maxX <= second.minX || second.maxX <= first.minX || first.maxY <= second.minY || second.maxY <= first.minY) continue;
