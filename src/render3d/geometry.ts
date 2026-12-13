@@ -126,6 +126,11 @@ const START_LINE = "#1e293b";
 const BASE_COLOR = HEIGHT_STOPS[0]![1].toLowerCase();
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+const HEX_DIGITS = "0123456789abcdef";
+function byteToHex(value: number): string {
+  const byte = Math.max(0, Math.min(255, Math.round(value)));
+  return HEX_DIGITS[byte >> 4]! + HEX_DIGITS[byte & 15]!;
+}
 
 function hexToRgb(hex: string): RGB {
   const value = Number.parseInt(hex.slice(1), 16);
@@ -150,10 +155,7 @@ function mixToHex(a: RGB, b: RGB, ratio: number): string {
   mixedRgb[0] = a[0] + (b[0] - a[0]) * ratio;
   mixedRgb[1] = a[1] + (b[1] - a[1]) * ratio;
   mixedRgb[2] = a[2] + (b[2] - a[2]) * ratio;
-  const red = Math.round(mixedRgb[0]).toString(16).padStart(2, "0");
-  const green = Math.round(mixedRgb[1]).toString(16).padStart(2, "0");
-  const blue = Math.round(mixedRgb[2]).toString(16).padStart(2, "0");
-  return `#${red}${green}${blue}`;
+  return `#${byteToHex(mixedRgb[0])}${byteToHex(mixedRgb[1])}${byteToHex(mixedRgb[2])}`;
 }
 
 /** 两种颜色按比例混合：ratio = 0 得到 a，1 得到 b */
@@ -177,10 +179,7 @@ export function mixColor(a: string, b: string, ratio: number): string {
 
 function darken(hex: string, factor: number): string {
   const rgb = cachedRgb(hex);
-  const red = Math.round(rgb[0] * factor).toString(16).padStart(2, "0");
-  const green = Math.round(rgb[1] * factor).toString(16).padStart(2, "0");
-  const blue = Math.round(rgb[2] * factor).toString(16).padStart(2, "0");
-  return `#${red}${green}${blue}`;
+  return `#${byteToHex(rgb[0] * factor)}${byteToHex(rgb[1] * factor)}${byteToHex(rgb[2] * factor)}`;
 }
 
 /** 全局调色板：在相邻锚点之间线性插值 */
