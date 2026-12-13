@@ -239,17 +239,15 @@ export function drawTrack3D(
     x: Math.cos(yaw) * point.x - Math.sin(yaw) * point.y,
     y: Math.sin(yaw) * Math.sin(pitch) * point.x + Math.cos(yaw) * Math.sin(pitch) * point.y - Math.cos(pitch) * zOf(point),
   });
-  const projected = points.map(projectRaw);
   // 复杂赛道会投影出上万个点，不能用 Math.min(...array) 展开，否则会爆栈。
-  const bounds = projected.reduce(
-    (acc, point) => ({
-      minX: Math.min(acc.minX, point.x),
-      maxX: Math.max(acc.maxX, point.x),
-      minY: Math.min(acc.minY, point.y),
-      maxY: Math.max(acc.maxY, point.y),
-    }),
-    { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
-  );
+  const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (const raw of points) {
+    const projected = projectRaw(raw);
+    bounds.minX = Math.min(bounds.minX, projected.x);
+    bounds.maxX = Math.max(bounds.maxX, projected.x);
+    bounds.minY = Math.min(bounds.minY, projected.y);
+    bounds.maxY = Math.max(bounds.maxY, projected.y);
+  }
   const fit = Math.min(
     (width - 2 * padding) / Math.max(bounds.maxX - bounds.minX, 1),
     (height - 64) / Math.max(bounds.maxY - bounds.minY, 1),
