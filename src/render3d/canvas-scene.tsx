@@ -70,6 +70,15 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
   const previousFreeViewRef = useRef(freeView);
   const rectRef = useRef<CanvasRect>({ left: 0, top: 0, width: 0, height: 0 });
   const staticCacheRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
+  const staticKeyRef = useRef<{ uid: string | null; uids: readonly string[] | undefined; key: string } | null>(null);
+  /** 选中列表引用未变时复用编码结果，避免每帧重复拼接 uid 字符串。 */
+  const staticKeyFor = (uid: string | null, uids: readonly string[] | undefined): string => {
+    const cached = staticKeyRef.current;
+    if (cached && cached.uid === uid && cached.uids === uids) return cached.key;
+    const key = encodeCanvasStaticKey(uid, uids);
+    staticKeyRef.current = { uid, uids, key };
+    return key;
+  };
   /** 让缓存内容失效但保留离屏画布，避免布局切换时反复分配上下文。 */
   const invalidateStaticCache = () => {
     const cache = staticCacheRef.current;
@@ -166,7 +175,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
 
       // 固定视角内容完全静态：缓存离屏结果，跳过自动选角与逐面绘制。
       if (!free) {
-        const key = `${width}x${height}x${dpr}|${labels}|${colorMode}|${rendererId}|${encodeCanvasStaticKey(selectedUid, selectedUids)}`;
+        const key = `${width}x${height}x${dpr}|${labels}|${colorMode}|${rendererId}|${staticKeyFor(selectedUid, selectedUids)}`;
         const cached = staticCacheRef.current;
         if (cached?.key === key) {
           ctx.drawImage(cached.canvas, 0, 0, width, height);
