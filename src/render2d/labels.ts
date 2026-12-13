@@ -62,7 +62,8 @@ export function layoutLabels(
   const gap = options.gap ?? defaults.gap;
   const padding = options.padding ?? defaults.padding;
   const placed: LabelBox[] = [];
-  const blocked = [...obstacles];
+  // 不复制 obstacles：调用方可能复用它，标签矩形单独收集，检查时一起遍历。
+  const placedRects: Rect[] = [];
 
   for (const item of items) {
     const w = measure(item.text) + 16;
@@ -80,11 +81,12 @@ export function layoutLabels(
       const center = { x: item.target.x + dir.x * reach, y: item.target.y + dir.y * reach };
       const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
       if (options.bounds && !inside(rect, options.bounds)) continue;
-      if (blocked.some((other) =>
+      const overlaps = (other: Rect) =>
         rect.x <= other.x + other.w + padding &&
         other.x <= rect.x + rect.w + padding &&
         rect.y <= other.y + other.h + padding &&
-        other.y <= rect.y + rect.h + padding)) continue;
+        other.y <= rect.y + rect.h + padding;
+      if (obstacles.some(overlaps) || placedRects.some(overlaps)) continue;
       chosen = { text: item.text, rect, anchor: edgePoint(center, rect, item.target), target: item.target };
       break;
     }
@@ -97,7 +99,7 @@ export function layoutLabels(
       chosen = { text: item.text, rect, anchor: edgePoint(center, rect, item.target), target: item.target };
     }
     placed.push(chosen);
-    blocked.push(chosen.rect);
+    placedRects.push(chosen.rect);
   }
 
   return placed;
