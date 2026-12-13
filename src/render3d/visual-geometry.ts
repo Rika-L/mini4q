@@ -245,6 +245,12 @@ class VisualMeshBuilder {
     if (points.length < 3) return;
     const base = this.positions.length / 3;
     let written = 0;
+    let minX = this.bounds.minX;
+    let maxX = this.bounds.maxX;
+    let minY = this.bounds.minY;
+    let maxY = this.bounds.maxY;
+    let minZ = this.bounds.minZ;
+    let maxZ = this.bounds.maxZ;
     for (const point of points) {
       const x = Number(point.x);
       const y = Number(point.y);
@@ -255,14 +261,20 @@ class VisualMeshBuilder {
       const wz = y * VISUAL_UNIT_SCALE;
       this.positions.push(wx, wy, wz);
       this.colors.push(rgb[0], rgb[1], rgb[2]);
-      this.bounds.minX = Math.min(this.bounds.minX, wx);
-      this.bounds.maxX = Math.max(this.bounds.maxX, wx);
-      this.bounds.minY = Math.min(this.bounds.minY, wy);
-      this.bounds.maxY = Math.max(this.bounds.maxY, wy);
-      this.bounds.minZ = Math.min(this.bounds.minZ, wz);
-      this.bounds.maxZ = Math.max(this.bounds.maxZ, wz);
+      if (wx < minX) minX = wx;
+      if (wx > maxX) maxX = wx;
+      if (wy < minY) minY = wy;
+      if (wy > maxY) maxY = wy;
+      if (wz < minZ) minZ = wz;
+      if (wz > maxZ) maxZ = wz;
       written++;
     }
+    this.bounds.minX = minX;
+    this.bounds.maxX = maxX;
+    this.bounds.minY = minY;
+    this.bounds.maxY = maxY;
+    this.bounds.minZ = minZ;
+    this.bounds.maxZ = maxZ;
     for (let index = 1; index < written - 1; index++) {
       this.indices.push(base, base + index, base + index + 1);
     }
