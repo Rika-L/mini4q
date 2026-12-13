@@ -62,6 +62,7 @@ function Mesh({ buffers, color, opacity = 1 }: { buffers: MeshBuffers; color?: s
     g.computeVertexNormals();
     return g;
   }, [buffers]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
   if (!geometry) return null;
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
