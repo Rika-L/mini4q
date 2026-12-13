@@ -547,6 +547,11 @@ class MeshBuilder {
     this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
+  /** 直接从 face.points 写入，省去逐面解构出的四个临时变量。 */
+  quadPoints(points: readonly [Vec3, Vec3, Vec3, Vec3], color: RGB): void {
+    this.quad(points[0], points[1], points[2], points[3], color);
+  }
+
   build(): MeshBuffers {
     return {
       positions: new Float32Array(this.positions),
@@ -612,22 +617,21 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
     const isSelected = selectedSet?.has(face.pieceUid) ?? false;
     const preservePalette = isSelected && selectedHasArch;
     const color = cachedColorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
-    const [a, b, c, d] = face.points;
     switch (face.type) {
       case "road":
       case "base":
       case "underside":
       case "pillar":
-        (isSelected && face.type === "road" ? selected : road).quad(a, b, c, d, color);
+        (isSelected && face.type === "road" ? selected : road).quadPoints(face.points, color);
         break;
       case "wall":
-        walls.quad(a, b, c, d, color);
+        walls.quadPoints(face.points, color);
         break;
       case "rail":
-        rails.quad(a, b, c, d, color);
+        rails.quadPoints(face.points, color);
         break;
       case "paint":
-        (isSelected ? selected : paint).quad(a, b, c, d, color);
+        (isSelected ? selected : paint).quadPoints(face.points, color);
         break;
     }
   }
