@@ -111,6 +111,8 @@ export interface DragState {
   flip: boolean;
   /** 按下处的世界坐标 */
   origin: { x: number; y: number };
+  /** 被拖模块在按下时布局中的下标；拖动期间布局不变，避免每帧按 uid 线性查找。 */
+  pieceIndex?: number;
   /**
    * 紧随其后、原本接在被拖模块上的模块。拖动只移动选中的模块，
    * 所以按下时先把这个模块固定在原位，避免它被新的出口带着走。
@@ -449,7 +451,7 @@ export const useEditorStore = create<EditorState>()(
               followers.push({ uid: nextPiece.piece.uid, pose: freePoseOf(nextPiece) });
             }
           }
-          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, groupFlips, followers, layout } });
+          set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, groupFlips, followers, layout, pieceIndex: index } });
           return;
         }
 
@@ -458,7 +460,7 @@ export const useEditorStore = create<EditorState>()(
         const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
         const selectedIndex = track.pieces.findIndex((piece) => piece.uid === uid);
         set({
-          drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], following, layout },
+          drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], following, layout, pieceIndex: index },
           selectedUid: uid,
           selection: selectedIndex >= 0 ? { anchor: selectedIndex, head: selectedIndex } : null,
         });
@@ -479,7 +481,7 @@ export const useEditorStore = create<EditorState>()(
         }
         // 复用按下时的布局：拖拽期间其它模块不动，吸附只需要这份静态数据
         const layout = drag.layout;
-        const piece = layout.pieces.find((p) => p.piece.uid === drag.uid);
+        const piece = drag.pieceIndex !== undefined ? layout.pieces[drag.pieceIndex] : layout.pieces.find((p) => p.piece.uid === drag.uid);
         if (!piece?.def) return;
         // 先按指针移动的位移摆出一个未吸附的位置，再让吸附决定最终位置
         const entry = {
