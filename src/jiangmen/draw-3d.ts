@@ -389,6 +389,10 @@ function drawFace(
   }
 }
 
+const scratchScreenA: ScreenPoint = { x: 0, y: 0 };
+const scratchScreenB: ScreenPoint = { x: 0, y: 0 };
+const scratchScreenC: ScreenPoint = { x: 0, y: 0 };
+
 /** 原 drawTrack3D() */
 export function drawTrack3D(
   ctx: CanvasRenderingContext2D,
@@ -483,8 +487,8 @@ export function drawTrack3D(
   }
 
   for (const support of scene.supports || []) {
-    const from = project(support.from, { x: 0, y: 0 });
-    const to = project(support.to, { x: 0, y: 0 });
+    const from = project(support.from, scratchScreenA);
+    const to = project(support.to, scratchScreenB);
     ctx.beginPath();
     ctx.moveTo(from.x, from.y);
     ctx.lineTo(to.x, to.y);
@@ -504,8 +508,8 @@ export function drawTrack3D(
     }
     const label = `${Math.round((maxZ - minZ) / 0.12 / 10)}cm`;
     let [a, b, c, d] = face.points as [KLPoint, KLPoint, KLPoint, KLPoint];
-    const projectedA = project(a, { x: 0, y: 0 });
-    const projectedB = project(b, { x: 0, y: 0 });
+    const projectedA = project(a, scratchScreenA);
+    const projectedB = project(b, scratchScreenB);
     if (projectedB.x < projectedA.x) {
       [a, b] = [b, a];
       [c, d] = [d, c];
@@ -515,7 +519,7 @@ export function drawTrack3D(
     if (span > 0 && drop > 0) {
       const from = projectedA;
       const to = projectedB;
-      const bottom = project(d, { x: 0, y: 0 });
+      const bottom = project(d, scratchScreenC);
       const size = Math.min(0.58 * drop, 0.16 * span);
       ctx.save();
       ctx.transform((to.x - from.x) / span, (to.y - from.y) / span, (bottom.x - from.x) / drop, (bottom.y - from.y) / drop, from.x, from.y);
