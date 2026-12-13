@@ -84,6 +84,8 @@ const DOUBLE_TAP_SLOP = 18;
 export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement | null>, { onTap, onDoubleTap, onDragStart, onDragMove, onDragEnd, onHover, onBoxSelect, onBoxChange, layout, pick }: GestureOptions) {
   const pointers = useRef(new Map<number, PointerSpot>());
   const gesture = useRef<Gesture | null>(null);
+  /** 手势期间缓存画布矩形：pointermove 不再每次 getBoundingClientRect 触发强制布局。 */
+  const rectRef = useRef<{ left: number; top: number } | null>(null);
   /** 本次按下的点击容差，触摸比鼠标更宽松 */
   const tapSlop = useRef(TAP_SLOP);
   /** 本次按下后移动过的距离，用来区分点击与拖动 */
@@ -121,7 +123,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
 
   const localPoint = useCallback(
     (event: { clientX: number; clientY: number }): PointerSpot => {
-      const rect = canvasRef.current?.getBoundingClientRect();
+      const rect = rectRef.current ?? canvasRef.current?.getBoundingClientRect();
       return {
         x: event.clientX - (rect?.left ?? 0),
         y: event.clientY - (rect?.top ?? 0),
@@ -197,6 +199,10 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
     (event: ReactPointerEvent<HTMLCanvasElement>) => {
       if (event.button === 1) event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
+      if (pointers.current.size === 0) {
+        const bounds = event.currentTarget.getBoundingClientRect();
+        rectRef.current = { left: bounds.left, top: bounds.top };
+      }
       const point = localPoint(event);
       pointers.current.set(event.pointerId, point);
       moved.current = 0;
@@ -366,6 +372,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
 
       if (pointers.current.size === 0) {
         gesture.current = null;
+        rectRef.current = null;
         // 保留最后一次点击用于双击判定；多指手势或取消时才清空
         if (multiTouch.current) lastTap.current = null;
         multiTouch.current = false;
