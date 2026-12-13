@@ -466,10 +466,9 @@ export function drawTrack3D(
   const roadPrints = scene.roadPrints || [];
   if (roadPrints.length) {
     ctx.beginPath();
-    const projected = { x: 0, y: 0 };
     for (const print of roadPrints) {
       print.points.forEach((point, index) => {
-        const at = project(point, projected);
+        const at = project(point, scratchScreenA);
         if (index) ctx.lineTo(at.x, at.y);
         else ctx.moveTo(at.x, at.y);
       });
