@@ -49,12 +49,23 @@ function cachedFixedView(track: TrackFaces): FixedViewCache {
   const cached = fixedViewCache.get(track);
   if (cached) return cached;
   const plate = plateFaces(track.bounds);
-  const all = [...plate, ...track.faces];
-  const projected = all.map((face) => face.points.map(project));
+  const projected: Projected[][] = new Array(plate.length + track.faces.length);
+  const fitPoints: Projected[] = [];
+  let index = 0;
+  for (const face of plate) {
+    const points = face.points.map(project);
+    projected[index++] = points;
+    for (const point of points) fitPoints.push(point);
+  }
+  for (const face of track.faces) {
+    const points = face.points.map(project);
+    projected[index++] = points;
+    for (const point of points) fitPoints.push(point);
+  }
   const built: FixedViewCache = {
     plate,
     projected,
-    fitPoints: projected.flat(),
+    fitPoints,
     order: sortFaces(track.faces),
   };
   fixedViewCache.set(track, built);
