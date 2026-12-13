@@ -26,6 +26,7 @@ const zOf = (point: KLPoint) => Number(point.z) || 0;
 /** 线段拆分只依赖 scene 的 lines 数组；Canvas 视图尺寸/缩放变化会重绘，但无需反复分配这些 Drawable。 */
 const segmentsCache = new WeakMap<KLVisualScene, Drawable[]>();
 const framingPointsCache = new WeakMap<KLVisualScene, KLPoint[]>();
+const drawablesCache = new WeakMap<KLVisualScene, Map<string, Drawable[]>>();
 type HighlightFace = { points: KLPoint[]; moduleId?: string; fromModuleId?: string };
 const highlightFacesCache = new WeakMap<KLVisualScene, Map<string, HighlightFace[]>>();
 
@@ -157,6 +158,45 @@ function lineSegments(scene: KLVisualScene): Drawable[] {
   }
   segmentsCache.set(scene, segments);
   return segments;
+}
+
+/** 面拼接、交叉重排、断崖切分与深度排序只依赖场景与相机角度；按 (scene, yaw, pitch) 缓存，避免每帧 O(n log n) 重排上万面。 */
+function sortedDrawables(scene: KLVisualScene, yaw: number, pitch: number): Drawable[] {
+  const key = `${yaw}:${pitch}`;
+  const entry = drawablesCache.get(scene);
+  const cached = entry?.get(key);
+  if (cached) return cached;
+  const sinYaw = Math.sin(yaw);
+  const cosYaw = Math.cos(yaw);
+  const sinPitch = Math.sin(pitch);
+  const cosPitch = Math.cos(pitch);
+  const depthCoefX = sinYaw * cosPitch;
+  const depthCoefY = cosYaw * cosPitch;
+  const depths = new WeakMap<Drawable, number>();
+  const depthOf = (item: Drawable) => {
+    const hit = depths.get(item);
+    if (hit !== undefined) return hit;
+    const points = item.points;
+    let total = 0;
+    for (let index = 0; index < points.length; index++) {
+      const point = points[index]!;
+      total += depthCoefX * point.x + depthCoefY * point.y + sinPitch * zOf(point);
+    }
+    const value = total / points.length + (item.depthBias || 0);
+    depths.set(item, value);
+    return value;
+  };
+  const faces = [...(scene.faces || []), ...lineSegments(scene)] as Drawable[];
+  const ordered = orderCrossingFaces(faces, scene.crossings || []);
+  const drawables = splitFacesByCut(ordered, scene.cliffCuts || [], yaw).sort((a, b) => {
+    const layerA = a.paintLayer || 0;
+    const layerB = b.paintLayer || 0;
+    return layerA !== layerB ? layerA - layerB : depthOf(a) - depthOf(b);
+  });
+  const target = entry ?? new Map<string, Drawable[]>();
+  target.set(key, drawables);
+  if (!entry) drawablesCache.set(scene, target);
+  return drawables;
 }
 
 /** 原 ee()：缩放 1 时不允许平移，放大后按画布尺寸夹紧 */
@@ -385,33 +425,9 @@ export function drawTrack3D(
     out.y = centerY + (rawY - centerMidY) * scale;
     return out;
   };
-  const depthCache = new WeakMap<Drawable, number>();
-  const depthCoefX = sinYaw * cosPitch;
-  const depthCoefY = cosYaw * cosPitch;
-  const depthOf = (item: Drawable) => {
-    const cached = depthCache.get(item);
-    if (cached !== undefined) return cached;
-    const points = item.points;
-    let total = 0;
-    for (let index = 0; index < points.length; index++) {
-      const point = points[index]!;
-      total += depthCoefX * point.x + depthCoefY * point.y + sinPitch * zOf(point);
-    }
-    const value = total / points.length + (item.depthBias || 0);
-    depthCache.set(item, value);
-    return value;
-  };
-
   drawFace(ctx, scene.ground, "#263440", null, undefined, true, project);
 
-  const segments = lineSegments(scene);
-  const faces: Drawable[] = [...(scene.faces || []), ...segments] as Drawable[];
-  const ordered = orderCrossingFaces(faces, scene.crossings || []);
-  const drawables = splitFacesByCut(ordered, scene.cliffCuts || [], yaw).sort((a, b) => {
-    const layerA = a.paintLayer || 0;
-    const layerB = b.paintLayer || 0;
-    return layerA !== layerB ? layerA - layerB : depthOf(a) - depthOf(b);
-  });
+  const drawables = sortedDrawables(scene, yaw, pitch);
   for (const face of drawables) {
     drawFace(ctx, face.points, face.color || "#d7d9d7", face.color || "#7d888e", face.strokeEdges, face.type !== "road-paint", project);
   }
