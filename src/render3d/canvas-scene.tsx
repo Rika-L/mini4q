@@ -204,7 +204,15 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
         pinch = null;
         return;
       }
-      const [first, second] = [...pointers.values()];
+      let first: PointerRecord | undefined;
+      let second: PointerRecord | undefined;
+      for (const record of pointers.values()) {
+        if (!first) first = record;
+        else {
+          second = record;
+          break;
+        }
+      }
       if (!first || !second) return;
       const distance = Math.hypot(first.x - second.x, first.y - second.y);
       const x = (first.x + second.x) / 2;
