@@ -38,6 +38,8 @@ const seamNormalsCache = new WeakMap<TrackLayout, Array<{ px: number; py: number
 type JoinedSeam = { x: number; y: number; ax: number; ay: number; bx: number; by: number };
 const joinedSeamsCache = new WeakMap<TrackLayout, JoinedSeam[]>();
 const PORT_ENDS = ["entry", "exit"] as const;
+/** 可选网格步长（厘米），网格模式下每帧查找，提为模块常量免重复分配。 */
+const GRID_STEPS = [1, 5, 10, 20, 50, 100];
 
 function joinedSeams(layout: TrackLayout): JoinedSeam[] {
   const cached = joinedSeamsCache.get(layout);
@@ -363,7 +365,7 @@ export function drawJiangmenTrack2D(
   }
 
   const heightMode = input.colorMode !== "family";
-  const gridStepCm = [1, 5, 10, 20, 50, 100].find((step) => step === input.gridStep) ?? 10;
+  const gridStepCm = GRID_STEPS.find((step) => step === input.gridStep) ?? 10;
   const gridStepPx = (gridStepCm / CM_TO_UNITS) * camera.scale;
   // 江门绘制器按屏幕像素画装饰网格；这里把仓库的厘米步长换算成当前缩放下的像素间距。
   // 小于 10px 时直接隐藏，避免高密度网格把赛道淹掉。
