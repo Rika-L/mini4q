@@ -22,12 +22,14 @@ export interface SaveImageOptions {
 }
 
 export async function saveTrackImage(track: Track, options: SaveImageOptions = {}): Promise<"shared" | "downloaded"> {
-  const { stats } = analyzeTrack(track).layout;
+  const { layout } = analyzeTrack(track);
+  const { stats } = layout;
   const caption = `${track.name} · ${stats.pieceCount} 个模块 · 总长 ${stats.totalLength.toFixed(2)} m · 场地 ${(stats.footprint.w / 100).toFixed(2)} × ${(stats.footprint.h / 100).toFixed(2)} m`;
   const canvas = renderTrackImage(track, {
     width: 1600,
     watermark: WATERMARK,
     caption,
+    layout,
     showLabels: options.showLabels ?? true,
     colorMode: options.colorMode ?? DEFAULT_COLOR_MODE,
     rendererId: options.rendererId,

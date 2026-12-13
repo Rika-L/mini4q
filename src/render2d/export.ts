@@ -25,6 +25,8 @@ export interface RenderImageOptions {
   showLabels?: boolean;
   colorMode?: "family" | "height";
   rendererId?: RendererId;
+  /** 已求解的布局；提供时跳过内部重复的 analyzeTrack。 */
+  layout?: TrackLayout;
 }
 
 /** 底部说明区域的高度（像素） */
@@ -110,7 +112,7 @@ export function fitCaptionFont(ctx: CanvasRenderingContext2D, text: string, maxW
 
 export function renderTrackImage(track: Track, options: RenderImageOptions = {}): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
-  const layout: TrackLayout = analyzeTrack(track).layout;
+  const layout: TrackLayout = options.layout ?? analyzeTrack(track).layout;
   const bounds = renderedBounds(layout);
   const width = options.width ?? 1600;
   const padding = options.padding ?? 60;
