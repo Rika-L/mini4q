@@ -281,17 +281,23 @@ function sortMeshesByStack(meshes: Mesh[], def: Module): Mesh[] {
 }
 
 const meshesByModuleCache = new WeakMap<KLLayout, Map<string, Mesh[]>>();
-const difficultySceneCache = new WeakMap<KLLayout, {
+type DifficultyScene = {
   difficultyLabels: Array<{ moduleId: string; text?: string; point: Point }>;
   faces: Array<{ type: string; points: Point[] }>;
-}>();
+};
+const difficultySceneCache = new WeakMap<KLLayout, WeakMap<TrackMeta, DifficultyScene>>();
 
 /** 难点标注的静态输入只依赖 layout 与目录；缓存标签源和路面轮廓，避免每帧重建。 */
 function difficultyLabelsScene(
   layout: KLLayout,
   trackMeta: TrackMeta,
-): { difficultyLabels: Array<{ moduleId: string; text?: string; point: Point }>; faces: Array<{ type: string; points: Point[] }> } {
-  const cached = difficultySceneCache.get(layout);
+): DifficultyScene {
+  let byMeta = difficultySceneCache.get(layout);
+  if (!byMeta) {
+    byMeta = new WeakMap();
+    difficultySceneCache.set(layout, byMeta);
+  }
+  const cached = byMeta.get(trackMeta);
   if (cached) return cached;
   const difficultyLabels = difficultyLabelModules(layout, trackMeta).flatMap((module) => {
     const def = trackMeta[module.catalogId];
@@ -300,7 +306,7 @@ function difficultyLabelsScene(
   });
   const faces = (layout.meshes || []).map((mesh) => ({ type: "road", points: append(mesh.left, mesh.right.slice().reverse()) }));
   const scene = { difficultyLabels, faces };
-  difficultySceneCache.set(layout, scene);
+  byMeta.set(trackMeta, scene);
   return scene;
 }
 
