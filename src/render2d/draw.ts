@@ -156,20 +156,11 @@ function drawChallengeLabels(
     });
   if (items.length === 0) return;
 
+  // 相机只有平移与缩放、无旋转：预计算的世界包围盒映射后仍是精确屏幕包围盒。
   const obstacles: Rect[] = layout.pieces.map((piece) => {
-    const bounds = piece.samples.outline.reduce(
-      (acc, p) => {
-        const screen = toScreen(p);
-        return {
-          minX: Math.min(acc.minX, screen.x),
-          maxX: Math.max(acc.maxX, screen.x),
-          minY: Math.min(acc.minY, screen.y),
-          maxY: Math.max(acc.maxY, screen.y),
-        };
-      },
-      { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
-    );
-    return { x: bounds.minX, y: bounds.minY, w: bounds.maxX - bounds.minX, h: bounds.maxY - bounds.minY };
+    const topLeft = toScreen({ x: piece.bounds.minX, y: piece.bounds.minY });
+    const bottomRight = toScreen({ x: piece.bounds.maxX, y: piece.bounds.maxY });
+    return { x: topLeft.x, y: topLeft.y, w: bottomRight.x - topLeft.x, h: bottomRight.y - topLeft.y };
   });
   ctx.font = `12px ${FONT}`;
   const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, {
