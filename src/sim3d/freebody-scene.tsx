@@ -15,6 +15,8 @@ import type { VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
 
 const CAR_HEIGHT = 0.045;
+/** E2E 报告里的车道索引固定为五条，避免每帧重建数组。 */
+const LANE_INDICES = Array.from({ length: 5 }, (_, index) => index);
 
 /** Convert a real frame delta into simulated time, with a stall guard. */
 export function simulationDeltaFor(rawDelta: number, rate: number): number {
@@ -229,7 +231,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         x: state.position.x,
         y: state.position.y,
         z: state.position.z,
-        distances: Array.from({ length: 5 }, (_, index) => index),
+        distances: LANE_INDICES,
         progress: state.distance,
         speed: state.speed,
         airborne: !state.grounded,
