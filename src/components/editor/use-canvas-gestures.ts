@@ -80,6 +80,8 @@ export const TOUCH_TAP_SLOP = 10;
 export const DOUBLE_TAP_INTERVAL_MS = 320;
 /** 两次点击落在多大屏幕距离内才算双击 */
 const DOUBLE_TAP_SLOP = 18;
+/** 捏合中点缓冲：pointermove 高频路径避免逐帧分配临时点 */
+const pinchMidScratch: PointerSpot = { x: 0, y: 0 };
 
 export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement | null>, { onTap, onDoubleTap, onDragStart, onDragMove, onDragEnd, onHover, onBoxSelect, onBoxChange, layout, pick }: GestureOptions) {
   const pointers = useRef(new Map<number, PointerSpot>());
@@ -328,11 +330,12 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         }
       }
       if (!a || !b) return;
-      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      pinchMidScratch.x = (a.x + b.x) / 2;
+      pinchMidScratch.y = (a.y + b.y) / 2;
       const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
       // 先以起始中点为中心缩放，再跟随中点的移动平移
-      const zoomed = zoomCamera(active.camera, distance / active.distance, active.origin, viewport);
-      setCamera(panCamera(zoomed, mid.x - active.origin.x, mid.y - active.origin.y));
+      const zoomed = zoomCamera(active.camera, distance / active.distance, pinchMidScratch, viewport);
+      setCamera(panCamera(zoomed, pinchMidScratch.x - active.origin.x, pinchMidScratch.y - active.origin.y));
     },
     [applyDrag, hitUid, localPoint, onBoxChange, onHover, resolve, toWorld],
   );
