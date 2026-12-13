@@ -111,6 +111,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     layout.modules.slice(0, unmodeledIndex < 0 ? undefined : unmodeledIndex).map((module) => module.id),
   );
   const solidMeshes = visual.meshes.filter((mesh: Mesh) => drawn.has(mesh.moduleId));
+  const connectedConnections = (layout.connections || []).filter((connection: any) => connection.connected);
   const solidMeshesByModule = new Map<string, Mesh[]>();
   for (const mesh of solidMeshes) {
     const bucket = solidMeshesByModule.get(mesh.moduleId);
@@ -419,7 +420,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     });
   };
 
-  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
+  for (const connection of connectedConnections) {
     const fromPort = connection.fromPort || "outlet";
     const toPort = connection.toPort || "inlet";
     const fromEnds = wallEnds(connection.from, fromPort);
@@ -476,7 +477,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   };
   const edgeCenter = (face: Face, port: string) => midpoint(...(edgePairs(face, port)[0] as [Point, Point]));
 
-  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
+  for (const connection of connectedConnections) {
     const fromPort = connection.fromPort || "outlet";
     const toPort = connection.toPort || "inlet";
     const isJump =
@@ -623,7 +624,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
+  for (const connection of connectedConnections) {
     const port = connection.toPort || "inlet";
     const index = port === "inlet" ? 0 : -1;
     for (const mesh of solidMeshes) {
