@@ -492,11 +492,11 @@ export function drawTrack3D(
   if (roadPrints.length) {
     ctx.beginPath();
     for (const print of roadPrints) {
-      print.points.forEach((point, index) => {
-        const at = project(point, scratchScreenA);
+      for (let index = 0; index < print.points.length; index++) {
+        const at = project(print.points[index]!, scratchScreenA);
         if (index) ctx.lineTo(at.x, at.y);
         else ctx.moveTo(at.x, at.y);
-      });
+      }
       ctx.closePath();
     }
     ctx.fillStyle = "rgba(255,255,255,0.5)";
