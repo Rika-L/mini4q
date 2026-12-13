@@ -25,6 +25,7 @@ const zOf = (point: KLPoint) => Number(point.z) || 0;
 /** 线段拆分只依赖 scene 的 lines 数组；Canvas 视图尺寸/缩放变化会重绘，但无需反复分配这些 Drawable。 */
 const segmentsCache = new WeakMap<KLVisualScene, Drawable[]>();
 const framingPointsCache = new WeakMap<KLVisualScene, KLPoint[]>();
+const faceScreenPoints: ScreenPoint[] = [];
 
 /** 取景用的全部点只依赖 scene 的几何数据；自动选角与边界计算只读，不修改点对象。 */
 function framingPoints(scene: KLVisualScene): KLPoint[] {
@@ -180,10 +181,13 @@ function drawFace(
 ): void {
   if (!points || !points.length) return;
   ctx.beginPath();
-  const screen: ScreenPoint[] = [];
+  while (faceScreenPoints.length < points.length) faceScreenPoints.push({ x: 0, y: 0 });
+  const screen = faceScreenPoints;
   for (let index = 0; index < points.length; index++) {
     const at = project(points[index]!);
-    screen.push(at);
+    const target = screen[index]!;
+    target.x = at.x;
+    target.y = at.y;
     if (index) ctx.lineTo(at.x, at.y);
     else ctx.moveTo(at.x, at.y);
   }
