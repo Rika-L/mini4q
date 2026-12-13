@@ -1,4 +1,5 @@
 import type { Track } from "@/core/model/types";
+import type { TrackLayout } from "@/core/geom";
 import type { RendererId } from "@/state/editor-store";
 import { canvasToBlob, renderTrackImage } from "@/render2d/export";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
@@ -17,12 +18,13 @@ export interface SaveImageOptions {
   showLabels?: boolean;
   colorMode?: "family" | "height";
   rendererId?: RendererId;
+  layout?: TrackLayout;
   /** 是否优先尝试系统分享（手机端） */
   share?: boolean;
 }
 
 export async function saveTrackImage(track: Track, options: SaveImageOptions = {}): Promise<"shared" | "downloaded"> {
-  const { layout } = analyzeTrack(track);
+  const layout = options.layout ?? analyzeTrack(track).layout;
   const { stats } = layout;
   const caption = `${track.name} · ${stats.pieceCount} 个模块 · 总长 ${stats.totalLength.toFixed(2)} m · 场地 ${(stats.footprint.w / 100).toFixed(2)} × ${(stats.footprint.h / 100).toFixed(2)} m`;
   const canvas = renderTrackImage(track, {

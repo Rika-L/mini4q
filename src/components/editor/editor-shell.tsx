@@ -83,10 +83,10 @@ export function EditorShell() {
   // 稳定回调：包装成新箭头函数会让快捷键 effect 每次渲染都重绑监听器
   const handleSaveShortcut = useCallback(() => { void save(); }, [save]);
   const handleSaveImage = useCallback(() => {
-    void saveTrackImage(track, { showLabels, colorMode, rendererId })
+    void saveTrackImage(track, { showLabels, colorMode, rendererId, layout: analysis.layout })
       .then((result) => toast.success(result === "shared" ? "已打开系统分享" : "图片已保存"))
       .catch((error: unknown) => toast.error("保存图片失败", { description: error instanceof Error ? error.message : undefined }));
-  }, [track, showLabels, colorMode, rendererId]);
+  }, [track, showLabels, colorMode, rendererId, analysis.layout]);
   const handleExportFile = useCallback(() => {
     exportTrackFile(track);
     toast.success("赛道文件已导出");
