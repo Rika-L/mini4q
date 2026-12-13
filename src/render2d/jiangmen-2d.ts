@@ -1,4 +1,4 @@
-import { isPortConnected, normalizeAngle, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
+import { normalizeAngle, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { drawTrack2D, type KLCatalogDef, type KLLayout } from "@/jiangmen";
 import type { KLTransform } from "@/jiangmen/types";
@@ -31,13 +31,9 @@ interface JiangmenDrawInput {
 const layoutCache = new WeakMap<TrackLayout, KLLayout>();
 const planLayoutCache = new WeakMap<TrackLayout, KLLayout>();
 const familyCatalogCache = new WeakMap<TrackLayout, Record<string, KLCatalogDef>>();
-const connectedSeamsCache = new WeakMap<TrackLayout, boolean[]>();
-const seamNormalsCache = new WeakMap<TrackLayout, Array<{ px: number; py: number } | null>>();
-
 /** 接缝的静态几何：端口位置与切线方向只依赖布局，相机变化只影响屏幕中心。 */
 type JoinedSeam = { x: number; y: number; ax: number; ay: number; bx: number; by: number };
 const joinedSeamsCache = new WeakMap<TrackLayout, JoinedSeam[]>();
-const PORT_ENDS = ["entry", "exit"] as const;
 /** 可选网格步长（厘米），网格模式下每帧查找，提为模块常量免重复分配。 */
 const GRID_STEPS = [1, 5, 10, 20, 50, 100];
 
@@ -87,37 +83,6 @@ function getDefaultLayout(layout: TrackLayout): KLLayout {
   const solved = buildTrackLayout(layout);
   layoutCache.set(layout, solved);
   return solved;
-}
-
-/** 连接判定只依赖布局几何；相机/选中变化会重绘，但无需重复 O(n²) 扫描所有端口。 */
-function connectedSeams(layout: TrackLayout): boolean[] {
-  const cached = connectedSeamsCache.get(layout);
-  if (cached) return cached;
-  const pieces = layout.pieces;
-  const seams: boolean[] = [];
-  for (let index = 0; index < pieces.length; index++) {
-    seams.push(
-      isPortConnected(pieces, index, "entry"),
-      isPortConnected(pieces, index, "exit"),
-    );
-  }
-  connectedSeamsCache.set(layout, seams);
-  return seams;
-}
-
-/** 每个端口的接缝法向偏移只依赖布局；绘制每帧投影时复用，避免重复三角函数。 */
-function seamNormals(layout: TrackLayout, halfWidth: number): Array<{ px: number; py: number } | null> {
-  const cached = seamNormalsCache.get(layout);
-  if (cached) return cached;
-  const normals: Array<{ px: number; py: number } | null> = [];
-  for (const piece of layout.pieces) {
-    for (const port of [piece.entry, piece.exit]) {
-      const rad = (port.heading * Math.PI) / 180;
-      normals.push({ px: -Math.sin(rad) * halfWidth, py: Math.cos(rad) * halfWidth });
-    }
-  }
-  seamNormalsCache.set(layout, normals);
-  return normals;
 }
 
 const FAMILY_FILL: Record<string, string> = {
@@ -418,49 +383,4 @@ export function drawJiangmenTrack2D(
   }
 
   blendJoinedSeams(ctx, layout, camera, size, dpr);
-  drawModuleSeams(ctx, layout, camera, size, dpr);
-}
-
-/**
- * 在已连接端口处画模块分界线。
- *
- * 江门绘制器逐模块独立填充，端口精确对接后车道线连续，看不出模块边界。
- * 这里在所有绘制完成后，按已连接端口的中心与赛道半宽补一条横跨五轨的线，
- * 让「接上了」和「哪里是接缝」同时可见。只画已连接端口，断开的末端不画。
- */
-function drawModuleSeams(
-  ctx: CanvasRenderingContext2D,
-  layout: TrackLayout,
-  camera: Camera,
-  size: ScreenSize,
-  dpr: number,
-): void {
-  const pieces = layout.pieces;
-  const seams = connectedSeams(layout);
-  const half = TRACK_WIDTH[5] / 2;
-  const normals = seamNormals(layout, half);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.strokeStyle = "#8F8C86";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  const originX = size.width / 2 - camera.x * camera.scale;
-  const originY = size.height / 2 - camera.y * camera.scale;
-  const scale = camera.scale;
-  for (let i = 0; i < pieces.length; i++) {
-    const piece = pieces[i]!;
-    if (!piece.def || piece.samples.outline.length === 0) continue;
-    for (const end of PORT_ENDS) {
-      const endIndex = i * 2 + (end === "entry" ? 0 : 1);
-      if (!seams[endIndex]) continue;
-      const port = end === "entry" ? piece.entry : piece.exit;
-      const normal = normals[endIndex]!;
-      const px = normal.px;
-      const py = normal.py;
-      const centerX = originX + port.x * scale;
-      const centerY = originY + port.y * scale;
-      ctx.moveTo(centerX + px * scale, centerY + py * scale);
-      ctx.lineTo(centerX - px * scale, centerY - py * scale);
-    }
-  }
-  ctx.stroke();
 }
