@@ -407,6 +407,9 @@ function drawModuleSeams(
   ctx.strokeStyle = "#8F8C86";
   ctx.lineWidth = 1;
   ctx.beginPath();
+  const originX = size.width / 2 - camera.x * camera.scale;
+  const originY = size.height / 2 - camera.y * camera.scale;
+  const scale = camera.scale;
   for (let i = 0; i < pieces.length; i++) {
     const piece = pieces[i]!;
     if (!piece.def || piece.samples.outline.length === 0) continue;
@@ -417,16 +420,10 @@ function drawModuleSeams(
       const normal = normals[endIndex]!;
       const px = normal.px;
       const py = normal.py;
-      const a = {
-        x: size.width / 2 + (port.x + px - camera.x) * camera.scale,
-        y: size.height / 2 + (port.y + py - camera.y) * camera.scale,
-      };
-      const b = {
-        x: size.width / 2 + (port.x - px - camera.x) * camera.scale,
-        y: size.height / 2 + (port.y - py - camera.y) * camera.scale,
-      };
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+      const centerX = originX + port.x * scale;
+      const centerY = originY + port.y * scale;
+      ctx.moveTo(centerX + px * scale, centerY + py * scale);
+      ctx.lineTo(centerX - px * scale, centerY - py * scale);
     }
   }
   ctx.stroke();
