@@ -1256,10 +1256,12 @@ export function drawTrack2DBase(
     if (module.id === excluded) continue;
     if (module.catalogId === "crossover" && !module.databaseShape) {
       const angle = (module.pose.angle * Math.PI) / 180;
+      const cosine = Math.cos(angle);
+      const sine = Math.sin(angle);
       const rotatePoints = (points: Array<{ x: number; y: number }>): Point[] =>
         points.map((point) => ({
-          x: module.pose.x + point.x * Math.cos(angle) - point.y * Math.sin(angle),
-          y: module.pose.y + point.x * Math.sin(angle) + point.y * Math.cos(angle),
+          x: module.pose.x + point.x * cosine - point.y * sine,
+          y: module.pose.y + point.x * sine + point.y * cosine,
         }));
       for (const surface of crossoverVisual.crossoverSurfaces(Number(defs.laneCount) || 5)) {
         tracePath(ctx, rotatePoints(surface.outline), transform, true);
