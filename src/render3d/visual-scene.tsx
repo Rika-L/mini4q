@@ -180,19 +180,20 @@ function createLabelTexture(text: string): LabelTexture {
 function LabelSprite({ label, span }: { label: KLVisualLabel; span: number }) {
   const text = label.text?.trim() || "标注";
   const image = useMemo(() => labelTexture(text), [text]);
+  const lift = Math.max(0.02, Math.min(span * 0.035, 0.35));
+  const leaderPoints = useMemo<[number, number, number][]>(() => [[0, 0, 0], [0, lift, 0]], [lift]);
 
   const point = label.point;
   if (!point) return null;
 
   const [x, y, z] = scenePointToWorld(point);
   // 长赛道用 span 限制相对尺寸，单零件也不会因固定像素比例把标签撑得过大。
-  const lift = Math.max(0.02, Math.min(span * 0.035, 0.35));
   const spriteWidth = Math.min(span * 0.3, Math.max(span * 0.06, image.width * LABEL_PIXEL_SCALE));
   const spriteHeight = spriteWidth * (image.height / image.width);
 
   return (
     <group position={[x, y, z]}>
-      <Line points={[[0, 0, 0], [0, lift, 0]]} color="#7dd3fc" lineWidth={1.4} />
+      <Line points={leaderPoints} color="#7dd3fc" lineWidth={1.4} />
       <sprite
         position={[0, lift + spriteHeight / 2, 0]}
         scale={[spriteWidth, spriteHeight, 1]}
