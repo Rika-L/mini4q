@@ -136,14 +136,33 @@ export function drawVisualIsometric(
   // 画家算法：远三角形先画；透明的 drop-face 统一留到最后叠加
   const ordered = sortedTriangles(triangles);
 
+  // 连续同色三角形合并到单个 path，减少 beginPath/fill 的 canvas 调用次数；
+  // 同色填充的叠加结果与逐个填充一致（默认 nonzero winding）。
+  let batchColor: string | null = null;
   for (const triangle of ordered) {
-    ctx.beginPath();
+    // 透明面逐个 fill 以保留重叠处的 alpha 叠加；仅不透明面可合并 path。
+    if (triangle.transparent) {
+      if (batchColor !== null) { ctx.fill(); batchColor = null; }
+      ctx.beginPath();
+      ctx.moveTo(triangle.ax * fitScale + fitOffsetX, triangle.ay * fitScale + fitOffsetY);
+      ctx.lineTo(triangle.bx * fitScale + fitOffsetX, triangle.by * fitScale + fitOffsetY);
+      ctx.lineTo(triangle.cx * fitScale + fitOffsetX, triangle.cy * fitScale + fitOffsetY);
+      ctx.closePath();
+      ctx.fillStyle = triangle.color;
+      ctx.fill();
+      continue;
+    }
+    if (triangle.color !== batchColor) {
+      if (batchColor !== null) ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = triangle.color;
+      batchColor = triangle.color;
+    }
     ctx.moveTo(triangle.ax * fitScale + fitOffsetX, triangle.ay * fitScale + fitOffsetY);
     ctx.lineTo(triangle.bx * fitScale + fitOffsetX, triangle.by * fitScale + fitOffsetY);
     ctx.lineTo(triangle.cx * fitScale + fitOffsetX, triangle.cy * fitScale + fitOffsetY);
     ctx.closePath();
-    ctx.fillStyle = triangle.color;
-    ctx.fill();
   }
+  if (batchColor !== null) ctx.fill();
   return true;
 }
