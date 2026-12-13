@@ -125,6 +125,12 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
 
     const pointers = new Map<number, PointerRecord>();
     let pinch: { distance: number; x: number; y: number } | null = null;
+    let lastCursor = "";
+    const setCursor = (value: string) => {
+      if (lastCursor === value) return;
+      lastCursor = value;
+      canvas.style.cursor = value;
+    };
 
     const measure = (): CanvasRect => {
       const r = canvas.getBoundingClientRect();
@@ -158,7 +164,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
         previousFreeViewRef.current = free;
         invalidateStaticCache();
       }
-      canvas.style.cursor = free ? (pointers.size ? "grabbing" : "grab") : "default";
+      setCursor(free ? (pointers.size ? "grabbing" : "grab") : "default");
 
       const view = viewRef.current;
       const selectedUid = stateRef.current.selectedUid;
@@ -265,7 +271,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       const point = localPoint(event);
       pointers.set(event.pointerId, { ...point, pan: event.button === 1 || event.button === 2 });
       pinch = null;
-      canvas.style.cursor = "grabbing";
+      setCursor("grabbing");
       event.preventDefault();
     };
 
@@ -295,7 +301,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       if (!pointers.delete(event.pointerId)) return;
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
       pinch = null;
-      canvas.style.cursor = pointers.size ? "grabbing" : "grab";
+      setCursor(pointers.size ? "grabbing" : "grab");
     };
 
     const onWheel = (event: WheelEvent) => {
