@@ -654,10 +654,6 @@ export function boxIntersectsPolygon(box: Box, polygon: ScreenPoint[] | undefine
   return false;
 }
 
-function expandBox(box: Box, margin: number): Box {
-  return { x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin };
-}
-
 function boxOverlapsBounds(box: Box, bounds: Bounds): boolean {
   return box.x < bounds.maxX && box.x + box.width > bounds.minX && box.y < bounds.maxY && box.y + box.height > bounds.minY;
 }
@@ -769,6 +765,7 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   const visitCandidates = (entry: (typeof entries)[number], occupied: Box[], visit: CandidateVisit): void => {
     const anchor = entry.label.point!;
     const anchorAngle = Math.atan2(anchor.y - center.y, anchor.x - center.x);
+    const expanded: Box = { x: 0, y: 0, width: 0, height: 0 };
     for (const direction of DIFFICULTY_LABEL_DIRECTIONS) {
       const directionAngle = direction.angle;
       for (const distance of distances) {
@@ -777,7 +774,10 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
         const box = { x: x - entry.width / 2, y: y - entry.height / 2, width: entry.width, height: entry.height };
         if (!inBounds(box)) continue;
         if (!clearOfBoxes(box, reserved, reservedMargin) || !clearOfBoxes(box, occupied, reservedMargin)) continue;
-        const expanded = expandBox(box, clearance);
+        expanded.x = box.x - clearance;
+        expanded.y = box.y - clearance;
+        expanded.width = box.width + 2 * clearance;
+        expanded.height = box.height + 2 * clearance;
         if (roadPolygons.some((polygon, index) => boxOverlapsBounds(expanded, polygonBounds[index]!) && boxIntersectsPolygon(expanded, polygon))) continue;
         const closestX = Math.max(box.x, Math.min(anchor.x, box.x + box.width));
         const closestY = Math.max(box.y, Math.min(anchor.y, box.y + box.height));
