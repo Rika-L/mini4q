@@ -225,16 +225,28 @@ class VisualMeshBuilder {
   addPolygon(points: readonly Vec3[], rgb: RGB): void {
     if (points.length < 3) return;
     const base = this.positions.length / 3;
+    let minX = this.bounds.minX;
+    let maxX = this.bounds.maxX;
+    let minY = this.bounds.minY;
+    let maxY = this.bounds.maxY;
+    let minZ = this.bounds.minZ;
+    let maxZ = this.bounds.maxZ;
     for (const point of points) {
       this.positions.push(point[0], point[1], point[2]);
       this.colors.push(rgb[0], rgb[1], rgb[2]);
-      this.bounds.minX = Math.min(this.bounds.minX, point[0]);
-      this.bounds.maxX = Math.max(this.bounds.maxX, point[0]);
-      this.bounds.minY = Math.min(this.bounds.minY, point[1]);
-      this.bounds.maxY = Math.max(this.bounds.maxY, point[1]);
-      this.bounds.minZ = Math.min(this.bounds.minZ, point[2]);
-      this.bounds.maxZ = Math.max(this.bounds.maxZ, point[2]);
+      if (point[0] < minX) minX = point[0];
+      if (point[0] > maxX) maxX = point[0];
+      if (point[1] < minY) minY = point[1];
+      if (point[1] > maxY) maxY = point[1];
+      if (point[2] < minZ) minZ = point[2];
+      if (point[2] > maxZ) maxZ = point[2];
     }
+    this.bounds.minX = minX;
+    this.bounds.maxX = maxX;
+    this.bounds.minY = minY;
+    this.bounds.maxY = maxY;
+    this.bounds.minZ = minZ;
+    this.bounds.maxZ = maxZ;
     for (let index = 1; index < points.length - 1; index++) {
       this.indices.push(base, base + index, base + index + 1);
     }
