@@ -62,4 +62,11 @@ describe("createInteractiveLod", () => {
     const lod = createInteractiveLod(scene(faces));
     expect(lod.faces.length).toBeLessThanOrEqual(CANVAS_INTERACTIVE_LOD.maxFaces);
   });
+
+  it("非法 lineStep/maxFaces 回退到安全值而不丢点", () => {
+    const original = scene(Array.from({ length: 600 }, (_, i) => face("seam-cover", i)));
+    const lod = createInteractiveLod(original, { maxFaces: 200, lineStep: 0 });
+    expect(lod.lines[0]!.points).toHaveLength(7);
+    expect(lod.faces.length).toBeLessThanOrEqual(200);
+  });
 });

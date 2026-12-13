@@ -28,17 +28,19 @@ const lodCache = new WeakMap<KLVisualScene, Map<string, KLVisualScene>>();
  * 不修改传入的 visual，避免影响固定视角的完整缓存。
  */
 export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOptions = CANVAS_INTERACTIVE_LOD): KLVisualScene {
+  const lineStep = Number.isFinite(options.lineStep) && options.lineStep > 0 ? Math.max(1, Math.floor(options.lineStep)) : 1;
+  const maxFaces = Number.isFinite(options.maxFaces) && options.maxFaces > 0 ? Math.max(1, Math.floor(options.maxFaces)) : CANVAS_INTERACTIVE_LOD.maxFaces;
   let byKey = lodCache.get(visual);
   if (byKey) {
-    const cached = byKey.get(`${options.maxFaces}:${options.lineStep}`);
+    const cached = byKey.get(`${maxFaces}:${lineStep}`);
     if (cached) return cached;
   } else {
     byKey = new Map();
     lodCache.set(visual, byKey);
   }
   const faces = visual.faces as KLVisualFace[];
-  if (faces.length <= options.maxFaces) {
-    byKey.set(`${options.maxFaces}:${options.lineStep}`, visual);
+  if (faces.length <= maxFaces) {
+    byKey.set(`${maxFaces}:${lineStep}`, visual);
     return visual;
   }
 
@@ -58,15 +60,15 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
     return out;
   };
 
-  const remaining = Math.max(0, options.maxFaces - important.length);
-  const kept = [...pick(important, options.maxFaces), ...pick(rest, remaining)];
+  const remaining = Math.max(0, maxFaces - important.length);
+  const kept = [...pick(important, maxFaces), ...pick(rest, remaining)];
 
   const lines: typeof visual.lines = [];
   for (const line of visual.lines) {
     const points = line.points;
     const sampled: typeof points = [];
     for (let index = 0; index < points.length; index++) {
-      if (index % options.lineStep === 0 || index === points.length - 1) sampled.push(points[index]!);
+      if (index % lineStep === 0 || index === points.length - 1) sampled.push(points[index]!);
     }
     if (sampled.length >= 2) lines.push({ ...line, points: sampled });
   }
@@ -78,6 +80,6 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
     labels: [],
     difficultyLabels: [],
   } as KLVisualScene;
-  byKey.set(`${options.maxFaces}:${options.lineStep}`, lod);
+  byKey.set(`${maxFaces}:${lineStep}`, lod);
   return lod;
 }
