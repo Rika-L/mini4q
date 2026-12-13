@@ -858,19 +858,24 @@ const colorCache = new WeakMap<object, string[]>();
 
 function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; right: Point[] }, mesh: Mesh): string[] {
   const segmentCount = mesh.left.length - 1;
-  return Array.from({ length: segmentCount }, (_, index) => {
-    const segment = index + 1;
-    if (shape.key === "local-small-ba" || shape.key === "local-ab") {
-      const peak = shape.key === "local-ab" ? 100 : 75;
-      const heightAt = (position: number) => {
+  const slopeShape =
+    shape.key === "local-small-ba" || shape.key === "local-ab"
+      ? { ...shape, peak: shape.key === "local-ab" ? 100 : 75 }
+      : null;
+  const slopeHeightAt = slopeShape
+    ? (position: number) => {
         const scaled = (position / segmentCount) * 96;
         const ratio = scaled <= 39 ? scaled / 39 : scaled <= 63 ? 1 - (0.6 * (scaled - 39)) / 24 : 0.4 - (0.4 * (scaled - 63)) / 33;
-        return (Math.round(peak * ratio * 1e3) / 1e3) * 0.12;
-      };
-      const first = heightAt(segment - 1);
-      const second = heightAt(segment);
+        return (Math.round(slopeShape.peak! * ratio * 1e3) / 1e3) * 0.12;
+      }
+    : null;
+  return Array.from({ length: segmentCount }, (_, index) => {
+    const segment = index + 1;
+    if (slopeShape && slopeHeightAt) {
+      const first = slopeHeightAt(segment - 1);
+      const second = slopeHeightAt(segment);
       return surfaceColors.surfaceColor(
-        { ...shape, peak },
+        slopeShape,
         (first + second + second + first) / 4 / 0.12,
         (segment - 0.5) / segmentCount,
       );
