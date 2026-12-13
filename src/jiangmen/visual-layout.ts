@@ -838,7 +838,7 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
     if (!item.connected) continue;
     connected.add(modulePairCode(indexOf(item.from), indexOf(item.to)));
   }
-  const buckets = new Map<string, number[]>();
+  const buckets = new Map<number, number[]>();
   const zones: any[] = [];
   for (const mesh of meshes || []) {
     const moduleIdx = indexOf(mesh.moduleId);
@@ -859,7 +859,8 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
       const id = zones.push({ moduleId: mesh.moduleId, moduleIdx, points, minX, maxX, minY, maxY, z }) - 1;
       for (let x = Math.floor(minX / CROSSING_BUCKET_SIZE); x <= Math.floor(maxX / CROSSING_BUCKET_SIZE); x++) {
         for (let y = Math.floor(minY / CROSSING_BUCKET_SIZE); y <= Math.floor(maxY / CROSSING_BUCKET_SIZE); y++) {
-          const key = `${x},${y}`;
+          // 网格索引远小于 1e6，数字键比 `${x},${y}` 字符串拼接更快且无碰撞
+          const key = x * 1e6 + y;
           let bucket = buckets.get(key);
           if (!bucket) buckets.set(key, (bucket = []));
           bucket.push(id);
