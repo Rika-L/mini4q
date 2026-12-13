@@ -194,7 +194,12 @@ function meshesForDrawing(layout: KLLayout, module: Module): Mesh[] {
 
 const roadPrintCache = new WeakMap<KLLayout, Map<string, Array<{ laneIndex: number; points: Point[]; text: string }>>>();
 
+/** layout 在一次编辑内不可变；绘制每帧都会调用，缓存排序结果避免重复扫描所有顶点。 */
+const orderedMeshesCache = new WeakMap<KLLayout, Mesh[]>();
+
 function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>): Mesh[] {
+  const cached = orderedMeshesCache.get(layout);
+  if (cached) return cached;
   const byModule = new Map<string, Mesh[]>();
   for (const mesh of layout.meshes || []) {
     if (!byModule.has(mesh.moduleId)) byModule.set(mesh.moduleId, []);
@@ -216,6 +221,7 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
     if (!moduleById.has(module.id)) continue;
     result.push(...(rainbowChangerMeshes(module) || sortMeshesByStack(byModule.get(module.id) || [], module)));
   }
+  orderedMeshesCache.set(layout, result);
   return result;
 }
 
