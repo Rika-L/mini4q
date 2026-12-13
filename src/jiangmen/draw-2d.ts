@@ -700,6 +700,8 @@ const DIFFICULTY_LABEL_DIRECTIONS = [
   { x: -0.7071, y: 0.7071 }, { x: 0.7071, y: 0.7071 },
 ].map((direction) => ({ ...direction, angle: Math.atan2(direction.y, direction.x) }));
 const DIFFICULTY_LABEL_DISTANCES = [20, 30, 42, 56, 72, 90, 112, 136];
+/** 难度标签的保留框列表每帧重建，复用同一数组避免分配。 */
+const reservedScratch: Box[] = [];
 
 export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: PlacedLabel[]; fallback: FallbackLabel[] } {
   const labels = input.labels || [];
@@ -850,9 +852,14 @@ function renderDifficultyLabels(
   const unit = width / 375;
   const fontSize = 10 * unit;
   const light = options.variant === "2d";
-  const reserved: Box[] = options.reserved
-    ? options.reserved.slice()
-    : ([toggleBox(width, options.toggleTop), disclaimerBox(width, height, 52)] as Box[]).concat(options.extraReserved || []);
+  reservedScratch.length = 0;
+  if (options.reserved) {
+    for (const box of options.reserved) reservedScratch.push(box);
+  } else {
+    reservedScratch.push(toggleBox(width, options.toggleTop), disclaimerBox(width, height, 52));
+    for (const box of options.extraReserved || []) reservedScratch.push(box);
+  }
+  const reserved = reservedScratch;
   if (options.disclaimer) {
     reserved.push({ x: 10 * unit, y: height - 49 * unit, width: width - 20 * unit, height: 39 * unit });
   }
