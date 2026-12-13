@@ -52,6 +52,9 @@ interface CanvasRect {
   height: number;
 }
 
+/** 固定视角的零视口：渲染选项每帧构造，复用同一对象避免无谓分配。 */
+const ZERO_VIEWPORT = { x: 0, y: 0 };
+
 /**
  * Canvas 视图：运行江门四驱联盟的 Canvas 渲染管线。
  *
@@ -168,7 +171,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
         selectedUids,
         showLabels: labels,
         zoom: free ? view.zoom : 1,
-        viewport: free ? view.viewport : { x: 0, y: 0 },
+        viewport: free ? view.viewport : ZERO_VIEWPORT,
         previewYaw: free ? view.yaw : undefined,
         interactive,
       };
