@@ -16,9 +16,10 @@ const matchOf = (piece: TrackLayout["pieces"][number]) => piece.def?.kunlunId
   ? { id: piece.def.kunlunId }
   : piece.def && kunlunMatch(piece.def.id);
 
-const rotatePoint = (x: number, y: number, deg: number) => {
+const rotatePoint = (x: number, y: number, deg: number, out: { x: number; y: number }) => {
   const rad = (deg * Math.PI) / 180;
-  return { x: x * Math.cos(rad) - y * Math.sin(rad), y: x * Math.sin(rad) + y * Math.cos(rad) };
+  out.x = x * Math.cos(rad) - y * Math.sin(rad);
+  out.y = x * Math.sin(rad) + y * Math.cos(rad);
 };
 
 /**
@@ -30,6 +31,7 @@ const rotatePoint = (x: number, y: number, deg: number) => {
  */
 export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
   const modules: KLModuleInput[] = [];
+  const offset = { x: 0, y: 0 };
   let cursor = { x: 0, y: 0, heading: 0, z: 0 };
 
   for (const piece of layout.pieces) {
@@ -53,7 +55,7 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
       const local = { x: def.outlet.x, y: mirrored ? -def.outlet.y : def.outlet.y };
       const outletHeading = mirrored ? -def.outlet.heading : def.outlet.heading;
       rotation = entry.heading + 180 - outletHeading;
-      const offset = rotatePoint(local.x, local.y, rotation);
+      rotatePoint(local.x, local.y, rotation, offset);
       x -= offset.x;
       y -= offset.y;
     }
@@ -82,7 +84,7 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
     const exitHeading = reversed
       ? rotation + (mirrored ? -def.inlet.heading : def.inlet.heading) + 180
       : rotation + localHeading;
-    const offset = rotatePoint(localExit.x, localExit.y, rotation);
+    rotatePoint(localExit.x, localExit.y, rotation, offset);
     cursor = {
       x: x + offset.x,
       y: y + offset.y,
