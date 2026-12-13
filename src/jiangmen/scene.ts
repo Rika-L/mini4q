@@ -212,6 +212,15 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const raisedUnderside = shape.intentionalClearance || module.visualBank || module.catalogId === "ramp-half" || shape.kind === "spiral";
     const lower = (point: Point): Point =>
       raisedUnderside ? { ...point, z: point.z - shell } : { ...point, z: slopeBaseZ };
+    const loopLike = ["crossover", "rainbow", "loop"].includes(shape.kind);
+    const angleSlope = isAngleSlopeCatalogId(module.catalogId);
+    const baseZ = module.inlet.z - MM_TO_UNITS * (shape.originZ || 0) - 0.6;
+    const baseLower = (point: Point): Point => {
+      if (shape.closedMesh) return lower(point);
+      if (angleSlope) return { ...point, z: slopeBaseZ };
+      if (!loopLike && (shape.peak || 0) > 0) return { ...point, z: baseZ };
+      return { ...point, z: point.z - 0.6 };
+    };
 
     const wallTop = (point: Point, laneSide: Point, index: number): Point => {
       const lastIndex = mesh.left.length - 1;
@@ -383,15 +392,6 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         });
 
         if ((mesh.laneIndex === 0 && isLeft) || (mesh.laneIndex === layout.lanes.length - 1 && !isLeft)) {
-          const loopLike = ["crossover", "rainbow", "loop"].includes(shape.kind);
-          const baseLower = (point: Point): Point => {
-            if (shape.closedMesh) return lower(point);
-            if (isAngleSlopeCatalogId(module.catalogId)) return { ...point, z: slopeBaseZ };
-            if (!loopLike && (shape.peak || 0) > 0) {
-              return { ...point, z: module.inlet.z - MM_TO_UNITS * (shape.originZ || 0) - 0.6 };
-            }
-            return { ...point, z: point.z - 0.6 };
-          };
           faces.push({
             type: "base",
             moduleId: module.id,
