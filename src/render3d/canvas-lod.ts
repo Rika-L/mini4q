@@ -17,6 +17,7 @@ const KEEP_FIRST = new Set(["road", "wall", "base", "underside", "ground"]);
 
 /** 同一场景与同一配置的 LOD 结果可复用；视图切换会重新调用但场景几何不变。 */
 const lodCache = new WeakMap<KLVisualScene, Map<string, KLVisualScene>>();
+const pickedFaces: KLVisualFace[] = [];
 
 /**
  * 生成交互期间的简化场景。
@@ -61,7 +62,10 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   };
 
   const remaining = Math.max(0, maxFaces - important.length);
-  const kept = [...pick(important, maxFaces), ...pick(rest, remaining)];
+  pickedFaces.length = 0;
+  for (const face of pick(important, maxFaces)) pickedFaces.push(face);
+  for (const face of pick(rest, remaining)) pickedFaces.push(face);
+  const kept = pickedFaces.slice();
 
   const lines: typeof visual.lines = [];
   for (const line of visual.lines) {
