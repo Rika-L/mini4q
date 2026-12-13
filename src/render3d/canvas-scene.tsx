@@ -86,12 +86,10 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 高频交互参数同步到 ref，避免重绑指针事件与 ResizeObserver。
-  // 选中模块不影响江门 3D 画法，不必因此重绘整条赛道。
   useEffect(() => {
-    // selectedUid 保留在 ref 中以维持接口类型，但它不参与绘制与重绘
-    stateRef.current = { ...stateRef.current, showLabels, freeView };
+    stateRef.current = { ...stateRef.current, selectedUid, showLabels, freeView };
     drawRef.current();
-  }, [showLabels, freeView]);
+  }, [selectedUid, showLabels, freeView]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -136,13 +134,13 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
       canvas.style.cursor = free ? (pointers.size ? "grabbing" : "grab") : "default";
 
       const view = viewRef.current;
+      const selectedUid = stateRef.current.selectedUid;
       // 拖动中用简化场景保证流畅，停下后恢复完整精绘；渲染器自己决定如何使用视角
       const interactive = free && interactingRef.current;
       const scene = interactive ? interactiveVisual : visual;
       const options = {
         colorMode,
-        // 江门 3D 画法不支持选中高亮；接口要求此字段，固定传 null
-        selectedUid: null,
+        selectedUid,
         showLabels: labels,
         zoom: free ? view.zoom : 1,
         viewport: free ? view.viewport : { x: 0, y: 0 },
@@ -151,9 +149,8 @@ export function CanvasTrackScene({ layout, selectedUid, showLabels = true, freeV
       };
 
       // 固定视角内容完全静态：缓存离屏结果，跳过自动选角与逐面绘制。
-      // 江门 3D 画法不支持选中高亮，uid 不进 key：切换选中不必重绘整条赛道。
       if (!free) {
-        const key = `${width}x${height}x${dpr}|${labels}|${colorMode}|${rendererId}`;
+        const key = `${width}x${height}x${dpr}|${labels}|${colorMode}|${rendererId}|${selectedUid ?? ""}`;
         const cached = staticCacheRef.current;
         if (cached?.key === key) {
           ctx.drawImage(cached.canvas, 0, 0, width, height);
