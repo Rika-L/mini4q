@@ -77,6 +77,7 @@ const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC"
 /** 缩放低于这个比例时不画难点标注，避免拥挤 */
 const LABEL_MIN_SCALE = 0.4;
 const snapPointScratch: Point = { x: 0, y: 0 };
+const labelObstacleScratch: Rect[] = [];
 
 type Point = { x: number; y: number };
 
@@ -169,14 +170,19 @@ function drawChallengeLabels(
   }
   if (items.length === 0) return;
   // 相机只有平移与缩放、无旋转：预计算的世界包围盒映射后仍是精确屏幕包围盒。
-  const obstacles: Rect[] = new Array(layout.pieces.length);
+  const obstacles = labelObstacleScratch;
+  obstacles.length = layout.pieces.length;
   for (let index = 0; index < layout.pieces.length; index++) {
     const piece = layout.pieces[index]!;
     const left = halfW + (piece.bounds.minX - cameraX) * cameraScale;
     const top = halfH + (piece.bounds.minY - cameraY) * cameraScale;
     const right = halfW + (piece.bounds.maxX - cameraX) * cameraScale;
     const bottom = halfH + (piece.bounds.maxY - cameraY) * cameraScale;
-    obstacles[index] = { x: left, y: top, w: right - left, h: bottom - top };
+    const rect = obstacles[index] ?? (obstacles[index] = { x: 0, y: 0, w: 0, h: 0 });
+    rect.x = left;
+    rect.y = top;
+    rect.w = right - left;
+    rect.h = bottom - top;
   }
   ctx.font = `12px ${FONT}`;
   const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, {
