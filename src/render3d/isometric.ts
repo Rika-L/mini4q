@@ -137,17 +137,24 @@ export function drawPieceIsometric(
   const fit = fitProjection(fitPoints, width, height, 12);
   const { scale, offsetX, offsetY } = fit;
 
+  // 连续同色面合并到单个 path，减少画布调用；面颜色均为不透明 hex，叠加结果一致。
+  let batchColor: string | null = null;
   for (const index of order) {
+    const color = faces[index]!.color;
+    if (color !== batchColor) {
+      if (batchColor !== null) ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      batchColor = color;
+    }
     const points = projected[index]!;
-    ctx.beginPath();
     ctx.moveTo(points[0]!.x * scale + offsetX, points[0]!.y * scale + offsetY);
     for (let i = 1; i < points.length; i++) {
       ctx.lineTo(points[i]!.x * scale + offsetX, points[i]!.y * scale + offsetY);
     }
     ctx.closePath();
-    ctx.fillStyle = faces[index]!.color;
-    ctx.fill();
   }
+  if (batchColor !== null) ctx.fill();
   return true;
 }
 
