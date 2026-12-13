@@ -8,6 +8,47 @@ const CHROME = process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Applic
 const FIXTURE = path.join(__dirname, "..", "..", "src", "sim3d", "fixtures", "track-111.json");
 const START_ONLY = process.env.SIM_SAVED_TRACK_START_ONLY === "1";
 const REMOVE_START = process.env.SIM_SAVED_TRACK_REMOVE_START === "1";
+const DRIVE_DISTANCE = Number(process.env.SIM_SAVED_TRACK_DRIVE_DISTANCE || 40);
+const STABLE_FRAME_MAX_MS = 35;
+const CAMERA_MAX_STABLE_YAW_DEG = 6;
+const CAMERA_MAX_STABLE_YAW_P95_DEG = 2;
+const CAMERA_MODES = [
+  { label: "跟随", id: "follow" },
+  { label: "小车视角", id: "onboard" },
+];
+
+function percentile(values, p) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const index = (sorted.length - 1) * p;
+  const lo = Math.floor(index);
+  const hi = Math.ceil(index);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (index - lo);
+}
+
+function cameraYawStats(records) {
+  const steps = [];
+  let stutterFrames = 0;
+  for (let index = 1; index < records.length; index++) {
+    const previous = records[index - 1];
+    const record = records[index];
+    if (!Number.isFinite(previous.yaw) || !Number.isFinite(record.yaw)) continue;
+    const dtMs = Math.max(0, record.ms - previous.ms);
+    let delta = (record.yaw - previous.yaw + Math.PI) % (Math.PI * 2);
+    if (delta < 0) delta += Math.PI * 2;
+    const degrees = Math.abs(delta - Math.PI) * 180 / Math.PI;
+    if (dtMs > STABLE_FRAME_MAX_MS) stutterFrames++;
+    else steps.push(degrees);
+  }
+  if (!records.length) return null;
+  return {
+    samples: records.length,
+    stableCount: steps.length,
+    maxStableYawDeg: steps.length ? Math.max(...steps) : null,
+    p95StableYawDeg: percentile(steps, 0.95),
+    stutterFrames,
+  };
+}
 
 async function main() {
   await fs.mkdir(OUT_DIR, { recursive: true });
@@ -71,27 +112,108 @@ async function main() {
     if (!ids.includes(track.id)) throw new Error(`saved track not listed: ${ids.join(",")}`);
 
     await page.evaluate((id) => window.__simSavedTrackPicker.select(id), track.id);
-    await page.waitForFunction(() => {
-      return document.body.innerText.includes("已保存赛道模拟验证") && Boolean(window.__sim3dE2E);
-    }, undefined, { timeout: 30000 });
+    await page.waitForFunction((name) => {
+      return document.body.innerText.includes(name) && Boolean(window.__sim3dE2E);
+    }, track.name, { timeout: 30000 });
 
-    const selected = await page.evaluate(() => ({
-      label: document.body.innerText.includes("已保存赛道模拟验证"),
+    const telemetryVersion = await page.evaluate(() => window.__sim3dE2E?.telemetryVersion ?? null);
+    if (telemetryVersion !== 2) {
+      throw new Error(`telemetryVersion=${telemetryVersion}, expected 2; the server is serving an old bundle`);
+    }
+
+    const selected = await page.evaluate((name) => ({
+      label: document.body.innerText.includes(name),
       telemetry: Boolean(window.__sim3dE2E),
-    }));
-    await page.screenshot({ path: path.join(OUT_DIR, "saved-track.png"), fullPage: false });
+    }), track.name);
+
+    const runs = [];
+    for (const mode of CAMERA_MODES) {
+      await page.getByRole("button", { name: mode.label, exact: true }).click();
+      await page.waitForFunction((expected) => {
+        const camera = window.__sim3dCameraE2E;
+        return Boolean(camera) && camera.mode === expected && Number.isFinite(camera.yaw);
+      }, mode.id, { timeout: 15000 });
+
+      const resetButton = page.locator('button[aria-label="重置"]');
+      if (await resetButton.count()) await resetButton.first().click();
+
+      await page.evaluate(() => {
+        if (window.__simSavedCameraSampler?.raf) cancelAnimationFrame(window.__simSavedCameraSampler.raf);
+        const sampler = { active: true, raf: 0, records: [] };
+        window.__simSavedCameraSampler = sampler;
+        const tick = () => {
+          if (!sampler.active) return;
+          const camera = window.__sim3dCameraE2E;
+          if (camera && Number.isFinite(camera.yaw) && Array.isArray(camera.position) && Array.isArray(camera.target)) {
+            sampler.records.push({
+              ms: camera.t,
+              mode: camera.mode,
+              yaw: camera.yaw,
+              position: [...camera.position],
+              target: [...camera.target],
+            });
+          }
+          sampler.raf = requestAnimationFrame(tick);
+        };
+        sampler.raf = requestAnimationFrame(tick);
+      });
+
+      await page.getByRole("button", { name: "播放", exact: true }).click();
+      const startProgress = await page.evaluate(() => window.__sim3dE2E?.progress ?? null);
+      await page.waitForFunction(({ start, minDistance }) => {
+        const sample = window.__sim3dE2E;
+        return sample && Number.isFinite(sample.progress) && sample.progress - start > minDistance;
+      }, { start: startProgress ?? 0, minDistance: DRIVE_DISTANCE }, { timeout: 45000 });
+
+      const driven = await page.evaluate(() => {
+        const sample = window.__sim3dE2E;
+        const sampler = window.__simSavedCameraSampler;
+        if (sampler?.raf) cancelAnimationFrame(sampler.raf);
+        if (sampler) sampler.active = false;
+        return {
+          progress: sample?.progress ?? null,
+          speed: sample?.speed ?? null,
+          uid: sample?.uid ?? null,
+          grounded: sample?.hit ?? null,
+          cameraRecords: Array.isArray(sampler?.records) ? sampler.records : [],
+        };
+      });
+      const camera = cameraYawStats(driven.cameraRecords);
+      const drivePass = Number.isFinite(driven.progress) &&
+        driven.progress - (startProgress ?? 0) > DRIVE_DISTANCE && driven.speed > 0.1 && driven.grounded;
+      const cameraPass = Boolean(
+        camera &&
+        camera.stableCount > 10 &&
+        Number.isFinite(camera.maxStableYawDeg) &&
+        camera.maxStableYawDeg <= CAMERA_MAX_STABLE_YAW_DEG &&
+        Number.isFinite(camera.p95StableYawDeg) &&
+        camera.p95StableYawDeg <= CAMERA_MAX_STABLE_YAW_P95_DEG,
+      );
+      runs.push({
+        mode: mode.id,
+        driven: { ...driven, cameraRecords: undefined },
+        camera,
+        drivePass,
+        cameraPass,
+        pass: drivePass && cameraPass,
+      });
+      await page.getByRole("button", { name: "暂停", exact: true }).click().catch(() => {});
+      if (mode.id === "follow") await page.screenshot({ path: path.join(OUT_DIR, "saved-track.png"), fullPage: false });
+    }
 
     await page.evaluate(() => window.__simSavedTrackPicker.select("__default__"));
-    await page.waitForFunction(() => document.body.innerText.includes("111 · 基线刷新测试"), undefined, { timeout: 30000 });
+    await page.waitForFunction((name) => document.body.innerText.includes(name), fixture.name, { timeout: 30000 });
 
     report = {
       generatedAt: new Date().toISOString(),
       baseUrl: BASE_URL,
       savedTrackId: track.id,
       selected,
+      runs,
       ids,
       errors,
-      pass: selected.label && selected.telemetry && errors.length === 0,
+      pass: selected.label && selected.telemetry &&
+        runs.length === CAMERA_MODES.length && runs.every((run) => run.pass) && errors.length === 0,
     };
   } catch (error) {
     report = {

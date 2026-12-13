@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { cn } from "@/lib/utils";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore } from "@/state/sim-freebody-store";
-import type { SimCameraMode } from "@/sim3d/freebody-types";
+import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 
 const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
@@ -120,50 +120,50 @@ export function FreeBodyControls() {
         <div className="mt-2 space-y-1.5 border-t pt-2 text-xs">
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">最高车速</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={1} max={15} step={0.1} value={params.maxSpeed}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.maxSpeed![0]} max={PHYSICS_PARAM_UI_RANGES.maxSpeed![1]} step={0.1} value={params.maxSpeed}
               aria-label="最高车速" onChange={(event) => setParams({ maxSpeed: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.maxSpeed.toFixed(1)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">马达力</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0.1} max={8} step={0.02} value={params.engineForce}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.engineForce![0]} max={PHYSICS_PARAM_UI_RANGES.engineForce![1]} step={0.02} value={params.engineForce}
               onChange={(event) => setParams({ engineForce: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.engineForce.toFixed(2)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">轮胎抓地</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={1} max={20} step={0.5} value={params.wheelGrip}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wheelGrip![0]} max={PHYSICS_PARAM_UI_RANGES.wheelGrip![1]} step={0.5} value={params.wheelGrip}
               onChange={(event) => setParams({ wheelGrip: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.wheelGrip.toFixed(1)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">横向极限</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0.2} max={2} step={0.05} value={params.lateralGripMu}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.lateralGripMu![0]} max={PHYSICS_PARAM_UI_RANGES.lateralGripMu![1]} step={0.05} value={params.lateralGripMu}
               onChange={(event) => setParams({ lateralGripMu: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.lateralGripMu.toFixed(2)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">摩擦圈强度</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0} max={1} step={0.05} value={params.frictionCircleStrength ?? 0.5}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.frictionCircleStrength![0]} max={PHYSICS_PARAM_UI_RANGES.frictionCircleStrength![1]} step={0.05} value={params.frictionCircleStrength}
               onChange={(event) => setParams({ frictionCircleStrength: Number(event.target.value) })} />
-            <span className="w-8 text-right tabular-nums">{(params.frictionCircleStrength ?? 0.5).toFixed(2)}</span>
+            <span className="w-8 text-right tabular-nums">{params.frictionCircleStrength.toFixed(2)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">导轮助力</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0} max={4} step={0.1} value={params.wallAssist}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wallAssist![0]} max={PHYSICS_PARAM_UI_RANGES.wallAssist![1]} step={0.1} value={params.wallAssist}
               onChange={(event) => setParams({ wallAssist: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.wallAssist.toFixed(1)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">墙面摩擦</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0} max={0.1} step={0.002} value={params.wallFriction}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wallFriction![0]} max={PHYSICS_PARAM_UI_RANGES.wallFriction![1]} step={0.002} value={params.wallFriction}
               aria-label="墙面摩擦"
               onChange={(event) => setParams({ wallFriction: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.wallFriction.toFixed(3)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">制动力</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={0.2} max={4} step={0.1} value={params.brakeForce}
+            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.brakeForce![0]} max={PHYSICS_PARAM_UI_RANGES.brakeForce![1]} step={0.1} value={params.brakeForce}
               aria-label="制动力"
               onChange={(event) => setParams({ brakeForce: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.brakeForce.toFixed(1)}</span>

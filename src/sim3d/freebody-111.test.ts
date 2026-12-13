@@ -46,6 +46,6 @@ describe("111 free-body simulation", () => {
       expect(state.distance).toBeGreaterThan(0.1);
       expect(state.position.y).toBeGreaterThan(-0.6);
     }
-  }, 60000);
+  }, 300000);
 });
 

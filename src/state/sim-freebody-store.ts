@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { DEFAULT_PHYSICS_PARAMS, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleTelemetry } from "@/sim3d/freebody-types";
+import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleTelemetry } from "@/sim3d/freebody-types";
 
 export interface FreeBodySimState {
   playing: boolean;
@@ -47,7 +47,16 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   setRate: (rate) => set({ rate }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
   setLane: (lane) => set({ lane: Math.max(0, Math.min(4, Math.round(lane))) }),
-  setParams: (patch) => set((state) => ({ params: { ...state.params, ...patch } })),
+  setParams: (patch) => set((state) => {
+    const params = { ...state.params };
+    for (const key of Object.keys(patch) as Array<keyof PhysicsParams>) {
+      const value = patch[key];
+      if (typeof value !== "number" || !Number.isFinite(value)) continue;
+      const [min, max] = PHYSICS_PARAM_LIMITS[key];
+      params[key] = Math.max(min, Math.min(max, value));
+    }
+    return { params };
+  }),
   resetParams: () => set({ params: { ...DEFAULT_PHYSICS_PARAMS } }),
   // Callers pass simulated seconds, already scaled by the selected rate.
   advance: (seconds) => set((state) => ({ time: state.time + seconds })),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useFreeBodySimStore } from "./sim-freebody-store";
+import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, PHYSICS_PARAM_UI_RANGES } from "@/sim3d/freebody-types";
 
 describe("free body sim store", () => {
   it("clears the braking state when the simulation is reset", () => {
@@ -9,5 +10,42 @@ describe("free body sim store", () => {
     store.getState().reset();
     expect(store.getState().braking).toBe(false);
     expect(store.getState().playing).toBe(false);
+  });
+
+  it("ignores non-finite physics parameter updates", () => {
+    const store = useFreeBodySimStore;
+    store.getState().resetParams();
+    store.getState().setParams({ engineForce: 2.5, wheelGrip: Number.NaN });
+    expect(store.getState().params.engineForce).toBe(2.5);
+    expect(store.getState().params.wheelGrip).toBe(DEFAULT_PHYSICS_PARAMS.wheelGrip);
+  });
+
+  it("clamps physics parameter updates to their supported range", () => {
+    const store = useFreeBodySimStore;
+    store.getState().resetParams();
+    store.getState().setParams({ maxSpeed: 500, wallFriction: -3 });
+    expect(store.getState().params.maxSpeed).toBe(50);
+    expect(store.getState().params.wallFriction).toBe(0);
+  });
+
+  it("keeps every default parameter inside its supported range", () => {
+    for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof typeof DEFAULT_PHYSICS_PARAMS>) {
+      const value = DEFAULT_PHYSICS_PARAMS[key];
+      const [min, max] = PHYSICS_PARAM_LIMITS[key];
+      expect(value, key).toBeGreaterThanOrEqual(min);
+      expect(value, key).toBeLessThanOrEqual(max);
+    }
+  });
+
+  it("keeps slider ranges inside the safety limits and defaults inside the sliders", () => {
+    for (const key of Object.keys(PHYSICS_PARAM_UI_RANGES) as Array<keyof typeof PHYSICS_PARAM_UI_RANGES>) {
+      const [uiMin, uiMax] = PHYSICS_PARAM_UI_RANGES[key]!;
+      const [safeMin, safeMax] = PHYSICS_PARAM_LIMITS[key];
+      expect(uiMin, `${key} slider min`).toBeGreaterThanOrEqual(safeMin);
+      expect(uiMax, `${key} slider max`).toBeLessThanOrEqual(safeMax);
+      const value = DEFAULT_PHYSICS_PARAMS[key];
+      expect(value, `${key} default in slider`).toBeGreaterThanOrEqual(uiMin);
+      expect(value, `${key} default in slider`).toBeLessThanOrEqual(uiMax);
+    }
   });
 });

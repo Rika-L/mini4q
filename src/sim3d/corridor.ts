@@ -28,10 +28,6 @@ function midpoint(a: Vec3, b: Vec3): Vec3 {
   return scale(add(a, b), 0.5);
 }
 
-function cellKey(point: Vec3): string {
-  return `${Math.round(point.x / CELL)}:${Math.round(point.z / CELL)}:${Math.round(point.y / CELL)}`;
-}
-
 function nearbyKeys(point: Vec3): string[] {
   const cx = Math.round(point.x / CELL);
   const cz = Math.round(point.z / CELL);
@@ -178,7 +174,7 @@ export class CorridorGuide {
   }
 
   /** Steering target a short distance ahead of the nearest corridor point. */
-  targetAhead(position: Vec3, lookahead = 1.1, heading?: Vec3): Vec3 | null {
+  targetAhead(position: Vec3, lookahead = 1.1, heading?: Vec3, carY?: number): Vec3 | null {
     if (this.waypoints.length < 2) return null;
     // Score candidates by 3D distance: a multi-layer changer has upper and
     // lower roads sharing the same x/z footprint. Using only x/z let the car
@@ -202,7 +198,12 @@ export class CorridorGuide {
         bestIndex = index;
       }
     }
-    if (bestDistance > 1.2) {
+    // The local window can be trapped on the wrong layer of an overlapping
+    // changer: the lower waypoint is only centimetres away in x/z, but the
+    // car is physically on the upper deck. A full scan also finds the upper
+    // waypoint, whose height penalty makes it the correct best candidate.
+    const heightMismatch = carY !== undefined && Math.abs(this.waypoints[bestIndex]!.y - carY) > 0.3;
+    if (bestDistance > 1.2 || heightMismatch) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
         const distance = score(this.waypoints[index]!);

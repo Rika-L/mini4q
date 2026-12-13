@@ -23,10 +23,8 @@ describe("lightning guide", () => {
     const heading = { x: 1, y: 0, z: 0 };
     const target = guide.targetAhead(position, 1.1, heading);
     expect(target).not.toBeNull();
-    const dx = target!.x - position.x;
-    const dz = target!.z - position.z;
     // Car heading is +x; a target with negative x component is behind it.
-    expect(dx).toBeGreaterThan(0);
+    expect(target!.x - position.x).toBeGreaterThan(0);
     expect(target!.y).toBeCloseTo(position.y, 2);
   });
 
@@ -42,5 +40,25 @@ describe("lightning guide", () => {
     // selected relative to the steering point chosen above.
     const after = guide.targetAhead({ x: before.x, y: before.y, z: before.z }, 0.4);
     expect(after).not.toBeNull();
+  });
+
+  it("full-scans waypoints when the cursor is trapped on another changer layer", () => {
+    const scene = buildVisualScene(analyzeTrack(track).layout, "height");
+    const guide = CorridorGuide.build(scene);
+    guide.waypoints.length = 0;
+    guide.waypoints.push(
+      { x: 0, y: 0, z: 0 },
+      { x: 0.5, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 1.05, y: 0.65, z: 0 },
+      { x: 1.5, y: 0.65, z: 0 },
+    );
+    guide.targetAhead({ x: 0.9, y: 0, z: 0 }, 0.4);
+
+    const upperCar = { x: 1.02, y: 0.65, z: 0 };
+    const target = guide.targetAhead(upperCar, 0.4, { x: 1, y: 0, z: 0 }, upperCar.y);
+    expect(target).not.toBeNull();
+    expect(guide.targetY).toBeCloseTo(0.65, 6);
+    expect(target!.y).toBeCloseTo(0.65, 6);
   });
 });

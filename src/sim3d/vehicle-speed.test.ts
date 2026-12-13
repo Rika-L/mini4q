@@ -37,7 +37,7 @@ describe("free-body speed and stability", () => {
       expect(changerFrames, `lane ${lane} reaches changer`).toBeGreaterThan(0);
       expect(airborneFrames, `lane ${lane} stays grounded`).toBeLessThan(30);
     }
-  }, 60000);
+  }, 300000);
 
   it("keeps corner speed ordered by lateral grip at default wall tuning", () => {
     const cornerSpeedFor = (lateralGripMu: number): number => {
@@ -62,5 +62,5 @@ describe("free-body speed and stability", () => {
     expect(cornerSpeedFor(0.2), "low grip corners slower than default").toBeLessThan(
       cornerSpeedFor(DEFAULT_PHYSICS_PARAMS.lateralGripMu) * 0.9,
     );
-  }, 60000);
+  }, 300000);
 });

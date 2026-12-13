@@ -79,6 +79,26 @@ pnpm tauri:build   # 复用 out/，Rust 编译 + NSIS 安装包
 
 Next.js 16（App Router）+ React 19 + TypeScript、shadcn/ui、Tailwind CSS、Zustand、Canvas 2D、three.js / React Three Fiber、IndexedDB（Dexie），包管理使用 pnpm。
 
+## 3D 小车模拟 E2E 门禁
+
+下列脚本使用真实 Chrome 浏览器验证驾驶、物理与视角；先执行 `pnpm dev -- --port 3108`，再另开终端运行：
+
+```bash
+$env:SIM_E2E_BASE_URL='http://127.0.0.1:3108'   # PowerShell；bash 用 export
+node tools/e2e/simulator-freebody-111.cjs                  # 五车道主门禁（用 SIM_BASE_URL 亦可）
+node tools/e2e/simulator-body-turn.cjs                     # 0.5×/1×/2× 车身转弯稳定
+node tools/e2e/simulator-camera-follow-lane-change.cjs     # 跟随视角换道防甩头
+node tools/e2e/simulator-camera-onboard-alignment.cjs      # 车载视角过弯对齐
+node tools/e2e/simulator-camera-onboard-lane-change.cjs    # 车载视角换道
+node tools/e2e/simulator-camera-onboard-respawn.cjs        # 车载视角跌落重生对齐
+node tools/e2e/simulator-camera-mode-toggle.cjs            # 行驶中切换视角
+node tools/e2e/simulator-camera-high-speed.cjs             # 高速跟随无 yaw 瞬移
+node tools/e2e/simulator-lightning-changer.cjs             # 闪电换道器（默认跟随）
+node tools/e2e/simulator-saved-track.cjs                   # 已保存赛道双视角
+```
+
+脚本启动时会校验 `window.__sim3dE2E.telemetryVersion === 2`；若失败说明浏览器指向旧 bundle 或其它工作树的服务，先确认端口与 dev server 源码。闪电换道器可用 `SIM_LIGHTNING_CAMERA_MODE=车载 SIM_LIGHTNING_CAMERA_MODE_ID=onboard` 测车载视角，`SIM_LIGHTNING_HIGH_TUNING=1` 测高速调校。
+
 ## Git 规范
 
 - 每个独立功能提交一次，不把多个功能混在一个提交里。

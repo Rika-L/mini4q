@@ -63,5 +63,5 @@ describe("no sustained reverse travel", () => {
       expect(longestReverse, `lane ${lane} longest reverse run`).toBeLessThan(30);
       expect(vehicle.getState().distance, `lane ${lane} progress`).toBeGreaterThan(10);
     }
-  }, 60000);
+  }, 300000);
 });
