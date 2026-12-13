@@ -72,4 +72,28 @@ describe("drawTrack3D 线段缓存", () => {
     drawTrack3D(viaClone.ctx, 800, 600, { ...scene, previewYaw: yaw }, options);
     expect(viaOption.calls).toEqual(viaClone.calls);
   });
+
+  it("自动选角按场景缓存，重复绘制与不同尺寸输出一致", () => {
+    const track = {
+      ...createTrack(),
+      pieces: getCatalog(5)
+        .slice(0, 5)
+        .map((def, index) => createPiece(def.id, { uid: `piece-${index}` })),
+    };
+    const layout = buildLayout(track);
+    const reused = buildVisualScene(layout);
+    const fresh = buildVisualScene(layout);
+
+    const warmup = recordingContext();
+    drawTrack3D(warmup.ctx, 800, 600, reused, options);
+    const cached = recordingContext();
+    drawTrack3D(cached.ctx, 800, 600, reused, options);
+    expect(cached.calls).toEqual(warmup.calls);
+
+    const viaCache = recordingContext();
+    drawTrack3D(viaCache.ctx, 900, 500, reused, options);
+    const viaFresh = recordingContext();
+    drawTrack3D(viaFresh.ctx, 900, 500, fresh, options);
+    expect(viaCache.calls).toEqual(viaFresh.calls);
+  });
 });

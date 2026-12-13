@@ -26,6 +26,52 @@ const zOf = (point: KLPoint) => Number(point.z) || 0;
 const segmentsCache = new WeakMap<KLVisualScene, Drawable[]>();
 const framingPointsCache = new WeakMap<KLVisualScene, KLPoint[]>();
 const faceScreenPoints: ScreenPoint[] = [];
+const autoYawCache = new WeakMap<KLVisualScene, Map<string, number>>();
+
+/** 自动选角只依赖场景几何与画布尺寸；对上万取景点 × 候选角度的扫描按场景缓存。 */
+function resolveAutoYaw(scene: KLVisualScene, points: KLPoint[], width: number, height: number): number {
+  const key = `${width}:${height}`;
+  const entry = autoYawCache.get(scene);
+  const cached = entry?.get(key);
+  if (cached !== undefined) return cached;
+  const yaw0 = Math.PI / 5;
+  const padding = scene.moduleCount > 1 ? 1 : 16;
+  const pitch = Math.PI / 6;
+  const sinPitch = Math.sin(pitch);
+  const cosPitch = Math.cos(pitch);
+  let best = -Infinity;
+  let yaw = yaw0;
+  for (let degrees = -85; degrees <= 85; degrees += 5) {
+    if (Math.abs(degrees) < 25 || Math.abs(degrees) > 70) continue;
+    const angle = (degrees * Math.PI) / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const point of points) {
+      const x = cos * point.x - sin * point.y;
+      const y = (sin * point.x + cos * point.y) * sinPitch - cosPitch * zOf(point);
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    const spanX = Math.max(maxX - minX, 1);
+    const spanY = Math.max(maxY - minY, 1);
+    const scale = Math.min((width - 2 * padding) / spanX, (height - 64) / spanY);
+    const area = spanX * spanY * scale * scale;
+    if (area > best + 1e-6 || (Math.abs(area - best) <= 1e-6 && Math.abs(angle - yaw0) < Math.abs(yaw - yaw0))) {
+      best = area;
+      yaw = angle;
+    }
+  }
+  const target = entry ?? new Map<string, number>();
+  target.set(key, yaw);
+  if (!entry) autoYawCache.set(scene, target);
+  return yaw;
+}
 
 /** 取景用的全部点只依赖 scene 的几何数据；自动选角与边界计算只读，不修改点对象。 */
 function framingPoints(scene: KLVisualScene): KLPoint[] {
@@ -260,37 +306,7 @@ export function drawTrack3D(
 
   let yaw = yaw0;
   const padding = scene.moduleCount > 1 && previewYaw == null ? 1 : 16;
-  if (scene.moduleCount > 2 && previewYaw == null) {
-    const sinPitch = Math.sin(pitch);
-    const cosPitch = Math.cos(pitch);
-    let best = -Infinity;
-    for (let degrees = -85; degrees <= 85; degrees += 5) {
-      if (Math.abs(degrees) < 25 || Math.abs(degrees) > 70) continue;
-      const angle = (degrees * Math.PI) / 180;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-      let minX = Infinity;
-      let maxX = -Infinity;
-      let minY = Infinity;
-      let maxY = -Infinity;
-      for (const point of points) {
-        const x = cos * point.x - sin * point.y;
-        const y = (sin * point.x + cos * point.y) * sinPitch - cosPitch * zOf(point);
-        minX = Math.min(minX, x);
-        maxX = Math.max(maxX, x);
-        minY = Math.min(minY, y);
-        maxY = Math.max(maxY, y);
-      }
-      const spanX = Math.max(maxX - minX, 1);
-      const spanY = Math.max(maxY - minY, 1);
-      const scale = Math.min((width - 2 * padding) / spanX, (height - 64) / spanY);
-      const area = spanX * spanY * scale * scale;
-      if (area > best + 1e-6 || (Math.abs(area - best) <= 1e-6 && Math.abs(angle - yaw0) < Math.abs(yaw - yaw0))) {
-        best = area;
-        yaw = angle;
-      }
-    }
-  }
+  if (scene.moduleCount > 2 && previewYaw == null) yaw = resolveAutoYaw(scene, points, width, height);
 
   const sinYaw = Math.sin(yaw);
   const cosYaw = Math.cos(yaw);
