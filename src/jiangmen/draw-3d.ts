@@ -310,12 +310,18 @@ export function drawTrack3D(
     return out;
   };
   const depthCache = new WeakMap<Drawable, number>();
+  const depthCoefX = sinYaw * cosPitch;
+  const depthCoefY = cosYaw * cosPitch;
   const depthOf = (item: Drawable) => {
     const cached = depthCache.get(item);
     if (cached !== undefined) return cached;
-    const value = item.points.reduce((total, point) => {
-      return total + sinYaw * cosPitch * point.x + cosYaw * cosPitch * point.y + sinPitch * zOf(point);
-    }, 0) / item.points.length + (item.depthBias || 0);
+    const points = item.points;
+    let total = 0;
+    for (let index = 0; index < points.length; index++) {
+      const point = points[index]!;
+      total += depthCoefX * point.x + depthCoefY * point.y + sinPitch * zOf(point);
+    }
+    const value = total / points.length + (item.depthBias || 0);
     depthCache.set(item, value);
     return value;
   };
