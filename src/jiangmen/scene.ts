@@ -583,7 +583,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const lowerCap = (point: Point): Point => (shape.intentionalClearance || module.visualBank ? { ...point, z: point.z - shell } : { ...point, z: fallbackZ });
     const perLane = shape.kind === "cliff" || shape.kind === "single-side-jump" ? meshesByModuleSorted(module.id) : null;
     for (const port of ["inlet", "outlet"]) {
-      if (connectedPorts.has(`${module.id}:${port}`) || visuallyJoinedCliffPorts.has(`${module.id}:${port}`)) continue;
+      const portKey = `${module.id}:${port}`;
+      if (connectedPorts.has(portKey) || visuallyJoinedCliffPorts.has(portKey)) continue;
       if (shape.kind === "single-side-jump" && port === "outlet") {
         const angle = (module.outlet.heading * Math.PI) / 180;
         const forward = { x: Math.cos(angle), y: Math.sin(angle) };
