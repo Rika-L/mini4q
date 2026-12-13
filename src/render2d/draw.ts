@@ -2,7 +2,7 @@ import type { TrackLayout } from "@/core/geom";
 import type { PieceTone } from "@/core/model/types";
 import { worldToScreen, type Camera, type ScreenSize } from "./camera";
 import { DEFAULT_COLOR_MODE } from "./height-color";
-import { layoutLabels, type LabelBox, type Rect } from "./labels";
+import { layoutLabels, type LabelBox, type LabelItem, type Rect } from "./labels";
 import { getRenderer, type RendererId } from "@/renderers";
 
 /**
@@ -153,26 +153,27 @@ function drawChallengeLabels(
   const cameraScale = camera.scale;
   const cameraX = camera.x;
   const cameraY = camera.y;
-  const items = layout.pieces
-    .filter((piece) => piece.def?.challenge)
-    .map((piece) => {
-      const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
-      return {
-        text: piece.def?.name ?? "",
-        target: { x: halfW + (middle.x - cameraX) * cameraScale, y: halfH + (middle.y - cameraY) * cameraScale },
-        outward: { x: middle.x - center.x, y: middle.y - center.y },
-      };
-    });
-  if (items.length === 0) return;
+  const items: LabelItem[] = [];
 
   // 相机只有平移与缩放、无旋转：预计算的世界包围盒映射后仍是精确屏幕包围盒。
-  const obstacles: Rect[] = layout.pieces.map((piece) => {
+  const obstacles: Rect[] = new Array(layout.pieces.length);
+  for (let index = 0; index < layout.pieces.length; index++) {
+    const piece = layout.pieces[index]!;
     const left = halfW + (piece.bounds.minX - cameraX) * cameraScale;
     const top = halfH + (piece.bounds.minY - cameraY) * cameraScale;
     const right = halfW + (piece.bounds.maxX - cameraX) * cameraScale;
     const bottom = halfH + (piece.bounds.maxY - cameraY) * cameraScale;
-    return { x: left, y: top, w: right - left, h: bottom - top };
-  });
+    obstacles[index] = { x: left, y: top, w: right - left, h: bottom - top };
+    if (!piece.def?.challenge) continue;
+    const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
+    if (!middle) continue;
+    items.push({
+      text: piece.def?.name ?? "",
+      target: { x: halfW + (middle.x - cameraX) * cameraScale, y: halfH + (middle.y - cameraY) * cameraScale },
+      outward: { x: middle.x - center.x, y: middle.y - center.y },
+    });
+  }
+  if (items.length === 0) return;
   ctx.font = `12px ${FONT}`;
   const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, {
     bounds: { x: 4, y: 4, w: size.width - 8, h: size.height - 8 },
