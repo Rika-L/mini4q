@@ -93,17 +93,23 @@ let pathKept = new Int32Array(0);
 let pathKeptGeneration = 0;
 const pathStack: number[] = [];
 
-function traceSimplifiedPath(ctx: CanvasRenderingContext2D, points: Point[], transform: KLTransform): void {
-  const count = points.length;
+function traceSimplifiedPath(
+  ctx: CanvasRenderingContext2D,
+  points: Point[],
+  transform: KLTransform,
+  first = 0,
+  lastExclusive = points.length,
+): void {
+  const count = lastExclusive - first;
   while (pathScreenPoints.length < count) pathScreenPoints.push({ x: 0, y: 0 });
   if (pathKept.length < count) pathKept = new Int32Array(count);
   const generation = ++pathKeptGeneration;
   const writeScreen = transform.writeScreen;
   for (let i = 0; i < count; i++) {
     const screen = pathScreenPoints[i]!;
-    if (writeScreen) writeScreen(points[i]!, screen);
+    if (writeScreen) writeScreen(points[first + i]!, screen);
     else {
-      const at = transform.toScreen(points[i]!);
+      const at = transform.toScreen(points[first + i]!);
       screen.x = at.x;
       screen.y = at.y;
     }
@@ -1200,8 +1206,8 @@ export function drawTrack2DBase(
           const drawEndStroke = hideEnd && last === segmentCount;
           if (drawStartStroke || drawEndStroke) {
             ctx.beginPath();
-            traceSimplifiedPath(ctx, mesh.left.slice(first, last + 1), transform);
-            traceSimplifiedPath(ctx, mesh.right.slice(first, last + 1), transform);
+            traceSimplifiedPath(ctx, mesh.left, transform, first, last + 1);
+            traceSimplifiedPath(ctx, mesh.right, transform, first, last + 1);
             if (!drawEndStroke) appendSegment(ctx, mesh.left[last]!, mesh.right[last]!, transform);
             if (!drawStartStroke) appendSegment(ctx, mesh.left[first]!, mesh.right[first]!, transform);
             ctx.stroke();
