@@ -237,6 +237,11 @@ function tracePath(ctx: CanvasRenderingContext2D, points: Point[] | undefined, t
 /** 直接描两点线段，省去端盖每次分配的临时点数组。 */
 function traceSegment(ctx: CanvasRenderingContext2D, a: Point, b: Point, transform: KLTransform): void {
   ctx.beginPath();
+  appendSegment(ctx, a, b, transform);
+}
+
+/** 在当前路径上追加一条两点线段，不重新 beginPath。 */
+function appendSegment(ctx: CanvasRenderingContext2D, a: Point, b: Point, transform: KLTransform): void {
   const scratch = pathScreenPoints;
   while (scratch.length < 2) scratch.push({ x: 0, y: 0 });
   const writeScreen = transform.writeScreen;
@@ -1197,8 +1202,8 @@ export function drawTrack2DBase(
             ctx.beginPath();
             traceSimplifiedPath(ctx, mesh.left.slice(first, last + 1), transform);
             traceSimplifiedPath(ctx, mesh.right.slice(first, last + 1), transform);
-            if (!drawEndStroke) traceSimplifiedPath(ctx, [mesh.left[last]!, mesh.right[last]!], transform);
-            if (!drawStartStroke) traceSimplifiedPath(ctx, [mesh.left[first]!, mesh.right[first]!], transform);
+            if (!drawEndStroke) appendSegment(ctx, mesh.left[last]!, mesh.right[last]!, transform);
+            if (!drawStartStroke) appendSegment(ctx, mesh.left[first]!, mesh.right[first]!, transform);
             ctx.stroke();
           } else {
             ctx.stroke();
