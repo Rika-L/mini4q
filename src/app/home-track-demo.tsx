@@ -79,8 +79,8 @@ export function HomeTrackDemo() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const ctx = canvas.getContext("2d");
     const draw = () => {
-      const ctx = canvas.getContext("2d");
       if (!ctx) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const width = canvas.clientWidth;
