@@ -175,13 +175,14 @@ export function TrackCanvas() {
   // 绘制循环只建立一次：相机、尺寸变化由订阅触发，其余变化由下面的 effect 触发
   useEffect(() => {
     let frame = 0;
+    const ctx2d = canvasRef.current?.getContext("2d") ?? null;
     const render = () => {
       frame = 0;
       const canvas = canvasRef.current;
       if (!canvas) return;
       const { camera, viewport } = useEditorStore.getState();
       if (viewport.width === 0 || viewport.height === 0) return;
-      const ctx = canvas.getContext("2d");
+      const ctx = ctx2d;
       if (!ctx) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const width = Math.round(viewport.width * dpr);
