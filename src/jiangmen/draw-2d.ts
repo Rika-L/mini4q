@@ -759,6 +759,16 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   }
   return { labels: placed.sort((a, b) => a.index - b.index), fallback };
 }
+/** 难度标注只取 road 面；场景不可变，按 scene 缓存筛选结果，避免每帧扫描上万面。 */
+const difficultyRoadFacesCache = new WeakMap<object, Array<{ type: string; points: Point[] }>>();
+function difficultyRoadFaces(scene: { faces?: Array<{ type: string; points: Point[] }> }): Array<{ type: string; points: Point[] }> {
+  const cached = difficultyRoadFacesCache.get(scene);
+  if (cached) return cached;
+  const road = (scene.faces || []).filter((face) => face.type === "road");
+  difficultyRoadFacesCache.set(scene, road);
+  return road;
+}
+
 function renderDifficultyLabels(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -786,7 +796,7 @@ function renderDifficultyLabels(
     reserved.push({ x: 10 * unit, y: height - 49 * unit, width: width - 20 * unit, height: 39 * unit });
   }
   if (options.startBox) reserved.push(options.startBox);
-  const roadPolygons = (scene.faces || []).filter((face) => face.type === "road").map((face) => face.points.map(project));
+  const roadPolygons = difficultyRoadFaces(scene).map((face) => face.points.map(project));
   const layout = layoutDifficultyLabels({
     labels: labels.map((label) => ({ ...label, point: project(label.point!) })),
     roadPolygons,
