@@ -148,16 +148,23 @@ function rgbToHex(rgb: RGB): string {
   return `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
 }
 
+const mixedRgb: RGB = [0, 0, 0];
+function mixToHex(a: RGB, b: RGB, ratio: number): string {
+  mixedRgb[0] = a[0] + (b[0] - a[0]) * ratio;
+  mixedRgb[1] = a[1] + (b[1] - a[1]) * ratio;
+  mixedRgb[2] = a[2] + (b[2] - a[2]) * ratio;
+  const red = Math.round(mixedRgb[0]).toString(16).padStart(2, "0");
+  const green = Math.round(mixedRgb[1]).toString(16).padStart(2, "0");
+  const blue = Math.round(mixedRgb[2]).toString(16).padStart(2, "0");
+  return `#${red}${green}${blue}`;
+}
+
 /** 两种颜色按比例混合：ratio = 0 得到 a，1 得到 b */
 export function mixColor(a: string, b: string, ratio: number): string {
   const ca = cachedRgb(a);
   const cb = cachedRgb(b);
   const t = clamp01(ratio);
-  return rgbToHex([
-    ca[0] + (cb[0] - ca[0]) * t,
-    ca[1] + (cb[1] - ca[1]) * t,
-    ca[2] + (cb[2] - ca[2]) * t,
-  ]);
+  return mixToHex(ca, cb, t);
 }
 
 function darken(hex: string, factor: number): string {
