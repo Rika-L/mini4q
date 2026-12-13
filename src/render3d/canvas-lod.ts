@@ -61,12 +61,20 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   const remaining = Math.max(0, options.maxFaces - important.length);
   const kept = [...pick(important, options.maxFaces), ...pick(rest, remaining)];
 
+  const lines: typeof visual.lines = [];
+  for (const line of visual.lines) {
+    const points = line.points;
+    const sampled: typeof points = [];
+    for (let index = 0; index < points.length; index++) {
+      if (index % options.lineStep === 0 || index === points.length - 1) sampled.push(points[index]!);
+    }
+    if (sampled.length >= 2) lines.push({ ...line, points: sampled });
+  }
+
   const lod = {
     ...visual,
     faces: kept,
-    lines: visual.lines
-      .map((line) => ({ ...line, points: line.points.filter((_, index) => index % options.lineStep === 0 || index === line.points.length - 1) }))
-      .filter((line) => line.points.length >= 2),
+    lines,
     labels: [],
     difficultyLabels: [],
   } as KLVisualScene;

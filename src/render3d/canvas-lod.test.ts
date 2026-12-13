@@ -53,6 +53,7 @@ describe("createInteractiveLod", () => {
   it("简化线条点位并移除交互标注", () => {
     const lod = createInteractiveLod(scene(Array.from({ length: 1000 }, (_, i) => face("road", i))), { maxFaces: 10, lineStep: 3 });
     expect(lod.lines[0]!.points).toHaveLength(3);
+    expect(lod.lines[0]!.points.map((point) => point.x)).toEqual([0, 3, 6]);
     expect(lod.difficultyLabels).toHaveLength(0);
   });
 
