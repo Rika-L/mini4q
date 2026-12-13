@@ -589,13 +589,15 @@ function drawDifficultyToggle(
   ctx.fillText("难点说明", x + boxWidth / 2, y + boxHeight / 2 + 0.5 * unit);
 }
 
+function cross2(from: ScreenPoint, to: ScreenPoint, point: ScreenPoint): number {
+  return (to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x);
+}
+
 function segmentsCross(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint, d: ScreenPoint): boolean {
-  const cross = (from: ScreenPoint, to: ScreenPoint, point: ScreenPoint) =>
-    (to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x);
-  const abC = cross(a, b, c);
-  const abD = cross(a, b, d);
-  const cdA = cross(c, d, a);
-  const cdB = cross(c, d, b);
+  const abC = cross2(a, b, c);
+  const abD = cross2(a, b, d);
+  const cdA = cross2(c, d, a);
+  const cdB = cross2(c, d, b);
   return ((abC > 0 && abD < 0) || (abC < 0 && abD > 0)) && ((cdA > 0 && cdB < 0) || (cdA < 0 && cdB > 0));
 }
 
