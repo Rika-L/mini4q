@@ -3,7 +3,7 @@
  * 只把极简压缩变量改为可读名称；投影、自动选角、遮挡顺序、路印、标注与断崖文字均保持原写法。
  */
 import { drawDifficultyLabels } from "./draw-2d";
-import type { KLDrawOptions, KLPoint, KLVisualScene } from "./types";
+import type { KLDrawOptions, KLPoint, KLVisualFace, KLVisualScene } from "./types";
 
 type ScreenPoint = { x: number; y: number };
 type ProjectBounds = { minX: number; maxX: number; minY: number; maxY: number };
@@ -31,6 +31,16 @@ const drawablesCache = new WeakMap<KLVisualScene, Map<string, Drawable[]>>();
 const roadPrintModulesCache = new WeakMap<KLVisualScene, Set<string | undefined>>();
 type HighlightFace = { points: KLPoint[]; moduleId?: string; fromModuleId?: string };
 const highlightFacesCache = new WeakMap<KLVisualScene, Map<string, HighlightFace[]>>();
+const dropFacesCache = new WeakMap<KLVisualScene, KLVisualFace[]>();
+
+/** 落差面列表只依赖场景；每帧绘制无需重复扫描全部面。 */
+function dropFaces(scene: KLVisualScene): KLVisualFace[] {
+  const cached = dropFacesCache.get(scene);
+  if (cached) return cached;
+  const result = (scene.faces || []).filter((face) => face.type === "drop-face");
+  dropFacesCache.set(scene, result);
+  return result;
+}
 
 /** 选中高亮只按 moduleId / fromModuleId 取面；索引按场景缓存，避免选中时每帧全量扫描。 */
 function highlightFacesByModule(scene: KLVisualScene): Map<string, HighlightFace[]> {
@@ -511,8 +521,7 @@ export function drawTrack3D(
     ctx.stroke();
   }
 
-  for (const face of scene.faces || []) {
-    if (face.type !== "drop-face") continue;
+  for (const face of dropFaces(scene)) {
     let minZ = Infinity;
     let maxZ = -Infinity;
     for (const point of face.points) {
