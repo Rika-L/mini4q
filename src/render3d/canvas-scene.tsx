@@ -256,7 +256,8 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       const previous = pointers.get(event.pointerId);
       if (!previous) return;
       const point = localPoint(event);
-      pointers.set(event.pointerId, { ...previous, ...point });
+      previous.x = point.x;
+      previous.y = point.y;
       if (pointers.size >= 2) {
         updatePinch();
         return;
