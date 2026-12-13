@@ -878,12 +878,12 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
       const first = zones[zi]!;
       for (let j = i + 1; j < bucket.length; j++) {
         const zj = bucket[j]!;
-        const pairCode = zi * 1e6 + zj;
-        if (checkedPairs.has(pairCode)) continue;
-        checkedPairs.add(pairCode);
         const second = zones[zj]!;
         if (first.moduleIdx === second.moduleIdx || connected.has(modulePairCode(first.moduleIdx, second.moduleIdx))) continue;
         if (Math.abs(first.z - second.z) < 2 || first.maxX <= second.minX || second.maxX <= first.minX || first.maxY <= second.minY || second.maxY <= first.minY) continue;
+        const pairCode = zi * 1e6 + zj;
+        if (checkedPairs.has(pairCode)) continue;
+        checkedPairs.add(pairCode);
         if (!polygonsOverlap(first.points, second.points)) continue;
         const upper = first.z > second.z ? first : second;
         const lower = upper === first ? second : first;
