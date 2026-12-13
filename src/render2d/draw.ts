@@ -98,7 +98,6 @@ export function drawTrack(
   });
 
   if (options.showLabels ?? true) drawChallengeLabels(ctx, layout, camera, camera.scale, size);
-  const toScreen = (p: Point) => worldToScreen(camera, p, size);
   // 两端同时吸附时画多个圆环，让用户看清接到了哪些端口
   const snapPoints = options.snapPoints?.length
     ? options.snapPoints
@@ -120,7 +119,7 @@ export function drawTrack(
   // 提示范围内尚未精确吸附的端口：空心虚线环，告诉用户「这里能接，再靠近一点」
   for (const point of options.snapHints ?? []) {
     if (snapPoints.some((p) => p.x === point.x && p.y === point.y)) continue;
-    const at = toScreen(point);
+    const at = worldToScreen(camera, point, size, snapPointScratch);
     ctx.beginPath();
     ctx.setLineDash([4, 3]);
     ctx.arc(at.x, at.y, 11, 0, Math.PI * 2);
