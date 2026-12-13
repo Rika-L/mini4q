@@ -29,6 +29,15 @@ describe("createInteractiveLod", () => {
     expect(createInteractiveLod(original, { maxFaces: 100, lineStep: 2 })).toBe(original);
   });
 
+  it("同一场景同一配置重复调用复用同一份 LOD", () => {
+    const original = scene(Array.from({ length: 600 }, (_, i) => face("seam-cover", i)));
+    const options = { maxFaces: 200, lineStep: 3 };
+    const first = createInteractiveLod(original, options);
+    expect(createInteractiveLod(original, options)).toBe(first);
+    expect(createInteractiveLod(original, { ...options })).toBe(first);
+    expect(createInteractiveLod(original, { maxFaces: 100, lineStep: 3 })).not.toBe(first);
+  });
+
   it("超限后保留主体面并把面数压到上限", () => {
     const faces = [
       ...Array.from({ length: 400 }, (_, i) => face("road", i)),
