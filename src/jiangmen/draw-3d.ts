@@ -142,9 +142,13 @@ function framingPoints(scene: KLVisualScene): KLPoint[] {
   const cached = framingPointsCache.get(scene);
   if (cached) return cached;
   const points: KLPoint[] = [];
-  points.push(...(scene.ground || []));
-  for (const face of scene.faces || []) points.push(...face.points);
-  for (const line of scene.lines || []) points.push(...line.points);
+  const appendAll = (source: readonly KLPoint[] | undefined) => {
+    if (!source) return;
+    for (const point of source) points.push(point);
+  };
+  appendAll(scene.ground);
+  for (const face of scene.faces || []) appendAll(face.points);
+  for (const line of scene.lines || []) appendAll(line.points);
   for (const support of scene.supports || []) points.push(support.from, support.to);
   framingPointsCache.set(scene, points);
   return points;
