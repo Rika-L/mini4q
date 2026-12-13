@@ -79,6 +79,10 @@ export function createCanvasTransform(
   return {
     scale,
     toScreen: (point) => ({ x: originX + point.x * scale, y: originY + point.y * scale }),
+    writeScreen: (point, out) => {
+      out.x = originX + point.x * scale;
+      out.y = originY + point.y * scale;
+    },
     toWorld: (point) => ({ x: (point.x - originX) / scale, y: (point.y - originY) / scale }),
   };
 }
@@ -94,11 +98,15 @@ function traceSimplifiedPath(ctx: CanvasRenderingContext2D, points: Point[], tra
   while (pathScreenPoints.length < count) pathScreenPoints.push({ x: 0, y: 0 });
   if (pathKept.length < count) pathKept = new Int32Array(count);
   const generation = ++pathKeptGeneration;
+  const writeScreen = transform.writeScreen;
   for (let i = 0; i < count; i++) {
-    const at = transform.toScreen(points[i]!);
     const screen = pathScreenPoints[i]!;
-    screen.x = at.x;
-    screen.y = at.y;
+    if (writeScreen) writeScreen(points[i]!, screen);
+    else {
+      const at = transform.toScreen(points[i]!);
+      screen.x = at.x;
+      screen.y = at.y;
+    }
   }
   const screenPoints = pathScreenPoints;
   const lastIndex = count - 1;
@@ -746,6 +754,10 @@ export function createFitTransform(width: number, height: number, bounds: Bounds
   return {
     scale,
     toScreen: (point) => ({ x: offsetX + point.x * scale, y: offsetY + point.y * scale }),
+    writeScreen: (point, out) => {
+      out.x = offsetX + point.x * scale;
+      out.y = offsetY + point.y * scale;
+    },
     toWorld: (point) => ({ x: (point.x - offsetX) / scale, y: (point.y - offsetY) / scale }),
   };
 }

@@ -192,6 +192,7 @@ export interface KLDrawOptions {
 export interface KLTransform {
   scale: number;
   toScreen: (point: KLPoint) => { x: number; y: number };
+  writeScreen?: (point: KLPoint, out: { x: number; y: number }) => void;
   toWorld: (point: { x: number; y: number }) => KLPoint;
 }
 

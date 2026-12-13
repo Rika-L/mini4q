@@ -73730,6 +73730,7 @@ exports[`jiangmen 2D draw call lock > geometry helpers stay stable 1`] = `
     "scale": 1.8371223982797853,
     "toScreen": [Function],
     "toWorld": [Function],
+    "writeScreen": [Function],
   },
 }
 `;

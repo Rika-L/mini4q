@@ -293,6 +293,10 @@ export function drawJiangmenTrack2D(
     x: size.width / 2 + (p.x / CM_TO_UNITS - camera.x) * camera.scale,
     y: size.height / 2 + (p.y / CM_TO_UNITS - camera.y) * camera.scale,
   });
+  const writeScreen = (p: { x: number; y: number; z?: number }, out: { x: number; y: number }) => {
+    out.x = size.width / 2 + (p.x / CM_TO_UNITS - camera.x) * camera.scale;
+    out.y = size.height / 2 + (p.y / CM_TO_UNITS - camera.y) * camera.scale;
+  };
   const toWorld = (p: { x: number; y: number }) => ({
     x: ((p.x - size.width / 2) / camera.scale) * CM_TO_UNITS,
     y: ((p.y - size.height / 2) / camera.scale) * CM_TO_UNITS,
@@ -312,7 +316,7 @@ export function drawJiangmenTrack2D(
     heightMode ? withWorldBaseZ(klLayout, drawCatalog) : klLayout,
     heightMode ? drawCatalog : familyCatalog(layout),
     {
-      transform: { scale: camera.scale / CM_TO_UNITS, toScreen, toWorld },
+      transform: { scale: camera.scale / CM_TO_UNITS, toScreen, writeScreen, toWorld },
       zoom: camera.scale,
       viewport: { x: 0, y: 0 },
       // 自定义步长时由本文件在赛道绘制后覆盖网格；关闭原生装饰网格避免双层网格。
