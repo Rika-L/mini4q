@@ -478,6 +478,9 @@ interface OutlineStyle {
   lineWidth?: number;
 }
 
+/** 虚线高亮的固定数组，跨帧复用避免每次创建。 */
+const REPLACEMENT_DASH = [6, 4];
+
 function drawModuleOutline(
   ctx: CanvasRenderingContext2D,
   layout: KLLayout,
@@ -1175,7 +1178,7 @@ export function drawTrack2DBase(
     const replacement = replacementIds?.has(module.id) ?? false;
     if (!selected && !replacement) continue;
     drawModuleOutline(ctx, layout, module as Module, transform, {
-      lineDash: replacement ? [6, 4] : null,
+      lineDash: replacement ? REPLACEMENT_DASH : null,
       lineWidth: selected ? 5 : 4.5,
     });
   }
@@ -1390,7 +1393,7 @@ export function drawTrack2DBase(
     }
     const selected = module.id === options.selectedModuleId;
     if (replacementIds?.has(module.id) && !isRainbowModule(module as Module)) {
-      drawModuleOutline(ctx, layout, module as Module, transform, { lineDash: [6, 4] });
+      drawModuleOutline(ctx, layout, module as Module, transform, { lineDash: REPLACEMENT_DASH });
     }
     if (selected) {
       drawModuleOutline(ctx, layout, module as Module, transform, {
