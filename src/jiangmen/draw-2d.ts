@@ -1035,25 +1035,29 @@ const colorCache = new WeakMap<object, string[]>();
 const startQuadScratch: Point[] = [];
 /** 渐变缓存只在单帧内有效：复用同一个 Map，避免每帧分配。 */
 const gradientScratch = new Map<string, CanvasGradient | null>();
+const slopeShapeCache = new WeakMap<object, Def["databaseShape"]>();
+
+function slopeShapeOf(shape: Def["databaseShape"]): Def["databaseShape"] | null {
+  if (shape.key !== "local-small-ba" && shape.key !== "local-ab") return null;
+  const cached = slopeShapeCache.get(shape);
+  if (cached) return cached;
+  const slopeShape = { ...shape, peak: shape.key === "local-ab" ? 100 : 75 };
+  slopeShapeCache.set(shape, slopeShape);
+  return slopeShape;
+}
 
 function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; right: Point[] }, mesh: Mesh): string[] {
   const segmentCount = mesh.left.length - 1;
-  const slopeShape =
-    shape.key === "local-small-ba" || shape.key === "local-ab"
-      ? { ...shape, peak: shape.key === "local-ab" ? 100 : 75 }
-      : null;
-  const slopeHeightAt = slopeShape
-    ? (position: number) => {
-        const scaled = (position / segmentCount) * 96;
-        const ratio = scaled <= 39 ? scaled / 39 : scaled <= 63 ? 1 - (0.6 * (scaled - 39)) / 24 : 0.4 - (0.4 * (scaled - 63)) / 33;
-        return (Math.round(slopeShape.peak! * ratio * 1e3) / 1e3) * 0.12;
-      }
-    : null;
+  const slopeShape = slopeShapeOf(shape);
   return Array.from({ length: segmentCount }, (_, index) => {
     const segment = index + 1;
-    if (slopeShape && slopeHeightAt) {
-      const first = slopeHeightAt(segment - 1);
-      const second = slopeHeightAt(segment);
+    if (slopeShape) {
+      const scaledFirst = ((segment - 1) / segmentCount) * 96;
+      const scaledSecond = (segment / segmentCount) * 96;
+      const ratioFirst = scaledFirst <= 39 ? scaledFirst / 39 : scaledFirst <= 63 ? 1 - (0.6 * (scaledFirst - 39)) / 24 : 0.4 - (0.4 * (scaledFirst - 63)) / 33;
+      const ratioSecond = scaledSecond <= 39 ? scaledSecond / 39 : scaledSecond <= 63 ? 1 - (0.6 * (scaledSecond - 39)) / 24 : 0.4 - (0.4 * (scaledSecond - 63)) / 33;
+      const first = (Math.round(slopeShape.peak! * ratioFirst * 1e3) / 1e3) * 0.12;
+      const second = (Math.round(slopeShape.peak! * ratioSecond * 1e3) / 1e3) * 0.12;
       return surfaceColors.surfaceColor(
         slopeShape,
         (first + second + second + first) / 4 / 0.12,
