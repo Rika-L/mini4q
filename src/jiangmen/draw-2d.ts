@@ -533,11 +533,11 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   }));
   const inBounds = (box: Box) =>
     box.x >= edgeMargin && box.y >= edgeMargin && box.x + box.width <= width - edgeMargin && box.y + box.height <= height - edgeMargin;
+  // 把 margin 直接并入相交判定，避免在内层循环里为每个障碍框分配一个 expandBox 对象。
   const clearOfBoxes = (box: Box, boxes: Box[], margin = 0) =>
-    !boxes.some((other) => {
-      const expanded = expandBox(other, margin);
-      return box.x < expanded.x + expanded.width && box.x + box.width > expanded.x && box.y < expanded.y + expanded.height && box.y + box.height > expanded.y;
-    });
+    !boxes.some((other) =>
+      box.x < other.x + other.width + margin && box.x + box.width > other.x - margin &&
+      box.y < other.y + other.height + margin && box.y + box.height > other.y - margin);
   const candidatesFor = (entry: (typeof entries)[number], occupied: Box[]): PlacedLabel[] => {
     const anchor = entry.label.point!;
     const anchorAngle = Math.atan2(anchor.y - center.y, anchor.x - center.x);
