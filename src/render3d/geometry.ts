@@ -134,6 +134,7 @@ function hexToRgb(hex: string): RGB {
 
 /** 常用调色板颜色反复参与混色，缓存解析结果避免每次 parseInt 与数组分配。 */
 const RGB_CACHE = new Map<string, RGB>();
+const BASE_GRAY_SIDE = darken(BASE_GRAY, 0.86);
 
 function cachedRgb(hex: string): RGB {
   let rgb = RGB_CACHE.get(hex);
@@ -297,7 +298,7 @@ function addWall(
 
   if (!outer) return;
   // 底座：从路面一直落到地面。抬高的模块因此露出整段侧面，坡道成为实心楔形。
-  const sideColor = darken(BASE_GRAY, 0.86);
+  const sideColor = BASE_GRAY_SIDE;
   const outerBottomI = outerSide === 0 ? bottomI0 : bottomI1;
   const outerBottomJ = outerSide === 0 ? bottomJ0 : bottomJ1;
   pushFace(faces, "base", [outerBottomI, toGround(outerBottomI), toGround(outerBottomJ), outerBottomJ], sideColor, pieceUid);
