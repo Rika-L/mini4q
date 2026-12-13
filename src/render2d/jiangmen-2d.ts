@@ -37,6 +37,7 @@ const seamNormalsCache = new WeakMap<TrackLayout, Array<{ px: number; py: number
 /** 接缝的静态几何：端口位置与切线方向只依赖布局，相机变化只影响屏幕中心。 */
 type JoinedSeam = { x: number; y: number; ax: number; ay: number; bx: number; by: number };
 const joinedSeamsCache = new WeakMap<TrackLayout, JoinedSeam[]>();
+const PORT_ENDS = ["entry", "exit"] as const;
 
 function joinedSeams(layout: TrackLayout): JoinedSeam[] {
   const cached = joinedSeamsCache.get(layout);
@@ -446,7 +447,7 @@ function drawModuleSeams(
   for (let i = 0; i < pieces.length; i++) {
     const piece = pieces[i]!;
     if (!piece.def || piece.samples.outline.length === 0) continue;
-    for (const end of ["entry", "exit"] as const) {
+    for (const end of PORT_ENDS) {
       const endIndex = i * 2 + (end === "entry" ? 0 : 1);
       if (!seams[endIndex]) continue;
       const port = end === "entry" ? piece.entry : piece.exit;
