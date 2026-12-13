@@ -147,6 +147,10 @@ export function stateQuaternion(state: VehicleState): [number, number, number, n
   const halfYaw = state.yaw / 2;
   const halfPitch = state.pitch / 2;
   const halfRoll = state.roll / 2;
+  return orientationQuaternion(halfYaw, halfPitch, halfRoll);
+}
+
+function orientationQuaternion(halfYaw: number, halfPitch: number, halfRoll: number): [number, number, number, number] {
   const cy = Math.cos(halfYaw), sy = Math.sin(halfYaw);
   const cp = Math.cos(halfPitch), sp = Math.sin(halfPitch);
   const cr = Math.cos(halfRoll), sr = Math.sin(halfRoll);
@@ -322,20 +326,13 @@ export class VehicleSimulation {
     const yaw = previous.yaw + angleDelta(previous.yaw, current.yaw) * alpha;
     const pitch = previous.pitch + (current.pitch - previous.pitch) * alpha;
     const roll = previous.roll + (current.roll - previous.roll) * alpha;
-    const interpolated: VehicleState = {
-      ...current,
+    return {
       position: {
         x: previous.position.x + (current.position.x - previous.position.x) * alpha,
         y: previous.position.y + (current.position.y - previous.position.y) * alpha,
         z: previous.position.z + (current.position.z - previous.position.z) * alpha,
       },
-      yaw,
-      pitch,
-      roll,
-    };
-    return {
-      position: interpolated.position,
-      quaternion: stateQuaternion(interpolated),
+      quaternion: orientationQuaternion(yaw / 2, pitch / 2, roll / 2),
       pitch,
       roll,
     };
