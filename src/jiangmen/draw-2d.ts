@@ -716,7 +716,9 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   const clearance = 2 * unit;
   const reservedMargin = 3 * unit;
   const distances = DIFFICULTY_LABEL_DISTANCES.map((value) => value * unit);
-  const allRoadPoints = roadPolygons.flat();
+  let centerX = 0;
+  let centerY = 0;
+  let roadPointCount = 0;
   const polygonBounds = roadPolygons.map((polygon) => {
     let minX = Infinity;
     let minY = Infinity;
@@ -727,13 +729,16 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
       if (point.x > maxX) maxX = point.x;
       if (point.y < minY) minY = point.y;
       if (point.y > maxY) maxY = point.y;
+      centerX += point.x;
+      centerY += point.y;
+      roadPointCount++;
     }
     return { minX, minY, maxX, maxY };
   });
-  const center = allRoadPoints.length
+  const center = roadPointCount
     ? {
-        x: allRoadPoints.reduce((sum, point) => sum + point.x, 0) / allRoadPoints.length,
-        y: allRoadPoints.reduce((sum, point) => sum + point.y, 0) / allRoadPoints.length,
+        x: centerX / roadPointCount,
+        y: centerY / roadPointCount,
       }
     : { x: width / 2, y: height / 2 };
   const entries = labels.map((label, index) => ({
