@@ -48,7 +48,11 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: Vis
       const b = projected[ib];
       const c = projected[ic];
       if (!a || !b || !c) continue;
-      if (![a.x, a.y, b.x, b.y, c.x, c.y].every(Number.isFinite)) continue;
+      if (
+        !Number.isFinite(a.x) || !Number.isFinite(a.y) ||
+        !Number.isFinite(b.x) || !Number.isFinite(b.y) ||
+        !Number.isFinite(c.x) || !Number.isFinite(c.y)
+      ) continue;
       const red = linearToSrgbByte((colors[ia * 3]! + colors[ib * 3]! + colors[ic * 3]!) / 3);
       const green = linearToSrgbByte((colors[ia * 3 + 1]! + colors[ib * 3 + 1]! + colors[ic * 3 + 1]!) / 3);
       const blue = linearToSrgbByte((colors[ia * 3 + 2]! + colors[ib * 3 + 2]! + colors[ic * 3 + 2]!) / 3);
