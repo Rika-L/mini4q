@@ -157,11 +157,22 @@ function mixToHex(a: RGB, b: RGB, ratio: number): string {
 }
 
 /** 两种颜色按比例混合：ratio = 0 得到 a，1 得到 b */
+const MIX_CACHE_LIMIT = 4096;
+const mixCache = new Map<string, string>();
 export function mixColor(a: string, b: string, ratio: number): string {
+  const key = `${ratio}\u0000${a}\u0000${b}`;
+  const cached = mixCache.get(key);
+  if (cached !== undefined) return cached;
   const ca = cachedRgb(a);
   const cb = cachedRgb(b);
   const t = clamp01(ratio);
-  return mixToHex(ca, cb, t);
+  const mixed = mixToHex(ca, cb, t);
+  if (mixCache.size >= MIX_CACHE_LIMIT) {
+    const oldest = mixCache.keys().next().value;
+    if (oldest !== undefined) mixCache.delete(oldest);
+  }
+  mixCache.set(key, mixed);
+  return mixed;
 }
 
 function darken(hex: string, factor: number): string {
