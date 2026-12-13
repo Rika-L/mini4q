@@ -286,13 +286,15 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const t = i / count;
     const p = pathPoint(def.path, t);
     const [wx, wy] = rotate(p.x, p.y * sign, entry.heading);
-    const normal = p.angle + 90;
+    const normalRad = degToRad(p.angle + 90);
+    const normalCos = Math.cos(normalRad);
+    const normalSin = Math.sin(normalRad);
     const z = entry.z + (reverse ? reverseHeightAt(def.height, t, entry.z) : heightAt(def.height, t, entry.z));
     const roll = entry.roll + rollAt(def.roll, t, reverse) * sign;
     const heading = entry.heading + p.angle * sign;
     centerline.push({ x: entry.x + wx, y: entry.y + wy, z, roll, heading, t });
-    left.push(edgePoint(p, normal, half, entry, sign, z, roll, heading, t));
-    right.push(edgePoint(p, normal, -half, entry, sign, z, roll, heading, t));
+    left.push(edgePoint(p, normalCos, normalSin, half, entry, sign, z, roll, heading, t));
+    right.push(edgePoint(p, normalCos, normalSin, -half, entry, sign, z, roll, heading, t));
   }
 
   const surfaces = def.special === "rainbow" && def.path.kind === "arc"
@@ -312,7 +314,8 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
 
 function edgePoint(
   p: LocalPoint,
-  normal: number,
+  normalCos: number,
+  normalSin: number,
   offset: number,
   entry: Pose,
   sign: number,
@@ -323,9 +326,8 @@ function edgePoint(
 ): Sample {
   // 先在未镜像的局部坐标里沿法线偏移，再整体镜像并旋转到世界坐标；
   // 镜像后「左边缘」落到赛道的另一侧，与弯道方向一致
-  const a = degToRad(normal);
-  const lx = p.x + offset * Math.cos(a);
-  const ly = p.y + offset * Math.sin(a);
+  const lx = p.x + offset * normalCos;
+  const ly = p.y + offset * normalSin;
   const [wx, wy] = rotate(lx, ly * sign, entry.heading);
   return { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };
 }
