@@ -32,6 +32,13 @@ export interface CanvasTrackSceneProps {
   rendererId?: RendererId;
 }
 
+/** 静态缓存键编码：长度前缀避免不同 uid 组合拼出同一个字符串。 */
+export function encodeCanvasStaticKey(selectedUid: string | null, selectedUids?: readonly string[]): string {
+  const head = selectedUid ? `${selectedUid.length}:${selectedUid}` : "-";
+  if (!selectedUids?.length) return `${head}|`;
+  return `${head}|${selectedUids.map((uid) => `${uid.length}:${uid}`).join(",")}`;
+}
+
 interface PointerRecord {
   x: number;
   y: number;
@@ -154,7 +161,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
 
       // 固定视角内容完全静态：缓存离屏结果，跳过自动选角与逐面绘制。
       if (!free) {
-        const key = `${width}x${height}x${dpr}|${labels}|${colorMode}|${rendererId}|${selectedUid ?? ""}|${selectedUids?.join(",") ?? ""}`;
+        const key = `${width}x${height}x${dpr}|${labels}|${colorMode}|${rendererId}|${encodeCanvasStaticKey(selectedUid, selectedUids)}`;
         const cached = staticCacheRef.current;
         if (cached?.key === key) {
           ctx.drawImage(cached.canvas, 0, 0, width, height);
