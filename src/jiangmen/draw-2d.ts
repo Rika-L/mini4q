@@ -1455,7 +1455,19 @@ export function drawTrack2DDragPreview(
   if (!module) return transform;
   const deltaX = drag.x - module.pose.x;
   const deltaY = drag.y - module.pose.y;
-  const shiftPoints = (points: Point[]) => points.map((point) => ({ ...point, x: point.x + deltaX, y: point.y + deltaY }));
+  const shiftPoints = (points: Point[]) => points.map((point) => ({ x: point.x + deltaX, y: point.y + deltaY }));
+  const shiftOutline = (left: Point[], right: Point[]) => {
+    const shifted: Point[] = [];
+    for (let index = 0; index < left.length; index++) {
+      const point = left[index]!;
+      shifted.push({ x: point.x + deltaX, y: point.y + deltaY });
+    }
+    for (let index = right.length - 1; index >= 0; index--) {
+      const point = right[index]!;
+      shifted.push({ x: point.x + deltaX, y: point.y + deltaY });
+    }
+    return shifted;
+  };
   ctx.globalAlpha = 0.62;
   if (isRainbowModule(module)) {
     const customMeshes = rainbowChangerMeshes(module);
@@ -1485,7 +1497,7 @@ export function drawTrack2DDragPreview(
     }
   } else {
     const boundaries = module.boundaries.map(shiftPoints);
-    tracePath(ctx, append(boundaries[0]!, boundaries.at(-1)!.slice().reverse()), transform, true);
+    tracePath(ctx, shiftOutline(module.boundaries[0]!, module.boundaries.at(-1)!), transform, true);
     ctx.fillStyle = module.databaseShape?.key?.startsWith("bank-") ? module.databaseShape.color || "#e9e5df" : "#e9e5df";
     ctx.fill();
     ctx.strokeStyle = "#185aac";
