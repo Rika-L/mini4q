@@ -241,6 +241,8 @@ export function drawTrack3D(
   let yaw = yaw0;
   const padding = scene.moduleCount > 1 && scene.previewYaw == null ? 1 : 16;
   if (scene.moduleCount > 2 && scene.previewYaw == null) {
+    const sinPitch = Math.sin(pitch);
+    const cosPitch = Math.cos(pitch);
     let best = -Infinity;
     for (let degrees = -85; degrees <= 85; degrees += 5) {
       if (Math.abs(degrees) < 25 || Math.abs(degrees) > 70) continue;
@@ -253,7 +255,7 @@ export function drawTrack3D(
       let maxY = -Infinity;
       for (const point of points) {
         const x = cos * point.x - sin * point.y;
-        const y = (sin * point.x + cos * point.y) * Math.sin(pitch) - Math.cos(pitch) * zOf(point);
+        const y = (sin * point.x + cos * point.y) * sinPitch - cosPitch * zOf(point);
         minX = Math.min(minX, x);
         maxX = Math.max(maxX, x);
         minY = Math.min(minY, y);
