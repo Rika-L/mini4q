@@ -51,6 +51,8 @@ const ANGLE_VECTORS = ANGLES.map((degrees) => {
 });
 
 const defaults = { height: 22, gap: 14, padding: 6 };
+const candidateRectScratch: Rect = { x: 0, y: 0, w: 0, h: 0 };
+const candidateCenterScratch: Point = { x: 0, y: 0 };
 
 export function layoutLabels(
   items: LabelItem[],
@@ -83,11 +85,17 @@ export function layoutLabels(
       };
       // 标签中心离目标的距离：近端留出 gap
       const reach = gap + Math.max((Math.abs(dir.x) * w) / 2, (Math.abs(dir.y) * height) / 2) + (w + height) / 4;
-      const center = { x: item.target.x + dir.x * reach, y: item.target.y + dir.y * reach };
-      const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
+      const center = candidateCenterScratch;
+      center.x = item.target.x + dir.x * reach;
+      center.y = item.target.y + dir.y * reach;
+      const rect = candidateRectScratch;
+      rect.x = center.x - w / 2;
+      rect.y = center.y - height / 2;
+      rect.w = w;
+      rect.h = height;
       if (options.bounds && !inside(rect, options.bounds)) continue;
       if (obstacles.some((other) => blockedCheck(rect, other)) || placedRects.some((other) => blockedCheck(rect, other))) continue;
-      chosen = { text: item.text, rect, anchor: edgePoint(center, rect, item.target), target: item.target };
+      chosen = { text: item.text, rect: { ...rect }, anchor: edgePoint(center, rect, item.target), target: item.target };
       break;
     }
 
