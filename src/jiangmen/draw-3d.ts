@@ -180,11 +180,12 @@ function drawFace(
 ): void {
   if (!points || !points.length) return;
   ctx.beginPath();
-  const first = project(points[0]!);
-  ctx.moveTo(first.x, first.y);
-  for (let index = 1; index < points.length; index++) {
+  const screen: ScreenPoint[] = [];
+  for (let index = 0; index < points.length; index++) {
     const at = project(points[index]!);
-    ctx.lineTo(at.x, at.y);
+    screen.push(at);
+    if (index) ctx.lineTo(at.x, at.y);
+    else ctx.moveTo(at.x, at.y);
   }
   if (points.length > 2) {
     ctx.closePath();
@@ -209,8 +210,8 @@ function drawFace(
       ctx.beginPath();
       for (let index = 0; index < points.length; index++) {
         if (!strokeEdges[index]) continue;
-        const from = project(points[index]!);
-        const to = project(points[(index + 1) % points.length]!);
+        const from = screen[index]!;
+        const to = screen[(index + 1) % points.length]!;
         ctx.moveTo(from.x, from.y);
         ctx.lineTo(to.x, to.y);
       }
