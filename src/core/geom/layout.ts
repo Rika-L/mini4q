@@ -263,6 +263,7 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
 
   const heights = new Map<number, number>();
   const queue: number[] = [];
+  let queueIndex = 0;
   const assign = (node: number, height: number) => {
     if (heights.has(node)) return;
     heights.set(node, height);
@@ -270,8 +271,8 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
   };
   /** 从已经赋值的节点顺着「入口→出口」传播 */
   const spread = () => {
-    while (queue.length > 0) {
-      const node = queue.shift()!;
+    while (queueIndex < queue.length) {
+      const node = queue[queueIndex++]!;
       const height = heights.get(node)!;
       for (const index of entriesAt.get(node) ?? []) {
         const def = pieces[index]!.def!;
