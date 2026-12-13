@@ -77,3 +77,12 @@ export function panCanvasViewport(
     y: viewport.y + (Number.isFinite(dy) ? dy : 0),
   });
 }
+
+/** 原地更新指针记录，返回本帧相对上一帧的位移。 */
+export function updatePointerRecord(record: { x: number; y: number }, x: number, y: number): { dx: number; dy: number } {
+  const dx = x - record.x;
+  const dy = y - record.y;
+  record.x = x;
+  record.y = y;
+  return { dx, dy };
+}

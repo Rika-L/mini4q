@@ -8,6 +8,7 @@ import {
   createCanvasFreeView,
   normalizeCanvasYaw,
   panCanvasViewport,
+  updatePointerRecord,
   zoomCanvasViewport,
 } from "./canvas-view";
 
@@ -47,5 +48,12 @@ describe("Canvas 自由视角", () => {
 
   it("拖动旋转灵敏度约为每像素 0.23 度", () => {
     expect((CANVAS_YAW_DRAG_SCALE * 180) / Math.PI).toBeCloseTo(0.229, 3);
+  });
+
+  it("原地更新指针时仍返回相对上一帧的位移", () => {
+    const record = { x: 10, y: 20 };
+    expect(updatePointerRecord(record, 25, 12)).toEqual({ dx: 15, dy: -8 });
+    expect(record).toEqual({ x: 25, y: 12 });
+    expect(updatePointerRecord(record, 25, 12)).toEqual({ dx: 0, dy: 0 });
   });
 });

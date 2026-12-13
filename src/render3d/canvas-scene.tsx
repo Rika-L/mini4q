@@ -12,6 +12,7 @@ import {
   createCanvasFreeView,
   normalizeCanvasYaw,
   panCanvasViewport,
+  updatePointerRecord,
   zoomCanvasViewport,
   type CanvasFreeView,
 } from "./canvas-view";
@@ -273,16 +274,13 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       const previous = pointers.get(event.pointerId);
       if (!previous) return;
       const point = localPoint(event);
-      previous.x = point.x;
-      previous.y = point.y;
+      const { dx, dy } = updatePointerRecord(previous, point.x, point.y);
       if (pointers.size >= 2) {
         updatePinch();
         return;
       }
       const rect = rectRef.current;
       const view = viewRef.current;
-      const dx = point.x - previous.x;
-      const dy = point.y - previous.y;
       if (previous.pan) {
         view.viewport = panCanvasViewport(rect.width, rect.height, view.zoom, view.viewport, dx, dy);
       } else {
