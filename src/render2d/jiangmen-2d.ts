@@ -302,20 +302,25 @@ export function drawJiangmenTrack2D(
   }
   const drawCatalog = input.planFootprint ? PLAN_CATALOG : TRACK_CATALOG;
 
+  const halfWidth = size.width / 2;
+  const halfHeight = size.height / 2;
+  const scale = camera.scale / CM_TO_UNITS;
+  const originX = halfWidth - camera.x * scale;
+  const originY = halfHeight - camera.y * scale;
   // 江门四驱联盟原生 2D 坐标系 y 向下（toScreen: y = u + p.y·f）。编辑器世界坐标 y 也按江门四驱联盟方向
   // 解释，因此这里直接用正号映射，保证 2D 与 Canvas（江门四驱联盟 3D 投影）手性一致，
   // 彩虹换道器等非对称零件的贴地车道不会因多翻一次 y 而跑到另一侧。
   const toScreen = (p: { x: number; y: number; z?: number }) => ({
-    x: size.width / 2 + (p.x / CM_TO_UNITS - camera.x) * camera.scale,
-    y: size.height / 2 + (p.y / CM_TO_UNITS - camera.y) * camera.scale,
+    x: originX + p.x * scale,
+    y: originY + p.y * scale,
   });
   const writeScreen = (p: { x: number; y: number; z?: number }, out: { x: number; y: number }) => {
-    out.x = size.width / 2 + (p.x / CM_TO_UNITS - camera.x) * camera.scale;
-    out.y = size.height / 2 + (p.y / CM_TO_UNITS - camera.y) * camera.scale;
+    out.x = originX + p.x * scale;
+    out.y = originY + p.y * scale;
   };
   const toWorld = (p: { x: number; y: number }) => ({
-    x: ((p.x - size.width / 2) / camera.scale) * CM_TO_UNITS,
-    y: ((p.y - size.height / 2) / camera.scale) * CM_TO_UNITS,
+    x: (p.x - halfWidth) / scale,
+    y: (p.y - halfHeight) / scale,
   });
 
   const heightMode = input.colorMode !== "family";
