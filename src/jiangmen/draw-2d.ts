@@ -83,14 +83,33 @@ export function createCanvasTransform(
   };
 }
 
+// 路径简化每帧对每个网格都调用；复用屏幕点数组、标记 stamps 与栈，避免反复分配 Set/二元组。
+const pathScreenPoints: ScreenPoint[] = [];
+let pathKept = new Int32Array(0);
+let pathKeptGeneration = 0;
+const pathStack: number[] = [];
+
 function traceSimplifiedPath(ctx: CanvasRenderingContext2D, points: Point[], transform: KLTransform): void {
-  const screenPoints = points.map((point) => transform.toScreen(point));
-  const lastIndex = screenPoints.length - 1;
+  const count = points.length;
+  while (pathScreenPoints.length < count) pathScreenPoints.push({ x: 0, y: 0 });
+  if (pathKept.length < count) pathKept = new Int32Array(count);
+  const generation = ++pathKeptGeneration;
+  for (let i = 0; i < count; i++) {
+    const at = transform.toScreen(points[i]!);
+    const screen = pathScreenPoints[i]!;
+    screen.x = at.x;
+    screen.y = at.y;
+  }
+  const screenPoints = pathScreenPoints;
+  const lastIndex = count - 1;
   ctx.moveTo(screenPoints[0]!.x, screenPoints[0]!.y);
-  const kept = new Set<number>([0, lastIndex]);
-  const stack: Array<[number, number]> = [[0, lastIndex]];
-  while (stack.length) {
-    const [start, end] = stack.pop()!;
+  pathKept[0] = generation;
+  pathKept[lastIndex] = generation;
+  pathStack.length = 0;
+  pathStack.push(0, lastIndex);
+  while (pathStack.length) {
+    const end = pathStack.pop()!;
+    const start = pathStack.pop()!;
     const startPoint = screenPoints[start]!;
     const endPoint = screenPoints[end]!;
     const dx = endPoint.x - startPoint.x;
@@ -112,12 +131,12 @@ function traceSimplifiedPath(ctx: CanvasRenderingContext2D, points: Point[], tra
       }
     }
     if (farthest >= 0) {
-      kept.add(farthest);
-      stack.push([start, farthest], [farthest, end]);
+      pathKept[farthest] = generation;
+      pathStack.push(start, farthest, farthest, end);
     }
   }
   for (let index = 1; index <= lastIndex; index++) {
-    if (kept.has(index)) ctx.lineTo(screenPoints[index]!.x, screenPoints[index]!.y);
+    if (pathKept[index] === generation) ctx.lineTo(screenPoints[index]!.x, screenPoints[index]!.y);
   }
 }
 
