@@ -34,9 +34,16 @@ export function crossoverLanePaths(laneCount: number, width = 160, spacing = 14)
 }
 
 /** Filled ribbon surfaces that sit between the crossover's lane boundaries. */
+const surfacesCache = new Map<string, CrossoverSurface[]>();
 export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14): CrossoverSurface[] {
+  const key = `${laneCount}:${width}:${spacing}`;
+  const cached = surfacesCache.get(key);
+  if (cached) return cached;
   const paths = crossoverLanePaths(laneCount, width, spacing);
-  if (paths.length === 0) return [];
+  if (paths.length === 0) {
+    surfacesCache.set(key, []);
+    return [];
+  }
 
   const parallel = Array.from({ length: laneCount }, (_, index) => {
     const offset = (-laneCount * spacing) / 2 + index * spacing;
@@ -46,10 +53,12 @@ export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14):
     paths[paths.length - 1]!.map((point) => ({ x: point.x, y: point.y + offset })),
   );
 
-  return [parallel, ends].map((boundaries) => ({
+  const result = [parallel, ends].map((boundaries) => ({
     boundaries,
     outline: [...boundaries[0]!, ...boundaries[boundaries.length - 1]!.slice().reverse()],
   }));
+  surfacesCache.set(key, result);
+  return result;
 }
 
 export default { crossoverLanePaths, crossoverSurfaces };
