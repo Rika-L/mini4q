@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { getCatalog } from "@/core/catalog";
+import { buildLayout } from "@/core/geom";
+import { createPiece, createTrack } from "@/core/model/factory";
+import { buildVisualScene } from "./adapter";
+import { drawTrack3D } from "./draw-3d";
+import type { KLDrawOptions } from "./types";
+
+function recordingContext() {
+  const calls: unknown[][] = [];
+  const target: Record<string, unknown> = { canvas: { width: 800, height: 600 } };
+  return {
+    calls,
+    ctx: new Proxy(target, {
+      get(_target, prop) {
+        if (prop === "measureText") return (text: string) => ({ width: text.length * 6 });
+        return (...args: unknown[]) => {
+          calls.push([prop, ...args]);
+        };
+      },
+      set(_target, prop, value) {
+        calls.push(["set:" + String(prop), value]);
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D,
+  };
+}
+
+const options: KLDrawOptions = {
+  moduleCount: 5,
+  showDifficultyLabels: false,
+  overlay: false,
+  difficultyToggle: false,
+  zoomControls: false,
+  showConnections: false,
+};
+
+describe("drawTrack3D 线段缓存", () => {
+  it("同一场景重复绘制（含尺寸变化）输出一致", () => {
+    const track = {
+      ...createTrack(),
+      pieces: getCatalog(5)
+        .slice(0, 5)
+        .map((def, index) => createPiece(def.id, { uid: `piece-${index}` })),
+    };
+    const scene = buildVisualScene(buildLayout(track));
+    expect(scene.lines.length).toBeGreaterThan(0);
+
+    const first = recordingContext();
+    drawTrack3D(first.ctx, 800, 600, scene, options);
+    const again = recordingContext();
+    drawTrack3D(again.ctx, 800, 600, scene, options);
+    expect(again.calls).toEqual(first.calls);
+
+    const resized = recordingContext();
+    drawTrack3D(resized.ctx, 900, 500, scene, options);
+    expect(resized.calls.length).toBe(first.calls.length);
+  });
+});

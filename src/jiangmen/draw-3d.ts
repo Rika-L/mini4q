@@ -22,6 +22,29 @@ const MAX_ZOOM = 2;
 
 const zOf = (point: KLPoint) => Number(point.z) || 0;
 
+/** 线段拆分只依赖 scene 的 lines 数组；Canvas 视图尺寸/缩放变化会重绘，但无需反复分配这些 Drawable。 */
+const segmentsCache = new WeakMap<KLVisualScene, Drawable[]>();
+
+function lineSegments(scene: KLVisualScene): Drawable[] {
+  const cached = segmentsCache.get(scene);
+  if (cached) return cached;
+  const segments: Drawable[] = [];
+  for (const line of scene.lines || []) {
+    for (let index = 1; index < line.points.length; index++) {
+      segments.push({
+        moduleId: line.moduleId,
+        color: line.color || "#ffffff",
+        points: [line.points[index - 1]!, line.points[index]!],
+        paintLayer: line.paintLayer || 0,
+        depthBias: line.depthBias || 0,
+        type: line.type,
+      });
+    }
+  }
+  segmentsCache.set(scene, segments);
+  return segments;
+}
+
 /** 原 ee()：缩放 1 时不允许平移，放大后按画布尺寸夹紧 */
 function clampPreviewViewport(width: number, height: number, zoom: number, viewport: { x: number; y: number }): ScreenPoint {
   const scale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(zoom) || MIN_ZOOM));
@@ -281,16 +304,7 @@ export function drawTrack3D(
 
   drawFace(ctx, scene.ground, "#263440", null, undefined, true, project);
 
-  const segments: Drawable[] = (scene.lines || []).flatMap((line) =>
-    line.points.slice(1).map((point, index) => ({
-      moduleId: line.moduleId,
-      color: line.color || "#ffffff",
-      points: [line.points[index]!, point],
-      paintLayer: line.paintLayer || 0,
-      depthBias: line.depthBias || 0,
-      type: line.type,
-    })),
-  );
+  const segments = lineSegments(scene);
   const faces: Drawable[] = [...(scene.faces || []), ...segments] as Drawable[];
   const ordered = orderCrossingFaces(faces, scene.crossings || []);
   const drawables = splitFacesByCut(ordered, scene.cliffCuts || [], yaw).sort((a, b) => {
