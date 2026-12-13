@@ -1016,6 +1016,8 @@ function drawRoadEdges(
 const colorCache = new WeakMap<object, string[]>();
 /** start 模块逐段四边形只临时使用，复用同一数组避免每段分配。 */
 const startQuadScratch: Point[] = [];
+/** 渐变缓存只在单帧内有效：复用同一个 Map，避免每帧分配。 */
+const gradientScratch = new Map<string, CanvasGradient | null>();
 
 function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; right: Point[] }, mesh: Mesh): string[] {
   const segmentCount = mesh.left.length - 1;
@@ -1117,7 +1119,8 @@ export function drawTrack2DBase(
     moduleById = new Map<string, Module>((layout.modules || []).map((module) => [module.id, module as Module]));
     moduleByIdCache.set(layout, moduleById);
   }
-  const gradients = new Map<string, CanvasGradient | null>();
+  gradientScratch.clear();
+  const gradients = gradientScratch;
   const excluded = options.excludeModuleId;
   const lowDetail = Number(options.zoom || 1) <= 0.5;
   for (const module of layout.modules || []) {
