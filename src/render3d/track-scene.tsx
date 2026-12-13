@@ -109,6 +109,18 @@ interface LabelTexture {
   height: number;
 }
 
+/** 同文案标签共享 Canvas 与 GPU 贴图：赛道里常有多个同名难点，避免重复绘制与上传。 */
+const labelTextureCache = new Map<string, LabelTexture>();
+
+function labelTexture(text: string): LabelTexture {
+  let image = labelTextureCache.get(text);
+  if (!image) {
+    image = createLabelTexture(text);
+    labelTextureCache.set(text, image);
+  }
+  return image;
+}
+
 /** 世界单位 / 标签像素；文字仍保持清晰，但不会随相机距离改变大小 */
 const LABEL_PIXEL_SCALE = 0.0055;
 
@@ -161,29 +173,7 @@ function createLabelTexture(text: string): LabelTexture {
 /** 难点模块的名称标注：从模块最高处引一条短线，顶端是名称标签；相邻标注高低错开避免重叠 */
 function DifficultyLabel({ label, stagger }: { label: FaceLabel; stagger: boolean }) {
   const lift = stagger ? 0.42 : 0.22;
-  const image = useMemo(() => createLabelTexture(label.text), [label.text]);
-  const mountedRef = useRef(false);
-  const currentTextureRef = useRef<THREE.Texture | null>(null);
-  const previousTextureRef = useRef<THREE.Texture | null>(null);
-
-  // StrictMode 会「卸载再挂载」一次：延迟到微任务再释放，避免把仍在使用的贴图销毁。
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      const texture = currentTextureRef.current;
-      queueMicrotask(() => {
-        if (!mountedRef.current) texture?.dispose();
-      });
-    };
-  }, []);
-
-  useEffect(() => {
-    const previous = previousTextureRef.current;
-    if (previous && previous !== image.texture) previous.dispose();
-    previousTextureRef.current = image.texture;
-    currentTextureRef.current = image.texture;
-  }, [image]);
+  const image = useMemo(() => labelTexture(label.text), [label.text]);
 
   return (
     <group position={label.anchor}>
