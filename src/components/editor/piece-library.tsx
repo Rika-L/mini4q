@@ -18,6 +18,8 @@ import {
 import { useEditorStore } from "@/state/editor-store";
 import { PieceGlyph } from "./piece-glyph";
 
+const QUICK_PIECES = getQuickPieces(5);
+
 /**
  * 零件库：桌面端为固定右栏，手机端为横向快捷栏 + 底部抽屉。
  * 默认按分类平铺展示全部零件，方便直接查找；搜索框作为辅助过滤。
@@ -130,7 +132,7 @@ export function QuickBar() {
   return (
     <div className="flex items-stretch gap-2 px-3 py-2">
       <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {getQuickPieces(5).map((def) => (
+        {QUICK_PIECES.map((def) => (
           <PieceButton key={def.id} def={def} onPick={pick} className="w-[4.5rem] min-h-[3.5rem] shrink-0" />
         ))}
       </div>
