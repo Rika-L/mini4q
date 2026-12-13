@@ -17,6 +17,7 @@ import {
   type CanvasFreeView,
 } from "./canvas-view";
 import type { MeshColorMode } from "./geometry";
+import type { RenderCanvasOptions } from "@/renderers/types";
 
 export interface CanvasTrackSceneProps {
   layout: TrackLayout;
@@ -55,6 +56,13 @@ interface CanvasRect {
 
 /** 固定视角的零视口：渲染选项每帧构造，复用同一对象避免无谓分配。 */
 const ZERO_VIEWPORT = { x: 0, y: 0 };
+const renderOptions: RenderCanvasOptions = {
+  colorMode: "height",
+  selectedUid: null,
+  showLabels: true,
+  zoom: 1,
+  viewport: ZERO_VIEWPORT,
+};
 
 /**
  * Canvas 视图：运行江门四驱联盟的 Canvas 渲染管线。
@@ -173,16 +181,15 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       // 拖动中用简化场景保证流畅，停下后恢复完整精绘；渲染器自己决定如何使用视角
       const interactive = free && interactingRef.current;
       const scene = interactive ? interactiveVisual : visual;
-      const options = {
-        colorMode,
-        selectedUid,
-        selectedUids,
-        showLabels: labels,
-        zoom: free ? view.zoom : 1,
-        viewport: free ? view.viewport : ZERO_VIEWPORT,
-        previewYaw: free ? view.yaw : undefined,
-        interactive,
-      };
+      const options = renderOptions;
+      options.colorMode = colorMode;
+      options.selectedUid = selectedUid;
+      options.selectedUids = selectedUids;
+      options.showLabels = labels;
+      options.zoom = free ? view.zoom : 1;
+      options.viewport = free ? view.viewport : ZERO_VIEWPORT;
+      options.previewYaw = free ? view.yaw : undefined;
+      options.interactive = interactive;
 
       // 固定视角内容完全静态：缓存离屏结果，跳过自动选角与逐面绘制。
       if (!free) {
