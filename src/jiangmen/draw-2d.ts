@@ -1144,10 +1144,11 @@ export function drawTrack2DBase(
   const gradients = gradientScratch;
   const excluded = options.excludeModuleId;
   const lowDetail = Number(options.zoom || 1) <= 0.5;
+  const replacementIds = options.replacementTargetIds?.length ? new Set(options.replacementTargetIds) : null;
   for (const module of layout.modules || []) {
     if (module.id === excluded || !isRainbowModule(module as Module)) continue;
     const selected = module.id === options.selectedModuleId;
-    const replacement = (options.replacementTargetIds || []).includes(module.id);
+    const replacement = replacementIds?.has(module.id) ?? false;
     if (!selected && !replacement) continue;
     drawModuleOutline(ctx, layout, module as Module, transform, {
       lineDash: replacement ? [6, 4] : null,
@@ -1386,7 +1387,7 @@ export function drawTrack2DBase(
       }
     }
     const selected = module.id === options.selectedModuleId;
-    if ((options.replacementTargetIds || []).includes(module.id) && !isRainbowModule(module as Module)) {
+    if (replacementIds?.has(module.id) && !isRainbowModule(module as Module)) {
       drawModuleOutline(ctx, layout, module as Module, transform, { lineDash: [6, 4] });
     }
     if (selected) {
