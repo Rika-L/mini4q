@@ -16,6 +16,8 @@ export const SELECT_COLOR = "#38bdf8";
 
 /** 选中面高亮色按原色与提亮比例缓存，避免逐面重复生成颜色字符串。 */
 const selectColorCache = new Map<string, string>();
+/** 标注文本宽度缓存：标签文本集合稳定，跨帧复用避免重复 measureText。 */
+const textWidths = new Map<string, number>();
 
 function selectColor(color: string, ratio: number): string {
   const key = `${ratio}:${color}`;
@@ -156,7 +158,6 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width:
 function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[], toScreen: (point: Projected) => { x: number; y: number }): void {
   ctx.font = LABEL_FONT;
   ctx.textBaseline = "middle";
-  const textWidths = new Map<string, number>();
   labels.forEach((label, index) => {
     const base = toScreen(project(label.anchor));
     const lift = LABEL_LIFT[index % LABEL_LIFT.length]!;
@@ -170,7 +171,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     let textWidth = textWidths.get(label.text);
     if (textWidth === undefined) {
       textWidth = ctx.measureText(label.text).width;
-      textWidths.set(label.text, textWidth);
+      if (textWidths.size < 512) textWidths.set(label.text, textWidth);
     }
     const width = textWidth + LABEL_PADDING_X * 2;
     const left = base.x - width / 2;
