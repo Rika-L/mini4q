@@ -32,6 +32,8 @@ const roadPrintModulesCache = new WeakMap<KLVisualScene, Set<string | undefined>
 type HighlightFace = { points: KLPoint[]; moduleId?: string; fromModuleId?: string };
 const highlightFacesCache = new WeakMap<KLVisualScene, Map<string, HighlightFace[]>>();
 const dropFacesCache = new WeakMap<KLVisualScene, KLVisualFace[]>();
+/** 高亮去重集合只在单次绘制内使用，跨帧复用避免选中时每次分配。 */
+const highlightDrawnScratch = new Set<HighlightFace>();
 
 /** 落差面列表只依赖场景；每帧绘制无需重复扫描全部面。 */
 function dropFaces(scene: KLVisualScene): KLVisualFace[] {
@@ -237,7 +239,7 @@ function sortedDrawables(scene: KLVisualScene, yaw: number, pitch: number): Draw
 /** 原 ee()：缩放 1 时不允许平移，放大后按画布尺寸夹紧 */
 function clampPreviewViewport(width: number, height: number, zoom: number, viewport: { x: number; y: number }): ScreenPoint {
   const scale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(zoom) || MIN_ZOOM));
-  if (scale === MIN_ZOOM) return { x: 0, y: 0 };
+  if (scale === MIN_ZOOM) return ZERO_VIEWPORT;
   const maxX = (width * (scale - 1)) / 2;
   const maxY = (height * (scale - 1)) / 2;
   return {
@@ -485,7 +487,8 @@ export function drawTrack3D(
   const extraSelected = options.selectedModuleIds;
   if (selectedModuleId || (extraSelected && extraSelected.length)) {
     const index = highlightFacesByModule(scene);
-    const drawn = new Set<HighlightFace>();
+    const drawn = highlightDrawnScratch;
+    drawn.clear();
     const highlight = (uid: string | undefined) => {
       if (!uid) return;
       for (const face of index.get(uid) || []) {
