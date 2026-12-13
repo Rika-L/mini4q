@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Piece } from "@/core/model/types";
 import { createPiece } from "@/core/model/factory";
-import { analyzeTrack } from "@/core/geom";
+import { buildLayout } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
 import { fitCamera, type Camera } from "@/render2d/camera";
 import type { Track } from "@/core/model/types";
@@ -74,7 +74,7 @@ export function HomeTrackDemo() {
     () => (limit >= track.pieces.length ? track : { ...track, pieces: track.pieces.slice(0, limit) }),
     [track, limit],
   );
-  const visibleLayout = useMemo(() => analyzeTrack(visibleTrack).layout, [visibleTrack]);
+  const visibleLayout = useMemo(() => buildLayout(visibleTrack), [visibleTrack]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

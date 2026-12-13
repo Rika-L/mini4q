@@ -4,7 +4,7 @@ import type { RendererId } from "@/state/editor-store";
 import { canvasToBlob, renderTrackImage } from "@/render2d/export";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { safeFileName } from "@/lib/file-name";
-import { analyzeTrack } from "@/core/geom";
+import { buildLayout } from "@/core/geom";
 
 /**
  * 保存图片：把当前 2D 画布导出为带水印的 PNG。
@@ -24,7 +24,7 @@ export interface SaveImageOptions {
 }
 
 export async function saveTrackImage(track: Track, options: SaveImageOptions = {}): Promise<"shared" | "downloaded"> {
-  const layout = options.layout ?? analyzeTrack(track).layout;
+  const layout = options.layout ?? buildLayout(track);
   const { stats } = layout;
   const caption = `${track.name} · ${stats.pieceCount} 个模块 · 总长 ${stats.totalLength.toFixed(2)} m · 场地 ${(stats.footprint.w / 100).toFixed(2)} × ${(stats.footprint.h / 100).toFixed(2)} m`;
   const canvas = renderTrackImage(track, {

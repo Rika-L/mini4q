@@ -1,4 +1,4 @@
-import { analyzeTrack, type TrackLayout } from "@/core/geom";
+import { buildLayout, type TrackLayout } from "@/core/geom";
 import type { Track } from "@/core/model/types";
 import type { RendererId } from "@/state/editor-store";
 import { buildTrackLayout, CM_TO_UNITS } from "@/jiangmen/adapter";
@@ -112,7 +112,7 @@ export function fitCaptionFont(ctx: CanvasRenderingContext2D, text: string, maxW
 
 export function renderTrackImage(track: Track, options: RenderImageOptions = {}): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
-  const layout: TrackLayout = options.layout ?? analyzeTrack(track).layout;
+  const layout: TrackLayout = options.layout ?? buildLayout(track);
   const bounds = renderedBounds(layout);
   const width = options.width ?? 1600;
   const padding = options.padding ?? 60;
