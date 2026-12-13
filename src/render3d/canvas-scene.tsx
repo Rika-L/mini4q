@@ -368,7 +368,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       <canvas
         ref={canvasRef}
         className="block h-full w-full"
-        style={{ touchAction: freeView ? "none" : "auto", cursor: freeView ? "grab" : "default" }}
+        style={{ touchAction: freeView ? "none" : "auto" }}
         aria-label={freeView ? "拖动旋转赛道，滚轮缩放，右键或双指平移" : "江门四驱联盟画法固定视角赛道"}
       />
       <div className="pointer-events-none absolute bottom-3 left-3 hidden rounded-md bg-slate-900/70 px-2.5 py-1.5 text-[11px] leading-tight text-slate-300 md:block">
