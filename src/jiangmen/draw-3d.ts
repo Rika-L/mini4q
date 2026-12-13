@@ -24,6 +24,20 @@ const zOf = (point: KLPoint) => Number(point.z) || 0;
 
 /** 线段拆分只依赖 scene 的 lines 数组；Canvas 视图尺寸/缩放变化会重绘，但无需反复分配这些 Drawable。 */
 const segmentsCache = new WeakMap<KLVisualScene, Drawable[]>();
+const framingPointsCache = new WeakMap<KLVisualScene, KLPoint[]>();
+
+/** 取景用的全部点只依赖 scene 的几何数据；自动选角与边界计算只读，不修改点对象。 */
+function framingPoints(scene: KLVisualScene): KLPoint[] {
+  const cached = framingPointsCache.get(scene);
+  if (cached) return cached;
+  const points: KLPoint[] = [];
+  points.push(...(scene.ground || []));
+  for (const face of scene.faces || []) points.push(...face.points);
+  for (const line of scene.lines || []) points.push(...line.points);
+  for (const support of scene.supports || []) points.push(support.from, support.to);
+  framingPointsCache.set(scene, points);
+  return points;
+}
 
 function lineSegments(scene: KLVisualScene): Drawable[] {
   const cached = segmentsCache.get(scene);
@@ -221,12 +235,7 @@ export function drawTrack3D(
 
   const yaw0 = scene.previewYaw ?? Math.PI / 5;
   const pitch = scene.previewYaw != null && scene.moduleCount > 1 ? (25 * Math.PI) / 180 : Math.PI / 6;
-  // 原先的 flatMap 链会为复杂赛道创建多层临时数组；直接追加到单个数组即可。
-  const points: KLPoint[] = [];
-  points.push(...(scene.ground || []));
-  for (const face of scene.faces || []) points.push(...face.points);
-  for (const line of scene.lines || []) points.push(...line.points);
-  for (const support of scene.supports || []) points.push(support.from, support.to);
+  const points = framingPoints(scene);
   if (!points.length) return;
 
   let yaw = yaw0;
