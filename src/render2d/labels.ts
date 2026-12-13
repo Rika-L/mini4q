@@ -53,6 +53,7 @@ const ANGLE_VECTORS = ANGLES.map((degrees) => {
 const defaults = { height: 22, gap: 14, padding: 6 };
 const candidateRectScratch: Rect = { x: 0, y: 0, w: 0, h: 0 };
 const candidateCenterScratch: Point = { x: 0, y: 0 };
+const candidateDirScratch: Point = { x: 0, y: 0 };
 
 export function layoutLabels(
   items: LabelItem[],
@@ -75,14 +76,14 @@ export function layoutLabels(
   for (const item of items) {
     const w = measure(item.text) + 16;
     const length = Math.hypot(item.outward.x, item.outward.y) || 1;
-    const base = { x: item.outward.x / length, y: item.outward.y / length };
+    const baseX = item.outward.x / length;
+    const baseY = item.outward.y / length;
     let chosen: LabelBox | null = null;
 
     for (const angle of ANGLE_VECTORS) {
-      const dir = {
-        x: base.x * angle.cos - base.y * angle.sin,
-        y: base.x * angle.sin + base.y * angle.cos,
-      };
+      const dir = candidateDirScratch;
+      dir.x = baseX * angle.cos - baseY * angle.sin;
+      dir.y = baseX * angle.sin + baseY * angle.cos;
       // 标签中心离目标的距离：近端留出 gap
       const reach = gap + Math.max((Math.abs(dir.x) * w) / 2, (Math.abs(dir.y) * height) / 2) + (w + height) / 4;
       const center = candidateCenterScratch;
@@ -102,7 +103,9 @@ export function layoutLabels(
     if (!chosen) {
       // 所有方向都被挡住时，放到更远的外侧，保证标签一定可见
       const reach = gap + 60 + w / 2;
-      const center = { x: item.target.x + base.x * reach, y: item.target.y + base.y * reach };
+      const center = candidateCenterScratch;
+      center.x = item.target.x + baseX * reach;
+      center.y = item.target.y + baseY * reach;
       const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
       chosen = { text: item.text, rect, anchor: edgePoint(center, rect, item.target), target: item.target };
     }
