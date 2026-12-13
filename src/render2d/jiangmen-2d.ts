@@ -33,6 +33,41 @@ const familyCatalogCache = new WeakMap<TrackLayout, Record<string, KLCatalogDef>
 const connectedSeamsCache = new WeakMap<TrackLayout, boolean[]>();
 const seamNormalsCache = new WeakMap<TrackLayout, Array<{ px: number; py: number } | null>>();
 
+/** 接缝的静态几何：端口位置与切线方向只依赖布局，相机变化只影响屏幕中心。 */
+type JoinedSeam = { x: number; y: number; ax: number; ay: number; bx: number; by: number };
+const joinedSeamsCache = new WeakMap<TrackLayout, JoinedSeam[]>();
+
+function joinedSeams(layout: TrackLayout): JoinedSeam[] {
+  const cached = joinedSeamsCache.get(layout);
+  if (cached) return cached;
+  const pieces = layout.pieces;
+  const seams: JoinedSeam[] = [];
+  for (let i = 0; i + 1 < pieces.length; i++) {
+    const from = pieces[i]!;
+    const to = pieces[i + 1]!;
+    if (!from.def || !to.def) continue;
+    const pairs = [
+      [from.exit, to.entry],
+      [from.entry, to.exit],
+      [from.exit, to.exit],
+      [from.entry, to.entry],
+    ] as const;
+    for (const [a, b] of pairs) {
+      if (Math.hypot(a.x - b.x, a.y - b.y) > 0.05) continue;
+      const straight = Math.abs(normalizeAngle(a.heading - b.heading));
+      const reversed = Math.abs(normalizeAngle(a.heading - (b.heading + 180)));
+      if (Math.min(straight, reversed) > 1) continue;
+      const rad = (a.heading * Math.PI) / 180;
+      const ax = Math.cos(rad);
+      const ay = Math.sin(rad);
+      seams.push({ x: a.x, y: a.y, ax, ay, bx: -ay, by: ax });
+      break;
+    }
+  }
+  joinedSeamsCache.set(layout, seams);
+  return seams;
+}
+
 /** 连接判定只依赖布局几何；相机/选中变化会重绘，但无需重复 O(n²) 扫描所有端口。 */
 function connectedSeams(layout: TrackLayout): boolean[] {
   const cached = connectedSeamsCache.get(layout);
@@ -213,44 +248,15 @@ function blendJoinedSeams(
   const reach = 7 * dpr;
   const seamRadius = Math.ceil(halfWidth + reach + 4);
 
-  // 预筛选真正需要融合的接缝，避免为每条相邻模块都读写整块像素。
-  type Seam = { cx: number; cy: number; ax: number; ay: number; bx: number; by: number };
-  const seams: Seam[] = [];
-
-  for (let i = 0; i + 1 < pieces.length; i++) {
-    const from = pieces[i]!;
-    const to = pieces[i + 1]!;
-    if (!from.def || !to.def) continue;
-    const pairs = [
-      [from.exit, to.entry],
-      [from.entry, to.exit],
-      [from.exit, to.exit],
-      [from.entry, to.entry],
-    ] as const;
-    for (const [a, b] of pairs) {
-      if (Math.hypot(a.x - b.x, a.y - b.y) > 0.05) continue;
-      const straight = Math.abs(normalizeAngle(a.heading - b.heading));
-      const reversed = Math.abs(normalizeAngle(a.heading - (b.heading + 180)));
-      if (Math.min(straight, reversed) > 1) continue;
-
-      // a.x/a.y 是厘米，toScreen 入参换算后也是厘米
-      const cx = Math.round((size.width / 2 + (a.x - camera.x) * camera.scale) * dpr);
-      const cy = Math.round((size.height / 2 + (a.y - camera.y) * camera.scale) * dpr);
-      const rad = (a.heading * Math.PI) / 180;
-      const ax = Math.cos(rad);
-      const ay = Math.sin(rad);
-      const bx = -ay;
-      const by = ax;
-      seams.push({ cx, cy, ax, ay, bx, by });
-      break;
-    }
-  }
-
+  const seams = joinedSeams(layout);
   if (seams.length === 0) return;
 
   const canvasWidth = ctx.canvas.width;
   const canvasHeight = ctx.canvas.height;
-  for (const { cx, cy, ax, ay, bx, by } of seams) {
+  for (const { x, y, ax, ay, bx, by } of seams) {
+    // 端口坐标是厘米，按当前相机投影到设备像素
+    const cx = Math.round((size.width / 2 + (x - camera.x) * camera.scale) * dpr);
+    const cy = Math.round((size.height / 2 + (y - camera.y) * camera.scale) * dpr);
     const left = Math.max(0, cx - seamRadius);
     const top = Math.max(0, cy - seamRadius);
     const right = Math.min(canvasWidth, cx + seamRadius + 1);
