@@ -83,11 +83,13 @@ export function panCanvasViewport(
   }, out);
 }
 
-/** 原地更新指针记录，返回本帧相对上一帧的位移。 */
-export function updatePointerRecord(record: { x: number; y: number }, x: number, y: number): { dx: number; dy: number } {
+/** 原地更新指针记录，返回本帧相对上一帧的位移。传入 out 可复用结果对象。 */
+export function updatePointerRecord(record: { x: number; y: number }, x: number, y: number, out: { dx: number; dy: number } = { dx: 0, dy: 0 }): { dx: number; dy: number } {
   const dx = x - record.x;
   const dy = y - record.y;
   record.x = x;
   record.y = y;
-  return { dx, dy };
+  out.dx = dx;
+  out.dy = dy;
+  return out;
 }

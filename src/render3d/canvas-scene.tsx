@@ -236,10 +236,15 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
     };
 
     // 从左到右：从缓存矩形换算，避免 pointermove 中调用 getBoundingClientRect
+    // 返回值写入复用的 scratch：调用方要么立即消费，要么自行拷贝，不长期持有该对象
+    const localPointScratch: { x: number; y: number } = { x: 0, y: 0 };
     const localPoint = (event: PointerEvent | WheelEvent) => {
       const rect = rectRef.current;
-      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      localPointScratch.x = event.clientX - rect.left;
+      localPointScratch.y = event.clientY - rect.top;
+      return localPointScratch;
     };
+    const pointerDelta: { dx: number; dy: number } = { dx: 0, dy: 0 };
 
     const updatePinch = () => {
       if (pointers.size < 2) {
@@ -286,7 +291,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       measure();
       canvas.setPointerCapture(event.pointerId);
       const point = localPoint(event);
-      pointers.set(event.pointerId, { ...point, pan: event.button === 1 || event.button === 2 });
+      pointers.set(event.pointerId, { x: point.x, y: point.y, pan: event.button === 1 || event.button === 2 });
       pinchActive = false;
       setCursor("grabbing");
       event.preventDefault();
@@ -297,7 +302,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       const previous = pointers.get(event.pointerId);
       if (!previous) return;
       const point = localPoint(event);
-      const { dx, dy } = updatePointerRecord(previous, point.x, point.y);
+      const delta = updatePointerRecord(previous, point.x, point.y, pointerDelta);
       if (pointers.size >= 2) {
         updatePinch();
         return;
@@ -305,10 +310,10 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       const rect = rectRef.current;
       const view = viewRef.current;
       if (previous.pan) {
-        view.viewport = panCanvasViewport(rect.width, rect.height, view.zoom, view.viewport, dx, dy, view.viewport);
+        view.viewport = panCanvasViewport(rect.width, rect.height, view.zoom, view.viewport, delta.dx, delta.dy, view.viewport);
       } else {
         // 负号让画法跟随拖动方向；灵敏度单独放在 canvas-view 中统一管理
-        view.yaw = normalizeCanvasYaw(view.yaw - dx * CANVAS_YAW_DRAG_SCALE);
+        view.yaw = normalizeCanvasYaw(view.yaw - delta.dx * CANVAS_YAW_DRAG_SCALE);
       }
       markInteracting();
       requestRender();
