@@ -1523,6 +1523,11 @@ export function drawTrack2DBase(
   }
   return transform;
 }
+/** 端口封盖的四个屏幕坐标只在单次绘制内使用，跨帧复用避免每帧分配。 */
+const capLeftScratch: ScreenPoint = { x: 0, y: 0 };
+const capRightScratch: ScreenPoint = { x: 0, y: 0 };
+const capFromScratch: ScreenPoint = { x: 0, y: 0 };
+const capNextScratch: ScreenPoint = { x: 0, y: 0 };
 function drawConnectionCaps(
   ctx: CanvasRenderingContext2D,
   layout: KLLayout,
@@ -1531,10 +1536,10 @@ function drawConnectionCaps(
   trackMeta: TrackMeta,
   excluded?: string,
 ): void {
-  const capLeft: ScreenPoint = { x: 0, y: 0 };
-  const capRight: ScreenPoint = { x: 0, y: 0 };
-  const capFrom: ScreenPoint = { x: 0, y: 0 };
-  const capNext: ScreenPoint = { x: 0, y: 0 };
+  const capLeft = capLeftScratch;
+  const capRight = capRightScratch;
+  const capFrom = capFromScratch;
+  const capNext = capNextScratch;
   const writeScreen = transform.writeScreen;
   const screen = (point: Point, out: ScreenPoint): ScreenPoint => {
     if (writeScreen) writeScreen(point, out);
@@ -1587,6 +1592,9 @@ function drawConnectionCaps(
   }
 }
 
+/** 接缝两端的屏幕坐标只在单次绘制内使用，跨帧复用。 */
+const seamLeftScratch: ScreenPoint = { x: 0, y: 0 };
+const seamRightScratch: ScreenPoint = { x: 0, y: 0 };
 function drawConnectionSeams(
   ctx: CanvasRenderingContext2D,
   layout: KLLayout,
@@ -1594,8 +1602,8 @@ function drawConnectionSeams(
   transform: KLTransform,
   excluded?: string,
 ): void {
-  const seamLeft: ScreenPoint = { x: 0, y: 0 };
-  const seamRight: ScreenPoint = { x: 0, y: 0 };
+  const seamLeft = seamLeftScratch;
+  const seamRight = seamRightScratch;
   const writeScreen = transform.writeScreen;
   for (const connection of layout.connections || []) {
     if (!connection.connected || connection.from === excluded || connection.to === excluded) continue;
