@@ -1057,6 +1057,8 @@ const colorCache = new WeakMap<object, string[]>();
 const startQuadScratch: Point[] = [];
 /** 渐变缓存只在单帧内有效：复用同一个 Map，避免每帧分配。 */
 const gradientScratch = new Map<string, CanvasGradient | null>();
+/** 多选高亮 id 列表来自逐帧复用的数组；用同帧清空的 Set 容器避免每帧分配新 Set。 */
+const replacementIdsScratch = new Set<string>();
 const slopeShapeCache = new WeakMap<object, Def["databaseShape"]>();
 
 function slopeShapeOf(shape: Def["databaseShape"]): Def["databaseShape"] | null {
@@ -1166,7 +1168,12 @@ export function drawTrack2DBase(
   const gradients = gradientScratch;
   const excluded = options.excludeModuleId;
   const lowDetail = Number(options.zoom || 1) <= 0.5;
-  const replacementIds = options.replacementTargetIds?.length ? new Set(options.replacementTargetIds) : null;
+  let replacementIds: Set<string> | null = null;
+  if (options.replacementTargetIds?.length) {
+    replacementIds = replacementIdsScratch;
+    replacementIds.clear();
+    for (const id of options.replacementTargetIds) replacementIds.add(id);
+  }
   for (const module of layout.modules || []) {
     if (module.id === excluded || !isRainbowModule(module as Module)) continue;
     const selected = module.id === options.selectedModuleId;
