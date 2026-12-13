@@ -575,11 +575,19 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
     !boxes.some((other) =>
       box.x < other.x + other.width + margin && box.x + box.width > other.x - margin &&
       box.y < other.y + other.height + margin && box.y + box.height > other.y - margin);
-  const candidatesFor = (entry: (typeof entries)[number], occupied: Box[]): PlacedLabel[] => {
+  type CandidateVisit = (
+    box: Box,
+    distance: number,
+    closestX: number,
+    closestY: number,
+    leaderLength: number,
+    angleDelta: number,
+  ) => void;
+  const visitCandidates = (entry: (typeof entries)[number], occupied: Box[], visit: CandidateVisit): void => {
     const anchor = entry.label.point!;
     const anchorAngle = Math.atan2(anchor.y - center.y, anchor.x - center.x);
-    const candidates: PlacedLabel[] = [];
     for (const direction of directions) {
+      const directionAngle = Math.atan2(direction.y, direction.x);
       for (const distance of distances) {
         const x = anchor.x + direction.x * distance;
         const y = anchor.y + direction.y * distance;
@@ -591,22 +599,33 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
         const closestX = Math.max(box.x, Math.min(anchor.x, box.x + box.width));
         const closestY = Math.max(box.y, Math.min(anchor.y, box.y + box.height));
         const leaderLength = Math.hypot(closestX - anchor.x, closestY - anchor.y);
-        const directionAngle = Math.atan2(direction.y, direction.x);
         const angleDelta = Math.abs(Math.atan2(Math.sin(directionAngle - anchorAngle), Math.cos(directionAngle - anchorAngle)));
-        candidates.push({
-          text: entry.label.text,
-          index: entry.index,
-          anchor: { x: anchor.x, y: anchor.y },
-          box,
-          line: { x1: anchor.x, y1: anchor.y, x2: closestX, y2: closestY },
-          cost: distance + 0.35 * leaderLength + 8 * angleDelta * unit,
-        });
+        visit(box, distance, closestX, closestY, leaderLength, angleDelta);
       }
     }
+  };
+  const candidatesFor = (entry: (typeof entries)[number], occupied: Box[]): PlacedLabel[] => {
+    const anchor = entry.label.point!;
+    const candidates: PlacedLabel[] = [];
+    visitCandidates(entry, occupied, (box, distance, closestX, closestY, leaderLength, angleDelta) => {
+      candidates.push({
+        text: entry.label.text,
+        index: entry.index,
+        anchor: { x: anchor.x, y: anchor.y },
+        box,
+        line: { x1: anchor.x, y1: anchor.y, x2: closestX, y2: closestY },
+        cost: distance + 0.35 * leaderLength + 8 * angleDelta * unit,
+      });
+    });
     return candidates.sort((a, b) => a.cost - b.cost);
   };
+  const countCandidates = (entry: (typeof entries)[number]): number => {
+    let count = 0;
+    visitCandidates(entry, [], () => { count += 1; });
+    return count;
+  };
   const ordering = entries
-    .map((entry) => ({ entry, count: candidatesFor(entry, []).length }))
+    .map((entry) => ({ entry, count: countCandidates(entry) }))
     .sort((a, b) => a.count - b.count || b.entry.width - a.entry.width || a.entry.index - b.entry.index);
   for (const { entry } of ordering) {
     const placement = candidatesFor(entry, placed.map((item) => item.box))[0];
