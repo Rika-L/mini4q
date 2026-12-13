@@ -141,4 +141,26 @@ describe("drawTrack3D 线段缓存", () => {
     });
     expect(duplicated.calls).toEqual(multi.calls);
   });
+
+  it("不同 previewYaw 使用各自的排序缓存，输出不串用", () => {
+    const track = {
+      ...createTrack(),
+      pieces: getCatalog(5)
+        .slice(0, 5)
+        .map((def, index) => createPiece(def.id, { uid: `piece-${index}` })),
+    };
+    const scene = buildVisualScene(buildLayout(track));
+    const yawA = 0.6;
+    const yawB = 1.3;
+
+    const firstA = recordingContext();
+    drawTrack3D(firstA.ctx, 800, 600, scene, { ...options, previewYaw: yawA });
+    const firstB = recordingContext();
+    drawTrack3D(firstB.ctx, 800, 600, scene, { ...options, previewYaw: yawB });
+    expect(firstB.calls).not.toEqual(firstA.calls);
+
+    const againA = recordingContext();
+    drawTrack3D(againA.ctx, 800, 600, scene, { ...options, previewYaw: yawA });
+    expect(againA.calls).toEqual(firstA.calls);
+  });
 });
