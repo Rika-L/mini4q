@@ -603,6 +603,8 @@ function segmentsCross(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint, d: Screen
 
 const boxCornerX = [0, 0, 0, 0];
 const boxCornerY = [0, 0, 0, 0];
+const boxEdgeFrom: ScreenPoint = { x: 0, y: 0 };
+const boxEdgeTo: ScreenPoint = { x: 0, y: 0 };
 
 export function boxIntersectsPolygon(box: Box, polygon: ScreenPoint[] | undefined): boolean {
   if (!polygon || polygon.length < 3) return false;
@@ -637,8 +639,8 @@ export function boxIntersectsPolygon(box: Box, polygon: ScreenPoint[] | undefine
   for (const point of polygon) {
     if (point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY) return true;
   }
-  const from = { x: 0, y: 0 };
-  const to = { x: 0, y: 0 };
+  const from = boxEdgeFrom;
+  const to = boxEdgeTo;
   for (let cornerIndex = 0; cornerIndex < 4; cornerIndex++) {
     const next = (cornerIndex + 1) % 4;
     from.x = boxCornerX[cornerIndex]!;
