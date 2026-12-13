@@ -177,19 +177,17 @@ function drawFace(
   stroke: string | null,
   strokeEdges: boolean[] | undefined,
   shouldStroke: boolean,
-  project: (point: KLPoint) => ScreenPoint,
+  writeProject: (point: KLPoint, out: ScreenPoint) => void,
 ): void {
   if (!points || !points.length) return;
   ctx.beginPath();
   while (faceScreenPoints.length < points.length) faceScreenPoints.push({ x: 0, y: 0 });
   const screen = faceScreenPoints;
   for (let index = 0; index < points.length; index++) {
-    const at = project(points[index]!);
     const target = screen[index]!;
-    target.x = at.x;
-    target.y = at.y;
-    if (index) ctx.lineTo(at.x, at.y);
-    else ctx.moveTo(at.x, at.y);
+    writeProject(points[index]!, target);
+    if (index) ctx.lineTo(target.x, target.y);
+    else ctx.moveTo(target.x, target.y);
   }
   if (points.length > 2) {
     ctx.closePath();
@@ -306,12 +304,13 @@ export function drawTrack3D(
   const scale = baseScale * zoom;
   const centerX = width / 2 + viewport.x;
   const centerY = height * (scene.moduleCount > 1 && previewYaw == null ? 0.5 : 0.56) + viewport.y;
-  const project = (point: KLPoint): ScreenPoint => {
+  const centerMidX = (bounds.minX + bounds.maxX) / 2;
+  const centerMidY = (bounds.minY + bounds.maxY) / 2;
+  const project = (point: KLPoint, out: ScreenPoint): ScreenPoint => {
     const at = projectRaw(point);
-    return {
-      x: centerX + (at.x - (bounds.minX + bounds.maxX) / 2) * scale,
-      y: centerY + (at.y - (bounds.minY + bounds.maxY) / 2) * scale,
-    };
+    out.x = centerX + (at.x - centerMidX) * scale;
+    out.y = centerY + (at.y - centerMidY) * scale;
+    return out;
   };
   const depthCache = new WeakMap<Drawable, number>();
   const depthOf = (item: Drawable) => {
@@ -341,9 +340,10 @@ export function drawTrack3D(
   const roadPrints = scene.roadPrints || [];
   if (roadPrints.length) {
     ctx.beginPath();
+    const projected = { x: 0, y: 0 };
     for (const print of roadPrints) {
       print.points.forEach((point, index) => {
-        const at = project(point);
+        const at = project(point, projected);
         if (index) ctx.lineTo(at.x, at.y);
         else ctx.moveTo(at.x, at.y);
       });
@@ -361,8 +361,8 @@ export function drawTrack3D(
   }
 
   for (const support of scene.supports || []) {
-    const from = project(support.from);
-    const to = project(support.to);
+    const from = project(support.from, { x: 0, y: 0 });
+    const to = project(support.to, { x: 0, y: 0 });
     ctx.beginPath();
     ctx.moveTo(from.x, from.y);
     ctx.lineTo(to.x, to.y);
@@ -382,16 +382,18 @@ export function drawTrack3D(
     }
     const label = `${Math.round((maxZ - minZ) / 0.12 / 10)}cm`;
     let [a, b, c, d] = face.points as [KLPoint, KLPoint, KLPoint, KLPoint];
-    if (project(b).x < project(a).x) {
+    const projectedA = project(a, { x: 0, y: 0 });
+    const projectedB = project(b, { x: 0, y: 0 });
+    if (projectedB.x < projectedA.x) {
       [a, b] = [b, a];
       [c, d] = [d, c];
     }
     const span = Math.hypot(b.x - a.x, b.y - a.y);
     const drop = a.z! - d.z!;
     if (span > 0 && drop > 0) {
-      const from = project(a);
-      const to = project(b);
-      const bottom = project(d);
+      const from = projectedA;
+      const to = projectedB;
+      const bottom = project(d, { x: 0, y: 0 });
       const size = Math.min(0.58 * drop, 0.16 * span);
       ctx.save();
       ctx.transform((to.x - from.x) / span, (to.y - from.y) / span, (bottom.x - from.x) / drop, (bottom.y - from.y) / drop, from.x, from.y);
@@ -408,6 +410,6 @@ export function drawTrack3D(
     drawDifficultyLabels(ctx, width, height, scene as unknown as {
       difficultyLabels: typeof scene.difficultyLabels;
       faces: Array<{ type: string; points: KLPoint[] }>;
-    }, project, { toggleTop: 45 });
+    }, (point: KLPoint) => project(point, { x: 0, y: 0 }), { toggleTop: 45 });
   }
 }
