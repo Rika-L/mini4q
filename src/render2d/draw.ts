@@ -78,6 +78,12 @@ const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC"
 const LABEL_MIN_SCALE = 0.4;
 const snapPointScratch: Point = { x: 0, y: 0 };
 const labelObstacleScratch: Rect[] = [];
+/** 难点标签项与bounds跨帧复用：layoutLabels 只读入参、返回新盒子，不保留这些对象。 */
+const labelItemPool: LabelItem[] = [];
+const labelItems: LabelItem[] = [];
+const labelTargetScratch: Point[] = [];
+const labelOutwardScratch: Point[] = [];
+const labelBoundsScratch: Rect = { x: 4, y: 4, w: 0, h: 0 };
 
 type Point = { x: number; y: number };
 
@@ -148,13 +154,15 @@ function drawChallengeLabels(
 ) {
   // 缩得太小时标签会挤成一团，不画
   if (scale < LABEL_MIN_SCALE) return;
-  const center = { x: (layout.stats.bounds.minX + layout.stats.bounds.maxX) / 2, y: (layout.stats.bounds.minY + layout.stats.bounds.maxY) / 2 };
+  const centerX = (layout.stats.bounds.minX + layout.stats.bounds.maxX) / 2;
+  const centerY = (layout.stats.bounds.minY + layout.stats.bounds.maxY) / 2;
   const halfW = size.width / 2;
   const halfH = size.height / 2;
   const cameraScale = camera.scale;
   const cameraX = camera.x;
   const cameraY = camera.y;
-  const items: LabelItem[] = [];
+  const items = labelItems;
+  items.length = 0;
 
   // 先收集难点标注；没有难点时跳过整份障碍物包围盒计算。
   for (let index = 0; index < layout.pieces.length; index++) {
@@ -162,11 +170,18 @@ function drawChallengeLabels(
     if (!piece.def?.challenge) continue;
     const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
     if (!middle) continue;
-    items.push({
-      text: piece.def?.name ?? "",
-      target: { x: halfW + (middle.x - cameraX) * cameraScale, y: halfH + (middle.y - cameraY) * cameraScale },
-      outward: { x: middle.x - center.x, y: middle.y - center.y },
-    });
+    const slot = items.length;
+    const target = labelTargetScratch[slot] ?? (labelTargetScratch[slot] = { x: 0, y: 0 });
+    target.x = halfW + (middle.x - cameraX) * cameraScale;
+    target.y = halfH + (middle.y - cameraY) * cameraScale;
+    const outward = labelOutwardScratch[slot] ?? (labelOutwardScratch[slot] = { x: 0, y: 0 });
+    outward.x = middle.x - centerX;
+    outward.y = middle.y - centerY;
+    const item = labelItemPool[slot] ?? (labelItemPool[slot] = { text: "", target, outward });
+    item.text = piece.def?.name ?? "";
+    item.target = target;
+    item.outward = outward;
+    items.push(item);
   }
   if (items.length === 0) return;
   // 相机只有平移与缩放、无旋转：预计算的世界包围盒映射后仍是精确屏幕包围盒。
@@ -185,9 +200,9 @@ function drawChallengeLabels(
     rect.h = bottom - top;
   }
   ctx.font = `12px ${FONT}`;
-  const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, {
-    bounds: { x: 4, y: 4, w: size.width - 8, h: size.height - 8 },
-  });
+  labelBoundsScratch.w = size.width - 8;
+  labelBoundsScratch.h = size.height - 8;
+  const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, { bounds: labelBoundsScratch });
   for (const box of boxes) drawLabelBox(ctx, box);
 }
 
