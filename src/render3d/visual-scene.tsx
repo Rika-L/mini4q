@@ -24,6 +24,7 @@ const PITCH = Math.PI / 6;
 const FOV = 45;
 /** 世界单位 / 标签像素，沿用旧 3D 视图的固定像素比例 */
 const LABEL_PIXEL_SCALE = 0.0055;
+const EMPTY_LABELS: KLVisualLabel[] = [];
 
 type Vec3 = [number, number, number];
 
@@ -279,7 +280,10 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
     bounds.maxY - bounds.minY,
     bounds.maxZ - bounds.minZ,
   );
-  const labels = showLabels ? [...scene.labels, ...scene.difficultyLabels] : [];
+  const labels = useMemo(
+    () => (showLabels ? [...scene.labels, ...scene.difficultyLabels] : EMPTY_LABELS),
+    [scene, showLabels],
+  );
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
 
   useEffect(() => {
