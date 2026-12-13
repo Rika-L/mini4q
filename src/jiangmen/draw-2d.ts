@@ -651,6 +651,14 @@ interface FallbackLabel {
   point?: Point;
 }
 
+/** 难度标注的候选方向与距离：角度只依赖常量，预先算好避免逐标签重复 atan2。 */
+const DIFFICULTY_LABEL_DIRECTIONS = [
+  { x: 0, y: -1 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 1, y: 0 },
+  { x: -0.7071, y: -0.7071 }, { x: 0.7071, y: -0.7071 },
+  { x: -0.7071, y: 0.7071 }, { x: 0.7071, y: 0.7071 },
+].map((direction) => ({ ...direction, angle: Math.atan2(direction.y, direction.x) }));
+const DIFFICULTY_LABEL_DISTANCES = [20, 30, 42, 56, 72, 90, 112, 136];
+
 export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: PlacedLabel[]; fallback: FallbackLabel[] } {
   const labels = input.labels || [];
   const roadPolygons = (input.roadPolygons || []).filter((polygon) => polygon && polygon.length >= 3);
@@ -665,12 +673,7 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   const edgeMargin = 5 * unit;
   const clearance = 2 * unit;
   const reservedMargin = 3 * unit;
-  const directions = [
-    { x: 0, y: -1 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 1, y: 0 },
-    { x: -0.7071, y: -0.7071 }, { x: 0.7071, y: -0.7071 },
-    { x: -0.7071, y: 0.7071 }, { x: 0.7071, y: 0.7071 },
-  ];
-  const distances = [20, 30, 42, 56, 72, 90, 112, 136].map((value) => value * unit);
+  const distances = DIFFICULTY_LABEL_DISTANCES.map((value) => value * unit);
   const allRoadPoints = roadPolygons.flat();
   const polygonBounds = roadPolygons.map((polygon) => {
     let minX = Infinity;
@@ -715,8 +718,8 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   const visitCandidates = (entry: (typeof entries)[number], occupied: Box[], visit: CandidateVisit): void => {
     const anchor = entry.label.point!;
     const anchorAngle = Math.atan2(anchor.y - center.y, anchor.x - center.x);
-    for (const direction of directions) {
-      const directionAngle = Math.atan2(direction.y, direction.x);
+    for (const direction of DIFFICULTY_LABEL_DIRECTIONS) {
+      const directionAngle = direction.angle;
       for (const distance of distances) {
         const x = anchor.x + direction.x * distance;
         const y = anchor.y + direction.y * distance;
