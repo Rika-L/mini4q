@@ -41,7 +41,11 @@ function rgbOf(hex: string): [number, number, number] {
   return cached;
 }
 
-const toHex = (value: number) => Math.round(value).toString(16).padStart(2, "0");
+const HEX_DIGITS = "0123456789abcdef";
+const toHex = (value: number) => {
+  const byte = Math.max(0, Math.min(255, Math.round(value)));
+  return HEX_DIGITS[byte >> 4]! + HEX_DIGITS[byte & 15]!;
+};
 
 /** 颜色插值：按 16 进制通道线性插值。缓存解析结果后输出与逐通道 parseInt 版本逐字符一致 */
 export function mix(from: string, to: string, ratio: number): string {
