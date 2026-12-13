@@ -96,7 +96,9 @@ export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm =
       point.x < entry.minX - slack || point.x > entry.maxX + slack ||
       point.y < entry.minY - slack || point.y > entry.maxY + slack
     ) continue;
-    if (entry.polygons.some((polygon) => polygon.length > 2 && pointInPolygon(point, polygon))) return entry.id;
+    for (const polygon of entry.polygons) {
+      if (polygon.length > 2 && pointInPolygon(point, polygon)) return entry.id;
+    }
     if (toleranceCm > 0 && distanceToPolyline(point, entry.centerline) <= toleranceCm) return entry.id;
   }
   return null;
