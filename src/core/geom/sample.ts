@@ -168,7 +168,17 @@ export function pathPoint(path: PathSpec, t: number): LocalPoint {
  * 起点切线沿 +x，终点切线为 turn；控制柄长度取同角度圆弧的三次近似，
  * 这样普通圆弧仍接近标准圆，而横坡弯道等不规则端口也能精确落在 `out` 上。
  */
-function bezierControls(path: Extract<PathSpec, { kind: "bezier" }>) {
+type BezierPath = Extract<PathSpec, { kind: "bezier" }>;
+interface BezierControls {
+  p1: Point;
+  p2: Point;
+  p3: Point;
+}
+const bezierControlsCache = new WeakMap<BezierPath, BezierControls>();
+
+function bezierControls(path: BezierPath): BezierControls {
+  const cached = bezierControlsCache.get(path);
+  if (cached) return cached;
   const p3 = path.out;
   const turn = path.turn;
   const chord = Math.hypot(p3.x, p3.y);
@@ -176,11 +186,13 @@ function bezierControls(path: Extract<PathSpec, { kind: "bezier" }>) {
   const radius = radians < 1e-9 ? chord : chord / (2 * Math.sin(radians / 2));
   const handle = (4 / 3) * Math.tan(radians / 4) * radius;
   const a = degToRad(turn);
-  return {
+  const controls = {
     p1: { x: handle, y: 0 },
     p2: { x: p3.x - handle * Math.cos(a), y: p3.y - handle * Math.sin(a) },
     p3,
   };
+  bezierControlsCache.set(path, controls);
+  return controls;
 }
 
 /** 路径出口相对入口的转角（度，未镜像） */
