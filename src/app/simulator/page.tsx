@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { analyzeTrack } from "@/core/geom";
+import { buildLayout } from "@/core/geom";
 import { trackSchema } from "@/core/model/schema";
 import type { Track } from "@/core/model/types";
 import { buildVisualScene } from "@/jiangmen/adapter";
@@ -38,8 +38,7 @@ export default function SimulatorPage() {
   const [activeTrack, setActiveTrack] = useState<Track>(TRACK);
   const startUid = useMemo(() => startUidFor(activeTrack), [activeTrack]);
   const scene = useMemo(() => {
-    const analyzed = analyzeTrack(activeTrack);
-    return buildVisualScene(analyzed.layout, "height");
+    return buildVisualScene(buildLayout(activeTrack), "height");
   }, [activeTrack]);
 
   useEffect(() => {
