@@ -442,6 +442,13 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       return { face, bottom: face.points[bottomIndex]!, top: face.points[topIndex]!, topIndex };
     });
   };
+  const railLinesByModule = new Map<string, Line[]>();
+  for (const line of lines) {
+    if (line.type !== "rail" || !line.moduleId) continue;
+    const bucket = railLinesByModule.get(line.moduleId);
+    if (bucket) bucket.push(line);
+    else railLinesByModule.set(line.moduleId, [line]);
+  }
 
   for (const connection of connectedConnections) {
     const fromPort = connection.fromPort || "outlet";
@@ -459,8 +466,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const top = centerOf(combined.map((item) => item.top));
       for (const item of combined) {
         item.face.points[item.topIndex] = top;
-        for (const line of lines) {
-          if (line.type !== "rail" || line.moduleId !== item.face.moduleId) continue;
+        for (const line of railLinesByModule.get(item.face.moduleId) ?? []) {
           const port = matchingFrom.includes(item) ? fromPort : toPort;
           const index = port === "inlet" ? 0 : line.points.length - 1;
           if (distance(line.points[index]!, item.top) < 0.001) line.points[index] = top;
