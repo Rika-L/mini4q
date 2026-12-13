@@ -72,6 +72,18 @@ function toWorld(point: KLPoint | undefined): Vec3 | null {
   return [x * VISUAL_UNIT_SCALE, z * VISUAL_UNIT_SCALE, y * VISUAL_UNIT_SCALE];
 }
 
+function writeWorld(point: KLPoint | undefined, out: Vec3): boolean {
+  if (!point) return false;
+  const x = Number(point.x);
+  const y = Number(point.y);
+  const z = point.z == null ? 0 : Number(point.z);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
+  out[0] = x * VISUAL_UNIT_SCALE;
+  out[1] = z * VISUAL_UNIT_SCALE;
+  out[2] = y * VISUAL_UNIT_SCALE;
+  return true;
+}
+
 function expandHex(color: string): string | null {
   const text = color.trim().replace(/^#/, "");
   if (/^[0-9a-f]{3}$/i.test(text)) {
@@ -346,10 +358,10 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     const { rgb } = parseColor(line.color, "#ffffff");
     const points = line.points || [];
     const strip: Vec3[] = [];
+    const from: Vec3 = [0, 0, 0];
+    const to: Vec3 = [0, 0, 0];
     for (let index = 1; index < points.length; index++) {
-      const from = toWorld(points[index - 1]);
-      const to = toWorld(points[index]);
-      if (!from || !to) continue;
+      if (!writeWorld(points[index - 1], from) || !writeWorld(points[index], to)) continue;
       const ribbonPoints = ribbon(from, to, strip);
       if (ribbonPoints) rails.addPolygon(ribbonPoints, rgb);
     }
@@ -428,10 +440,10 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
     if (!matchesUid(line, selected)) continue;
     const points = line.points || [];
     const strip: Vec3[] = [];
+    const from: Vec3 = [0, 0, 0];
+    const to: Vec3 = [0, 0, 0];
     for (let index = 1; index < points.length; index++) {
-      const from = toWorld(points[index - 1]);
-      const to = toWorld(points[index]);
-      if (!from || !to) continue;
+      if (!writeWorld(points[index - 1], from) || !writeWorld(points[index], to)) continue;
       const ribbonPoints = ribbon(from, to, strip);
       if (ribbonPoints) builder.addPolygon(ribbonPoints, rgb);
     }
