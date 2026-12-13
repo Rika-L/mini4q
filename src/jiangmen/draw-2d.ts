@@ -148,6 +148,81 @@ function traceSimplifiedPath(ctx: CanvasRenderingContext2D, points: Point[], tra
   }
 }
 
+/** 直接描 left + right 逆序闭合轮廓，省去每帧拼接临时点数组。 */
+function traceMeshOutline(
+  ctx: CanvasRenderingContext2D,
+  left: Point[],
+  right: Point[],
+  transform: KLTransform,
+  close = false,
+): void {
+  ctx.beginPath();
+  const count = left.length + right.length;
+  while (pathScreenPoints.length < count) pathScreenPoints.push({ x: 0, y: 0 });
+  if (pathKept.length < count) pathKept = new Int32Array(count);
+  const generation = ++pathKeptGeneration;
+  const writeScreen = transform.writeScreen;
+  for (let index = 0; index < left.length; index++) {
+    const target = pathScreenPoints[index]!;
+    const point = left[index]!;
+    if (writeScreen) writeScreen(point, target);
+    else {
+      const at = transform.toScreen(point);
+      target.x = at.x;
+      target.y = at.y;
+    }
+  }
+  for (let index = 0; index < right.length; index++) {
+    const target = pathScreenPoints[left.length + index]!;
+    const point = right[right.length - 1 - index]!;
+    if (writeScreen) writeScreen(point, target);
+    else {
+      const at = transform.toScreen(point);
+      target.x = at.x;
+      target.y = at.y;
+    }
+  }
+  const screenPoints = pathScreenPoints;
+  const lastIndex = count - 1;
+  ctx.moveTo(screenPoints[0]!.x, screenPoints[0]!.y);
+  pathKept[0] = generation;
+  pathKept[lastIndex] = generation;
+  pathStack.length = 0;
+  pathStack.push(0, lastIndex);
+  while (pathStack.length) {
+    const end = pathStack.pop()!;
+    const start = pathStack.pop()!;
+    const startPoint = screenPoints[start]!;
+    const endPoint = screenPoints[end]!;
+    const dx = endPoint.x - startPoint.x;
+    const dy = endPoint.y - startPoint.y;
+    const lengthSq = dx * dx + dy * dy;
+    let farthest = -1;
+    let farthestDistanceSq = LINE_SIMPLIFY_TOLERANCE * LINE_SIMPLIFY_TOLERANCE;
+    for (let index = start + 1; index < end; index++) {
+      const candidate = screenPoints[index]!;
+      const ratio = lengthSq
+        ? Math.max(0, Math.min(1, ((candidate.x - startPoint.x) * dx + (candidate.y - startPoint.y) * dy) / lengthSq))
+        : 0;
+      const distanceSq =
+        (candidate.x - startPoint.x - ratio * dx) ** 2 +
+        (candidate.y - startPoint.y - ratio * dy) ** 2;
+      if (distanceSq >= farthestDistanceSq) {
+        farthestDistanceSq = distanceSq;
+        farthest = index;
+      }
+    }
+    if (farthest >= 0) {
+      pathKept[farthest] = generation;
+      pathStack.push(start, farthest, farthest, end);
+    }
+  }
+  for (let index = 1; index <= lastIndex; index++) {
+    if (pathKept[index] === generation) ctx.lineTo(screenPoints[index]!.x, screenPoints[index]!.y);
+  }
+  if (close) ctx.closePath();
+}
+
 function tracePath(ctx: CanvasRenderingContext2D, points: Point[] | undefined, transform: KLTransform, close = false): void {
   if (points && points.length) {
     ctx.beginPath();
@@ -972,7 +1047,7 @@ export function drawTrack2DBase(
     const module = moduleById.get(mesh.moduleId);
     const meta = module && trackMeta[module.catalogId];
     if (module?.databaseShape?.key === "rainbow-changer" && module.databaseShape.lanes.length === 3) {
-      tracePath(ctx, append(mesh.left, mesh.right.slice().reverse()), transform, true);
+      traceMeshOutline(ctx, mesh.left, mesh.right, transform, true);
       ctx.fillStyle = mesh.laneIndex === 2 ? "#FFBF00" : "#F7F6F2";
       ctx.fill();
       drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
@@ -991,7 +1066,7 @@ export function drawTrack2DBase(
         const meshes = meshesForDrawing(layout, module).slice().sort((a, b) => a.laneIndex - b.laneIndex);
         const firstLeft = meshes[0]?.left || module.boundaries[0]!;
         const lastRight = meshes.at(-1)?.right || module.boundaries.at(-1)!;
-        tracePath(ctx, append(firstLeft, lastRight.slice().reverse()), transform, true);
+        traceMeshOutline(ctx, firstLeft, lastRight, transform, true);
         ctx.fillStyle = "#E65459";
         ctx.fill();
         drawRoadEdges(ctx, firstLeft, lastRight, transform, {
@@ -1032,7 +1107,7 @@ export function drawTrack2DBase(
         }
         const gradient = gradients.get(module.id);
         if (gradient) {
-          tracePath(ctx, append(mesh.left, mesh.right.slice().reverse()), transform, true);
+          traceMeshOutline(ctx, mesh.left, mesh.right, transform, true);
           ctx.fillStyle = gradient;
           ctx.fill();
           drawRoadEdges(ctx, mesh.left, mesh.right, transform, {
@@ -1123,7 +1198,7 @@ export function drawTrack2DBase(
       continue;
     }
     if (module?.catalogId === "crossover") continue;
-    tracePath(ctx, append(mesh.left, mesh.right.slice().reverse()), transform, true);
+    traceMeshOutline(ctx, mesh.left, mesh.right, transform, true);
     const bankApproach = Boolean(module && ["bank", "jcjc-bank-approach"].includes(module.catalogId));
     const ramp = Boolean(meta && meta.family === "ramp");
     if (ramp && typeof ctx.createLinearGradient === "function") {
