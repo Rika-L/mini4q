@@ -170,8 +170,20 @@ function sortMeshesByStack(meshes: Mesh[], def: Module): Mesh[] {
   return meshes;
 }
 
+const meshesByModuleCache = new WeakMap<KLLayout, Map<string, Mesh[]>>();
+
 function meshesForModule(layout: KLLayout, module: Module): Mesh[] {
-  return sortMeshesByStack((layout.meshes || []).filter((mesh) => mesh.moduleId === module.id), module);
+  let index = meshesByModuleCache.get(layout);
+  if (!index) {
+    index = new Map<string, Mesh[]>();
+    for (const mesh of layout.meshes || []) {
+      const bucket = index.get(mesh.moduleId);
+      if (bucket) bucket.push(mesh);
+      else index.set(mesh.moduleId, [mesh]);
+    }
+    meshesByModuleCache.set(layout, index);
+  }
+  return sortMeshesByStack(index.get(module.id) || [], module);
 }
 function rainbowChangerMeshes(module: Module): Mesh[] | null {
   if (module.databaseShape?.key !== "rainbow-changer") return null;
