@@ -104,8 +104,8 @@ function traceSimplifiedPath(ctx: CanvasRenderingContext2D, points: Point[], tra
         ? Math.max(0, Math.min(1, ((candidate.x - startPoint.x) * dx + (candidate.y - startPoint.y) * dy) / lengthSq))
         : 0;
       const distanceSq =
-        Math.pow(candidate.x - startPoint.x - ratio * dx, 2) +
-        Math.pow(candidate.y - startPoint.y - ratio * dy, 2);
+        (candidate.x - startPoint.x - ratio * dx) ** 2 +
+        (candidate.y - startPoint.y - ratio * dy) ** 2;
       if (distanceSq >= farthestDistanceSq) {
         farthestDistanceSq = distanceSq;
         farthest = index;
