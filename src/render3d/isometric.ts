@@ -61,14 +61,17 @@ export const LAYER_BIAS: Record<Face["type"], number> = {
 
 /** 画家算法：远的面先画；返回面的索引，按绘制顺序排列 */
 export function sortFaces(faces: readonly Face[], projector: Projector = project): number[] {
-  return faces
-    .map((face, index) => {
-      let sum = 0;
-      for (const point of face.points) sum += projector(point).depth;
-      return { index, depth: sum / face.points.length + LAYER_BIAS[face.type] };
-    })
-    .sort((a, b) => a.depth - b.depth)
-    .map((entry) => entry.index);
+  const depths = new Float64Array(faces.length);
+  for (let index = 0; index < faces.length; index++) {
+    const face = faces[index]!;
+    let sum = 0;
+    for (const point of face.points) sum += projector(point).depth;
+    depths[index] = sum / face.points.length + LAYER_BIAS[face.type];
+  }
+  const order: number[] = new Array(faces.length);
+  for (let index = 0; index < faces.length; index++) order[index] = index;
+  order.sort((a, b) => depths[a]! - depths[b]!);
+  return order;
 }
 
 export interface Fit {
