@@ -276,6 +276,10 @@ export function drawTrack3D(
     x: Math.cos(yaw) * point.x - Math.sin(yaw) * point.y,
     y: Math.sin(yaw) * Math.sin(pitch) * point.x + Math.cos(yaw) * Math.sin(pitch) * point.y - Math.cos(pitch) * zOf(point),
   });
+  const sinYaw = Math.sin(yaw);
+  const cosYaw = Math.cos(yaw);
+  const sinPitch = Math.sin(pitch);
+  const cosPitch = Math.cos(pitch);
   // 复杂赛道会投影出上万个点，不能用 Math.min(...array) 展开，否则会爆栈。
   const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   for (const raw of points) {
@@ -307,7 +311,7 @@ export function drawTrack3D(
     const cached = depthCache.get(item);
     if (cached !== undefined) return cached;
     const value = item.points.reduce((total, point) => {
-      return total + Math.sin(yaw) * Math.cos(pitch) * point.x + Math.cos(yaw) * Math.cos(pitch) * point.y + Math.sin(pitch) * zOf(point);
+      return total + sinYaw * cosPitch * point.x + cosYaw * cosPitch * point.y + sinPitch * zOf(point);
     }, 0) / item.points.length + (item.depthBias || 0);
     depthCache.set(item, value);
     return value;
