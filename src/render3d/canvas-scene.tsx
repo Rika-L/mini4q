@@ -132,7 +132,9 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
     invalidateStaticCache();
 
     const pointers = new Map<number, PointerRecord>();
-    let pinch: { distance: number; x: number; y: number } | null = null;
+    const pinch: { distance: number; x: number; y: number } = { distance: 0, x: 0, y: 0 };
+    let pinchActive = false;
+    const pinchPointer = { x: 0, y: 0 };
     const ctx2d = canvas.getContext("2d");
     let lastCursor = "";
     const setCursor = (value: string) => {
@@ -241,7 +243,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
 
     const updatePinch = () => {
       if (pointers.size < 2) {
-        pinch = null;
+        pinchActive = false;
         return;
       }
       let first: PointerRecord | undefined;
@@ -257,17 +259,24 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       const distance = Math.hypot(first.x - second.x, first.y - second.y);
       const x = (first.x + second.x) / 2;
       const y = (first.y + second.y) / 2;
-      if (!pinch) {
-        pinch = { distance, x, y };
+      if (!pinchActive) {
+        pinch.distance = distance;
+        pinch.x = x;
+        pinch.y = y;
+        pinchActive = true;
         return;
       }
       const rect = rectRef.current;
       const view = viewRef.current;
       const nextZoom = clampCanvasZoom(view.zoom * (distance / (pinch.distance || distance)));
-      const zoomed = zoomCanvasViewport(rect.width, rect.height, view.zoom, nextZoom, view.viewport, { x, y });
+      pinchPointer.x = x;
+      pinchPointer.y = y;
+      const zoomed = zoomCanvasViewport(rect.width, rect.height, view.zoom, nextZoom, view.viewport, pinchPointer);
       view.viewport = panCanvasViewport(rect.width, rect.height, nextZoom, zoomed, x - pinch.x, y - pinch.y);
       view.zoom = nextZoom;
-      pinch = { distance, x, y };
+      pinch.distance = distance;
+      pinch.x = x;
+      pinch.y = y;
       markInteracting();
       requestRender();
     };
@@ -278,7 +287,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       canvas.setPointerCapture(event.pointerId);
       const point = localPoint(event);
       pointers.set(event.pointerId, { ...point, pan: event.button === 1 || event.button === 2 });
-      pinch = null;
+      pinchActive = false;
       setCursor("grabbing");
       event.preventDefault();
     };
@@ -308,7 +317,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
     const onPointerEnd = (event: PointerEvent) => {
       if (!pointers.delete(event.pointerId)) return;
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-      pinch = null;
+      pinchActive = false;
       setCursor(pointers.size ? "grabbing" : "grab");
     };
 
