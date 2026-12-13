@@ -48,10 +48,21 @@ const toHex = (value: number) => {
 };
 
 /** 颜色插值：按 16 进制通道线性插值。缓存解析结果后输出与逐通道 parseInt 版本逐字符一致 */
+const MIX_CACHE_LIMIT = 4096;
+const mixCache = new Map<string, string>();
 export function mix(from: string, to: string, ratio: number): string {
+  const key = `${ratio}\u0000${from}\u0000${to}`;
+  const cached = mixCache.get(key);
+  if (cached !== undefined) return cached;
   const a = rgbOf(from);
   const b = rgbOf(to);
-  return `#${toHex(a[0] * (1 - ratio) + b[0] * ratio)}${toHex(a[1] * (1 - ratio) + b[1] * ratio)}${toHex(a[2] * (1 - ratio) + b[2] * ratio)}`;
+  const result = `#${toHex(a[0] * (1 - ratio) + b[0] * ratio)}${toHex(a[1] * (1 - ratio) + b[1] * ratio)}${toHex(a[2] * (1 - ratio) + b[2] * ratio)}`;
+  if (mixCache.size >= MIX_CACHE_LIMIT) {
+    const oldest = mixCache.keys().next().value;
+    if (oldest !== undefined) mixCache.delete(oldest);
+  }
+  mixCache.set(key, result);
+  return result;
 }
 
 function paletteColor(value: number): string {
