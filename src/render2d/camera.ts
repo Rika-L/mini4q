@@ -47,11 +47,11 @@ export interface ScreenSize {
   height: number;
 }
 
-export function worldToScreen(camera: Camera, p: Point, size: ScreenSize): Point {
-  return {
-    x: size.width / 2 + (p.x - camera.x) * camera.scale,
-    y: size.height / 2 + (p.y - camera.y) * camera.scale,
-  };
+export function worldToScreen(camera: Camera, p: Point, size: ScreenSize, out?: Point): Point {
+  const target = out ?? { x: 0, y: 0 };
+  target.x = size.width / 2 + (p.x - camera.x) * camera.scale;
+  target.y = size.height / 2 + (p.y - camera.y) * camera.scale;
+  return target;
 }
 
 export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point {

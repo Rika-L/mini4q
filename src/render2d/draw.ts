@@ -76,6 +76,7 @@ const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC"
 
 /** 缩放低于这个比例时不画难点标注，避免拥挤 */
 const LABEL_MIN_SCALE = 0.4;
+const snapPointScratch: Point = { x: 0, y: 0 };
 
 type Point = { x: number; y: number };
 
@@ -105,7 +106,7 @@ export function drawTrack(
       ? [options.snapPoint]
       : [];
   for (const point of snapPoints) {
-    const at = toScreen(point);
+    const at = worldToScreen(camera, point, size, snapPointScratch);
     ctx.beginPath();
     ctx.arc(at.x, at.y, 13, 0, Math.PI * 2);
     ctx.strokeStyle = COLORS.snap;
