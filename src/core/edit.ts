@@ -145,12 +145,17 @@ export function updatePieces(
   }
   if (byUid.size === 0) return track;
   let changed = false;
-  const pieces = track.pieces.map((piece) => {
+  const pieces: Piece[] = new Array(track.pieces.length);
+  for (let index = 0; index < track.pieces.length; index++) {
+    const piece = track.pieces[index]!;
     const patch = byUid.get(piece.uid);
-    if (!patch) return piece;
+    if (!patch) {
+      pieces[index] = piece;
+      continue;
+    }
     changed = true;
-    return { ...piece, ...patch };
-  });
+    pieces[index] = { ...piece, ...patch };
+  }
   return changed ? commit(track, pieces, context.now) : track;
 }
 
