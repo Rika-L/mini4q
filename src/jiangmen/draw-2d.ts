@@ -862,12 +862,16 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
         y: centerY / roadPointCount,
       }
     : { x: width / 2, y: height / 2 };
-  const entries = labels.map((label, index) => ({
-    label,
-    index,
-    width: measureLabelWidth(measureText, label.text ?? "", fontSize) + 8 * unit,
-    height: fontSize + 8 * unit,
-  }));
+  const entries = new Array<{ label: (typeof labels)[number]; index: number; width: number; height: number }>(labels.length);
+  for (let index = 0; index < labels.length; index++) {
+    const label = labels[index]!;
+    entries[index] = {
+      label,
+      index,
+      width: measureLabelWidth(measureText, label.text ?? "", fontSize) + 8 * unit,
+      height: fontSize + 8 * unit,
+    };
+  }
   const inBounds = (box: Box) =>
     box.x >= edgeMargin && box.y >= edgeMargin && box.x + box.width <= width - edgeMargin && box.y + box.height <= height - edgeMargin;
   // 把 margin 直接并入相交判定，避免在内层循环里为每个障碍框分配一个 expandBox 对象。
