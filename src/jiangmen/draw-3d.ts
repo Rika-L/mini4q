@@ -43,7 +43,10 @@ const highlightDrawnScratch = new Set<HighlightFace>();
 function dropFaces(scene: KLVisualScene): KLVisualFace[] {
   const cached = dropFacesCache.get(scene);
   if (cached) return cached;
-  const result = (scene.faces || []).filter((face) => face.type === "drop-face");
+  const result: KLVisualFace[] = [];
+  for (const face of scene.faces || []) {
+    if (face.type === "drop-face") result.push(face);
+  }
   dropFacesCache.set(scene, result);
   return result;
 }
@@ -196,7 +199,8 @@ function lineSegments(scene: KLVisualScene): Drawable[] {
 function roadPrintModules(scene: KLVisualScene): Set<string | undefined> {
   const cached = roadPrintModulesCache.get(scene);
   if (cached) return cached;
-  const modules = new Set((scene.roadPrints || []).map((print) => print.moduleId));
+  const modules = new Set<string | undefined>();
+  for (const print of scene.roadPrints || []) modules.add(print.moduleId);
   roadPrintModulesCache.set(scene, modules);
   return modules;
 }
