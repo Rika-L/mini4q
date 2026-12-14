@@ -1476,12 +1476,15 @@ function prepareVisualLayoutUncached(layout: any) {
     modules[moduleIndex] = moduleMap.get(module.id) ?? module;
   }
   const meshes: Mesh[] = [];
-  for (const module of modules) {
+  for (let moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
+    const module = modules[moduleIndex]!;
     const bucket = meshMap.get(module.id);
     if (bucket) {
-      for (const mesh of bucket) meshes.push(mesh);
+      for (let meshIndex = 0; meshIndex < bucket.length; meshIndex++) meshes.push(bucket[meshIndex]!);
     } else {
-      for (const mesh of visitedModules.meshes as Mesh[]) {
+      const fallbackMeshes = visitedModules.meshes as Mesh[];
+      for (let meshIndex = 0; meshIndex < fallbackMeshes.length; meshIndex++) {
+        const mesh = fallbackMeshes[meshIndex]!;
         if (mesh.moduleId === module.id) meshes.push(mesh);
       }
     }
