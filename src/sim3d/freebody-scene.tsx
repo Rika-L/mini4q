@@ -17,6 +17,10 @@ import { MiniCarModel } from "./mini-car-model";
 /** E2E 报告里的车道索引固定为五条，避免每帧重建数组。 */
 const LANE_INDICES = Array.from({ length: 5 }, (_, index) => index);
 
+/** 遥测朝向计算每帧复用同一组向量/四元数，避免高频 GC 抖动。 */
+const telemetryForwardScratch = new THREE.Vector3();
+const telemetryQuaternionScratch = new THREE.Quaternion();
+
 /** Convert a real frame delta into simulated time, with a stall guard. */
 export function simulationDeltaFor(rawDelta: number, rate: number): number {
   return Math.min(rawDelta, 0.05) * rate;
@@ -331,11 +335,8 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
       // yaw from qy/qw alone is exact only on flat ground; pitch and roll on
       // banked changers made the telemetry disagree with the rendered car by
       // several degrees.
-      const telemetryForward = new THREE.Vector3(0, 0, 1).applyQuaternion(
-        new THREE.Quaternion(
-          renderQuaternion[0], renderQuaternion[1], renderQuaternion[2], renderQuaternion[3],
-        ),
-      );
+      telemetryQuaternionScratch.set(renderQuaternion[0], renderQuaternion[1], renderQuaternion[2], renderQuaternion[3]);
+      const telemetryForward = telemetryForwardScratch.set(0, 0, 1).applyQuaternion(telemetryQuaternionScratch);
       telemetryForward.y = 0;
       if (telemetryForward.lengthSq() < 1e-8) telemetryForward.set(0, 0, 1);
       telemetryForward.normalize();
