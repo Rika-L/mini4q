@@ -23,6 +23,7 @@ export interface Triangle {
 }
 
 const CELL_SIZE = 0.4;
+const CORRIDOR_LATERAL_PROBES = [-0.9, -0.45, 0, 0.45, 0.9];
 const normalScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** corridorNormal 每次探测读到的法线只用于比较，命中后写回该缓冲，避免 20 次探测各分配一次。 */
 const corridorNormalScratch: Vec3 = { x: 0, y: 0, z: 0 };
@@ -391,7 +392,7 @@ export class CollisionWorld {
     const rightZ = -forward.x;
     for (let step = 1; step <= 4; step++) {
       const distance = 0.16 + step * (maxDistance / 4);
-      for (const lateral of [-0.9, -0.45, 0, 0.45, 0.9]) {
+      for (const lateral of CORRIDOR_LATERAL_PROBES) {
         corridorProbeScratch.x = position.x + forward.x * distance + rightX * lateral;
         corridorProbeScratch.y = position.y;
         corridorProbeScratch.z = position.z + forward.z * distance + rightZ * lateral;
