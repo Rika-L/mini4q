@@ -39,7 +39,15 @@ function hitPolygons(module: { boundaries: KLPoint[][] }): Point[][] {
   const toCm = (p: KLPoint): Point => ({ x: p.x / CM_TO_UNITS, y: p.y / CM_TO_UNITS });
   const polygons: Point[][] = [];
   for (let i = 0; i + 1 < edges.length; i++) {
-    polygons.push([...edges[i]!.map(toCm), ...[...edges[i + 1]!].reverse().map(toCm)]);
+    // 前一条边界正序 + 后一条边界逆序：一次分配、倒填逆序段，省去 map/reverse/spread 中间数组。
+    const left = edges[i]!;
+    const right = edges[i + 1]!;
+    const polygon: Point[] = new Array(left.length + right.length);
+    for (let index = 0; index < left.length; index++) polygon[index] = toCm(left[index]!);
+    for (let index = 0; index < right.length; index++) {
+      polygon[left.length + index] = toCm(right[right.length - 1 - index]!);
+    }
+    polygons.push(polygon);
   }
   return polygons;
 }
@@ -84,9 +92,9 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
 export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm = 4): string | null {
   // 后画的模块优先命中，与内核 pickPiece 的顺序一致
   const geometry = pickGeometry(layout);
+  const slack = toleranceCm > 0 ? toleranceCm : 0;
   for (let i = geometry.length - 1; i >= 0; i--) {
     const entry = geometry[i]!;
-    const slack = toleranceCm > 0 ? toleranceCm : 0;
     if (
       point.x < entry.minX - slack || point.x > entry.maxX + slack ||
       point.y < entry.minY - slack || point.y > entry.maxY + slack
