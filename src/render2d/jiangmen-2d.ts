@@ -133,11 +133,14 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
     }
     list[mesh.laneIndex] = mesh as never;
   }
-  const result: KLLayout = {
-    ...layout,
-    modules: layout.modules.map((module) => {
+  const heightModules = new Array<KLLayout["modules"][number]>(layout.modules.length);
+  for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
+    const module = layout.modules[moduleIndex]!;
       const shape = module.databaseShape;
-      if (!shape) return module;
+      if (!shape) {
+        heightModules[moduleIndex] = module;
+        continue;
+      }
       const meshes = meshByModule.get(module.id);
       const originZ = shape.originZ ?? 0;
       // 把每条车道顶点的 z 改写为视觉几何的真实高度，绘制器按 z 逐车道逐段取色。
@@ -172,7 +175,7 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
          }
          return { left, right };
       });
-      return {
+      heightModules[moduleIndex] = {
         ...module,
         databaseShape: {
           ...shape,
@@ -181,7 +184,10 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
           worldBaseZ: 0,
         } as KLCatalogDef["databaseShape"],
       };
-    }),
+  }
+  const result: KLLayout = {
+    ...layout,
+    modules: heightModules,
   };
   heightLayoutCache.set(layout, result);
   return result;
