@@ -381,7 +381,7 @@ function buildFlatLayout(layout: any) {
 /** 起跑/跳台模块的 A/B 标注文字：起跑/跳台模块的 A/B 路面标注文字 */
 export function difficultyLabelText(layout: any, module: Module, defs: Record<string, KLCatalogDef> = catalog): string | undefined {
   const labels = ROAD_PRINT_LABELS[module.catalogId];
-  if (!labels?.length) return (defs[module.catalogId] as any)?.label;
+  if (!labels?.length) return defs[module.catalogId]?.label;
   const moduleMap = new Map((layout.modules || []).map((item: Module) => [item.id, item]));
   const startLetter = labels.some(([text]: [string, number]) => text === "A") ? "A" : "B";
   const letterMap = new Map<string, string>();
