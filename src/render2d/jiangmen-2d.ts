@@ -153,15 +153,24 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
           const z = mesh[side][index]!.z / MM_TO_UNITS - originZ;
           return Number.isFinite(z) && z >= -0.01 ? z : null;
         };
-        const leftZ = lane.left.map((_, i) => heightOf("left", i));
-        const rightZ = lane.right.map((_, i) => heightOf("right", i));
-        if (leftZ.some((z) => z === null) || rightZ.some((z) => z === null)) {
+         const leftZ = new Array<number | null>(n);
+         const rightZ = new Array<number | null>(n);
+         let invalid = false;
+         for (let index = 0; index < n; index++) {
+           leftZ[index] = heightOf("left", index);
+           rightZ[index] = heightOf("right", index);
+           if (leftZ[index] === null || rightZ[index] === null) invalid = true;
+         }
+         if (invalid) {
           return { left: [...lane.left], right: [...lane.right] };
         }
-        return {
-          left: lane.left.map((point, i) => ({ ...point, z: leftZ[i]! * MM_TO_UNITS })),
-          right: lane.right.map((point, i) => ({ ...point, z: rightZ[i]! * MM_TO_UNITS })),
-        };
+         const left = new Array(n);
+         const right = new Array(n);
+         for (let index = 0; index < n; index++) {
+           left[index] = { ...lane.left[index]!, z: leftZ[index]! * MM_TO_UNITS };
+           right[index] = { ...lane.right[index]!, z: rightZ[index]! * MM_TO_UNITS };
+         }
+         return { left, right };
       });
       return {
         ...module,
