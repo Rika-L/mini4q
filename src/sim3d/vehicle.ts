@@ -613,12 +613,10 @@ export class VehicleSimulation {
             // Rotate the already-integrated velocity into the new basis instead of
             // projecting the stale pre-step velocity: the latter drops this frame's
             // acceleration every time the guide steers, pinning the car near 1 m/s.
-            const integratedVelocity = {
-              x: steeredForward.x * forwardSpeed + steeredRight.x * lateralSpeed,
-              z: steeredForward.z * forwardSpeed + steeredRight.z * lateralSpeed,
-            };
-            forwardSpeed = integratedVelocity.x * steeredForward.x + integratedVelocity.z * steeredForward.z;
-            lateralSpeed = integratedVelocity.x * steeredRight.x + integratedVelocity.z * steeredRight.z;
+            const integratedX = steeredForward.x * forwardSpeed + steeredRight.x * lateralSpeed;
+            const integratedZ = steeredForward.z * forwardSpeed + steeredRight.z * lateralSpeed;
+            forwardSpeed = integratedX * steeredForward.x + integratedZ * steeredForward.z;
+            lateralSpeed = integratedX * steeredRight.x + integratedZ * steeredRight.z;
           }
         }
       }
