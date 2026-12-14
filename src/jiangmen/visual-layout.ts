@@ -582,13 +582,14 @@ export function bankedCurveVisuals(layout: any) {
     for (const [id, group] of components) {
       const leading = group[0] === id;
       if (!leading) continue;
+      const groupSet = new Set(group);
       const anchorConnection = target.connections
-        .filter((item: any) => item.connected && group.includes(item.from) !== group.includes(item.to) && isAngleSlopeCatalogId(oldModuleIds.get(group.includes(item.from) ? item.to : item.from)!.catalogId))
+        .filter((item: any) => item.connected && groupSet.has(item.from) !== groupSet.has(item.to) && isAngleSlopeCatalogId(oldModuleIds.get(groupSet.has(item.from) ? item.to : item.from)!.catalogId))
         .sort((a: any, b: any) => {
-          return (moduleOrder.get(group.includes(a.from) ? a.from : a.to) ?? 0) - (moduleOrder.get(group.includes(b.from) ? b.from : b.to) ?? 0);
+          return (moduleOrder.get(groupSet.has(a.from) ? a.from : a.to) ?? 0) - (moduleOrder.get(groupSet.has(b.from) ? b.from : b.to) ?? 0);
         })[0];
-      const memberId = anchorConnection ? (group.includes(anchorConnection.from) ? anchorConnection.from : anchorConnection.to) : id;
-      const portName = anchorConnection ? (group.includes(anchorConnection.from) ? anchorConnection.fromPort || "outlet" : anchorConnection.toPort || "inlet") : "inlet";
+      const memberId = anchorConnection ? (groupSet.has(anchorConnection.from) ? anchorConnection.from : anchorConnection.to) : id;
+      const portName = anchorConnection ? (groupSet.has(anchorConnection.from) ? anchorConnection.fromPort || "outlet" : anchorConnection.toPort || "inlet") : "inlet";
       const anchor = moduleIds.get(memberId)![portName];
       const heading = (anchor.heading + (portName === "outlet" ? 180 : 0)) * (Math.PI / 180);
       const bank = Number(angleFamilyFromCatalogId(oldModuleIds.get(id)!.catalogId)) * (Math.PI / 180);
@@ -628,7 +629,7 @@ export function bankedCurveVisuals(layout: any) {
           })),
         );
       }
-      for (const connection of target.connections.filter((item: any) => item.connected && group.includes(item.from) && group.includes(item.to))) {
+      for (const connection of target.connections.filter((item: any) => item.connected && groupSet.has(item.from) && groupSet.has(item.to))) {
         const fromPort = connection.fromPort || "outlet";
         const toPort = connection.toPort || "inlet";
         const fromIndex = fromPort === "inlet" ? 0 : -1;
