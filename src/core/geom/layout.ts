@@ -376,21 +376,21 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
  */
 export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: Pose, width: number): boolean {
   const start = previous[0]?.entry ?? originPose();
-  const earlier = previous.slice(0, -1);
+  const earlierCount = Math.max(0, previous.length - 1);
   const candidates = [false, true].map((flip) => ({ flip, samples: samplePiece(def, entry, flip, width) }));
   // 每条已有模块的三条线在两个候选的 rank 里各用两次，预先组装一次避免重复分配。
-  const earlierLines = earlier.map((other) => [
-    other.samples.centerline,
-    other.samples.left,
-    other.samples.right,
-  ]);
+  const earlierLines: Array<Array<PieceSamples["centerline"]>> = [];
+  for (let index = 0; index < earlierCount; index++) {
+    const other = previous[index]!;
+    earlierLines.push([other.samples.centerline, other.samples.left, other.samples.right]);
+  }
   const rank = (samples: PieceSamples) => {
     let overlaps = 0;
     const own = [samples.centerline, samples.left, samples.right];
     const ownBounds = boundsOf(samples.outline);
     const ownOutline = samples.outline;
-    for (let earlierIndex = 0; earlierIndex < earlier.length; earlierIndex++) {
-      const other = earlier[earlierIndex]!;
+    for (let earlierIndex = 0; earlierIndex < earlierCount; earlierIndex++) {
+      const other = previous[earlierIndex]!;
       if (!other.def || other.samples.outline.length === 0) continue;
       const otherBounds = other.bounds;
       if (
