@@ -491,7 +491,8 @@ export function bankedCurveVisuals(layout: any) {
     const transformedModules = new Map<string, Module>();
     const transformedMeshes = new Map<string, Mesh[]>();
     const adjacency = new Map<string, any[]>(target.modules.map((module: Module) => [module.id, []]));
-    for (const connection of target.connections.filter((item: any) => item.connected)) {
+    for (const connection of target.connections) {
+      if (!connection.connected) continue;
       const ownPort = connection.fromPort || "outlet";
       const otherPort = connection.toPort || "inlet";
       adjacency.get(connection.from)?.push({ id: connection.to, ownPort, otherPort });
@@ -500,7 +501,8 @@ export function bankedCurveVisuals(layout: any) {
 
     const components = new Map<string, string[]>();
     const componentVisited = new Set<string>();
-    for (const piece of target.modules.filter((item: Module) => isAngleBankCatalogId(item.catalogId))) {
+    for (const piece of target.modules) {
+      if (!isAngleBankCatalogId(piece.catalogId)) continue;
       if (componentVisited.has(piece.id)) continue;
       const group = [piece.id];
       componentVisited.add(piece.id);
