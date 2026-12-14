@@ -1188,7 +1188,8 @@ function selectionFromIndices(indices: readonly number[]): Selection {
   let bestEnd = first;
   let runStart = first;
   let runEnd = first;
-  for (const index of sorted.slice(1)) {
+  for (let position = 1; position < sorted.length; position++) {
+    const index = sorted[position]!;
     if (index === runEnd + 1) {
       runEnd = index;
     } else {
