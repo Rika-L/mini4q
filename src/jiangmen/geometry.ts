@@ -84,19 +84,15 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
 }
 
 /** 沿路径法线偏移：沿路径法线偏移一条车道边界 */
-function offsetPath(path: KLPoint[], offset: number, startSin: number, startCos: number, endSin: number, endCos: number): KLPoint[] {
+function offsetPath(path: KLPoint[], normals: Array<{ x: number; y: number }>, offset: number, startSin: number, startCos: number, endSin: number, endCos: number): KLPoint[] {
   return path.map((point, index) => {
     if (index === 0 || index === path.length - 1) {
       const sin = index === 0 ? startSin : endSin;
       const cos = index === 0 ? startCos : endCos;
       return { x: point.x - sin * offset, y: point.y + cos * offset };
     }
-    const previous = path[Math.max(0, index - 1)]!;
-    const next = path[Math.min(path.length - 1, index + 1)]!;
-    const dx = next.x - previous.x;
-    const dy = next.y - previous.y;
-    const length = Math.hypot(dx, dy) || 1;
-    return { x: point.x - (dy / length) * offset, y: point.y + (dx / length) * offset };
+    const normal = normals[index]!;
+    return { x: point.x + normal.x * offset, y: point.y + normal.y * offset };
   });
 }
 
@@ -224,8 +220,21 @@ export function solveTrackLayoutTS(
     const startCos = Math.cos(degToRad(inlet.heading));
     const endSin = Math.sin(degToRad(outlet.heading));
     const endCos = Math.cos(degToRad(outlet.heading));
+    const centerlineNormals: Array<{ x: number; y: number }> = new Array(centerline.length);
+    for (let index = 0; index < centerline.length; index++) {
+      if (index === 0 || index === centerline.length - 1) {
+        centerlineNormals[index] = { x: 0, y: 0 };
+        continue;
+      }
+      const previous = centerline[index - 1]!;
+      const next = centerline[index + 1]!;
+      const dx = next.x - previous.x;
+      const dy = next.y - previous.y;
+      const length = Math.hypot(dx, dy) || 1;
+      centerlineNormals[index] = { x: -dy / length, y: dx / length };
+    }
     const boundaries = Array.from({ length: laneCount + 1 }, (_, index) =>
-      offsetPath(centerline, (index - laneCount / 2) * LANE_GAP, startSin, startCos, endSin, endCos),
+      offsetPath(centerline, centerlineNormals, (index - laneCount / 2) * LANE_GAP, startSin, startCos, endSin, endCos),
     );
     const piece = {
       id: moduleInput.id,
@@ -246,7 +255,7 @@ export function solveTrackLayoutTS(
     layout.modules.push(piece);
 
     for (let laneIndex = 0; laneIndex < laneCount; laneIndex++) {
-      const points = offsetPath(centerline, (laneIndex - (laneCount - 1) / 2) * LANE_GAP, startSin, startCos, endSin, endCos);
+      const points = offsetPath(centerline, centerlineNormals, (laneIndex - (laneCount - 1) / 2) * LANE_GAP, startSin, startCos, endSin, endCos);
       layout.lanes[laneIndex]!.segments.push(points);
       layout.lanes[laneIndex]!.points.push(...points);
       const physical = def.physical as { wallHeightMm?: number; unitsPerMm?: number } | undefined;
