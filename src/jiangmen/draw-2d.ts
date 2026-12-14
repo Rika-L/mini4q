@@ -121,6 +121,16 @@ function traceSimplifiedPath(
       screen.y = at.y;
     }
   }
+  traceSimplifiedScreenPath(ctx, count, generation, false);
+}
+
+/** 对 pathScreenPoints 的前 count 个点做 Douglas-Peucker 简化并描边。 */
+function traceSimplifiedScreenPath(
+  ctx: CanvasRenderingContext2D,
+  count: number,
+  generation: number,
+  close: boolean,
+): void {
   const screenPoints = pathScreenPoints;
   const lastIndex = count - 1;
   ctx.moveTo(screenPoints[0]!.x, screenPoints[0]!.y);
@@ -161,6 +171,7 @@ function traceSimplifiedPath(
   for (let index = 1; index <= lastIndex; index++) {
     if (pathKept[index] === generation) ctx.lineTo(screenPoints[index]!.x, screenPoints[index]!.y);
   }
+  if (close) ctx.closePath();
 }
 
 /** 直接描 left + right 逆序闭合轮廓，省去每帧拼接临时点数组。 */
@@ -249,6 +260,33 @@ function tracePath(ctx: CanvasRenderingContext2D, points: Point[] | undefined, t
     traceSimplifiedPath(ctx, points, transform);
     if (close) ctx.closePath();
   }
+}
+
+/** 旋转后的 crossover 轮廓：直接写入屏幕点，省去每帧 map 出的临时点数组。 */
+function traceTransformedPath(
+  ctx: CanvasRenderingContext2D,
+  points: ReadonlyArray<{ x: number; y: number }>,
+  originX: number,
+  originY: number,
+  cosine: number,
+  sine: number,
+  transform: KLTransform,
+  close = false,
+): void {
+  if (!points.length) return;
+  ctx.beginPath();
+  const count = points.length;
+  while (pathScreenPoints.length < count) pathScreenPoints.push({ x: 0, y: 0 });
+  if (pathKept.length < count) pathKept = new Int32Array(count);
+  const generation = ++pathKeptGeneration;
+  const scale = transform.scale;
+  for (let index = 0; index < count; index++) {
+    const point = points[index]!;
+    const screen = pathScreenPoints[index]!;
+    screen.x = originX + (point.x * cosine - point.y * sine) * scale;
+    screen.y = originY + (point.x * sine + point.y * cosine) * scale;
+  }
+  traceSimplifiedScreenPath(ctx, count, generation, close);
 }
 
 /** 直接描两点线段，省去端盖每次分配的临时点数组。 */
@@ -1447,13 +1485,10 @@ export function drawTrack2DBase(
       const angle = (piece.pose.angle * Math.PI) / 180;
       const cosine = Math.cos(angle);
       const sine = Math.sin(angle);
-      const rotatePoints = (points: Array<{ x: number; y: number }>): Point[] =>
-        points.map((point) => ({
-          x: piece.pose.x + point.x * cosine - point.y * sine,
-          y: piece.pose.y + point.x * sine + point.y * cosine,
-        }));
+      const originX = piece.pose.x;
+      const originY = piece.pose.y;
       for (const surface of crossoverVisual.crossoverSurfaces(Number(defs.laneCount) || 5)) {
-        tracePath(ctx, rotatePoints(surface.outline), transform, true);
+        traceTransformedPath(ctx, surface.outline, originX, originY, cosine, sine, transform, true);
         ctx.fillStyle = "#e9e5df";
         ctx.fill();
         ctx.strokeStyle = "#9a948e";
@@ -1461,7 +1496,7 @@ export function drawTrack2DBase(
         ctx.stroke();
         for (let boundaryIndex = 1; boundaryIndex + 1 < surface.boundaries.length; boundaryIndex++) {
           const boundary = surface.boundaries[boundaryIndex]!;
-          tracePath(ctx, rotatePoints(boundary), transform);
+          traceTransformedPath(ctx, boundary, originX, originY, cosine, sine, transform);
           ctx.stroke();
         }
       }
