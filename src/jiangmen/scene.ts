@@ -36,6 +36,7 @@ const PORT_NAMES = ["inlet", "outlet"] as const;
 const sidePairScratch: Point[][] = [];
 const cliffRailSidesScratch: Point[][] = [];
 const noWallEnds: Array<{ face: Face; bottom: Point; top: Point; topIndex: number }> = [];
+const emptyFaceGroups = new Map<string, Face[]>();
 /** 边端点索引表固定，跨面复用避免每次配对分配小数组。 */
 const EDGE_PAIRS_UNDERSIDE_INLET = [[0, 1], [3, 2]] as const;
 const EDGE_PAIRS_UNDERSIDE_OUTLET = [[3, 2], [0, 1]] as const;
@@ -583,7 +584,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     bucket.push(face);
   }
   const facesAtEdges = (type: string, moduleId: string, port: string) => {
-    const groups = coverGroups.get(`${moduleId}:${type}`) || new Map<string, Face[]>();
+    const groups = coverGroups.get(`${moduleId}:${type}`) || emptyFaceGroups;
     return [...groups.values()].map((group) => (port === "inlet" ? group[0]! : group[group.length - 1]!));
   };
   const edgeCenter = (face: Face, port: string) => {
