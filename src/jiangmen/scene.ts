@@ -138,7 +138,8 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
     for (let index = 0; index < group.length; index++) {
       const neighbors = adjacency.get(group[index]!);
       if (!neighbors) continue;
-      for (const next of neighbors) {
+      for (let neighborIndex = 0; neighborIndex < neighbors.length; neighborIndex++) {
+        const next = neighbors[neighborIndex]!;
         if (visited.has(next)) continue;
         visited.add(next);
         group.push(next);
@@ -487,7 +488,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
       sidePairScratch[0] = mesh.left;
       sidePairScratch[1] = mesh.right;
-      for (const side of sidePairScratch) {
+      for (let sideIndex = 0; sideIndex < 2; sideIndex++) {
+        const side = sidePairScratch[sideIndex]!;
         const isLeft = side === mesh.left;
         if (shape.kind === "cliff" && !((mesh.laneIndex === 0 && isLeft) || (mesh.laneIndex === layout.lanes.length - 1 && !isLeft))) continue;
         // Loop-style changers route lanes across each other. Their internal
@@ -559,7 +561,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
 
     if (CROSSOVER_RAINBOW_SHAPE_KINDS.has(shape.kind) && mesh.laneIndex === layout.lanes.length - 1) {
-      for (const ratio of SUPPORT_RATIOS) {
+      for (let ratioIndex = 0; ratioIndex < SUPPORT_RATIOS.length; ratioIndex++) {
+        const ratio = SUPPORT_RATIOS[ratioIndex]!;
         const point = mesh.left[Math.round(ratio * lastIndex)]!;
         if (point.z > 3) supports.push({ moduleId: piece.id, from: { x: point.x, y: point.y, z: 0 }, to: point, visualOnly: true });
       }
@@ -720,7 +723,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     return midpoint(face.points[first]!, face.points[second]!);
   };
 
-  for (const connection of connectedConnections) {
+  for (let connectionIndex = 0; connectionIndex < connectedConnections.length; connectionIndex++) {
+    const connection = connectedConnections[connectionIndex]!;
     const fromPort = connection.fromPort || "outlet";
     const toPort = connection.toPort || "inlet";
     const isJump =
