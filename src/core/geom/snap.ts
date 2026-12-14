@@ -18,6 +18,7 @@ export const SNAP_HINT_DISTANCE = 18;
 export const SNAP_HEADING = TURN_STEP;
 /** 没有端口可吸时，位置吸附到的网格间距（厘米） */
 export const SNAP_GRID = 5;
+const ENDS = ["entry", "exit"] as const;
 
 export interface SnapTarget {
   /** 吸附到的端口位置 */
@@ -131,7 +132,7 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
   };
 
   const nearby = new Set<PieceLayout>();
-  for (const end of ["entry", "exit"] as const) {
+  for (const end of ENDS) {
     const point = own(end);
     const gx = Math.floor(point.x / SNAP_HINT_DISTANCE);
     const gy = Math.floor(point.y / SNAP_HINT_DISTANCE);
@@ -145,7 +146,7 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     }
     // 被拖模块的当前端 × 近邻模块的两端：头头、头尾、尾头、尾尾都能吸
     for (const other of nearby) {
-      for (const otherEnd of ["entry", "exit"] as const) {
+      for (const otherEnd of ENDS) {
         const port = otherEnd === "entry" ? other.entry : other.exit;
         const distance = Math.hypot(point.x - port.x, point.y - port.y);
         // 提示范围比吸附范围大：靠近时先显示空心提示环，让用户知道这里能接
