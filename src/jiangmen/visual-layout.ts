@@ -844,7 +844,8 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
 
 /** 两个四边形是否相交：两个四边形是否真正相交 */
 function polygonsOverlap(a: Point[], b: Point[]) {
-  for (const polygon of [a, b]) {
+  for (let side = 0; side < 2; side++) {
+    const polygon = side === 0 ? a : b;
     for (let i = 0; i < polygon.length; i++) {
       const from = polygon[i]!;
       const to = polygon[(i + 1) % polygon.length]!;
