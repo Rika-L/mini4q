@@ -232,8 +232,11 @@ function boundsOf(module: Module) {
   let maxX = -Infinity;
   let minY = Infinity;
   let maxY = -Infinity;
-  for (const boundary of module.boundaries || []) {
-    for (const point of boundary) {
+  const boundaries = module.boundaries || [];
+  for (let boundaryIndex = 0; boundaryIndex < boundaries.length; boundaryIndex++) {
+    const boundary = boundaries[boundaryIndex]!;
+    for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) {
+      const point = boundary[pointIndex]!;
       if (point.x < minX) minX = point.x;
       if (point.x > maxX) maxX = point.x;
       if (point.y < minY) minY = point.y;
@@ -295,7 +298,9 @@ function buildFlatLayout(layout: any) {
   }
 
   const moduleMap = new Map<string, Module>();
-  for (const module of layout.modules as Module[]) {
+  const sourceModules = layout.modules as Module[];
+  for (let moduleIndex = 0; moduleIndex < sourceModules.length; moduleIndex++) {
+    const module = sourceModules[moduleIndex]!;
     const centerline = new Array<Point>(module.centerline.length);
     for (let pointIndex = 0; pointIndex < module.centerline.length; pointIndex++) centerline[pointIndex] = clonePoint(module.centerline[pointIndex]!);
     const boundaries = new Array<Point[]>(module.boundaries.length);
@@ -316,7 +321,7 @@ function buildFlatLayout(layout: any) {
   }
   // 单次遍历把每个 mesh 归到所属模块，避免按模块重复过滤全部 mesh（O(模块×网格数)）。
   const meshMap = new Map<string, Mesh[]>();
-  for (const piece of layout.modules) meshMap.set(piece.id, []);
+  for (let pieceIndex = 0; pieceIndex < layout.modules.length; pieceIndex++) meshMap.set(layout.modules[pieceIndex]!.id, []);
   for (let meshIndex = 0; meshIndex < layout.meshes.length; meshIndex++) {
     const mesh = layout.meshes[meshIndex]!;
     const list = meshMap.get(mesh.moduleId);
