@@ -137,11 +137,11 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   // 候选先按模块去重，heading/镜像与堆叠等判定逻辑保持原样。
   const cellSize = AUTO_ALIGN_DISTANCE;
   const buckets = new GridBuckets<number>();
-  pieces.forEach((piece) => {
-    if (!usable(piece)) return;
+  for (const piece of pieces) {
+    if (!usable(piece)) continue;
     buckets.add(Math.floor(piece.entry.x / cellSize), Math.floor(piece.entry.y / cellSize), piece.index);
     buckets.add(Math.floor(piece.exit.x / cellSize), Math.floor(piece.exit.y / cellSize), piece.index);
-  });
+  }
   // 每个端口的「已对齐」状态只依赖静态布局。端口间距 ≤ ALIGNED_GAP 才算对齐，
   // 用 ALIGNED_GAP 作网格边长，命中只在同桶或相邻桶，避免逐个端口扫描全表。
   const alignedBuckets = new GridBuckets<{ index: number; pose: Pose }>();
