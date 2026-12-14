@@ -192,9 +192,12 @@ function minHeightGap(a: PieceRow, b: PieceRow, trackWidth: number): number | nu
 /** 两个模块中心线之间的最小高度差 */
 function minCenterlineGap(a: PieceRow, b: PieceRow, trackWidth: number): number {
   let best = Infinity;
+  const rangeSq = trackWidth * trackWidth;
   for (const sa of a.samples.centerline) {
     for (const sb of b.samples.centerline) {
-      if (Math.hypot(sa.x - sb.x, sa.y - sb.y) <= trackWidth) best = Math.min(best, Math.abs(sa.z - sb.z));
+      const dx = sa.x - sb.x;
+      const dy = sa.y - sb.y;
+      if (dx * dx + dy * dy <= rangeSq) best = Math.min(best, Math.abs(sa.z - sb.z));
     }
   }
   return Number.isFinite(best) ? best : 0;
