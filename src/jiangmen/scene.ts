@@ -96,7 +96,8 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
     byId.set(module.id, module);
     adjacency.set(module.id, []);
   }
-  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
+  for (const connection of layout.connections || []) {
+    if (!connection.connected) continue;
     const first = byId.get(connection.from);
     const second = byId.get(connection.to);
     if (!first || !second || first.catalogId !== second.catalogId || !isAngleCurveCatalogId(first.catalogId)) continue;
@@ -136,7 +137,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const drawnCount = unmodeledIndex < 0 ? layout.modules.length : unmodeledIndex;
   for (let index = 0; index < drawnCount; index++) drawn.add(layout.modules[index]!.id);
   const solidMeshes: Mesh[] = [];
-  const connectedConnections = (layout.connections || []).filter((connection: any) => connection.connected);
+  const connectedConnections: any[] = [];
+  for (const connection of layout.connections || []) if (connection.connected) connectedConnections.push(connection);
   const solidMeshesByModule = new Map<string, Mesh[]>();
   const emptyMeshes: Mesh[] = [];
   const meshesByModuleSortedCache = new Map<string, Mesh[]>();
