@@ -243,11 +243,11 @@ function clampPreviewViewport(width: number, height: number, zoom: number, viewp
   if (scale === MIN_ZOOM) return ZERO_VIEWPORT;
   const maxX = (width * (scale - 1)) / 2;
   const maxY = (height * (scale - 1)) / 2;
-  return {
-    x: Math.max(-maxX, Math.min(maxX, Number(viewport.x) || 0)),
-    y: Math.max(-maxY, Math.min(maxY, Number(viewport.y) || 0)),
-  };
+  clampedViewportScratch.x = Math.max(-maxX, Math.min(maxX, Number(viewport.x) || 0));
+  clampedViewportScratch.y = Math.max(-maxY, Math.min(maxY, Number(viewport.y) || 0));
+  return clampedViewportScratch;
 }
+const clampedViewportScratch: ScreenPoint = { x: 0, y: 0 };
 
 /** 原 te()：跨层交叉区排序，下层模块的面排到上层之前 */
 let crossingTouching = new Uint8Array(0);
