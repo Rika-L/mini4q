@@ -233,7 +233,15 @@ function boundsOf(module: Module) {
 /** 横坡件换基础件后重求 2D 平面：横坡件换成基础件后重新求 2D 平面 */
 function buildFlatLayout(layout: any) {
   const laneCount = layout.lanes?.length || 5;
-  if (!layout.modules.some((module: Module) => BANK_BASE[module.catalogId] || BANK_BASE_5[module.catalogId])) {
+  let hasBank = false;
+  for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
+    const catalogId = layout.modules[moduleIndex]!.catalogId;
+    if (BANK_BASE[catalogId] || BANK_BASE_5[catalogId]) {
+      hasBank = true;
+      break;
+    }
+  }
+  if (!hasBank) {
     return {
       modules: layout.modules.map((module: Module) => ({
         ...module,
