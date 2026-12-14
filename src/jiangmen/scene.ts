@@ -118,7 +118,7 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
         group.push(next);
       }
     }
-    group.slice(1).forEach((id) => duplicates.add(id));
+    for (let index = 1; index < group.length; index++) duplicates.add(group[index]!);
   }
   return candidates.filter((piece: Module) => !duplicates.has(piece.id));
 }
