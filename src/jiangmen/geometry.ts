@@ -90,7 +90,16 @@ function offsetPath(path: KLPoint[], offset: number, startHeading: number, endHe
   });
 }
 
-const laneMapOf = (port: KLCatalogDef["inlet"], lanes: number) => port.laneMap ?? Array.from({ length: lanes }, (_, index) => index);
+const identityLaneMaps = new Map<number, number[]>();
+const laneMapOf = (port: KLCatalogDef["inlet"], lanes: number) => {
+  if (port.laneMap) return port.laneMap;
+  let identity = identityLaneMaps.get(lanes);
+  if (!identity) {
+    identity = Array.from({ length: lanes }, (_, index) => index);
+    identityLaneMaps.set(lanes, identity);
+  }
+  return identity;
+};
 
 const connectorsMatch = (a: KLCatalogDef["inlet"], b: KLCatalogDef["inlet"]) =>
   a.connector === b.connector || (a.acceptsConnectors ?? []).includes(b.connector) || (b.acceptsConnectors ?? []).includes(a.connector);
