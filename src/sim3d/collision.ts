@@ -81,6 +81,10 @@ export class CollisionWorld {
   /** near() 的复用缓冲：物理子步每秒调用数百次，调用方只同步遍历一次结果。 */
   private readonly nearScratch: Triangle[] = [];
   private readonly nearSeen = new Set<number>();
+  /** resolveWalls 的复用缓冲：每个物理子步都会调用，避免重复分配法线数组。 */
+  private readonly normalsScratch: Vec3[] = [];
+  private readonly frictionNormalsScratch: Vec3[] = [];
+  private readonly correctionsScratch = new Map<string, { normal: Vec3; penetration: number }>();
 
   constructor(scene: KLVisualScene) {
     for (const face of scene.faces ?? []) {
@@ -193,12 +197,15 @@ export class CollisionWorld {
     let contacts = 0;
     let uid: string | null = null;
     let normal: Vec3 | null = null;
-    const normals: Vec3[] = [];
-    const frictionNormals: Vec3[] = [];
+    const normals = this.normalsScratch;
+    const frictionNormals = this.frictionNormalsScratch;
+    normals.length = 0;
+    frictionNormals.length = 0;
     let impulse = 0;
     for (let pass = 0; pass < 2; pass++) {
       let touched = false;
-      const corrections = new Map<string, { normal: Vec3; penetration: number }>();
+      const corrections = this.correctionsScratch;
+      corrections.clear();
       for (const triangle of this.near(position.x, position.z, radius + 0.05)) {
         if (triangle.kind !== "wall") continue;
         if (triangle.crossable) continue;
@@ -293,7 +300,13 @@ export class CollisionWorld {
       velocity.z = freeZ * keep + (velocity.z - freeZ);
     }
     if (normal === null && normals.length) {
-      normal = normals.reduce((sum, item) => ({ x: sum.x + item.x, y: 0, z: sum.z + item.z }), { x: 0, y: 0, z: 0 });
+      let sumX = 0;
+      let sumZ = 0;
+      for (const item of normals) {
+        sumX += item.x;
+        sumZ += item.z;
+      }
+      normal = { x: sumX, y: 0, z: sumZ };
       const length = Math.hypot(normal.x, normal.z);
       normal = length > 0.1 ? { x: normal.x / length, y: 0, z: normal.z / length } : normals[0]!;
     }
