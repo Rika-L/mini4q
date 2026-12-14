@@ -965,7 +965,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   let rainbowTilt: any;
   let curveModule: any;
   let bankStraight: any;
-  for (const module of layout.modules) {
+  for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
+    const module = layout.modules[moduleIndex]!;
     if (!rainbowTilt && moduleDefs[module.catalogId]?.databaseShape?.rainbowRoundedTiltDeg) rainbowTilt = module;
     if (!curveModule && isAngleCurveCatalogId(module.catalogId)) curveModule = module;
     if (!bankStraight && /^bank-straight-(20|30|45|60)$/.test(module.catalogId)) bankStraight = module;
@@ -976,7 +977,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const slopeCatalogId = angleSlopeCatalogId(familyNumber, 5);
   let matchingBank = bankStraight?.catalogId === `bank-straight-${family}` ? bankStraight : undefined;
   if (!matchingBank) {
-    for (const module of layout.modules) {
+    for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
+      const module = layout.modules[moduleIndex]!;
       if ((familyNumber === 3 || familyNumber === 5) && module.catalogId === slopeCatalogId) {
         matchingBank = module;
         break;
@@ -985,7 +987,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
   let pairing: any = null;
   if (layout.modules.length === 2 && curveModule && matchingBank) {
-    for (const connection of layout.connections) {
+    for (let connectionIndex = 0; connectionIndex < layout.connections.length; connectionIndex++) {
+      const connection = layout.connections[connectionIndex]!;
       if (
         connection.connected &&
         (connection.from === curveModule.id || connection.to === curveModule.id) &&
