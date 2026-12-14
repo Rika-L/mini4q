@@ -769,9 +769,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const curveModule = layout.modules.find((module) => isAngleCurveCatalogId(module.catalogId));
   const bankStraight = layout.modules.find((module) => /^bank-straight-(20|30|45|60)$/.test(module.catalogId));
   const family = angleFamilyFromCatalogId(curveModule?.catalogId ?? "");
+  const familyNumber = Number(family);
+  const slopeCatalogId = angleSlopeCatalogId(familyNumber, 5);
   const matchingBank = bankStraight?.catalogId === `bank-straight-${family}`
     ? bankStraight
-    : layout.modules.find((module) => [3, 5].includes(Number(family)) && module.catalogId === angleSlopeCatalogId(Number(family), 5));
+    : layout.modules.find((module) => (familyNumber === 3 || familyNumber === 5) && module.catalogId === slopeCatalogId);
   const pairing = layout.modules.length === 2 && curveModule && matchingBank
     ? layout.connections.find(
         (connection) => connection.connected && [connection.from, connection.to].includes(curveModule.id) && [connection.from, connection.to].includes(matchingBank.id),
