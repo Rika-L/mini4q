@@ -70,7 +70,8 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   const kept = pickedFaces.slice();
 
   const lines: typeof visual.lines = [];
-  for (const line of visual.lines) {
+  for (let lineIndex = 0; lineIndex < visual.lines.length; lineIndex++) {
+    const line = visual.lines[lineIndex]!;
     const points = line.points;
     const sampled: typeof points = new Array(
       Math.min(points.length, Math.ceil(points.length / lineStep) + (lineStep > 1 ? 1 : 0)),
