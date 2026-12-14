@@ -966,9 +966,17 @@ export function bankedCurveVisuals(layout: any) {
       if (!changed) break;
     }
 
+    const resultModules = new Array<Module>(target.modules.length);
+    for (let moduleIndex = 0; moduleIndex < target.modules.length; moduleIndex++) {
+      resultModules[moduleIndex] = moduleAt(target.modules[moduleIndex]!.id);
+    }
+    const resultMeshes: Mesh[] = [];
+    for (const module of target.modules) {
+      for (const mesh of meshesAt(module.id)) resultMeshes.push(mesh);
+    }
     const result = {
-      modules: target.modules.map((module: Module) => moduleAt(module.id)),
-      meshes: target.modules.flatMap((module: Module) => meshesAt(module.id)),
+      modules: resultModules,
+      meshes: resultMeshes,
     };
     const resultById = new Map<string, Module>();
     for (const module of result.modules) resultById.set(module.id, module);
