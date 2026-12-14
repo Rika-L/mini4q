@@ -355,6 +355,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
     const inletConnected = connectedPorts.has(`${piece.id}:inlet`);
     const outletConnected = connectedPorts.has(`${piece.id}:outlet`);
+    const worldBaseZ = Math.max(0, piece.inlet.z / MM_TO_UNITS - (shape.originZ || 0));
     for (let segment = 1; segment < indices.length; segment++) {
       const from = indices[segment - 1]!;
       const to = indices[segment]!;
@@ -378,14 +379,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       // 高于求解层高度（发夹弯中间的直道标称 106 mm、几何却在 412 mm）。旧逻辑只给
       // 横坡件按 quad 真实高度取色，普通直道仍用求解层高度，于是同一段赛道 2D/3D
       // 颜色不连续。现在所有路面统一取 quad 顶点的真实高度，颜色随实际高度渐变。
-      const worldBaseZ = Math.max(0, piece.inlet.z / MM_TO_UNITS - (shape.originZ || 0));
-      const visualBankZ =
-        options.projectHeightColor && piece.visualBank && isAngleBankCatalogId(piece.catalogId)
-          ? (quad[0]!.z + quad[1]!.z + quad[2]!.z + quad[3]!.z) / 4 / MM_TO_UNITS
-          : null;
       // 普通面同样取 quad 的真实高度：quad 已含视觉层变换后的世界高度。
       const realWorldZ = (quad[0]!.z + quad[1]!.z + quad[2]!.z + quad[3]!.z) / 4 / MM_TO_UNITS;
-      const colorLocalZ = visualBankZ === null ? realWorldZ - worldBaseZ : visualBankZ - worldBaseZ;
+      const colorLocalZ = realWorldZ - worldBaseZ;
       const colorT = (to - 0.5) / lastIndex;
       // 起点不再画箭头：整块按车道铺彩虹色带。t 取车道在赛道宽度中的位置，
       // surfaceColor 的 start 分支据此映射为「红→蓝」的纯色，各车道沿行进方向颜色一致。
