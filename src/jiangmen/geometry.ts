@@ -403,13 +403,29 @@ export function solveTrackLayoutTS(
     }
   }
 
-  const connected = layout.connections.filter((connection) => connection.connected);
-  const closed =
-    connected.length === layout.modules.length &&
-    layout.modules.every(
-      (module) => occupied.has(`${module.id}:inlet`) && occupied.has(`${module.id}:outlet`),
-    );
-  const broken = layout.connections.some((connection) => !connection.connected) || layout.issues.some((issue) => issue.code === "legacy-calibration-required");
+  let connectedCount = 0;
+  let broken = false;
+  for (const connection of layout.connections) {
+    if (connection.connected) connectedCount++;
+    else broken = true;
+  }
+  if (!broken) {
+    for (const issue of layout.issues) {
+      if (issue.code === "legacy-calibration-required") {
+        broken = true;
+        break;
+      }
+    }
+  }
+  let closed = connectedCount === layout.modules.length;
+  if (closed) {
+    for (const module of layout.modules) {
+      if (!occupied.has(`${module.id}:inlet`) || !occupied.has(`${module.id}:outlet`)) {
+        closed = false;
+        break;
+      }
+    }
+  }
   layout.status = broken ? "broken" : closed ? "closed" : "open";
   return layout;
 }
