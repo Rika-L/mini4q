@@ -1,4 +1,5 @@
 import { buildVisualScene, drawTrack3D, type KLVisualScene } from "@/jiangmen";
+import type { KLDrawOptions } from "@/jiangmen/types";
 import { createInteractiveLod } from "@/render3d/canvas-lod";
 import { drawJiangmenTrack2D } from "@/render2d/jiangmen-2d";
 import type { RenderCanvasOptions, TrackRenderer } from "./types";
@@ -6,6 +7,15 @@ import type { Render2DOptions } from "./types";
 
 /** 2D 绘制选项容器跨帧复用：draw2D 同步消费后立即返回，不持有该对象。 */
 const draw2DOptions: Render2DOptions & { planFootprint: boolean } = { planFootprint: true };
+const draw3DOptions: KLDrawOptions = {
+  moduleCount: 0,
+  selectedModuleId: "",
+  showDifficultyLabels: undefined,
+  overlay: false,
+  difficultyToggle: false,
+  zoomControls: false,
+  showConnections: false,
+};
 
 /**
  * 江门四驱联盟渲染器：2D 与 Canvas 共用同一套 TypeScript 场景内核。
@@ -30,19 +40,14 @@ export const jiangmenRenderer: TrackRenderer<KLVisualScene> = {
     prepare: (layout, colorMode) => buildVisualScene(layout, colorMode),
     createInteractiveScene: (scene) => createInteractiveLod(scene),
     draw: (ctx, scene: KLVisualScene, width: number, height: number, options: RenderCanvasOptions) => {
-      drawTrack3D(ctx, width, height, scene, {
-        moduleCount: scene.moduleCount,
-        selectedModuleId: options.selectedUid ?? "",
-        selectedModuleIds: options.selectedUids,
-        showDifficultyLabels: options.showLabels,
-        previewYaw: options.previewYaw,
-        overlay: false,
-        difficultyToggle: false,
-        zoomControls: false,
-        showConnections: false,
-        zoom: options.zoom,
-        viewport: options.viewport,
-      });
+      draw3DOptions.moduleCount = scene.moduleCount;
+      draw3DOptions.selectedModuleId = options.selectedUid ?? "";
+      draw3DOptions.selectedModuleIds = options.selectedUids;
+      draw3DOptions.showDifficultyLabels = options.showLabels;
+      draw3DOptions.previewYaw = options.previewYaw;
+      draw3DOptions.zoom = options.zoom;
+      draw3DOptions.viewport = options.viewport;
+      drawTrack3D(ctx, width, height, scene, draw3DOptions);
     },
   },
 };
