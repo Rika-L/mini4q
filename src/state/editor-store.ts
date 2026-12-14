@@ -156,12 +156,12 @@ function trackPieceIndex(track: Track): Map<string, number> {
 /** 拖动过程中显示的赛道：把被拖动模块换成当前摆放位置，并固定紧随其后的模块 */
 export function trackWithDrag(track: Track, drag: DragState | null): Track {
   if (!drag) return track;
-  const index = track.pieces.findIndex((piece) => piece.uid === drag.uid);
+  const indices = trackPieceIndex(track);
+  const index = indices.get(drag.uid) ?? -1;
   if (index < 0) return track;
   const pieces = [...track.pieces];
   // 多选整组：预览时把所有选中模块都换成当前位姿
   if (drag.groupPoses) {
-    const indices = trackPieceIndex(track);
     drag.groupPoses.forEach((pose, uid) => {
       const at = indices.get(uid) ?? -1;
       const current = pieces[at];
@@ -184,7 +184,7 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   // 显示时同样固定镜像，保证预览、吸附计算与松手后的形状是同一块模块
   pieces[index] = { ...pieces[index], free: drag.pose, autoTurn: false, flip: drag.flip };
   if (drag.following) {
-    const at = drag.following.uid === drag.uid ? index : track.pieces.findIndex((piece) => piece.uid === drag.following!.uid);
+    const at = indices.get(drag.following.uid) ?? -1;
     if (at >= 0) pieces[at] = { ...pieces[at], free: drag.following.pose };
   }
   return { ...track, pieces };
