@@ -566,12 +566,16 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   });
   const rgb = parseColor(HIGHLIGHT_COLOR, HIGHLIGHT_COLOR).rgb;
 
-  for (const face of scene.faces || []) {
+  const highlightFaces = scene.faces || [];
+  for (let faceIndex = 0; faceIndex < highlightFaces.length; faceIndex++) {
+    const face = highlightFaces[faceIndex]!;
     if (!matchesUid(face, selected)) continue;
     builder.addKlPolygon(face.points || [], rgb);
   }
 
-  for (const line of scene.lines || []) {
+  const highlightLines = scene.lines || [];
+  for (let lineIndex = 0; lineIndex < highlightLines.length; lineIndex++) {
+    const line = highlightLines[lineIndex]!;
     if (!matchesUid(line, selected)) continue;
     const points = line.points || [];
     const from = lineFromScratch;
