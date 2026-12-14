@@ -337,11 +337,15 @@ export function pastePieces(
   const index = afterUid ? track.pieces.findIndex((piece) => piece.uid === afterUid) : -1;
   if (afterUid && index < 0) return null;
   const at = index < 0 ? track.pieces.length : index + 1;
-  const clones = piecesToPaste.map((piece) => ({
-    ...piece,
-    uid: createId(),
-    free: piece.free ? { ...piece.free } : undefined,
-  }));
+  const clones: Piece[] = new Array(piecesToPaste.length);
+  for (let index = 0; index < piecesToPaste.length; index++) {
+    const piece = piecesToPaste[index]!;
+    clones[index] = {
+      ...piece,
+      uid: createId(),
+      free: piece.free ? { ...piece.free } : undefined,
+    };
+  }
   const pieces = [...track.pieces];
   pieces.splice(at, 0, ...clones);
   return { track: commit(track, pieces, context.now), pieces: clones };
