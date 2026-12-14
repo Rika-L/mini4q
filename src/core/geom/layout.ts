@@ -431,12 +431,15 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
 
   // 记录端口接上的模块对：闭合后首尾也许不是首尾相接，不能只跳过第 1 个和最后 1 个
   const joined = new Set<string>();
-  for (let i = 0; i < ports.length; i++) {
-    for (let j = i + 1; j < ports.length; j++) {
-      const a = ports[i]!.index;
-      const b = ports[j]!.index;
-      if (a === b || merged.find(i) !== merged.find(j)) continue;
-      joined.add(`${Math.min(a, b)}-${Math.max(a, b)}`);
+  // 同一接合点内的端口才可能接上；按根节点分组后组内比较，避免全局 O(n²) 扫描。
+  for (const indices of groupByRoot(ports.length, merged.find.bind(merged))) {
+    for (let i = 0; i < indices.length; i++) {
+      for (let j = i + 1; j < indices.length; j++) {
+        const a = ports[indices[i]!]!.index;
+        const b = ports[indices[j]!]!.index;
+        if (a === b) continue;
+        joined.add(`${Math.min(a, b)}-${Math.max(a, b)}`);
+      }
     }
   }
 
