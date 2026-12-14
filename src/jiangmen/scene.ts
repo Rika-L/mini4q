@@ -613,13 +613,15 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     else railLinesByModule.set(line.moduleId, [line]);
   }
 
+  const handledScratch = new Set<any>();
   for (let connectionIndex = 0; connectionIndex < connectedConnections.length; connectionIndex++) {
     const connection = connectedConnections[connectionIndex]!;
     const fromPort = connection.fromPort || "outlet";
     const toPort = connection.toPort || "inlet";
     const fromEnds = wallEnds(connection.from, fromPort);
     const toEnds = wallEnds(connection.to, toPort);
-    const handled = new Set<any>();
+    handledScratch.clear();
+    const handled = handledScratch;
     const matchingFrom: typeof fromEnds = [];
     const matchingTo: typeof fromEnds = [];
     const combined: typeof fromEnds = [];
