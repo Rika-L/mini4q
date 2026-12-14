@@ -40,6 +40,8 @@ const PAINT_LIFT = 0.002;
 
 /** 支柱截面边长（米） */
 const PILLAR_SIZE = 0.035;
+/** 桥形模块两侧支柱边缘只在单次遍历使用，跨模块复用避免逐桥分配。 */
+const bridgeEdgesScratch: Vec3[] = [];
 
 export type MeshColorMode = "family" | "height";
 
@@ -485,7 +487,9 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
       const leftEdge = pointAt(whole.left[mid]!, whole.right[mid]!, 1, wholeHalfWidthCm, 0);
       const rightEdge = pointAt(whole.left[mid]!, whole.right[mid]!, 0, wholeHalfWidthCm, 0);
       const heading = (whole.centerline[mid]!.heading * Math.PI) / 180;
-      for (const edge of [leftEdge, rightEdge]) {
+      bridgeEdgesScratch[0] = leftEdge;
+      bridgeEdgesScratch[1] = rightEdge;
+      for (const edge of bridgeEdgesScratch) {
         if (edge[1] > ROAD_THICKNESS + 0.05) addPillar(faces, edge, heading, uid);
       }
     }
