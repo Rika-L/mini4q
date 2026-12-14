@@ -28,6 +28,7 @@ const HEIGHT_TABLE: Array<[number, string]> = [
   [450, "#CBB3ED"],
 ];
 const LAST_HEIGHT_COLOR = HEIGHT_TABLE[HEIGHT_TABLE.length - 1]![1];
+const HEIGHT_TABLE_COUNT = HEIGHT_TABLE.length;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -67,7 +68,7 @@ export function mix(from: string, to: string, ratio: number): string {
 }
 
 function paletteColor(value: number): string {
-  for (let index = 1; index < HEIGHT_TABLE.length; index++) {
+  for (let index = 1; index < HEIGHT_TABLE_COUNT; index++) {
     const entry = HEIGHT_TABLE[index]!;
     const limit = entry[0];
     if (value <= limit) {
