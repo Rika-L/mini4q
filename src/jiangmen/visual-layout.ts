@@ -572,12 +572,21 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const labels = ROAD_PRINT_LABELS[module.catalogId];
   if (!labels?.length) return defs[module.catalogId]?.label;
   const moduleMap = new Map<string, Module>();
-  for (const item of layout.modules || []) moduleMap.set(item.id, item);
+  const layoutModules = layout.modules || [];
+  for (let index = 0; index < layoutModules.length; index++) {
+    const item = layoutModules[index]!;
+    moduleMap.set(item.id, item);
+  }
   const startLetter = labels.some(([text]: [string, number]) => text === "A") ? "A" : "B";
   const letterMap = new Map<string, string>();
   const adjacency = new Map<string, any[]>();
-  for (const item of layout.modules || []) adjacency.set(item.id, []);
-  for (const connection of layout.connections || []) {
+  for (let index = 0; index < layoutModules.length; index++) {
+    const item = layoutModules[index]!;
+    adjacency.set(item.id, []);
+  }
+  const layoutConnections = layout.connections || [];
+  for (let index = 0; index < layoutConnections.length; index++) {
+    const connection = layoutConnections[index]!;
     if (!connection.connected) continue;
     adjacency.get(connection.from)?.push(connection.to);
     adjacency.get(connection.to)?.push(connection.from);
