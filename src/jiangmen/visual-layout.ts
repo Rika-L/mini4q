@@ -679,15 +679,20 @@ export function bankedCurveVisuals(layout: any) {
           boundaries: original.boundaries.map((boundary: Point[]) => boundary.map(transform)),
           visualBank: { heading, bank, baseZ },
         });
-        transformedMeshes.set(
-          member,
-          flatMeshes.get(member)!.map((mesh: Mesh) => ({
-            ...mesh,
-            left: mesh.left.map(transform),
-            right: mesh.right.map(transform),
-            points: (mesh.points || []).map(transform),
-          })),
-        );
+        const sourceMeshes = flatMeshes.get(member)!;
+        const transformed = new Array<Mesh>(sourceMeshes.length);
+        for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
+          const mesh = sourceMeshes[meshIndex]!;
+          const left = new Array<Point>(mesh.left.length);
+          for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = transform(mesh.left[pointIndex]!);
+          const right = new Array<Point>(mesh.right.length);
+          for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) right[pointIndex] = transform(mesh.right[pointIndex]!);
+          const points = mesh.points || [];
+          const mappedPoints = new Array<Point>(points.length);
+          for (let pointIndex = 0; pointIndex < points.length; pointIndex++) mappedPoints[pointIndex] = transform(points[pointIndex]!);
+          transformed[meshIndex] = { ...mesh, left, right, points: mappedPoints };
+        }
+        transformedMeshes.set(member, transformed);
       }
       for (const connection of target.connections) {
         if (!connection.connected || !groupSet.has(connection.from) || !groupSet.has(connection.to)) continue;
