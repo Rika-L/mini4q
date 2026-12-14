@@ -746,6 +746,9 @@ const DIFFICULTY_LABEL_DISTANCES = [20, 30, 42, 56, 72, 90, 112, 136];
 /** 难度标签的保留框列表每帧重建，复用同一数组避免分配。 */
 const reservedScratch: Box[] = [];
 const placedBoxScratch: Box[] = [];
+/** 难度标签候选框复用：visit 回调同步消费并复制字段，不持有引用。 */
+const candidateBoxScratch: Box = { x: 0, y: 0, width: 0, height: 0 };
+const candidateExpandedScratch: Box = { x: 0, y: 0, width: 0, height: 0 };
 
 export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: PlacedLabel[]; fallback: FallbackLabel[] } {
   const labels = input.labels || [];
@@ -811,8 +814,8 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   const visitCandidates = (entry: (typeof entries)[number], occupied: Box[], visit: CandidateVisit): void => {
     const anchor = entry.label.point!;
     const anchorAngle = Math.atan2(anchor.y - center.y, anchor.x - center.x);
-    const expanded: Box = { x: 0, y: 0, width: 0, height: 0 };
-    const scratchBox: Box = { x: 0, y: 0, width: 0, height: 0 };
+    const expanded = candidateExpandedScratch;
+    const scratchBox = candidateBoxScratch;
     for (const direction of DIFFICULTY_LABEL_DIRECTIONS) {
       const directionAngle = direction.angle;
       for (const distance of distances) {
