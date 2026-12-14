@@ -162,7 +162,13 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   for (const module of visual.modules) moduleById.set(module.id, module);
 
   const unmodeled = new Set(layout.unmodeledElevation || []);
-  const unmodeledIndex = layout.modules.findIndex((module) => unmodeled.has(module.id));
+  let unmodeledIndex = -1;
+  for (let index = 0; index < layout.modules.length; index++) {
+    if (unmodeled.has(layout.modules[index]!.id)) {
+      unmodeledIndex = index;
+      break;
+    }
+  }
   const drawn = new Set<string>();
   const drawnCount = unmodeledIndex < 0 ? layout.modules.length : unmodeledIndex;
   for (let index = 0; index < drawnCount; index++) drawn.add(layout.modules[index]!.id);
