@@ -135,10 +135,6 @@ export class CollisionWorld {
     }
   }
 
-  private bucketAt(cx: number, cz: number): number[] | undefined {
-    return this.grid.get(cx)?.get(cz);
-  }
-
   private addTriangle(triangle: Triangle): void {
     const index = this.triangles.push(triangle) - 1;
     const minX = Math.floor(triangle.minX / CELL_SIZE);
@@ -170,7 +166,8 @@ export class CollisionWorld {
     const maxZ = Math.floor((z + radius) / CELL_SIZE);
     for (let cx = minX; cx <= maxX; cx++) {
       for (let cz = minZ; cz <= maxZ; cz++) {
-        const bucket = this.bucketAt(cx, cz);
+        const column = this.grid.get(cx);
+        const bucket = column?.get(cz);
         if (!bucket) continue;
         for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
           const index = bucket[bucketIndex]!;
