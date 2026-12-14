@@ -52,7 +52,9 @@ function joinedSeams(layout: TrackLayout): JoinedSeam[] {
     for (const [fromPort, toPort] of SEAM_PORT_PAIRS) {
       const a = fromPort === 0 ? from.exit : from.entry;
       const b = toPort === 0 ? to.exit : to.entry;
-      if (Math.hypot(a.x - b.x, a.y - b.y) > 0.05) continue;
+      const seamDx = a.x - b.x;
+      const seamDy = a.y - b.y;
+      if (seamDx * seamDx + seamDy * seamDy > 0.05 * 0.05) continue;
       const straight = Math.abs(normalizeAngle(a.heading - b.heading));
       const reversed = Math.abs(normalizeAngle(a.heading - (b.heading + 180)));
       if (Math.min(straight, reversed) > 1) continue;
