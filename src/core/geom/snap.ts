@@ -74,7 +74,8 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
   const bucketAt = (gx: number, gy: number): PieceLayout[] | undefined => portBuckets.get(gx)?.get(gy);
   for (const piece of layout.pieces) {
     if (piece.index === index || !piece.def) continue;
-    for (const pose of [piece.entry, piece.exit]) {
+    for (let end = 0; end < 2; end++) {
+      const pose = end === 0 ? piece.entry : piece.exit;
       const gx = Math.floor(pose.x / SNAP_HINT_DISTANCE);
       const gy = Math.floor(pose.y / SNAP_HINT_DISTANCE);
       let column = portBuckets.get(gx);

@@ -136,27 +136,32 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const buckets = new GridBuckets<number>();
   pieces.forEach((piece) => {
     if (!usable(piece)) return;
-    for (const point of [piece.entry, piece.exit]) {
-      buckets.add(Math.floor(point.x / cellSize), Math.floor(point.y / cellSize), piece.index);
-    }
+    buckets.add(Math.floor(piece.entry.x / cellSize), Math.floor(piece.entry.y / cellSize), piece.index);
+    buckets.add(Math.floor(piece.exit.x / cellSize), Math.floor(piece.exit.y / cellSize), piece.index);
   });
   // 每个端口的「已对齐」状态只依赖静态布局。端口间距 ≤ ALIGNED_GAP 才算对齐，
   // 用 ALIGNED_GAP 作网格边长，命中只在同桶或相邻桶，避免逐个端口扫描全表。
   const alignedBuckets = new GridBuckets<{ index: number; pose: Pose }>();
-  const alignedGrid = (x: number, y: number) => [Math.floor(x / ALIGNED_GAP), Math.floor(y / ALIGNED_GAP)] as const;
   for (const piece of pieces) {
     if (!usable(piece)) continue;
-    for (const pose of [piece.entry, piece.exit]) {
-      const [gx, gy] = alignedGrid(pose.x, pose.y);
-      alignedBuckets.add(gx, gy, { index: piece.index, pose });
-    }
+    alignedBuckets.add(
+      Math.floor(piece.entry.x / ALIGNED_GAP),
+      Math.floor(piece.entry.y / ALIGNED_GAP),
+      { index: piece.index, pose: piece.entry },
+    );
+    alignedBuckets.add(
+      Math.floor(piece.exit.x / ALIGNED_GAP),
+      Math.floor(piece.exit.y / ALIGNED_GAP),
+      { index: piece.index, pose: piece.exit },
+    );
   }
   const wellConnectedSet = new Set<number>();
   for (const piece of pieces) {
     if (!usable(piece)) continue;
     for (const end of ["entry", "exit"] as const) {
       const port = portOf(piece, end);
-      const [gx, gy] = alignedGrid(port.x, port.y);
+      const gx = Math.floor(port.x / ALIGNED_GAP);
+      const gy = Math.floor(port.y / ALIGNED_GAP);
       let connected = false;
       for (let dx = -1; dx <= 1 && !connected; dx++) {
         for (let dy = -1; dy <= 1 && !connected; dy++) {

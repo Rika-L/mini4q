@@ -497,9 +497,8 @@ export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
       connected.add(piece.index);
       continue;
     }
-    for (const pose of [piece.entry, piece.exit]) {
-      addPort(Math.floor(pose.x / PORT_JOIN_DISTANCE), Math.floor(pose.y / PORT_JOIN_DISTANCE), { index: piece.index, pose });
-    }
+    addPort(Math.floor(piece.entry.x / PORT_JOIN_DISTANCE), Math.floor(piece.entry.y / PORT_JOIN_DISTANCE), { index: piece.index, pose: piece.entry });
+    addPort(Math.floor(piece.exit.x / PORT_JOIN_DISTANCE), Math.floor(piece.exit.y / PORT_JOIN_DISTANCE), { index: piece.index, pose: piece.exit });
   }
   for (const piece of pieces) {
     if (connected.has(piece.index)) continue;
