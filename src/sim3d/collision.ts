@@ -24,6 +24,8 @@ export interface Triangle {
 
 const CELL_SIZE = 0.4;
 const normalScratch: Vec3 = { x: 0, y: 0, z: 0 };
+/** corridorNormal 每次探测读到的法线只用于比较，命中后写回该缓冲，避免 20 次探测各分配一次。 */
+const corridorNormalScratch: Vec3 = { x: 0, y: 0, z: 0 };
 const normalKey = (value: number) => Math.round(value * 20) + 32;
 
 function toWorld(point: { x: number; y: number; z?: number }): Vec3 {
@@ -358,8 +360,11 @@ export class CollisionWorld {
    */
   corridorNormal(position: Vec3, forward: Vec3, radius: number, maxDistance = 1.2): Vec3 | null {
     const right = { x: forward.z, y: 0, z: -forward.x };
-    let best: { score: number; normal: Vec3 } | null = null;
+    let bestScore = Infinity;
+    let bestX = 0;
+    let bestZ = 0;
     const probeRadius = radius * 0.9;
+    const zeroVelocity = { x: 0, y: 0, z: 0 };
     for (let step = 1; step <= 4; step++) {
       const distance = 0.16 + step * (maxDistance / 4);
       for (const lateral of [-0.9, -0.45, 0, 0.45, 0.9]) {
@@ -368,7 +373,7 @@ export class CollisionWorld {
           y: position.y,
           z: position.z + forward.z * distance + right.z * lateral,
         };
-        const result = this.resolveWalls(probe, { x: 0, y: 0, z: 0 }, probeRadius, 0, 0);
+        const result = this.resolveWalls(probe, zeroVelocity, probeRadius, 0, 0);
         if (!result.normal) continue;
         const raw = result.normal;
         const toCar = { x: position.x - probe.x, y: 0, z: position.z - probe.z };
@@ -376,11 +381,18 @@ export class CollisionWorld {
         const normal = { x: raw.x * sign, y: 0, z: raw.z * sign };
         // Keep the normal closest to the car and roughly perpendicular to the heading.
         const score = distance + Math.abs(lateral) * 0.3;
-        if (!best || score < best.score) best = { score, normal };
+        if (score < bestScore) {
+          bestScore = score;
+          bestX = normal.x;
+          bestZ = normal.z;
+        }
       }
-      if (best) break;
+      if (bestScore !== Infinity) break;
     }
-    return best?.normal ?? null;
+    if (bestScore === Infinity) return null;
+    corridorNormalScratch.x = bestX;
+    corridorNormalScratch.z = bestZ;
+    return corridorNormalScratch;
   }
 
   /**
