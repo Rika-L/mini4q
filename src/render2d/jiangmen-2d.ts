@@ -229,12 +229,15 @@ function familyCatalog(layout: TrackLayout): Record<string, KLCatalogDef> {
   const cached = familyCatalogCache.get(layout);
   if (cached) return cached;
   const tones = new Map<string, string>();
-  for (const piece of layout.pieces) {
+  for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
+    const piece = layout.pieces[pieceIndex]!;
     const id = piece.def?.kunlunId ?? (piece.def && kunlunMatch(piece.def.id)?.id);
     if (id && piece.def?.tone) tones.set(id, piece.def.tone);
   }
   const result: Record<string, KLCatalogDef> = {};
-  for (const [id, def] of Object.entries(TRACK_CATALOG)) {
+  const catalogEntries = Object.entries(TRACK_CATALOG);
+  for (let entryIndex = 0; entryIndex < catalogEntries.length; entryIndex++) {
+    const [id, def] = catalogEntries[entryIndex]!;
     const tone = tones.get(id) ?? "base";
     const shape = def.databaseShape;
     result[id] = {
@@ -270,7 +273,8 @@ function blendJoinedSeams(
 
   const canvasWidth = ctx.canvas.width;
   const canvasHeight = ctx.canvas.height;
-  for (const { x, y, ax, ay, bx, by } of seams) {
+  for (let seamIndex = 0; seamIndex < seams.length; seamIndex++) {
+    const { x, y, ax, ay, bx, by } = seams[seamIndex]!;
     // 端口坐标是厘米，按当前相机投影到设备像素
     const cx = Math.round((size.width / 2 + (x - camera.x) * camera.scale) * dpr);
     const cy = Math.round((size.height / 2 + (y - camera.y) * camera.scale) * dpr);
@@ -380,7 +384,7 @@ export function drawJiangmenTrack2D(
   transformScratch.scale = scale;
   replacementIdsScratch.length = 0;
   if (input.selectedUids) {
-    for (const uid of input.selectedUids) replacementIdsScratch.push(uid);
+    for (let uidIndex = 0; uidIndex < input.selectedUids.length; uidIndex++) replacementIdsScratch.push(input.selectedUids[uidIndex]!);
   }
 
   const heightMode = input.colorMode !== "family";
