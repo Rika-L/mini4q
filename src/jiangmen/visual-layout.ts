@@ -338,12 +338,22 @@ function buildFlatLayout(layout: any) {
     for (const port of PORT_NAMES) {
       const portPoint = piece[port];
       if (!portPoint) continue;
-      for (const other of layout.modules) {
+      for (let otherIndex = 0; otherIndex < layout.modules.length; otherIndex++) {
+        const other = layout.modules[otherIndex]!;
         if (other.id === piece.id) continue;
         for (const otherPort of PORT_NAMES) {
           const otherPoint = other[otherPort];
           if (!otherPoint || distance2Sq(portPoint, otherPoint) > 1e-6) continue;
-          if (!adjacency.get(piece.id)!.some((item) => item.id === other.id && item.ownPort === port)) {
+          const ownEdges = adjacency.get(piece.id)!;
+          let alreadyLinked = false;
+          for (let edgeIndex = 0; edgeIndex < ownEdges.length; edgeIndex++) {
+            const edge = ownEdges[edgeIndex]!;
+            if (edge.id === other.id && edge.ownPort === port) {
+              alreadyLinked = true;
+              break;
+            }
+          }
+          if (!alreadyLinked) {
             adjacency.get(piece.id)!.push({ id: other.id, ownPort: port, otherPort });
             adjacency.get(other.id)!.push({ id: piece.id, ownPort: otherPort, otherPort: port });
           }
@@ -426,7 +436,10 @@ function buildFlatLayout(layout: any) {
   for (let index = 0; index < layout.modules.length; index++) {
     moduleOrder.set(layout.modules[index]!.id, index);
   }
-  const connected = (layout.connections as KLConnection[]).filter((item) => item.connected);
+  const connected: KLConnection[] = [];
+  for (const connection of layout.connections as KLConnection[]) {
+    if (connection.connected) connected.push(connection);
+  }
   const moduleById = new Map<string, Module>(result.modules.map((module: Module) => [module.id, module]));
   for (const connection of connected) {
     const anchor = {
