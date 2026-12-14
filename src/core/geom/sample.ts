@@ -70,11 +70,20 @@ export interface PieceSamples {
 
 /** 昆仑四驱赛道数据库给出的彩虹换道器最高路面（毫米）。 */
 export const RAINBOW_RISE = KUNLUN_PIECES["rainbow-changer"]!.peak;
+
+const RAINBOW_TRACE_COUNT = 60;
+const rainbowTraceSin: number[] = new Array(RAINBOW_TRACE_COUNT + 1);
+const rainbowTraceCos: number[] = new Array(RAINBOW_TRACE_COUNT + 1);
+for (let i = 0; i <= RAINBOW_TRACE_COUNT; i++) {
+  const angle = Math.PI * (i / RAINBOW_TRACE_COUNT);
+  rainbowTraceSin[i] = i === 0 || i === RAINBOW_TRACE_COUNT ? 0 : Math.sin(angle);
+  rainbowTraceCos[i] = Math.cos(angle);
+}
 /** 拱面在两端保留向前的水平切线，并在跨越方向形成连续圆拱。 */
 function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, radius: number): LaneSurface[] {
   const laneWidth = trackWidth / 5;
   const sign = flip ? -1 : 1;
-  const count = 60;
+  const count = RAINBOW_TRACE_COUNT;
   const headingRad = degToRad(entry.heading);
   const headingCos = Math.cos(headingRad);
   const headingSin = Math.sin(headingRad);
@@ -87,13 +96,12 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
     const archHeight = RAINBOW_RISE + (entryOffset - laneWidth / 2) * 4;
     return Array.from({ length: count + 1 }, (_, i) => {
       const t = i / count;
-      const angle = Math.PI * t;
-      const sine = i === 0 || i === count ? 0 : Math.sin(angle);
+      const sine = rainbowTraceSin[i]!;
       // 短拱脚沿端口方向接地，随后让主拱尽量在竖直平面内升起。
       const depth = elevated
         ? (radius * (0.05 + 0.38 * (1 - sine) ** 6) + distanceFromArchCenter * 0.2) * sine
         : (laneWidth / 2 + (radius - laneWidth) * (1 - sine) ** 2 + (entryOffset - 2 * laneWidth) * sign) * sine;
-      const span = spanCenter - spanRadius * Math.cos(angle);
+      const span = spanCenter - spanRadius * rainbowTraceCos[i]!;
       const x = depth * headingCos - span * headingSin;
       const y = depth * headingSin + span * headingCos;
       const rise = elevated ? archHeight * sine * (1 - (1 - sine) ** 10) : 0;
