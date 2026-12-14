@@ -336,12 +336,12 @@ export function solveTrackLayoutTS(
 
   candidates.sort((a, b) => a.separation - b.separation);
   const moduleById = new Map(layout.modules.map((module) => [module.id, module]));
-  const occupied = new Set(
-    layout.dropConnections.flatMap((connection: unknown) => {
-      const drop = connection as KLConnection;
-      return [`${drop.from}:${drop.fromPort}`, `${drop.to}:${drop.toPort}`];
-    }),
-  );
+  const occupied = new Set<string>();
+  for (const raw of layout.dropConnections) {
+    const drop = raw as KLConnection;
+    occupied.add(`${drop.from}:${drop.fromPort}`);
+    occupied.add(`${drop.to}:${drop.toPort}`);
+  }
   for (const candidate of candidates) {
     const a = moduleById.get(candidate.from)!;
     const b = moduleById.get(candidate.to)!;
