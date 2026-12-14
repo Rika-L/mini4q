@@ -169,12 +169,15 @@ function framingPoints(scene: KLVisualScene): KLPoint[] {
   const points: KLPoint[] = [];
   const appendAll = (source: readonly KLPoint[] | undefined) => {
     if (!source) return;
-    for (const point of source) points.push(point);
+    for (let index = 0; index < source.length; index++) points.push(source[index]!);
   };
   appendAll(scene.ground);
-  for (const face of scene.faces || []) appendAll(face.points);
-  for (const line of scene.lines || []) appendAll(line.points);
-  for (const support of scene.supports || []) points.push(support.from, support.to);
+  const faces = scene.faces || [];
+  for (let index = 0; index < faces.length; index++) appendAll(faces[index]!.points);
+  const lines = scene.lines || [];
+  for (let index = 0; index < lines.length; index++) appendAll(lines[index]!.points);
+  const supports = scene.supports || [];
+  for (let index = 0; index < supports.length; index++) points.push(supports[index]!.from, supports[index]!.to);
   framingPointsCache.set(scene, points);
   return points;
 }
@@ -183,7 +186,9 @@ function lineSegments(scene: KLVisualScene): Drawable[] {
   const cached = segmentsCache.get(scene);
   if (cached) return cached;
   const segments: Drawable[] = [];
-  for (const line of scene.lines || []) {
+  const lines = scene.lines || [];
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const line = lines[lineIndex]!;
     for (let index = 1; index < line.points.length; index++) {
       segments.push({
         moduleId: line.moduleId,
@@ -204,7 +209,8 @@ function roadPrintModules(scene: KLVisualScene): Set<string | undefined> {
   const cached = roadPrintModulesCache.get(scene);
   if (cached) return cached;
   const modules = new Set<string | undefined>();
-  for (const print of scene.roadPrints || []) modules.add(print.moduleId);
+  const prints = scene.roadPrints || [];
+  for (let index = 0; index < prints.length; index++) modules.add(prints[index]!.moduleId);
   roadPrintModulesCache.set(scene, modules);
   return modules;
 }
