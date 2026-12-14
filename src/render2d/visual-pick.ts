@@ -72,15 +72,18 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
-    for (const poly of polygons) {
-      for (const p of poly) {
+    for (let polyIndex = 0; polyIndex < polygons.length; polyIndex++) {
+      const poly = polygons[polyIndex]!;
+      for (let pointIndex = 0; pointIndex < poly.length; pointIndex++) {
+        const p = poly[pointIndex]!;
         minX = Math.min(minX, p.x);
         minY = Math.min(minY, p.y);
         maxX = Math.max(maxX, p.x);
         maxY = Math.max(maxY, p.y);
       }
     }
-    for (const p of centerline) {
+    for (let pointIndex = 0; pointIndex < centerline.length; pointIndex++) {
+      const p = centerline[pointIndex]!;
       minX = Math.min(minX, p.x);
       minY = Math.min(minY, p.y);
       maxX = Math.max(maxX, p.x);
@@ -107,7 +110,8 @@ export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm =
       point.x < entry.minX - slack || point.x > entry.maxX + slack ||
       point.y < entry.minY - slack || point.y > entry.maxY + slack
     ) continue;
-    for (const polygon of entry.polygons) {
+    for (let polygonIndex = 0; polygonIndex < entry.polygons.length; polygonIndex++) {
+      const polygon = entry.polygons[polygonIndex]!;
       if (polygon.length > 2 && pointInPolygon(point, polygon)) return entry.id;
     }
     if (toleranceCm > 0 && withinPolylineDistance(point, entry.centerline, toleranceCm)) return entry.id;
