@@ -344,25 +344,47 @@ function buildFlatLayout(layout: any) {
     const current = moduleMap.get(piece.id)!;
     const solvedModule = solved.modules[0]!;
     const meshes = meshMap.get(piece.id)!;
+    const centerline = new Array<Point>(current.centerline.length);
+    for (let pointIndex = 0; pointIndex < current.centerline.length; pointIndex++) {
+      centerline[pointIndex] = copyXY(current.centerline[pointIndex]!, solvedModule.centerline[pointIndex]!);
+    }
+    const boundaries = new Array<Point[]>(current.boundaries.length);
+    for (let boundaryIndex = 0; boundaryIndex < current.boundaries.length; boundaryIndex++) {
+      const boundary = current.boundaries[boundaryIndex]!;
+      const mapped = new Array<Point>(boundary.length);
+      for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) {
+        mapped[pointIndex] = copyXY(boundary[pointIndex]!, solvedModule.boundaries[boundaryIndex]?.[pointIndex] ?? boundary[pointIndex]!);
+      }
+      boundaries[boundaryIndex] = mapped;
+    }
     moduleMap.set(piece.id, {
       ...current,
       inlet: copyXY(current.inlet, solvedModule.inlet),
       outlet: copyXY(current.outlet, solvedModule.outlet),
-      centerline: current.centerline.map((point: Point, index: number) => copyXY(point, solvedModule.centerline[index])),
-      boundaries: current.boundaries.map((boundary: Point[], i: number) =>
-        boundary.map((point: Point, j: number) => copyXY(point, solvedModule.boundaries[i]?.[j] ?? point)),
-      ),
+      centerline,
+      boundaries,
       aabb: solvedModule.aabb,
     });
-    meshMap.set(
-      piece.id,
-      meshes.map((mesh: Mesh, index: number) => ({
-        ...mesh,
-        left: mesh.left.map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.left[i] ?? point)),
-        right: mesh.right.map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.right[i] ?? point)),
-        points: (mesh.points || []).map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.points?.[i] ?? point)),
-      })),
-    );
+    const correctedMeshes = new Array<Mesh>(meshes.length);
+    for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++) {
+      const mesh = meshes[meshIndex]!;
+      const solvedMesh = solved.meshes[meshIndex];
+      const left = new Array<Point>(mesh.left.length);
+      for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) {
+        left[pointIndex] = copyXY(mesh.left[pointIndex]!, solvedMesh?.left[pointIndex] ?? mesh.left[pointIndex]!);
+      }
+      const right = new Array<Point>(mesh.right.length);
+      for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) {
+        right[pointIndex] = copyXY(mesh.right[pointIndex]!, solvedMesh?.right[pointIndex] ?? mesh.right[pointIndex]!);
+      }
+      const points = mesh.points || [];
+      const mappedPoints = new Array<Point>(points.length);
+      for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
+        mappedPoints[pointIndex] = copyXY(points[pointIndex]!, solvedMesh?.points?.[pointIndex] ?? points[pointIndex]!);
+      }
+      correctedMeshes[meshIndex] = { ...mesh, left, right, points: mappedPoints };
+    }
+    meshMap.set(piece.id, correctedMeshes);
   }
 
   const adjacency = new Map<string, any[]>();
