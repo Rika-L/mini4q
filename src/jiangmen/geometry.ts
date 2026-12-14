@@ -14,6 +14,7 @@ const CONNECTION_DISTANCE = 1;
 const HEADING_TOLERANCE = 2;
 const PORT_NAMES = ["inlet", "outlet"] as const;
 type PortName = (typeof PORT_NAMES)[number];
+const VERIFIED_DIMENSION_STATUSES = new Set(["verified", "approved-estimate"]);
 
 interface PathPoint {
   x: number;
@@ -282,7 +283,7 @@ export function solveTrackLayoutTS(
     }
     piece.aabb = boundsOf(piece) as KLLayout["modules"][number]["aabb"];
 
-    if (["verified", "approved-estimate"].includes(String(def.dimensionsStatus ?? "")) && Number.isFinite(def.lengthMm) && def.lengthMm > 0) totalLength += def.lengthMm;
+    if (VERIFIED_DIMENSION_STATUSES.has(String(def.dimensionsStatus ?? "")) && Number.isFinite(def.lengthMm) && def.lengthMm > 0) totalLength += def.lengthMm;
     else lengthUnknown = true;
     if (Number.isFinite(def.trackLengthMm) && def.trackLengthMm > 0) trackLength += def.trackLengthMm;
     else trackLengthUnknown = true;
