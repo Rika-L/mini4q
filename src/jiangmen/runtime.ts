@@ -20,14 +20,28 @@ export function angleSlopeCatalogId(angle: number | string, laneCount = 3): stri
   return [30, 45, 60].includes(value) ? `slope-${value}` : null;
 }
 
+const idFlagCache = new Map<string, [boolean, boolean, boolean]>();
+function idFlags(id: string): [boolean, boolean, boolean] {
+  const cached = idFlagCache.get(id);
+  if (cached) return cached;
+  const text = String(id || "");
+  const flags: [boolean, boolean, boolean] = [
+    id === "jcjc-bank-approach" || id === "ramp-half" || /^(?:slope)-(30|45|60)$/.test(text),
+    /^bank-(?:straight|curve)-(20|30|45|60)$/.test(text),
+    /^bank-curve-(20|30|45|60)$/.test(text),
+  ];
+  idFlagCache.set(id, flags);
+  return flags;
+}
+
 export function isAngleSlopeCatalogId(id: string): boolean {
-  return id === "jcjc-bank-approach" || id === "ramp-half" || /^(?:slope)-(30|45|60)$/.test(String(id || ""));
+  return idFlags(id)[0];
 }
 
 export function isAngleBankCatalogId(id: string): boolean {
-  return /^bank-(?:straight|curve)-(20|30|45|60)$/.test(String(id || ""));
+  return idFlags(id)[1];
 }
 
 export function isAngleCurveCatalogId(id: string): boolean {
-  return /^bank-curve-(20|30|45|60)$/.test(String(id || ""));
+  return idFlags(id)[2];
 }
