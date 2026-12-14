@@ -34,15 +34,18 @@ export function parsePlan(markdown: string): Plan {
   );
 
   const items: PlanItem[] = [];
+  let doneCount = 0;
   for (const line of section.split(/\r?\n/)) {
     const match = ITEM_PATTERN.exec(line);
     if (!match) continue;
-    items.push({ id: match[2], title: match[3].trim(), done: match[1] === "x" });
+    const done = match[1] === "x";
+    if (done) doneCount++;
+    items.push({ id: match[2], title: match[3].trim(), done });
   }
 
   return {
     items,
-    doneCount: items.filter((item) => item.done).length,
+    doneCount,
     totalCount: items.length,
   };
 }
