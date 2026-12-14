@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
@@ -76,8 +76,10 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
   const cameraTarget = useRef(new THREE.Vector3());
   const cameraPosition = useRef(new THREE.Vector3());
   const cameraReady = useRef(false);
-  const lastCarPosition = useRef<THREE.Vector3 | null>(null);
-  const lastOnboardCarPosition = useRef<THREE.Vector3 | null>(null);
+  const lastCarPosition = useRef(new THREE.Vector3());
+  const hasLastCarPosition = useRef(false);
+  const lastOnboardCarPosition = useRef(new THREE.Vector3());
+  const hasLastOnboardCarPosition = useRef(false);
   // useFrame 每帧执行；复用临时向量与四元数，避免高频 GC 抖动。
   const scratch = useRef({
     target: new THREE.Vector3(),
@@ -103,7 +105,7 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
     if (mode === "follow") {
       cameraReady.current = false;
       cameraYawState.current.ready = false;
-      lastCarPosition.current = null;
+      hasLastCarPosition.current = false;
     }
     if (mode === "onboard") {
       // Mirror the follow-mode reset: a camera that was left in onboard mode
@@ -125,7 +127,7 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
       if (controls.current) controls.current.enabled = true;
     }
     cameraReady.current = false;
-    lastOnboardCarPosition.current = null;
+    hasLastOnboardCarPosition.current = false;
     perspective.updateProjectionMatrix();
   }, [camera, controls, mode]);
 
@@ -180,10 +182,11 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
       // ~22 deg error for several frames. Ordinary driving moves far less
       // than 3 m per frame even at 2x; only a genuine teleport does.
       const onboardTeleported = !onboardRealigning &&
-        lastOnboardCarPosition.current !== null &&
+        hasLastOnboardCarPosition.current &&
         lastOnboardCarPosition.current.distanceToSquared(target) > 9;
       if (onboardTeleported) onboardYawState.current.ready = false;
-      lastOnboardCarPosition.current = target.clone();
+      lastOnboardCarPosition.current.copy(target);
+      hasLastOnboardCarPosition.current = true;
       const delta = Math.min(rawDelta, 0.1);
       if (resetRealign.current) onboardYawState.current.ready = false;
       const yaw = stepFollowCameraYaw(
@@ -229,7 +232,7 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
     // one frame; ordinary driving at 2x rate and max speed moves at most
     // ~1.5 m, so 3 m cleanly separates the two.
     const teleported = cameraReady.current && !intentionalRealign &&
-      lastCarPosition.current !== null &&
+      hasLastCarPosition.current &&
       lastCarPosition.current.distanceToSquared(carTarget) > 9;
     const freshRealign = intentionalRealign && !staleRealignFrame;
     if (!cameraReady.current || teleported || freshRealign) {
@@ -266,7 +269,8 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
     const targetTimeConstant = followPositionTimeConstant(0.18, rate);
     const eyeTimeConstant = followPositionTimeConstant(0.24, rate);
     cameraTarget.current.lerp(carTarget, 1 - Math.exp(-delta / targetTimeConstant));
-    lastCarPosition.current = carTarget.clone();
+    lastCarPosition.current.copy(carTarget);
+    hasLastCarPosition.current = true;
 
     temp.forward.set(Math.sin(cameraYaw), 0, Math.cos(cameraYaw));
     temp.desired.copy(cameraTarget.current).addScaledVector(temp.forward, -0.9);
