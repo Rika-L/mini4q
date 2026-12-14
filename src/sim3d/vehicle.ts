@@ -61,6 +61,9 @@ const makeSurfaceFrameScratch = (): SurfaceFrame => ({
 });
 /** wallProgressIntent/guideTargetYaw 均未就绪时的航向回退，读后即弃，跨步复用。 */
 const guideIntentFallbackScratch: Vec3 = { x: 0, y: 0, z: 0 };
+/** 子步内的航向基向量：仅在 step 内同步消费，跨子步复用避免每步两次分配。 */
+const stepForwardScratch: Vec3 = { x: 0, y: 0, z: 0 };
+const stepRightScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** 动力学输出在每子步内同步消费，跨子步复用避免每步分配结果对象。 */
 const dynamicsOutputScratch: DynamicsOutput = {
   forwardSpeed: 0,
@@ -536,8 +539,14 @@ export class VehicleSimulation {
     const wasGrounded = state.grounded;
     state.grounded = !!ground && groundGap <= GROUND_SNAP && state.velocity.y <= 2.5;
 
-    const forward = forwardOf(state.yaw);
-    const right = rightOf(state.yaw);
+    const forward = stepForwardScratch;
+    const right = stepRightScratch;
+    forward.x = Math.sin(state.yaw);
+    forward.y = 0;
+    forward.z = Math.cos(state.yaw);
+    right.x = Math.cos(state.yaw);
+    right.y = 0;
+    right.z = -Math.sin(state.yaw);
 
     if (state.grounded && ground) {
       state.position.y = ground.y + RIDE_HEIGHT;
