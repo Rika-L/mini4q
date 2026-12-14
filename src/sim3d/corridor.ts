@@ -160,19 +160,25 @@ export class CorridorGuide {
       }
     }
     // Connect faces that share an endpoint, regardless of winding direction.
+    let neighborGeneration = 0;
+    const neighborStamp = new Int32Array(nodes.length);
     for (let index = 0; index < nodes.length; index++) {
       const node = nodes[index]!;
-      const candidates = new Set<number>();
+      const generation = ++neighborGeneration;
+      const neighborIndices: number[] = [];
       for (const end of [node.entry, node.exit]) {
         for (const key of nearbyKeys(end)) {
           const bucket = ends.get(key);
           if (!bucket) continue;
           for (const other of bucket) {
-            if (other !== index) candidates.add(other);
+            if (other !== index && neighborStamp[other] !== generation) {
+              neighborStamp[other] = generation;
+              neighborIndices.push(other);
+            }
           }
         }
       }
-      node.neighbors = [...candidates];
+      node.neighbors = neighborIndices;
     }
     return { nodes, startCenters };
   }
