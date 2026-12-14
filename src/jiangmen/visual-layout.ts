@@ -1249,15 +1249,20 @@ function prepareVisualLayoutUncached(layout: any) {
           centerline: neighbor.centerline.map(place),
           boundaries: neighbor.boundaries.map((boundary: Point[]) => boundary.map(place)),
         });
-        meshMap.set(
-          link.id,
-          meshMap.get(link.id)!.map((mesh: Mesh) => ({
-            ...mesh,
-            left: mesh.left.map(place),
-            right: mesh.right.map(place),
-            points: (mesh.points || []).map(place),
-          })),
-        );
+        const sourceMeshes = meshMap.get(link.id)!;
+        const placedMeshes = new Array<Mesh>(sourceMeshes.length);
+        for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
+          const mesh = sourceMeshes[meshIndex]!;
+          const left = new Array<Point>(mesh.left.length);
+          for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = place(mesh.left[pointIndex]!);
+          const right = new Array<Point>(mesh.right.length);
+          for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) right[pointIndex] = place(mesh.right[pointIndex]!);
+          const points = mesh.points || [];
+          const mappedPoints = new Array<Point>(points.length);
+          for (let pointIndex = 0; pointIndex < points.length; pointIndex++) mappedPoints[pointIndex] = place(points[pointIndex]!);
+          placedMeshes[meshIndex] = { ...mesh, left, right, points: mappedPoints };
+        }
+        meshMap.set(link.id, placedMeshes);
       }
     }
   }
