@@ -281,6 +281,10 @@ function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[]
     const zone = raw as CrossingZone;
     let lowerIndex = -1;
     let upperIndex = -1;
+    const zoneMinX = zone.minX - 3;
+    const zoneMaxX = zone.maxX + 3;
+    const zoneMinY = zone.minY - 3;
+    const zoneMaxY = zone.maxY + 3;
     // 每个面是否落在本层交叉区只算一次：上万吨面时避免重复的点级扫描。
     if (crossingTouching.length < result.length) crossingTouching = new Uint8Array(result.length);
     for (let index = 0; index < result.length; index++) {
@@ -289,7 +293,7 @@ function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[]
       const points = face.points;
       for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
         const point = points[pointIndex]!;
-        if (point.x >= zone.minX - 3 && point.x <= zone.maxX + 3 && point.y >= zone.minY - 3 && point.y <= zone.maxY + 3) {
+        if (point.x >= zoneMinX && point.x <= zoneMaxX && point.y >= zoneMinY && point.y <= zoneMaxY) {
           touchingThis = true;
           break;
         }
