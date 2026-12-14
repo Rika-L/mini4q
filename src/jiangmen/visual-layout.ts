@@ -980,7 +980,9 @@ function prepareVisualLayoutUncached(layout: any) {
     cliffCuts.push({ id: isCliff ? connection.to : connection.from, port: isCliff ? connection.toPort : connection.fromPort });
   }
   for (const id of [...dropped]) {
-    for (const link of adjacency.get(id) || []) dropped.add(link.id);
+    const links = adjacency.get(id);
+    if (!links) continue;
+    for (const link of links) dropped.add(link.id);
   }
 
   const ordered = dropped.size
@@ -994,7 +996,9 @@ function prepareVisualLayoutUncached(layout: any) {
     for (let index = 0; index < queue.length; index++) {
       const currentId = queue[index]!;
       const current = moduleMap.get(currentId)!;
-      for (const link of adjacency.get(currentId) || []) {
+      const links = adjacency.get(currentId);
+      if (!links) continue;
+      for (const link of links) {
         if (seen.has(link.id)) continue;
         seen.add(link.id);
         queue.push(link.id);
