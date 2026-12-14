@@ -151,6 +151,7 @@ function normalize(vector: Vec3): Vec3 | null {
 
 /** 折线相邻两点之间生成一条水平细带，端点高度沿用各自原始高度 */
 const ribbonStrip: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+const highlightKeyBuffer: string[] = [];
 const writeVec3 = (out: Vec3, x: number, y: number, z: number): void => {
   out[0] = x;
   out[1] = y;
@@ -474,7 +475,15 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   const selected = new Set<string>();
   for (const uid of uids) if (uid) selected.add(uid);
   if (selected.size === 0) return null;
-  const cacheKey = [...selected].sort().map((uid) => `${uid.length}:${uid}`).join("\u0000");
+  highlightKeyBuffer.length = 0;
+  for (const uid of selected) highlightKeyBuffer.push(uid);
+  highlightKeyBuffer.sort();
+  let cacheKey = "";
+  for (let index = 0; index < highlightKeyBuffer.length; index++) {
+    if (index) cacheKey += "\u0000";
+    const uid = highlightKeyBuffer[index]!;
+    cacheKey += `${uid.length}:${uid}`;
+  }
   const cachedEntry = highlightCache.get(scene);
   const cached = cachedEntry?.get(cacheKey);
   if (cached !== undefined) return cached;
