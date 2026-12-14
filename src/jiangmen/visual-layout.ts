@@ -931,7 +931,18 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
 }
 
 /** 按连接摆放并处理断崖的最终视觉布局：按连接摆放、处理掉落断崖后的最终视觉布局 */
+const visualLayoutCache = new WeakMap<object, ReturnType<typeof prepareVisualLayoutUncached>>();
 export function prepareVisualLayout(layout: any) {
+  if (layout && typeof layout === "object") {
+    const cached = visualLayoutCache.get(layout);
+    if (cached) return cached;
+  }
+  const result = prepareVisualLayoutUncached(layout);
+  if (layout && typeof layout === "object") visualLayoutCache.set(layout, result);
+  return result;
+}
+
+function prepareVisualLayoutUncached(layout: any) {
   const visitedModules = bankedCurveVisuals(layout);
   const moduleMap = new Map<string, Module>(visitedModules.modules.map((module: Module) => [module.id, module]));
   const meshMap = new Map<string, Mesh[]>(visitedModules.modules.map((module: Module) => [module.id, []]));
