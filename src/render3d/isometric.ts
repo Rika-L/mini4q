@@ -187,7 +187,8 @@ export function drawPieceIsometric(
 
   // 连续同色面合并到单个 path，减少画布调用；面颜色均为不透明 hex，叠加结果一致。
   let batchColor: string | null = null;
-  for (const index of order) {
+  for (let orderIndex = 0; orderIndex < order.length; orderIndex++) {
+    const index = order[orderIndex]!;
     const color = faces[index]!.color;
     if (color !== batchColor) {
       if (batchColor !== null) ctx.fill();
