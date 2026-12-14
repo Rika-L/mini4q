@@ -27,7 +27,8 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
   // 分类计数只依赖目录；搜索框每次按键都会重渲染，避免每项都重新 filter 整个列表。
   const filterCounts = useMemo(() => {
     const counts: Record<Filter, number> = { all: defs.length, straight: 0, corner: 0, challenge: 0 };
-    for (const def of defs) {
+    for (let defIndex = 0; defIndex < defs.length; defIndex++) {
+      const def = defs[defIndex]!;
       if (def.category in counts) counts[def.category]++;
     }
     return counts;
