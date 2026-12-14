@@ -114,8 +114,11 @@ function summarize(times: ArrayLike<number>, length: number, start = 0) {
   }
   let sum = 0;
   sortScratch.length = length;
+  const size = times.length;
+  let cursor = start;
   for (let index = 0; index < length; index++) {
-    const value = times[(start + index) % times.length]!;
+    const value = times[cursor]!;
+    if (++cursor >= size) cursor = 0;
     sum += value;
     sortScratch[index] = value;
   }
