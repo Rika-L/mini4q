@@ -329,10 +329,11 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
     for (const candidate of node.neighbors) {
       if (visited.has(candidate)) continue;
       const other = nodes[candidate]!;
-      const direction = sub(other.center, node.center);
-      const length = distance2D(ORIGIN, direction);
+      const dx = other.center.x - node.center.x;
+      const dz = other.center.z - node.center.z;
+      const length = Math.hypot(dx, dz);
       if (length < 1e-6) continue;
-      const score = (direction.x * heading.x + direction.z * heading.z) / length;
+      const score = (dx * heading.x + dz * heading.z) / length;
       if (score > bestScore) {
         bestScore = score;
         next = candidate;
