@@ -112,11 +112,12 @@ function anyPortWithin(pieces: PieceLayout[], index: number, point: { x: number;
   const rangeSq = PORT_JOIN_DISTANCE * PORT_JOIN_DISTANCE;
   for (const other of pieces) {
     if (other.index === index || !usable(other)) continue;
-    for (const port of [other.entry, other.exit]) {
-      const dx = point.x - port.x;
-      const dy = point.y - port.y;
-      if (dx * dx + dy * dy <= rangeSq) return true;
-    }
+    let dx = point.x - other.entry.x;
+    let dy = point.y - other.entry.y;
+    if (dx * dx + dy * dy <= rangeSq) return true;
+    dx = point.x - other.exit.x;
+    dy = point.y - other.exit.y;
+    if (dx * dx + dy * dy <= rangeSq) return true;
   }
   return false;
 }
