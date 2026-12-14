@@ -550,9 +550,8 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
         const second = ports[indices[j]!]!;
         if (first.index === second.index) continue;
         // 用模块下标定向：后段模块高度减前段模块高度，符号稳定（终点高于起点为正）。
-        const [lower, upper] = first.index < second.index
-          ? [indices[i]!, indices[j]!]
-          : [indices[j]!, indices[i]!];
+        const lower = first.index < second.index ? indices[i]! : indices[j]!;
+        const upper = first.index < second.index ? indices[j]! : indices[i]!;
         const diff = heightAtPort(upper) - heightAtPort(lower);
         if (Math.abs(diff) > Math.abs(heightDiff)) heightDiff = diff;
       }
