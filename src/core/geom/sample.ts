@@ -443,20 +443,21 @@ export function splitLaneSurfaces(
   const laneWidth = trackWidth / laneCount;
   const gap = Math.min(gapCm, laneWidth * 0.2);
   const surfaces: LaneSurface[] = [];
+  const capacity = samples.centerline.length;
   for (let lane = 0; lane < laneCount; lane++) {
     const lo = (lane * laneWidth + gap / 2) / trackWidth;
     const hi = ((lane + 1) * laneWidth - gap / 2) / trackWidth;
     const centerRatio = (lo + hi) / 2;
     const lateralOffsetCm = (centerRatio * 2 - 1) * (trackWidth / 2);
-    const centerline: Sample[] = [];
-    const left: Sample[] = [];
-    const right: Sample[] = [];
+    const centerline: Sample[] = new Array(capacity);
+    const left: Sample[] = new Array(capacity);
+    const right: Sample[] = new Array(capacity);
     for (let i = 0; i < samples.centerline.length; i++) {
       const r = samples.right[i]!;
       const l = samples.left[i]!;
-      centerline.push(lerpSample(r, l, centerRatio, lateralOffsetCm));
-      right.push(lerpSample(r, l, lo, lateralOffsetCm));
-      left.push(lerpSample(r, l, hi, lateralOffsetCm));
+      centerline[i] = lerpSample(r, l, centerRatio, lateralOffsetCm);
+      right[i] = lerpSample(r, l, lo, lateralOffsetCm);
+      left[i] = lerpSample(r, l, hi, lateralOffsetCm);
     }
     // 注意不能原地 reverse：right 本身要保持「沿行进方向」的点序，供 3D 逐截面取点。
     // 轮廓单独预分配并从尾部倒填右边缘，避免 reverse 产生中间数组。
