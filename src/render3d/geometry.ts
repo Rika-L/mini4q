@@ -473,7 +473,9 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
             );
           }
         } else {
-          for (const span of spans) addWall(faces, span, li, ri, lj, rj, halfWidthCm, wallColor, uid);
+          for (let spanIndex = 0; spanIndex < spans.length; spanIndex++) {
+            addWall(faces, spans[spanIndex]!, li, ri, lj, rj, halfWidthCm, wallColor, uid);
+          }
         }
 
         // 起点模块入口处的起跑线
@@ -504,7 +506,8 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
       const heading = (whole.centerline[mid]!.heading * Math.PI) / 180;
       bridgeEdgesScratch[0] = leftEdge;
       bridgeEdgesScratch[1] = rightEdge;
-      for (const edge of bridgeEdgesScratch) {
+      for (let edgeIndex = 0; edgeIndex < bridgeEdgesScratch.length; edgeIndex++) {
+        const edge = bridgeEdgesScratch[edgeIndex]!;
         if (edge[1] > ROAD_THICKNESS + 0.05) addPillar(faces, edge, heading, uid);
       }
     }
