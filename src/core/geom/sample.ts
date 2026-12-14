@@ -293,6 +293,9 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   const sign = flip ? -1 : 1;
   const half = trackWidth / 2;
   const count = sampleCount(def.length);
+  const headingRad = degToRad(entry.heading);
+  const headingCos = Math.cos(headingRad);
+  const headingSin = Math.sin(headingRad);
   const centerline: Sample[] = [];
   const left: Sample[] = [];
   const right: Sample[] = [];
@@ -300,7 +303,9 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   for (let i = 0; i <= count; i++) {
     const t = i / count;
     const p = pathPoint(def.path, t);
-    const [wx, wy] = rotate(p.x, p.y * sign, entry.heading);
+    const ly = p.y * sign;
+    const wx = p.x * headingCos - ly * headingSin;
+    const wy = p.x * headingSin + ly * headingCos;
     const normalRad = degToRad(p.angle + 90);
     const normalCos = Math.cos(normalRad);
     const normalSin = Math.sin(normalRad);
@@ -308,8 +313,8 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const roll = entry.roll + rollAt(def.roll, t, reverse) * sign;
     const heading = entry.heading + p.angle * sign;
     centerline.push({ x: entry.x + wx, y: entry.y + wy, z, roll, heading, t });
-    left.push(edgePoint(p, normalCos, normalSin, half, entry, sign, z, roll, heading, t));
-    right.push(edgePoint(p, normalCos, normalSin, -half, entry, sign, z, roll, heading, t));
+    left.push(edgePoint(p, normalCos, normalSin, half, entry, sign, z, roll, heading, t, headingCos, headingSin));
+    right.push(edgePoint(p, normalCos, normalSin, -half, entry, sign, z, roll, heading, t, headingCos, headingSin));
   }
 
   const surfaces = def.special === "rainbow" && def.path.kind === "arc"
@@ -344,12 +349,16 @@ function edgePoint(
   roll: number,
   heading: number,
   t: number,
+  headingCos: number,
+  headingSin: number,
 ): Sample {
   // 先在未镜像的局部坐标里沿法线偏移，再整体镜像并旋转到世界坐标；
   // 镜像后「左边缘」落到赛道的另一侧，与弯道方向一致
   const lx = p.x + offset * normalCos;
   const ly = p.y + offset * normalSin;
-  const [wx, wy] = rotate(lx, ly * sign, entry.heading);
+  const signedLy = ly * sign;
+  const wx = lx * headingCos - signedLy * headingSin;
+  const wy = lx * headingSin + signedLy * headingCos;
   return { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };
 }
 
