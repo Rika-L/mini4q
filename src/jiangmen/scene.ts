@@ -37,6 +37,7 @@ const sidePairScratch: Point[][] = [];
 const cliffRailSidesScratch: Point[][] = [];
 const noWallEnds: Array<{ face: Face; bottom: Point; top: Point; topIndex: number }> = [];
 const emptyFaceGroups = new Map<string, Face[]>();
+const wallEndsScratch = new Map<string, Array<{ face: Face; bottom: Point; top: Point; topIndex: number }>>();
 /** 边端点索引表固定，跨面复用避免每次配对分配小数组。 */
 const EDGE_PAIRS_UNDERSIDE_INLET = [[0, 1], [3, 2]] as const;
 const EDGE_PAIRS_UNDERSIDE_OUTLET = [[3, 2], [0, 1]] as const;
@@ -51,18 +52,6 @@ const midpoint = (a: Point, b: Point): Point => ({
   y: (a.y + b.y) / 2,
   z: (a.z + b.z) / 2,
 });
-const centerOf = (points: Point[]): Point => {
-  let x = 0;
-  let y = 0;
-  let z = 0;
-  for (const point of points) {
-    x += point.x || 0;
-    y += point.y || 0;
-    z += point.z || 0;
-  }
-  const inv = 1 / points.length;
-  return { x: x * inv, y: y * inv, z: z * inv };
-};
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 const distanceSq = (a: Point, b: Point) => {
   const dx = a.x - b.x;
@@ -518,7 +507,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     if (!groups) return noWallEnds;
     const bottomIndex = port === "inlet" ? 0 : 1;
     const topIndex = port === "inlet" ? 3 : 2;
-    const ends: Array<{ face: Face; bottom: Point; top: Point; topIndex: number }> = [];
+    let ends = wallEndsScratch.get(`${moduleId}:${port}`);
+    if (!ends) {
+      ends = [];
+      wallEndsScratch.set(`${moduleId}:${port}`, ends);
+    } else ends.length = 0;
     for (const group of groups.values()) {
       const face = port === "inlet" ? group[0]! : group[group.length - 1]!;
       ends.push({ face, bottom: face.points[bottomIndex]!, top: face.points[topIndex]!, topIndex });
@@ -540,14 +533,30 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const fromEnds = wallEnds(connection.from, fromPort);
     const toEnds = wallEnds(connection.to, toPort);
     const handled = new Set<any>();
+    const matchingFrom: typeof fromEnds = [];
+    const matchingTo: typeof fromEnds = [];
+    const combined: typeof fromEnds = [];
     for (const fromEnd of fromEnds) {
       if (handled.has(fromEnd)) continue;
-      const matchingFrom = fromEnds.filter((item) => distanceSq(item.bottom, fromEnd.bottom) < 1e-6);
-      const matchingTo = toEnds.filter((item) => distanceSq(item.bottom, fromEnd.bottom) < 1e-6);
+      matchingFrom.length = 0;
+      matchingTo.length = 0;
+      for (const item of fromEnds) if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingFrom.push(item);
+      for (const item of toEnds) if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingTo.push(item);
       matchingFrom.forEach((item) => handled.add(item));
       if (!matchingTo.length) continue;
-      const combined = matchingFrom.concat(matchingTo);
-      const top = centerOf(combined.map((item) => item.top));
+      combined.length = 0;
+      for (const item of matchingFrom) combined.push(item);
+      for (const item of matchingTo) combined.push(item);
+      let topX = 0;
+      let topY = 0;
+      let topZ = 0;
+      for (const item of combined) {
+        topX += item.top.x || 0;
+        topY += item.top.y || 0;
+        topZ += item.top.z || 0;
+      }
+      const invCount = 1 / combined.length;
+      const top = { x: topX * invCount, y: topY * invCount, z: topZ * invCount };
       for (const item of combined) {
         item.face.points[item.topIndex] = top;
         for (const line of railLinesByModule.get(item.face.moduleId) ?? emptyLines) {
