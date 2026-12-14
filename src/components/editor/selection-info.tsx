@@ -37,7 +37,9 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
     const from = Math.min(selection.anchor, selection.head);
     const to = Math.max(selection.anchor, selection.head);
     const indices = Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
-    for (const index of selection.extra ?? []) {
+    const extraIndices = selection.extra ?? [];
+    for (let extraIndex = 0; extraIndex < extraIndices.length; extraIndex++) {
+      const index = extraIndices[extraIndex]!;
       if (index < from || index > to) indices.push(index);
     }
     return [...new Set(indices)].filter((index) => index >= 0 && index < trackPieces.length).sort((a, b) => a - b);
@@ -49,7 +51,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
     let challenges = 0;
     let maxHeight = 0;
     let totalLap = 0;
-    for (const index of selectedIndices) {
+    for (let selectedIndex = 0; selectedIndex < selectedIndices.length; selectedIndex++) {
+      const index = selectedIndices[selectedIndex]!;
       const selectedPiece = layout.pieces[index];
       if (!selectedPiece?.def) continue;
       const selectedDef = selectedPiece.def!;
