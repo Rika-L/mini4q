@@ -157,7 +157,9 @@ function traceSimplifiedScreenPath(
         const raw = (offsetX * dx + offsetY * dy) / lengthSq;
         ratio = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
       }
-      const distanceSq = (offsetX - ratio * dx) ** 2 + (offsetY - ratio * dy) ** 2;
+      const residualX = offsetX - ratio * dx;
+      const residualY = offsetY - ratio * dy;
+      const distanceSq = residualX * residualX + residualY * residualY;
       if (distanceSq >= farthestDistanceSq) {
         farthestDistanceSq = distanceSq;
         farthest = index;
