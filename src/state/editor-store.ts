@@ -751,16 +751,21 @@ export const useEditorStore = create<EditorState>()(
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
         const pieces = buildLayout(get().track).pieces;
-        const bounds = pieces
-          .filter((_, index) => indices.includes(index))
-          .map((piece) => piece.bounds);
-        if (bounds.length === 0) return;
-        const merged = {
-          minX: Math.min(...bounds.map((b) => b.minX)),
-          maxX: Math.max(...bounds.map((b) => b.maxX)),
-          minY: Math.min(...bounds.map((b) => b.minY)),
-          maxY: Math.max(...bounds.map((b) => b.maxY)),
-        };
+        const selected = new Set(indices);
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (let index = 0; index < pieces.length; index++) {
+          if (!selected.has(index)) continue;
+          const bounds = pieces[index]!.bounds;
+          minX = Math.min(minX, bounds.minX);
+          maxX = Math.max(maxX, bounds.maxX);
+          minY = Math.min(minY, bounds.minY);
+          maxY = Math.max(maxY, bounds.maxY);
+        }
+        if (!Number.isFinite(minX)) return;
+        const merged = { minX, maxX, minY, maxY };
         set({ camera: fitCamera(merged, viewport.width, viewport.height, 80, 2.5) });
       },
 
