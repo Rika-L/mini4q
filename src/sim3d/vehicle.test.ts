@@ -59,7 +59,7 @@ describe("lane-free vehicle physics", () => {
     // must include the downward impact speed, not report ~0 after the
     // vertical velocity was zeroed on contact.
     vehicle.reset({ x: 0, y: 5, z: 0 }, 0);
-    const events = vehicle.update(0);
+    vehicle.update(0);
     let landing: { speed: number } | null = null;
     for (let step = 0; step < 180 && !landing; step++) {
       const batch = vehicle.update(1 / 60);

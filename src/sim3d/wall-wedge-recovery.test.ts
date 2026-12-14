@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { KLVisualScene } from "../jiangmen/types";
-import { CollisionWorld } from "./collision";
 import { CorridorGuide } from "./corridor";
 import { VehicleSimulation } from "./vehicle";
 

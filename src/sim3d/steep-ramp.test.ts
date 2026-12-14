@@ -33,14 +33,12 @@ describe("steep ramp climbing", () => {
       vehicle.reset(pose.position, pose.yaw);
       vehicle.setPlaying(true);
       let maxY = -Infinity;
-      let airFrames = 0;
       let reachedTail = false;
       for (let step = 0; step < 15 * 60; step++) {
         vehicle.update(1 / 60);
         const s = vehicle.getState();
         maxY = Math.max(maxY, s.position.y);
         if (s.uid === "tail" || s.uid === "tail2") reachedTail = true;
-        if (!s.grounded && s.uid !== "tail") airFrames++;
       }
       const state = vehicle.getState();
       expect(reachedTail, `reaches tail after ${defId}`).toBe(true);
