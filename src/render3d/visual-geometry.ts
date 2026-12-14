@@ -139,6 +139,10 @@ function parseColorUncached(raw: string | undefined, fallback: string): { rgb: R
 /** 折线相邻两点之间生成一条水平细带，端点高度沿用各自原始高度 */
 const ribbonStrip: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
 const highlightKeyBuffer: string[] = [];
+const lineFromScratch: Vec3 = [0, 0, 0];
+const lineToScratch: Vec3 = [0, 0, 0];
+const supportFromScratch: Vec3 = [0, 0, 0];
+const supportToScratch: Vec3 = [0, 0, 0];
 const writeVec3 = (out: Vec3, x: number, y: number, z: number): void => {
   out[0] = x;
   out[1] = y;
@@ -427,8 +431,8 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   for (const line of scene.lines || []) {
     const { rgb } = parseColor(line.color, "#ffffff");
     const points = line.points || [];
-    const from: Vec3 = [0, 0, 0];
-    const to: Vec3 = [0, 0, 0];
+    const from = lineFromScratch;
+    const to = lineToScratch;
     for (let index = 1; index < points.length; index++) {
       if (!writeWorld(points[index - 1], from) || !writeWorld(points[index], to)) continue;
       const ribbonPoints = ribbon(from, to);
@@ -438,9 +442,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
 
   const supportColor = parseColor("#9eabb0", "#9eabb0").rgb;
   for (const support of scene.supports || []) {
-    const from = toWorld(support.from);
-    const to = toWorld(support.to);
-    if (from && to) addSupport(supports, from, to, supportColor);
+    if (writeWorld(support.from, supportFromScratch) && writeWorld(support.to, supportToScratch)) {
+      addSupport(supports, supportFromScratch, supportToScratch, supportColor);
+    }
   }
 
   const builders = [ground, ...faceBuilders.values(), dropFaces, rails, supports];
@@ -521,8 +525,8 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   for (const line of scene.lines || []) {
     if (!matchesUid(line, selected)) continue;
     const points = line.points || [];
-    const from: Vec3 = [0, 0, 0];
-    const to: Vec3 = [0, 0, 0];
+    const from = lineFromScratch;
+    const to = lineToScratch;
     for (let index = 1; index < points.length; index++) {
       if (!writeWorld(points[index - 1], from) || !writeWorld(points[index], to)) continue;
       const ribbonPoints = ribbon(from, to);
