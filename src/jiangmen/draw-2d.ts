@@ -925,7 +925,8 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
     const anchorAngle = Math.atan2(anchor.y - center.y, anchor.x - center.x);
     const expanded = candidateExpandedScratch;
     const scratchBox = candidateBoxScratch;
-    for (const direction of DIFFICULTY_LABEL_DIRECTIONS) {
+    for (let directionIndex = 0; directionIndex < DIFFICULTY_LABEL_DIRECTIONS.length; directionIndex++) {
+      const direction = DIFFICULTY_LABEL_DIRECTIONS[directionIndex]!;
       const directionAngle = direction.angle;
       const directionDelta = directionAngle - anchorAngle;
       const angleDelta = Math.abs(Math.atan2(Math.sin(directionDelta), Math.cos(directionDelta)));
