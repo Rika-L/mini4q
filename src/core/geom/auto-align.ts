@@ -2,6 +2,7 @@ import { updatePiece } from "../edit";
 import { TURN_STEP, type FreePose, type Track } from "../model/types";
 import { distance, normalizeAngle, rotate } from "./math";
 import { buildLayout, CLOSE_TOLERANCE, PORT_JOIN_DISTANCE, type PieceLayout, type TrackLayout } from "./layout";
+import type { Pose } from "./sample";
 
 /**
  * 赛道自动对齐：把「靠得很近但没接上」的自由摆放模块吸附到最近的端口。
@@ -44,24 +45,6 @@ function portOf(piece: PieceLayout, end: End) {
 
 function usable(piece: PieceLayout): boolean {
   return Boolean(piece.def && piece.samples.outline.length > 0);
-}
-
-/** 端口是否已经对齐：位置、朝向、高度都在容差内才算，避免把「贴着但歪了」的接缝当已完成 */
-function wellConnected(pieces: PieceLayout[], index: number, end: End): boolean {
-  const port = portOf(pieces[index]!, end);
-  return pieces.some((other) => {
-    if (other.index === index || !usable(other)) return false;
-    return (["entry", "exit"] as const).some((targetEnd) => {
-      const target = portOf(other, targetEnd);
-      const headingDiff = Math.abs(normalizeAngle(port.heading - target.heading));
-      // 镜像（flip）拼接口令：两块模块的同类端相接时朝向恰好相反，仍属于已接好。
-      // 只认同向会把这种接口当成断缝，进而在一键对齐里把整段赛道拉偏。
-      const facingDiff = Math.min(headingDiff, Math.abs(180 - headingDiff));
-      return distance(port.x, port.y, target.x, target.y) <= ALIGNED_GAP
-        && facingDiff <= CLOSE_TOLERANCE.heading
-        && Math.abs(port.z - target.z) <= CLOSE_TOLERANCE.height;
-    });
-  });
 }
 
 /**
@@ -123,12 +106,46 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       buckets.set(key, list);
     }
   });
-  // 每个端口的「已对齐」状态只依赖静态布局，预先算一次，避免在多轮候选比较里反复扫描全表。
+  // 每个端口的「已对齐」状态只依赖静态布局。端口间距 ≤ ALIGNED_GAP 才算对齐，
+  // 用 ALIGNED_GAP 作网格边长，命中只在同桶或相邻桶，避免逐个端口扫描全表。
+  const alignedBuckets = new Map<string, Array<{ index: number; pose: Pose }>>();
+  const alignedGrid = (x: number, y: number) => [Math.floor(x / ALIGNED_GAP), Math.floor(y / ALIGNED_GAP)] as const;
+  const alignedKey = (gx: number, gy: number) => `${gx},${gy}`;
+  for (const piece of pieces) {
+    if (!usable(piece)) continue;
+    for (const pose of [piece.entry, piece.exit]) {
+      const [gx, gy] = alignedGrid(pose.x, pose.y);
+      const key = alignedKey(gx, gy);
+      const list = alignedBuckets.get(key) ?? [];
+      list.push({ index: piece.index, pose });
+      alignedBuckets.set(key, list);
+    }
+  }
   const wellConnectedSet = new Set<string>();
   for (const piece of pieces) {
     if (!usable(piece)) continue;
     for (const end of ["entry", "exit"] as const) {
-      if (wellConnected(pieces, piece.index, end)) wellConnectedSet.add(`${piece.index}:${end}`);
+      const port = portOf(piece, end);
+      const [gx, gy] = alignedGrid(port.x, port.y);
+      let connected = false;
+      for (let dx = -1; dx <= 1 && !connected; dx++) {
+        for (let dy = -1; dy <= 1 && !connected; dy++) {
+          for (const target of alignedBuckets.get(alignedKey(gx + dx, gy + dy)) ?? []) {
+            if (target.index === piece.index) continue;
+            const headingDiff = Math.abs(normalizeAngle(port.heading - target.pose.heading));
+            const facingDiff = Math.min(headingDiff, Math.abs(180 - headingDiff));
+            if (
+              distance(port.x, port.y, target.pose.x, target.pose.y) <= ALIGNED_GAP &&
+              facingDiff <= CLOSE_TOLERANCE.heading &&
+              Math.abs(port.z - target.pose.z) <= CLOSE_TOLERANCE.height
+            ) {
+              connected = true;
+              break;
+            }
+          }
+        }
+      }
+      if (connected) wellConnectedSet.add(`${piece.index}:${end}`);
     }
   }
 
