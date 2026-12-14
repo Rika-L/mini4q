@@ -416,18 +416,29 @@ function buildFlatLayout(layout: any) {
     }
   }
 
+  const clonedModules = new Array<Module>(layout.modules.length);
+  for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
+    const value = moduleMap.get(layout.modules[moduleIndex]!.id)!;
+    const centerline = new Array<Point>(value.centerline.length);
+    for (let pointIndex = 0; pointIndex < value.centerline.length; pointIndex++) centerline[pointIndex] = clonePoint(value.centerline[pointIndex]!);
+    const boundaries = new Array<Point[]>(value.boundaries.length);
+    for (let boundaryIndex = 0; boundaryIndex < value.boundaries.length; boundaryIndex++) {
+      const boundary = value.boundaries[boundaryIndex]!;
+      const mapped = new Array<Point>(boundary.length);
+      for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) mapped[pointIndex] = clonePoint(boundary[pointIndex]!);
+      boundaries[boundaryIndex] = mapped;
+    }
+    clonedModules[moduleIndex] = {
+      ...value,
+      inlet: clonePoint(value.inlet),
+      outlet: clonePoint(value.outlet),
+      centerline,
+      boundaries,
+      aabb: value.aabb ? { ...value.aabb } : undefined,
+    };
+  }
   const result = {
-    modules: layout.modules.map((module: Module) => {
-      const value = moduleMap.get(module.id)!;
-      return {
-        ...value,
-        inlet: clonePoint(value.inlet),
-        outlet: clonePoint(value.outlet),
-        centerline: value.centerline.map(clonePoint),
-        boundaries: value.boundaries.map((boundary: Point[]) => boundary.map(clonePoint)),
-        aabb: value.aabb ? { ...value.aabb } : undefined,
-      };
-    }),
+    modules: clonedModules,
     meshes: layout.modules.flatMap((module: Module) =>
       meshMap.get(module.id)!.map((mesh: Mesh) => ({
         ...mesh,
