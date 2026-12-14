@@ -321,8 +321,10 @@ function appendSegment(ctx: CanvasRenderingContext2D, a: Point, b: Point, transf
 
 function meshTopZ(mesh: Mesh): number {
   let maxZ = 0;
-  for (const point of mesh.left || []) maxZ = Math.max(maxZ, point.z || 0);
-  for (const point of mesh.right || []) maxZ = Math.max(maxZ, point.z || 0);
+  const left = mesh.left || [];
+  const right = mesh.right || [];
+  for (let index = 0; index < left.length; index++) maxZ = Math.max(maxZ, left[index]!.z || 0);
+  for (let index = 0; index < right.length; index++) maxZ = Math.max(maxZ, right[index]!.z || 0);
   return maxZ;
 }
 
