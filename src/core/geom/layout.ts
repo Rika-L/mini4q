@@ -519,7 +519,8 @@ export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
     }
     list.push(entry);
   };
-  for (const piece of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const piece = pieces[pieceIndex]!;
     if (!piece.def || piece.samples.outline.length === 0) {
       connected.add(piece.index);
       continue;
@@ -527,7 +528,8 @@ export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
     addPort(Math.floor(piece.entry.x / PORT_JOIN_DISTANCE), Math.floor(piece.entry.y / PORT_JOIN_DISTANCE), { index: piece.index, pose: piece.entry });
     addPort(Math.floor(piece.exit.x / PORT_JOIN_DISTANCE), Math.floor(piece.exit.y / PORT_JOIN_DISTANCE), { index: piece.index, pose: piece.exit });
   }
-  for (const piece of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const piece = pieces[pieceIndex]!;
     if (connected.has(piece.index)) continue;
     const entry = piece.entry;
     const gx = Math.floor(entry.x / PORT_JOIN_DISTANCE);
@@ -537,7 +539,8 @@ export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
       for (let dy = -1; dy <= 1 && !found; dy++) {
         const bucket = bucketAt(gx + dx, gy + dy);
         if (!bucket) continue;
-        for (const port of bucket) {
+        for (let portIndex = 0; portIndex < bucket.length; portIndex++) {
+          const port = bucket[portIndex]!;
           if (port.index !== piece.index && withinPortJoin(entry.x, entry.y, port.pose.x, port.pose.y)) {
             found = true;
             break;
