@@ -152,7 +152,13 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
         const mesh = meshes?.[laneIndex];
         const n = lane.left.length;
         if (!mesh || mesh.left.length !== n || mesh.right.length !== n) {
-          lanes[laneIndex] = { left: [...lane.left], right: [...lane.right] };
+          const left = new Array(n);
+          const right = new Array(n);
+          for (let index = 0; index < n; index++) {
+            left[index] = lane.left[index]!;
+            right[index] = lane.right[index]!;
+          }
+          lanes[laneIndex] = { left, right };
           continue;
         }
         const heightOf = (side: "left" | "right", index: number): number | null => {
@@ -168,7 +174,13 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
            if (leftZ[index] === null || rightZ[index] === null) invalid = true;
          }
          if (invalid) {
-          lanes[laneIndex] = { left: [...lane.left], right: [...lane.right] };
+          const left = new Array(n);
+          const right = new Array(n);
+          for (let index = 0; index < n; index++) {
+            left[index] = lane.left[index]!;
+            right[index] = lane.right[index]!;
+          }
+          lanes[laneIndex] = { left, right };
           continue;
         }
          const left = new Array(n);
