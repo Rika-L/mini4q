@@ -224,7 +224,8 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
   const ports: Port[] = [];
   const entryId = new Map<number, number>();
   const exitId = new Map<number, number>();
-  for (const piece of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const piece = pieces[pieceIndex]!;
     if (!piece.def || piece.samples.outline.length === 0) continue;
     entryId.set(piece.index, ports.length);
     ports.push({ index: piece.index, end: "entry", x: piece.entry.x, y: piece.entry.y });
