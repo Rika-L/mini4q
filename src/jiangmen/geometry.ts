@@ -285,7 +285,8 @@ export function solveTrackLayoutTS(
     for (let laneIndex = 0; laneIndex < laneCount; laneIndex++) {
       const points = offsetPath(centerline, centerlineNormals, (laneIndex - (laneCount - 1) / 2) * LANE_GAP, startSin, startCos, endSin, endCos);
       layout.lanes[laneIndex]!.segments.push(points);
-      layout.lanes[laneIndex]!.points.push(...points);
+      const lanePoints = layout.lanes[laneIndex]!.points;
+      for (let pointIndex = 0; pointIndex < points.length; pointIndex++) lanePoints.push(points[pointIndex]!);
       const physical = def.physical as { wallHeightMm?: number; unitsPerMm?: number } | undefined;
       const wallHeight = (physical?.wallHeightMm ?? 0) * (physical?.unitsPerMm ?? 0);
       const leftPoints = boundaries[laneIndex]!;
