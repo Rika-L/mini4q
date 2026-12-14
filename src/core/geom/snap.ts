@@ -77,7 +77,8 @@ function snapPortBuckets(layout: TrackLayout, index: number): Map<number, Map<nu
   if (cached) return cached;
 
   const portBuckets = new Map<number, Map<number, PieceLayout[]>>();
-  for (const piece of layout.pieces) {
+  for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
+    const piece = layout.pieces[pieceIndex]!;
     if (piece.index === index || !piece.def) continue;
     for (let end = 0; end < 2; end++) {
       const pose = end === 0 ? piece.entry : piece.exit;
@@ -132,7 +133,8 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
   };
 
   const nearby = new Set<PieceLayout>();
-  for (const end of ENDS) {
+  for (let endIndex = 0; endIndex < ENDS.length; endIndex++) {
+    const end = ENDS[endIndex]!;
     const point = own(end);
     const gx = Math.floor(point.x / SNAP_HINT_DISTANCE);
     const gy = Math.floor(point.y / SNAP_HINT_DISTANCE);
@@ -141,12 +143,13 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
       for (let dy = -1; dy <= 1; dy++) {
         const bucket = bucketAt(gx + dx, gy + dy);
         if (!bucket) continue;
-        for (const piece of bucket) nearby.add(piece);
+        for (let pieceIndex = 0; pieceIndex < bucket.length; pieceIndex++) nearby.add(bucket[pieceIndex]!);
       }
     }
     // 被拖模块的当前端 × 近邻模块的两端：头头、头尾、尾头、尾尾都能吸
     for (const other of nearby) {
-      for (const otherEnd of ENDS) {
+      for (let otherEndIndex = 0; otherEndIndex < ENDS.length; otherEndIndex++) {
+        const otherEnd = ENDS[otherEndIndex]!;
         const port = otherEnd === "entry" ? other.entry : other.exit;
         const distance = Math.hypot(point.x - port.x, point.y - port.y);
         // 提示范围比吸附范围大：靠近时先显示空心提示环，让用户知道这里能接
