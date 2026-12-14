@@ -367,12 +367,14 @@ export function drawJiangmenTrack2D(
     const startY = ((originY % gridStepPx) + gridStepPx) % gridStepPx;
     ctx.beginPath();
     for (let x = startX; x <= size.width; x += gridStepPx) {
-      ctx.moveTo(Math.round(x) + 0.5, 0);
-      ctx.lineTo(Math.round(x) + 0.5, size.height);
+      const lineX = Math.round(x) + 0.5;
+      ctx.moveTo(lineX, 0);
+      ctx.lineTo(lineX, size.height);
     }
     for (let y = startY; y <= size.height; y += gridStepPx) {
-      ctx.moveTo(0, Math.round(y) + 0.5);
-      ctx.lineTo(size.width, Math.round(y) + 0.5);
+      const lineY = Math.round(y) + 0.5;
+      ctx.moveTo(0, lineY);
+      ctx.lineTo(size.width, lineY);
     }
     ctx.stroke();
     ctx.restore();
