@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "../catalog";
 import { analyzeTrack, CLEARANCE } from "../geom/validate";
+import { buildLayout } from "../geom/layout";
 import { createPiece, createTrack } from "../model/factory";
 import type { PieceDef, Track } from "../model/types";
 
@@ -200,5 +201,21 @@ describe("头头/尾尾相接的闭合判定", () => {
     // 至少 second 的出口与 third 的出口应被识别为同一节点（尾尾相接）
     const joined = layout.closure.joinedPairs.some(([a, b]) => (a === 1 && b === 2) || (a === 2 && b === 1));
     expect(joined).toBe(true);
+  });
+});
+
+describe("布局缓存", () => {
+  it("同一 track 引用重复 buildLayout 复用结果，不同 track 各自独立", () => {
+    const track = withPieces("start", "straight-full");
+    const first = buildLayout(track);
+    expect(buildLayout(track)).toBe(first);
+    const changed = { ...track, pieces: [...track.pieces] };
+    expect(buildLayout(changed)).not.toBe(first);
+  });
+
+  it("自定义 lookup 不进入缓存，避免依赖非稳定函数引用", () => {
+    const track = withPieces("start", "straight-full");
+    const custom = (id: string) => getPieceDef(id);
+    expect(buildLayout(track, custom)).not.toBe(buildLayout(track, custom));
   });
 });
