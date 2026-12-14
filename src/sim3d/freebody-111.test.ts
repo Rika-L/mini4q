@@ -35,7 +35,6 @@ describe("111 free-body simulation", () => {
     const changerUid = track.pieces.find((piece) => piece.defId === "rainbow-changer")?.uid;
     expect(changerUid).toBeTruthy();
     for (let lane = 0; lane < 5; lane++) {
-      const vehicle = new VehicleSimulation(scene);
       const guide = new VehicleSimulation(scene, {}, CorridorGuide.buildFromStartFace(scene, startUid, lane));
       const pose = startPoseForLane(scene, lane, { startUid })!;
       guide.reset(pose.position, pose.yaw);

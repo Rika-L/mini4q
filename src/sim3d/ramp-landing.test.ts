@@ -1,7 +1,7 @@
 import type { KLVisualScene } from "../jiangmen/types";
 import { describe, expect, it } from "vitest";
 import { CorridorGuide } from "./corridor";
-import { startPoseForLane, VehicleSimulation } from "./vehicle";
+import { VehicleSimulation } from "./vehicle";
 
 function downhillScene(grade = 0.2): KLVisualScene {
   const faces = [] as KLVisualScene["faces"];
