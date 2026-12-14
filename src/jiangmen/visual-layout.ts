@@ -637,11 +637,17 @@ export function bankedCurveVisuals(layout: any) {
       const leading = group[0] === id;
       if (!leading) continue;
       const groupSet = new Set(group);
-      const anchorConnection = target.connections
-        .filter((item: any) => item.connected && groupSet.has(item.from) !== groupSet.has(item.to) && isAngleSlopeCatalogId(oldModuleIds.get(groupSet.has(item.from) ? item.to : item.from)!.catalogId))
-        .sort((a: any, b: any) => {
-          return (moduleOrder.get(groupSet.has(a.from) ? a.from : a.to) ?? 0) - (moduleOrder.get(groupSet.has(b.from) ? b.from : b.to) ?? 0);
-        })[0];
+      let anchorConnection: any;
+      let anchorOrder = Infinity;
+      for (const item of target.connections) {
+        if (!item.connected || groupSet.has(item.from) === groupSet.has(item.to)) continue;
+        if (!isAngleSlopeCatalogId(oldModuleIds.get(groupSet.has(item.from) ? item.to : item.from)!.catalogId)) continue;
+        const order = moduleOrder.get(groupSet.has(item.from) ? item.from : item.to) ?? 0;
+        if (order < anchorOrder) {
+          anchorOrder = order;
+          anchorConnection = item;
+        }
+      }
       const memberId = anchorConnection ? (groupSet.has(anchorConnection.from) ? anchorConnection.from : anchorConnection.to) : id;
       const portName = anchorConnection ? (groupSet.has(anchorConnection.from) ? anchorConnection.fromPort || "outlet" : anchorConnection.toPort || "inlet") : "inlet";
       const anchor = moduleIds.get(memberId)![portName];
