@@ -53,6 +53,12 @@ const centerOf = (points: Point[]): Point => {
   return { x, y, z };
 };
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+const distanceSq = (a: Point, b: Point) => {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  const dz = (a.z || 0) - (b.z || 0);
+  return dx * dx + dy * dy + dz * dz;
+};
 const cross = (a: Point, b: Point): Point => ({
   x: a.y * b.z - a.z * b.y,
   y: a.z * b.x - a.x * b.z,
@@ -753,7 +759,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       for (const port of PORT_NAMES) {
         const point = piece[port];
         const key = `${piece.id}:${port}`;
-        if (!point || distance(point, cut) >= 0.01 || point.z <= cut.z + 1 || dropHandled.has(key)) continue;
+        if (!point || distanceSq(point, cut) >= 0.0001 || point.z <= cut.z + 1 || dropHandled.has(key)) continue;
         dropHandled.add(key);
         const meshes = meshesByModuleSorted(piece.id);
         if (!meshes.length) continue;
