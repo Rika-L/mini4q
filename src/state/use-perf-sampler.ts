@@ -20,7 +20,9 @@ export function usePerfSampler() {
     let rafId = 0;
     let last = performance.now();
     let lastReport = last;
-    let intervals: number[] = [];
+    const intervals = new Float64Array(MAX_INTERVALS);
+    let count = 0;
+    let start = 0;
 
     const tick = (now: number) => {
       const delta = now - last;
@@ -28,12 +30,18 @@ export function usePerfSampler() {
 
       // 过滤后台标签页恢复等异常大间隔，避免污染帧率统计
       if (delta > 0 && delta < 1000) {
-        intervals.push(delta);
-        if (intervals.length > MAX_INTERVALS) intervals = intervals.slice(-MAX_INTERVALS);
+        if (count < MAX_INTERVALS) {
+          intervals[(start + count) % MAX_INTERVALS] = delta;
+          count++;
+        } else {
+          intervals[start] = delta;
+          start = (start + 1) % MAX_INTERVALS;
+        }
       }
 
-      if (now - lastReport >= REPORT_INTERVAL_MS && intervals.length) {
-        reportFrameIntervals(intervals);
+      if (now - lastReport >= REPORT_INTERVAL_MS && count) {
+        const ordered = Array.from({ length: count }, (_, index) => intervals[(start + index) % MAX_INTERVALS]!);
+        reportFrameIntervals(ordered);
         lastReport = now;
       }
 
