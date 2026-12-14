@@ -620,10 +620,12 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
   const rails = new MeshBuilder();
   const paint = new MeshBuilder();
 
-  const extraSelected = selectedUids?.length ? new Set(selectedUids) : undefined;
-  const selectedSet = selectedUid != null
-    ? new Set(extraSelected ? [selectedUid, ...extraSelected] : [selectedUid])
-    : extraSelected;
+  let extraSelected = selectedUids?.length ? new Set(selectedUids) : undefined;
+  if (selectedUid != null) {
+    if (extraSelected) extraSelected.add(selectedUid);
+    else extraSelected = new Set([selectedUid]);
+  }
+  const selectedSet = extraSelected;
   let selectedHasArch = false;
   if (selectedSet) {
     for (const uid of selectedSet) {
