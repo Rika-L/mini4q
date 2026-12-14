@@ -715,8 +715,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const addCovers = (type: string, coverType: string, layer: number) => {
       const fromList = relevantFaces(connection.from, fromPort, type);
       const toList = relevantFaces(connection.to, toPort, type);
-      const toCenters = toList.map((face) => edgeCenter(face, toPort));
-      for (const fromFace of fromList) {
+      const toCenters: Array<ReturnType<typeof edgeCenter>> = new Array(toList.length);
+      for (let centerIndex = 0; centerIndex < toList.length; centerIndex++) {
+        toCenters[centerIndex] = edgeCenter(toList[centerIndex]!, toPort);
+      }
+      for (let fromIndex = 0; fromIndex < fromList.length; fromIndex++) {
+        const fromFace = fromList[fromIndex]!;
         if (!toList.length) break;
         const center = edgeCenter(fromFace, fromPort);
         let nearest = 0;
