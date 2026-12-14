@@ -385,10 +385,11 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   const cached = geometryCache.get(scene);
   if (cached) return cached;
   const ground = new VisualMeshBuilder("ground", { renderOrder: -1 });
-  const faceBuilders = new Map<string, VisualMeshBuilder>();
+  const faceBuilders = new Map<number, Map<string, VisualMeshBuilder>>();
   const faceBuilderFor = (layer: number, type: string): VisualMeshBuilder => {
-    const key = `${layer}:${type}`;
-    let builder = faceBuilders.get(key);
+    let byType = faceBuilders.get(layer);
+    if (!byType) faceBuilders.set(layer, (byType = new Map()));
+    let builder = byType.get(type);
     if (!builder) {
       const order = layer * 10 + (FACE_TYPE_ORDER[type] ?? 3);
       builder = new VisualMeshBuilder(layer === 0 && type === "road" ? "faces" : `faces-${layer}-${type}`, {
@@ -396,7 +397,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
         polygonOffsetFactor: -order,
         polygonOffsetUnits: -order,
       });
-      faceBuilders.set(key, builder);
+      byType.set(type, builder);
     }
     return builder;
   };
@@ -447,7 +448,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     }
   }
 
-  const builders = [ground, ...faceBuilders.values(), dropFaces, rails, supports];
+  const builders: VisualMeshBuilder[] = [ground];
+  for (const byType of faceBuilders.values()) for (const builder of byType.values()) builders.push(builder);
+  builders.push(dropFaces, rails, supports);
   const meshes: VisualMeshBuffer[] = [];
   for (const builder of builders) {
     const mesh = builder.build();
