@@ -107,17 +107,21 @@ const connectionDirection = (from: KLModuleInput, port: PortName): PortName =>
   from.portsReversed ? (port === "inlet" ? "outlet" : "inlet") : port;
 
 function boundsOf(module: KLLayout["modules"][number]) {
-  const points = module.boundaries.flat();
-  if (!points.length) return null;
-  return points.reduce(
-    (acc, point) => ({
-      minX: Math.min(acc.minX, point.x),
-      minY: Math.min(acc.minY, point.y),
-      maxX: Math.max(acc.maxX, point.x),
-      maxY: Math.max(acc.maxY, point.y),
-    }),
-    { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity },
-  );
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let found = false;
+  for (const boundary of module.boundaries) {
+    for (const point of boundary) {
+      found = true;
+      if (point.x < minX) minX = point.x;
+      if (point.x > maxX) maxX = point.x;
+      if (point.y < minY) minY = point.y;
+      if (point.y > maxY) maxY = point.y;
+    }
+  }
+  return found ? { minX, minY, maxX, maxY } : null;
 }
 
 /** spatial 模式下的轨道布局求解 */
