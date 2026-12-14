@@ -312,7 +312,14 @@ function buildFlatLayout(layout: any) {
   for (const mesh of layout.meshes) {
     const list = meshMap.get(mesh.moduleId);
     if (list) {
-      list.push({ ...mesh, left: mesh.left.map(clonePoint), right: mesh.right.map(clonePoint), points: (mesh.points || []).map(clonePoint) });
+      const left = new Array<Point>(mesh.left.length);
+      for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = clonePoint(mesh.left[pointIndex]!);
+      const right = new Array<Point>(mesh.right.length);
+      for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) right[pointIndex] = clonePoint(mesh.right[pointIndex]!);
+      const points = mesh.points || [];
+      const mappedPoints = new Array<Point>(points.length);
+      for (let pointIndex = 0; pointIndex < points.length; pointIndex++) mappedPoints[pointIndex] = clonePoint(points[pointIndex]!);
+      list.push({ ...mesh, left, right, points: mappedPoints });
     }
   }
 
