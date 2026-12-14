@@ -15,6 +15,12 @@ import { KUNLUN_PIECES, kunlunMatch } from "./kunlun-map";
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
+/** 昆仑数据里重复的 label 只算一次：模块库构建每个 def 时都要判断横坡弯是否同名冲突。 */
+const labelCounts = new Map<string, number>();
+for (const spec of Object.values(KUNLUN_PIECES)) {
+  labelCounts.set(spec.label, (labelCounts.get(spec.label) ?? 0) + 1);
+}
+
 export const FIVE_LANE_WIDTH = round2(KUNLUN_PIECES["start"]!.widMm / 10);
 export const LANE_PITCH = round2(FIVE_LANE_WIDTH / 5);
 export const SLOPE_RISE = KUNLUN_PIECES["local-half-spin"]!.delta;
@@ -146,7 +152,7 @@ function buildPiece(defId: string, meta: PieceMeta): PieceDef {
     id: defId,
     // 昆仑数据里部分普通弯道与横坡弯道同名（都叫「N°弯道」），模块库无法区分；
     // 仅当该 label 在昆仑数据中重复时，才给横坡版加标识。几何与源数据不变。
-    name: meta.roll && defId.startsWith("bank-corner") && Object.values(KUNLUN_PIECES).filter((s) => s.label === spec.label).length > 1
+    name: meta.roll && defId.startsWith("bank-corner") && (labelCounts.get(spec.label) ?? 0) > 1
       ? spec.label.replace("弯道", "横坡弯")
       : spec.label,
     category: meta.category,
