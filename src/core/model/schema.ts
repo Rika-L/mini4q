@@ -71,12 +71,13 @@ const trackSchema = z.object({
 }).superRefine((track, ctx) => {
   // uid 是选择、拖动、删除的唯一标识；重复会让一次操作影响多个模块，导入时必须拒绝
   const seen = new Set<string>();
-  track.pieces.forEach((piece, index) => {
+  for (let index = 0; index < track.pieces.length; index++) {
+    const piece = track.pieces[index]!;
     if (seen.has(piece.uid)) {
       ctx.addIssue({ code: "custom", message: "模块标识重复", path: ["pieces", index, "uid"] });
     }
     seen.add(piece.uid);
-  });
+  }
 });
 
 export { pieceDefSchema, pieceSchema, trackSchema };
