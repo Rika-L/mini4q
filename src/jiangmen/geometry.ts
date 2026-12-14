@@ -77,11 +77,12 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
 }
 
 /** 沿路径法线偏移：沿路径法线偏移一条车道边界 */
-function offsetPath(path: KLPoint[], offset: number, startHeading: number, endHeading: number): KLPoint[] {
+function offsetPath(path: KLPoint[], offset: number, startSin: number, startCos: number, endSin: number, endCos: number): KLPoint[] {
   return path.map((point, index) => {
     if (index === 0 || index === path.length - 1) {
-      const angle = degToRad(index === 0 ? startHeading : endHeading);
-      return { x: point.x - Math.sin(angle) * offset, y: point.y + Math.cos(angle) * offset };
+      const sin = index === 0 ? startSin : endSin;
+      const cos = index === 0 ? startCos : endCos;
+      return { x: point.x - sin * offset, y: point.y + cos * offset };
     }
     const previous = path[Math.max(0, index - 1)]!;
     const next = path[Math.min(path.length - 1, index + 1)]!;
@@ -212,8 +213,12 @@ export function solveTrackLayoutTS(
       acceptsConnectors: def.outlet.acceptsConnectors,
       laneMap: laneMapOf(def.outlet, laneCount),
     };
+    const startSin = Math.sin(degToRad(inlet.heading));
+    const startCos = Math.cos(degToRad(inlet.heading));
+    const endSin = Math.sin(degToRad(outlet.heading));
+    const endCos = Math.cos(degToRad(outlet.heading));
     const boundaries = Array.from({ length: laneCount + 1 }, (_, index) =>
-      offsetPath(centerline, (index - laneCount / 2) * LANE_GAP, inlet.heading, outlet.heading),
+      offsetPath(centerline, (index - laneCount / 2) * LANE_GAP, startSin, startCos, endSin, endCos),
     );
     const piece = {
       id: moduleInput.id,
@@ -234,7 +239,7 @@ export function solveTrackLayoutTS(
     layout.modules.push(piece);
 
     for (let laneIndex = 0; laneIndex < laneCount; laneIndex++) {
-      const points = offsetPath(centerline, (laneIndex - (laneCount - 1) / 2) * LANE_GAP, inlet.heading, outlet.heading);
+      const points = offsetPath(centerline, (laneIndex - (laneCount - 1) / 2) * LANE_GAP, startSin, startCos, endSin, endCos);
       layout.lanes[laneIndex]!.segments.push(points);
       layout.lanes[laneIndex]!.points.push(...points);
       const physical = def.physical as { wallHeightMm?: number; unitsPerMm?: number } | undefined;
