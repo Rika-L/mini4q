@@ -471,7 +471,8 @@ export function solveTrackLayoutTS(
     else broken = true;
   }
   if (!broken) {
-    for (const issue of layout.issues) {
+    for (let issueIndex = 0; issueIndex < layout.issues.length; issueIndex++) {
+      const issue = layout.issues[issueIndex]!;
       if (issue.code === "legacy-calibration-required") {
         broken = true;
         break;

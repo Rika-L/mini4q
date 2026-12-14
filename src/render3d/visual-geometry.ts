@@ -546,7 +546,10 @@ function matchesUid(entity: { moduleId?: string }, selected: ReadonlySet<string>
 export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string[]): VisualMeshBuffer | null {
   if (uids.length === 0) return null;
   const selected = new Set<string>();
-  for (const uid of uids) if (uid) selected.add(uid);
+  for (let uidIndex = 0; uidIndex < uids.length; uidIndex++) {
+    const uid = uids[uidIndex]!;
+    if (uid) selected.add(uid);
+  }
   if (selected.size === 0) return null;
   highlightKeyBuffer.length = 0;
   for (const uid of selected) highlightKeyBuffer.push(uid);
