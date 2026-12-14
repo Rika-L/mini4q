@@ -69,7 +69,8 @@ export function HomeTrackDemo() {
   const [pulse, setPulse] = useState(0);
   const [grown, setGrown] = useState(0);
 
-  const limit = grown === 0 ? track.pieces.length : grown;
+  const total = track.pieces.length;
+  const limit = grown === 0 ? total : Math.min(grown, total);
   const visibleTrack = useMemo(
     () => (limit >= track.pieces.length ? track : { ...track, pieces: track.pieces.slice(0, limit) }),
     [track, limit],
@@ -104,7 +105,7 @@ export function HomeTrackDemo() {
       });
 
       // 生长动画期间：在最新一段末端画一个发光尖端，像车头正在铺出赛道
-      const growing = limit < track.pieces.length;
+      const growing = limit < total;
       const tipPiece = visibleLayout.pieces[visibleLayout.pieces.length - 1];
       if (growing && tipPiece) {
         const tip = {
@@ -129,21 +130,20 @@ export function HomeTrackDemo() {
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [visibleLayout, pulse, track.pieces.length]);
+  }, [visibleLayout, pulse, limit, total]);
 
   // 首屏赛道逐段生长：只在用户没有要求减少动态时播放
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const total = track.pieces.length;
+    if (total < 2) return;
     let frame = 0;
-    setGrown(1);
     const timer = window.setInterval(() => {
       frame += 1;
       setGrown(frame);
       if (frame >= total) window.clearInterval(timer);
     }, 130);
     return () => window.clearInterval(timer);
-  }, [track.pieces.length]);
+  }, [total]);
 
   const add = useCallback((id: string) => {
     setTrack((current) => ({
