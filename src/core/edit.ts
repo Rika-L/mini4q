@@ -303,11 +303,13 @@ export function duplicatePieces(
   }
   if (indices.length === 0) return null;
   const last = indices[indices.length - 1]!;
-  const clones = indices.map((index) => {
+  const clones: Piece[] = new Array(indices.length);
+  for (let cloneIndex = 0; cloneIndex < indices.length; cloneIndex++) {
+    const index = indices[cloneIndex]!;
     const source = track.pieces[index]!;
     const clone: Piece = { ...source, uid: createId(), free: source.free ? { ...source.free } : undefined };
-    return clone;
-  });
+    clones[cloneIndex] = clone;
+  }
   const pieces = [...track.pieces];
   pieces.splice(last + 1, 0, ...clones);
   return { track: commit(track, pieces, context.now), newUids: clones.map((piece) => piece.uid) };
