@@ -108,14 +108,18 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
   const candidates: Module[] = [];
   const byId = new Map<string, Module>();
   const adjacency = new Map<string, string[]>();
-  for (const module of (layout.modules || []) as Module[]) {
+  const modules = (layout.modules || []) as Module[];
+  for (let moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
+    const module = modules[moduleIndex]!;
     const def = defs[module.catalogId];
     if (def?.category !== "难点" || !def.label) continue;
     candidates.push(module);
     byId.set(module.id, module);
     adjacency.set(module.id, []);
   }
-  for (const connection of layout.connections || []) {
+  const connections = layout.connections || [];
+  for (let connectionIndex = 0; connectionIndex < connections.length; connectionIndex++) {
+    const connection = connections[connectionIndex]!;
     if (!connection.connected) continue;
     const first = byId.get(connection.from);
     const second = byId.get(connection.to);
@@ -125,7 +129,8 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
   }
   const visited = new Set<string>();
   const duplicates = new Set<string>();
-  for (const piece of candidates) {
+  for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+    const piece = candidates[candidateIndex]!;
     if (!isAngleCurveCatalogId(piece.catalogId) || visited.has(piece.id)) continue;
     const group = [piece.id];
     visited.add(piece.id);
@@ -140,7 +145,12 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
     }
     for (let index = 1; index < group.length; index++) duplicates.add(group[index]!);
   }
-  return candidates.filter((piece: Module) => !duplicates.has(piece.id));
+  const kept: Module[] = [];
+  for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+    const piece = candidates[candidateIndex]!;
+    if (!duplicates.has(piece.id)) kept.push(piece);
+  }
+  return kept;
 }
 
 /** 把求解结果转成可绘制的场景数据 */
