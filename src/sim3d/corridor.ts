@@ -118,7 +118,9 @@ export class CorridorGuide {
       if (bucket) bucket.push(index);
       else ends.set(key, [index]);
     };
-    for (const face of scene.faces ?? []) {
+    const sceneFaces = scene.faces ?? [];
+    for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
+      const face = sceneFaces[faceIndex]!;
       if (face.type !== "road" || (face.points?.length ?? 0) < 4) continue;
       // Decorative elevated decks (e.g. loop changer canopies) are visible
       // road but are not drivable; they must not become steering waypoints.
@@ -170,7 +172,8 @@ export class CorridorGuide {
         for (const key of nearbyKeys(end)) {
           const bucket = ends.get(key);
           if (!bucket) continue;
-          for (const other of bucket) {
+          for (let otherIndex = 0; otherIndex < bucket.length; otherIndex++) {
+            const other = bucket[otherIndex]!;
             if (other !== index && neighborStamp[other] !== generation) {
               neighborStamp[other] = generation;
               neighborIndices.push(other);
@@ -201,7 +204,8 @@ export class CorridorGuide {
       for (let index = 0; index < nodes.length; index++) {
         const center = nodes[index]!.center;
         let distance = Infinity;
-        for (const candidate of startCenters) {
+        for (let candidateIndex = 0; candidateIndex < startCenters.length; candidateIndex++) {
+          const candidate = startCenters[candidateIndex]!;
           const candidateDistance = distance2D(center, candidate);
           if (candidateDistance < distance) distance = candidateDistance;
         }
@@ -341,7 +345,8 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
     const node = nodes[current]!;
     let next = -1;
     let bestScore = -Infinity;
-    for (const candidate of node.neighbors) {
+    for (let candidateIndex = 0; candidateIndex < node.neighbors.length; candidateIndex++) {
+      const candidate = node.neighbors[candidateIndex]!;
       if (visited.has(candidate)) continue;
       const other = nodes[candidate]!;
       const dx = other.center.x - node.center.x;
