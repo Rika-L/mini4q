@@ -29,14 +29,12 @@ interface VisualTriangle {
 /** 把顶点色三角网格展开为带投影坐标的三角形列表，投影点同时用于统一取景 */
 type TriangleCollection = {
   triangles: VisualTriangle[];
-  points: Projected[];
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
 };
 function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollection {
   const cached = triangleCache.get(meshes);
   if (cached) return cached;
   const triangles: VisualTriangle[] = [];
-  const points: Projected[] = [];
   const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   const scratchPoint: [number, number, number] = [0, 0, 0];
   for (const mesh of meshes) {
@@ -49,7 +47,6 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
       scratchPoint[2] = positions[index + 2]!;
       const point = project(scratchPoint);
       projected.push(point);
-      points.push(point);
       if (point.x < bounds.minX) bounds.minX = point.x;
       if (point.x > bounds.maxX) bounds.maxX = point.x;
       if (point.y < bounds.minY) bounds.minY = point.y;
@@ -86,7 +83,7 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
       });
     }
   }
-  const result = { triangles, points, bounds };
+  const result = { triangles, bounds };
   triangleCache.set(meshes, result);
   return result;
 }
