@@ -119,8 +119,8 @@ function parseColorUncached(raw: string | undefined, fallback: string): { rgb: R
         const value = part.endsWith("%") ? (parseFloat(part) / 100) * 255 : Number(part);
         return Number.isFinite(value) ? clamp(Math.round(value), 0, 255) : 0;
       };
-      const bytes = parts.slice(0, 3).map(byte);
-      const hex = `#${bytes.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+      const hexByte = (value: number) => value.toString(16).padStart(2, "0");
+      const hex = `#${hexByte(byte(parts[0]!))}${hexByte(byte(parts[1]!))}${hexByte(byte(parts[2]!))}`;
       const alphaRaw = parts[3];
       const alpha = alphaRaw == null
         ? 1
