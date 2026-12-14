@@ -833,8 +833,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const index = port === "inlet" ? 0 : -1;
     for (const mesh of solidMeshes) {
       if (mesh.moduleId !== connection.to) continue;
-      const left = mesh.left.at(index)!;
-      const right = mesh.right.at(index)!;
+      const left = mesh.left[index === 0 ? 0 : mesh.left.length - 1]!;
+      const right = mesh.right[index === 0 ? 0 : mesh.right.length - 1]!;
       lines.push({
         type: "seam",
         moduleId: mesh.moduleId,
@@ -863,8 +863,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         const meshes = meshesByModuleSorted(piece.id);
         if (!meshes.length) continue;
         const index = port === "inlet" ? 0 : -1;
-        const upperLeft = meshes[0]!.left.at(index)!;
-        const upperRight = meshes[meshes.length - 1]!.right.at(index)!;
+        const upperLeft = meshes[0]!.left[index === 0 ? 0 : meshes[0]!.left.length - 1]!;
+        const upperRight = meshes[meshes.length - 1]!.right[index === 0 ? 0 : meshes[meshes.length - 1]!.right.length - 1]!;
         const leftEdge = clone(upperLeft);
         const rightEdge = clone(upperRight);
         const edge = [leftEdge, rightEdge];
