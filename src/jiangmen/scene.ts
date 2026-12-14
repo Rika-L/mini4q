@@ -230,10 +230,20 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const roadPrints: KLVisualScene["roadPrints"] = [];
   const cliffCuts = visual.cliffCuts as Point[];
   const crossings = findCrossingZones(solidMeshes, layout.connections);
+  const noCrossings: any[] = [];
   const crossingModuleIds = new Set<string>();
+  const crossingsByModule = new Map<string, any[]>();
   for (const zone of crossings) {
     crossingModuleIds.add(zone.upper);
     crossingModuleIds.add(zone.lower);
+    let upperZones = crossingsByModule.get(zone.upper);
+    if (!upperZones) crossingsByModule.set(zone.upper, (upperZones = []));
+    upperZones.push(zone);
+    if (zone.lower !== zone.upper) {
+      let lowerZones = crossingsByModule.get(zone.lower);
+      if (!lowerZones) crossingsByModule.set(zone.lower, (lowerZones = []));
+      lowerZones.push(zone);
+    }
   }
   const connectedPorts = new Set<string>();
   for (const connection of connectedConnections) {
@@ -322,7 +332,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const lastIndex = mesh.left.length - 1;
     let indices: number[] = [];
     if (flatStraight) {
-      const localCrossings = crossings.filter((zone: any) => zone.upper === piece.id || zone.lower === piece.id);
+      const localCrossings = crossingsByModule.get(piece.id) ?? noCrossings;
       let cutStart = Infinity;
       let cutEnd = -Infinity;
       for (let index = 1; index <= lastIndex; index++) {
