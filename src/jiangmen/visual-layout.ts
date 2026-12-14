@@ -264,7 +264,8 @@ function buildFlatLayout(layout: any) {
   }
 
   const adjacency = new Map<string, any[]>(layout.modules.map((piece: Module) => [piece.id, []]));
-  for (const connection of layout.connections.filter((item: any) => item.connected)) {
+  for (const connection of layout.connections) {
+    if (!connection.connected) continue;
     const ownPort = connection.fromPort || "outlet";
     const otherPort = connection.toPort || "inlet";
     adjacency.get(connection.from)?.push({ id: connection.to, ownPort, otherPort });
