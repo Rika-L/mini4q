@@ -38,6 +38,11 @@ const BANK_BASE_5: Record<string, string> = {
 const clonePoint = (point: Point) => (point ? { ...point } : point);
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 const distance2 = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const distance2Sq = (a: Point, b: Point) => {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return dx * dx + dy * dy;
+};
 const cross3 = (a: Point, b: Point) => ({
   x: a.y * b.z - a.z * b.y,
   y: a.z * b.x - a.x * b.z,
@@ -284,7 +289,7 @@ function buildFlatLayout(layout: any) {
         if (other.id === piece.id) continue;
         for (const otherPort of PORT_NAMES) {
           const otherPoint = other[otherPort];
-          if (!otherPoint || Math.hypot(portPoint.x - otherPoint.x, portPoint.y - otherPoint.y) > 0.001) continue;
+          if (!otherPoint || distance2Sq(portPoint, otherPoint) > 1e-6) continue;
           if (!adjacency.get(piece.id)!.some((item) => item.id === other.id && item.ownPort === port)) {
             adjacency.get(piece.id)!.push({ id: other.id, ownPort: port, otherPort });
             adjacency.get(other.id)!.push({ id: piece.id, ownPort: otherPort, otherPort: port });
