@@ -69,6 +69,14 @@ function append<T>(...lists: T[][]): T[] {
   return result;
 }
 
+/** 正序拼接 first 与逆序拼接 second，省去 second.slice().reverse() 的中间数组。 */
+function appendReversed<T>(first: T[], second: T[]): T[] {
+  const result: T[] = new Array(first.length + second.length);
+  for (let i = 0; i < first.length; i++) result[i] = first[i]!;
+  for (let i = 0; i < second.length; i++) result[first.length + i] = second[second.length - 1 - i]!;
+  return result;
+}
+
 export function createCanvasTransform(
   width: number,
   height: number,
@@ -323,7 +331,7 @@ function difficultyLabelsScene(
     const point = module.centerline && module.centerline[Math.floor(module.centerline.length / 2)];
     return def.label && point ? [{ moduleId: module.id, text: difficultyLabelText(layout, module, trackMeta), point }] : [];
   });
-  const faces = (layout.meshes || []).map((mesh) => ({ type: "road", points: append(mesh.left, mesh.right.slice().reverse()) }));
+  const faces = (layout.meshes || []).map((mesh) => ({ type: "road", points: appendReversed(mesh.left, mesh.right) }));
   const scene = { difficultyLabels, faces };
   byMeta.set(trackMeta, scene);
   return scene;
@@ -465,14 +473,14 @@ function rainbowOutlines(layout: KLLayout, module: Module): Point[][] {
   if (cached) return cached;
   const meshes = meshesForDrawing(layout, module);
   if (module.databaseShape?.key === "rainbow-changer" && module.databaseShape.lanes.length === 3) {
-    const outlines = meshes.map((mesh) => append(mesh.left, mesh.right.slice().reverse()));
+    const outlines = meshes.map((mesh) => appendReversed(mesh.left, mesh.right));
     rainbowOutlinesCache.set(module, outlines);
     return outlines;
   }
   const flat = meshes.filter((mesh) => meshTopZ(mesh) === 0);
   const raised = meshes.filter((mesh) => meshTopZ(mesh) > 0);
-  const outlines = flat.map((mesh) => append(mesh.left, mesh.right.slice().reverse()));
-  if (raised.length) outlines.push(append(raised[0]!.left, raised.at(-1)!.right.slice().reverse()));
+  const outlines = flat.map((mesh) => appendReversed(mesh.left, mesh.right));
+  if (raised.length) outlines.push(appendReversed(raised[0]!.left, raised.at(-1)!.right));
   rainbowOutlinesCache.set(module, outlines);
   return outlines;
 }
