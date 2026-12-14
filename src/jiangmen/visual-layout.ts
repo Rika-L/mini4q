@@ -918,8 +918,8 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
     return Math.min(Math.max(distance(a[0]!, b[0]!), distance(a[1]!, b[1]!)), Math.max(distance(a[0]!, b[1]!), distance(a[1]!, b[0]!))) < 0.001;
   };
   const result = new Set<string>();
-  const cliffs = (modules || []).filter((piece: Module) => piece.databaseShape?.kind === "cliff");
-  for (const piece of cliffs) {
+  for (const piece of modules || []) {
+    if (piece.databaseShape?.kind !== "cliff") continue;
     for (const port of PORT_NAMES) {
       const edge = edges(piece.id, port);
       let joined = false;
