@@ -411,7 +411,10 @@ function resolveAutoTurnWithSamples(
 ): { flip: boolean; samples: PieceSamples } {
   const start = previous[0]?.entry ?? originPose();
   const earlierCount = Math.max(0, previous.length - 1);
-  const candidates = [false, true].map((flip) => ({ flip, samples: samplePiece(def, entry, flip, width, reverse) }));
+  const candidates = [
+    { flip: false, samples: samplePiece(def, entry, false, width, reverse) },
+    { flip: true, samples: samplePiece(def, entry, true, width, reverse) },
+  ];
   // 每条已有模块的三条线在两个候选的 rank 里各用两次，预先组装一次避免重复分配。
   const earlierLines: Array<Array<PieceSamples["centerline"]>> = [];
   for (let index = 0; index < earlierCount; index++) {
