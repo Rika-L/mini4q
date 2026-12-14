@@ -60,5 +60,11 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   resetParams: () => set({ params: { ...DEFAULT_PHYSICS_PARAMS } }),
   // Callers pass simulated seconds, already scaled by the selected rate.
   advance: (seconds) => set((state) => ({ time: state.time + seconds })),
-  addEvents: (events) => set((state) => (events.length ? { events: [...state.events, ...events].slice(-100) } : state)),
+  addEvents: (events) => set((state) => {
+    if (!events.length) return state;
+    const kept = Math.max(0, 100 - events.length);
+    const next = kept > 0 ? state.events.slice(-kept) : [];
+    for (let index = Math.max(0, events.length - 100); index < events.length; index++) next.push(events[index]!);
+    return { events: next };
+  }),
 }));

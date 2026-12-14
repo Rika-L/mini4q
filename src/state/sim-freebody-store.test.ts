@@ -48,4 +48,22 @@ describe("free body sim store", () => {
       expect(value, `${key} default in slider`).toBeLessThanOrEqual(uiMax);
     }
   });
+
+  it("addEvents 只保留最近 100 条事件", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const events = Array.from({ length: 150 }, (_, index) => ({
+      type: "wall" as const,
+      t: index,
+      speed: 0,
+      position: { x: 0, y: 0, z: 0 },
+      uid: "",
+      magnitude: 0,
+    }));
+    store.getState().addEvents(events);
+    const kept = store.getState().events;
+    expect(kept).toHaveLength(100);
+    expect(kept[0]!.t).toBe(50);
+    expect(kept[99]!.t).toBe(149);
+  });
 });
