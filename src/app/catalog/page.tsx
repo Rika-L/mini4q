@@ -19,6 +19,12 @@ export default function CatalogPage() {
   const estimateCount = catalog.length - specCount;
 
   const categories = ["straight", "corner", "challenge"] as const;
+  const piecesByCategory = new Map<(typeof categories)[number], ReturnType<typeof getCatalog>>();
+  for (const category of categories) piecesByCategory.set(category, []);
+  for (const def of catalog) {
+    const pieces = piecesByCategory.get(def.category as (typeof categories)[number]);
+    if (pieces) pieces.push(def);
+  }
 
   return (
     <main className="mx-auto max-w-5xl px-4 pt-6 pb-8">
@@ -51,13 +57,13 @@ export default function CatalogPage() {
         <TabsList>
           {categories.map((category) => (
             <TabsTrigger key={category} value={category}>
-              {categoryLabel(category)}（{catalog.filter((def) => def.category === category).length}）
+              {categoryLabel(category)}（{piecesByCategory.get(category)!.length}）
             </TabsTrigger>
           ))}
         </TabsList>
         {categories.map((category) => (
           <TabsContent key={category} value={category}>
-            <PieceTable pieces={catalog.filter((def) => def.category === category)} />
+            <PieceTable pieces={piecesByCategory.get(category)!} />
           </TabsContent>
         ))}
       </Tabs>
