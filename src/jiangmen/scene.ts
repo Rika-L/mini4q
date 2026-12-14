@@ -230,6 +230,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const roadPrints: KLVisualScene["roadPrints"] = [];
   const cliffCuts = visual.cliffCuts as Point[];
   const crossings = findCrossingZones(solidMeshes, layout.connections);
+  const crossingModuleIds = new Set<string>();
+  for (const zone of crossings) {
+    crossingModuleIds.add(zone.upper);
+    crossingModuleIds.add(zone.lower);
+  }
   const connectedPorts = new Set<string>();
   for (const connection of connectedConnections) {
     connectedPorts.add(`${connection.from}:${connection.fromPort || "outlet"}`);
@@ -463,7 +468,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       sidePairScratch[0] = mesh.left;
       sidePairScratch[1] = mesh.right;
     }
-    const hasCrossing = crossings.some((zone: any) => zone.upper === piece.id || zone.lower === piece.id);
+    const hasCrossing = crossingModuleIds.has(piece.id);
     for (const side of railSides) {
       const laneSide = side === mesh.left ? laneShape.left : laneShape.right;
       lines.push({
