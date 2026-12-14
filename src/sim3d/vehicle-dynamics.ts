@@ -100,7 +100,7 @@ export function motorForce(params: PhysicsParams, speed: number, powered: boolea
  * response to that lateral force gives cornering behaviour; saturation makes
  * the car understeer wide instead of magically sticking to a path.
  */
-export function stepDynamics(input: DynamicsInput): DynamicsOutput {
+export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): DynamicsOutput {
   const { params, dt } = input;
   const speed = input.forwardSpeed;
   const mass = Math.max(0.01, params.massKg);
@@ -261,13 +261,21 @@ export function stepDynamics(input: DynamicsInput): DynamicsOutput {
   // Retained for callers/tests that report tyre-induced yaw acceleration; the
   // integrated yawRate is owned by the guide/wall solver in VehicleSimulation.
 
-  return {
-    forwardSpeed,
-    lateralSpeed,
-    yawAcceleration,
-    longitudinalAcceleration,
-    lateralAcceleration,
-    lateralGripLimit: gripLimit,
-    slipping: Math.abs(input.lateralSpeed) > gripLimit / Math.max(1, params.wheelGrip),
+  const result = out ?? {
+    forwardSpeed: 0,
+    lateralSpeed: 0,
+    yawAcceleration: 0,
+    longitudinalAcceleration: 0,
+    lateralAcceleration: 0,
+    lateralGripLimit: 0,
+    slipping: false,
   };
+  result.forwardSpeed = forwardSpeed;
+  result.lateralSpeed = lateralSpeed;
+  result.yawAcceleration = yawAcceleration;
+  result.longitudinalAcceleration = longitudinalAcceleration;
+  result.lateralAcceleration = lateralAcceleration;
+  result.lateralGripLimit = gripLimit;
+  result.slipping = Math.abs(input.lateralSpeed) > gripLimit / Math.max(1, params.wheelGrip);
+  return result;
 }

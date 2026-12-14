@@ -8,7 +8,7 @@ import {
   type VehicleState,
   type Vec3,
 } from "./freebody-types";
-import { stepDynamics, surfaceFrame, type DynamicsInput, type SurfaceFrame } from "./vehicle-dynamics";
+import { stepDynamics, surfaceFrame, type DynamicsInput, type DynamicsOutput, type SurfaceFrame } from "./vehicle-dynamics";
 
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
@@ -61,6 +61,16 @@ const makeSurfaceFrameScratch = (): SurfaceFrame => ({
 });
 /** wallProgressIntent/guideTargetYaw 均未就绪时的航向回退，读后即弃，跨步复用。 */
 const guideIntentFallbackScratch: Vec3 = { x: 0, y: 0, z: 0 };
+/** 动力学输出在每子步内同步消费，跨子步复用避免每步分配结果对象。 */
+const dynamicsOutputScratch: DynamicsOutput = {
+  forwardSpeed: 0,
+  lateralSpeed: 0,
+  yawAcceleration: 0,
+  longitudinalAcceleration: 0,
+  lateralAcceleration: 0,
+  lateralGripLimit: 0,
+  slipping: false,
+};
 
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
@@ -550,7 +560,7 @@ export class VehicleSimulation {
       dynamicsInput.surface = surface;
       dynamicsInput.params = params;
       dynamicsInput.dt = dt;
-      const dynamics = stepDynamics(dynamicsInput);
+      const dynamics = stepDynamics(dynamicsInput, dynamicsOutputScratch);
       forwardSpeed = dynamics.forwardSpeed;
       lateralSpeed = dynamics.lateralSpeed;
       this.corneringGripLimit = dynamics.lateralGripLimit;
