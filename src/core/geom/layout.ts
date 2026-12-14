@@ -264,7 +264,8 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
       for (let dy = -1; dy <= 1; dy++) {
         const bucket = bucketAt(gx + dx, gy + dy);
         if (!bucket) continue;
-        for (const j of bucket) {
+        for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
+          const j = bucket[bucketIndex]!;
           if (j <= i) continue; // 每对只处理一次
           const b = ports[j]!;
           if (!withinPortJoin(a.x, a.y, b.x, b.y)) continue;
@@ -328,7 +329,8 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
       const height = heights.get(node)!;
       const entries = entriesAt.get(node);
       if (!entries) continue;
-      for (const index of entries) {
+      for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+        const index = entries[entryIndex]!;
         const def = pieces[index]!.def!;
         assign(rootOfPort[exitId.get(index)!]!, height + heightDelta(def.height, height, pieces[index]!.piece.reverse));
       }
