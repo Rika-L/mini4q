@@ -392,7 +392,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           ? buildCutIndices(cutStart, cutEnd, lastIndex)
           : [0, lastIndex];
     } else {
-      indices = Array.from({ length: lastIndex + 1 }, (_, index) => index);
+      indices = new Array(lastIndex + 1);
+      for (let index = 0; index <= lastIndex; index++) indices[index] = index;
     }
 
     const inletConnected = connectedPorts.has(inletPortKeys.get(piece.id)!);
