@@ -117,7 +117,8 @@ export function drawTrack(
     snapSinglePoint[0] = options.snapPoint;
     snapPoints = snapSinglePoint;
   }
-  for (const point of snapPoints) {
+  for (let snapIndex = 0; snapIndex < snapPoints.length; snapIndex++) {
+    const point = snapPoints[snapIndex]!;
     const at = worldToScreen(camera, point, size, snapPointScratch);
     ctx.beginPath();
     ctx.arc(at.x, at.y, 13, 0, Math.PI * 2);
@@ -130,7 +131,9 @@ export function drawTrack(
     ctx.fill();
   }
   // 提示范围内尚未精确吸附的端口：空心虚线环，告诉用户「这里能接，再靠近一点」
-  for (const point of options.snapHints ?? EMPTY_POINTS) {
+  const hints = options.snapHints ?? EMPTY_POINTS;
+  for (let hintIndex = 0; hintIndex < hints.length; hintIndex++) {
+    const point = hints[hintIndex]!;
     let alreadySnapped = false;
     for (let index = 0; index < snapPoints.length; index++) {
       const snapped = snapPoints[index]!;
