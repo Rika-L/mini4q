@@ -1356,7 +1356,7 @@ export function drawTrack2DBase(
       if (shape.profileStyle === "three-faces") {
         for (const fraction of [1 / 3, 2 / 3]) {
           const index = Math.round(fraction * (mesh.left.length - 1));
-          tracePath(ctx, [mesh.left[index]!, mesh.right[index]!], transform);
+          traceSegment(ctx, mesh.left[index]!, mesh.right[index]!, transform);
           ctx.strokeStyle = "#4F5F70";
           ctx.stroke();
         }
