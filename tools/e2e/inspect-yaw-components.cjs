@@ -4,9 +4,8 @@ for (let lane=1; lane<=5; lane++) {
   const p = path.join(dir, `lane-${lane}.json`);
   if (!fs.existsSync(p)) continue;
   const r = JSON.parse(fs.readFileSync(p,'utf8'));
-  let contact=0, guideMax=0, wvMax=0, wtMax=0;
+  let guideMax=0, wvMax=0, wtMax=0;
   let contactFrames=0, totalFrames=r.length;
-  const samples=[];
   for (let i=1;i<r.length;i++) {
     const c=r[i];
     contactFrames += c.wallContacts>0?1:0;

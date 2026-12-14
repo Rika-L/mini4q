@@ -14,7 +14,6 @@ import { followCameraOptions, followPositionTimeConstant, onboardCameraOptions, 
 import type { VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
 
-const CAR_HEIGHT = 0.045;
 /** E2E 报告里的车道索引固定为五条，避免每帧重建数组。 */
 const LANE_INDICES = Array.from({ length: 5 }, (_, index) => index);
 

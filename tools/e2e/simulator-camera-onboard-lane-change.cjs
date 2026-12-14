@@ -86,7 +86,6 @@ async function main() {
     let maxYawRate = 0;
     const bigSteps = [];
     let lastLane = null;
-    let lastLaneSwitchMs = 0;
     let laneSwitches = 0;
     // An off-track respawn intentionally re-aligns the camera with the spawn
     // heading; exclude that frame and a short settle window, matching the
@@ -112,7 +111,6 @@ async function main() {
       if (current.lane !== lastLane) {
         laneSwitches++;
         lastLane = current.lane;
-        lastLaneSwitchMs = current.ms;
       }
     }
     const maxSpeed = Math.max(0, ...records.map((record) => record.speed ?? 0));
