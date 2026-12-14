@@ -146,11 +146,14 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
       // 把每条车道顶点的 z 改写为视觉几何的真实高度，绘制器按 z 逐车道逐段取色。
       // 只在视觉网格高度有效（有限、非负）且采样数匹配时改写，避免反接单独预览的
       // 负高度或异常模块被写成地面白；其余模块沿用数据库原值。
-      const lanes = shape.lanes.map((lane, laneIndex) => {
+      const lanes = new Array<(typeof shape.lanes)[number]>(shape.lanes.length);
+      for (let laneIndex = 0; laneIndex < shape.lanes.length; laneIndex++) {
+        const lane = shape.lanes[laneIndex]!;
         const mesh = meshes?.[laneIndex];
         const n = lane.left.length;
         if (!mesh || mesh.left.length !== n || mesh.right.length !== n) {
-          return { left: [...lane.left], right: [...lane.right] };
+          lanes[laneIndex] = { left: [...lane.left], right: [...lane.right] };
+          continue;
         }
         const heightOf = (side: "left" | "right", index: number): number | null => {
           const z = mesh[side][index]!.z / MM_TO_UNITS - originZ;
@@ -165,7 +168,8 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
            if (leftZ[index] === null || rightZ[index] === null) invalid = true;
          }
          if (invalid) {
-          return { left: [...lane.left], right: [...lane.right] };
+          lanes[laneIndex] = { left: [...lane.left], right: [...lane.right] };
+          continue;
         }
          const left = new Array(n);
          const right = new Array(n);
@@ -173,8 +177,8 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
            left[index] = { ...lane.left[index]!, z: leftZ[index]! * MM_TO_UNITS };
            right[index] = { ...lane.right[index]!, z: rightZ[index]! * MM_TO_UNITS };
          }
-         return { left, right };
-      });
+         lanes[laneIndex] = { left, right };
+      }
       heightModules[moduleIndex] = {
         ...module,
         databaseShape: {
