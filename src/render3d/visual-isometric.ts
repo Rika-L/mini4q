@@ -22,6 +22,7 @@ interface VisualTriangle {
   depth: number;
   color: string;
   transparent: boolean;
+  transparentRank: number;
   renderOrder: number;
 }
 
@@ -80,6 +81,7 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
         depth: (a.depth + b.depth + c.depth) / 3,
         color: transparent ? `rgba(${red}, ${green}, ${blue}, ${opacity})` : `rgb(${red}, ${green}, ${blue})`,
         transparent: !!transparent,
+        transparentRank: transparent ? 1 : 0,
         renderOrder: mesh.renderOrder ?? 0,
       });
     }
@@ -94,7 +96,7 @@ function sortedTriangles(triangles: VisualTriangle[]): VisualTriangle[] {
   let sorted = drawOrderCache.get(triangles);
   if (!sorted) {
     sorted = triangles.slice().sort(
-      (a, b) => a.renderOrder - b.renderOrder || Number(a.transparent) - Number(b.transparent) || a.depth - b.depth,
+      (a, b) => a.renderOrder - b.renderOrder || a.transparentRank - b.transparentRank || a.depth - b.depth,
     );
     drawOrderCache.set(triangles, sorted);
   }
