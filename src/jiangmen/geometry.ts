@@ -281,13 +281,21 @@ export function solveTrackLayoutTS(
       layout.lanes[laneIndex]!.points.push(...points);
       const physical = def.physical as { wallHeightMm?: number; unitsPerMm?: number } | undefined;
       const wallHeight = (physical?.wallHeightMm ?? 0) * (physical?.unitsPerMm ?? 0);
+      const leftPoints = boundaries[laneIndex]!;
+      const rightPoints = boundaries[laneIndex + 1]!;
+      const left: KLPoint[] = new Array(leftPoints.length);
+      const right: KLPoint[] = new Array(rightPoints.length);
+      for (let pointIndex = 0; pointIndex < leftPoints.length; pointIndex++) {
+        left[pointIndex] = { ...leftPoints[pointIndex]!, z: localHeights[pointIndex]! };
+        right[pointIndex] = { ...rightPoints[pointIndex]!, z: localHeights[pointIndex]! };
+      }
       layout.meshes.push({
         moduleId: moduleInput.id,
         laneIndex,
         wallHeight: Number.isFinite(wallHeight) && wallHeight > 0 ? wallHeight : 9,
         points,
-        left: boundaries[laneIndex]!.map((point, index) => ({ ...point, z: localHeights[index]! })),
-        right: boundaries[laneIndex + 1]!.map((point, index) => ({ ...point, z: localHeights[index]! })),
+        left,
+        right,
       });
     }
 
