@@ -470,6 +470,8 @@ export function drawTrack3D(
   const cosYaw = Math.cos(yaw);
   const sinPitch = Math.sin(pitch);
   const cosPitch = Math.cos(pitch);
+  const sinYawSinPitch = sinYaw * sinPitch;
+  const cosYawSinPitch = cosYaw * sinPitch;
   const bounds = projectBounds(scene, points, yaw, pitch);
   const fit = Math.min(
     (width - 2 * padding) / Math.max(bounds.maxX - bounds.minX, 1),
@@ -485,7 +487,7 @@ export function drawTrack3D(
   const centerMidY = (bounds.minY + bounds.maxY) / 2;
   const project = (point: KLPoint, out: ScreenPoint): ScreenPoint => {
     const rawX = cosYaw * point.x - sinYaw * point.y;
-    const rawY = sinYaw * sinPitch * point.x + cosYaw * sinPitch * point.y - cosPitch * zOf(point);
+    const rawY = sinYawSinPitch * point.x + cosYawSinPitch * point.y - cosPitch * zOf(point);
     out.x = centerX + (rawX - centerMidX) * scale;
     out.y = centerY + (rawY - centerMidY) * scale;
     return out;
