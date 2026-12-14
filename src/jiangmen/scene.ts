@@ -598,9 +598,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const piece = moduleById.get(moduleId)!;
       if (!isJump || port !== "outlet" || !piece) return list;
       const heading = (piece.outlet.heading * Math.PI) / 180;
+      const headingCos = Math.cos(heading);
+      const headingSin = Math.sin(heading);
       list = list.filter((face) => {
         const center = edgeCenter(face, port);
-        return Math.abs((center.x - piece.outlet.x) * Math.cos(heading) + (center.y - piece.outlet.y) * Math.sin(heading)) < 0.001;
+        return Math.abs((center.x - piece.outlet.x) * headingCos + (center.y - piece.outlet.y) * headingSin) < 0.001;
       });
       return list;
     };
