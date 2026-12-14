@@ -604,9 +604,7 @@ export class VehicleSimulation {
       state.lateralGripLimit = dynamics.lateralGripLimit;
       state.slipping = dynamics.slipping;
 
-      const preventiveNormal = state.grounded
-        ? this.world.corridorNormal(state.position, forward, BODY_RADIUS, PREVENTIVE_WALL_LOOKAHEAD)
-        : null;
+      const preventiveNormal = this.world.corridorNormal(state.position, forward, BODY_RADIUS, PREVENTIVE_WALL_LOOKAHEAD);
       // Only an active wall contact hands steering to the wall solver.
       // Preventive proximity merely biases the guide target toward the
       // corridor tangent below; suppressing the guide here freezes navigation
