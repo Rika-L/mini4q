@@ -244,7 +244,8 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
       if (n < 2) return 0;
       const p = t * (n - 1);
       const i = Math.min(Math.floor(p), n - 2);
-      return height.samples[i] + (height.samples[i + 1] - height.samples[i]) * (p - i);
+      const lower = height.samples[i]!;
+      return lower + (height.samples[i + 1]! - lower) * (p - i);
     }
   }
 }
