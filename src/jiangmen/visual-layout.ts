@@ -593,9 +593,9 @@ export function bankedCurveVisuals(layout: any) {
     const moved = new Set<string>();
     const moduleAt = (id: string) => transformedModules.get(id) ?? moduleIds.get(id)!;
     const meshesAt = (id: string) => transformedMeshes.get(id) ?? flatMeshes.get(id)!;
-    const connections = target.connections
-      .filter((item: any) => item.connected)
-      .sort((a: any, b: any) => Math.min(moduleOrder.get(a.from) ?? 0, moduleOrder.get(a.to) ?? 0) - Math.min(moduleOrder.get(b.from) ?? 0, moduleOrder.get(b.to) ?? 0));
+    const connections: any[] = [];
+    for (const connection of target.connections) if (connection.connected) connections.push(connection);
+    connections.sort((a: any, b: any) => Math.min(moduleOrder.get(a.from) ?? 0, moduleOrder.get(a.to) ?? 0) - Math.min(moduleOrder.get(b.from) ?? 0, moduleOrder.get(b.to) ?? 0));
 
     for (let pass = 0; pass < target.modules.length; pass++) {
       let changed = false;
