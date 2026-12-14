@@ -79,10 +79,11 @@ const rotateAxis = (point: Point, frame: Point): Point => {
   const axis = frame.axis;
   const dot = point.x * axis.x + point.y * axis.y + point.z * axis.z;
   const rotated = cross(axis, point);
+  const inverseCos = 1 - frame.cosine;
   return {
-    x: point.x * frame.cosine + rotated.x * frame.sine + axis.x * dot * (1 - frame.cosine),
-    y: point.y * frame.cosine + rotated.y * frame.sine + axis.y * dot * (1 - frame.cosine),
-    z: point.z * frame.cosine + rotated.z * frame.sine + axis.z * dot * (1 - frame.cosine),
+    x: point.x * frame.cosine + rotated.x * frame.sine + axis.x * dot * inverseCos,
+    y: point.y * frame.cosine + rotated.y * frame.sine + axis.y * dot * inverseCos,
+    z: point.z * frame.cosine + rotated.z * frame.sine + axis.z * dot * inverseCos,
   };
 };
 /** 生成去重后的采样索引：0、切割范围、末点各保留一次。 */
