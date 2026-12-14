@@ -747,7 +747,8 @@ export function bankedCurveVisuals(layout: any) {
       meshes: target.modules.flatMap((module: Module) => meshesAt(module.id)),
     };
 
-    for (const connection of target.connections.filter((item: any) => item.connected)) {
+    for (const connection of target.connections) {
+      if (!connection.connected) continue;
       const anchor = {
         module: result.modules.find((module: Module) => module.id === connection.from)!,
         port: connection.fromPort || "outlet",
