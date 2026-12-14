@@ -1558,8 +1558,10 @@ function drawConnectionCaps(
     const atInlet = (connection.toPort || "inlet") === "inlet";
     const centerline = piece.centerline || [];
     if (centerline.length < 2) continue;
-    const from = screen(centerline.at(atInlet ? 0 : -1)!, capFrom);
-    const next = screen(centerline.at(atInlet ? 1 : -2)!, capNext);
+    const endIndex = atInlet ? 0 : centerline.length - 1;
+    const nextIndex = atInlet ? 1 : centerline.length - 2;
+    const from = screen(centerline[endIndex]!, capFrom);
+    const next = screen(centerline[nextIndex]!, capNext);
     const dx = atInlet ? next.x - from.x : from.x - next.x;
     const dy = atInlet ? next.y - from.y : from.y - next.y;
     const length = Math.hypot(dx, dy);
@@ -1569,8 +1571,9 @@ function drawConnectionCaps(
     const radius = 0.75;
     const shape = piece.databaseShape;
     for (const mesh of meshesForDrawing(layout, piece)) {
-      const left = screen(mesh.left.at(atInlet ? 0 : -1)!, capLeft);
-      const right = screen(mesh.right.at(atInlet ? 0 : -1)!, capRight);
+      const meshEndIndex = atInlet ? 0 : mesh.left.length - 1;
+      const left = screen(mesh.left[meshEndIndex]!, capLeft);
+      const right = screen(mesh.right[atInlet ? 0 : mesh.right.length - 1]!, capRight);
       ctx.beginPath();
       ctx.moveTo(left.x - normalX * radius, left.y - normalY * radius);
       ctx.lineTo(left.x + normalX * radius, left.y + normalY * radius);
