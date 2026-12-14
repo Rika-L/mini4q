@@ -416,8 +416,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   // 这样每个 A/B 模块仍能按相邻同类型模块交替得到 A/B 标注。
   const connectedIds = new Set<string>();
   const componentQueue = [module.id];
-  while (componentQueue.length) {
-    const id = componentQueue.shift()!;
+  for (let cursor = 0; cursor < componentQueue.length; cursor++) {
+    const id = componentQueue[cursor]!;
     if (connectedIds.has(id)) continue;
     connectedIds.add(id);
     const nexts = adjacency.get(id);
@@ -438,8 +438,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const sameKindSet = new Set(sameKindIds);
   const orderedQueue = anchor ? [anchor.id] : [module.id];
   const ordered = new Set<string>();
-  while (orderedQueue.length) {
-    const id = orderedQueue.shift()!;
+  for (let cursor = 0; cursor < orderedQueue.length; cursor++) {
+    const id = orderedQueue[cursor]!;
     if (ordered.has(id)) continue;
     ordered.add(id);
     const nexts = adjacency.get(id);
@@ -457,8 +457,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   }
   const visited = new Set<string>();
   const queue = [module.id];
-  while (queue.length) {
-    const id = queue.shift()!;
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const id = queue[cursor]!;
     if (visited.has(id)) continue;
     visited.add(id);
     const current = moduleMap.get(id);
