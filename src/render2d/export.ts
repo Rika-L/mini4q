@@ -46,8 +46,11 @@ function renderedBounds(layout: TrackLayout) {
     let maxX = -Infinity;
     let minY = Infinity;
     let maxY = -Infinity;
-    for (const mesh of klLayout.meshes) {
-      for (const point of mesh.points ?? []) {
+    for (let meshIndex = 0; meshIndex < klLayout.meshes.length; meshIndex++) {
+      const mesh = klLayout.meshes[meshIndex]!;
+      const points = mesh.points ?? [];
+      for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
+        const point = points[pointIndex]!;
         const x = point.x / CM_TO_UNITS;
         const y = point.y / CM_TO_UNITS;
         if (!Number.isFinite(x) || !Number.isFinite(y)) continue;

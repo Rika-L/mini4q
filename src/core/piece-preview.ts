@@ -35,7 +35,8 @@ export function buildPiecePreviewLayout(def: PieceDef, flip = false): TrackLayou
   // 反接坡道的高度剖面沿行进方向倒放，入口 0 → 出口负值，单独预览时会沉到地台下。
   // 预览是纯展示：整体抬升让最低点落在地面 0，不改变赛道数据。
   let minZ = 0;
-  for (const piece of layout.pieces) {
+  for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
+    const piece = layout.pieces[pieceIndex]!;
     const centerline = piece.samples.centerline;
     for (let index = 0; index < centerline.length; index++) {
       const z = centerline[index]!.z;
@@ -44,7 +45,8 @@ export function buildPiecePreviewLayout(def: PieceDef, flip = false): TrackLayou
   }
   if (minZ < 0) {
     const lift = -minZ;
-    for (const piece of layout.pieces) {
+    for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
+      const piece = layout.pieces[pieceIndex]!;
       piece.entry = { ...piece.entry, z: piece.entry.z + lift };
       piece.exit = { ...piece.exit, z: piece.exit.z + lift };
       piece.samples = {
