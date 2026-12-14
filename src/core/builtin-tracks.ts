@@ -370,7 +370,10 @@ export const BUILTIN_TRACKS: readonly Track[] = Object.freeze([demoTrack]);
 
 export function copyBuiltinTrack(track: Track): Track {
   const now = new Date().toISOString();
-  const pieces: Piece[] = track.pieces.map((piece) => ({ ...piece, uid: createId() }));
+  const pieces: Piece[] = new Array(track.pieces.length);
+  for (let index = 0; index < track.pieces.length; index++) {
+    pieces[index] = { ...track.pieces[index]!, uid: createId() };
+  }
   return trackSchema.parse({
     ...track,
     id: createId(),
