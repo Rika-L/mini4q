@@ -83,19 +83,19 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
     const end = 2 * radius * sign - exitOffset;
     const spanCenter = (start + end) / 2;
     const spanRadius = (end - start) / 2;
+    const distanceFromArchCenter = entryOffset + laneWidth / 2;
+    const archHeight = RAINBOW_RISE + (entryOffset - laneWidth / 2) * 4;
     return Array.from({ length: count + 1 }, (_, i) => {
       const t = i / count;
       const angle = Math.PI * t;
       const sine = i === 0 || i === count ? 0 : Math.sin(angle);
       // 短拱脚沿端口方向接地，随后让主拱尽量在竖直平面内升起。
-      const distanceFromArchCenter = entryOffset + laneWidth / 2;
       const depth = elevated
         ? (radius * (0.05 + 0.38 * (1 - sine) ** 6) + distanceFromArchCenter * 0.2) * sine
         : (laneWidth / 2 + (radius - laneWidth) * (1 - sine) ** 2 + (entryOffset - 2 * laneWidth) * sign) * sine;
       const span = spanCenter - spanRadius * Math.cos(angle);
       const x = depth * headingCos - span * headingSin;
       const y = depth * headingSin + span * headingCos;
-      const archHeight = RAINBOW_RISE + (entryOffset - laneWidth / 2) * 4;
       const rise = elevated ? archHeight * sine * (1 - (1 - sine) ** 10) : 0;
       return {
         x: entry.x + x,
