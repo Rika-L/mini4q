@@ -75,6 +75,9 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
   const laneWidth = trackWidth / 5;
   const sign = flip ? -1 : 1;
   const count = 60;
+  const headingRad = degToRad(entry.heading);
+  const headingCos = Math.cos(headingRad);
+  const headingSin = Math.sin(headingRad);
   const trace = (entryOffset: number, exitOffset: number, elevated: boolean): Sample[] => {
     const start = entryOffset;
     const end = 2 * radius * sign - exitOffset;
@@ -90,7 +93,8 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
         ? (radius * (0.05 + 0.38 * (1 - sine) ** 6) + distanceFromArchCenter * 0.2) * sine
         : (laneWidth / 2 + (radius - laneWidth) * (1 - sine) ** 2 + (entryOffset - 2 * laneWidth) * sign) * sine;
       const span = spanCenter - spanRadius * Math.cos(angle);
-      const [x, y] = rotate(depth, span, entry.heading);
+      const x = depth * headingCos - span * headingSin;
+      const y = depth * headingSin + span * headingCos;
       const archHeight = RAINBOW_RISE + (entryOffset - laneWidth / 2) * 4;
       const rise = elevated ? archHeight * sine * (1 - (1 - sine) ** 10) : 0;
       return {
