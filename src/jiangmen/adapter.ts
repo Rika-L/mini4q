@@ -60,7 +60,7 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
       y -= offset.y;
     }
 
-    const deltaZ = def.elevation.at(-1)!.z - def.elevation[0]!.z;
+    const deltaZ = def.elevation[def.elevation.length - 1]!.z - def.elevation[0]!.z;
     const input: KLModuleInput = {
       id: piece.piece.uid,
       catalogId: id,
@@ -71,8 +71,9 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
       z: reversed ? entry.z - deltaZ : entry.z,
       portsReversed: reversed,
     };
-    if (modules.at(-1) && catalog[modules.at(-1)!.catalogId]?.databaseShape.kind === "cliff") {
-      input.detachedFromModuleId = modules.at(-1)!.id;
+    const previous = modules[modules.length - 1];
+    if (previous && catalog[previous.catalogId]?.databaseShape.kind === "cliff") {
+      input.detachedFromModuleId = previous.id;
       input.z = 0;
     }
     modules.push(input);

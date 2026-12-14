@@ -32,9 +32,9 @@ const ARROW_PIECES: Array<Array<[number, number]>> = [
 
 export function startArrow(module: { boundaries: Point[][] }) {
   const first = module.boundaries[0]!;
-  const last = module.boundaries.at(-1)!;
+  const last = module.boundaries[module.boundaries.length - 1]!;
   const a = first[0]!;
-  const b = first.at(-1)!;
+  const b = first[first.length - 1]!;
   const c = last[0]!;
 
   const at = ([t, u]: [number, number]): Point => ({

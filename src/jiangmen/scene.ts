@@ -466,7 +466,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const topIndex = port === "inlet" ? 3 : 2;
     const ends: Array<{ face: Face; bottom: Point; top: Point; topIndex: number }> = [];
     for (const group of groups.values()) {
-      const face = port === "inlet" ? group[0]! : group.at(-1)!;
+      const face = port === "inlet" ? group[0]! : group[group.length - 1]!;
       ends.push({ face, bottom: face.points[bottomIndex]!, top: face.points[topIndex]!, topIndex });
     }
     return ends;
@@ -532,7 +532,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
   const facesAtEdges = (type: string, moduleId: string, port: string) => {
     const groups = coverGroups.get(`${moduleId}:${type}`) || new Map<string, Face[]>();
-    return [...groups.values()].map((group) => (port === "inlet" ? group[0]! : group.at(-1)!));
+    return [...groups.values()].map((group) => (port === "inlet" ? group[0]! : group[group.length - 1]!));
   };
   const edgeCenter = (face: Face, port: string) => midpoint(...(edgePairs(face, port)[0] as [Point, Point]));
 
@@ -622,8 +622,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         const angle = (piece.outlet.heading * Math.PI) / 180;
         const forward = { x: Math.cos(angle), y: Math.sin(angle) };
         for (const mesh of perLane || []) {
-          const left = mesh.left.at(-1)!;
-          const right = mesh.right.at(-1)!;
+          const left = mesh.left[mesh.left.length - 1]!;
+          const right = mesh.right[mesh.right.length - 1]!;
           const center = midpoint(left, right);
           const projection = (center.x - piece.outlet.x) * forward.x + (center.y - piece.outlet.y) * forward.y;
           if (Math.abs(projection) > 0.001) continue;
@@ -639,7 +639,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       } else {
         const index = port === "inlet" ? 0 : -1;
         const first = (perLane?.[0]?.left.at(index) ?? piece.boundaries[0]?.at(index)) as Point | undefined;
-        const last = (perLane?.at(-1)?.right.at(index) ?? piece.boundaries.at(-1)?.at(index)) as Point | undefined;
+        const last = (perLane?.[perLane.length - 1]?.right.at(index) ?? piece.boundaries[piece.boundaries.length - 1]?.at(index)) as Point | undefined;
         if (!first || !last) continue;
         faces.push({
           type: "end-cap",
@@ -723,7 +723,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         if (!meshes.length) continue;
         const index = port === "inlet" ? 0 : -1;
         const upperLeft = meshes[0]!.left.at(index)!;
-        const upperRight = meshes.at(-1)!.right.at(index)!;
+        const upperRight = meshes[meshes.length - 1]!.right.at(index)!;
         const edge = [clone(upperLeft), clone(upperRight)];
         faces.push({
           type: "drop-face",

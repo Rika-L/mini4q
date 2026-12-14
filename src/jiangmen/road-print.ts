@@ -85,7 +85,7 @@ export function roadPrintFaces(
   const origin = meshes[0]!.left[0]!;
   const end = meshes[0]!.left[last]!;
   const forwardLength = Math.hypot(end.x - origin.x, end.y - origin.y);
-  const sideEnd = meshes.at(-1)!.right[0]!;
+  const sideEnd = meshes[meshes.length - 1]!.right[0]!;
   const sideLength = Math.hypot(sideEnd.x - origin.x, sideEnd.y - origin.y);
   if (!forwardLength || !sideLength) return [];
 

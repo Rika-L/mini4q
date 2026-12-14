@@ -479,7 +479,7 @@ function rainbowOutlines(layout: KLLayout, module: Module): Point[][] {
   const flat = meshes.filter((mesh) => meshTopZ(mesh) === 0);
   const raised = meshes.filter((mesh) => meshTopZ(mesh) > 0);
   const outlines = flat.map((mesh) => appendReversed(mesh.left, mesh.right));
-  if (raised.length) outlines.push(appendReversed(raised[0]!.left, raised.at(-1)!.right));
+  if (raised.length) outlines.push(appendReversed(raised[0]!.left, raised[raised.length - 1]!.right));
   rainbowOutlinesCache.set(module, outlines);
   return outlines;
 }
@@ -522,7 +522,7 @@ function drawModuleOutline(
       paintOutline();
     }
   } else {
-    traceMeshOutline(ctx, module.boundaries[0]!, module.boundaries.at(-1)!, transform, true);
+    traceMeshOutline(ctx, module.boundaries[0]!, module.boundaries[module.boundaries.length - 1]!, transform, true);
     paintOutline();
   }
   if (style.lineDash) ctx.setLineDash([]);
@@ -1069,7 +1069,7 @@ function drawRoadEdges(
     ctx.stroke();
   }
   if (!hideEnd) {
-    traceSegment(ctx, left.at(-1)!, right.at(-1)!, transform);
+    traceSegment(ctx, left[left.length - 1]!, right[right.length - 1]!, transform);
     ctx.stroke();
   }
 }
@@ -1225,7 +1225,7 @@ export function drawTrack2DBase(
         if (mesh.laneIndex !== 0) continue;
         const meshes = laneSortedMeshes(layout, piece);
         const firstLeft = meshes[0]?.left || piece.boundaries[0]!;
-        const lastRight = meshes.at(-1)?.right || piece.boundaries.at(-1)!;
+        const lastRight = meshes[meshes.length - 1]?.right || piece.boundaries[piece.boundaries.length - 1]!;
         traceMeshOutline(ctx, firstLeft, lastRight, transform, true);
         ctx.fillStyle = "#E65459";
         ctx.fill();
@@ -1242,7 +1242,7 @@ export function drawTrack2DBase(
       if (isAngleSlopeCatalogId(piece.catalogId) && typeof ctx.createLinearGradient === "function") {
         if (!gradients.has(piece.id)) {
           const gradientStart = transform.toScreen(mesh.left[0]!);
-          const gradientEnd = transform.toScreen(mesh.left.at(-1)!);
+          const gradientEnd = transform.toScreen(mesh.left[mesh.left.length - 1]!);
           const gradient = ctx.createLinearGradient(gradientStart.x, gradientStart.y, gradientEnd.x, gradientEnd.y);
           if (gradient && typeof gradient.addColorStop === "function") {
             const dx = gradientEnd.x - gradientStart.x;
@@ -1386,7 +1386,7 @@ export function drawTrack2DBase(
   }
   for (const piece of layout.modules || []) {
     if (piece.id === excluded || piece.databaseShape?.kind !== "single-side-jump") continue;
-    drawRoadEdges(ctx, piece.boundaries[0]!, piece.boundaries.at(-1)!, transform, "#898C8E", connectedPorts.has(inletKey(piece.id)), connectedPorts.has(outletKey(piece.id)));
+    drawRoadEdges(ctx, piece.boundaries[0]!, piece.boundaries[piece.boundaries.length - 1]!, transform, "#898C8E", connectedPorts.has(inletKey(piece.id)), connectedPorts.has(outletKey(piece.id)));
   }
   drawConnectionCaps(ctx, layout, moduleById, transform, trackMeta, excluded);
   drawConnectionSeams(ctx, layout, moduleById, transform, excluded);
@@ -1765,7 +1765,7 @@ export function drawTrack2DDragPreview(
     }
   } else {
     const boundaries = piece.boundaries.map(shiftPoints);
-    tracePath(ctx, shiftOutline(piece.boundaries[0]!, piece.boundaries.at(-1)!), transform, true);
+    tracePath(ctx, shiftOutline(piece.boundaries[0]!, piece.boundaries[piece.boundaries.length - 1]!), transform, true);
     ctx.fillStyle = piece.databaseShape?.key?.startsWith("bank-") ? piece.databaseShape.color || "#e9e5df" : "#e9e5df";
     ctx.fill();
     ctx.strokeStyle = "#185aac";

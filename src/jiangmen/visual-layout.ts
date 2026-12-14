@@ -782,7 +782,7 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
     const list = sortedGroup(moduleId);
     if (!list.length) return null;
     const index = port === "inlet" ? 0 : -1;
-    return [list[0]!.left.at(index), list.at(-1)!.right.at(index)];
+    return [list[0]!.left.at(index), list[list.length - 1]!.right.at(index)];
   };
   const sameEdge = (a: Point[] | null, b: Point[] | null) => {
     if (!a || !b) return false;
@@ -1013,7 +1013,7 @@ function prepareVisualLayoutUncached(layout: any) {
           const meshes = meshMap.get(currentId)!;
           const edgeIndex = link.ownPort === "inlet" ? 0 : -1;
           const first = meshes[0]!.left.at(edgeIndex)!;
-          const last = meshes.at(-1)!.right.at(edgeIndex)!;
+          const last = meshes[meshes.length - 1]!.right.at(edgeIndex)!;
           ownHeading = (Math.atan2(first.x - last.x, last.y - first.y) * 180) / Math.PI;
           if (Math.cos(((ownHeading - fromPort.heading) * Math.PI) / 180) < 0) ownHeading += 180;
         }
