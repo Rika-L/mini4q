@@ -299,7 +299,7 @@ export function solveTrackLayoutTS(
       const a = layout.modules[i]!;
       const b = layout.modules[j]!;
       if (a.detachedFromModuleId === b.id || b.detachedFromModuleId === a.id) {
-        if (laneCount === 5 && [a, b].some((module) => module.databaseShape?.kind === "cliff")) {
+        if (laneCount === 5 && (a.databaseShape?.kind === "cliff" || b.databaseShape?.kind === "cliff")) {
           const [upper, lower] = b.detachedFromModuleId === a.id ? [a, b] : [b, a];
           for (const ownPort of PORT_NAMES) {
             for (const otherPort of PORT_NAMES) {
