@@ -867,19 +867,16 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   for (const mesh of meshes || []) {
     const moduleIdx = indexOf(mesh.moduleId);
     for (let index = 1; index < mesh.left.length; index++) {
-      const points = [mesh.left[index - 1]!, mesh.left[index]!, mesh.right[index]!, mesh.right[index - 1]!];
-      let minX = Infinity;
-      let maxX = -Infinity;
-      let minY = Infinity;
-      let maxY = -Infinity;
-      let z = 0;
-      for (const point of points) {
-        minX = Math.min(minX, point.x);
-        maxX = Math.max(maxX, point.x);
-        minY = Math.min(minY, point.y);
-        maxY = Math.max(maxY, point.y);
-        z += (point.z || 0) * 0.25;
-      }
+      const p0 = mesh.left[index - 1]!;
+      const p1 = mesh.left[index]!;
+      const p2 = mesh.right[index]!;
+      const p3 = mesh.right[index - 1]!;
+      const points = [p0, p1, p2, p3];
+      const minX = Math.min(p0.x, p1.x, p2.x, p3.x);
+      const maxX = Math.max(p0.x, p1.x, p2.x, p3.x);
+      const minY = Math.min(p0.y, p1.y, p2.y, p3.y);
+      const maxY = Math.max(p0.y, p1.y, p2.y, p3.y);
+      const z = (p0.z || 0) * 0.25 + (p1.z || 0) * 0.25 + (p2.z || 0) * 0.25 + (p3.z || 0) * 0.25;
       const id = zones.push({ moduleId: mesh.moduleId, moduleIdx, points, minX, maxX, minY, maxY, z }) - 1;
       for (let x = Math.floor(minX / CROSSING_BUCKET_SIZE); x <= Math.floor(maxX / CROSSING_BUCKET_SIZE); x++) {
         for (let y = Math.floor(minY / CROSSING_BUCKET_SIZE); y <= Math.floor(maxY / CROSSING_BUCKET_SIZE); y++) {
