@@ -107,7 +107,8 @@ function parseColor(raw: string | undefined, fallback: string): { rgb: RGB; alph
 const colorCache = new Map<string, { rgb: RGB; alpha: number }>();
 
 function parseColorUncached(raw: string | undefined, fallback: string): { rgb: RGB; alpha: number } {
-  const source = typeof raw === "string" && raw.trim() ? raw.trim() : fallback;
+  const trimmed = typeof raw === "string" ? raw.trim() : "";
+  const source = trimmed || fallback;
   const functional = /^rgba?\(([^)]*)\)$/i.exec(source);
   if (functional) {
     const parts = functional[1]!.split(/[\s,/]+/).filter(Boolean);
