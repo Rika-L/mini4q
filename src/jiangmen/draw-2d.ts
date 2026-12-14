@@ -521,8 +521,13 @@ function rainbowOutlines(layout: KLLayout, module: Module): Point[][] {
     rainbowOutlinesCache.set(module, outlines);
     return outlines;
   }
-  const flat = meshes.filter((mesh) => meshTopZ(mesh) === 0);
-  const raised = meshes.filter((mesh) => meshTopZ(mesh) > 0);
+  const flat: Mesh[] = [];
+  const raised: Mesh[] = [];
+  for (const mesh of meshes) {
+    const topZ = meshTopZ(mesh);
+    if (topZ === 0) flat.push(mesh);
+    else if (topZ > 0) raised.push(mesh);
+  }
   const outlines = flat.map((mesh) => appendReversed(mesh.left, mesh.right));
   if (raised.length) outlines.push(appendReversed(raised[0]!.left, raised[raised.length - 1]!.right));
   rainbowOutlinesCache.set(module, outlines);
