@@ -163,8 +163,10 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     // 模块先旋转到与端口一致再平移；entry→exit 向量也要跟着旋转，弯道才不会吸偏
     const dx = exit.x - entry.x;
     const dy = exit.y - entry.y;
-    const rotatedDx = dx * Math.cos(angle) - dy * Math.sin(angle);
-    const rotatedDy = dx * Math.sin(angle) + dy * Math.cos(angle);
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const rotatedDx = dx * cos - dy * sin;
+    const rotatedDy = dx * sin + dy * cos;
     const fromExit = best.target.end === "exit";
     return {
       // 吸附后模块整体平移到端口上并转到对齐朝向；turn 仍叠加在入口
