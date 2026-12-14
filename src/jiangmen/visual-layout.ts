@@ -271,7 +271,8 @@ function buildFlatLayout(layout: any) {
     adjacency.get(connection.to)?.push({ id: connection.from, ownPort: otherPort, otherPort: ownPort });
   }
 
-  for (const piece of layout.modules.filter((item: Module) => item.databaseShape?.kind === "cliff")) {
+  for (const piece of layout.modules) {
+    if (piece.databaseShape?.kind !== "cliff") continue;
     for (const port of ["inlet", "outlet"]) {
       const portPoint = piece[port];
       if (!portPoint) continue;
