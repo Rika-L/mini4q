@@ -176,6 +176,7 @@ export class VehicleSimulation {
   private spawn: { position: Vec3; yaw: number } | null = null;
   private state: VehicleState;
   private params: PhysicsParams;
+  private lastParamsPatch: Partial<PhysicsParams> | null = null;
   private powered = false;
   private braking = false;
   private accumulator = 0;
@@ -233,6 +234,9 @@ export class VehicleSimulation {
   }
 
   setParams(patch: Partial<PhysicsParams>): void {
+    // 每帧都传入 store 里的同一个 params 对象；引用未变时无需重新合并。
+    if (patch === this.lastParamsPatch) return;
+    this.lastParamsPatch = patch;
     this.params = { ...this.params, ...patch };
   }
 
