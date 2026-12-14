@@ -117,7 +117,9 @@ export function fitProjection(
     maxX = -Infinity;
     minY = Infinity;
     maxY = -Infinity;
-    for (const point of points ?? []) {
+    const source = points ?? [];
+    for (let pointIndex = 0; pointIndex < source.length; pointIndex++) {
+      const point = source[pointIndex]!;
       if (point.x < minX) minX = point.x;
       if (point.x > maxX) maxX = point.x;
       if (point.y < minY) minY = point.y;
