@@ -491,9 +491,11 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     const nexts = adjacency.get(id);
     if (nexts) for (const next of nexts) componentQueue.push(next);
   }
-  const componentStarts = (layout.modules || []).filter(
-    (item: Module) => connectedIds.has(item.id) && (item.catalogId === "start" || item.catalogId === "start-120"),
-  );
+  const componentStarts: Module[] = [];
+  for (let startIndex = 0; startIndex < (layout.modules || []).length; startIndex++) {
+    const item = layout.modules[startIndex]!;
+    if (connectedIds.has(item.id) && (item.catalogId === "start" || item.catalogId === "start-120")) componentStarts.push(item);
+  }
   const anchor = componentStarts.length === 1
     ? componentStarts[0]!
     : componentStarts.find((item: Module) => distance2(item.inlet, module.inlet) < distance2(item.outlet, module.inlet));
