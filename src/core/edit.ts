@@ -22,11 +22,16 @@ function commit(track: Track, pieces: Piece[], now?: Date): Track {
 
 function mapPiece(track: Track, uid: string, map: (piece: Piece) => Piece): Piece[] | null {
   let found = false;
-  const pieces = track.pieces.map((piece) => {
-    if (piece.uid !== uid) return piece;
+  const pieces: Piece[] = new Array(track.pieces.length);
+  for (let index = 0; index < track.pieces.length; index++) {
+    const piece = track.pieces[index]!;
+    if (piece.uid !== uid) {
+      pieces[index] = piece;
+      continue;
+    }
     found = true;
-    return map(piece);
-  });
+    pieces[index] = map(piece);
+  }
   return found ? pieces : null;
 }
 
