@@ -73,10 +73,15 @@ function chainFromPort(layout: any, connections: any[], anchor: { module: Module
   let moduleById = sharedModuleMap;
   if (!moduleById) {
     moduleById = new Map<string, Module>();
-    for (const item of layout.modules || []) moduleById.set(item.id, item);
+    const sourceModules = layout.modules || [];
+    for (let moduleIndex = 0; moduleIndex < sourceModules.length; moduleIndex++) {
+      const item = sourceModules[moduleIndex]!;
+      moduleById.set(item.id, item);
+    }
   }
   const connectionsByEndpoint = new Map<string, any[]>();
-  for (const item of connections) {
+  for (let connectionIndex = 0; connectionIndex < connections.length; connectionIndex++) {
+    const item = connections[connectionIndex]!;
     if (item === excluded) continue;
     const fromPort = item.fromPort || "outlet";
     const toPort = item.toPort || "inlet";
@@ -626,7 +631,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     if (connectedIds.has(id)) continue;
     connectedIds.add(id);
     const nexts = adjacency.get(id);
-    if (nexts) for (const next of nexts) componentQueue.push(next);
+    if (nexts) for (let nextIndex = 0; nextIndex < nexts.length; nextIndex++) componentQueue.push(nexts[nextIndex]!);
   }
   const componentStarts: Module[] = [];
   for (let startIndex = 0; startIndex < (layout.modules || []).length; startIndex++) {
@@ -657,7 +662,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     ordered.add(id);
     const nexts = adjacency.get(id);
     if (!nexts) continue;
-    for (const next of nexts) {
+    for (let nextIndex = 0; nextIndex < nexts.length; nextIndex++) {
+      const next = nexts[nextIndex]!;
       if (sameKindSet.has(next)) orderedQueue.push(next);
     }
   }
@@ -679,7 +685,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     if (!current || !sameKind(current)) continue;
     const nexts = adjacency.get(id);
     if (!nexts) continue;
-    for (const next of nexts) {
+    for (let nextIndex = 0; nextIndex < nexts.length; nextIndex++) {
+      const next = nexts[nextIndex]!;
       if (visited.has(next) || !letterMap.has(id)) continue;
       const nextModule = moduleMap.get(next);
       if (!nextModule || !sameKind(nextModule)) continue;
@@ -875,12 +882,16 @@ export function bankedCurveVisuals(layout: any) {
     const moduleAt = (id: string) => transformedModules.get(id) ?? moduleIds.get(id)!;
     const meshesAt = (id: string) => transformedMeshes.get(id) ?? flatMeshes.get(id)!;
     const connections: any[] = [];
-    for (const connection of target.connections) if (connection.connected) connections.push(connection);
+    for (let connectionIndex = 0; connectionIndex < target.connections.length; connectionIndex++) {
+      const connection = target.connections[connectionIndex]!;
+      if (connection.connected) connections.push(connection);
+    }
     connections.sort((a: any, b: any) => Math.min(moduleOrder.get(a.from) ?? 0, moduleOrder.get(a.to) ?? 0) - Math.min(moduleOrder.get(b.from) ?? 0, moduleOrder.get(b.to) ?? 0));
 
     for (let pass = 0; pass < target.modules.length; pass++) {
       let changed = false;
-      for (const connection of connections) {
+      for (let connectionIndex = 0; connectionIndex < connections.length; connectionIndex++) {
+        const connection = connections[connectionIndex]!;
         let from = connection.from;
         let to = connection.to;
         let fromPort = connection.fromPort || "outlet";
@@ -1004,7 +1015,7 @@ export function bankedCurveVisuals(layout: any) {
         if (!aligned) continue;
 
         const movedIds = isAngleBankCatalogId(toModule.catalogId) ? components.get(to) || [to] : [to];
-        for (const id of movedIds) moved.add(id);
+        for (let movedIndex = 0; movedIndex < movedIds.length; movedIndex++) moved.add(movedIds[movedIndex]!);
         if (isAngleBankCatalogId(toModule.catalogId) && isAngleSlopeCatalogId(fromModule.catalogId)) {
           const current = moduleAt(from);
           transformedModules.set(from, {
@@ -1012,7 +1023,8 @@ export function bankedCurveVisuals(layout: any) {
             visualSeamBank: { ...(current.visualSeamBank || {}), [toPort]: moduleAt(to).visualBank },
           });
         }
-        for (const id of movedIds) {
+        for (let movedIndex = 0; movedIndex < movedIds.length; movedIndex++) {
+          const id = movedIds[movedIndex]!;
           const current = moduleAt(id);
           const rotatedBoundaries = new Array<Point[]>(current.boundaries.length);
           for (let boundaryIndex = 0; boundaryIndex < current.boundaries.length; boundaryIndex++) {
