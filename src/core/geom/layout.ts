@@ -45,6 +45,14 @@ export const CLOSE_TOLERANCE = {
  */
 export const PORT_JOIN_DISTANCE = 6;
 
+/** 端口距离阈值比较：只判断远近，用平方距离省去 Math.hypot 的开方。 */
+const portJoinRangeSq = PORT_JOIN_DISTANCE * PORT_JOIN_DISTANCE;
+function withinPortJoin(ax: number, ay: number, bx: number, by: number): boolean {
+  const dx = ax - bx;
+  const dy = ay - by;
+  return dx * dx + dy * dy <= portJoinRangeSq;
+}
+
 export interface Bounds {
   minX: number;
   maxX: number;
@@ -232,15 +240,15 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
         for (const j of buckets.get(key(gx + dx, gy + dy)) ?? []) {
           if (j <= i) continue; // 每对只处理一次
           const b = ports[j]!;
-          if (distance(a.x, a.y, b.x, b.y) > PORT_JOIN_DISTANCE) continue;
+          if (!withinPortJoin(a.x, a.y, b.x, b.y)) continue;
           // 模块不分头尾：entry↔exit 顺接、entry↔entry 头头相对、exit↔exit 尾尾相对都算连接。
           // 但两个模块「完全重叠」（入口与入口重合且出口与出口重合）不是赛道连接，
           // 若合并会把两个平行模块误判成一个 2 边闭环，需排除。
           if (a.end === b.end && a.index !== b.index) {
             const pa = pieces[a.index]!;
             const pb = pieces[b.index]!;
-            const entryOverlap = distance(pa.entry.x, pa.entry.y, pb.entry.x, pb.entry.y) <= PORT_JOIN_DISTANCE;
-            const exitOverlap = distance(pa.exit.x, pa.exit.y, pb.exit.x, pb.exit.y) <= PORT_JOIN_DISTANCE;
+            const entryOverlap = withinPortJoin(pa.entry.x, pa.entry.y, pb.entry.x, pb.entry.y);
+            const exitOverlap = withinPortJoin(pa.exit.x, pa.exit.y, pb.exit.x, pb.exit.y);
             if (entryOverlap && exitOverlap) continue;
           }
           merged.union(i, j);
@@ -409,8 +417,8 @@ export function isPortConnected(pieces: PieceLayout[], index: number, end: "entr
   return pieces.some((other) => {
     if (other.index === index || !other.def || other.samples.outline.length === 0) return false;
     return (
-      distance(port.x, port.y, other.entry.x, other.entry.y) <= PORT_JOIN_DISTANCE ||
-      distance(port.x, port.y, other.exit.x, other.exit.y) <= PORT_JOIN_DISTANCE
+      withinPortJoin(port.x, port.y, other.entry.x, other.entry.y) ||
+      withinPortJoin(port.x, port.y, other.exit.x, other.exit.y)
     );
   });
 }
@@ -446,7 +454,7 @@ export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
     for (let dx = -1; dx <= 1 && !found; dx++) {
       for (let dy = -1; dy <= 1 && !found; dy++) {
         for (const port of buckets.get(key(gx + dx, gy + dy)) ?? []) {
-          if (port.index !== piece.index && distance(entry.x, entry.y, port.pose.x, port.pose.y) <= PORT_JOIN_DISTANCE) {
+          if (port.index !== piece.index && withinPortJoin(entry.x, entry.y, port.pose.x, port.pose.y)) {
             found = true;
             break;
           }
