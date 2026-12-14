@@ -967,19 +967,22 @@ function renderDifficultyLabels(
   }
   if (layout.fallback.length) {
     const radius = 5.4 * unit;
+    const fallbackFill = light ? "#fffffff2" : "#101b2be8";
+    const fallbackStroke = light ? "#185aac" : "#8fe3ff";
+    const fallbackLineWidth = Math.max(0.6, 0.65 * unit);
+    ctx.font = `700 ${6.5 * unit}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     for (const item of layout.fallback) {
       const point = item.point!;
       ctx.beginPath();
       ctx.arc(point.x, point.y, radius, 0, 2 * Math.PI);
-      ctx.fillStyle = light ? "#fffffff2" : "#101b2be8";
+      ctx.fillStyle = fallbackFill;
       ctx.fill();
-      ctx.strokeStyle = light ? "#185aac" : "#8fe3ff";
-      ctx.lineWidth = Math.max(0.6, 0.65 * unit);
+      ctx.strokeStyle = fallbackStroke;
+      ctx.lineWidth = fallbackLineWidth;
       ctx.stroke();
-      ctx.fillStyle = light ? "#185aac" : "#8fe3ff";
-      ctx.font = `700 ${6.5 * unit}px sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
+      ctx.fillStyle = fallbackStroke;
       ctx.fillText(String(item.number), point.x, point.y + 0.3 * unit);
     }
     const legendFont = 8 * unit;
