@@ -643,15 +643,17 @@ export const useEditorStore = create<EditorState>()(
       selectBoxWithMode: (rect, mode) => {
         const { track } = get();
         const layout = buildLayout(track);
-        const hits = layout.pieces.filter(
-          (p) =>
+        // layout.pieces 按下标升序构建，filter 保序，命中下标天然有序，无需再排序。
+        const hitIndices: number[] = [];
+        for (const p of layout.pieces) {
+          if (
             p.def &&
             p.bounds.maxX >= rect.x &&
             p.bounds.minX <= rect.x + rect.w &&
             p.bounds.maxY >= rect.y &&
-            p.bounds.minY <= rect.y + rect.h,
-        );
-        const hitIndices = hits.map((p) => p.index).sort((a, b) => a - b);
+            p.bounds.minY <= rect.y + rect.h
+          ) hitIndices.push(p.index);
+        }
         if (mode === "replace") {
           if (hitIndices.length === 0) {
             set({ selection: null, selectedUid: null });
