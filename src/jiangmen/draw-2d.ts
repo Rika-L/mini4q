@@ -1991,7 +1991,8 @@ export function drawTrack2DDragPreview(
       ctx.stroke();
     }
   } else {
-    const boundaries = piece.boundaries.map(shiftPoints);
+    const boundaries = new Array<Point[]>(piece.boundaries.length);
+    for (let index = 0; index < piece.boundaries.length; index++) boundaries[index] = shiftPoints(piece.boundaries[index]!);
     tracePath(ctx, shiftOutline(piece.boundaries[0]!, piece.boundaries[piece.boundaries.length - 1]!), transform, true);
     ctx.fillStyle = piece.databaseShape?.key?.startsWith("bank-") ? piece.databaseShape.color || "#e9e5df" : "#e9e5df";
     ctx.fill();
