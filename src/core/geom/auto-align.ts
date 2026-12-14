@@ -71,17 +71,21 @@ function stacksAnotherPiece(pieces: PieceLayout[], index: number, entry: { x: nu
   });
 }
 
-function nearestPortDistance(pieces: PieceLayout[], index: number, point: { x: number; y: number }): number {
-  let best = Infinity;
+/**
+ * 近邻端口是否落在 PORT_JOIN_DISTANCE 内。调用方只与这个阈值比较，
+ * 因此用平方距离提前返回，省去开方和对所有端口求最小值。
+ */
+function anyPortWithin(pieces: PieceLayout[], index: number, point: { x: number; y: number }): boolean {
+  const rangeSq = PORT_JOIN_DISTANCE * PORT_JOIN_DISTANCE;
   for (const other of pieces) {
     if (other.index === index || !usable(other)) continue;
-    best = Math.min(
-      best,
-      distance(point.x, point.y, other.entry.x, other.entry.y),
-      distance(point.x, point.y, other.exit.x, other.exit.y),
-    );
+    for (const port of [other.entry, other.exit]) {
+      const dx = point.x - port.x;
+      const dy = point.y - port.y;
+      if (dx * dx + dy * dy <= rangeSq) return true;
+    }
   }
-  return best;
+  return false;
 }
 
 /**
@@ -211,7 +215,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
           if (
             wellConnectedSet.has(`${own.index}:${otherEnd}`) &&
             !followedByNext(pieces, own.index, otherEnd) &&
-            nearestPortDistance(pieces, own.index, movedOther) > PORT_JOIN_DISTANCE
+            !anyPortWithin(pieces, own.index, movedOther)
           ) continue;
 
           // 同向整块叠在另一个模块上 = 重复摆放，不是接缝
