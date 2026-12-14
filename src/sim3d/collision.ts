@@ -24,6 +24,7 @@ export interface Triangle {
 
 const CELL_SIZE = 0.4;
 const normalScratch: Vec3 = { x: 0, y: 0, z: 0 };
+const normalKey = (value: number) => Math.round(value * 20) + 32;
 
 function toWorld(point: { x: number; y: number; z?: number }): Vec3 {
   return { x: point.x * UNIT_SCALE, y: (point.z ?? 0) * UNIT_SCALE, z: point.y * UNIT_SCALE };
@@ -209,7 +210,6 @@ export class CollisionWorld {
       let touched = false;
       const corrections = this.correctionsScratch;
       corrections.clear();
-      const normalKey = (value: number) => Math.round(value * 20) + 32;
       for (const triangle of this.near(position.x, position.z, radius + 0.05)) {
         if (triangle.kind !== "wall") continue;
         if (triangle.crossable) continue;
