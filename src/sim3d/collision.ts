@@ -165,9 +165,10 @@ export class CollisionWorld {
     const minZ = Math.floor((z - radius) / CELL_SIZE);
     const maxZ = Math.floor((z + radius) / CELL_SIZE);
     for (let cx = minX; cx <= maxX; cx++) {
+      const column = this.grid.get(cx);
+      if (!column) continue;
       for (let cz = minZ; cz <= maxZ; cz++) {
-        const column = this.grid.get(cx);
-        const bucket = column?.get(cz);
+        const bucket = column.get(cz);
         if (!bucket) continue;
         for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
           const index = bucket[bucketIndex]!;
