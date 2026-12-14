@@ -139,8 +139,10 @@ function boundsOf(module: KLLayout["modules"][number]) {
   let maxX = -Infinity;
   let maxY = -Infinity;
   let found = false;
-  for (const boundary of module.boundaries) {
-    for (const point of boundary) {
+  for (let boundaryIndex = 0; boundaryIndex < module.boundaries.length; boundaryIndex++) {
+    const boundary = module.boundaries[boundaryIndex]!;
+    for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) {
+      const point = boundary[pointIndex]!;
       found = true;
       if (point.x < minX) minX = point.x;
       if (point.x > maxX) maxX = point.x;
