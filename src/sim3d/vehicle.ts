@@ -8,7 +8,7 @@ import {
   type VehicleState,
   type Vec3,
 } from "./freebody-types";
-import { stepDynamics, surfaceFrame, type DynamicsInput } from "./vehicle-dynamics";
+import { stepDynamics, surfaceFrame, type DynamicsInput, type SurfaceFrame } from "./vehicle-dynamics";
 
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
@@ -52,6 +52,13 @@ const dynamicsInput: DynamicsInput = {
   params: DEFAULT_PHYSICS_PARAMS,
   dt: FIXED_STEP,
 };
+const makeSurfaceFrameScratch = (): SurfaceFrame => ({
+  forward: { x: 0, z: 0 },
+  normal: { x: 0, y: 0, z: 0 },
+  slope: 0,
+  lateralNormal: 0,
+  lateralSlope: 0,
+});
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const scale = (a: Vec3, factor: number): Vec3 => ({ x: a.x * factor, y: a.y * factor, z: a.z * factor });
@@ -235,6 +242,10 @@ export class VehicleSimulation {
     pitch: 0,
     roll: 0,
   };
+  /** 三处 surfaceFrame 结果都在本子步内同步消费，跨子步复用避免每次分配。 */
+  private readonly surfaceScratch = makeSurfaceFrameScratch();
+  private readonly finalSurfaceScratch = makeSurfaceFrameScratch();
+  private readonly landingSurfaceScratch = makeSurfaceFrameScratch();
 
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
     this.world = new CollisionWorld(scene);
@@ -530,7 +541,7 @@ export class VehicleSimulation {
       let steeredForward = forward;
       let steeredRight = right;
 
-      const surface = surfaceFrame(ground.normal, state.yaw);
+      const surface = surfaceFrame(ground.normal, state.yaw, this.surfaceScratch);
       dynamicsInput.forwardSpeed = forwardSpeed;
       dynamicsInput.lateralSpeed = lateralSpeed;
       dynamicsInput.yawRate = state.yawRate;
@@ -619,7 +630,7 @@ export class VehicleSimulation {
       // rotate the chassis substantially within one step, and using the
       // pre-steer slope makes the car climb or fall along its old direction
       // while already pointing somewhere else on a banked ramp.
-      const finalSurface = surfaceFrame(ground.normal, state.yaw);
+      const finalSurface = surfaceFrame(ground.normal, state.yaw, this.finalSurfaceScratch);
       state.velocity.y = surfaceFollowRate(forwardSpeed, finalSurface, dot(state.velocity, steeredRight));
       // yawRate is recomputed from the actual heading change at the end of
       // this step (including guide, wall and recovery rotations).
@@ -816,7 +827,7 @@ export class VehicleSimulation {
     const airborneNow = landingGap > GROUND_SNAP && (landingGap > 0.12 || !afterGround);
     if (afterGround && !airborneNow && state.velocity.y <= 2.5) {
       state.position.y = afterGround.y + RIDE_HEIGHT;
-      const afterSurface = surfaceFrame(afterGround.normal, state.yaw);
+      const afterSurface = surfaceFrame(afterGround.normal, state.yaw, this.landingSurfaceScratch);
       const landingImpactSpeed = -state.velocity.y;
       const landingForward = forwardOf(state.yaw);
       state.velocity.y = surfaceFollowRate(

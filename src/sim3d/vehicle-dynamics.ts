@@ -54,15 +54,30 @@ const MIN_LATERAL_SHARE = 0.08;
  * Slope is `n·forward / n.y`: positive means the surface descends along travel,
  * so gravity accelerates the car. Negative means an uphill climb.
  */
-export function surfaceFrame(normal: { x: number; y: number; z: number }, heading: number): SurfaceFrame {
-  const forward = { x: Math.sin(heading), z: Math.cos(heading) };
+export function surfaceFrame(
+  normal: { x: number; y: number; z: number },
+  heading: number,
+  out?: SurfaceFrame,
+): SurfaceFrame {
+  const result = out ?? {
+    forward: { x: 0, z: 0 },
+    normal: { x: 0, y: 0, z: 0 },
+    slope: 0,
+    lateralNormal: 0,
+    lateralSlope: 0,
+  };
+  result.forward.x = Math.sin(heading);
+  result.forward.z = Math.cos(heading);
   const normalY = Math.max(0.2, normal.y);
-  const slope = clamp((normal.x * forward.x + normal.z * forward.z) / normalY, -2, 2);
+  result.normal.x = normal.x;
+  result.normal.y = normalY;
+  result.normal.z = normal.z;
+  result.slope = clamp((normal.x * result.forward.x + normal.z * result.forward.z) / normalY, -2, 2);
   // right = (cos heading, -sin heading); the normal's lateral component is
   // what converts centripetal acceleration into extra tyre load on a bank.
-  const lateralNormal = normal.x * forward.z - normal.z * forward.x;
-  const lateralSlope = -lateralNormal / normalY;
-  return { forward, normal: { ...normal, y: normalY }, slope, lateralNormal, lateralSlope };
+  result.lateralNormal = normal.x * result.forward.z - normal.z * result.forward.x;
+  result.lateralSlope = -result.lateralNormal / normalY;
+  return result;
 }
 
 /** Motor force curve: strong from rest, tapering to the rated force near top speed. */
