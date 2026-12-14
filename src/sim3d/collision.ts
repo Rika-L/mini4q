@@ -53,23 +53,6 @@ function toWorld(point: { x: number; y: number; z?: number }): Vec3 {
   return { x: point.x * UNIT_SCALE, y: (point.z ?? 0) * UNIT_SCALE, z: point.y * UNIT_SCALE };
 }
 
-function sub(a: Vec3, b: Vec3): Vec3 {
-  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
-}
-
-function cross(a: Vec3, b: Vec3): Vec3 {
-  return {
-    x: a.y * b.z - a.z * b.y,
-    y: a.z * b.x - a.x * b.z,
-    z: a.x * b.y - a.y * b.x,
-  };
-}
-
-function normalize(v: Vec3): Vec3 {
-  const length = Math.hypot(v.x, v.y, v.z);
-  return length > 1e-12 ? { x: v.x / length, y: v.y / length, z: v.z / length } : { x: 0, y: 1, z: 0 };
-}
-
 function makeTriangle(
   a: Vec3,
   b: Vec3,
@@ -79,9 +62,25 @@ function makeTriangle(
   laneIndex: number | null,
   crossable: boolean,
 ): Triangle | null {
-  const raw = cross(sub(b, a), sub(c, a));
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  const abz = b.z - a.z;
+  const acx = c.x - a.x;
+  const acy = c.y - a.y;
+  const acz = c.z - a.z;
+  let rawX = aby * acz - abz * acy;
+  let rawY = abz * acx - abx * acz;
+  let rawZ = abx * acy - aby * acx;
   // Face winding is not authoritative: flip downward normals so the road always has an up normal.
-  const normal = normalize(raw.y < 0 ? { x: -raw.x, y: -raw.y, z: -raw.z } : raw);
+  if (rawY < 0) {
+    rawX = -rawX;
+    rawY = -rawY;
+    rawZ = -rawZ;
+  }
+  const length = Math.hypot(rawX, rawY, rawZ);
+  const normal: Vec3 = length > 1e-12
+    ? { x: rawX / length, y: rawY / length, z: rawZ / length }
+    : { x: 0, y: 1, z: 0 };
   if (!Number.isFinite(normal.x + normal.y + normal.z)) return null;
   return {
     a, b, c, normal, uid, kind, laneIndex, crossable,
