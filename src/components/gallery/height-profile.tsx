@@ -4,13 +4,21 @@ import type { PieceDef } from "@/core/model/types";
 /** 高度剖面曲线：和编辑器共用 heightAt，直接反映预览模型的高差 */
 export function HeightProfile({ def }: { def: PieceDef }) {
   const steps = 48;
-  const values = Array.from({ length: steps + 1 }, (_, i) => heightAt(def.height, i / steps, 0));
-  const min = Math.min(0, ...values);
-  const max = Math.max(0, ...values);
+  const values: number[] = new Array(steps + 1);
+  let min = 0;
+  let max = 0;
+  for (let index = 0; index <= steps; index++) {
+    const value = heightAt(def.height, index / steps, 0);
+    values[index] = value;
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
   const range = Math.max(1, max - min);
-  const points = values
-    .map((z, i) => `${((i / steps) * 300).toFixed(1)},${(70 - ((z - min) / range) * 56).toFixed(1)}`)
-    .join(" ");
+  const parts: string[] = new Array(values.length);
+  for (let index = 0; index < values.length; index++) {
+    parts[index] = `${((index / steps) * 300).toFixed(1)},${(70 - ((values[index]! - min) / range) * 56).toFixed(1)}`;
+  }
+  const points = parts.join(" ");
 
   return (
     <div className="rounded-lg border bg-slate-50 p-3">
