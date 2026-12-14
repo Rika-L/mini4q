@@ -29,7 +29,7 @@ try {
     await page.evaluate(() => {
       const s = { frames: [], raf: 0 };
       window.__v2probe = s;
-      const tick = (raf) => {
+      const tick = () => {
         const d = window.__sim3dE2E;
         if (d && Number.isFinite(d.t)) s.frames.push({ t: d.t, uid: d.uid, hit: d.hit, y: d.y, hereY: d.hereY, rawGroundY: d.rawGroundY, prevGroundY: d.prevGroundY, originY: d.rayOriginY });
         s.raf = requestAnimationFrame(tick);

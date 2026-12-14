@@ -51,7 +51,6 @@ describe("all tracks under extreme tuning", () => {
               stall = 0;
             }
           }
-          const state = vehicle.getState();
           const label = `${layout.name} ${patch.name} lane ${lane}`;
           expect(longestStall, `${label} does not stall`).toBeLessThan(180);
           expect(airborne, `${label} stays mostly grounded`).toBeLessThan(600);
