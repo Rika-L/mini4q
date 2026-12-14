@@ -356,6 +356,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const inletConnected = connectedPorts.has(`${piece.id}:inlet`);
     const outletConnected = connectedPorts.has(`${piece.id}:outlet`);
     const worldBaseZ = Math.max(0, piece.inlet.z / MM_TO_UNITS - (shape.originZ || 0));
+    const startBand = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : null;
     for (let segment = 1; segment < indices.length; segment++) {
       const from = indices[segment - 1]!;
       const to = indices[segment]!;
@@ -385,7 +386,6 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const colorT = (to - 0.5) / lastIndex;
       // 起点不再画箭头：整块按车道铺彩虹色带。t 取车道在赛道宽度中的位置，
       // surfaceColor 的 start 分支据此映射为「红→蓝」的纯色，各车道沿行进方向颜色一致。
-      const startBand = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : null;
       const roadColor =
         startBand !== null
           ? surfaceColor(shape, dbLocalZ, startBand)
