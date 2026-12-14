@@ -123,19 +123,27 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
   const from = anchor.module[anchor.port];
   const to = target.module[target.port];
   const delta = angleDelta(to.heading + (anchor.port === target.port ? 180 : 0) - from.heading);
+  const radians = Math.PI / 180;
+  const rotateFromInlet = anchor.port === "inlet";
 
-  const rotatePoint = (point: Point, t: number) => {
-    if (!point || seen.has(point)) return;
-    seen.add(point);
-    const angle = delta * (anchor.port === "inlet" ? 1 - t : t) * (Math.PI / 180);
-    const cosine = Math.cos(angle);
-    const sine = Math.sin(angle);
-    const x = point.x - from.x;
-    const y = point.y - from.y;
-    point.x = from.x + x * cosine - y * sine;
-    point.y = from.y + x * sine + y * cosine;
+  const rotateList = (list: Point[]) => {
+    if (!Array.isArray(list)) return;
+    const count = list.length;
+    const divisor = count > 1 ? count - 1 : 1;
+    for (let index = 0; index < count; index++) {
+      const point = list[index]!;
+      if (!point || seen.has(point)) continue;
+      seen.add(point);
+      const t = count > 1 ? index / divisor : 0;
+      const angle = delta * (rotateFromInlet ? 1 - t : t) * radians;
+      const cosine = Math.cos(angle);
+      const sine = Math.sin(angle);
+      const x = point.x - from.x;
+      const y = point.y - from.y;
+      point.x = from.x + x * cosine - y * sine;
+      point.y = from.y + x * sine + y * cosine;
+    }
   };
-  const rotateList = (list: Point[]) => Array.isArray(list) && list.forEach((point, index) => rotatePoint(point, list.length > 1 ? index / (list.length - 1) : 0));
 
   if (Math.abs(delta) > 1e-9) {
     rotateList(anchor.module.centerline);
@@ -155,8 +163,9 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
 
   chain.forEach(({ module: item, entry }, index) => {
     const length = lengths[index]!;
-    const factor = (t: number) => 1 - (travelled + (entry === "inlet" ? t : 1 - t) * length) / total;
     const moved = new Set<Point>();
+    const shiftFromInlet = entry === "inlet";
+    const factor = (t: number) => 1 - (travelled + (shiftFromInlet ? t : 1 - t) * length) / total;
     const shift = (point: Point, t: number) => {
       if (!point || moved.has(point)) return;
       moved.add(point);
@@ -164,7 +173,20 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
       point.x += dx * ratio;
       point.y += dy * ratio;
     };
-    const shiftList = (list: Point[]) => Array.isArray(list) && list.forEach((point, i) => shift(point, list.length > 1 ? i / (list.length - 1) : 0));
+    const shiftList = (list: Point[]) => {
+      if (!Array.isArray(list)) return;
+      const count = list.length;
+      const divisor = count > 1 ? count - 1 : 1;
+      for (let i = 0; i < count; i++) {
+        const point = list[i]!;
+        if (!point || moved.has(point)) continue;
+        moved.add(point);
+        const t = count > 1 ? i / divisor : 0;
+        const ratio = factor(t);
+        point.x += dx * ratio;
+        point.y += dy * ratio;
+      }
+    };
     shiftList(item.centerline);
     for (const boundary of item.boundaries || []) shiftList(boundary);
     for (const mesh of meshesByModule.get(item.id) ?? emptyMeshes) {
