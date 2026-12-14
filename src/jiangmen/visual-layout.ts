@@ -1241,13 +1241,24 @@ function prepareVisualLayoutUncached(layout: any) {
         const withHeading = (point: Point) => ({ ...place(point), heading: point.heading + delta });
         if (Math.hypot(fromPort.x - toPort.x, fromPort.y - toPort.y, link.drop ? 0 : fromPort.z - toPort.z) < 1e-9 && Math.abs(delta) < 1e-9) continue;
 
+        const placedCenterline = new Array<Point>(neighbor.centerline.length);
+        for (let pointIndex = 0; pointIndex < neighbor.centerline.length; pointIndex++) {
+          placedCenterline[pointIndex] = place(neighbor.centerline[pointIndex]!);
+        }
+        const placedBoundaries = new Array<Point[]>(neighbor.boundaries.length);
+        for (let boundaryIndex = 0; boundaryIndex < neighbor.boundaries.length; boundaryIndex++) {
+          const boundary = neighbor.boundaries[boundaryIndex]!;
+          const mapped = new Array<Point>(boundary.length);
+          for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) mapped[pointIndex] = place(boundary[pointIndex]!);
+          placedBoundaries[boundaryIndex] = mapped;
+        }
         moduleMap.set(link.id, {
           ...neighbor,
           pose: { ...place(neighbor.pose), angle: neighbor.pose.angle + delta },
           inlet: withHeading(neighbor.inlet),
           outlet: withHeading(neighbor.outlet),
-          centerline: neighbor.centerline.map(place),
-          boundaries: neighbor.boundaries.map((boundary: Point[]) => boundary.map(place)),
+          centerline: placedCenterline,
+          boundaries: placedBoundaries,
         });
         const sourceMeshes = meshMap.get(link.id)!;
         const placedMeshes = new Array<Mesh>(sourceMeshes.length);
