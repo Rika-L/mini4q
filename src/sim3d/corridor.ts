@@ -61,16 +61,14 @@ export class CorridorGuide {
     let bestDistance = Infinity;
     // 只比较相对远近，用平方距离避免每个候选点做三次分量平方再开方。
     // 阈值 1.2 同样用平方值比较，选取结果与原实现一致。
-    const score = (point: Vec3): number => {
-      const dx = point.x - position.x;
-      const dy = (point.y - position.y) * 1.5;
-      const dz = point.z - position.z;
-      return dx * dx + dy * dy + dz * dz;
-    };
     const from = Math.max(0, this.cursor - 40);
     const to = Math.min(this.waypoints.length - 1, this.cursor + 40);
     for (let index = from; index <= to; index++) {
-      const distance = score(this.waypoints[index]!);
+      const point = this.waypoints[index]!;
+      const dx = point.x - position.x;
+      const dy = (point.y - position.y) * 1.5;
+      const dz = point.z - position.z;
+      const distance = dx * dx + dy * dy + dz * dz;
       if (distance < bestDistance) {
         bestDistance = distance;
         bestIndex = index;
@@ -79,7 +77,11 @@ export class CorridorGuide {
     if (bestDistance > 1.2 * 1.2) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
-        const distance = score(this.waypoints[index]!);
+        const point = this.waypoints[index]!;
+        const dx = point.x - position.x;
+        const dy = (point.y - position.y) * 1.5;
+        const dz = point.z - position.z;
+        const distance = dx * dx + dy * dy + dz * dz;
         if (distance < bestDistance) {
           bestDistance = distance;
           bestIndex = index;
