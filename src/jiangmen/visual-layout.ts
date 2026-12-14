@@ -1218,13 +1218,17 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   };
   const modulePairCode = (a: number, b: number) => (a < b ? a * 1e6 + b : b * 1e6 + a);
   const connected = new Set<number>();
-  for (const item of connections || []) {
+  const sourceConnections = connections || [];
+  for (let connectionIndex = 0; connectionIndex < sourceConnections.length; connectionIndex++) {
+    const item = sourceConnections[connectionIndex]!;
     if (!item.connected) continue;
     connected.add(modulePairCode(indexOf(item.from), indexOf(item.to)));
   }
   const buckets = new Map<number, number[]>();
   const zones: any[] = [];
-  for (const mesh of meshes || []) {
+  const sourceMeshes = meshes || [];
+  for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
+    const mesh = sourceMeshes[meshIndex]!;
     const moduleIdx = indexOf(mesh.moduleId);
     for (let index = 1; index < mesh.left.length; index++) {
       const p0 = mesh.left[index - 1]!;
@@ -1287,7 +1291,8 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   for (const [key, regions] of pairs) {
     const [upper, lower] = key.split("|");
     const merged: any[] = [];
-    for (const region of regions) {
+    for (let regionIndex = 0; regionIndex < regions.length; regionIndex++) {
+      const region = regions[regionIndex]!;
       let existing: any = null;
       for (let index = 0; index < merged.length; index++) {
         const item = merged[index]!;
@@ -1305,7 +1310,8 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
       existing.minY = Math.min(existing.minY, region.minY);
       existing.maxY = Math.max(existing.maxY, region.maxY);
     }
-    for (const region of merged) {
+    for (let regionIndex = 0; regionIndex < merged.length; regionIndex++) {
+      const region = merged[regionIndex]!;
       result.push({
         upper,
         lower,
