@@ -840,8 +840,9 @@ export const useEditorStore = create<EditorState>()(
         const uids = new Set(indices.map((index) => get().track.pieces[index]!.uid));
         const result = duplicatePieces(get().track, uids);
         if (!result) return;
-        const first = result.track.pieces.findIndex((piece) => piece.uid === result.newUids[0]);
-        const last = result.track.pieces.findIndex((piece) => piece.uid === result.newUids[result.newUids.length - 1]);
+        const resultIndices = trackPieceIndex(result.track);
+        const first = resultIndices.get(result.newUids[0]!) ?? -1;
+        const last = resultIndices.get(result.newUids[result.newUids.length - 1]!) ?? -1;
         const contiguous = result.newUids.length === last - first + 1;
         set({
           track: result.track,
@@ -880,8 +881,9 @@ export const useEditorStore = create<EditorState>()(
         }));
         const result = pastePieces(track, shifted, selectedUid);
         if (!result) return;
-        const first = result.track.pieces.findIndex((piece) => piece.uid === result.pieces[0]!.uid);
-        const last = result.track.pieces.findIndex((piece) => piece.uid === result.pieces[result.pieces.length - 1]!.uid);
+        const resultIndices = trackPieceIndex(result.track);
+        const first = resultIndices.get(result.pieces[0]!.uid) ?? -1;
+        const last = resultIndices.get(result.pieces[result.pieces.length - 1]!.uid) ?? -1;
         set({
           track: result.track,
           clipboardPastes: pastedCount + 1,
