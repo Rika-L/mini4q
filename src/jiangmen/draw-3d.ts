@@ -24,6 +24,11 @@ const ZERO_VIEWPORT: ScreenPoint = { x: 0, y: 0 };
 const AUTO_YAW_PITCH = Math.PI / 6;
 const AUTO_YAW_SIN_PITCH = Math.sin(AUTO_YAW_PITCH);
 const AUTO_YAW_COS_PITCH = Math.cos(AUTO_YAW_PITCH);
+const AUTO_YAW_ANGLES = new Map<number, { angle: number; cos: number; sin: number }>();
+for (let degrees = -85; degrees <= 85; degrees += 5) {
+  const angle = (degrees * Math.PI) / 180;
+  AUTO_YAW_ANGLES.set(degrees, { angle, cos: Math.cos(angle), sin: Math.sin(angle) });
+}
 
 const zOf = (point: KLPoint) => Number(point.z) || 0;
 
@@ -132,9 +137,7 @@ function resolveAutoYaw(scene: KLVisualScene, points: KLPoint[], width: number, 
   let yaw = yaw0;
   for (let degrees = -85; degrees <= 85; degrees += 5) {
     if (Math.abs(degrees) < 25 || Math.abs(degrees) > 70) continue;
-    const angle = (degrees * Math.PI) / 180;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
+    const { angle, cos, sin } = AUTO_YAW_ANGLES.get(degrees)!;
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
