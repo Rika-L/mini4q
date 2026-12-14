@@ -124,7 +124,8 @@ function chainFromPort(layout: any, connections: any[], anchor: { module: Module
 function alignChain(layout: any, anchor: { module: Module; port: string }, target: { module: Module; port: string }, chain: Array<{ module: Module; entry: string }>, lengths: number[], total: number) {
   const seen = new Set<Point>();
   const meshesByModule = new Map<string, any[]>();
-  for (const mesh of layout.meshes) {
+  for (let meshIndex = 0; meshIndex < layout.meshes.length; meshIndex++) {
+    const mesh = layout.meshes[meshIndex]!;
     let bucket = meshesByModule.get(mesh.moduleId);
     if (!bucket) meshesByModule.set(mesh.moduleId, (bucket = []));
     bucket.push(mesh);
@@ -157,8 +158,11 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
 
   if (Math.abs(delta) > 1e-9) {
     rotateList(anchor.module.centerline);
-    for (const boundary of anchor.module.boundaries || []) rotateList(boundary);
-    for (const mesh of meshesByModule.get(anchor.module.id) ?? emptyMeshes) {
+    const anchorBoundaries = anchor.module.boundaries || [];
+    for (let boundaryIndex = 0; boundaryIndex < anchorBoundaries.length; boundaryIndex++) rotateList(anchorBoundaries[boundaryIndex]!);
+    const anchorMeshes = meshesByModule.get(anchor.module.id) ?? emptyMeshes;
+    for (let meshIndex = 0; meshIndex < anchorMeshes.length; meshIndex++) {
+      const mesh = anchorMeshes[meshIndex]!;
       rotateList(mesh.left);
       rotateList(mesh.right);
       rotateList(mesh.points);
@@ -199,8 +203,11 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
       }
     };
     shiftList(item.centerline);
-    for (const boundary of item.boundaries || []) shiftList(boundary);
-    for (const mesh of meshesByModule.get(item.id) ?? emptyMeshes) {
+    const itemBoundaries = item.boundaries || [];
+    for (let boundaryIndex = 0; boundaryIndex < itemBoundaries.length; boundaryIndex++) shiftList(itemBoundaries[boundaryIndex]!);
+    const itemMeshes = meshesByModule.get(item.id) ?? emptyMeshes;
+    for (let meshIndex = 0; meshIndex < itemMeshes.length; meshIndex++) {
+      const mesh = itemMeshes[meshIndex]!;
       shiftList(mesh.left);
       shiftList(mesh.right);
       shiftList(mesh.points);
