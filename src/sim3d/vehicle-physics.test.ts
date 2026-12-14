@@ -31,6 +31,27 @@ function rampScene(slope: number): KLVisualScene {
   } as KLVisualScene;
 }
 
+function longRampScene(slope: number): KLVisualScene {
+  const points = (x0: number, x1: number, y0: number, y1: number) => [
+    { x: x0 * 100, y: -200, z: y0 * 100 },
+    { x: x1 * 100, y: -200, z: y1 * 100 },
+    { x: x1 * 100, y: 200, z: y1 * 100 },
+    { x: x0 * 100, y: 200, z: y0 * 100 },
+  ];
+  const faces = [];
+  for (let index = -20; index < 300; index++) {
+    faces.push({
+      type: "road", moduleId: `r${index}`, laneIndex: 2, color: "#fff",
+      points: points(index, index + 1, index * slope, (index + 1) * slope),
+    });
+  }
+  return {
+    faces, lines: [], ground: [], supports: [], labels: [], difficultyLabels: [], roadPrints: [],
+    bounds: { minX: -2000, maxX: 30000, minY: -100, maxY: 500 },
+    extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+  } as KLVisualScene;
+}
+
 function coastOnRamp(slope: number): VehicleSimulation {
   const vehicle = new VehicleSimulation(rampScene(slope));
   vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
@@ -1043,6 +1064,34 @@ describe("vehicle dynamics", () => {
       expect(result.forwardSpeed, `speed ${speed} never reverses`).toBeGreaterThanOrEqual(-params.maxSpeed * 0.35 - 1e-6);
       expect(Math.abs(result.lateralAcceleration), `speed ${speed} lateral within grip`).toBeLessThanOrEqual(result.lateralGripLimit + 1e-6);
       expect(result.lateralGripLimit, `speed ${speed} retains steering grip`).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps a fast car glued to a sustained uphill ramp", () => {
+    // The 0.55 m/s surface-follow cap only limits short crests from launching
+    // the car. On a long ramp the position snap must keep the wheels on the
+    // road at any UI-reachable speed; a finite test ramp that ends mid-run
+    // would wrongly look like false airborne frames, so give it plenty of
+    // runway and assert the car never leaves the surface.
+    for (const slope of [0.1, 0.3, 0.5]) {
+      const vehicle = new VehicleSimulation(longRampScene(slope), {
+        maxSpeed: 15, engineForce: 8, stallForce: 8,
+      });
+      vehicle.reset({ x: 0, y: 0.045, z: 0 }, Math.PI / 2);
+      vehicle.setPlaying(true);
+      let airborneFrames = 0;
+      let maxGap = 0;
+      for (let step = 0; step < 8 * 60; step++) {
+        vehicle.update(1 / 60);
+        const state = vehicle.getState();
+        if (!state.grounded) airborneFrames++;
+        maxGap = Math.max(maxGap, Math.abs(state.position.y - 0.045 - state.surfaceY));
+      }
+      const state = vehicle.getState();
+      expect(airborneFrames, `slope ${slope} stays grounded at 15 m/s`).toBe(0);
+      expect(maxGap, `slope ${slope} wheels stay on the surface`).toBeLessThan(0.01);
+      expect(state.speed, `slope ${slope} keeps climbing`).toBeGreaterThan(5);
+      expect(state.position.y, `slope ${slope} gains height`).toBeGreaterThan(5);
     }
   });
 });
