@@ -58,9 +58,17 @@ export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14):
     const offset = (-laneCount * spacing) / 2 + index * spacing;
     return laneCurve(offset, offset + spacing, width);
   });
-  const ends = [-spacing / 2, spacing / 2].map((offset) =>
-    paths[paths.length - 1]!.map((point) => ({ x: point.x, y: point.y + offset })),
-  );
+  const lastPath = paths[paths.length - 1]!;
+  const ends = new Array<CrossoverPoint[]>(2);
+  for (let side = 0; side < 2; side++) {
+    const offset = side === 0 ? -spacing / 2 : spacing / 2;
+    const mapped = new Array<CrossoverPoint>(lastPath.length);
+    for (let index = 0; index < lastPath.length; index++) {
+      const point = lastPath[index]!;
+      mapped[index] = { x: point.x, y: point.y + offset };
+    }
+    ends[side] = mapped;
+  }
 
   const result = [parallel, ends].map((boundaries) => ({
     boundaries,
