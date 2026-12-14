@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, insertPiece, removePiece, rotatePiece, rotateTrack, toggleFlip, updatePiece } from "./edit";
+import { clearTrack, insertPiece, removePiece, rotatePiece, rotateTrack, toggleFlip, updatePiece, updatePieces } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
@@ -146,6 +146,35 @@ describe("toggleFlip 与 updatePiece", () => {
     const track = build("corner-90");
     const result = updatePiece(track, track.pieces[1].uid, { turn: 45 });
     expect(result.pieces[1]).toMatchObject({ turn: 45, flip: false });
+  });
+});
+
+describe("updatePieces", () => {
+  it("一次提交多个 uid 的补丁", () => {
+    const track = build("straight-full", "corner-90");
+    const [first, second] = track.pieces;
+    const result = updatePieces(
+      track,
+      [[first!.uid, { turn: 30 }], [second!.uid, { flip: true }]],
+      context,
+    );
+    expect(result.pieces[0]).toMatchObject({ turn: 30 });
+    expect(result.pieces[1]).toMatchObject({ flip: true });
+    expect(result.updatedAt).toBe(NOW.toISOString());
+    expect(track.pieces[0]!.turn).not.toBe(30);
+  });
+
+  it("同一 uid 重复补丁按后来的覆盖", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[0]!.uid;
+    const result = updatePieces(track, [[uid, { turn: 30 }], [uid, { flip: true }]], context);
+    expect(result.pieces[0]).toMatchObject({ turn: 30, flip: true });
+  });
+
+  it("空补丁或不存在的 uid 原样返回", () => {
+    const track = build("straight-full");
+    expect(updatePieces(track, [], context)).toBe(track);
+    expect(updatePieces(track, [["no-such-uid", { turn: 30 }]], context)).toBe(track);
   });
 });
 

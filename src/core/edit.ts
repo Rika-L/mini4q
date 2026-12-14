@@ -14,6 +14,8 @@ export interface EditContext {
   now?: Date;
 }
 
+export type PiecePatch = Partial<Omit<Piece, "uid">>;
+
 function commit(track: Track, pieces: Piece[], now?: Date): Track {
   return { ...track, pieces, updatedAt: (now ?? new Date()).toISOString() };
 }
@@ -115,11 +117,36 @@ export function removePieces(track: Track, uids: ReadonlySet<string>, context: E
 export function updatePiece(
   track: Track,
   uid: string,
-  patch: Partial<Omit<Piece, "uid">>,
+  patch: PiecePatch,
   context: EditContext = {},
 ): Track {
   const pieces = mapPiece(track, uid, (piece) => ({ ...piece, ...patch }));
   return pieces ? commit(track, pieces, context.now) : track;
+}
+
+/**
+ * 一次性把多个 uid 的补丁写回赛道，只遍历一次 track.pieces、只提交一次。
+ * 同一 uid 出现多次时后一次补丁覆盖前一次，等价于连续调用 updatePiece。
+ */
+export function updatePieces(
+  track: Track,
+  patches: Iterable<readonly [string, PiecePatch]>,
+  context: EditContext = {},
+): Track {
+  const byUid = new Map<string, PiecePatch>();
+  for (const [uid, patch] of patches) {
+    const prev = byUid.get(uid);
+    byUid.set(uid, prev ? { ...prev, ...patch } : patch);
+  }
+  if (byUid.size === 0) return track;
+  let changed = false;
+  const pieces = track.pieces.map((piece) => {
+    const patch = byUid.get(piece.uid);
+    if (!patch) return piece;
+    changed = true;
+    return { ...piece, ...patch };
+  });
+  return changed ? commit(track, pieces, context.now) : track;
 }
 
 /** 调整模块入口处的附加转角。delta 为正数逆时针（逆旋），为负数顺时针（顺旋） */

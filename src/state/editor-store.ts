@@ -1,6 +1,6 @@
 import { autoAlignTrack, buildLayout, isPortConnected, snapFreePose, type SnapTarget, type TrackLayout } from "@/core/geom";
 import { advance, samplePiece } from "@/core/geom/sample";
-import { clearTrack, duplicatePieces, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece } from "@/core/edit";
+import { clearTrack, duplicatePieces, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "@/core/edit";
 import { createTrack } from "@/core/model/factory";
 import { defaultTrack } from "@/core/presets";
 import { getPieceDef } from "@/core/catalog";
@@ -188,6 +188,22 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
     if (at >= 0) pieces[at] = { ...pieces[at], free: drag.following.pose };
   }
   return { ...track, pieces };
+}
+
+/** 把已缓存的拖动位姿一次性写回赛道：一次遍历、一次提交，避免多块拖动时反复全量 map。 */
+function committedDragTrack(track: Track, drag: DragState): Track {
+  const patches: Array<[string, PiecePatch]> = [];
+  if (drag.groupPoses) {
+    drag.groupPoses.forEach((pose, uid) => {
+      const flip = drag.groupFlips?.get(uid);
+      patches.push([uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) }]);
+    });
+  } else {
+    patches.push([drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip }]);
+  }
+  if (drag.following) patches.push([drag.following.uid, { free: drag.following.pose }]);
+  for (const follower of drag.followers ?? []) patches.push([follower.uid, { free: follower.pose }]);
+  return updatePieces(track, patches);
 }
 
 export type ColorMode = "family" | "height";
@@ -503,22 +519,7 @@ export const useEditorStore = create<EditorState>()(
       endDrag: () => {
         const drag = get().drag;
         if (!drag) return;
-        // 多选整组：把所有选中模块的当前位姿一次性写回
-        if (drag.groupPoses) {
-          let track = get().track;
-          drag.groupPoses.forEach((pose, uid) => {
-            const flip = drag.groupFlips?.get(uid);
-            track = updatePiece(track, uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) });
-          });
-          if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
-          for (const follower of drag.followers ?? []) track = updatePiece(track, follower.uid, { free: follower.pose });
-          set({ drag: null, track });
-          return;
-        }
-        // 手工拖动视为用户接管了弯道方向，固定镜像，避免之后自动转向又把它翻过去
-        let track = updatePiece(get().track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
-        if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
-        set({ drag: null, track });
+        set({ drag: null, track: committedDragTrack(get().track, drag) });
       },
 
       setTrack: (track) => {
@@ -1222,20 +1223,7 @@ function clearHistory(): void {
 function finishDragOfSelected(get: () => EditorState): void {
   const { drag } = get();
   if (!drag) return;
-  let track = get().track;
-  // 多选整组拖动：先把组内所有模块的当前位姿落盘，再清 drag。
-  // 否则组内其余模块会回退到拖动前的位置（只有主拖模块被 update）。
-  if (drag.groupPoses) {
-    drag.groupPoses.forEach((pose, uid) => {
-      const flip = drag.groupFlips?.get(uid);
-      track = updatePiece(track, uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) });
-    });
-  } else {
-    track = updatePiece(track, drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip });
-  }
-  if (drag.following) track = updatePiece(track, drag.following.uid, { free: drag.following.pose });
-  for (const follower of drag.followers ?? []) track = updatePiece(track, follower.uid, { free: follower.pose });
-  useEditorStore.setState({ drag: null, track });
+  useEditorStore.setState({ drag: null, track: committedDragTrack(get().track, drag) });
 }
 
 /** 撤销或重做后，选中/拖拽的模块可能已经不存在，这时取消选中并结束拖拽 */
