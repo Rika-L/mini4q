@@ -186,7 +186,8 @@ export function solveTrackLayoutTS(
   let lengthUnknown = false;
   let trackLengthUnknown = false;
 
-  for (const moduleInput of input.modules) {
+  for (let moduleInputIndex = 0; moduleInputIndex < input.modules.length; moduleInputIndex++) {
+    const moduleInput = input.modules[moduleInputIndex]!;
     let def = definitions[moduleInput.catalogId];
     if (!def || !(def.laneCounts as number[] | undefined)?.includes(laneCount) || !Number.isFinite(moduleInput.x) || !Number.isFinite(moduleInput.y)) {
       layout.issues.push({ code: "unsupported-module", moduleIds: moduleInput.id ? [moduleInput.id] : [] });
