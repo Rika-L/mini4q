@@ -1118,12 +1118,14 @@ function polygonsOverlap(a: Point[], b: Point[]) {
       let aMax = -Infinity;
       let bMin = Infinity;
       let bMax = -Infinity;
-      for (const point of a) {
+      for (let pointIndex = 0; pointIndex < a.length; pointIndex++) {
+        const point = a[pointIndex]!;
         const projection = (point.x * dx + point.y * dy) * invLength;
         aMin = Math.min(aMin, projection);
         aMax = Math.max(aMax, projection);
       }
-      for (const point of b) {
+      for (let pointIndex = 0; pointIndex < b.length; pointIndex++) {
+        const point = b[pointIndex]!;
         const projection = (point.x * dx + point.y * dy) * invLength;
         bMin = Math.min(bMin, projection);
         bMax = Math.max(bMax, projection);
