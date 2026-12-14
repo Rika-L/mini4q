@@ -464,7 +464,7 @@ function buildFlatLayout(layout: any) {
     const fromIsEarlier = (moduleOrder.get(anchor.module.id) ?? 0) >= (moduleOrder.get(target.module.id) ?? 0);
     const first = fromIsEarlier ? anchor : target;
     const second = fromIsEarlier ? target : anchor;
-    const chainInfo = chainFromPort(result, connected.filter((item) => item !== connection), first, moduleById);
+    const chainInfo = chainFromPort(result, connected, first, moduleById, connection);
     alignChain(result, first, second, chainInfo.chain, chainInfo.lengths, chainInfo.total);
   }
   return result;
