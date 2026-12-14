@@ -36,6 +36,7 @@ const BANK_BASE_5: Record<string, string> = {
 };
 
 const clonePoint = (point: Point) => (point ? { ...point } : point);
+const translatePoint = (point: Point, dx: number, dy: number): Point => ({ ...point, x: point.x + dx, y: point.y + dy });
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 const distance2 = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const distance2Sq = (a: Point, b: Point) => {
@@ -448,23 +449,22 @@ function buildFlatLayout(layout: any) {
         const dx = current[link.ownPort].x - neighbor[link.otherPort].x;
         const dy = current[link.ownPort].y - neighbor[link.otherPort].y;
         if (Math.abs(dx) + Math.abs(dy) < 1e-9) continue;
-        const translate = (point: Point) => ({ ...point, x: point.x + dx, y: point.y + dy });
         const translatedCenterline = new Array<Point>(neighbor.centerline.length);
         for (let pointIndex = 0; pointIndex < neighbor.centerline.length; pointIndex++) {
-          translatedCenterline[pointIndex] = translate(neighbor.centerline[pointIndex]!);
+          translatedCenterline[pointIndex] = translatePoint(neighbor.centerline[pointIndex]!, dx, dy);
         }
         const translatedBoundaries = new Array<Point[]>(neighbor.boundaries.length);
         for (let boundaryIndex = 0; boundaryIndex < neighbor.boundaries.length; boundaryIndex++) {
           const boundary = neighbor.boundaries[boundaryIndex]!;
           const mapped = new Array<Point>(boundary.length);
-          for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) mapped[pointIndex] = translate(boundary[pointIndex]!);
+          for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) mapped[pointIndex] = translatePoint(boundary[pointIndex]!, dx, dy);
           translatedBoundaries[boundaryIndex] = mapped;
         }
         const updated = {
           ...neighbor,
-          pose: translate(neighbor.pose),
-          inlet: translate(neighbor.inlet),
-          outlet: translate(neighbor.outlet),
+          pose: translatePoint(neighbor.pose, dx, dy),
+          inlet: translatePoint(neighbor.inlet, dx, dy),
+          outlet: translatePoint(neighbor.outlet, dx, dy),
           centerline: translatedCenterline,
           boundaries: translatedBoundaries,
           aabb: neighbor.aabb
@@ -483,12 +483,12 @@ function buildFlatLayout(layout: any) {
         for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
           const mesh = sourceMeshes[meshIndex]!;
           const left = new Array<Point>(mesh.left.length);
-          for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = translate(mesh.left[pointIndex]!);
+          for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = translatePoint(mesh.left[pointIndex]!, dx, dy);
           const right = new Array<Point>(mesh.right.length);
-          for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) right[pointIndex] = translate(mesh.right[pointIndex]!);
+          for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) right[pointIndex] = translatePoint(mesh.right[pointIndex]!, dx, dy);
           const points = mesh.points || [];
           const mappedPoints = new Array<Point>(points.length);
-          for (let pointIndex = 0; pointIndex < points.length; pointIndex++) mappedPoints[pointIndex] = translate(points[pointIndex]!);
+          for (let pointIndex = 0; pointIndex < points.length; pointIndex++) mappedPoints[pointIndex] = translatePoint(points[pointIndex]!, dx, dy);
           translatedMeshes[meshIndex] = { ...mesh, left, right, points: mappedPoints };
         }
         meshMap.set(link.id, translatedMeshes);
