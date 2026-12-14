@@ -346,7 +346,8 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
   let changed = true;
   while (changed) {
     changed = false;
-    for (const piece of pieces) {
+    for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+      const piece = pieces[pieceIndex]!;
       const entry = entryId.get(piece.index);
       const exit = exitId.get(piece.index);
       if (entry === undefined || exit === undefined) continue;
@@ -360,7 +361,8 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
   }
 
   // 3. 完全断开的模块自成一个连通分量，没有上游可参照，从地面重新算起
-  for (const piece of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const piece = pieces[pieceIndex]!;
     const entry = entryId.get(piece.index);
     if (entry === undefined) continue;
     const node = rootOfPort[entry]!;
@@ -370,7 +372,8 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
   }
 
   // 用传播后的入口高度重新采样，采样点、出口高度和占地都会随之更新
-  for (const piece of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const piece = pieces[pieceIndex]!;
     const id = entryId.get(piece.index);
     if (id === undefined) continue;
     const z = heights.get(rootOfPort[id]!) ?? 0;
