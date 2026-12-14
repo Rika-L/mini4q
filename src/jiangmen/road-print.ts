@@ -129,15 +129,16 @@ export function roadPrintFaces(
     const position = mode === "3d" && (key === "local-ab" || key === "local-small-ba") && text === "B" ? 51 / 96 : labelPosition;
 
     const bounds = glyphBounds(text, glyph);
-    const corners = [
-      [bounds.x0, bounds.y0],
-      [bounds.x1, bounds.y0],
-      [bounds.x1, bounds.y1],
-      [bounds.x0, bounds.y1],
-    ].map(([x, y]) => (((x - 0.5) * px + (y - 0.5) * py) * halfWidth) / forwardLength);
+    const cornerAt = (x: number, y: number) => (((x - 0.5) * px + (y - 0.5) * py) * halfWidth) / forwardLength;
+    const c00 = cornerAt(bounds.x0, bounds.y0);
+    const c10 = cornerAt(bounds.x1, bounds.y0);
+    const c11 = cornerAt(bounds.x1, bounds.y1);
+    const c01 = cornerAt(bounds.x0, bounds.y1);
+    const minCorner = Math.min(c00, c10, c11, c01);
+    const maxCorner = Math.max(c00, c10, c11, c01);
     const offset = Math.max(
-      -Math.min(...corners),
-      Math.min(1 - Math.max(...corners), position),
+      -minCorner,
+      Math.min(1 - maxCorner, position),
     );
 
     for (const rect of glyph) {
