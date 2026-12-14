@@ -1811,7 +1811,9 @@ function drawConnectionCaps(
     }
     return out;
   };
-  for (const connection of layout.connections || []) {
+  const connections = layout.connections || [];
+  for (let connectionIndex = 0; connectionIndex < connections.length; connectionIndex++) {
+    const connection = connections[connectionIndex]!;
     if (!connection.connected || connection.from === excluded || connection.to === excluded) continue;
     const piece = moduleById.get(connection.to);
     if (!piece) continue;
@@ -1830,7 +1832,9 @@ function drawConnectionCaps(
     const normalY = dy / length;
     const radius = 0.75;
     const shape = piece.databaseShape;
-    for (const mesh of meshesForDrawing(layout, piece)) {
+    const meshes = meshesForDrawing(layout, piece);
+    for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++) {
+      const mesh = meshes[meshIndex]!;
       const meshEndIndex = atInlet ? 0 : mesh.left.length - 1;
       const left = screen(mesh.left[meshEndIndex]!, capLeft);
       const right = screen(mesh.right[atInlet ? 0 : mesh.right.length - 1]!, capRight);
@@ -1869,12 +1873,16 @@ function drawConnectionSeams(
   const seamLeft = seamLeftScratch;
   const seamRight = seamRightScratch;
   const writeScreen = transform.writeScreen;
-  for (const connection of layout.connections || []) {
+  const connections = layout.connections || [];
+  for (let connectionIndex = 0; connectionIndex < connections.length; connectionIndex++) {
+    const connection = connections[connectionIndex]!;
     if (!connection.connected || connection.from === excluded || connection.to === excluded) continue;
     const piece = moduleById.get(connection.to);
     if (!piece) continue;
     const index = (connection.toPort || "inlet") === "inlet" ? 0 : -1;
-    for (const mesh of meshesForDrawing(layout, piece)) {
+    const meshes = meshesForDrawing(layout, piece);
+    for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++) {
+      const mesh = meshes[meshIndex]!;
       const left = mesh.left[index === 0 ? 0 : mesh.left.length - 1]!;
       const right = mesh.right[index === 0 ? 0 : mesh.right.length - 1]!;
       const leftAt = writeScreen ? (writeScreen(left, seamLeft), seamLeft) : transform.toScreen(left);
