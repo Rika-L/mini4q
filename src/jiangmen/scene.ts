@@ -776,7 +776,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     : layout.modules.find((module) => (familyNumber === 3 || familyNumber === 5) && module.catalogId === slopeCatalogId);
   const pairing = layout.modules.length === 2 && curveModule && matchingBank
     ? layout.connections.find(
-        (connection) => connection.connected && [connection.from, connection.to].includes(curveModule.id) && [connection.from, connection.to].includes(matchingBank.id),
+        (connection) =>
+          connection.connected &&
+          (connection.from === curveModule.id || connection.to === curveModule.id) &&
+          (connection.from === matchingBank.id || connection.to === matchingBank.id),
       )
     : null;
   const curvePort = pairing ? (pairing.from === curveModule!.id ? pairing.fromPort || "outlet" : pairing.toPort || "inlet") : null;
