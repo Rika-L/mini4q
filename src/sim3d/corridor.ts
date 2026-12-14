@@ -348,14 +348,16 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
 
   for (let step = 0; step < 4000; step++) {
     const node = nodes[current]!;
+    const nodeCenter = node.center;
+    const neighbors = node.neighbors;
     let next = -1;
     let bestScore = -Infinity;
-    for (let candidateIndex = 0; candidateIndex < node.neighbors.length; candidateIndex++) {
-      const candidate = node.neighbors[candidateIndex]!;
+    for (let candidateIndex = 0; candidateIndex < neighbors.length; candidateIndex++) {
+      const candidate = neighbors[candidateIndex]!;
       if (visited.has(candidate)) continue;
       const other = nodes[candidate]!;
-      const dx = other.center.x - node.center.x;
-      const dz = other.center.z - node.center.z;
+      const dx = other.center.x - nodeCenter.x;
+      const dz = other.center.z - nodeCenter.z;
       const length = Math.hypot(dx, dz);
       if (length < 1e-6) continue;
       const score = (dx * heading.x + dz * heading.z) / length;
