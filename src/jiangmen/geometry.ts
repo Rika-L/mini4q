@@ -56,17 +56,20 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
 
   // 插值只用于两种固定结构：平面点 {x,y} 与高度点 {z}。直接构造字段，避免每个采样点都
   // 走 Object.keys + Object.fromEntries 的通用反射路径。
+  // samples 已升序排列，两种插值共享单调游标，避免每次从索引 1 重新线性扫描。
+  let pathCursor = 1;
   const interpolatePoint = (points: PathPoint[], ts: number[], at: number): PathPoint => {
-    let index = 1;
-    while (index < ts.length - 1 && ts[index]! < at) index++;
+    while (pathCursor < ts.length - 1 && ts[pathCursor]! < at) pathCursor++;
+    const index = pathCursor;
     const ratio = (at - ts[index - 1]!) / (ts[index]! - ts[index - 1]! || 1);
     const from = points[index - 1]!;
     const to = points[index]!;
     return { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio };
   };
+  let heightCursor = 1;
   const interpolateHeight = (points: Array<{ z: number }>, ts: number[], at: number): number => {
-    let index = 1;
-    while (index < ts.length - 1 && ts[index]! < at) index++;
+    while (heightCursor < ts.length - 1 && ts[heightCursor]! < at) heightCursor++;
+    const index = heightCursor;
     const ratio = (at - ts[index - 1]!) / (ts[index]! - ts[index - 1]! || 1);
     const from = points[index - 1]!.z;
     return from + (points[index]!.z - from) * ratio;
