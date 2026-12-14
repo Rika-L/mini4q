@@ -34,6 +34,13 @@ const SUPPORT_RATIOS = [0.22, 0.78] as const;
 const PORT_NAMES = ["inlet", "outlet"] as const;
 /** 每条网格的两侧边只在单次遍历内使用，跨网格复用避免逐条分配数组。 */
 const sidePairScratch: Point[][] = [];
+/** 边端点索引表固定，跨面复用避免每次配对分配小数组。 */
+const EDGE_PAIRS_UNDERSIDE_INLET = [[0, 1], [3, 2]] as const;
+const EDGE_PAIRS_UNDERSIDE_OUTLET = [[3, 2], [0, 1]] as const;
+const EDGE_PAIRS_SHORTEN_INLET = [[0, 1], [3, 2]] as const;
+const EDGE_PAIRS_SHORTEN_OUTLET = [[1, 0], [2, 3]] as const;
+const EDGE_PAIRS_INLET = [[0, 3], [1, 2]] as const;
+const EDGE_PAIRS_OUTLET = [[1, 2], [0, 3]] as const;
 
 const clone = (point: Point) => ({ ...point });
 const midpoint = (a: Point, b: Point): Point => ({
@@ -536,12 +543,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
 
   const edgePairs = (face: Face, port: string, forShorten = false): Point[][] => {
-    let pairs: Array<[number, number]>;
+    let pairs: ReadonlyArray<readonly [number, number]>;
     if (face.type === "underside") {
-      pairs = port === "inlet" ? [[0, 1], [3, 2]] : [[3, 2], [0, 1]];
+      pairs = port === "inlet" ? EDGE_PAIRS_UNDERSIDE_INLET : EDGE_PAIRS_UNDERSIDE_OUTLET;
     } else if (forShorten) {
-      pairs = port === "inlet" ? [[0, 1], [3, 2]] : [[1, 0], [2, 3]];
-    } else pairs = port === "inlet" ? [[0, 3], [1, 2]] : [[1, 2], [0, 3]];
+      pairs = port === "inlet" ? EDGE_PAIRS_SHORTEN_INLET : EDGE_PAIRS_SHORTEN_OUTLET;
+    } else pairs = port === "inlet" ? EDGE_PAIRS_INLET : EDGE_PAIRS_OUTLET;
     return pairs.map(([a, b]) => [face.points[a]!, face.points[b]!]);
   };
   const shortenedEdge = (face: Face, port: string): Point[] =>
