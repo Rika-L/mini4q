@@ -37,7 +37,8 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
   const triangles: VisualTriangle[] = [];
   const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   const scratchPoint: [number, number, number] = [0, 0, 0];
-  for (const mesh of meshes) {
+  for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++) {
+    const mesh = meshes[meshIndex]!;
     const { positions, colors, indices, transparent } = mesh;
     const opacity = mesh.opacity ?? 0.55;
     const projected: Projected[] = new Array(positions.length / 3);
@@ -150,7 +151,8 @@ export function drawVisualIsometric(
   // 连续同色三角形合并到单个 path，减少 beginPath/fill 的 canvas 调用次数；
   // 同色填充的叠加结果与逐个填充一致（默认 nonzero winding）。
   let batchColor: string | null = null;
-  for (const triangle of ordered) {
+  for (let triangleIndex = 0; triangleIndex < ordered.length; triangleIndex++) {
+    const triangle = ordered[triangleIndex]!;
     // 透明面逐个 fill 以保留重叠处的 alpha 叠加；仅不透明面可合并 path。
     if (triangle.transparent) {
       if (batchColor !== null) { ctx.fill(); batchColor = null; }
