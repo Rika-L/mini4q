@@ -415,16 +415,17 @@ function buildRainbowChangerMeshes(module: Module): Mesh[] | null {
     };
   };
   const buildEdge = (endX: number, y: number, radius: number): Point[] => {
-    const points: Point[] = [];
+    const points: Point[] = new Array(121);
+    let cursor = 0;
     for (let index = 0; index <= 12; index++) {
-      points.push(toWorld(1257 - (1257 - endX) * index / 12, y - radius));
+      points[cursor++] = toWorld(1257 - (1257 - endX) * index / 12, y - radius);
     }
     for (let index = 1; index <= 96; index++) {
       const theta = (Math.PI * index) / 96;
-      points.push(toWorld(endX - radius * Math.sin(theta), y - radius * Math.cos(theta)));
+      points[cursor++] = toWorld(endX - radius * Math.sin(theta), y - radius * Math.cos(theta));
     }
     for (let index = 1; index <= 12; index++) {
-      points.push(toWorld(endX + (1257 - endX) * index / 12, y + radius));
+      points[cursor++] = toWorld(endX + (1257 - endX) * index / 12, y + radius);
     }
     return points;
   };
