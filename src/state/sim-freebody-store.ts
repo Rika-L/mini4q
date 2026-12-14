@@ -49,11 +49,13 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   setLane: (lane) => set({ lane: Math.max(0, Math.min(4, Math.round(lane))) }),
   setParams: (patch) => set((state) => {
     const params = { ...state.params };
-    for (const key of Object.keys(patch) as Array<keyof PhysicsParams>) {
-      const value = patch[key];
+    for (const key in patch) {
+      if (!Object.prototype.hasOwnProperty.call(patch, key)) continue;
+      const paramKey = key as keyof PhysicsParams;
+      const value = patch[paramKey];
       if (typeof value !== "number" || !Number.isFinite(value)) continue;
-      const limits = PHYSICS_PARAM_LIMITS[key];
-      params[key] = Math.max(limits[0], Math.min(limits[1], value));
+      const limits = PHYSICS_PARAM_LIMITS[paramKey];
+      params[paramKey] = Math.max(limits[0], Math.min(limits[1], value));
     }
     return { params };
   }),
