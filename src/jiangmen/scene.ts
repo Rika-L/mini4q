@@ -453,10 +453,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     if (!groups) return [];
     const bottomIndex = port === "inlet" ? 0 : 1;
     const topIndex = port === "inlet" ? 3 : 2;
-    return [...groups.values()].map((group) => {
+    const ends: Array<{ face: Face; bottom: Point; top: Point; topIndex: number }> = [];
+    for (const group of groups.values()) {
       const face = port === "inlet" ? group[0]! : group.at(-1)!;
-      return { face, bottom: face.points[bottomIndex]!, top: face.points[topIndex]!, topIndex };
-    });
+      ends.push({ face, bottom: face.points[bottomIndex]!, top: face.points[topIndex]!, topIndex });
+    }
+    return ends;
   };
   const railLinesByModule = new Map<string, Line[]>();
   for (const line of lines) {
