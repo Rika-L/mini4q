@@ -66,7 +66,7 @@ const rotateAxis = (point: Point, transform: Point) => {
 const angleDelta = (deg: number) => ((deg % 360) + 540) % 360 - 180;
 
 /** 沿端口追踪模块链：从锚点端口沿连接追踪一串模块 */
-function chainFromPort(layout: any, connections: any[], anchor: { module: Module; port: string }, sharedModuleMap?: Map<string, Module>) {
+function chainFromPort(layout: any, connections: any[], anchor: { module: Module; port: string }, sharedModuleMap?: Map<string, Module>, excluded?: any) {
   const chain: Array<{ module: Module; entry: string }> = [];
   const visited = new Set<string>();
   let moduleById = sharedModuleMap;
@@ -76,6 +76,7 @@ function chainFromPort(layout: any, connections: any[], anchor: { module: Module
   }
   const connectionsByEndpoint = new Map<string, any[]>();
   for (const item of connections) {
+    if (item === excluded) continue;
     const fromPort = item.fromPort || "outlet";
     const toPort = item.toPort || "inlet";
     const fromKey = `${item.from}:${fromPort}`;
@@ -865,8 +866,11 @@ export function bankedCurveVisuals(layout: any) {
     const resultById = new Map<string, Module>();
     for (const module of result.modules) resultById.set(module.id, module);
 
+    const connected: any[] = [];
     for (const connection of target.connections) {
-      if (!connection.connected) continue;
+      if (connection.connected) connected.push(connection);
+    }
+    for (const connection of connected) {
       const anchor = {
         module: resultById.get(connection.from)!,
         port: connection.fromPort || "outlet",
@@ -880,7 +884,7 @@ export function bankedCurveVisuals(layout: any) {
       const fromIsEarlier = (moduleOrder.get(anchor.module.id) ?? 0) >= (moduleOrder.get(targetRef.module.id) ?? 0);
       const first = fromIsEarlier ? anchor : targetRef;
       const second = fromIsEarlier ? targetRef : anchor;
-      const chainInfo = chainFromPort(result, target.connections.filter((item: any) => item.connected && item !== connection), first);
+      const chainInfo = chainFromPort(result, connected, first, undefined, connection);
       alignChain(result, first, second, chainInfo.chain, chainInfo.lengths, chainInfo.total);
     }
 
