@@ -367,26 +367,34 @@ export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: P
   const start = previous[0]?.entry ?? originPose();
   const earlier = previous.slice(0, -1);
   const candidates = [false, true].map((flip) => ({ flip, samples: samplePiece(def, entry, flip, width) }));
+  // 每条已有模块的三条线在两个候选的 rank 里各用两次，预先组装一次避免重复分配。
+  const earlierLines = earlier.map((other) => [
+    other.samples.centerline,
+    other.samples.left,
+    other.samples.right,
+  ]);
   const rank = (samples: PieceSamples) => {
     let overlaps = 0;
     const own = [samples.centerline, samples.left, samples.right];
     const ownBounds = boundsOf(samples.outline);
-    for (const other of earlier) {
+    const ownOutline = samples.outline;
+    for (let earlierIndex = 0; earlierIndex < earlier.length; earlierIndex++) {
+      const other = earlier[earlierIndex]!;
       if (!other.def || other.samples.outline.length === 0) continue;
       const otherBounds = other.bounds;
       if (
         ownBounds.maxX < otherBounds.minX || otherBounds.maxX < ownBounds.minX ||
         ownBounds.maxY < otherBounds.minY || otherBounds.maxY < ownBounds.minY
       ) continue;
-      const theirs = [other.samples.centerline, other.samples.left, other.samples.right];
       const otherOutline = other.samples.outline;
-      const ownOutline = samples.outline;
       if (own.some((line) => line.some((s) =>
         s.x >= otherBounds.minX && s.x <= otherBounds.maxX && s.y >= otherBounds.minY && s.y <= otherBounds.maxY &&
         pointInPolygon(s, otherOutline)))) overlaps += 1;
-      else if (theirs.some((line) => line.some((s) =>
-        s.x >= ownBounds.minX && s.x <= ownBounds.maxX && s.y >= ownBounds.minY && s.y <= ownBounds.maxY &&
-        pointInPolygon(s, ownOutline)))) overlaps += 1;
+      else if (
+        earlierLines[earlierIndex]!.some((line) => line.some((s) =>
+          s.x >= ownBounds.minX && s.x <= ownBounds.maxX && s.y >= ownBounds.minY && s.y <= ownBounds.maxY &&
+          pointInPolygon(s, ownOutline)))
+      ) overlaps += 1;
     }
     return { overlaps, toStart: distance(samples.exit.x, samples.exit.y, start.x, start.y) };
   };
@@ -642,10 +650,10 @@ function boundsOf(points: Point[]): Bounds {
   let minY = Infinity;
   let maxY = -Infinity;
   for (const p of points) {
-    minX = Math.min(minX, p.x);
-    maxX = Math.max(maxX, p.x);
-    minY = Math.min(minY, p.y);
-    maxY = Math.max(maxY, p.y);
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
   }
   return { minX, maxX, minY, maxY };
 }
