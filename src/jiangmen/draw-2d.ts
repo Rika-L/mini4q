@@ -58,17 +58,6 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-function append<T>(...lists: T[][]): T[] {
-  let total = 0;
-  for (const list of lists) total += list.length;
-  const result: T[] = new Array(total);
-  let offset = 0;
-  for (const list of lists) {
-    for (const item of list) result[offset++] = item;
-  }
-  return result;
-}
-
 /** 正序拼接 first 与逆序拼接 second，省去 second.slice().reverse() 的中间数组。 */
 function appendReversed<T>(first: T[], second: T[]): T[] {
   const result: T[] = new Array(first.length + second.length);
