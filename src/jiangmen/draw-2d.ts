@@ -1081,6 +1081,9 @@ function drawRoadEdges(
 const colorCache = new WeakMap<object, string[]>();
 /** start 模块逐段四边形只临时使用，复用同一数组避免每段分配。 */
 const startQuadScratch: Point[] = [];
+/** 渐变色标中点只在单次插值内使用，跨段复用避免每段分配一个屏幕点。 */
+const gradientMidpointScratch: ScreenPoint = { x: 0, y: 0 };
+const gradientMidpointWorldScratch: Point = { x: 0, y: 0 };
 /** 三面轮廓分隔线的两处比例固定，提到模块常量免逐网格分配数组。 */
 const THREE_FACE_FRACTIONS = [1 / 3, 2 / 3] as const;
 /** 渐变缓存只在单帧内有效：复用同一个 Map，避免每帧分配。 */
@@ -1257,11 +1260,17 @@ export function drawTrack2DBase(
             const dx = gradientEnd.x - gradientStart.x;
             const dy = gradientEnd.y - gradientStart.y;
             const lengthSq = dx * dx + dy * dy;
+            const writeScreen = transform.writeScreen;
             for (let segment = 1; segment <= segmentCount; segment++) {
-              const midpoint = transform.toScreen({
-                x: (mesh.left[segment - 1]!.x + mesh.left[segment]!.x) / 2,
-                y: (mesh.left[segment - 1]!.y + mesh.left[segment]!.y) / 2,
-              });
+              gradientMidpointWorldScratch.x = (mesh.left[segment - 1]!.x + mesh.left[segment]!.x) / 2;
+              gradientMidpointWorldScratch.y = (mesh.left[segment - 1]!.y + mesh.left[segment]!.y) / 2;
+              let midpoint: ScreenPoint;
+              if (writeScreen) {
+                writeScreen(gradientMidpointWorldScratch, gradientMidpointScratch);
+                midpoint = gradientMidpointScratch;
+              } else {
+                midpoint = transform.toScreen(gradientMidpointWorldScratch);
+              }
               const ratio = lengthSq ? ((midpoint.x - gradientStart.x) * dx + (midpoint.y - gradientStart.y) * dy) / lengthSq : 0;
               gradient.addColorStop(Math.max(0, Math.min(1, ratio)), colorAt(segment));
             }
