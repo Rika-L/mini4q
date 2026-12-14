@@ -939,14 +939,19 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       }
     }
   }
-  const pairing = layout.modules.length === 2 && curveModule && matchingBank
-    ? layout.connections.find(
-        (connection) =>
-          connection.connected &&
-          (connection.from === curveModule.id || connection.to === curveModule.id) &&
-          (connection.from === matchingBank.id || connection.to === matchingBank.id),
-      )
-    : null;
+  let pairing: any = null;
+  if (layout.modules.length === 2 && curveModule && matchingBank) {
+    for (const connection of layout.connections) {
+      if (
+        connection.connected &&
+        (connection.from === curveModule.id || connection.to === curveModule.id) &&
+        (connection.from === matchingBank.id || connection.to === matchingBank.id)
+      ) {
+        pairing = connection;
+        break;
+      }
+    }
+  }
   const curvePort = pairing ? (pairing.from === curveModule!.id ? pairing.fromPort || "outlet" : pairing.toPort || "inlet") : null;
   const entry = curvePort ? (curveModule![curvePort] as Point) : null;
   const exit = curvePort ? (curveModule![curvePort === "inlet" ? "outlet" : "inlet"] as Point) : null;
