@@ -11,6 +11,15 @@ import type { PieceDef, Track } from "./model/types";
 const PREVIEW_TIME = "2026-01-01T00:00:00.000Z";
 export const PREVIEW_PIECE_UID = "piece-preview";
 
+function shiftZ<T extends { z: number }>(samples: T[], lift: number): T[] {
+  const result: T[] = new Array(samples.length);
+  for (let index = 0; index < samples.length; index++) {
+    const sample = samples[index]!;
+    result[index] = { ...sample, z: sample.z + lift };
+  }
+  return result;
+}
+
 export function buildPiecePreviewLayout(def: PieceDef, flip = false): TrackLayout {
   const track: Track = {
     version: 1,
@@ -38,19 +47,11 @@ export function buildPiecePreviewLayout(def: PieceDef, flip = false): TrackLayou
     for (const piece of layout.pieces) {
       piece.entry = { ...piece.entry, z: piece.entry.z + lift };
       piece.exit = { ...piece.exit, z: piece.exit.z + lift };
-      const shift = <T extends { z: number }>(samples: T[]): T[] => {
-        const result: T[] = new Array(samples.length);
-        for (let index = 0; index < samples.length; index++) {
-          const sample = samples[index]!;
-          result[index] = { ...sample, z: sample.z + lift };
-        }
-        return result;
-      };
       piece.samples = {
         ...piece.samples,
-        centerline: shift(piece.samples.centerline),
-        left: shift(piece.samples.left),
-        right: shift(piece.samples.right),
+        centerline: shiftZ(piece.samples.centerline, lift),
+        left: shiftZ(piece.samples.left, lift),
+        right: shiftZ(piece.samples.right, lift),
       };
     }
   }
