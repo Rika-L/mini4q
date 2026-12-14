@@ -124,26 +124,29 @@ export function startPoseForLane(
   options: { startUid?: string; hint?: { x: number; z: number } } = {},
 ): { position: Vec3; yaw: number } | null {
   const allFaces = scene.faces ?? [];
-  const candidates = allFaces
-    .filter((face) => face.laneIndex === lane || (face.laneIndex === undefined && lane === 2))
-    .filter((face) => !options.startUid || face.moduleId === options.startUid)
-    .map(roadFacePose)
-    .filter((pose): pose is RoadFacePose => pose !== null);
-  const scoped = candidates.length > 0
-    ? candidates
-    : allFaces.filter((face) => face.laneIndex === lane).map(roadFacePose).filter((pose): pose is RoadFacePose => pose !== null);
-  if (scoped.length === 0) return null;
   const target = options.hint ?? { x: 0, z: 0 };
-  // 只需离目标最近的一个出生面：单趟扫描取最小值，省去整表打分与排序。
-  let bestScore = Infinity;
-  let selected = scoped[0]!;
-  for (const pose of scoped) {
-    const score = Math.hypot(pose.nearSide.x - target.x, pose.nearSide.z - target.z);
-    if (score < bestScore) {
-      bestScore = score;
-      selected = pose;
+  const nearest = (accept: (face: KLVisualScene["faces"][number]) => boolean): RoadFacePose | null => {
+    // 单趟扫描取最近的出生面，省去 filter/map/filter 中间数组与整表排序。
+    let bestScore = Infinity;
+    let selected: RoadFacePose | null = null;
+    for (const face of allFaces) {
+      if (!accept(face)) continue;
+      const pose = roadFacePose(face);
+      if (!pose) continue;
+      const score = Math.hypot(pose.nearSide.x - target.x, pose.nearSide.z - target.z);
+      if (selected === null || score < bestScore) {
+        selected = pose;
+        bestScore = score;
+      }
     }
-  }
+    return selected;
+  };
+  const selected =
+    nearest((face) =>
+      (face.laneIndex === lane || (face.laneIndex === undefined && lane === 2)) &&
+      (!options.startUid || face.moduleId === options.startUid),
+    ) ?? nearest((face) => face.laneIndex === lane);
+  if (!selected) return null;
   return {
     position: { x: selected.center.x, y: selected.center.y + RIDE_HEIGHT, z: selected.center.z },
     yaw: selected.yaw,
