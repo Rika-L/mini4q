@@ -1305,7 +1305,8 @@ export function drawTrack2DBase(
   const outletKey = (moduleId: string): string => ports!.outletKeys.get(moduleId) ?? `${moduleId}:outlet`;
   let moduleById = moduleByIdCache.get(layout);
   if (!moduleById) {
-    moduleById = new Map<string, Module>((layout.modules || []).map((module) => [module.id, module as Module]));
+    moduleById = new Map<string, Module>();
+    for (const module of layout.modules || []) moduleById.set(module.id, module as Module);
     moduleByIdCache.set(layout, moduleById);
   }
   gradientScratch.clear();
