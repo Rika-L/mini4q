@@ -1985,18 +1985,14 @@ interface CrossingZone extends Bounds {
   upper: string;
 }
 
+const crossingMovedScratch: Array<{ moduleId?: string; points: Point[] }> = [];
+const crossingRemainingScratch: Array<{ moduleId?: string; points: Point[] }> = [];
+
 export function orderCrossingFaces(
   faces: Array<{ moduleId?: string; points: Point[] }>,
   crossings: CrossingZone[],
 ): typeof faces {
   if (!crossings || !crossings.length) return faces;
-  const overlaps = (face: { points: Point[] }, zone: CrossingZone) => {
-    const margin = face.points.length === 2 ? 3 : 0;
-    return face.points.some(
-      (point) =>
-        point.x >= zone.minX - margin && point.x <= zone.maxX + margin && point.y >= zone.minY - margin && point.y <= zone.maxY + margin,
-    );
-  };
   let ordered = faces;
   const overlapFlags: boolean[] = [];
   for (const zone of crossings) {
@@ -2005,23 +2001,38 @@ export function orderCrossingFaces(
     overlapFlags.length = ordered.length;
     for (let index = 0; index < ordered.length; index++) {
       const face = ordered[index]!;
-      const touching = overlaps(face, zone);
+      const margin = face.points.length === 2 ? 3 : 0;
+      const minX = zone.minX - margin;
+      const maxX = zone.maxX + margin;
+      const minY = zone.minY - margin;
+      const maxY = zone.maxY + margin;
+      let touching = false;
+      for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
+        const point = face.points[pointIndex]!;
+        if (point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY) {
+          touching = true;
+          break;
+        }
+      }
       overlapFlags[index] = touching;
       if (face.moduleId === zone.lower && touching) lowerIndex = index;
       else if (upperIndex < 0 && face.moduleId === zone.upper && touching) upperIndex = index;
     }
     if (upperIndex < 0 || lowerIndex < upperIndex) continue;
-    const moved: typeof faces = [];
-    const remaining: typeof faces = [];
-    ordered.forEach((face, index) => {
+    const moved = crossingMovedScratch;
+    const remaining = crossingRemainingScratch;
+    moved.length = 0;
+    remaining.length = 0;
+    for (let index = 0; index < ordered.length; index++) {
+      const face = ordered[index]!;
       if (index < lowerIndex && face.moduleId === zone.upper && overlapFlags[index]) moved.push(face);
       else remaining.push(face);
       if (index === lowerIndex) {
         for (let movedIndex = 0; movedIndex < moved.length; movedIndex++) remaining.push(moved[movedIndex]!);
         moved.length = 0;
       }
-    });
-    ordered = remaining;
+    }
+    ordered = remaining.slice();
   }
   return ordered;
 }
