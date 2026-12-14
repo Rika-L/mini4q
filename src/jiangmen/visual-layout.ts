@@ -1061,21 +1061,28 @@ export function bankedCurveVisuals(layout: any) {
       resultModules[moduleIndex] = moduleAt(target.modules[moduleIndex]!.id);
     }
     const resultMeshes: Mesh[] = [];
-    for (const module of target.modules) {
-      for (const mesh of meshesAt(module.id)) resultMeshes.push(mesh);
+    for (let moduleIndex = 0; moduleIndex < target.modules.length; moduleIndex++) {
+      const module = target.modules[moduleIndex]!;
+      const moduleMeshes = meshesAt(module.id);
+      for (let meshIndex = 0; meshIndex < moduleMeshes.length; meshIndex++) resultMeshes.push(moduleMeshes[meshIndex]!);
     }
     const result = {
       modules: resultModules,
       meshes: resultMeshes,
     };
     const resultById = new Map<string, Module>();
-    for (const module of result.modules) resultById.set(module.id, module);
+    for (let moduleIndex = 0; moduleIndex < result.modules.length; moduleIndex++) {
+      const module = result.modules[moduleIndex]!;
+      resultById.set(module.id, module);
+    }
 
     const connected: any[] = [];
-    for (const connection of target.connections) {
+    for (let connectionIndex = 0; connectionIndex < target.connections.length; connectionIndex++) {
+      const connection = target.connections[connectionIndex]!;
       if (connection.connected) connected.push(connection);
     }
-    for (const connection of connected) {
+    for (let connectionIndex = 0; connectionIndex < connected.length; connectionIndex++) {
+      const connection = connected[connectionIndex]!;
       const anchor = {
         module: resultById.get(connection.from)!,
         port: connection.fromPort || "outlet",
@@ -1133,12 +1140,15 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
   const allModules = modules || [];
   /** 预先求解每个模块两端的边界，避免 O(n²) 配对时反复走 map 查找与排序缓存。 */
   const edgesByModule = new Map<string, { inlet: ReturnType<typeof edges>; outlet: ReturnType<typeof edges> }>();
-  for (const piece of allModules) {
+  for (let moduleIndex = 0; moduleIndex < allModules.length; moduleIndex++) {
+    const piece = allModules[moduleIndex]!;
     edgesByModule.set(piece.id, { inlet: edges(piece.id, "inlet"), outlet: edges(piece.id, "outlet") });
   }
-  for (const piece of allModules) {
+  for (let moduleIndex = 0; moduleIndex < allModules.length; moduleIndex++) {
+    const piece = allModules[moduleIndex]!;
     if (piece.databaseShape?.kind !== "cliff") continue;
-    for (const port of PORT_NAMES) {
+    for (let portIndex = 0; portIndex < PORT_NAMES.length; portIndex++) {
+      const port = PORT_NAMES[portIndex]!;
       const edge = edgesByModule.get(piece.id)![port];
       let joined = false;
       for (let index = 0; index < allModules.length; index++) {
