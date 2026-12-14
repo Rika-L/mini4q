@@ -74,11 +74,12 @@ export function heightBandIndex(z: number): number {
 const HEIGHT_COLOR_CACHE_LIMIT = 2048;
 const heightColorCache = new Map<number, string>();
 export function heightColor(z: number): string {
-  const cached = heightColorCache.get(z);
-  if (cached !== undefined) return cached;
+  // 地面以下与色带顶端是两个常量区间，先于缓存判断直接返回，避免大量边界高度反复查缓存。
   if (z <= STOPS[0]!.z) return STOPS[0]!.color;
   const last = STOPS[STOPS.length - 1]!;
   if (z >= last.z) return last.color;
+  const cached = heightColorCache.get(z);
+  if (cached !== undefined) return cached;
   for (let i = 1; i < STOPS.length; i++) {
     const lower = STOPS[i - 1]!;
     const upper = STOPS[i]!;
