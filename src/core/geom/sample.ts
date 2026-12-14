@@ -294,8 +294,11 @@ export function sampleCount(length: number): number {
 }
 
 /** 把模块的局部路径推进到底，返回出口位姿 */
+// writePathPoint 同步写入、无重入；advance 每帧调用，复用同一个终点对象省去逐次分配。
+const advanceEnd: LocalPoint = { x: 0, y: 0, angle: 0 };
 export function advance(entry: Pose, def: PieceDef, flip: boolean, reverse = false): Pose {
-  const end = pathPoint(def.path, 1);
+  writePathPoint(def.path, 1, advanceEnd);
+  const end = advanceEnd;
   const sign = flip ? -1 : 1;
   const headingRad = degToRad(entry.heading);
   const cosine = Math.cos(headingRad);
