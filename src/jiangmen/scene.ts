@@ -329,10 +329,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     // 坡道的墙顶偏移只取决于索引与网格几何，与传入的 point/laneSide 无关；每段墙面与护栏会按同一索引重复取用，预先算好。
     let angleSlopeOffsets: Point[] | null = null;
     if (angleSlope) {
-      const offsets: Point[] = new Array(mesh.left.length);
-      for (let index = 0; index < mesh.left.length; index++) {
+      const slopePoints = mesh.left;
+      const slopeLastIndex = slopePoints.length - 1;
+      const offsets: Point[] = new Array(slopePoints.length);
+      for (let index = 0; index < slopePoints.length; index++) {
           const previous = mesh.left[Math.max(0, index - 1)]!;
-          const next = mesh.left[Math.min(mesh.left.length - 1, index + 1)]!;
+          const next = slopePoints[Math.min(slopeLastIndex, index + 1)]!;
           const tangent = { x: next.x - previous.x, y: next.y - previous.y, z: next.z - previous.z };
           const across = {
             x: mesh.right[index]!.x - mesh.left[index]!.x,
