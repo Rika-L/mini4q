@@ -384,29 +384,40 @@ function pointInTriangle2D(x: number, z: number, triangle: Triangle): boolean {
 }
 
 function closestPointOnTriangle(point: Vec3, triangle: Triangle): Vec3 {
-  const ab = sub(triangle.b, triangle.a);
-  const ac = sub(triangle.c, triangle.a);
-  const ap = sub(point, triangle.a);
-  const d1 = ab.x * ap.x + ab.y * ap.y + ab.z * ap.z;
-  const d2 = ac.x * ap.x + ac.y * ap.y + ac.z * ap.z;
+  // 内联向量减法：该函数随墙面三角形逐次调用，避免每个调用分配 4~5 个临时向量。
+  const abx = triangle.b.x - triangle.a.x;
+  const aby = triangle.b.y - triangle.a.y;
+  const abz = triangle.b.z - triangle.a.z;
+  const acx = triangle.c.x - triangle.a.x;
+  const acy = triangle.c.y - triangle.a.y;
+  const acz = triangle.c.z - triangle.a.z;
+  const apx = point.x - triangle.a.x;
+  const apy = point.y - triangle.a.y;
+  const apz = point.z - triangle.a.z;
+  const d1 = abx * apx + aby * apy + abz * apz;
+  const d2 = acx * apx + acy * apy + acz * apz;
   if (d1 <= 0 && d2 <= 0) return triangle.a;
-  const bp = sub(point, triangle.b);
-  const d3 = ab.x * bp.x + ab.y * bp.y + ab.z * bp.z;
-  const d4 = ac.x * bp.x + ac.y * bp.y + ac.z * bp.z;
+  const bpx = point.x - triangle.b.x;
+  const bpy = point.y - triangle.b.y;
+  const bpz = point.z - triangle.b.z;
+  const d3 = abx * bpx + aby * bpy + abz * bpz;
+  const d4 = acx * bpx + acy * bpy + acz * bpz;
   if (d3 >= 0 && d4 <= d3) return triangle.b;
   const vc = d1 * d4 - d3 * d2;
   if (vc <= 0 && d1 >= 0 && d3 <= 0) {
     const v = d1 / (d1 - d3);
-    return { x: triangle.a.x + ab.x * v, y: triangle.a.y + ab.y * v, z: triangle.a.z + ab.z * v };
+    return { x: triangle.a.x + abx * v, y: triangle.a.y + aby * v, z: triangle.a.z + abz * v };
   }
-  const cp = sub(point, triangle.c);
-  const d5 = ab.x * cp.x + ab.y * cp.y + ab.z * cp.z;
-  const d6 = ac.x * cp.x + ac.y * cp.y + ac.z * cp.z;
+  const cpx = point.x - triangle.c.x;
+  const cpy = point.y - triangle.c.y;
+  const cpz = point.z - triangle.c.z;
+  const d5 = abx * cpx + aby * cpy + abz * cpz;
+  const d6 = acx * cpx + acy * cpy + acz * cpz;
   if (d6 >= 0 && d5 <= d6) return triangle.c;
   const vb = d5 * d2 - d1 * d6;
   if (vb <= 0 && d2 >= 0 && d6 <= 0) {
     const w = d2 / (d2 - d6);
-    return { x: triangle.a.x + ac.x * w, y: triangle.a.y + ac.y * w, z: triangle.a.z + ac.z * w };
+    return { x: triangle.a.x + acx * w, y: triangle.a.y + acy * w, z: triangle.a.z + acz * w };
   }
   const va = d3 * d6 - d5 * d4;
   if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
@@ -417,9 +428,9 @@ function closestPointOnTriangle(point: Vec3, triangle: Triangle): Vec3 {
   const v = vb * denom;
   const w = vc * denom;
   return {
-    x: triangle.a.x + ab.x * v + ac.x * w,
-    y: triangle.a.y + ab.y * v + ac.y * w,
-    z: triangle.a.z + ab.z * v + ac.z * w,
+    x: triangle.a.x + abx * v + acx * w,
+    y: triangle.a.y + aby * v + acy * w,
+    z: triangle.a.z + abz * v + acz * w,
   };
 }
 
