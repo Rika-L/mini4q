@@ -832,11 +832,12 @@ export class VehicleSimulation {
       state.position.y = afterGround.y + RIDE_HEIGHT;
       const afterSurface = surfaceFrame(afterGround.normal, state.yaw, this.landingSurfaceScratch);
       const landingImpactSpeed = -state.velocity.y;
-      const landingForward = forwardOf(state.yaw);
+      const landingSin = Math.sin(state.yaw);
+      const landingCos = Math.cos(state.yaw);
       state.velocity.y = surfaceFollowRate(
-        dot(state.velocity, landingForward),
+        state.velocity.x * landingSin + state.velocity.z * landingCos,
         afterSurface,
-        dot(state.velocity, rightOf(state.yaw)),
+        state.velocity.x * landingCos - state.velocity.z * landingSin,
       );
       if (!state.grounded && wasGrounded === false && state.airborneTime > 0.08 && state.time - this.lastLandingEvent > 0.5) {
         this.lastLandingEvent = state.time;
