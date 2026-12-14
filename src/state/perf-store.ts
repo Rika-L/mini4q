@@ -79,6 +79,31 @@ let drawRingCount = 0;
 const sortScratch: number[] = [];
 /** summarize 结果缓冲：两个调用方都在同一同步块内读取 avg/p95，不持有引用。 */
 const summaryScratch = { avg: 0, p95: 0 };
+/** 原地选出第 k 小元素；p95 只需一个顺序统计量，无需整窗排序。 */
+function selectNth(values: number[], length: number, k: number): number {
+  let low = 0;
+  let high = length - 1;
+  while (low < high) {
+    const pivot = values[(low + high) >> 1]!;
+    let left = low;
+    let right = high;
+    while (left <= right) {
+      while (values[left]! < pivot) left++;
+      while (values[right]! > pivot) right--;
+      if (left <= right) {
+        const swap = values[left]!;
+        values[left] = values[right]!;
+        values[right] = swap;
+        left++;
+        right--;
+      }
+    }
+    if (k <= right) high = right;
+    else if (k >= left) low = left;
+    else return values[k]!;
+  }
+  return values[k]!;
+}
 
 /** 统计滑窗的均值与 P95；times 长度即有效窗口，sortScratch 按需要增长。 */
 function summarize(times: ArrayLike<number>, length: number, start = 0) {
@@ -94,9 +119,8 @@ function summarize(times: ArrayLike<number>, length: number, start = 0) {
     sum += value;
     sortScratch[index] = value;
   }
-  sortScratch.sort((a, b) => a - b);
   summaryScratch.avg = sum / length;
-  summaryScratch.p95 = sortScratch[Math.min(length - 1, Math.floor(length * 0.95))]!;
+  summaryScratch.p95 = selectNth(sortScratch, length, Math.min(length - 1, Math.floor(length * 0.95)));
   return summaryScratch;
 }
 
