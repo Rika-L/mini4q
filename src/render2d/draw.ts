@@ -131,7 +131,15 @@ export function drawTrack(
   }
   // 提示范围内尚未精确吸附的端口：空心虚线环，告诉用户「这里能接，再靠近一点」
   for (const point of options.snapHints ?? EMPTY_POINTS) {
-    if (snapPoints.some((p) => p.x === point.x && p.y === point.y)) continue;
+    let alreadySnapped = false;
+    for (let index = 0; index < snapPoints.length; index++) {
+      const snapped = snapPoints[index]!;
+      if (snapped.x === point.x && snapped.y === point.y) {
+        alreadySnapped = true;
+        break;
+      }
+    }
+    if (alreadySnapped) continue;
     const at = worldToScreen(camera, point, size, snapPointScratch);
     ctx.beginPath();
     ctx.setLineDash(HINT_DASH);
