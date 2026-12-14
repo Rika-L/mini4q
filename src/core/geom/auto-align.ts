@@ -336,7 +336,7 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
       // 修复近端会把缝推向下游；同一处物理缝隙还会被两端各报一条。
       // 允许暂时多出一条候选，让连锁修复继续，最终状态由 better() 择优。
       if (after.length > current.length + 1) continue;
-      const changedAt = next.pieces.findIndex((piece) => piece.uid === item.uid);
+      const changedAt = item.index;
       const candidateSigParts = signatureParts.slice();
       if (changedAt >= 0) candidateSigParts[changedAt] = pieceSignature(candidate.pieces[changedAt]!);
       const candidateSig = signatureOf(candidateSigParts);
