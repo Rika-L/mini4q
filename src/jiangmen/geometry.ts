@@ -90,15 +90,20 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
 
 /** 沿路径法线偏移：沿路径法线偏移一条车道边界 */
 function offsetPath(path: KLPoint[], normals: Array<{ x: number; y: number }>, offset: number, startSin: number, startCos: number, endSin: number, endCos: number): KLPoint[] {
-  return path.map((point, index) => {
-    if (index === 0 || index === path.length - 1) {
+  const result: KLPoint[] = new Array(path.length);
+  const last = path.length - 1;
+  for (let index = 0; index <= last; index++) {
+    const point = path[index]!;
+    if (index === 0 || index === last) {
       const sin = index === 0 ? startSin : endSin;
       const cos = index === 0 ? startCos : endCos;
-      return { x: point.x - sin * offset, y: point.y + cos * offset };
+      result[index] = { x: point.x - sin * offset, y: point.y + cos * offset };
+    } else {
+      const normal = normals[index]!;
+      result[index] = { x: point.x + normal.x * offset, y: point.y + normal.y * offset };
     }
-    const normal = normals[index]!;
-    return { x: point.x + normal.x * offset, y: point.y + normal.y * offset };
-  });
+  }
+  return result;
 }
 
 const identityLaneMaps = new Map<number, number[]>();
