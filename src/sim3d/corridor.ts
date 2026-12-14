@@ -166,7 +166,12 @@ export class CorridorGuide {
     if (startCenters.length) {
       let bestDistance = Infinity;
       for (let index = 0; index < nodes.length; index++) {
-        const distance = Math.min(...startCenters.map((center) => distance2D(nodes[index]!.center, center)));
+        const center = nodes[index]!.center;
+        let distance = Infinity;
+        for (const candidate of startCenters) {
+          const candidateDistance = distance2D(center, candidate);
+          if (candidateDistance < distance) distance = candidateDistance;
+        }
         if (distance < bestDistance) {
           bestDistance = distance;
           start = index;
