@@ -194,10 +194,10 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
 function committedDragTrack(track: Track, drag: DragState): Track {
   const patches: Array<[string, PiecePatch]> = [];
   if (drag.groupPoses) {
-    drag.groupPoses.forEach((pose, uid) => {
+    for (const [uid, pose] of drag.groupPoses) {
       const flip = drag.groupFlips?.get(uid);
       patches.push([uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) }]);
-    });
+    }
   } else {
     patches.push([drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip }]);
   }
