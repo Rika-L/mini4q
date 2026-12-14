@@ -633,17 +633,27 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const isJump =
       moduleById.get(connection.from)?.databaseShape?.kind === "single-side-jump" ||
       moduleById.get(connection.to)?.databaseShape?.kind === "single-side-jump";
+    // 跳台出口朝向的三角值按模块缓存：四种盖片会反复用同一模块的同一端口。
+    const jumpOutletCache = new Map<string, { x: number; y: number; cos: number; sin: number }>();
+    const jumpOutletOf = (moduleId: string) => {
+      let entry = jumpOutletCache.get(moduleId);
+      if (!entry) {
+        const outlet = moduleById.get(moduleId)!.outlet;
+        const heading = (outlet.heading * Math.PI) / 180;
+        entry = { x: outlet.x, y: outlet.y, cos: Math.cos(heading), sin: Math.sin(heading) };
+        jumpOutletCache.set(moduleId, entry);
+      }
+      return entry;
+    };
 
     const relevantFaces = (moduleId: string, port: string, type: string) => {
       let list = facesAtEdges(type, moduleId, port);
       const piece = moduleById.get(moduleId)!;
       if (!isJump || port !== "outlet" || !piece) return list;
-      const heading = (piece.outlet.heading * Math.PI) / 180;
-      const headingCos = Math.cos(heading);
-      const headingSin = Math.sin(heading);
+      const outlet = jumpOutletOf(moduleId);
       list = list.filter((face) => {
         const center = edgeCenter(face, port);
-        return Math.abs((center.x - piece.outlet.x) * headingCos + (center.y - piece.outlet.y) * headingSin) < 0.001;
+        return Math.abs((center.x - outlet.x) * outlet.cos + (center.y - outlet.y) * outlet.sin) < 0.001;
       });
       return list;
     };
