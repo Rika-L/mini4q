@@ -250,6 +250,8 @@ export class CollisionWorld {
       let touched = false;
       const corrections = this.correctionsScratch;
       corrections.clear();
+      let previousUidKey = "";
+      let previousByNormal: Map<number, { normal: Vec3; penetration: number }> | undefined;
       this.correctionMapsCursor = 0;
       const nearbyWalls = this.near(position.x, position.z, radius + 0.05);
       for (let triangleIndex = 0; triangleIndex < nearbyWalls.length; triangleIndex++) {
@@ -328,7 +330,8 @@ export class CollisionWorld {
         // correction repeatedly and can launch the car across a narrow lane.
         // Keep only the deepest correction per wall/normal group in this pass.
         const uidKey = triangle.uid || "wall";
-        let byNormal = corrections.get(uidKey);
+        let byNormal: Map<number, { normal: Vec3; penetration: number }> | undefined =
+          uidKey === previousUidKey ? previousByNormal : corrections.get(uidKey);
         if (!byNormal) {
           byNormal = this.correctionMapsPool[this.correctionMapsCursor];
           if (!byNormal) {
@@ -339,6 +342,8 @@ export class CollisionWorld {
           this.correctionMapsCursor++;
           corrections.set(uidKey, byNormal);
         }
+        previousUidKey = uidKey;
+        previousByNormal = byNormal;
         // 法线量化到 [-32, 32] 后用 64 进制打包，无碰撞且不用逐三角形拼字符串。
         const packedNormal = normalKey(normal.x) * 64 + normalKey(normal.z);
         const existing = byNormal.get(packedNormal);
