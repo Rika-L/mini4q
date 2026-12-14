@@ -57,9 +57,17 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
   const cached = pickCache.get(layout);
   if (cached) return cached;
   const solved = planLayout(layout);
-  const geometry: PickEntry[] = solved.modules.map((module) => {
+  const modules = solved.modules;
+  const geometry: PickEntry[] = new Array(modules.length);
+  for (let moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
+    const module = modules[moduleIndex]!;
     const polygons = hitPolygons(module);
-    const centerline = module.centerline.map((point) => ({ x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS }));
+    const sourceCenterline = module.centerline;
+    const centerline: Point[] = new Array(sourceCenterline.length);
+    for (let index = 0; index < sourceCenterline.length; index++) {
+      const point = sourceCenterline[index]!;
+      centerline[index] = { x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS };
+    }
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -82,8 +90,8 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
       minX = maxX = 0;
       minY = maxY = 0;
     }
-    return { id: module.id, polygons, centerline, minX, minY, maxX, maxY };
-  });
+    geometry[moduleIndex] = { id: module.id, polygons, centerline, minX, minY, maxX, maxY };
+  }
   pickCache.set(layout, geometry);
   return geometry;
 }
