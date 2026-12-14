@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Activity, ChevronDown, ChevronUp } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { cn } from "@/lib/utils";
 import { usePerfStore } from "@/state/perf-store";
 
@@ -22,18 +23,35 @@ function fpsColor(fps: number) {
  */
 export function PerfIndicator() {
   const [expanded, setExpanded] = useState(false);
-  const fps = usePerfStore((state) => state.fps);
-  const avgFrameMs = usePerfStore((state) => state.avgFrameMs);
-  const p95FrameMs = usePerfStore((state) => state.p95FrameMs);
-  const prepareMs = usePerfStore((state) => state.prepareMs);
-  const drawMs = usePerfStore((state) => state.drawMs);
-  const avgDrawMs = usePerfStore((state) => state.avgDrawMs);
-  const p95DrawMs = usePerfStore((state) => state.p95DrawMs);
-  const drawCount = usePerfStore((state) => state.drawCount);
-  const faces = usePerfStore((state) => state.faces);
-  const viewMode = usePerfStore((state) => state.viewMode);
-  const metricsViewMode = usePerfStore((state) => state.metricsViewMode);
-  const rendererId = usePerfStore((state) => state.rendererId);
+  const {
+    fps,
+    avgFrameMs,
+    p95FrameMs,
+    prepareMs,
+    drawMs,
+    avgDrawMs,
+    p95DrawMs,
+    drawCount,
+    faces,
+    viewMode,
+    metricsViewMode,
+    rendererId,
+  } = usePerfStore(
+    useShallow((state) => ({
+      fps: state.fps,
+      avgFrameMs: state.avgFrameMs,
+      p95FrameMs: state.p95FrameMs,
+      prepareMs: state.prepareMs,
+      drawMs: state.drawMs,
+      avgDrawMs: state.avgDrawMs,
+      p95DrawMs: state.p95DrawMs,
+      drawCount: state.drawCount,
+      faces: state.faces,
+      viewMode: state.viewMode,
+      metricsViewMode: state.metricsViewMode,
+      rendererId: state.rendererId,
+    })),
+  );
 
   const fpsText = fps > 0 ? fps.toFixed(0) : "--";
   const stalled = p95FrameMs > 33;
