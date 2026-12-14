@@ -135,7 +135,9 @@ export class CollisionWorld {
     const maxZ = Math.floor((z + radius) / CELL_SIZE);
     for (let cx = minX; cx <= maxX; cx++) {
       for (let cz = minZ; cz <= maxZ; cz++) {
-        for (const index of this.bucketAt(cx, cz) ?? []) {
+        const bucket = this.bucketAt(cx, cz);
+        if (!bucket) continue;
+        for (const index of bucket) {
           if (seen.has(index)) continue;
           seen.add(index);
           result.push(this.triangles[index]!);

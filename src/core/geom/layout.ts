@@ -258,7 +258,9 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
     const gy = Math.floor(a.y / PORT_JOIN_DISTANCE);
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
-        for (const j of bucketAt(gx + dx, gy + dy) ?? []) {
+        const bucket = bucketAt(gx + dx, gy + dy);
+        if (!bucket) continue;
+        for (const j of bucket) {
           if (j <= i) continue; // 每对只处理一次
           const b = ports[j]!;
           if (!withinPortJoin(a.x, a.y, b.x, b.y)) continue;
@@ -318,7 +320,9 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
     while (queueIndex < queue.length) {
       const node = queue[queueIndex++]!;
       const height = heights.get(node)!;
-      for (const index of entriesAt.get(node) ?? []) {
+      const entries = entriesAt.get(node);
+      if (!entries) continue;
+      for (const index of entries) {
         const def = pieces[index]!.def!;
         assign(rootOfPort[exitId.get(index)!]!, height + heightDelta(def.height, height, pieces[index]!.piece.reverse));
       }
@@ -508,7 +512,9 @@ export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
     let found = false;
     for (let dx = -1; dx <= 1 && !found; dx++) {
       for (let dy = -1; dy <= 1 && !found; dy++) {
-        for (const port of bucketAt(gx + dx, gy + dy) ?? []) {
+        const bucket = bucketAt(gx + dx, gy + dy);
+        if (!bucket) continue;
+        for (const port of bucket) {
           if (port.index !== piece.index && withinPortJoin(entry.x, entry.y, port.pose.x, port.pose.y)) {
             found = true;
             break;

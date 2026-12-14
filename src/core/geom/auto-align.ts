@@ -165,7 +165,9 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       let connected = false;
       for (let dx = -1; dx <= 1 && !connected; dx++) {
         for (let dy = -1; dy <= 1 && !connected; dy++) {
-          for (const target of alignedBuckets.get(gx + dx, gy + dy) ?? []) {
+          const bucket = alignedBuckets.get(gx + dx, gy + dy);
+          if (!bucket) continue;
+          for (const target of bucket) {
             if (target.index === piece.index) continue;
             const headingDiff = Math.abs(normalizeAngle(port.heading - target.pose.heading));
             const facingDiff = Math.min(headingDiff, Math.abs(180 - headingDiff));
@@ -203,7 +205,9 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       const gy = Math.floor(a.y / cellSize);
       for (let dx = -1; dx <= 1; dx++) {
         for (let dy = -1; dy <= 1; dy++) {
-          for (const index of buckets.get(gx + dx, gy + dy) ?? []) candidates.add(index);
+          const bucket = buckets.get(gx + dx, gy + dy);
+          if (!bucket) continue;
+          for (const index of bucket) candidates.add(index);
         }
       }
 

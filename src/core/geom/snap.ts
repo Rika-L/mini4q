@@ -119,7 +119,9 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     nearby.clear();
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
-        for (const piece of bucketAt(gx + dx, gy + dy) ?? []) nearby.add(piece);
+        const bucket = bucketAt(gx + dx, gy + dy);
+        if (!bucket) continue;
+        for (const piece of bucket) nearby.add(piece);
       }
     }
     // 被拖模块的当前端 × 近邻模块的两端：头头、头尾、尾头、尾尾都能吸
