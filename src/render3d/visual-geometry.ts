@@ -214,10 +214,36 @@ class VisualMeshBuilder {
   /** 写入共享四顶点的四边形（扇形三角化），与 addPolygon 的四点情形完全一致但省去临时数组。 */
   addQuad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, rgb: RGB): void {
     const base = this.positions.length / 3;
-    this.pushVertex(a, rgb);
-    this.pushVertex(b, rgb);
-    this.pushVertex(c, rgb);
-    this.pushVertex(d, rgb);
+    this.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+    const color0 = rgb[0];
+    const color1 = rgb[1];
+    const color2 = rgb[2];
+    this.colors.push(color0, color1, color2, color0, color1, color2, color0, color1, color2, color0, color1, color2);
+    const bounds = this.bounds;
+    if (a[0] < bounds.minX) bounds.minX = a[0];
+    if (a[0] > bounds.maxX) bounds.maxX = a[0];
+    if (a[1] < bounds.minY) bounds.minY = a[1];
+    if (a[1] > bounds.maxY) bounds.maxY = a[1];
+    if (a[2] < bounds.minZ) bounds.minZ = a[2];
+    if (a[2] > bounds.maxZ) bounds.maxZ = a[2];
+    if (b[0] < bounds.minX) bounds.minX = b[0];
+    if (b[0] > bounds.maxX) bounds.maxX = b[0];
+    if (b[1] < bounds.minY) bounds.minY = b[1];
+    if (b[1] > bounds.maxY) bounds.maxY = b[1];
+    if (b[2] < bounds.minZ) bounds.minZ = b[2];
+    if (b[2] > bounds.maxZ) bounds.maxZ = b[2];
+    if (c[0] < bounds.minX) bounds.minX = c[0];
+    if (c[0] > bounds.maxX) bounds.maxX = c[0];
+    if (c[1] < bounds.minY) bounds.minY = c[1];
+    if (c[1] > bounds.maxY) bounds.maxY = c[1];
+    if (c[2] < bounds.minZ) bounds.minZ = c[2];
+    if (c[2] > bounds.maxZ) bounds.maxZ = c[2];
+    if (d[0] < bounds.minX) bounds.minX = d[0];
+    if (d[0] > bounds.maxX) bounds.maxX = d[0];
+    if (d[1] < bounds.minY) bounds.minY = d[1];
+    if (d[1] > bounds.maxY) bounds.maxY = d[1];
+    if (d[2] < bounds.minZ) bounds.minZ = d[2];
+    if (d[2] > bounds.maxZ) bounds.maxZ = d[2];
     this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
