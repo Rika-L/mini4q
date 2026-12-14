@@ -440,7 +440,8 @@ function buildFlatLayout(layout: any) {
   for (const connection of layout.connections as KLConnection[]) {
     if (connection.connected) connected.push(connection);
   }
-  const moduleById = new Map<string, Module>(result.modules.map((module: Module) => [module.id, module]));
+  const moduleById = new Map<string, Module>();
+  for (const module of result.modules) moduleById.set(module.id, module);
   for (const connection of connected) {
     const anchor = {
       module: moduleById.get(connection.from)!,
