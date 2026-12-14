@@ -234,6 +234,7 @@ function blendJoinedSeams(
   const band = 3 * dpr;
   const reach = 7 * dpr;
   const seamRadius = Math.ceil(halfWidth + reach + 4);
+  const halfWidthInner = halfWidth - 2;
 
   const seams = joinedSeams(layout);
   if (seams.length === 0) return;
@@ -259,7 +260,7 @@ function blendJoinedSeams(
         const dy = y - cy;
         const u = dx * ax + dy * ay;
         const v = dx * bx + dy * by;
-        if (Math.abs(u) > band || Math.abs(v) > halfWidth - 2) continue;
+        if (Math.abs(u) > band || Math.abs(v) > halfWidthInner) continue;
         const o = ((y - top) * image.width + (x - left)) * 4;
         const vbx = v * bx;
         const vby = v * by;
