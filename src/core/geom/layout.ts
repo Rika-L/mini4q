@@ -566,11 +566,12 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
   // 同一接合点内的端口才可能接上；按根节点分组后组内比较，避免全局 O(n²) 扫描。
   // 分组只算一次，后面的成环高度差也复用。
   const groupsByRoot = new Map<number, number[]>();
-  rootOfPort.forEach((root, port) => {
+  for (let port = 0; port < rootOfPort.length; port++) {
+    const root = rootOfPort[port]!;
     const group = groupsByRoot.get(root);
     if (group) group.push(port);
     else groupsByRoot.set(root, [port]);
-  });
+  }
   const rootGroups = [...groupsByRoot.values()];
   for (const indices of rootGroups) {
     for (let i = 0; i < indices.length; i++) {
