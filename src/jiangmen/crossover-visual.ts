@@ -61,4 +61,6 @@ export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14):
   return result;
 }
 
-export default { crossoverLanePaths, crossoverSurfaces };
+const crossoverVisual = { crossoverLanePaths, crossoverSurfaces };
+
+export default crossoverVisual;
