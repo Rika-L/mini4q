@@ -41,7 +41,7 @@ function endEditBatch(): void {
   editBatch = null;
 }
 
-function extendEditBatch(kind: EditBatch["kind"], delta: string, track: Track, startedAt?: number): void {
+function extendEditBatch(_kind: EditBatch["kind"], _delta: string, track: Track, startedAt?: number): void {
   const batch = editBatch;
   if (!batch) return;
   editBatch = {

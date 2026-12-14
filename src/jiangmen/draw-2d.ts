@@ -1690,8 +1690,8 @@ export function drawTrack2DDragPreview(
   width: number,
   height: number,
   layout: KLLayout,
-  defs: Record<string, Def>,
-  trackMeta: TrackMeta,
+  _defs: Record<string, Def>,
+  _trackMeta: TrackMeta,
   drag?: KLDragPreview,
   options: KLDraw2DOptions = {},
 ): KLTransform {

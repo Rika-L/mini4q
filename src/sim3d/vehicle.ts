@@ -169,7 +169,6 @@ function orientationQuaternion(halfYaw: number, halfPitch: number, halfRoll: num
 export class VehicleSimulation {
   readonly world: CollisionWorld;
   readonly guide: CorridorGuide;
-  private readonly scene: KLVisualScene;
   private spawn: { position: Vec3; yaw: number } | null = null;
   private state: VehicleState;
   private params: PhysicsParams;
@@ -195,7 +194,6 @@ export class VehicleSimulation {
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
     this.world = new CollisionWorld(scene);
     this.guide = guide ?? CorridorGuide.build(scene);
-    this.scene = scene;
     this.params = { ...DEFAULT_PHYSICS_PARAMS, ...params };
     const start = startPoseFromScene(scene);
     this.spawn = start ? { position: { ...start.position }, yaw: start.yaw } : null;
