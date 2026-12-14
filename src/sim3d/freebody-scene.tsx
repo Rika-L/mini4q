@@ -11,7 +11,7 @@ import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, type RenderPose } from "./vehicle";
 import { CorridorGuide } from "./corridor";
 import { followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
-import type { VehicleTelemetry } from "./freebody-types";
+import type { VehicleState, VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
 
 /** E2E 报告里的车道索引固定为五条，避免每帧重建数组。 */
@@ -28,6 +28,31 @@ const renderPoseScratch: RenderPose = {
   roll: 0,
 };
 const frameTelemetryScratch = { wallContacts: 0, wallImpulse: 0 };
+const vehicleStateScratch: VehicleState = {
+  position: { x: 0, y: 0, z: 0 },
+  velocity: { x: 0, y: 0, z: 0 },
+  yaw: 0,
+  yawRate: 0,
+  pitch: 0,
+  roll: 0,
+  grounded: false,
+  airborneTime: 0,
+  speed: 0,
+  distance: 0,
+  time: 0,
+  uid: null,
+  laneIndex: null,
+  surfaceY: 0,
+  guideYawDelta: 0,
+  wallVelocityYawDelta: 0,
+  wallTangentYawDelta: 0,
+  wallContacts: 0,
+  wallImpulse: 0,
+  guideSuppressed: false,
+  lateralGripLimit: 0,
+  slipping: false,
+  braking: false,
+};
 
 /** E2E 快照每帧覆盖同一对象；消费方（page.evaluate）读取后立即序列化，不持有引用。 */
 const e2eSnapshot: Record<string, unknown> & {
@@ -330,7 +355,8 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
     const simulationDelta = simulationDeltaFor(rawDelta, store.rate);
     const events = vehicle.update(simulationDelta);
     if (store.playing) store.advance(simulationDelta);
-    const state = vehicle.getState();
+    vehicle.writeState(vehicleStateScratch);
+    const state = vehicleStateScratch;
     vehicle.writeFrameTelemetry(frameTelemetryScratch);
     vehicle.writeRenderPose(renderPoseScratch);
     const frameTelemetry = frameTelemetryScratch;

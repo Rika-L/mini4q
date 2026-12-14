@@ -257,7 +257,45 @@ export class VehicleSimulation {
   }
 
   getState(): VehicleState {
-    return { ...this.state, position: { ...this.state.position }, velocity: { ...this.state.velocity } };
+    const out: VehicleState = {
+      ...this.state,
+      position: { ...this.state.position },
+      velocity: { ...this.state.velocity },
+    };
+    this.writeState(out);
+    return out;
+  }
+
+  /** 写入调用方复用的状态对象，位置与速度原地更新，避免 useFrame 每帧分配。 */
+  writeState(out: VehicleState): void {
+    const state = this.state;
+    out.position.x = state.position.x;
+    out.position.y = state.position.y;
+    out.position.z = state.position.z;
+    out.velocity.x = state.velocity.x;
+    out.velocity.y = state.velocity.y;
+    out.velocity.z = state.velocity.z;
+    out.yaw = state.yaw;
+    out.yawRate = state.yawRate;
+    out.pitch = state.pitch;
+    out.roll = state.roll;
+    out.grounded = state.grounded;
+    out.airborneTime = state.airborneTime;
+    out.speed = state.speed;
+    out.distance = state.distance;
+    out.time = state.time;
+    out.uid = state.uid;
+    out.laneIndex = state.laneIndex;
+    out.surfaceY = state.surfaceY;
+    out.guideYawDelta = state.guideYawDelta;
+    out.wallVelocityYawDelta = state.wallVelocityYawDelta;
+    out.wallTangentYawDelta = state.wallTangentYawDelta;
+    out.wallContacts = state.wallContacts;
+    out.wallImpulse = state.wallImpulse;
+    out.guideSuppressed = state.guideSuppressed;
+    out.lateralGripLimit = state.lateralGripLimit;
+    out.slipping = state.slipping;
+    out.braking = state.braking;
   }
 
   setParams(patch: Partial<PhysicsParams>): void {
