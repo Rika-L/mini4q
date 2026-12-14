@@ -286,19 +286,26 @@ function buildFlatLayout(layout: any) {
     };
   }
 
-  const moduleMap = new Map<string, Module>(
-    layout.modules.map((module: Module) => [
-      module.id,
-      {
-        ...module,
-        inlet: clonePoint(module.inlet),
-        outlet: clonePoint(module.outlet),
-        centerline: module.centerline.map(clonePoint),
-        boundaries: module.boundaries.map((boundary: Point[]) => boundary.map(clonePoint)),
-        aabb: module.aabb ? { ...module.aabb } : undefined,
-      },
-    ]),
-  );
+  const moduleMap = new Map<string, Module>();
+  for (const module of layout.modules as Module[]) {
+    const centerline = new Array<Point>(module.centerline.length);
+    for (let pointIndex = 0; pointIndex < module.centerline.length; pointIndex++) centerline[pointIndex] = clonePoint(module.centerline[pointIndex]!);
+    const boundaries = new Array<Point[]>(module.boundaries.length);
+    for (let boundaryIndex = 0; boundaryIndex < module.boundaries.length; boundaryIndex++) {
+      const boundary = module.boundaries[boundaryIndex]!;
+      const mapped = new Array<Point>(boundary.length);
+      for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) mapped[pointIndex] = clonePoint(boundary[pointIndex]!);
+      boundaries[boundaryIndex] = mapped;
+    }
+    moduleMap.set(module.id, {
+      ...module,
+      inlet: clonePoint(module.inlet),
+      outlet: clonePoint(module.outlet),
+      centerline,
+      boundaries,
+      aabb: module.aabb ? { ...module.aabb } : undefined,
+    });
+  }
   // 单次遍历把每个 mesh 归到所属模块，避免按模块重复过滤全部 mesh（O(模块×网格数)）。
   const meshMap = new Map<string, Mesh[]>();
   for (const piece of layout.modules) meshMap.set(piece.id, []);
