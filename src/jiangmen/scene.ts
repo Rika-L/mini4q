@@ -694,7 +694,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
     const addCovers = (type: string, coverType: string, layer: number) => {
       const fromList = relevantFaces(connection.from, fromPort, type);
-      const toList = relevantFaces(connection.to, toPort, type).slice();
+      const toList = relevantFaces(connection.to, toPort, type);
       const toCenters = toList.map((face) => edgeCenter(face, toPort));
       for (const fromFace of fromList) {
         if (!toList.length) break;
