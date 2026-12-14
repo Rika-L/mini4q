@@ -28,6 +28,8 @@ type Mesh = any;
 type Module = any;
 type Face = any;
 type Line = any;
+const LOOP_LIKE_SHAPE_KINDS = new Set(["crossover", "rainbow", "loop"]);
+const CROSSOVER_RAINBOW_SHAPE_KINDS = new Set(["crossover", "rainbow"]);
 
 const clone = (point: Point) => ({ ...point });
 const midpoint = (a: Point, b: Point): Point => ({
@@ -238,7 +240,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const raisedUnderside = shape.intentionalClearance || piece.visualBank || piece.catalogId === "ramp-half" || shape.kind === "spiral";
     const lower = (point: Point): Point =>
       raisedUnderside ? { ...point, z: point.z - shell } : { ...point, z: slopeBaseZ };
-    const loopLike = ["crossover", "rainbow", "loop"].includes(shape.kind);
+    const loopLike = LOOP_LIKE_SHAPE_KINDS.has(shape.kind);
     const angleSlope = isAngleSlopeCatalogId(piece.catalogId);
     const baseZ = piece.inlet.z - MM_TO_UNITS * (shape.originZ || 0) - 0.6;
     const baseLower = (point: Point): Point => {
@@ -451,7 +453,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       });
     }
 
-    if (["crossover", "rainbow"].includes(shape.kind) && mesh.laneIndex === layout.lanes.length - 1) {
+    if (CROSSOVER_RAINBOW_SHAPE_KINDS.has(shape.kind) && mesh.laneIndex === layout.lanes.length - 1) {
       for (const ratio of [0.22, 0.78]) {
         const point = mesh.left[Math.round(ratio * lastIndex)]!;
         if (point.z > 3) supports.push({ moduleId: piece.id, from: { x: point.x, y: point.y, z: 0 }, to: point, visualOnly: true });
