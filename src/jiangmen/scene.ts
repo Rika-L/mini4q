@@ -277,10 +277,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       return { ...point, z: point.z - 0.6 };
     };
 
+    const meshLastIndex = mesh.left.length - 1;
     const wallTop = (point: Point, laneSide: Point, index: number): Point => {
-      const lastIndex = mesh.left.length - 1;
       const seamBank =
-        piece.visualSeamBank && (index === 0 ? piece.visualSeamBank.inlet : index === lastIndex ? piece.visualSeamBank.outlet : null);
+        piece.visualSeamBank && (index === 0 ? piece.visualSeamBank.inlet : index === meshLastIndex ? piece.visualSeamBank.outlet : null);
       if (piece.visualBank || seamBank) {
         const bank = seamBank || piece.visualBank;
         const heading = bank.heading;
