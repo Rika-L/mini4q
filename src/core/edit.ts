@@ -172,11 +172,19 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
   const radians = (delta * Math.PI) / 180;
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
-  const pieces = track.pieces.map((piece, index) => {
-    if (index === 0 && !piece.free) return { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
-    if (!piece.free) return piece;
+  const pieces: Piece[] = new Array(track.pieces.length);
+  for (let index = 0; index < track.pieces.length; index++) {
+    const piece = track.pieces[index]!;
+    if (index === 0 && !piece.free) {
+      pieces[index] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+      continue;
+    }
+    if (!piece.free) {
+      pieces[index] = piece;
+      continue;
+    }
     const { x, y, heading } = piece.free;
-    return {
+    pieces[index] = {
       ...piece,
       free: {
         ...piece.free,
@@ -185,7 +193,7 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
         heading: normalizeAngle(heading + delta),
       },
     };
-  });
+  }
   return commit(track, pieces, context.now);
 }
 
