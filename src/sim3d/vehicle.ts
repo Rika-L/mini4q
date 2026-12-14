@@ -768,11 +768,12 @@ export class VehicleSimulation {
     // off a crossing rail makes the motor drive the car the wrong way and it
     // stays wedged against the rail forever.
     if (preWallForwardSpeed > 0.2) {
-      const heading = forwardOf(state.yaw);
-      const afterForwardSpeed = state.velocity.x * heading.x + state.velocity.z * heading.z;
+      const headingX = Math.sin(state.yaw);
+      const headingZ = Math.cos(state.yaw);
+      const afterForwardSpeed = state.velocity.x * headingX + state.velocity.z * headingZ;
       if (afterForwardSpeed < 0) {
-        state.velocity.x -= afterForwardSpeed * heading.x;
-        state.velocity.z -= afterForwardSpeed * heading.z;
+        state.velocity.x -= afterForwardSpeed * headingX;
+        state.velocity.z -= afterForwardSpeed * headingZ;
       }
     }
 
@@ -789,7 +790,9 @@ export class VehicleSimulation {
       if (horizontalSpeedAfterWalls > 0.12 && Math.abs(headingError) > Math.PI / 2) {
         const recoverRate = 4;
         this.reverseRecoveryTime += dt;
-        const forwardComponent = state.velocity.x * Math.sin(state.yaw) + state.velocity.z * Math.cos(state.yaw);
+        const headingX = Math.sin(state.yaw);
+        const headingZ = Math.cos(state.yaw);
+        const forwardComponent = state.velocity.x * headingX + state.velocity.z * headingZ;
         const wedged = wall.contacts === 0 && forwardComponent < -0.05 &&
           params.engineForce <= 0.2 && params.maxSpeed <= 2 && this.reverseRecoveryTime > 0.5;
         if (wedged) {
@@ -797,17 +800,17 @@ export class VehicleSimulation {
           // chassis chases velocity while thrust rotates velocity away, and
           // the car spins in place. Reorient momentum back to the chassis to
           // break the cycle; keep yaw recovery for all normal tuning.
-          const heading = forwardOf(state.yaw);
-          const right = { x: Math.cos(state.yaw), z: -Math.sin(state.yaw) };
-          const along = state.velocity.x * heading.x + state.velocity.z * heading.z;
-          const lateral = state.velocity.x * right.x + state.velocity.z * right.z;
+          const rightX = headingZ;
+          const rightZ = -headingX;
+          const along = state.velocity.x * headingX + state.velocity.z * headingZ;
+          const lateral = state.velocity.x * rightX + state.velocity.z * rightZ;
           const correction = clamp(-headingError, -recoverRate * dt, recoverRate * dt);
           const cos = Math.cos(correction);
           const sin = Math.sin(correction);
           const newAlong = along * cos - lateral * sin;
           const newLateral = along * sin + lateral * cos;
-          state.velocity.x = heading.x * newAlong + right.x * newLateral;
-          state.velocity.z = heading.z * newAlong + right.z * newLateral;
+          state.velocity.x = headingX * newAlong + rightX * newLateral;
+          state.velocity.z = headingZ * newAlong + rightZ * newLateral;
         } else {
           state.yaw += clamp(headingError, -recoverRate * dt, recoverRate * dt);
         }
