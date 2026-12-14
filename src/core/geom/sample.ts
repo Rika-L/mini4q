@@ -313,13 +313,19 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     ? sampleRainbowSurfaces(entry, flip, trackWidth, def.path.radius)
     : undefined;
 
+  // 轮廓按「左边缘正序 + 右边缘逆序」闭合。一次分配、从尾部倒填右边缘，
+  // 避免 right.map().reverse() 产生两个中间数组。
+  const outline: Point[] = new Array(count * 2 + 2);
+  for (let i = 0; i <= count; i++) outline[i] = toPoint(left[i]!);
+  for (let i = 0; i <= count; i++) outline[count * 2 + 1 - i] = toPoint(right[i]!);
+
   return {
     entry,
     exit: advance(entry, def, flip, reverse),
     centerline,
     left,
     right,
-    outline: [...left.map(toPoint), ...right.map(toPoint).reverse()],
+    outline,
     surfaces,
   };
 }
