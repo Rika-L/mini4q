@@ -157,11 +157,16 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   for (let index = 0; index < drawnCount; index++) drawn.add(layout.modules[index]!.id);
   const solidMeshes: Mesh[] = [];
   const connectedConnections: any[] = [];
-  for (const connection of layout.connections || []) if (connection.connected) connectedConnections.push(connection);
+  const allConnections = layout.connections || [];
+  for (let connectionIndex = 0; connectionIndex < allConnections.length; connectionIndex++) {
+    const connection = allConnections[connectionIndex]!;
+    if (connection.connected) connectedConnections.push(connection);
+  }
   const solidMeshesByModule = new Map<string, Mesh[]>();
   const emptyMeshes: Mesh[] = [];
   const meshesByModuleSortedCache = new Map<string, Mesh[]>();
-  for (const mesh of visual.meshes) {
+  for (let meshIndex = 0; meshIndex < visual.meshes.length; meshIndex++) {
+    const mesh = visual.meshes[meshIndex]!;
     if (!drawn.has(mesh.moduleId)) continue;
     solidMeshes.push(mesh);
     const bucket = solidMeshesByModule.get(mesh.moduleId);
@@ -189,9 +194,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     extents.minZ = Math.min(extents.minZ, point.z || 0);
     extents.maxZ = Math.max(extents.maxZ, point.z || 0);
   };
-  for (const mesh of solidMeshes) {
-    for (const point of mesh.left) includeExtentPoint(point);
-    for (const point of mesh.right) includeExtentPoint(point);
+  for (let meshIndex = 0; meshIndex < solidMeshes.length; meshIndex++) {
+    const mesh = solidMeshes[meshIndex]!;
+    for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) includeExtentPoint(mesh.left[pointIndex]!);
+    for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) includeExtentPoint(mesh.right[pointIndex]!);
   }
   if (!hasGeometryPoint) {
     includeExtentPoint({ x: -40, y: -40, z: 0 });
