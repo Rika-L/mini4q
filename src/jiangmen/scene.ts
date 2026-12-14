@@ -125,11 +125,13 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const drawn = new Set(
     layout.modules.slice(0, unmodeledIndex < 0 ? undefined : unmodeledIndex).map((module) => module.id),
   );
-  const solidMeshes = visual.meshes.filter((mesh: Mesh) => drawn.has(mesh.moduleId));
+  const solidMeshes: Mesh[] = [];
   const connectedConnections = (layout.connections || []).filter((connection: any) => connection.connected);
   const solidMeshesByModule = new Map<string, Mesh[]>();
   const meshesByModuleSortedCache = new Map<string, Mesh[]>();
-  for (const mesh of solidMeshes) {
+  for (const mesh of visual.meshes) {
+    if (!drawn.has(mesh.moduleId)) continue;
+    solidMeshes.push(mesh);
     const bucket = solidMeshesByModule.get(mesh.moduleId);
     if (bucket) bucket.push(mesh);
     else solidMeshesByModule.set(mesh.moduleId, [mesh]);
