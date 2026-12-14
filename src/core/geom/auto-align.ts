@@ -337,12 +337,16 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
       // 允许暂时多出一条候选，让连锁修复继续，最终状态由 better() 择优。
       if (after.length > current.length + 1) continue;
       const changedAt = item.index;
-      const candidateSigParts = signatureParts.slice();
-      if (changedAt >= 0) candidateSigParts[changedAt] = pieceSignature(candidate.pieces[changedAt]!);
-      const candidateSig = signatureOf(candidateSigParts);
-      if (visited.has(candidateSig)) continue;
+      const previousPart = signatureParts[changedAt]!;
+      const candidatePart = pieceSignature(candidate.pieces[changedAt]!);
+      signatureParts[changedAt] = candidatePart;
+      const candidateSig = signatureOf(signatureParts);
+      if (visited.has(candidateSig)) {
+        signatureParts[changedAt] = previousPart;
+        continue;
+      }
+      // 接受则保留原地更新；signatureParts 与 next 同步。
       next = candidate;
-      signatureParts = candidateSigParts;
       count += 1;
       applied = true;
       break;
