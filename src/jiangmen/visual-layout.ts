@@ -544,7 +544,14 @@ export function bankedCurveVisuals(layout: any) {
   const run = (target: any) => {
     const cached = bankedVisualCache.get(target);
     if (cached) return cached;
-    if (!target.modules.some((module: Module) => isAngleBankCatalogId(module.catalogId))) {
+    let hasAngleBank = false;
+    for (let bankIndex = 0; bankIndex < target.modules.length; bankIndex++) {
+      if (isAngleBankCatalogId(target.modules[bankIndex]!.catalogId)) {
+        hasAngleBank = true;
+        break;
+      }
+    }
+    if (!hasAngleBank) {
       const plain = { modules: target.modules, meshes: target.meshes };
       bankedVisualCache.set(target, plain);
       return plain;
