@@ -105,7 +105,8 @@ function projectBounds(scene: KLVisualScene, points: KLPoint[], yaw: number, pit
   const sinYawSinPitch = sinYaw * sinPitch;
   const cosYawSinPitch = cosYaw * sinPitch;
   const bounds: ProjectBounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
-  for (const raw of points) {
+  for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
+    const raw = points[pointIndex]!;
     const x = cosYaw * raw.x - sinYaw * raw.y;
     const y = sinYawSinPitch * raw.x + cosYawSinPitch * raw.y - cosPitch * zOf(raw);
     if (x < bounds.minX) bounds.minX = x;
@@ -539,7 +540,8 @@ export function drawTrack3D(
       }
     };
     highlight(selectedModuleId);
-    for (const uid of extraSelected ?? []) highlight(uid);
+    const extraUids = extraSelected ?? [];
+    for (let uidIndex = 0; uidIndex < extraUids.length; uidIndex++) highlight(extraUids[uidIndex]!);
   }
 
   const roadPrints = scene.roadPrints || [];
