@@ -1086,6 +1086,8 @@ const gradientMidpointScratch: ScreenPoint = { x: 0, y: 0 };
 const gradientMidpointWorldScratch: Point = { x: 0, y: 0 };
 const gradientStartScratch: ScreenPoint = { x: 0, y: 0 };
 const gradientEndScratch: ScreenPoint = { x: 0, y: 0 };
+const connectionInletScratch: ScreenPoint = { x: 0, y: 0 };
+const connectionOutletScratch: ScreenPoint = { x: 0, y: 0 };
 /** 三面轮廓分隔线的两处比例固定，提到模块常量免逐网格分配数组。 */
 const THREE_FACE_FRACTIONS = [1 / 3, 2 / 3] as const;
 /** 渐变缓存只在单帧内有效：复用同一个 Map，避免每帧分配。 */
@@ -1513,8 +1515,18 @@ export function drawTrack2DBase(
       startBox = { x: label.x - 22, y: label.y - 10, width: 44, height: 20 };
     }
     if (options.showConnections !== false && !lowDetail) {
-      const inlet = transform.toScreen(piece.inlet);
-      const outlet = transform.toScreen(piece.outlet);
+      const writePort = transform.writeScreen;
+      let inlet: ScreenPoint;
+      let outlet: ScreenPoint;
+      if (writePort) {
+        writePort(piece.inlet, connectionInletScratch);
+        writePort(piece.outlet, connectionOutletScratch);
+        inlet = connectionInletScratch;
+        outlet = connectionOutletScratch;
+      } else {
+        inlet = transform.toScreen(piece.inlet);
+        outlet = transform.toScreen(piece.outlet);
+      }
       const hasIncoming = ports.incoming.has(piece.id);
       const hasOutgoing = ports.outgoing.has(piece.id);
       ctx.beginPath();
