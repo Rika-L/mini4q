@@ -935,6 +935,8 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   const visitCandidates = (entry: (typeof entries)[number], occupied: Box[], visit: CandidateVisit): void => {
     const anchor = entry.label.point!;
     const anchorAngle = Math.atan2(anchor.y - center.y, anchor.x - center.x);
+    const halfWidth = entry.width / 2;
+    const halfHeight = entry.height / 2;
     const expanded = candidateExpandedScratch;
     const scratchBox = candidateBoxScratch;
     for (let directionIndex = 0; directionIndex < DIFFICULTY_LABEL_DIRECTIONS.length; directionIndex++) {
@@ -947,8 +949,8 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
         const x = anchor.x + direction.x * distance;
         const y = anchor.y + direction.y * distance;
         const box = scratchBox;
-        box.x = x - entry.width / 2;
-        box.y = y - entry.height / 2;
+        box.x = x - halfWidth;
+        box.y = y - halfHeight;
         box.width = entry.width;
         box.height = entry.height;
         if (!inBounds(box)) continue;
