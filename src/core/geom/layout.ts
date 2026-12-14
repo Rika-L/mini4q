@@ -164,8 +164,16 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
       });
       return;
     }
-    const flip = piece.autoTurn && isTurningPath(def.path) ? resolveAutoTurn(pieces, def, entry, width) : piece.flip;
-    const samples = samplePiece(def, entry, flip, width, piece.reverse);
+    let flip = piece.flip;
+    let samples: PieceSamples;
+    if (piece.autoTurn && isTurningPath(def.path)) {
+      // 复用自动转向候选里胜出的那份采样，避免同一入口再采样第三遍。
+      const resolved = resolveAutoTurnWithSamples(pieces, def, entry, width, piece.reverse);
+      flip = resolved.flip;
+      samples = resolved.samples;
+    } else {
+      samples = samplePiece(def, entry, flip, width, piece.reverse);
+    }
     pose = samples.exit;
     pieces.push({ index, piece, def, entry, exit: samples.exit, joint, flip, samples, bounds: boundsOf(samples.outline) });
   });
@@ -375,9 +383,20 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
  * 返回值与 Piece.flip 含义相同：false 向左，true 向右。
  */
 export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: Pose, width: number): boolean {
+  return resolveAutoTurnWithSamples(previous, def, entry, width).flip;
+}
+
+/** 内部版本：连同胜出候选的采样一起返回，供 buildLayout 复用，避免重复采样。 */
+function resolveAutoTurnWithSamples(
+  previous: PieceLayout[],
+  def: PieceDef,
+  entry: Pose,
+  width: number,
+  reverse = false,
+): { flip: boolean; samples: PieceSamples } {
   const start = previous[0]?.entry ?? originPose();
   const earlierCount = Math.max(0, previous.length - 1);
-  const candidates = [false, true].map((flip) => ({ flip, samples: samplePiece(def, entry, flip, width) }));
+  const candidates = [false, true].map((flip) => ({ flip, samples: samplePiece(def, entry, flip, width, reverse) }));
   // 每条已有模块的三条线在两个候选的 rank 里各用两次，预先组装一次避免重复分配。
   const earlierLines: Array<Array<PieceSamples["centerline"]>> = [];
   for (let index = 0; index < earlierCount; index++) {
@@ -411,9 +430,15 @@ export function resolveAutoTurn(previous: PieceLayout[], def: PieceDef, entry: P
   };
   const left = rank(candidates[0].samples);
   const right = rank(candidates[1].samples);
-  if (left.overlaps !== right.overlaps) return right.overlaps < left.overlaps;
-  if (Math.abs(left.toStart - right.toStart) > 0.5) return right.toStart < left.toStart;
-  return false;
+  if (left.overlaps !== right.overlaps) {
+    const winner = right.overlaps < left.overlaps ? candidates[1]! : candidates[0]!;
+    return { flip: winner.flip, samples: winner.samples };
+  }
+  if (Math.abs(left.toStart - right.toStart) > 0.5) {
+    const winner = right.toStart < left.toStart ? candidates[1]! : candidates[0]!;
+    return { flip: winner.flip, samples: winner.samples };
+  }
+  return { flip: false, samples: candidates[0]!.samples };
 }
 
 /**
