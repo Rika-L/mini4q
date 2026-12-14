@@ -72,10 +72,14 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   const lines: typeof visual.lines = [];
   for (const line of visual.lines) {
     const points = line.points;
-    const sampled: typeof points = [];
+    const sampled: typeof points = new Array(
+      Math.min(points.length, Math.ceil(points.length / lineStep) + (lineStep > 1 ? 1 : 0)),
+    );
+    let sampledCount = 0;
     for (let index = 0; index < points.length; index++) {
-      if (index % lineStep === 0 || index === points.length - 1) sampled.push(points[index]!);
+      if (index % lineStep === 0 || index === points.length - 1) sampled[sampledCount++] = points[index]!;
     }
+    sampled.length = sampledCount;
     if (sampled.length >= 2) lines.push({ ...line, points: sampled });
   }
 
