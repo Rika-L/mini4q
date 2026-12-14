@@ -67,6 +67,20 @@ const angleDelta = (deg: number) => ((deg % 360) + 540) % 360 - 180;
 function chainFromPort(layout: any, connections: any[], anchor: { module: Module; port: string }) {
   const chain: Array<{ module: Module; entry: string }> = [];
   const visited = new Set<string>();
+  const moduleById = new Map<string, Module>((layout.modules || []).map((item: Module) => [item.id, item]));
+  const connectionsByEndpoint = new Map<string, any[]>();
+  for (const item of connections) {
+    const fromPort = item.fromPort || "outlet";
+    const toPort = item.toPort || "inlet";
+    const fromKey = `${item.from}:${fromPort}`;
+    const toKey = `${item.to}:${toPort}`;
+    const fromBucket = connectionsByEndpoint.get(fromKey);
+    if (fromBucket) fromBucket.push(item);
+    else connectionsByEndpoint.set(fromKey, [item]);
+    const toBucket = connectionsByEndpoint.get(toKey);
+    if (toBucket) toBucket.push(item);
+    else connectionsByEndpoint.set(toKey, [item]);
+  }
   let piece = anchor.module;
   let port = anchor.port;
 
@@ -74,15 +88,11 @@ function chainFromPort(layout: any, connections: any[], anchor: { module: Module
     visited.add(piece.id);
     chain.push({ module: piece, entry: port });
     const opposite = port === "inlet" ? "outlet" : "inlet";
-    const connection = connections.find(
-      (item) =>
-        (item.from === piece.id && (item.fromPort || "outlet") === opposite) ||
-        (item.to === piece.id && (item.toPort || "inlet") === opposite),
-    );
+    const connection = connectionsByEndpoint.get(`${piece.id}:${opposite}`)?.[0];
     if (!connection) break;
     const nextId = connection.from === piece.id ? connection.to : connection.from;
     port = connection.from === piece.id ? connection.toPort || "inlet" : connection.fromPort || "outlet";
-    piece = layout.modules.find((item: Module) => item.id === nextId);
+    piece = moduleById.get(nextId)!;
   }
 
   const lengths = chain.map(({ module: item }) => {
