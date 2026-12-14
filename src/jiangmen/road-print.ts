@@ -40,7 +40,8 @@ function glyphBounds(text: string, glyph: Glyph[]): { x0: number; y0: number; x1
   let y0 = 1;
   let x1 = 0;
   let y1 = 0;
-  for (const rect of glyph) {
+  for (let rectIndex = 0; rectIndex < glyph.length; rectIndex++) {
+    const rect = glyph[rectIndex]!;
     if (rect[0] < x0) x0 = rect[0]!;
     if (rect[1] < y0) y0 = rect[1]!;
     if (rect[2] > x1) x1 = rect[2]!;
@@ -123,7 +124,8 @@ export function roadPrintFaces(
 
   const result: Array<{ text: string; laneIndex: number; color: string; points: Point[] }> = [];
 
-  for (const [text, labelPosition] of labels) {
+  for (let labelIndex = 0; labelIndex < labels.length; labelIndex++) {
+    const [text, labelPosition] = labels[labelIndex]!;
     const glyph = GLYPHS[text];
     if (!glyph?.length) continue;
     const position = mode === "3d" && (key === "local-ab" || key === "local-small-ba") && text === "B" ? 51 / 96 : labelPosition;
@@ -141,7 +143,8 @@ export function roadPrintFaces(
       Math.min(1 - maxCorner, position),
     );
 
-    for (const rect of glyph) {
+    for (let rectIndex = 0; rectIndex < glyph.length; rectIndex++) {
+      const rect = glyph[rectIndex]!;
       const pointAt = (x: number, y: number): UV => ({
         t: offset + (((x - 0.5) * px + (y - 0.5) * py) * halfWidth) / forwardLength,
         v: 0.5 + (((x - 0.5) * gx + (y - 0.5) * gy) * halfWidth) / sideLength,
