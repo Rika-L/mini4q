@@ -480,8 +480,14 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   // 多起点赛道无法保证那个起点就在当前 A/B 链上。这里直接从当前模块开始，按它在
   // 所有同类模块中的连通顺序交替 A/B，结果对单起点和多起点都一致。
   const sameKind = (item: Module) => item.catalogId === module.catalogId;
-  const sameKindIds: string[] = (layout.modules || []).filter(sameKind).map((item: Module) => item.id);
-  const sameKindSet = new Set(sameKindIds);
+  const sameKindIds: string[] = [];
+  const sameKindSet = new Set<string>();
+  for (let index = 0; index < (layout.modules || []).length; index++) {
+    const item = layout.modules[index]!;
+    if (item.catalogId !== module.catalogId) continue;
+    sameKindIds.push(item.id);
+    sameKindSet.add(item.id);
+  }
   const orderedQueue = anchor ? [anchor.id] : [module.id];
   const ordered = new Set<string>();
   for (let cursor = 0; cursor < orderedQueue.length; cursor++) {
