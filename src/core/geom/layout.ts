@@ -602,13 +602,16 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
     }
   }
 
+  const joinedPairs: Array<[number, number]> = [];
+  for (const key of joined) joinedPairs.push([Math.floor(key / 65536), key % 65536]);
+
   return {
     closed: loops === 1,
     loops,
     offset,
     headingDiff,
     heightDiff,
-    joinedPairs: [...joined].map((key) => [Math.floor(key / 65536), key % 65536] as [number, number]),
+    joinedPairs,
   };
 }
 
