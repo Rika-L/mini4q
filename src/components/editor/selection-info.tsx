@@ -45,20 +45,24 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const isMulti = selectedIndices.length > 1;
   if (!piece?.def && !isMulti) return null;
   if (isMulti) {
-    const selectedPieces = selectedIndices
-      .map((index) => layout.pieces[index])
-      .filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate?.def));
     const categories = new Map<string, number>();
     let challenges = 0;
     let maxHeight = 0;
     let totalLap = 0;
-    for (const selectedPiece of selectedPieces) {
+    for (const index of selectedIndices) {
+      const selectedPiece = layout.pieces[index];
+      if (!selectedPiece?.def) continue;
       const selectedDef = selectedPiece.def!;
       const category = categoryLabel(selectedDef.category);
       categories.set(category, (categories.get(category) ?? 0) + 1);
       if (selectedDef.challenge) challenges += 1;
       totalLap += selectedDef.lapLength;
-      maxHeight = Math.max(maxHeight, selectedPiece.samples.centerline.reduce((max, sample) => Math.max(max, sample.z), selectedPiece.entry.z));
+      if (selectedPiece.entry.z > maxHeight) maxHeight = selectedPiece.entry.z;
+      const centerline = selectedPiece.samples.centerline;
+      for (let sampleIndex = 0; sampleIndex < centerline.length; sampleIndex++) {
+        const z = centerline[sampleIndex]!.z;
+        if (z > maxHeight) maxHeight = z;
+      }
     }
     return (
       <section
