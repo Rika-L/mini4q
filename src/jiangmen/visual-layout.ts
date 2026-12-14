@@ -664,7 +664,10 @@ export function bankedCurveVisuals(layout: any) {
         const beforeLength = Math.hypot(before.x, before.y, before.z);
         const afterLength = Math.hypot(after.x, after.y, after.z);
         if (Math.abs(beforeLength - afterLength) > 0.001) continue;
-        const unit = (point: Point) => ({ x: point.x / Math.hypot(point.x, point.y, point.z), y: point.y / Math.hypot(point.x, point.y, point.z), z: point.z / Math.hypot(point.x, point.y, point.z) });
+        const unit = (point: Point) => {
+          const length = Math.hypot(point.x, point.y, point.z);
+          return { x: point.x / length, y: point.y / length, z: point.z / length };
+        };
         const a = unit(before);
         const b = unit(after);
         const normal = cross3(b, a);
