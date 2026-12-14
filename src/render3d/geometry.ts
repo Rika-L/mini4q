@@ -545,15 +545,6 @@ export function colorChannels(hex: string): RGB {
 /** 线性颜色缓存：`buildTrackMesh` 逐面调用，颜色集合很小，缓存后省去重复幂运算。 */
 const LINEAR_COLOR_CACHE = new Map<string, RGB>();
 
-function cachedColorChannels(hex: string): RGB {
-  let rgb = LINEAR_COLOR_CACHE.get(hex);
-  if (!rgb) {
-    rgb = colorChannels(hex);
-    LINEAR_COLOR_CACHE.set(hex, rgb);
-  }
-  return rgb;
-}
-
 class MeshBuilder {
   private positions: number[] = [];
   private colors: number[] = [];
@@ -655,7 +646,7 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
   for (const face of faces.faces) {
     const isSelected = selectedSet?.has(face.pieceUid) ?? false;
     const preservePalette = isSelected && selectedHasArch;
-    const color = cachedColorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
+    const color = colorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
     switch (face.type) {
       case "road":
       case "base":
