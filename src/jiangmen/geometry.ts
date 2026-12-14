@@ -26,7 +26,9 @@ type PointLike = { x: number; y: number };
 
 const rotate = (point: PointLike, deg: number): PathPoint => {
   const rad = degToRad(deg);
-  return { x: point.x * Math.cos(rad) - point.y * Math.sin(rad), y: point.x * Math.sin(rad) + point.y * Math.cos(rad) };
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return { x: point.x * cos - point.y * sin, y: point.x * sin + point.y * cos };
 };
 
 const headingDiff = (a: number, b: number) => Math.abs((a - b + 540) % 360 - 180);
