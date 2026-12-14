@@ -1032,7 +1032,7 @@ export const useEditorStore = create<EditorState>()(
         // 多选：删除整个选区；单选：保持原逻辑
         const indices = get().selectedIndices();
         const nextTrack = indices.length > 1
-          ? removePieces(track, new Set(indices.map((i) => track.pieces[i]!.uid)))
+          ? removePieces(track, selectedUids(track, indices))
           : removePiece(track, selectedUid);
         // 被删的模块可能正在拖拽，删除后 drag 必须一起清掉
         set({ track: nextTrack, selectedUid: null, selection: null, drag: null });
@@ -1048,7 +1048,7 @@ export const useEditorStore = create<EditorState>()(
           && editBatch.track === track
           && isContinuingEdit("rotate", String(delta), now);
         const nextTrack = indices.length > 1
-          ? rotatePieces(track, new Set(indices.map((index) => track.pieces[index]!.uid)), delta)
+          ? rotatePieces(track, selectedUids(track, indices), delta)
           : selectedUid
             ? rotatePiece(track, selectedUid, delta)
             : track;
