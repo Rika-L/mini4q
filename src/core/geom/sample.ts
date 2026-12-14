@@ -94,7 +94,8 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
     const spanRadius = (end - start) / 2;
     const distanceFromArchCenter = entryOffset + laneWidth / 2;
     const archHeight = RAINBOW_RISE + (entryOffset - laneWidth / 2) * 4;
-    return Array.from({ length: count + 1 }, (_, i) => {
+    const result: Sample[] = new Array(count + 1);
+    for (let i = 0; i <= count; i++) {
       const t = i / count;
       const sine = rainbowTraceSin[i]!;
       // 短拱脚沿端口方向接地，随后让主拱尽量在竖直平面内升起。
@@ -105,7 +106,7 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
       const x = depth * headingCos - span * headingSin;
       const y = depth * headingSin + span * headingCos;
       const rise = elevated ? archHeight * sine * (1 - (1 - sine) ** 10) : 0;
-      return {
+      result[i] = {
         x: entry.x + x,
         y: entry.y + y,
         z: entry.z + rise,
@@ -114,7 +115,8 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
         t,
         lateralOffsetCm: entryOffset + (exitOffset - entryOffset) * t,
       };
-    });
+    }
+    return result;
   };
 
   // 从各端口的行进方向看，车道由右往左编号。1～4 顺移一轨，5 贴地回到 1。
