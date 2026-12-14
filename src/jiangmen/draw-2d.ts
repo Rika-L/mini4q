@@ -791,6 +791,9 @@ const DIFFICULTY_LABEL_DISTANCES = [20, 30, 42, 56, 72, 90, 112, 136];
 /** 难度标签的保留框列表每帧重建，复用同一数组避免分配。 */
 const reservedScratch: Box[] = [];
 const placedBoxScratch: Box[] = [];
+const difficultyRoadPolygonsScratch: ScreenPoint[][] = [];
+const difficultyRoadPolygonRows: ScreenPoint[][] = [];
+const difficultyLabelInputsScratch: Array<{ text?: string; point: Point }> = [];
 /** 难度标签候选框复用：visit 回调同步消费并复制字段，不持有引用。 */
 const candidateBoxScratch: Box = { x: 0, y: 0, width: 0, height: 0 };
 const candidateExpandedScratch: Box = { x: 0, y: 0, width: 0, height: 0 };
@@ -942,7 +945,7 @@ function renderDifficultyLabels(
   width: number,
   height: number,
   scene: { difficultyLabels?: Array<{ text?: string; point?: Point }>; faces?: Array<{ type: string; points: Point[] }> },
-  project: (point: Point) => ScreenPoint,
+  project: (point: Point, out: ScreenPoint) => ScreenPoint,
   options: {
     variant?: string;
     toggleTop?: number;
@@ -969,9 +972,31 @@ function renderDifficultyLabels(
     reserved.push({ x: 10 * unit, y: height - 49 * unit, width: width - 20 * unit, height: 39 * unit });
   }
   if (options.startBox) reserved.push(options.startBox);
-  const roadPolygons = difficultyRoadFaces(scene).map((face) => face.points.map(project));
+  const roadFaces = difficultyRoadFaces(scene);
+  const roadPolygons = difficultyRoadPolygonsScratch;
+  roadPolygons.length = roadFaces.length;
+  for (let faceIndex = 0; faceIndex < roadFaces.length; faceIndex++) {
+    const points = roadFaces[faceIndex]!.points;
+    let polygon = difficultyRoadPolygonRows[faceIndex];
+    if (!polygon) polygon = difficultyRoadPolygonRows[faceIndex] = [];
+    polygon.length = points.length;
+    for (let index = 0; index < points.length; index++) {
+      let screen = polygon[index];
+      if (!screen) screen = polygon[index] = { x: 0, y: 0 };
+      project(points[index]!, screen);
+    }
+    roadPolygons[faceIndex] = polygon;
+  }
+  difficultyLabelInputsScratch.length = labels.length;
+  for (let index = 0; index < labels.length; index++) {
+    const label = labels[index]!;
+    let entry = difficultyLabelInputsScratch[index];
+    if (!entry) entry = difficultyLabelInputsScratch[index] = { text: undefined, point: { x: 0, y: 0 } };
+    entry.text = label.text;
+    project(label.point!, entry.point);
+  }
   const layout = layoutDifficultyLabels({
-    labels: labels.map((label) => ({ ...label, point: project(label.point!) })),
+    labels: difficultyLabelInputsScratch,
     roadPolygons,
     width,
     height,
@@ -1599,7 +1624,15 @@ export function drawTrack2DBase(
       width,
       height,
       scene,
-      (point) => transform.toScreen(point),
+      (point, out) => {
+        if (transform.writeScreen) transform.writeScreen(point, out);
+        else {
+          const at = transform.toScreen(point);
+          out.x = at.x;
+          out.y = at.y;
+        }
+        return out;
+      },
       {
         variant: "2d",
         toggleTop: SAVE_BUTTON_TOP,
