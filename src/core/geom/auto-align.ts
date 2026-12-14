@@ -277,7 +277,11 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
     return 2;
   };
 
-  const gapSum = (items: Misalignment[]) => items.reduce((sum, item) => sum + item.gap, 0);
+  const gapSum = (items: Misalignment[]) => {
+    let sum = 0;
+    for (const item of items) sum += item.gap;
+    return sum;
+  };
   const better = (a: Misalignment[], b: Misalignment[]) =>
     a.length < b.length || (a.length === b.length && gapSum(a) < gapSum(b) - 1e-3);
   /** 用量化后的自由位姿标识状态，阻止两块模块互相追逐时陷入死循环 */
