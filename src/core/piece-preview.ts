@@ -27,19 +27,30 @@ export function buildPiecePreviewLayout(def: PieceDef, flip = false): TrackLayou
   // 预览是纯展示：整体抬升让最低点落在地面 0，不改变赛道数据。
   let minZ = 0;
   for (const piece of layout.pieces) {
-    for (const sample of piece.samples.centerline) minZ = Math.min(minZ, sample.z);
+    const centerline = piece.samples.centerline;
+    for (let index = 0; index < centerline.length; index++) {
+      const z = centerline[index]!.z;
+      if (z < minZ) minZ = z;
+    }
   }
   if (minZ < 0) {
     const lift = -minZ;
     for (const piece of layout.pieces) {
       piece.entry = { ...piece.entry, z: piece.entry.z + lift };
       piece.exit = { ...piece.exit, z: piece.exit.z + lift };
-      const shift = (s: { x: number; y: number; z: number; roll: number; heading: number; t: number }) => ({ ...s, z: s.z + lift });
+      const shift = <T extends { z: number }>(samples: T[]): T[] => {
+        const result: T[] = new Array(samples.length);
+        for (let index = 0; index < samples.length; index++) {
+          const sample = samples[index]!;
+          result[index] = { ...sample, z: sample.z + lift };
+        }
+        return result;
+      };
       piece.samples = {
         ...piece.samples,
-        centerline: piece.samples.centerline.map(shift),
-        left: piece.samples.left.map(shift),
-        right: piece.samples.right.map(shift),
+        centerline: shift(piece.samples.centerline),
+        left: shift(piece.samples.left),
+        right: shift(piece.samples.right),
       };
     }
   }
