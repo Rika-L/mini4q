@@ -78,6 +78,9 @@ function makeTriangle(
 export class CollisionWorld {
   readonly triangles: Triangle[] = [];
   private readonly grid = new Map<string, number[]>();
+  /** near() 的复用缓冲：物理子步每秒调用数百次，调用方只同步遍历一次结果。 */
+  private readonly nearScratch: Triangle[] = [];
+  private readonly nearSeen = new Set<number>();
 
   constructor(scene: KLVisualScene) {
     for (const face of scene.faces ?? []) {
@@ -118,17 +121,24 @@ export class CollisionWorld {
   }
 
   private near(x: number, z: number, radius: number): Triangle[] {
-    const found = new Set<number>();
+    const result = this.nearScratch;
+    result.length = 0;
+    const seen = this.nearSeen;
+    seen.clear();
     const minX = Math.floor((x - radius) / CELL_SIZE);
     const maxX = Math.floor((x + radius) / CELL_SIZE);
     const minZ = Math.floor((z - radius) / CELL_SIZE);
     const maxZ = Math.floor((z + radius) / CELL_SIZE);
     for (let cx = minX; cx <= maxX; cx++) {
       for (let cz = minZ; cz <= maxZ; cz++) {
-        for (const index of this.grid.get(this.cellKey(cx, cz)) ?? []) found.add(index);
+        for (const index of this.grid.get(this.cellKey(cx, cz)) ?? []) {
+          if (seen.has(index)) continue;
+          seen.add(index);
+          result.push(this.triangles[index]!);
+        }
       }
     }
-    return [...found].map((index) => this.triangles[index]!);
+    return result;
   }
 
   /**
