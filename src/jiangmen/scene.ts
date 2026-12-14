@@ -898,9 +898,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const dropHandled = new Set<string>();
   for (const cut of cliffCandidates) {
     if (!cut) continue;
-    for (const piece of visual.modules) {
+    for (let moduleIndex = 0; moduleIndex < visual.modules.length; moduleIndex++) {
+      const piece = visual.modules[moduleIndex]!;
       if (!drawn.has(piece.id)) continue;
-      for (const port of PORT_NAMES) {
+      for (let portIndex = 0; portIndex < PORT_NAMES.length; portIndex++) {
+        const port = PORT_NAMES[portIndex]!;
         const point = piece[port];
         const key = `${piece.id}:${port}`;
         if (!point || distanceSq(point, cut) >= 0.0001 || point.z <= cut.z + 1 || dropHandled.has(key)) continue;
