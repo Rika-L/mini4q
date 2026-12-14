@@ -527,12 +527,12 @@ export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
  * 朝向和高度只作为提示信息返回，不影响闭合，用户要的只是「成环」。
  */
 export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure {
-  const usable = pieces.filter((piece) => piece.def && piece.samples.outline.length > 0);
   const { ports, rootOfPort, entryId, exitId } = graph ?? buildPortGraph(pieces);
 
   const edges: Array<{ a: number; b: number }> = [];
   const vertices = new Set<number>();
-  for (const piece of usable) {
+  for (const piece of pieces) {
+    if (!piece.def || piece.samples.outline.length === 0) continue;
     const entry = entryId.get(piece.index);
     const exit = exitId.get(piece.index);
     if (entry === undefined || exit === undefined) continue;
