@@ -17,7 +17,9 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 
 /** 昆仑数据里重复的 label 只算一次：模块库构建每个 def 时都要判断横坡弯是否同名冲突。 */
 const labelCounts = new Map<string, number>();
-for (const spec of Object.values(KUNLUN_PIECES)) {
+const kunlunPieces = Object.values(KUNLUN_PIECES);
+for (let specIndex = 0; specIndex < kunlunPieces.length; specIndex++) {
+  const spec = kunlunPieces[specIndex]!;
   labelCounts.set(spec.label, (labelCounts.get(spec.label) ?? 0) + 1);
 }
 

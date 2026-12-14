@@ -20,8 +20,9 @@ export default function CatalogPage() {
 
   const categories = ["straight", "corner", "challenge"] as const;
   const piecesByCategory = new Map<(typeof categories)[number], ReturnType<typeof getCatalog>>();
-  for (const category of categories) piecesByCategory.set(category, []);
-  for (const def of catalog) {
+  for (let categoryIndex = 0; categoryIndex < categories.length; categoryIndex++) piecesByCategory.set(categories[categoryIndex]!, []);
+  for (let defIndex = 0; defIndex < catalog.length; defIndex++) {
+    const def = catalog[defIndex]!;
     const pieces = piecesByCategory.get(def.category as (typeof categories)[number]);
     if (pieces) pieces.push(def);
   }
