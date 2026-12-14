@@ -257,9 +257,15 @@ class VisualMeshBuilder {
     let maxY = this.bounds.maxY;
     let minZ = this.bounds.minZ;
     let maxZ = this.bounds.maxZ;
-    for (const point of points) {
-      this.positions.push(point[0], point[1], point[2]);
-      this.colors.push(rgb[0], rgb[1], rgb[2]);
+    const positions = this.positions;
+    const colors = this.colors;
+    const color0 = rgb[0];
+    const color1 = rgb[1];
+    const color2 = rgb[2];
+    for (let index = 0; index < points.length; index++) {
+      const point = points[index]!;
+      positions.push(point[0], point[1], point[2]);
+      colors.push(color0, color1, color2);
       if (point[0] < minX) minX = point[0];
       if (point[0] > maxX) maxX = point[0];
       if (point[1] < minY) minY = point[1];
