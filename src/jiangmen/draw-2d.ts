@@ -819,7 +819,6 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   const edgeMargin = 5 * unit;
   const clearance = 2 * unit;
   const reservedMargin = 3 * unit;
-  const distances = DIFFICULTY_LABEL_DISTANCES.map((value) => value * unit);
   let centerX = 0;
   let centerY = 0;
   let roadPointCount = 0;
@@ -875,7 +874,8 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
       const directionAngle = direction.angle;
       const directionDelta = directionAngle - anchorAngle;
       const angleDelta = Math.abs(Math.atan2(Math.sin(directionDelta), Math.cos(directionDelta)));
-      for (const distance of distances) {
+      for (let distanceIndex = 0; distanceIndex < DIFFICULTY_LABEL_DISTANCES.length; distanceIndex++) {
+        const distance = DIFFICULTY_LABEL_DISTANCES[distanceIndex]! * unit;
         const x = anchor.x + direction.x * distance;
         const y = anchor.y + direction.y * distance;
         const box = scratchBox;
