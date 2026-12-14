@@ -142,13 +142,13 @@ export function roadPrintFaces(
       -minCorner,
       Math.min(1 - maxCorner, position),
     );
+    const pointAt = (x: number, y: number): UV => ({
+      t: offset + (((x - 0.5) * px + (y - 0.5) * py) * halfWidth) / forwardLength,
+      v: 0.5 + (((x - 0.5) * gx + (y - 0.5) * gy) * halfWidth) / sideLength,
+    });
 
     for (let rectIndex = 0; rectIndex < glyph.length; rectIndex++) {
       const rect = glyph[rectIndex]!;
-      const pointAt = (x: number, y: number): UV => ({
-        t: offset + (((x - 0.5) * px + (y - 0.5) * py) * halfWidth) / forwardLength,
-        v: 0.5 + (((x - 0.5) * gx + (y - 0.5) * gy) * halfWidth) / sideLength,
-      });
       const outline: UV[] = [
         pointAt(rect[0], rect[1]),
         pointAt(rect[2], rect[1]),
