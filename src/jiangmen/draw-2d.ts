@@ -1126,7 +1126,7 @@ function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; 
       const second = (Math.round(slopeShape.peak! * ratioSecond * 1e3) / 1e3) * 0.12;
       return surfaceColors.surfaceColor(
         slopeShape,
-        (first + second + second + first) / 4 / 0.12,
+        (first + second) / 2 / 0.12,
         (segment - 0.5) / segmentCount,
       );
     }
