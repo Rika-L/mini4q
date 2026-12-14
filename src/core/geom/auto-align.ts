@@ -303,8 +303,10 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
     for (const item of items) sum += item.gap;
     return sum;
   };
-  const better = (a: Misalignment[], b: Misalignment[]) =>
-    a.length < b.length || (a.length === b.length && gapSum(a) < gapSum(b) - 1e-3);
+  let bestGapSum = gapSum(bestItems);
+  const better = (a: Misalignment[]) =>
+    a.length < bestItems.length ||
+    (a.length === bestItems.length && gapSum(a) < bestGapSum - 1e-3);
   /** 用量化后的自由位姿标识状态，阻止两块模块互相追逐时陷入死循环 */
   const pieceSignature = (piece: Track["pieces"][number]) =>
     piece.free ? `${piece.free.x.toFixed(2)},${piece.free.y.toFixed(2)},${piece.free.heading.toFixed(2)}` : "-";
@@ -318,12 +320,14 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
     if (current.length === 0) {
       bestTrack = next;
       bestItems = current;
+      bestGapSum = 0;
       bestCount = count;
       break;
     }
-    if (better(current, bestItems)) {
+    if (better(current)) {
       bestTrack = next;
       bestItems = current;
+      bestGapSum = gapSum(current);
       bestCount = count;
     }
     const sig = signatureOf(signatureParts);
