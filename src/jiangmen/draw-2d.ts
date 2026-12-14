@@ -335,7 +335,9 @@ function sortMeshesByStack(layout: KLLayout, meshes: Mesh[], def: Module): Mesh[
   }
   const cached = cache.get(def.id);
   if (cached) return cached;
-  const sorted = meshes.slice().sort((a, b) => meshTopZ(a) - meshTopZ(b) || a.laneIndex - b.laneIndex);
+  const decorated = meshes.map((mesh) => ({ mesh, topZ: meshTopZ(mesh) }));
+  decorated.sort((a, b) => a.topZ - b.topZ || a.mesh.laneIndex - b.mesh.laneIndex);
+  const sorted = decorated.map((entry) => entry.mesh);
   cache.set(def.id, sorted);
   return sorted;
 }
