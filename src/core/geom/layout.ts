@@ -559,7 +559,8 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
 
   const edges: Array<{ a: number; b: number }> = [];
   const vertices = new Set<number>();
-  for (const piece of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const piece = pieces[pieceIndex]!;
     if (!piece.def || piece.samples.outline.length === 0) continue;
     const entry = entryId.get(piece.index);
     const exit = exitId.get(piece.index);
