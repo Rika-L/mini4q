@@ -544,6 +544,8 @@ export function bankedCurveVisuals(layout: any) {
       const bank = Number(angleFamilyFromCatalogId(oldModuleIds.get(id)!.catalogId)) * (Math.PI / 180);
       const forward = { x: Math.cos(heading), y: Math.sin(heading) };
       const side = { x: -forward.y, y: forward.x };
+      const bankCos = Math.cos(bank);
+      const bankSin = Math.sin(bank);
       const baseZ = oldModuleIds.get(memberId)![portName].z;
       const transform = (point: Point) => {
         const x = point.x - anchor.x;
@@ -552,9 +554,9 @@ export function bankedCurveVisuals(layout: any) {
         const across = x * side.x + y * side.y;
         return {
           ...point,
-          x: anchor.x + along * Math.cos(bank) * forward.x + across * side.x,
-          y: anchor.y + along * Math.cos(bank) * forward.y + across * side.y,
-          z: baseZ + along * Math.sin(bank),
+          x: anchor.x + along * bankCos * forward.x + across * side.x,
+          y: anchor.y + along * bankCos * forward.y + across * side.y,
+          z: baseZ + along * bankSin,
         };
       };
       for (const member of group) {
