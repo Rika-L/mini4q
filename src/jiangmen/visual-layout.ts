@@ -354,7 +354,7 @@ function buildFlatLayout(layout: any) {
     ),
   };
   const moduleOrder = new Map(layout.modules.map((module: Module, index: number) => [module.id, index]));
-  const connected = layout.connections.filter((item: any) => item.connected);
+  const connected = (layout.connections as KLConnection[]).filter((item) => item.connected);
   for (const connection of connected) {
     const anchor = {
       module: result.modules.find((module: Module) => module.id === connection.from)!,
@@ -372,7 +372,7 @@ function buildFlatLayout(layout: any) {
     const fromIsEarlier = (moduleOrder.get(anchor.module.id) ?? 0) >= (moduleOrder.get(target.module.id) ?? 0);
     const first = fromIsEarlier ? anchor : target;
     const second = fromIsEarlier ? target : anchor;
-    const chainInfo = chainFromPort(result, connected.filter((item: any) => item !== connection), first);
+    const chainInfo = chainFromPort(result, connected.filter((item) => item !== connection), first);
     alignChain(result, first, second, chainInfo.chain, chainInfo.lengths, chainInfo.total);
   }
   return result;
