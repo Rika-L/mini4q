@@ -53,7 +53,7 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
   const elevationT = new Array<number>(elevation.length);
   for (let index = 0; index < elevation.length; index++) elevationT[index] = elevation[index]!.t;
   const uniqueT = new Set<number>(pathT);
-  for (const t of elevationT) uniqueT.add(t);
+  for (let index = 0; index < elevationT.length; index++) uniqueT.add(elevationT[index]!);
   const samples = [...uniqueT].sort((a, b) => a - b);
 
   // 插值只用于两种固定结构：平面点 {x,y} 与高度点 {z}。直接构造字段，避免每个采样点都

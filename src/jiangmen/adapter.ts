@@ -28,7 +28,8 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
   const offset = { x: 0, y: 0 };
   let cursor = { x: 0, y: 0, heading: 0, z: 0 };
 
-  for (const piece of layout.pieces) {
+  for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
+    const piece = layout.pieces[pieceIndex]!;
     const mapped = matchOf(piece);
     const id = mapped?.id;
     if (!id || !catalog[id]) continue;
@@ -143,9 +144,14 @@ export function buildVisualScene(layout: TrackLayout, colorMode: "family" | "hei
   const solved = buildTrackLayout(layout);
   // 用 Map 索引模块，避免每条连接都线性查找（96 模块 × 95 连接原本要做近 2 万次比较）
   const moduleById = new Map<string, (typeof solved.modules)[number]>();
-  for (const module of solved.modules) moduleById.set(module.id, module);
+  for (let moduleIndex = 0; moduleIndex < solved.modules.length; moduleIndex++) {
+    const module = solved.modules[moduleIndex]!;
+    moduleById.set(module.id, module);
+  }
   // 编辑器允许高度不闭合的闭环；端口重合时按接上处理，避免闭环出现假断口。
-  for (const connection of solved.connections as KLConnection[]) {
+  const solvedConnections = solved.connections as KLConnection[];
+  for (let connectionIndex = 0; connectionIndex < solvedConnections.length; connectionIndex++) {
+    const connection = solvedConnections[connectionIndex]!;
     if (connection.connected || connection.reason !== "height-mismatch") continue;
     const from = moduleById.get(connection.from);
     const to = moduleById.get(connection.to);
