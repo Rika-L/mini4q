@@ -197,6 +197,8 @@ interface PortGraph {
   ports: Port[];
   /** 端口编号 → 合并后的节点 */
   merged: DisjointSet;
+  /** 端口编号 → 合并后的根节点；并查集构建完成后一次性解析，后续热路径直接查表 */
+  rootOfPort: number[];
   /** 模块下标 → 入口/出口端口编号 */
   entryId: Map<number, number>;
   exitId: Map<number, number>;
@@ -266,7 +268,8 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
     list.push(port.index);
     table.set(node, list);
   });
-  return { ports, merged, entryId, exitId, entriesAt, exitsAt };
+  const rootOfPort = ports.map((_, id) => merged.find(id));
+  return { ports, merged, rootOfPort, entryId, exitId, entriesAt, exitsAt };
 }
 
 /**
@@ -280,7 +283,7 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
  * 拆开后孤立的分量也回到地面。已经赋值的端口不再改写，避免闭环里的高度反复累加。
  */
 function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGraph): void {
-  const { merged, entryId, exitId, entriesAt } = graph ?? buildPortGraph(pieces);
+  const { rootOfPort, entryId, exitId, entriesAt } = graph ?? buildPortGraph(pieces);
   if (entryId.size === 0) return;
 
   const heights = new Map<number, number>();
@@ -298,7 +301,7 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
       const height = heights.get(node)!;
       for (const index of entriesAt.get(node) ?? []) {
         const def = pieces[index]!.def!;
-        assign(merged.find(exitId.get(index)!), height + heightDelta(def.height, height, pieces[index]!.piece.reverse));
+        assign(rootOfPort[exitId.get(index)!]!, height + heightDelta(def.height, height, pieces[index]!.piece.reverse));
       }
     }
   };
@@ -307,7 +310,7 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
   //    于是「上坡 → 一段直道 → 下坡」的颜色能一路保持，而高度不闭合只作为警告。
   const startEntry = entryId.get(0) ?? entryId.values().next().value;
   if (startEntry !== undefined) {
-    assign(merged.find(startEntry), 0);
+    assign(rootOfPort[startEntry]!, 0);
     spread();
   }
 
@@ -319,8 +322,8 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
       const entry = entryId.get(piece.index);
       const exit = exitId.get(piece.index);
       if (entry === undefined || exit === undefined) continue;
-      const entryNode = merged.find(entry);
-      const exitNode = merged.find(exit);
+      const entryNode = rootOfPort[entry]!;
+      const exitNode = rootOfPort[exit]!;
       if (heights.has(entryNode) || !heights.has(exitNode)) continue;
       assign(entryNode, entryZFromExit(piece.def!.height, heights.get(exitNode)!, piece.piece.reverse));
       spread();
@@ -332,7 +335,7 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
   for (const piece of pieces) {
     const entry = entryId.get(piece.index);
     if (entry === undefined) continue;
-    const node = merged.find(entry);
+    const node = rootOfPort[entry]!;
     if (heights.has(node)) continue;
     assign(node, 0);
     spread();
@@ -342,7 +345,7 @@ function propagateHeights(pieces: PieceLayout[], width: number, graph?: PortGrap
   for (const piece of pieces) {
     const id = entryId.get(piece.index);
     if (id === undefined) continue;
-    const z = heights.get(merged.find(id)) ?? 0;
+    const z = heights.get(rootOfPort[id]!) ?? 0;
     if (z === piece.entry.z) continue;
     const entry = { ...piece.entry, z };
     const samples = samplePiece(piece.def!, entry, piece.flip, width, piece.piece.reverse);
@@ -473,7 +476,7 @@ export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
  */
 export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure {
   const usable = pieces.filter((piece) => piece.def && piece.samples.outline.length > 0);
-  const { ports, merged, entryId, exitId } = graph ?? buildPortGraph(pieces);
+  const { ports, rootOfPort, entryId, exitId } = graph ?? buildPortGraph(pieces);
 
   const edges: Array<{ a: number; b: number }> = [];
   const vertices = new Set<number>();
@@ -481,8 +484,8 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
     const entry = entryId.get(piece.index);
     const exit = exitId.get(piece.index);
     if (entry === undefined || exit === undefined) continue;
-    const a = merged.find(entry);
-    const b = merged.find(exit);
+    const a = rootOfPort[entry]!;
+    const b = rootOfPort[exit]!;
     edges.push({ a, b });
     vertices.add(a);
     vertices.add(b);
@@ -500,7 +503,13 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
   const pairKey = (a: number, b: number) => a * 65536 + b;
   // 同一接合点内的端口才可能接上；按根节点分组后组内比较，避免全局 O(n²) 扫描。
   // 分组只算一次，后面的成环高度差也复用。
-  const rootGroups = groupByRoot(ports.length, merged.find.bind(merged));
+  const groupsByRoot = new Map<number, number[]>();
+  rootOfPort.forEach((root, port) => {
+    const group = groupsByRoot.get(root);
+    if (group) group.push(port);
+    else groupsByRoot.set(root, [port]);
+  });
+  const rootGroups = [...groupsByRoot.values()];
   for (const indices of rootGroups) {
     for (let i = 0; i < indices.length; i++) {
       for (let j = i + 1; j < indices.length; j++) {
@@ -585,18 +594,6 @@ class DisjointSet {
       this.size[ra]! += this.size[rb]!;
     }
   }
-}
-
-/** 按并查集的根节点把端口编号分组，用于统计同一接合点上的端口高度差。 */
-function groupByRoot(size: number, find: (value: number) => number): number[][] {
-  const groups = new Map<number, number[]>();
-  for (let index = 0; index < size; index++) {
-    const root = find(index);
-    const group = groups.get(root);
-    if (group) group.push(index);
-    else groups.set(root, [index]);
-  }
-  return [...groups.values()];
 }
 
 function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
