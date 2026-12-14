@@ -407,7 +407,8 @@ export function solveTrackLayoutTS(
   }
 
   candidates.sort((a, b) => a.separation - b.separation);
-  const moduleById = new Map(layout.modules.map((module) => [module.id, module]));
+  const moduleById = new Map<string, KLLayout["modules"][number]>();
+  for (const module of layout.modules) moduleById.set(module.id, module);
   const occupied = new Set<string>();
   for (const raw of layout.dropConnections) {
     const drop = raw as KLConnection;
