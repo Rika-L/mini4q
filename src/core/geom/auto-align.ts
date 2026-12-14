@@ -300,10 +300,11 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
   const better = (a: Misalignment[], b: Misalignment[]) =>
     a.length < b.length || (a.length === b.length && gapSum(a) < gapSum(b) - 1e-3);
   /** 用量化后的自由位姿标识状态，阻止两块模块互相追逐时陷入死循环 */
-  const signature = (value: Track) =>
-    value.pieces
-      .map((piece) => (piece.free ? `${piece.free.x.toFixed(2)},${piece.free.y.toFixed(2)},${piece.free.heading.toFixed(2)}` : "-"))
-      .join("|");
+  const pieceSignature = (piece: Track["pieces"][number]) =>
+    piece.free ? `${piece.free.x.toFixed(2)},${piece.free.y.toFixed(2)},${piece.free.heading.toFixed(2)}` : "-";
+  const signatureOf = (parts: string[]) => parts.join("|");
+  // 每步只有一块模块被 updatePiece 改写，维护逐块签名缓存，候选判重不必重算整条赛道。
+  let signatureParts = next.pieces.map(pieceSignature);
 
   for (let step = 0; step < limit; step++) {
     const layout = buildLayout(next);
@@ -319,7 +320,7 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
       bestItems = current;
       bestCount = count;
     }
-    const sig = signature(next);
+    const sig = signatureOf(signatureParts);
     if (visited.has(sig)) break;
     visited.add(sig);
 
@@ -335,9 +336,13 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
       // 修复近端会把缝推向下游；同一处物理缝隙还会被两端各报一条。
       // 允许暂时多出一条候选，让连锁修复继续，最终状态由 better() 择优。
       if (after.length > current.length + 1) continue;
-      const candidateSig = signature(candidate);
+      const changedAt = next.pieces.findIndex((piece) => piece.uid === item.uid);
+      const candidateSigParts = signatureParts.slice();
+      if (changedAt >= 0) candidateSigParts[changedAt] = pieceSignature(candidate.pieces[changedAt]!);
+      const candidateSig = signatureOf(candidateSigParts);
       if (visited.has(candidateSig)) continue;
       next = candidate;
+      signatureParts = candidateSigParts;
       count += 1;
       applied = true;
       break;
