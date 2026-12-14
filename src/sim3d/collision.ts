@@ -370,9 +370,8 @@ export class CollisionWorld {
         sumX += item.x;
         sumZ += item.z;
       }
-      normal = { x: sumX, y: 0, z: sumZ };
-      const length = Math.hypot(normal.x, normal.z);
-      normal = length > 0.1 ? { x: normal.x / length, y: 0, z: normal.z / length } : normals[0]!;
+      const length = Math.hypot(sumX, sumZ);
+      normal = length > 0.1 ? { x: sumX / length, y: 0, z: sumZ / length } : normals[0]!;
     }
     const result = out ?? makeWallResolution();
     result.contacts = contacts;
