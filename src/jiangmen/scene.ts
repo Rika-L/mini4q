@@ -560,7 +560,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
 
   const wallGroupsByModule = new Map<string, Map<string, Face[]>>();
-  for (const face of faces) {
+  for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+    const face = faces[faceIndex]!;
     if (face.type !== "wall") continue;
     let moduleGroups = wallGroupsByModule.get(face.moduleId);
     if (!moduleGroups) {
@@ -670,7 +671,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const shortenedB: Point[] = [];
   // 在生成任何盖片前先固定分组，后续新增的 seam-cover 不参与配对。
   const coverGroups = new Map<string, Map<string, Face[]>>();
-  for (const face of faces) {
+  for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+    const face = faces[faceIndex]!;
     const key = `${face.moduleId}:${face.type}`;
     let group = coverGroups.get(key);
     if (!group) coverGroups.set(key, (group = new Map()));
