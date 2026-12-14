@@ -694,6 +694,9 @@ export class VehicleSimulation {
       // of the speed it had before the collision, directed along the wall the
       // solver is actually using.
       if (state.grounded && this.powered && !this.braking && wall.normal) {
+        const tangentX = -wall.normal.z;
+        const tangentZ = wall.normal.x;
+        const along = tangentX * alongIntent.x + tangentZ * alongIntent.z >= 0 ? 1 : -1;
         // After a hard brake the chassis can point against its actual travel
         // direction while the corridor target still knows which way is
         // progress. Choosing the rail direction from chassis forward then
@@ -701,16 +704,12 @@ export class VehicleSimulation {
         // frozen corridor intent when it is available; keep the old forward
         // fallback only before the guide has produced a target.
         if (this.lowSpeedTime > 0.8 && horizontalSpeed < 0.12) {
-          const tangent = { x: -wall.normal.z, z: wall.normal.x };
-          const along = tangent.x * alongIntent.x + tangent.z * alongIntent.z >= 0 ? 1 : -1;
-          state.velocity.x += tangent.x * along * 0.12;
-          state.velocity.z += tangent.z * along * 0.12;
+          state.velocity.x += tangentX * along * 0.12;
+          state.velocity.z += tangentZ * along * 0.12;
           this.lowSpeedTime = 0;
         }
-        const tangent = { x: -wall.normal.z, z: wall.normal.x };
-        const along = tangent.x * alongIntent.x + tangent.z * alongIntent.z >= 0 ? 1 : -1;
         const tangentialBefore = Math.abs(
-          state.velocity.x * tangent.x * along + state.velocity.z * tangent.z * along,
+          state.velocity.x * tangentX * along + state.velocity.z * tangentZ * along,
         );
         // A chassis wedged nearly perpendicular to a crossing rail can have a
         // near-zero pre-wall *forward* speed while still carrying usable
@@ -729,8 +728,8 @@ export class VehicleSimulation {
             ? CORNER_WALL_RECOVERY_GAIN
             : CORNER_WALL_ASSIST_GAIN;
           const gain = Math.min(targetSpeed - tangentialBefore, recoveryGain * dt);
-          state.velocity.x += tangent.x * along * gain;
-          state.velocity.z += tangent.z * along * gain;
+          state.velocity.x += tangentX * along * gain;
+          state.velocity.z += tangentZ * along * gain;
         }
       }
       if (state.grounded && horizontalSpeed > 0.15) {
