@@ -178,10 +178,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
   const faces: Face[] = [];
   const lines: Line[] = [];
-  const supports: any[] = [];
-  const labels: any[] = [];
-  const difficultyLabels: any[] = [];
-  const roadPrints: any[] = [];
+  const supports: KLVisualScene["supports"] = [];
+  const labels: KLVisualScene["labels"] = [];
+  const difficultyLabels: KLVisualScene["difficultyLabels"] = [];
+  const roadPrints: KLVisualScene["roadPrints"] = [];
   const cliffCuts = visual.cliffCuts as Point[];
   const crossings = findCrossingZones(solidMeshes, layout.connections);
   const connectedPorts = new Set(
