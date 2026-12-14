@@ -1341,17 +1341,23 @@ function prepareVisualLayoutUncached(layout: any) {
   const visitedModules = bankedCurveVisuals(layout);
   const moduleMap = new Map<string, Module>();
   const meshMap = new Map<string, Mesh[]>();
-  for (const module of visitedModules.modules as Module[]) {
+  const visitedModuleList = visitedModules.modules as Module[];
+  for (let moduleIndex = 0; moduleIndex < visitedModuleList.length; moduleIndex++) {
+    const module = visitedModuleList[moduleIndex]!;
     moduleMap.set(module.id, module);
     meshMap.set(module.id, []);
   }
-  for (const mesh of visitedModules.meshes as Mesh[]) {
+  const visitedMeshList = visitedModules.meshes as Mesh[];
+  for (let meshIndex = 0; meshIndex < visitedMeshList.length; meshIndex++) {
+    const mesh = visitedMeshList[meshIndex]!;
     const bucket = meshMap.get(mesh.moduleId);
     if (bucket) bucket.push(mesh);
   }
   const adjacency = new Map<string, any[]>();
-  for (const module of visitedModules.modules as Module[]) adjacency.set(module.id, []);
-  for (const connection of layout.connections || []) {
+  for (let moduleIndex = 0; moduleIndex < visitedModuleList.length; moduleIndex++) adjacency.set(visitedModuleList[moduleIndex]!.id, []);
+  const layoutConnections = layout.connections || [];
+  for (let connectionIndex = 0; connectionIndex < layoutConnections.length; connectionIndex++) {
+    const connection = layoutConnections[connectionIndex]!;
     if (!connection.connected) continue;
     const ownPort = connection.fromPort || "outlet";
     const otherPort = connection.toPort || "inlet";
@@ -1361,7 +1367,9 @@ function prepareVisualLayoutUncached(layout: any) {
 
   const cliffCuts: Array<{ id: string; port: string }> = [];
   const dropped = new Set<string>();
-  for (const connection of layout.dropConnections || []) {
+  const dropConnections = layout.dropConnections || [];
+  for (let connectionIndex = 0; connectionIndex < dropConnections.length; connectionIndex++) {
+    const connection = dropConnections[connectionIndex]!;
     adjacency.get(connection.from)?.push({ id: connection.to, ownPort: connection.fromPort, otherPort: connection.toPort, drop: true });
     dropped.add(connection.to);
     const isCliff = moduleMap.get(connection.to)?.databaseShape?.kind === "cliff";
@@ -1377,7 +1385,8 @@ function prepareVisualLayoutUncached(layout: any) {
     ? visitedModules.modules.slice().sort((a: Module, b: Module) => Number(dropped.has(a.id)) - Number(dropped.has(b.id)))
     : visitedModules.modules;
   const seen = new Set<string>();
-  for (const root of ordered) {
+  for (let rootIndex = 0; rootIndex < ordered.length; rootIndex++) {
+    const root = ordered[rootIndex]!;
     if (seen.has(root.id)) continue;
     seen.add(root.id);
     const queue = [root.id];
@@ -1386,7 +1395,8 @@ function prepareVisualLayoutUncached(layout: any) {
       const current = moduleMap.get(currentId)!;
       const links = adjacency.get(currentId);
       if (!links) continue;
-      for (const link of links) {
+      for (let linkIndex = 0; linkIndex < links.length; linkIndex++) {
+        const link = links[linkIndex]!;
         if (seen.has(link.id)) continue;
         seen.add(link.id);
         queue.push(link.id);
