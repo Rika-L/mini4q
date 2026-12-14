@@ -372,13 +372,14 @@ function buildFlatLayout(layout: any) {
   const moduleOrder = new Map<string, number>();
   layout.modules.forEach((module: Module, index: number) => moduleOrder.set(module.id, index));
   const connected = (layout.connections as KLConnection[]).filter((item) => item.connected);
+  const moduleById = new Map<string, Module>(result.modules.map((module: Module) => [module.id, module]));
   for (const connection of connected) {
     const anchor = {
-      module: result.modules.find((module: Module) => module.id === connection.from)!,
+      module: moduleById.get(connection.from)!,
       port: connection.fromPort || "outlet",
     };
     const target = {
-      module: result.modules.find((module: Module) => module.id === connection.to)!,
+      module: moduleById.get(connection.to)!,
       port: connection.toPort || "inlet",
     };
     if (!anchor.module || !target.module) continue;
