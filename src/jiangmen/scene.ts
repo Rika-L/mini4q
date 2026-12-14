@@ -839,7 +839,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  const labelIds = new Set(difficultyLabelModules(layout, moduleDefs).map((module: Module) => module.id));
+  const labelIds = new Set<string>();
+  for (const module of difficultyLabelModules(layout, moduleDefs)) labelIds.add(module.id);
   for (const piece of visual.modules) {
     if (!drawn.has(piece.id) || !labelIds.has(piece.id)) continue;
     const meshes = solidMeshesByModule.get(piece.id) ?? emptyMeshes;
