@@ -70,15 +70,20 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
 
   const groups = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
-    return CATEGORY_ORDER.map((category) => ({
-      category,
-      label: categoryLabel(category),
-      pieces: catalog.filter((def) => {
-        if (def.category !== category) return false;
-        if (!normalized) return true;
-        return `${def.name} ${def.id} ${heightLabel(def)}`.toLocaleLowerCase().includes(normalized);
-      }),
-    })).filter((group) => group.pieces.length > 0);
+    const byCategory = new Map<PieceDef["category"], PieceDef[]>();
+    for (const def of catalog) {
+      if (!normalized || `${def.name} ${def.id} ${heightLabel(def)}`.toLocaleLowerCase().includes(normalized)) {
+        let bucket = byCategory.get(def.category);
+        if (!bucket) byCategory.set(def.category, (bucket = []));
+        bucket.push(def);
+      }
+    }
+    const result: Array<{ category: PieceDef["category"]; label: string; pieces: PieceDef[] }> = [];
+    for (const category of CATEGORY_ORDER) {
+      const pieces = byCategory.get(category);
+      if (pieces?.length) result.push({ category, label: categoryLabel(category), pieces });
+    }
+    return result;
   }, [catalog, query]);
   const resultCount = groups.reduce((sum, group) => sum + group.pieces.length, 0);
   const firstMatch = groups[0]?.pieces[0];
