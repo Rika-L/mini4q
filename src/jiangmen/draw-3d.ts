@@ -44,7 +44,9 @@ function dropFaces(scene: KLVisualScene): KLVisualFace[] {
   const cached = dropFacesCache.get(scene);
   if (cached) return cached;
   const result: KLVisualFace[] = [];
-  for (const face of scene.faces || []) {
+  const faces = scene.faces || [];
+  for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+    const face = faces[faceIndex]!;
     if (face.type === "drop-face") result.push(face);
   }
   dropFacesCache.set(scene, result);
@@ -56,7 +58,9 @@ function highlightFacesByModule(scene: KLVisualScene): Map<string, HighlightFace
   const cached = highlightFacesCache.get(scene);
   if (cached) return cached;
   const index = new Map<string, HighlightFace[]>();
-  for (const face of scene.faces || []) {
+  const faces = scene.faces || [];
+  for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+    const face = faces[faceIndex]!;
     const highlightFace = face as HighlightFace;
     const moduleId = highlightFace.moduleId;
     const fromModuleId = highlightFace.fromModuleId;
