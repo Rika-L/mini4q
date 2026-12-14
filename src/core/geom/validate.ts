@@ -1,6 +1,6 @@
 import { TURN_STEP, type Track } from "../model/types";
 import { isStartPiece } from "../catalog";
-import { buildLayout, CLOSE_TOLERANCE, isEntryConnected, type PieceLookup, type TrackLayout } from "./layout";
+import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, type PieceLookup, type TrackLayout } from "./layout";
 import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";
 
@@ -91,10 +91,11 @@ function describeClosure(closure: TrackLayout["closure"]): string {
 /** 模块入口没有接到任何端口时才提醒；数组顺序不等于视觉连接顺序 */
 function checkJoints(pieces: PieceRow[]): Issue[] {
   const issues: Issue[] = [];
+  const connected = connectedEntryIndices(pieces);
   for (const p of pieces) {
     // 起点本身就是赛道入口，入口悬空是正常现象；多起点赛道里每个额外起点都如此。
     if (p.index === 0 || !p.def || isStartPiece(p.def.id)) continue;
-    if (!isEntryConnected(pieces, p.index)) {
+    if (!connected.has(p.index)) {
       issues.push({
         code: "joint-gap",
         level: "warning",

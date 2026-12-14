@@ -402,6 +402,49 @@ export function isPortConnected(pieces: PieceLayout[], index: number, end: "entr
 }
 
 /**
+ * 批量计算每个模块的入口是否接到其他模块的任意端口，语义与逐条 isPortConnected 完全一致。
+ * 端口按网格分桶后只需在 3×3 邻域查找，把校验器里「每个模块扫全表」的 O(n²) 降下来。
+ * 返回的集合包含所有「已连接」的下标，不可用模块也计入，便于调用方直接判空。
+ */
+export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
+  const connected = new Set<number>();
+  const buckets = new Map<string, Array<{ index: number; pose: Pose }>>();
+  const grid = (x: number, y: number) => [Math.floor(x / PORT_JOIN_DISTANCE), Math.floor(y / PORT_JOIN_DISTANCE)] as const;
+  const key = (gx: number, gy: number) => `${gx},${gy}`;
+  for (const piece of pieces) {
+    if (!piece.def || piece.samples.outline.length === 0) {
+      connected.add(piece.index);
+      continue;
+    }
+    for (const pose of [piece.entry, piece.exit]) {
+      const [gx, gy] = grid(pose.x, pose.y);
+      const bucketKey = key(gx, gy);
+      const list = buckets.get(bucketKey) ?? [];
+      list.push({ index: piece.index, pose });
+      buckets.set(bucketKey, list);
+    }
+  }
+  for (const piece of pieces) {
+    if (connected.has(piece.index)) continue;
+    const entry = piece.entry;
+    const [gx, gy] = grid(entry.x, entry.y);
+    let found = false;
+    for (let dx = -1; dx <= 1 && !found; dx++) {
+      for (let dy = -1; dy <= 1 && !found; dy++) {
+        for (const port of buckets.get(key(gx + dx, gy + dy)) ?? []) {
+          if (port.index !== piece.index && distance(entry.x, entry.y, port.pose.x, port.pose.y) <= PORT_JOIN_DISTANCE) {
+            found = true;
+            break;
+          }
+        }
+      }
+    }
+    if (found) connected.add(piece.index);
+  }
+  return connected;
+}
+
+/**
  * 闭合判定：把每个模块看成一条从入口连到出口的边，端口位置重合就连成同一个节点。
  * 独立环数 = 边数 - 节点数 + 连通分量数；有且仅有一个环时赛道闭合。
  * 朝向和高度只作为提示信息返回，不影响闭合，用户要的只是「成环」。
