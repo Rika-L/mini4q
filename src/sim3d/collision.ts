@@ -293,7 +293,8 @@ export class CollisionWorld {
           // the two sides of one wall or two parallel rails; damping along
           // both would apply the same tangential loss twice.
           let tracked = false;
-          for (const existing of frictionNormals) {
+          for (let existingIndex = 0; existingIndex < frictionNormals.length; existingIndex++) {
+            const existing = frictionNormals[existingIndex]!;
             if (Math.abs(existing.x * contactNormal.x + existing.z * contactNormal.z) > 0.95) {
               tracked = true;
               break;
