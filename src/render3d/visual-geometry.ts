@@ -150,7 +150,13 @@ function normalize(vector: Vec3): Vec3 | null {
 }
 
 /** 折线相邻两点之间生成一条水平细带，端点高度沿用各自原始高度 */
-function ribbon(a: Vec3, b: Vec3, out: Vec3[]): Vec3[] | null {
+const ribbonStrip: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+const writeVec3 = (out: Vec3, x: number, y: number, z: number): void => {
+  out[0] = x;
+  out[1] = y;
+  out[2] = z;
+};
+function ribbon(a: Vec3, b: Vec3): Vec3[] | null {
   const dx = b[0] - a[0];
   const dz = b[2] - a[2];
   const length = Math.hypot(dx, dz);
@@ -159,11 +165,11 @@ function ribbon(a: Vec3, b: Vec3, out: Vec3[]): Vec3[] | null {
   const nz = (dx / length) * (LINE_WIDTH / 2);
   const ay = a[1] + LINE_LIFT;
   const by = b[1] + LINE_LIFT;
-  out[0] = [a[0] + nx, ay, a[2] + nz];
-  out[1] = [a[0] - nx, ay, a[2] - nz];
-  out[2] = [b[0] - nx, by, b[2] - nz];
-  out[3] = [b[0] + nx, by, b[2] + nz];
-  return out;
+  writeVec3(ribbonStrip[0]!, a[0] + nx, ay, a[2] + nz);
+  writeVec3(ribbonStrip[1]!, a[0] - nx, ay, a[2] - nz);
+  writeVec3(ribbonStrip[2]!, b[0] - nx, by, b[2] - nz);
+  writeVec3(ribbonStrip[3]!, b[0] + nx, by, b[2] + nz);
+  return ribbonStrip;
 }
 
 class VisualMeshBuilder {
@@ -405,12 +411,11 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   for (const line of scene.lines || []) {
     const { rgb } = parseColor(line.color, "#ffffff");
     const points = line.points || [];
-    const strip: Vec3[] = [];
     const from: Vec3 = [0, 0, 0];
     const to: Vec3 = [0, 0, 0];
     for (let index = 1; index < points.length; index++) {
       if (!writeWorld(points[index - 1], from) || !writeWorld(points[index], to)) continue;
-      const ribbonPoints = ribbon(from, to, strip);
+      const ribbonPoints = ribbon(from, to);
       if (ribbonPoints) rails.addPolygon(ribbonPoints, rgb);
     }
   }
@@ -492,12 +497,11 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   for (const line of scene.lines || []) {
     if (!matchesUid(line, selected)) continue;
     const points = line.points || [];
-    const strip: Vec3[] = [];
     const from: Vec3 = [0, 0, 0];
     const to: Vec3 = [0, 0, 0];
     for (let index = 1; index < points.length; index++) {
       if (!writeWorld(points[index - 1], from) || !writeWorld(points[index], to)) continue;
-      const ribbonPoints = ribbon(from, to, strip);
+      const ribbonPoints = ribbon(from, to);
       if (ribbonPoints) builder.addPolygon(ribbonPoints, rgb);
     }
   }
