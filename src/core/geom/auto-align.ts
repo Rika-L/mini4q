@@ -330,8 +330,11 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
     if (visited.has(sig)) break;
     visited.add(sig);
 
+    // 排序比较器里 priority 会被调用 O(n log n) 次；每项只依赖目标模块，先算好。
+    const priorities = new Map<Misalignment, number>();
+    for (const item of current) priorities.set(item, priority(layout, item));
     const candidates = [...current].sort(
-      (a, b) => priority(layout, a) - priority(layout, b) || a.gap - b.gap || a.headingDiff - b.headingDiff || b.index - a.index,
+      (a, b) => priorities.get(a)! - priorities.get(b)! || a.gap - b.gap || a.headingDiff - b.headingDiff || b.index - a.index,
     );
     let applied = false;
     for (const item of candidates) {
