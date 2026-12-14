@@ -499,6 +499,8 @@ interface OutlineStyle {
 const REPLACEMENT_DASH = [6, 4];
 /** 关闭虚线的固定空数组，跨帧复用避免每次描边创建。 */
 const NO_DASH: number[] = [];
+/** 虚拟起点彩虹线的固定配色，跨模块复用避免每帧分配。 */
+const START_LINE_COLORS = ["#e75d63", "#eca04f", "#ebd45d", "#5dbb86", "#529fd6", "#8c73c1"];
 
 function drawModuleOutline(
   ctx: CanvasRenderingContext2D,
@@ -1484,7 +1486,7 @@ export function drawTrack2DBase(
       const sine = Math.sin(heading);
       const normalX = -sine;
       const normalY = cosine;
-      const colors = ["#e75d63", "#eca04f", "#ebd45d", "#5dbb86", "#529fd6", "#8c73c1"];
+      const colors = START_LINE_COLORS;
       const halfWidth = (14 * (Number(defs.laneCount) || 5) * transform.scale) / 2;
       for (let index = 0; index < colors.length; index++) {
         const fromOffset = (index * halfWidth * 2) / colors.length - halfWidth;
