@@ -619,11 +619,11 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
     centerlineLength += def.length;
     if (def.source === "estimate") estimatedPieces += 1;
     if (def.challenge) challengeCount += 1;
-    for (const s of p.samples.centerline) maxHeight = Math.max(maxHeight, s.z);
-    bounds.minX = Math.min(bounds.minX, p.bounds.minX);
-    bounds.maxX = Math.max(bounds.maxX, p.bounds.maxX);
-    bounds.minY = Math.min(bounds.minY, p.bounds.minY);
-    bounds.maxY = Math.max(bounds.maxY, p.bounds.maxY);
+    for (const s of p.samples.centerline) if (s.z > maxHeight) maxHeight = s.z;
+    if (p.bounds.minX < bounds.minX) bounds.minX = p.bounds.minX;
+    if (p.bounds.maxX > bounds.maxX) bounds.maxX = p.bounds.maxX;
+    if (p.bounds.minY < bounds.minY) bounds.minY = p.bounds.minY;
+    if (p.bounds.maxY > bounds.maxY) bounds.maxY = p.bounds.maxY;
   }
 
   // 没有可识别的模块时，至少给出一个赛道宽度的场地

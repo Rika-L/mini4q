@@ -54,7 +54,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
     let totalLap = 0;
     for (const selectedPiece of selectedPieces) {
       const selectedDef = selectedPiece.def!;
-      categories.set(categoryLabel(selectedDef.category), (categories.get(categoryLabel(selectedDef.category)) ?? 0) + 1);
+      const category = categoryLabel(selectedDef.category);
+      categories.set(category, (categories.get(category) ?? 0) + 1);
       if (selectedDef.challenge) challenges += 1;
       totalLap += selectedDef.lapLength;
       maxHeight = Math.max(maxHeight, selectedPiece.samples.centerline.reduce((max, sample) => Math.max(max, sample.z), selectedPiece.entry.z));
