@@ -596,7 +596,8 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
     else groupsByRoot.set(root, [port]);
   }
   const rootGroups = [...groupsByRoot.values()];
-  for (const indices of rootGroups) {
+  for (let groupIndex = 0; groupIndex < rootGroups.length; groupIndex++) {
+    const indices = rootGroups[groupIndex]!;
     for (let i = 0; i < indices.length; i++) {
       for (let j = i + 1; j < indices.length; j++) {
         const a = ports[indices[i]!]!.index;
@@ -621,7 +622,8 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
     return port.end === "entry" ? piece.entry.z : piece.exit.z;
   };
   let heightDiff = 0;
-  for (const indices of rootGroups) {
+  for (let groupIndex = 0; groupIndex < rootGroups.length; groupIndex++) {
+    const indices = rootGroups[groupIndex]!;
     for (let i = 0; i < indices.length; i++) {
       for (let j = i + 1; j < indices.length; j++) {
         const first = ports[indices[i]!]!;
