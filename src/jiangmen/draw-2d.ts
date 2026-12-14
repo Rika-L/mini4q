@@ -491,7 +491,9 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
   const cached = orderedMeshesCache.get(layout);
   if (cached) return cached;
   const byModule = new Map<string, Mesh[]>();
-  for (const mesh of layout.meshes || []) {
+  const sourceMeshes = layout.meshes || [];
+  for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
+    const mesh = sourceMeshes[meshIndex]!;
     const list = byModule.get(mesh.moduleId);
     if (list) list.push(mesh);
     else byModule.set(mesh.moduleId, [mesh]);
@@ -522,14 +524,15 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
   }
   ordered.sort((a, b) => a.top - b.top || b.index - a.index);
   const result: Mesh[] = [];
-  for (const { module } of ordered) {
+  for (let index = 0; index < ordered.length; index++) {
+    const module = ordered[index]!.module;
     if (!moduleById.has(module.id)) continue;
     const special = rainbowChangerMeshes(module);
     if (special) {
-      for (const mesh of special) result.push(mesh);
+      for (let meshIndex = 0; meshIndex < special.length; meshIndex++) result.push(special[meshIndex]!);
     } else {
       const meshes = sortMeshesByStack(layout, byModule.get(module.id) ?? [], module);
-      for (const mesh of meshes) result.push(mesh);
+      for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++) result.push(meshes[meshIndex]!);
     }
   }
   orderedMeshesCache.set(layout, result);
@@ -557,7 +560,8 @@ function rainbowOutlines(layout: KLLayout, module: Module): Point[][] {
   }
   const flat: Mesh[] = [];
   const raised: Mesh[] = [];
-  for (const mesh of meshes) {
+  for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++) {
+    const mesh = meshes[meshIndex]!;
     const topZ = meshTopZ(mesh);
     if (topZ === 0) flat.push(mesh);
     else if (topZ > 0) raised.push(mesh);
@@ -1012,7 +1016,9 @@ function difficultyRoadFaces(scene: { faces?: Array<{ type: string; points: Poin
   const cached = difficultyRoadFacesCache.get(scene);
   if (cached) return cached;
   const road: Array<{ type: string; points: Point[] }> = [];
-  for (const face of scene.faces || []) {
+  const faces = scene.faces || [];
+  for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+    const face = faces[faceIndex]!;
     if (face.type === "road") road.push(face);
   }
   difficultyRoadFacesCache.set(scene, road);
@@ -1041,10 +1047,11 @@ function renderDifficultyLabels(
   const light = options.variant === "2d";
   reservedScratch.length = 0;
   if (options.reserved) {
-    for (const box of options.reserved) reservedScratch.push(box);
+    for (let boxIndex = 0; boxIndex < options.reserved.length; boxIndex++) reservedScratch.push(options.reserved[boxIndex]!);
   } else {
     reservedScratch.push(toggleBox(width, options.toggleTop), disclaimerBox(width, height, 52));
-    for (const box of options.extraReserved || []) reservedScratch.push(box);
+    const extraReserved = options.extraReserved || [];
+    for (let boxIndex = 0; boxIndex < extraReserved.length; boxIndex++) reservedScratch.push(extraReserved[boxIndex]!);
   }
   const reserved = reservedScratch;
   if (options.disclaimer) {
