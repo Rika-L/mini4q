@@ -45,7 +45,7 @@ const FRAME_WINDOW = 60;
 interface PerfState extends PerfSample {
   setPrepare: (ms: number, faces: number, rendererId: string, viewMode: PerfSample["viewMode"]) => void;
   pushDraw: (ms: number, viewMode: PerfSample["viewMode"]) => void;
-  reportFrames: (intervals: number[]) => void;
+  reportFrames: (intervals: ArrayLike<number>, length: number) => void;
   setViewMode: (mode: PerfSample["viewMode"]) => void;
   setRendererId: (rendererId: string) => void;
   reset: () => void;
@@ -122,14 +122,14 @@ export const usePerfStore = create<PerfState>((set) => ({
     }),
 
   /** 批量上报 rAF 帧间隔，由采样器节流调用 */
-  reportFrames: (intervals) =>
+  reportFrames: (intervals, count) =>
     set((state) => {
-      if (!intervals.length) return state;
-      const start = Math.max(0, intervals.length - FRAME_WINDOW);
-      const length = intervals.length - start;
+      const length = Math.min(count, FRAME_WINDOW);
+      if (length <= 0) return state;
+      const start = count - length;
       const { avg, p95 } = summarize(intervals, length, start);
       return {
-        frameMs: intervals[intervals.length - 1]!,
+        frameMs: intervals[count - 1]!,
         avgFrameMs: avg,
         p95FrameMs: p95,
         fps: avg > 0 ? 1000 / avg : 0,
@@ -165,8 +165,8 @@ export function recordPrepare(ms: number, faces: number, rendererId: string) {
 }
 
 /** 批量上报全局帧间隔 */
-export function reportFrameIntervals(intervals: number[]) {
-  usePerfStore.getState().reportFrames(intervals);
+export function reportFrameIntervals(intervals: ArrayLike<number>, count = intervals.length) {
+  usePerfStore.getState().reportFrames(intervals, count);
 }
 
 /** 同步当前视图上下文 */

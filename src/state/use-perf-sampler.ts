@@ -21,6 +21,8 @@ export function usePerfSampler() {
     let last = performance.now();
     let lastReport = last;
     const intervals = new Float64Array(MAX_INTERVALS);
+    /** 上报批次复用：每 250ms 才写一次，避免每次分配有序快照数组。 */
+    const reportScratch = new Array<number>(MAX_INTERVALS);
     let count = 0;
     let start = 0;
 
@@ -40,8 +42,10 @@ export function usePerfSampler() {
       }
 
       if (now - lastReport >= REPORT_INTERVAL_MS && count) {
-        const ordered = Array.from({ length: count }, (_, index) => intervals[(start + index) % MAX_INTERVALS]!);
-        reportFrameIntervals(ordered);
+        for (let index = 0; index < count; index++) {
+          reportScratch[index] = intervals[(start + index) % MAX_INTERVALS]!;
+        }
+        reportFrameIntervals(reportScratch, count);
         lastReport = now;
       }
 

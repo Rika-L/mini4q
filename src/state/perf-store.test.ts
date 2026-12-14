@@ -40,6 +40,18 @@ describe("绘制耗时滑窗", () => {
     expect(state.p95FrameMs).toBe(sorted[Math.floor(sorted.length * 0.95)]!);
     expect(state.fps).toBeCloseTo(1000 / state.avgFrameMs);
   });
+
+  it("上报复用数组时只统计指定数量的有效帧", () => {
+    const buffer = new Array<number>(120).fill(999);
+    for (let index = 0; index < 30; index++) buffer[index] = index + 1;
+    reportFrameIntervals(buffer, 30);
+    const state = usePerfStore.getState();
+    const window = buffer.slice(0, 30);
+    const sorted = [...window].sort((a, b) => a - b);
+    expect(state.frameMs).toBe(30);
+    expect(state.avgFrameMs).toBeCloseTo(window.reduce((sum, value) => sum + value, 0) / window.length);
+    expect(state.p95FrameMs).toBe(sorted[Math.floor(sorted.length * 0.95)]!);
+  });
 });
 
 describe("measurePrepare", () => {
