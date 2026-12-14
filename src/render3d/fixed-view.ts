@@ -66,7 +66,8 @@ function cachedFixedView(track: TrackFaces): FixedViewCache {
   let minY = Infinity;
   let maxY = -Infinity;
   const projectFaces = (faces: Face[]) => {
-    for (const face of faces) {
+    for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+      const face = faces[faceIndex]!;
       const source = face.points;
       const points: Projected[] = new Array(source.length);
       for (let pointIndex = 0; pointIndex < source.length; pointIndex++) {
