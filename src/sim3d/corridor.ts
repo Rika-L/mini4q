@@ -19,14 +19,9 @@ interface FaceNode {
 }
 
 const scale = (value: Vec3, factor: number): Vec3 => ({ x: value.x * factor, y: value.y * factor, z: value.z * factor });
-const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const distance2D = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.z - b.z);
 const CELL = 0.02;
-
-function midpoint(a: Vec3, b: Vec3): Vec3 {
-  return scale(add(a, b), 0.5);
-}
 
 function nearbyKeys(point: Vec3): string[] {
   const cx = Math.round(point.x / CELL);
@@ -117,17 +112,34 @@ export class CorridorGuide {
       // CollisionWorld applies the same filter for ground sampling.
       if (face.drivable === false) continue;
       if (lane !== undefined && face.laneIndex !== lane) continue;
-      const points = face.points!.slice(0, 4).map((point) => ({
-        x: point.x * 0.01,
-        y: (point.z ?? 0) * 0.01,
-        z: point.y * 0.01,
-      }));
-      const center = scale(points.reduce(add, { x: 0, y: 0, z: 0 }), 0.25);
+      const raw = face.points!;
+      let centerX = 0;
+      let centerY = 0;
+      let centerZ = 0;
+      for (let i = 0; i < 4; i++) {
+        const point = raw[i]!;
+        centerX += point.x * 0.01;
+        centerY += (point.z ?? 0) * 0.01;
+        centerZ += point.y * 0.01;
+      }
+      const center: Vec3 = { x: centerX * 0.25, y: centerY * 0.25, z: centerZ * 0.25 };
       if (startUid && face.moduleId === startUid && (startLane === undefined || face.laneIndex === startLane)) {
         startCenters.push(center);
       }
-      const entry = midpoint(points[0]!, points[3]!);
-      const exit = midpoint(points[1]!, points[2]!);
+      const first = raw[0]!;
+      const fourth = raw[3]!;
+      const second = raw[1]!;
+      const third = raw[2]!;
+      const entry: Vec3 = {
+        x: (first.x + fourth.x) * 0.005,
+        y: ((first.z ?? 0) + (fourth.z ?? 0)) * 0.005,
+        z: (first.y + fourth.y) * 0.005,
+      };
+      const exit: Vec3 = {
+        x: (second.x + third.x) * 0.005,
+        y: ((second.z ?? 0) + (third.z ?? 0)) * 0.005,
+        z: (second.y + third.y) * 0.005,
+      };
       if (distance2D(entry, exit) < 1e-5) continue;
       const index = nodes.push({ center, entry, exit, neighbors: [] }) - 1;
       for (const end of [entry, exit]) {
