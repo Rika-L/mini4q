@@ -941,6 +941,10 @@ function renderDifficultyLabels(
   const boxFill = light ? "#fffffff2" : "#101b2be8";
   const boxStroke = light ? "#b9d3ef" : "#8fe3ff55";
   const textColor = light ? "#123a55" : "#83dfff";
+  const labelFont = `600 ${fontSize}px sans-serif`;
+  ctx.font = labelFont;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
   for (const placed of layout.labels) {
     ctx.beginPath();
     ctx.moveTo(placed.line.x1, placed.line.y1);
@@ -955,9 +959,6 @@ function renderDifficultyLabels(
     ctx.lineWidth = Math.max(0.5, 0.6 * unit);
     ctx.stroke();
     ctx.fillStyle = textColor;
-    ctx.font = `600 ${fontSize}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
     ctx.fillText(placed.text ?? "", placed.box.x + placed.box.width / 2, placed.box.y + placed.box.height / 2);
     ctx.beginPath();
     ctx.arc(placed.anchor.x, placed.anchor.y, 1.6 * unit, 0, 2 * Math.PI);
