@@ -971,7 +971,8 @@ function prepareVisualLayoutUncached(layout: any) {
     if (bucket) bucket.push(mesh);
   }
   const adjacency = new Map<string, any[]>(visitedModules.modules.map((module: Module) => [module.id, []]));
-  for (const connection of (layout.connections || []).filter((item: KLConnection) => item.connected)) {
+  for (const connection of layout.connections || []) {
+    if (!connection.connected) continue;
     const ownPort = connection.fromPort || "outlet";
     const otherPort = connection.toPort || "inlet";
     adjacency.get(connection.from)?.push({ id: connection.to, ownPort, otherPort });
