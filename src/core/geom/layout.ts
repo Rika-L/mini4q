@@ -662,8 +662,12 @@ class DisjointSet {
   private size: number[];
 
   constructor(size: number) {
-    this.parent = Array.from({ length: size }, (_, index) => index);
-    this.size = Array.from({ length: size }, () => 1);
+    this.parent = new Array(size);
+    this.size = new Array(size);
+    for (let index = 0; index < size; index++) {
+      this.parent[index] = index;
+      this.size[index] = 1;
+    }
   }
 
   find(value: number): number {
