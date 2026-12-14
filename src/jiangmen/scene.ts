@@ -629,7 +629,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     } else if (forShorten) {
       pairs = port === "inlet" ? EDGE_PAIRS_SHORTEN_INLET : EDGE_PAIRS_SHORTEN_OUTLET;
     } else pairs = port === "inlet" ? EDGE_PAIRS_INLET : EDGE_PAIRS_OUTLET;
-    return pairs.map(([a, b]) => [face.points[a]!, face.points[b]!]);
+    const result: Point[][] = new Array(pairs.length);
+    for (let pairIndex = 0; pairIndex < pairs.length; pairIndex++) {
+      const [a, b] = pairs[pairIndex]!;
+      result[pairIndex] = [face.points[a]!, face.points[b]!];
+    }
+    return result;
   };
   const shortenedEdgeInto = (face: Face, port: string, out: Point[]): void => {
     const pairs = face.type === "underside"
