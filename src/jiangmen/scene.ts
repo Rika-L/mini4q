@@ -518,8 +518,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const handled = new Set<any>();
     for (const fromEnd of fromEnds) {
       if (handled.has(fromEnd)) continue;
-      const matchingFrom = fromEnds.filter((item) => distance(item.bottom, fromEnd.bottom) < 0.001);
-      const matchingTo = toEnds.filter((item) => distance(item.bottom, fromEnd.bottom) < 0.001);
+      const matchingFrom = fromEnds.filter((item) => distanceSq(item.bottom, fromEnd.bottom) < 1e-6);
+      const matchingTo = toEnds.filter((item) => distanceSq(item.bottom, fromEnd.bottom) < 1e-6);
       matchingFrom.forEach((item) => handled.add(item));
       if (!matchingTo.length) continue;
       const combined = matchingFrom.concat(matchingTo);
@@ -529,7 +529,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         for (const line of railLinesByModule.get(item.face.moduleId) ?? emptyLines) {
           const port = matchingFrom.includes(item) ? fromPort : toPort;
           const index = port === "inlet" ? 0 : line.points.length - 1;
-          if (distance(line.points[index]!, item.top) < 0.001) line.points[index] = top;
+          if (distanceSq(line.points[index]!, item.top) < 1e-6) line.points[index] = top;
         }
       }
     }
