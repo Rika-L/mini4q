@@ -307,6 +307,7 @@ type DifficultyScene = {
 };
 const difficultySceneCache = new WeakMap<KLLayout, WeakMap<TrackMeta, DifficultyScene>>();
 const EMPTY_LABEL_ENTRIES: Array<{ moduleId: string; text?: string; point: Point }> = [];
+const toggleReservedScratch: Box[] = [];
 
 /** 难点标注的静态输入只依赖 layout 与目录；缓存标签源和路面轮廓，避免每帧重建。 */
 function difficultyLabelsScene(
@@ -1547,6 +1548,11 @@ export function drawTrack2DBase(
   }
   if (options.showDifficultyLabels) {
     const scene = difficultyLabelsScene(layout, trackMeta);
+    let extraReserved = EMPTY_BOXES;
+    if (options.overlay !== false && !options.emptyState) {
+      toggleReservedScratch[0] = difficultyToggleBox(width);
+      extraReserved = toggleReservedScratch;
+    }
     renderDifficultyLabels(
       ctx,
       width,
@@ -1558,7 +1564,7 @@ export function drawTrack2DBase(
         toggleTop: SAVE_BUTTON_TOP,
         startBox: startBox || undefined,
         reserved: options.labelReserved,
-        extraReserved: options.overlay === false || options.emptyState ? EMPTY_BOXES : [difficultyToggleBox(width)],
+        extraReserved,
       },
     );
   }
