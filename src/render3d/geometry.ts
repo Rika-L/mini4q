@@ -616,7 +616,7 @@ export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, s
     byUid = new Map();
     meshCache.set(faces, byUid);
   }
-  const built = buildTrackMeshUncached(faces, selectedUid, selectedUids);
+  const built = buildTrackMeshUncached(faces, selectedUid, extra);
   if (byUid.size >= MESH_CACHE_LIMIT) {
     // 淘汰最早插入的一项（Map 保持插入顺序）
     const oldest = byUid.keys().next().value;
@@ -626,14 +626,14 @@ export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, s
   return built;
 }
 
-function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, selectedUids?: readonly string[]): TrackMesh {
+function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, selectedUids?: ReadonlySet<string> | null): TrackMesh {
   const road = new MeshBuilder();
   const selected = new MeshBuilder();
   const walls = new MeshBuilder();
   const rails = new MeshBuilder();
   const paint = new MeshBuilder();
 
-  let extraSelected = selectedUids?.length ? new Set(selectedUids) : undefined;
+  let extraSelected: Set<string> | undefined = selectedUids ? new Set(selectedUids) : undefined;
   if (selectedUid != null) {
     if (extraSelected) extraSelected.add(selectedUid);
     else extraSelected = new Set([selectedUid]);
