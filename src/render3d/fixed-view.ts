@@ -1,5 +1,5 @@
 import { mixColor, ROAD_THICKNESS, type Face, type FaceBounds, type FaceLabel, type TrackFaces } from "./geometry";
-import { fitProjection, project, SCENE_BACKGROUND, sortFaces, YAW, type Projected } from "./isometric";
+import { project, SCENE_BACKGROUND, sortFaces, YAW, type Projected } from "./isometric";
 
 /**
  * 固定视角预览（Canvas 2D 画法，与昆仑四驱赛道设计师一致）。
@@ -47,6 +47,10 @@ interface FixedViewCache {
   projected: Projected[][];
   fitPoints: Projected[];
   order: number[];
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
 }
 
 /** 投影与排序只依赖面集合；TrackFaces 不可变，切换选中或尺寸时复用缓存。 */
@@ -69,11 +73,25 @@ function cachedFixedView(track: TrackFaces): FixedViewCache {
     projected[index++] = points;
     for (const point of points) fitPoints.push(point);
   }
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const point of fitPoints) {
+    if (point.x < minX) minX = point.x;
+    if (point.x > maxX) maxX = point.x;
+    if (point.y < minY) minY = point.y;
+    if (point.y > maxY) maxY = point.y;
+  }
   const built: FixedViewCache = {
     plate,
     projected,
     fitPoints,
     order: sortFaces(track.faces),
+    minX,
+    maxX,
+    minY,
+    maxY,
   };
   fixedViewCache.set(track, built);
   return built;
@@ -197,11 +215,14 @@ export function drawFixedView(
   if (track.faces.length === 0) return;
 
   // 地台先画：它在最低处，任何赛道面都在它上方，不会遮挡赛道
-  const { plate, projected, fitPoints, order } = cachedFixedView(track);
-  const fit = fitProjection(fitPoints, width, height, VIEW_PADDING);
-  const fitScale = fit.scale;
-  const fitOffsetX = fit.offsetX;
-  const fitOffsetY = fit.offsetY;
+  const { plate, projected, order, minX, maxX, minY, maxY } = cachedFixedView(track);
+  const availableW = Math.max(1, width - VIEW_PADDING * 2);
+  const availableH = Math.max(1, height - VIEW_PADDING * 2);
+  const boundsW = Math.max(0.001, maxX - minX);
+  const boundsH = Math.max(0.001, maxY - minY);
+  const fitScale = Math.min(availableW / boundsW, availableH / boundsH);
+  const fitOffsetX = VIEW_PADDING + (availableW - boundsW * fitScale) / 2 - minX * fitScale;
+  const fitOffsetY = VIEW_PADDING + (availableH - boundsH * fitScale) / 2 - minY * fitScale;
   const fill = (index: number, color: string) => {
     const points = projected[index]!;
     ctx.beginPath();
