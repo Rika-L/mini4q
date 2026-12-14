@@ -759,24 +759,44 @@ export function bankedCurveVisuals(layout: any) {
         const atTo = (points: Point[]) => points[toIndex === 0 ? 0 : points.length - 1]!;
         const isCrossing = CROSSING_CATALOG_IDS.has(fromModule.catalogId) || CROSSING_CATALOG_IDS.has(toModule.catalogId);
         const mirrored = fromPort === toPort !== (Boolean(fromModule.mirrored) !== Boolean(toModule.mirrored));
-        const pairings = isCrossing
-          ? fromMeshes.map((mesh: Mesh) =>
-              toMeshes
-                .flatMap((other: Mesh, lane: number) =>
-                  ["left", "right"].map((side) => ({
-                    lane,
-                    side,
-                    distance:
-                      distance(atFrom(mesh.left), atTo(other[side])) +
-                      distance(atFrom(mesh.right), atTo(other[side === "left" ? "right" : "left"])),
-                  })),
-                )
-                .sort((a: any, b: any) => a.distance - b.distance)[0],
-            )
-          : fromMeshes.map((_: Mesh, lane: number) => ({
+        let pairings: Array<{ lane: number; side: "left" | "right" }>;
+        if (isCrossing) {
+          pairings = new Array(fromMeshes.length);
+          for (let meshIndex = 0; meshIndex < fromMeshes.length; meshIndex++) {
+            const mesh = fromMeshes[meshIndex]!;
+            const fromLeft = atFrom(mesh.left);
+            const fromRight = atFrom(mesh.right);
+            let bestLane = 0;
+            let bestSide: "left" | "right" = "left";
+            let bestDistance = Infinity;
+            for (let lane = 0; lane < toMeshes.length; lane++) {
+              const other = toMeshes[lane]!;
+              const leftDistance =
+                distance(fromLeft, atTo(other.left)) + distance(fromRight, atTo(other.right));
+              if (leftDistance < bestDistance) {
+                bestDistance = leftDistance;
+                bestLane = lane;
+                bestSide = "left";
+              }
+              const rightDistance =
+                distance(fromLeft, atTo(other.right)) + distance(fromRight, atTo(other.left));
+              if (rightDistance < bestDistance) {
+                bestDistance = rightDistance;
+                bestLane = lane;
+                bestSide = "right";
+              }
+            }
+            pairings[meshIndex] = { lane: bestLane, side: bestSide };
+          }
+        } else {
+          pairings = new Array(fromMeshes.length);
+          for (let lane = 0; lane < fromMeshes.length; lane++) {
+            pairings[lane] = {
               lane: mirrored ? toMeshes.length - 1 - lane : lane,
               side: mirrored ? "right" : "left",
-            }));
+            };
+          }
+        }
 
         const firstLeft = atFrom(fromMeshes[0]!.left);
         const firstRight = atFrom(fromMeshes[0]!.right);
