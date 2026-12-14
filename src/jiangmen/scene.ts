@@ -589,7 +589,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const fromPort = connection.fromPort || "outlet";
     const toPort = connection.toPort || "inlet";
     const isJump =
-      [connection.from, connection.to].some((id) => moduleById.get(id)?.databaseShape?.kind === "single-side-jump");
+      moduleById.get(connection.from)?.databaseShape?.kind === "single-side-jump" ||
+      moduleById.get(connection.to)?.databaseShape?.kind === "single-side-jump";
 
     const relevantFaces = (moduleId: string, port: string, type: string) => {
       let list = facesAtEdges(type, moduleId, port);
