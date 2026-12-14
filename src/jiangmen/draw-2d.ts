@@ -1440,6 +1440,7 @@ export function drawTrack2DBase(
   drawConnectionCaps(ctx, layout, moduleById, transform, trackMeta, excluded);
   drawConnectionSeams(ctx, layout, moduleById, transform, excluded);
   let startBox: Box | null = null;
+  const startLineId = defs ? String(defs.startLine) : null;
   for (const piece of layout.modules || []) {
     if (piece.id === excluded) continue;
     if (piece.catalogId === "crossover" && !piece.databaseShape) {
@@ -1475,7 +1476,7 @@ export function drawTrack2DBase(
         stroke: !isRainbowModule(piece as Module),
       });
     }
-    const virtualStartLine = Boolean(defs && String(defs.startLine) === piece.id);
+    const virtualStartLine = startLineId === piece.id;
     if (piece.databaseShape?.key === "start") {
       const midpoint = transform.toScreen(piece.centerline[Math.floor(piece.centerline.length / 2)]!);
       ctx.font = "bold 11px sans-serif";
