@@ -27,7 +27,8 @@ function nearbyKeys(point: Vec3): string[] {
   const cx = Math.round(point.x / CELL);
   const cz = Math.round(point.z / CELL);
   const cy = Math.round(point.y / CELL);
-  const keys: string[] = [];
+  const keys = nearbyKeysScratch;
+  keys.length = 0;
   for (let dx = -1; dx <= 1; dx++) {
     for (let dz = -1; dz <= 1; dz++) {
       for (let dy = -1; dy <= 1; dy++) keys.push(`${cx + dx}:${cz + dz}:${cy + dy}`);
@@ -35,6 +36,8 @@ function nearbyKeys(point: Vec3): string[] {
   }
   return keys;
 }
+
+const nearbyKeysScratch: string[] = [];
 
 export class CorridorGuide {
   readonly waypoints: Vec3[] = [];
@@ -152,7 +155,9 @@ export class CorridorGuide {
       const candidates = new Set<number>();
       for (const end of [node.entry, node.exit]) {
         for (const key of nearbyKeys(end)) {
-          for (const other of ends.get(key) ?? []) {
+          const bucket = ends.get(key);
+          if (!bucket) continue;
+          for (const other of bucket) {
             if (other !== index) candidates.add(other);
           }
         }
