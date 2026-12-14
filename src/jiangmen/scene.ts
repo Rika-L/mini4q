@@ -127,13 +127,14 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
 export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, options: SceneOptions = {}): KLVisualScene {
   const moduleDefs = _catalog;
   const visual = prepareVisualLayout(layout);
-  const moduleById = new Map<string, Module>(visual.modules.map((module: Module) => [module.id, module]));
+  const moduleById = new Map<string, Module>();
+  for (const module of visual.modules) moduleById.set(module.id, module);
 
   const unmodeled = new Set(layout.unmodeledElevation || []);
   const unmodeledIndex = layout.modules.findIndex((module) => unmodeled.has(module.id));
-  const drawn = new Set(
-    layout.modules.slice(0, unmodeledIndex < 0 ? undefined : unmodeledIndex).map((module) => module.id),
-  );
+  const drawn = new Set<string>();
+  const drawnCount = unmodeledIndex < 0 ? layout.modules.length : unmodeledIndex;
+  for (let index = 0; index < drawnCount; index++) drawn.add(layout.modules[index]!.id);
   const solidMeshes: Mesh[] = [];
   const connectedConnections = (layout.connections || []).filter((connection: any) => connection.connected);
   const solidMeshesByModule = new Map<string, Mesh[]>();
