@@ -67,10 +67,11 @@ export function mix(from: string, to: string, ratio: number): string {
 
 function paletteColor(value: number): string {
   for (let index = 1; index < HEIGHT_TABLE.length; index++) {
-    const [limit, color] = HEIGHT_TABLE[index]!;
+    const entry = HEIGHT_TABLE[index]!;
+    const limit = entry[0];
     if (value <= limit) {
-      const [previousLimit, previousColor] = HEIGHT_TABLE[index - 1]!;
-      return mix(previousColor, color, clamp01((value - previousLimit) / (limit - previousLimit)));
+      const previous = HEIGHT_TABLE[index - 1]!;
+      return mix(previous[1], entry[1], clamp01((value - previous[0]) / (limit - previous[0])));
     }
   }
   return HEIGHT_TABLE.at(-1)![1];
