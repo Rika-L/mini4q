@@ -58,10 +58,11 @@ export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14):
     return [];
   }
 
-  const parallel = Array.from({ length: laneCount }, (_, index) => {
+  const parallel = new Array<CrossoverPoint[]>(laneCount);
+  for (let index = 0; index < laneCount; index++) {
     const offset = (-laneCount * spacing) / 2 + index * spacing;
-    return laneCurve(offset, offset + spacing, width);
-  });
+    parallel[index] = laneCurve(offset, offset + spacing, width);
+  }
   const lastPath = paths[paths.length - 1]!;
   const ends = new Array<CrossoverPoint[]>(2);
   for (let side = 0; side < 2; side++) {
@@ -74,10 +75,10 @@ export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14):
     ends[side] = mapped;
   }
 
-  const result = [parallel, ends].map((boundaries) => ({
-    boundaries,
-    outline: appendReversed(boundaries[0]!, boundaries[boundaries.length - 1]!),
-  }));
+  const result: CrossoverSurface[] = [
+    { boundaries: parallel, outline: appendReversed(parallel[0]!, parallel[parallel.length - 1]!) },
+    { boundaries: ends, outline: appendReversed(ends[0]!, ends[ends.length - 1]!) },
+  ];
   surfacesCache.set(key, result);
   return result;
 }
