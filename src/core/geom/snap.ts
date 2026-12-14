@@ -168,6 +168,8 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     const rotatedDx = dx * cos - dy * sin;
     const rotatedDy = dx * sin + dy * cos;
     const fromExit = best.target.end === "exit";
+    const targets: SnapTarget[] = new Array(candidates.length);
+    for (let index = 0; index < candidates.length; index++) targets[index] = candidates[index]!.target;
     return {
       // 吸附后模块整体平移到端口上并转到对齐朝向；turn 仍叠加在入口
       pose: {
@@ -176,7 +178,7 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
         heading: normalizeAngle(entry.heading + best.headingTurn - turn),
       },
       target: best.target,
-      targets: candidates.map((candidate) => candidate.target),
+      targets,
       hints,
     };
   }
