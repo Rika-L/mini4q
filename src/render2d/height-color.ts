@@ -43,6 +43,8 @@ const STOPS = HEIGHT_BANDS.map((band) => ({
   z: Number.isFinite(band.max) ? band.max : HEIGHT_SCALE_MAX,
   color: band.color,
 }));
+const FIRST_STOP = STOPS[0]!;
+const LAST_STOP = STOPS[STOPS.length - 1]!;
 
 /** 预解析的 RGB 锚点：场景构建会对数万个面逐点取色，避免每次 parseInt */
 const RGB_STOPS = STOPS.map((stop) => hexToRgb(stop.color));
@@ -75,9 +77,8 @@ const HEIGHT_COLOR_CACHE_LIMIT = 2048;
 const heightColorCache = new Map<number, string>();
 export function heightColor(z: number): string {
   // 地面以下与色带顶端是两个常量区间，先于缓存判断直接返回，避免大量边界高度反复查缓存。
-  if (z <= STOPS[0]!.z) return STOPS[0]!.color;
-  const last = STOPS[STOPS.length - 1]!;
-  if (z >= last.z) return last.color;
+  if (z <= FIRST_STOP.z) return FIRST_STOP.color;
+  if (z >= LAST_STOP.z) return LAST_STOP.color;
   const cached = heightColorCache.get(z);
   if (cached !== undefined) return cached;
   for (let i = 1; i < STOPS.length; i++) {
@@ -95,7 +96,7 @@ export function heightColor(z: number): string {
     heightColorCache.set(z, color);
     return color;
   }
-  return last.color;
+  return LAST_STOP.color;
 }
 
 /** 图例文字：某一高度落在哪一档 */
@@ -105,6 +106,6 @@ export function heightBandLabel(z: number): string {
 
 /** 图例的渐变色带：按各锚点的高度占整个色带的比例排列 */
 export const HEIGHT_GRADIENT_CSS = `linear-gradient(to top, ${STOPS.map((stop) => {
-  const ratio = (stop.z - STOPS[0]!.z) / (STOPS[STOPS.length - 1]!.z - STOPS[0]!.z);
+  const ratio = (stop.z - FIRST_STOP.z) / (LAST_STOP.z - FIRST_STOP.z);
   return `${stop.color} ${ratio * 100}%`;
 }).join(", ")})`;
