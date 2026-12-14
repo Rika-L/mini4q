@@ -361,10 +361,11 @@ function splitFacesByCut(faces: Drawable[], cuts: KLPoint[], yaw: number): Drawa
         }
         if (fromDistance * toDistance >= 0 || (points.length === 2 && index === 1)) continue;
         const ratio = fromDistance / (fromDistance - toDistance);
+        const fromZ = zOf(from);
         const intersection: KLPoint = {
           x: from.x + (to.x - from.x) * ratio,
           y: from.y + (to.y - from.y) * ratio,
-          z: zOf(from) + (zOf(to) - zOf(from)) * ratio,
+          z: fromZ + (zOf(to) - fromZ) * ratio,
         };
         for (let half = 0; half < 2; half++) {
           split[half]!.push(intersection);
