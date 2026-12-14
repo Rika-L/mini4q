@@ -798,11 +798,18 @@ export const useEditorStore = create<EditorState>()(
         }
         const from = Math.min(selection.anchor, selection.head);
         const to = Math.max(selection.anchor, selection.head);
-        const indices = Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
+        const lo = Math.max(0, from);
+        const hi = Math.min(track.pieces.length - 1, to);
+        const indices: number[] = [];
+        for (let index = lo; index <= hi; index++) indices.push(index);
+        const seen = new Set<number>(indices);
         for (const index of selection.extra ?? []) {
-          if (index < from || index > to) indices.push(index);
+          if ((index < from || index > to) && index >= 0 && index < track.pieces.length && !seen.has(index)) {
+            seen.add(index);
+            indices.push(index);
+          }
         }
-        return [...new Set(indices)].filter((index) => index >= 0 && index < track.pieces.length).sort((a, b) => a - b);
+        return indices.sort((a, b) => a - b);
       },
 
       rotateSelection: (delta) => {
