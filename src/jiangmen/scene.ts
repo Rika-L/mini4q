@@ -822,7 +822,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       if (shape.kind === "single-side-jump" && port === "outlet") {
         const angle = (piece.outlet.heading * Math.PI) / 180;
         const forward = { x: Math.cos(angle), y: Math.sin(angle) };
-        for (const mesh of perLane || []) {
+        const laneMeshes = perLane || [];
+        for (let meshIndex = 0; meshIndex < laneMeshes.length; meshIndex++) {
+          const mesh = laneMeshes[meshIndex]!;
           const left = mesh.left[mesh.left.length - 1]!;
           const right = mesh.right[mesh.right.length - 1]!;
           const center = midpoint(left, right);
@@ -854,7 +856,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  for (const piece of visual.modules) {
+  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
+    const piece = visual.modules[pieceIndex]!;
     if (!drawn.has(piece.id)) continue;
     const def = moduleDefs[piece.catalogId] as any;
     if (def?.family !== "ramp") continue;
@@ -869,17 +872,22 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  for (const piece of visual.modules) {
+  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
+    const piece = visual.modules[pieceIndex]!;
     if (!drawn.has(piece.id) || !ROAD_PRINT_LABELS[piece.catalogId]) continue;
     const meshes = meshesByModuleSorted(piece.id);
-    for (const face of roadPrintFaces(piece.catalogId, meshes, "3d")) {
+    const printFaces = roadPrintFaces(piece.catalogId, meshes, "3d");
+    for (let faceIndex = 0; faceIndex < printFaces.length; faceIndex++) {
+      const face = printFaces[faceIndex]!;
       roadPrints.push({ ...face, moduleId: piece.id });
     }
   }
 
   const labelIds = new Set<string>();
-  for (const module of difficultyLabelModules(layout, moduleDefs)) labelIds.add(module.id);
-  for (const piece of visual.modules) {
+  const difficultyModules = difficultyLabelModules(layout, moduleDefs);
+  for (let labelIndex = 0; labelIndex < difficultyModules.length; labelIndex++) labelIds.add(difficultyModules[labelIndex]!.id);
+  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
+    const piece = visual.modules[pieceIndex]!;
     if (!drawn.has(piece.id) || !labelIds.has(piece.id)) continue;
     const meshes = solidMeshesByModule.get(piece.id) ?? emptyMeshes;
     const point = meshes[Math.floor(meshes.length / 2)]?.points;
@@ -892,10 +900,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  for (const connection of connectedConnections) {
+  for (let connectionIndex = 0; connectionIndex < connectedConnections.length; connectionIndex++) {
+    const connection = connectedConnections[connectionIndex]!;
     const port = connection.toPort || "inlet";
     const index = port === "inlet" ? 0 : -1;
-    for (const mesh of solidMeshes) {
+    for (let meshIndex = 0; meshIndex < solidMeshes.length; meshIndex++) {
+      const mesh = solidMeshes[meshIndex]!;
       if (mesh.moduleId !== connection.to) continue;
       const left = mesh.left[index === 0 ? 0 : mesh.left.length - 1]!;
       const right = mesh.right[index === 0 ? 0 : mesh.right.length - 1]!;
@@ -911,11 +921,13 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
 
   const cliffCandidates = [...cliffCuts];
-  for (const piece of visual.modules) {
+  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
+    const piece = visual.modules[pieceIndex]!;
     if (drawn.has(piece.id) && piece.databaseShape?.kind === "cliff") cliffCandidates.push(piece.inlet, piece.outlet);
   }
   const dropHandled = new Set<string>();
-  for (const cut of cliffCandidates) {
+  for (let cutIndex = 0; cutIndex < cliffCandidates.length; cutIndex++) {
+    const cut = cliffCandidates[cutIndex]!;
     if (!cut) continue;
     for (let moduleIndex = 0; moduleIndex < visual.modules.length; moduleIndex++) {
       const piece = visual.modules[moduleIndex]!;
