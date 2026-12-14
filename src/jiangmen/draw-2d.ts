@@ -1946,21 +1946,28 @@ export function orderCrossingFaces(
     );
   };
   let ordered = faces;
+  const overlapFlags: boolean[] = [];
   for (const zone of crossings) {
     let lowerIndex = -1;
     let upperIndex = -1;
+    overlapFlags.length = ordered.length;
     for (let index = 0; index < ordered.length; index++) {
       const face = ordered[index]!;
-      if (face.moduleId === zone.lower && overlaps(face, zone)) lowerIndex = index;
-      else if (upperIndex < 0 && face.moduleId === zone.upper && overlaps(face, zone)) upperIndex = index;
+      const touching = overlaps(face, zone);
+      overlapFlags[index] = touching;
+      if (face.moduleId === zone.lower && touching) lowerIndex = index;
+      else if (upperIndex < 0 && face.moduleId === zone.upper && touching) upperIndex = index;
     }
     if (upperIndex < 0 || lowerIndex < upperIndex) continue;
     const moved: typeof faces = [];
     const remaining: typeof faces = [];
     ordered.forEach((face, index) => {
-      if (index < lowerIndex && face.moduleId === zone.upper && overlaps(face, zone)) moved.push(face);
+      if (index < lowerIndex && face.moduleId === zone.upper && overlapFlags[index]) moved.push(face);
       else remaining.push(face);
-      if (index === lowerIndex) remaining.push(...moved.splice(0));
+      if (index === lowerIndex) {
+        for (let movedIndex = 0; movedIndex < moved.length; movedIndex++) remaining.push(moved[movedIndex]!);
+        moved.length = 0;
+      }
     });
     ordered = remaining;
   }
