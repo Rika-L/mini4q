@@ -66,6 +66,7 @@ const rotateAxis = (point: Point, frame: Point): Point => {
   const rotatedY = axis.z * point.x - axis.x * point.z;
   const rotatedZ = axis.x * point.y - axis.y * point.x;
   const inverseCos = 1 - frame.cosine;
+
   return {
     x: point.x * frame.cosine + rotatedX * frame.sine + axis.x * dot * inverseCos,
     y: point.y * frame.cosine + rotatedY * frame.sine + axis.y * dot * inverseCos,
@@ -949,6 +950,13 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const tiltBase = matchingBank?.catalogId.startsWith("bank-straight-") ? Math.PI / 6 : -0.42 * Math.PI;
   const previewYaw = reversed ? Math.PI - 2 * bankAngle - tiltBase : undefined;
 
+  const hiddenAfterUnknownIds: string[] = [];
+  if (unmodeledIndex >= 0) {
+    for (let index = unmodeledIndex + 1; index < layout.modules.length; index++) {
+      hiddenAfterUnknownIds.push(layout.modules[index]!.id);
+    }
+  }
+
   return {
     bounds,
     ground,
@@ -972,7 +980,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           ? (-70 * Math.PI) / 180 + (layout.modules[0]!.pose.angle * Math.PI) / 180
           : undefined),
     unknownModuleIds: [...unmodeled],
-    hiddenAfterUnknownIds: unmodeledIndex < 0 ? [] : layout.modules.slice(unmodeledIndex + 1).map((module) => module.id),
+    hiddenAfterUnknownIds,
     visualSupportsOnly: true,
   } as unknown as KLVisualScene;
 }
