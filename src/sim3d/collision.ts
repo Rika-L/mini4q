@@ -26,6 +26,14 @@ const CELL_SIZE = 0.4;
 const normalScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** corridorNormal 每次探测读到的法线只用于比较，命中后写回该缓冲，避免 20 次探测各分配一次。 */
 const corridorNormalScratch: Vec3 = { x: 0, y: 0, z: 0 };
+/** 最近点结果由 resolveWalls 同步读取三个分量，跨三角形复用避免每次接触分配一个临时向量。 */
+const closestPointScratch: Vec3 = { x: 0, y: 0, z: 0 };
+function copyInto(out: Vec3, source: Vec3): Vec3 {
+  out.x = source.x;
+  out.y = source.y;
+  out.z = source.z;
+  return out;
+}
 const normalKey = (value: number) => Math.round(value * 20) + 32;
 
 function toWorld(point: { x: number; y: number; z?: number }): Vec3 {
@@ -434,6 +442,7 @@ function pointInTriangle2D(x: number, z: number, triangle: Triangle): boolean {
 }
 
 function closestPointOnTriangle(point: Vec3, triangle: Triangle): Vec3 {
+  const out = closestPointScratch;
   // 内联向量减法：该函数随墙面三角形逐次调用，避免每个调用分配 4~5 个临时向量。
   const abx = triangle.b.x - triangle.a.x;
   const aby = triangle.b.y - triangle.a.y;
@@ -446,42 +455,46 @@ function closestPointOnTriangle(point: Vec3, triangle: Triangle): Vec3 {
   const apz = point.z - triangle.a.z;
   const d1 = abx * apx + aby * apy + abz * apz;
   const d2 = acx * apx + acy * apy + acz * apz;
-  if (d1 <= 0 && d2 <= 0) return triangle.a;
+  if (d1 <= 0 && d2 <= 0) return copyInto(out, triangle.a);
   const bpx = point.x - triangle.b.x;
   const bpy = point.y - triangle.b.y;
   const bpz = point.z - triangle.b.z;
   const d3 = abx * bpx + aby * bpy + abz * bpz;
   const d4 = acx * bpx + acy * bpy + acz * bpz;
-  if (d3 >= 0 && d4 <= d3) return triangle.b;
+  if (d3 >= 0 && d4 <= d3) return copyInto(out, triangle.b);
   const vc = d1 * d4 - d3 * d2;
   if (vc <= 0 && d1 >= 0 && d3 <= 0) {
     const v = d1 / (d1 - d3);
-    return { x: triangle.a.x + abx * v, y: triangle.a.y + aby * v, z: triangle.a.z + abz * v };
+    out.x = triangle.a.x + abx * v; out.y = triangle.a.y + aby * v; out.z = triangle.a.z + abz * v;
+    return out;
   }
   const cpx = point.x - triangle.c.x;
   const cpy = point.y - triangle.c.y;
   const cpz = point.z - triangle.c.z;
   const d5 = abx * cpx + aby * cpy + abz * cpz;
   const d6 = acx * cpx + acy * cpy + acz * cpz;
-  if (d6 >= 0 && d5 <= d6) return triangle.c;
+  if (d6 >= 0 && d5 <= d6) return copyInto(out, triangle.c);
   const vb = d5 * d2 - d1 * d6;
   if (vb <= 0 && d2 >= 0 && d6 <= 0) {
     const w = d2 / (d2 - d6);
-    return { x: triangle.a.x + acx * w, y: triangle.a.y + acy * w, z: triangle.a.z + acz * w };
+    out.x = triangle.a.x + acx * w; out.y = triangle.a.y + acy * w; out.z = triangle.a.z + acz * w;
+    return out;
   }
   const va = d3 * d6 - d5 * d4;
   if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
     const w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
-    return { x: triangle.b.x + (triangle.c.x - triangle.b.x) * w, y: triangle.b.y + (triangle.c.y - triangle.b.y) * w, z: triangle.b.z + (triangle.c.z - triangle.b.z) * w };
+    out.x = triangle.b.x + (triangle.c.x - triangle.b.x) * w;
+    out.y = triangle.b.y + (triangle.c.y - triangle.b.y) * w;
+    out.z = triangle.b.z + (triangle.c.z - triangle.b.z) * w;
+    return out;
   }
   const denom = 1 / (va + vb + vc);
   const v = vb * denom;
   const w = vc * denom;
-  return {
-    x: triangle.a.x + abx * v + acx * w,
-    y: triangle.a.y + aby * v + acy * w,
-    z: triangle.a.z + abz * v + acz * w,
-  };
+  out.x = triangle.a.x + abx * v + acx * w;
+  out.y = triangle.a.y + aby * v + acy * w;
+  out.z = triangle.a.z + abz * v + acz * w;
+  return out;
 }
 
 
