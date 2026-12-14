@@ -154,11 +154,15 @@ export function solveTrackLayoutTS(
   input: { laneCount: number; layoutMode?: string; modules: KLModuleInput[]; customDefinitions?: Record<string, KLCatalogDef> },
 ): KLLayout {
   const laneCount = Number(input.laneCount);
+  const lanes: KLLayout["lanes"][number][] = new Array(laneCount);
+  for (let index = 0; index < laneCount; index++) {
+    lanes[index] = { index, points: [], segments: [] } as unknown as KLLayout["lanes"][number];
+  }
   const layout = {
     status: "open",
     modules: [],
     connections: [],
-    lanes: Array.from({ length: laneCount }, (_, index) => ({ index, points: [], segments: [] })) as unknown as KLLayout["lanes"],
+    lanes: lanes as unknown as KLLayout["lanes"],
     meshes: [],
     unmodeledElevation: [],
     totalLengthMm: null,
