@@ -162,7 +162,7 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   const pieces = [...track.pieces];
   // 多选整组：预览时把所有选中模块都换成当前位姿
   if (drag.groupPoses) {
-    drag.groupPoses.forEach((pose, uid) => {
+    for (const [uid, pose] of drag.groupPoses) {
       const at = indices.get(uid) ?? -1;
       const current = pieces[at];
       if (current) {
@@ -170,7 +170,7 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
         const flip = drag.groupFlips?.get(uid);
         pieces[at] = { ...current, free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) };
       }
-    });
+    }
     if (drag.following) {
       const at = indices.get(drag.following.uid) ?? -1;
       if (at >= 0) pieces[at] = { ...pieces[at]!, free: drag.following.pose };
