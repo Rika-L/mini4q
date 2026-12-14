@@ -607,7 +607,9 @@ function drawModuleOutline(
   const lineWidth = style.lineWidth || 2.5;
   const stroke = style.stroke !== false;
   if (isRainbowModule(module)) {
-    for (const outline of rainbowOutlines(layout, module)) {
+    const outlines = rainbowOutlines(layout, module);
+    for (let outlineIndex = 0; outlineIndex < outlines.length; outlineIndex++) {
+      const outline = outlines[outlineIndex]!;
       ctx.beginPath();
       traceSimplifiedPath(ctx, outline, transform);
       ctx.closePath();
@@ -1002,7 +1004,8 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   }
   ordering.sort((a, b) => a.count - b.count || b.entry.width - a.entry.width || a.entry.index - b.entry.index);
   placedBoxScratch.length = 0;
-  for (const { entry } of ordering) {
+  for (let orderIndex = 0; orderIndex < ordering.length; orderIndex++) {
+    const entry = ordering[orderIndex]!.entry;
     const placement = candidatesFor(entry, placedBoxScratch)[0];
     if (placement) {
       placed.push(placement);
@@ -1408,7 +1411,9 @@ export function drawTrack2DBase(
       lineWidth: selected ? 5 : 4.5,
     });
   }
-  for (const mesh of orderedVisibleMeshes(layout, moduleById)) {
+  const visibleMeshes = orderedVisibleMeshes(layout, moduleById);
+  for (let meshIndex = 0; meshIndex < visibleMeshes.length; meshIndex++) {
+    const mesh = visibleMeshes[meshIndex]!;
     if (mesh.moduleId === excluded) continue;
     const piece = moduleById.get(mesh.moduleId);
     const meta = piece && trackMeta[piece.catalogId];
