@@ -22,11 +22,12 @@ function appendReversed(first: CrossoverPoint[], second: CrossoverPoint[]): Cros
 
 /** Ease a lane from one vertical offset to another across the full width. */
 function laneCurve(startY: number, endY: number, width: number): CrossoverPoint[] {
+  const deltaY = endY - startY;
   return Array.from({ length: SAMPLE_COUNT }, (_, index) => {
     const progress = index / (SAMPLE_COUNT - 1);
     return {
       x: width * progress,
-      y: startY + (endY - startY) * (progress * progress * (3 - 2 * progress)),
+      y: startY + deltaY * (progress * progress * (3 - 2 * progress)),
     };
   });
 }
