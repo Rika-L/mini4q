@@ -408,7 +408,7 @@ function toPoint(s: Sample): Point {
 /** 五条车道之间的视觉间隙（厘米）。真实赛道车道紧贴，这里留出细缝让分层和相邻车道一眼可辨。 */
 export const LANE_GAP_CM = 0.5;
 
-function lerpSample(right: Sample, left: Sample, ratio: number, trackWidth: number, centerRatio = ratio): Sample {
+function lerpSample(right: Sample, left: Sample, ratio: number, lateralOffsetCm: number): Sample {
   const roll = right.roll + (left.roll - right.roll) * ratio;
   return {
     x: right.x + (left.x - right.x) * ratio,
@@ -418,7 +418,7 @@ function lerpSample(right: Sample, left: Sample, ratio: number, trackWidth: numb
     heading: right.heading + (left.heading - right.heading) * ratio,
     t: right.t + (left.t - right.t) * ratio,
     // 记录车道中心在整块赛道里的横向位置，横坡高差由渲染器按真实比例换算
-    lateralOffsetCm: (centerRatio * 2 - 1) * (trackWidth / 2),
+    lateralOffsetCm,
   };
 }
 
@@ -439,15 +439,16 @@ export function splitLaneSurfaces(
     const lo = (lane * laneWidth + gap / 2) / trackWidth;
     const hi = ((lane + 1) * laneWidth - gap / 2) / trackWidth;
     const centerRatio = (lo + hi) / 2;
+    const lateralOffsetCm = (centerRatio * 2 - 1) * (trackWidth / 2);
     const centerline: Sample[] = [];
     const left: Sample[] = [];
     const right: Sample[] = [];
     for (let i = 0; i < samples.centerline.length; i++) {
       const r = samples.right[i]!;
       const l = samples.left[i]!;
-      centerline.push(lerpSample(r, l, centerRatio, trackWidth, centerRatio));
-      right.push(lerpSample(r, l, lo, trackWidth, centerRatio));
-      left.push(lerpSample(r, l, hi, trackWidth, centerRatio));
+      centerline.push(lerpSample(r, l, centerRatio, lateralOffsetCm));
+      right.push(lerpSample(r, l, lo, lateralOffsetCm));
+      left.push(lerpSample(r, l, hi, lateralOffsetCm));
     }
     // 注意不能原地 reverse：right 本身要保持「沿行进方向」的点序，供 3D 逐截面取点。
     // 轮廓单独预分配并从尾部倒填右边缘，避免 reverse 产生中间数组。
