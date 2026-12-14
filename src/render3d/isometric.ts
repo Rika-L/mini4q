@@ -152,18 +152,23 @@ export function drawPieceIsometric(
 
   let cached = isometricCache.get(faces);
   if (!cached) {
-    const mapped = faces.map((face) => face.points.map(project));
+    const mapped: Projected[][] = new Array(faces.length);
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
     let maxY = -Infinity;
-    for (const points of mapped) {
-      for (const point of points) {
+    for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+      const face = faces[faceIndex]!;
+      const points: Projected[] = new Array(face.points.length);
+      for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
+        const point = project(face.points[pointIndex]!);
+        points[pointIndex] = point;
         if (point.x < minX) minX = point.x;
         if (point.x > maxX) maxX = point.x;
         if (point.y < minY) minY = point.y;
         if (point.y > maxY) maxY = point.y;
       }
+      mapped[faceIndex] = points;
     }
     cached = { projected: mapped, order: sortFaces(faces), minX, maxX, minY, maxY };
     isometricCache.set(faces, cached);
