@@ -1001,11 +1001,11 @@ export function layoutBounds(layout: KLLayout): Bounds {
     minY = Math.min(minY, point.y);
     maxY = Math.max(maxY, point.y);
   };
-  for (const module of layout.modules || []) {
-    for (const boundary of module.boundaries || []) for (const point of boundary) includePoint(point);
-    for (const point of module.centerline || []) includePoint(point);
-    includePoint(module.inlet);
-    includePoint(module.outlet);
+  for (const piece of layout.modules || []) {
+    for (const boundary of piece.boundaries || []) for (const point of boundary) includePoint(point);
+    for (const point of piece.centerline || []) includePoint(point);
+    includePoint(piece.inlet);
+    includePoint(piece.outlet);
   }
   return Number.isFinite(minX) ? { minX, maxX, minY, maxY } : { minX: -1, maxX: 1, minY: -1, maxY: 1 };
 }
@@ -1144,9 +1144,9 @@ export function drawTrack2DBase(
     const cliffs = findVisuallyJoinedCliffPorts(layout.modules, layout.meshes);
     const inletKeys = new Map<string, string>();
     const outletKeys = new Map<string, string>();
-    for (const module of layout.modules || []) {
-      inletKeys.set(module.id, `${module.id}:inlet`);
-      outletKeys.set(module.id, `${module.id}:outlet`);
+    for (const piece of layout.modules || []) {
+      inletKeys.set(piece.id, `${piece.id}:inlet`);
+      outletKeys.set(piece.id, `${piece.id}:outlet`);
     }
     ports = {
       connected,
@@ -1177,40 +1177,40 @@ export function drawTrack2DBase(
     replacementIds.clear();
     for (const id of options.replacementTargetIds) replacementIds.add(id);
   }
-  for (const module of layout.modules || []) {
-    if (module.id === excluded || !isRainbowModule(module as Module)) continue;
-    const selected = module.id === options.selectedModuleId;
-    const replacement = replacementIds?.has(module.id) ?? false;
+  for (const piece of layout.modules || []) {
+    if (piece.id === excluded || !isRainbowModule(piece as Module)) continue;
+    const selected = piece.id === options.selectedModuleId;
+    const replacement = replacementIds?.has(piece.id) ?? false;
     if (!selected && !replacement) continue;
-    drawModuleOutline(ctx, layout, module as Module, transform, {
+    drawModuleOutline(ctx, layout, piece as Module, transform, {
       lineDash: replacement ? REPLACEMENT_DASH : null,
       lineWidth: selected ? 5 : 4.5,
     });
   }
   for (const mesh of orderedVisibleMeshes(layout, moduleById)) {
     if (mesh.moduleId === excluded) continue;
-    const module = moduleById.get(mesh.moduleId);
-    const meta = module && trackMeta[module.catalogId];
-    if (module?.databaseShape?.key === "rainbow-changer" && module.databaseShape.lanes.length === 3) {
+    const piece = moduleById.get(mesh.moduleId);
+    const meta = piece && trackMeta[piece.catalogId];
+    if (piece?.databaseShape?.key === "rainbow-changer" && piece.databaseShape.lanes.length === 3) {
       traceMeshOutline(ctx, mesh.left, mesh.right, transform, true);
       ctx.fillStyle = mesh.laneIndex === 2 ? "#FFBF00" : "#F7F6F2";
       ctx.fill();
       drawRoadEdges(ctx, mesh.left, mesh.right, transform, "#898C8E", connectedPorts.has(inletKey(mesh.moduleId)), connectedPorts.has(outletKey(mesh.moduleId)));
       continue;
     }
-    if (module?.databaseShape) {
-      const shape = module.databaseShape;
+    if (piece?.databaseShape) {
+      const shape = piece.databaseShape;
       const laneShape = shape.lanes[mesh.laneIndex];
       if (!laneShape) continue;
       if (shape.kind === "cliff") {
         if (mesh.laneIndex !== 0) continue;
-        const meshes = laneSortedMeshes(layout, module);
-        const firstLeft = meshes[0]?.left || module.boundaries[0]!;
-        const lastRight = meshes.at(-1)?.right || module.boundaries.at(-1)!;
+        const meshes = laneSortedMeshes(layout, piece);
+        const firstLeft = meshes[0]?.left || piece.boundaries[0]!;
+        const lastRight = meshes.at(-1)?.right || piece.boundaries.at(-1)!;
         traceMeshOutline(ctx, firstLeft, lastRight, transform, true);
         ctx.fillStyle = "#E65459";
         ctx.fill();
-        drawRoadEdges(ctx, firstLeft, lastRight, transform, "#9B494B", connectedPorts.has(inletKey(module.id)) || cliffPorts.has(inletKey(module.id)), connectedPorts.has(outletKey(module.id)) || cliffPorts.has(outletKey(module.id)));
+        drawRoadEdges(ctx, firstLeft, lastRight, transform, "#9B494B", connectedPorts.has(inletKey(piece.id)) || cliffPorts.has(inletKey(piece.id)), connectedPorts.has(outletKey(piece.id)) || cliffPorts.has(outletKey(piece.id)));
         continue;
       }
       const segmentCount = mesh.left.length - 1;
@@ -1220,8 +1220,8 @@ export function drawTrack2DBase(
         colorCache.set(laneShape, colors);
       }
       const colorAt = (segment: number) => colors![segment - 1]!;
-      if (isAngleSlopeCatalogId(module.catalogId) && typeof ctx.createLinearGradient === "function") {
-        if (!gradients.has(module.id)) {
+      if (isAngleSlopeCatalogId(piece.catalogId) && typeof ctx.createLinearGradient === "function") {
+        if (!gradients.has(piece.id)) {
           const gradientStart = transform.toScreen(mesh.left[0]!);
           const gradientEnd = transform.toScreen(mesh.left.at(-1)!);
           const gradient = ctx.createLinearGradient(gradientStart.x, gradientStart.y, gradientEnd.x, gradientEnd.y);
@@ -1237,17 +1237,17 @@ export function drawTrack2DBase(
               const ratio = lengthSq ? ((midpoint.x - gradientStart.x) * dx + (midpoint.y - gradientStart.y) * dy) / lengthSq : 0;
               gradient.addColorStop(Math.max(0, Math.min(1, ratio)), colorAt(segment));
             }
-            gradients.set(module.id, gradient);
+            gradients.set(piece.id, gradient);
           } else {
-            gradients.set(module.id, null);
+            gradients.set(piece.id, null);
           }
         }
-        const gradient = gradients.get(module.id);
+        const gradient = gradients.get(piece.id);
         if (gradient) {
           traceMeshOutline(ctx, mesh.left, mesh.right, transform, true);
           ctx.fillStyle = gradient;
           ctx.fill();
-          drawRoadEdges(ctx, mesh.left, mesh.right, transform, undefined, connectedPorts.has(inletKey(module.id)), connectedPorts.has(outletKey(module.id)));
+          drawRoadEdges(ctx, mesh.left, mesh.right, transform, undefined, connectedPorts.has(inletKey(piece.id)), connectedPorts.has(outletKey(piece.id)));
           continue;
         }
       }
@@ -1291,23 +1291,23 @@ export function drawTrack2DBase(
           segment++;
         }
       }
-      if (ROAD_PRINT_LABELS[module.catalogId]) {
+      if (ROAD_PRINT_LABELS[piece.catalogId]) {
         ctx.beginPath();
         let cache = roadPrintCache.get(layout);
         if (!cache) {
           cache = new Map();
           roadPrintCache.set(layout, cache);
         }
-        if (!cache.has(module.id)) {
+        if (!cache.has(piece.id)) {
           cache.set(
-            module.id,
+            piece.id,
             roadPrintFaces(
-              module.catalogId,
-              laneSortedMeshes(layout, module),
+              piece.catalogId,
+              laneSortedMeshes(layout, piece),
             ) as Array<{ laneIndex: number; points: Point[]; text: string }>,
           );
         }
-        for (const face of cache.get(module.id)!) {
+        for (const face of cache.get(piece.id)!) {
           if (face.laneIndex !== mesh.laneIndex) continue;
           const printPoint = roadPrintPointScratch;
           const write = transform.writeScreen;
@@ -1337,14 +1337,14 @@ export function drawTrack2DBase(
       }
       continue;
     }
-    if (module?.catalogId === "crossover") continue;
+    if (piece?.catalogId === "crossover") continue;
     traceMeshOutline(ctx, mesh.left, mesh.right, transform, true);
-    const bankApproach = Boolean(module && ["bank", "jcjc-bank-approach"].includes(module.catalogId));
+    const bankApproach = Boolean(piece && ["bank", "jcjc-bank-approach"].includes(piece.catalogId));
     const ramp = Boolean(meta && meta.family === "ramp");
     if (ramp && typeof ctx.createLinearGradient === "function") {
-      const gradientStart = transform.toScreen(module!.inlet);
-      const gradientEnd = transform.toScreen(module!.outlet);
-      const gradientKey = `${module!.id}:${gradientStart.x}:${gradientStart.y}:${gradientEnd.x}:${gradientEnd.y}:${bankApproach}`;
+      const gradientStart = transform.toScreen(piece!.inlet);
+      const gradientEnd = transform.toScreen(piece!.outlet);
+      const gradientKey = `${piece!.id}:${gradientStart.x}:${gradientStart.y}:${gradientEnd.x}:${gradientEnd.y}:${bankApproach}`;
       let gradient = gradients.get(gradientKey) ?? null;
       if (!gradient) {
         gradient = ctx.createLinearGradient(gradientStart.x, gradientStart.y, gradientEnd.x, gradientEnd.y);
@@ -1365,23 +1365,23 @@ export function drawTrack2DBase(
     ctx.fill();
     drawRoadEdges(ctx, mesh.left, mesh.right, transform, "#a7a19b", connectedPorts.has(inletKey(mesh.moduleId)), connectedPorts.has(outletKey(mesh.moduleId)));
   }
-  for (const module of layout.modules || []) {
-    if (module.id === excluded || module.databaseShape?.kind !== "single-side-jump") continue;
-    drawRoadEdges(ctx, module.boundaries[0]!, module.boundaries.at(-1)!, transform, "#898C8E", connectedPorts.has(inletKey(module.id)), connectedPorts.has(outletKey(module.id)));
+  for (const piece of layout.modules || []) {
+    if (piece.id === excluded || piece.databaseShape?.kind !== "single-side-jump") continue;
+    drawRoadEdges(ctx, piece.boundaries[0]!, piece.boundaries.at(-1)!, transform, "#898C8E", connectedPorts.has(inletKey(piece.id)), connectedPorts.has(outletKey(piece.id)));
   }
   drawConnectionCaps(ctx, layout, moduleById, transform, trackMeta, excluded);
   drawConnectionSeams(ctx, layout, moduleById, transform, excluded);
   let startBox: Box | null = null;
-  for (const module of layout.modules || []) {
-    if (module.id === excluded) continue;
-    if (module.catalogId === "crossover" && !module.databaseShape) {
-      const angle = (module.pose.angle * Math.PI) / 180;
+  for (const piece of layout.modules || []) {
+    if (piece.id === excluded) continue;
+    if (piece.catalogId === "crossover" && !piece.databaseShape) {
+      const angle = (piece.pose.angle * Math.PI) / 180;
       const cosine = Math.cos(angle);
       const sine = Math.sin(angle);
       const rotatePoints = (points: Array<{ x: number; y: number }>): Point[] =>
         points.map((point) => ({
-          x: module.pose.x + point.x * cosine - point.y * sine,
-          y: module.pose.y + point.x * sine + point.y * cosine,
+          x: piece.pose.x + point.x * cosine - point.y * sine,
+          y: piece.pose.y + point.x * sine + point.y * cosine,
         }));
       for (const surface of crossoverVisual.crossoverSurfaces(Number(defs.laneCount) || 5)) {
         tracePath(ctx, rotatePoints(surface.outline), transform, true);
@@ -1396,28 +1396,28 @@ export function drawTrack2DBase(
         }
       }
     }
-    const selected = module.id === options.selectedModuleId;
-    if (replacementIds?.has(module.id) && !isRainbowModule(module as Module)) {
-      drawModuleOutline(ctx, layout, module as Module, transform, { lineDash: REPLACEMENT_DASH });
+    const selected = piece.id === options.selectedModuleId;
+    if (replacementIds?.has(piece.id) && !isRainbowModule(piece as Module)) {
+      drawModuleOutline(ctx, layout, piece as Module, transform, { lineDash: REPLACEMENT_DASH });
     }
     if (selected) {
-      drawModuleOutline(ctx, layout, module as Module, transform, {
+      drawModuleOutline(ctx, layout, piece as Module, transform, {
         fillStyle: "#185aac12",
-        stroke: !isRainbowModule(module as Module),
+        stroke: !isRainbowModule(piece as Module),
       });
     }
-    const virtualStartLine = Boolean(defs && String(defs.startLine) === module.id);
-    if (module.databaseShape?.key === "start") {
-      const midpoint = transform.toScreen(module.centerline[Math.floor(module.centerline.length / 2)]!);
+    const virtualStartLine = Boolean(defs && String(defs.startLine) === piece.id);
+    if (piece.databaseShape?.key === "start") {
+      const midpoint = transform.toScreen(piece.centerline[Math.floor(piece.centerline.length / 2)]!);
       ctx.font = "bold 11px sans-serif";
       ctx.fillStyle = "#24405F";
       ctx.textAlign = "center";
       ctx.fillText("Start", midpoint.x, midpoint.y);
       startBox = { x: midpoint.x - 20, y: midpoint.y - 10, width: 40, height: 20 };
     }
-    if (virtualStartLine && !module.databaseShape) {
-      const inlet = transform.toScreen(module.inlet);
-      const heading = (module.inlet.heading || 0) * Math.PI / 180;
+    if (virtualStartLine && !piece.databaseShape) {
+      const inlet = transform.toScreen(piece.inlet);
+      const heading = (piece.inlet.heading || 0) * Math.PI / 180;
       const cosine = Math.cos(heading);
       const sine = Math.sin(heading);
       const normalX = -sine;
@@ -1453,10 +1453,10 @@ export function drawTrack2DBase(
       startBox = { x: label.x - 22, y: label.y - 10, width: 44, height: 20 };
     }
     if (options.showConnections !== false && !lowDetail) {
-      const inlet = transform.toScreen(module.inlet);
-      const outlet = transform.toScreen(module.outlet);
-      const hasIncoming = ports.incoming.has(module.id);
-      const hasOutgoing = ports.outgoing.has(module.id);
+      const inlet = transform.toScreen(piece.inlet);
+      const outlet = transform.toScreen(piece.outlet);
+      const hasIncoming = ports.incoming.has(piece.id);
+      const hasOutgoing = ports.outgoing.has(piece.id);
       ctx.beginPath();
       ctx.arc(inlet.x, inlet.y, 3.2, 0, 2 * Math.PI);
       ctx.fillStyle = hasIncoming ? "#65758a" : "#185aac";
@@ -1533,10 +1533,10 @@ function drawConnectionCaps(
   };
   for (const connection of layout.connections || []) {
     if (!connection.connected || connection.from === excluded || connection.to === excluded) continue;
-    const module = moduleById.get(connection.to);
-    if (!module) continue;
+    const piece = moduleById.get(connection.to);
+    if (!piece) continue;
     const atInlet = (connection.toPort || "inlet") === "inlet";
-    const centerline = module.centerline || [];
+    const centerline = piece.centerline || [];
     if (centerline.length < 2) continue;
     const from = screen(centerline.at(atInlet ? 0 : -1)!, capFrom);
     const next = screen(centerline.at(atInlet ? 1 : -2)!, capNext);
@@ -1547,7 +1547,7 @@ function drawConnectionCaps(
     const normalX = dx / length;
     const normalY = dy / length;
     const radius = 0.75;
-    for (const mesh of meshesForDrawing(layout, module)) {
+    for (const mesh of meshesForDrawing(layout, piece)) {
       const left = screen(mesh.left.at(atInlet ? 0 : -1)!, capLeft);
       const right = screen(mesh.right.at(atInlet ? 0 : -1)!, capRight);
       ctx.beginPath();
@@ -1556,7 +1556,7 @@ function drawConnectionCaps(
       ctx.lineTo(right.x + normalX * radius, right.y + normalY * radius);
       ctx.lineTo(right.x - normalX * radius, right.y - normalY * radius);
       ctx.closePath();
-      const shape = module.databaseShape;
+      const shape = piece.databaseShape;
       if (shape?.key === "rainbow-changer" && shape.lanes.length === 3) {
         ctx.fillStyle = mesh.laneIndex === 2 ? "#FFBF00" : "#F7F6F2";
       } else if (shape) {
@@ -1565,7 +1565,7 @@ function drawConnectionCaps(
         const height = ((lane.left[index]!.z || 0) + (lane.right[index]!.z || 0)) / 2 / 0.12 + (shape.originZ || 0);
         ctx.fillStyle = surfaceColors.surfaceColor(shape, height, atInlet ? 0 : 1);
       } else {
-        const meta = trackMeta[module.catalogId];
+        const meta = trackMeta[piece.catalogId];
         ctx.fillStyle = meta?.family === "ramp" ? "#eee39b" : "#e9e5df";
       }
       ctx.fill();
@@ -1588,10 +1588,10 @@ function drawConnectionSeams(
   const writeScreen = transform.writeScreen;
   for (const connection of layout.connections || []) {
     if (!connection.connected || connection.from === excluded || connection.to === excluded) continue;
-    const module = moduleById.get(connection.to);
-    if (!module) continue;
+    const piece = moduleById.get(connection.to);
+    if (!piece) continue;
     const index = (connection.toPort || "inlet") === "inlet" ? 0 : -1;
-    for (const mesh of meshesForDrawing(layout, module)) {
+    for (const mesh of meshesForDrawing(layout, piece)) {
       const left = mesh.left.at(index)!;
       const right = mesh.right.at(index)!;
       const leftAt = writeScreen ? (writeScreen(left, seamLeft), seamLeft) : transform.toScreen(left);
@@ -1698,10 +1698,10 @@ export function drawTrack2DDragPreview(
   if (options.clear !== false) ctx.clearRect(0, 0, width, height);
   const transform = createCanvasTransform(width, height, options.zoom, options.viewport, options.displayScale);
   if (!drag) return transform;
-  const module = (layout.modules || []).find((item) => item.id === drag.moduleId) as Module | undefined;
-  if (!module) return transform;
-  const deltaX = drag.x - module.pose.x;
-  const deltaY = drag.y - module.pose.y;
+  const piece = (layout.modules || []).find((item) => item.id === drag.moduleId) as Module | undefined;
+  if (!piece) return transform;
+  const deltaX = drag.x - piece.pose.x;
+  const deltaY = drag.y - piece.pose.y;
   const shiftPoints = (points: Point[]) => points.map((point) => ({ x: point.x + deltaX, y: point.y + deltaY }));
   const shiftOutline = (left: Point[], right: Point[]) => {
     const shifted: Point[] = [];
@@ -1716,9 +1716,9 @@ export function drawTrack2DDragPreview(
     return shifted;
   };
   ctx.globalAlpha = 0.62;
-  if (isRainbowModule(module)) {
-    const customMeshes = rainbowChangerMeshes(module);
-    const outlines = rainbowOutlines(layout, module).map(shiftPoints);
+  if (isRainbowModule(piece)) {
+    const customMeshes = rainbowChangerMeshes(piece);
+    const outlines = rainbowOutlines(layout, piece).map(shiftPoints);
     for (const outline of outlines) {
       tracePath(ctx, outline, transform, true);
       ctx.strokeStyle = "#185aac";
@@ -1735,7 +1735,7 @@ export function drawTrack2DDragPreview(
         drawRoadEdges(ctx, shiftPoints(mesh.left), shiftPoints(mesh.right), transform, "#777d84");
       }
     }
-    const raised = customMeshes ? [] : meshesForModule(layout, module).filter((mesh) => meshTopZ(mesh) > 0);
+    const raised = customMeshes ? [] : meshesForModule(layout, piece).filter((mesh) => meshTopZ(mesh) > 0);
     for (const mesh of raised.slice(0, -1)) {
       tracePath(ctx, shiftPoints(mesh.right), transform);
       ctx.strokeStyle = "#777d84";
@@ -1743,9 +1743,9 @@ export function drawTrack2DDragPreview(
       ctx.stroke();
     }
   } else {
-    const boundaries = module.boundaries.map(shiftPoints);
-    tracePath(ctx, shiftOutline(module.boundaries[0]!, module.boundaries.at(-1)!), transform, true);
-    ctx.fillStyle = module.databaseShape?.key?.startsWith("bank-") ? module.databaseShape.color || "#e9e5df" : "#e9e5df";
+    const boundaries = piece.boundaries.map(shiftPoints);
+    tracePath(ctx, shiftOutline(piece.boundaries[0]!, piece.boundaries.at(-1)!), transform, true);
+    ctx.fillStyle = piece.databaseShape?.key?.startsWith("bank-") ? piece.databaseShape.color || "#e9e5df" : "#e9e5df";
     ctx.fill();
     ctx.strokeStyle = "#185aac";
     ctx.lineWidth = 2.2;
@@ -1757,8 +1757,8 @@ export function drawTrack2DDragPreview(
       ctx.stroke();
     }
   }
-  const inlet = transform.toScreen({ x: module.inlet.x + deltaX, y: module.inlet.y + deltaY });
-  const outlet = transform.toScreen({ x: module.outlet.x + deltaX, y: module.outlet.y + deltaY });
+  const inlet = transform.toScreen({ x: piece.inlet.x + deltaX, y: piece.inlet.y + deltaY });
+  const outlet = transform.toScreen({ x: piece.outlet.x + deltaX, y: piece.outlet.y + deltaY });
   if (Number(options.zoom || 1) > 0.5) {
     ctx.beginPath();
     ctx.arc(inlet.x, inlet.y, 3.2, 0, 2 * Math.PI);
