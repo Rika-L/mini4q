@@ -398,7 +398,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         if (multiTouch.current) lastTap.current = null;
         multiTouch.current = false;
       } else if (pointers.current.size === 1) {
-        const [rest] = [...pointers.current.values()];
+        const rest = pointers.current.values().next().value!;
         gesture.current = {
           mode: "pan",
           middlePan: false,
