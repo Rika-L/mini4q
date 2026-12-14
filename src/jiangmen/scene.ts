@@ -558,7 +558,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       matchingTo.length = 0;
       for (const item of fromEnds) if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingFrom.push(item);
       for (const item of toEnds) if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingTo.push(item);
-      matchingFrom.forEach((item) => handled.add(item));
+      for (const item of matchingFrom) handled.add(item);
       if (!matchingTo.length) continue;
       combined.length = 0;
       for (const item of matchingFrom) combined.push(item);
@@ -612,7 +612,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
   const facesAtEdges = (type: string, moduleId: string, port: string) => {
     const groups = coverGroups.get(`${moduleId}:${type}`) || emptyFaceGroups;
-    return [...groups.values()].map((group) => (port === "inlet" ? group[0]! : group[group.length - 1]!));
+    const edges: Face[] = [];
+    for (const group of groups.values()) edges.push(port === "inlet" ? group[0]! : group[group.length - 1]!);
+    return edges;
   };
   const edgeCenter = (face: Face, port: string) => {
     let first: number;
