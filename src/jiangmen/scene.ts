@@ -98,10 +98,10 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
   }
   const visited = new Set<string>();
   const duplicates = new Set<string>();
-  for (const module of candidates) {
-    if (!isAngleCurveCatalogId(module.catalogId) || visited.has(module.id)) continue;
-    const group = [module.id];
-    visited.add(module.id);
+  for (const piece of candidates) {
+    if (!isAngleCurveCatalogId(piece.catalogId) || visited.has(piece.id)) continue;
+    const group = [piece.id];
+    visited.add(piece.id);
     for (let index = 0; index < group.length; index++) {
       for (const next of adjacency.get(group[index]!) || []) {
         if (visited.has(next)) continue;
@@ -111,7 +111,7 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
     }
     group.slice(1).forEach((id) => duplicates.add(id));
   }
-  return candidates.filter((module: Module) => !duplicates.has(module.id));
+  return candidates.filter((piece: Module) => !duplicates.has(piece.id));
 }
 
 /** 把求解结果转成可绘制的场景数据 */
@@ -193,28 +193,28 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const visuallyJoinedCliffPorts = findVisuallyJoinedCliffPorts(visual.modules, solidMeshes);
 
   for (const mesh of solidMeshes) {
-    const module = moduleById.get(mesh.moduleId)!;
-    const def = moduleDefs[module.catalogId] as any;
+    const piece = moduleById.get(mesh.moduleId)!;
+    const def = moduleDefs[piece.catalogId] as any;
     if (!def?.databaseShape) continue;
 
     const shape = def.databaseShape as SurfaceShape & any;
     const laneShape = shape.lanes[mesh.laneIndex];
     if (!laneShape) continue;
     const isRainbowCenter = shape.key === "rainbow-changer" && shape.lanes.length === 3 && mesh.laneIndex === 0;
-    const angleBankColor = isAngleBankCatalogId(module.catalogId) ? shape.color : null;
+    const angleBankColor = isAngleBankCatalogId(piece.catalogId) ? shape.color : null;
     const wallHeight = mesh.wallHeight;
     const paintLayer = isRainbowCenter ? 1 : 0;
     const unitsPerMm = Number(def.physical?.unitsPerMm) || 1;
     const shell = (Number(shape.shellThickness) || 5) * unitsPerMm;
-    const slopeBaseZ = isAngleSlopeCatalogId(module.catalogId)
+    const slopeBaseZ = isAngleSlopeCatalogId(piece.catalogId)
       ? -shell
-      : (module.visualBank ? module.visualBank.baseZ : module.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
-    const raisedUnderside = shape.intentionalClearance || module.visualBank || module.catalogId === "ramp-half" || shape.kind === "spiral";
+      : (piece.visualBank ? piece.visualBank.baseZ : piece.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
+    const raisedUnderside = shape.intentionalClearance || piece.visualBank || piece.catalogId === "ramp-half" || shape.kind === "spiral";
     const lower = (point: Point): Point =>
       raisedUnderside ? { ...point, z: point.z - shell } : { ...point, z: slopeBaseZ };
     const loopLike = ["crossover", "rainbow", "loop"].includes(shape.kind);
-    const angleSlope = isAngleSlopeCatalogId(module.catalogId);
-    const baseZ = module.inlet.z - MM_TO_UNITS * (shape.originZ || 0) - 0.6;
+    const angleSlope = isAngleSlopeCatalogId(piece.catalogId);
+    const baseZ = piece.inlet.z - MM_TO_UNITS * (shape.originZ || 0) - 0.6;
     const baseLower = (point: Point): Point => {
       if (shape.closedMesh) return lower(point);
       if (angleSlope) return { ...point, z: slopeBaseZ };
@@ -225,9 +225,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const wallTop = (point: Point, laneSide: Point, index: number): Point => {
       const lastIndex = mesh.left.length - 1;
       const seamBank =
-        module.visualSeamBank && (index === 0 ? module.visualSeamBank.inlet : index === lastIndex ? module.visualSeamBank.outlet : null);
-      if (module.visualBank || seamBank) {
-        const bank = seamBank || module.visualBank;
+        piece.visualSeamBank && (index === 0 ? piece.visualSeamBank.inlet : index === lastIndex ? piece.visualSeamBank.outlet : null);
+      if (piece.visualBank || seamBank) {
+        const bank = seamBank || piece.visualBank;
         const heading = bank.heading;
         const bankAngle = bank.bank;
         let normal = {
@@ -256,11 +256,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           z: point.z + (normal.z / length) * wallHeight,
         };
       }
-      const angle = (module.pose.angle * Math.PI) / 180;
+      const angle = (piece.pose.angle * Math.PI) / 180;
       const normalX = (laneSide.nx || 0) * wallHeight;
       const normalZ = (laneSide.nz ?? 1) * wallHeight;
       let offset = { x: normalX * Math.cos(angle), y: normalX * Math.sin(angle), z: normalZ };
-      if (module.visualFrame) offset = rotateAxis(offset, module.visualFrame);
+      if (piece.visualFrame) offset = rotateAxis(offset, piece.visualFrame);
       return { ...point, x: point.x + offset.x, y: point.y + offset.y, z: point.z + offset.z };
     };
 
@@ -271,7 +271,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const lastIndex = mesh.left.length - 1;
     let indices: number[] = [];
     if (flatStraight) {
-      const localCrossings = crossings.filter((zone: any) => zone.upper === module.id || zone.lower === module.id);
+      const localCrossings = crossings.filter((zone: any) => zone.upper === piece.id || zone.lower === piece.id);
       let cutStart = Infinity;
       let cutEnd = -Infinity;
       for (let index = 1; index <= lastIndex; index++) {
@@ -293,8 +293,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       indices = Array.from({ length: lastIndex + 1 }, (_, index) => index);
     }
 
-    const inletConnected = connectedPorts.has(`${module.id}:inlet`);
-    const outletConnected = connectedPorts.has(`${module.id}:outlet`);
+    const inletConnected = connectedPorts.has(`${piece.id}:inlet`);
+    const outletConnected = connectedPorts.has(`${piece.id}:outlet`);
     for (let segment = 1; segment < indices.length; segment++) {
       const from = indices[segment - 1]!;
       const to = indices[segment]!;
@@ -304,7 +304,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const strokeEdges = STROKE_EDGES[edgeKey] as unknown as boolean[];
       const undersideEdges = UNDERSIDE_EDGES[edgeKey] as unknown as boolean[];
       const quad = [mesh.left[from]!, mesh.left[to]!, mesh.right[to]!, mesh.right[from]!];
-      // Loop-style changers route a lane over the top of the module. That
+      // Loop-style changers route a lane over the top of the piece. That
       // elevated surface is real road, not decoration: the car must be able to
       // climb it via sampleGround(). Downward ray sampling already ignores
       // surfaces above the car (gap < -0.02), so a car driving underneath is
@@ -318,9 +318,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       // 高于求解层高度（发夹弯中间的直道标称 106 mm、几何却在 412 mm）。旧逻辑只给
       // 横坡件按 quad 真实高度取色，普通直道仍用求解层高度，于是同一段赛道 2D/3D
       // 颜色不连续。现在所有路面统一取 quad 顶点的真实高度，颜色随实际高度渐变。
-      const worldBaseZ = Math.max(0, module.inlet.z / MM_TO_UNITS - (shape.originZ || 0));
+      const worldBaseZ = Math.max(0, piece.inlet.z / MM_TO_UNITS - (shape.originZ || 0));
       const visualBankZ =
-        options.projectHeightColor && module.visualBank && isAngleBankCatalogId(module.catalogId)
+        options.projectHeightColor && piece.visualBank && isAngleBankCatalogId(piece.catalogId)
           ? (quad[0]!.z + quad[1]!.z + quad[2]!.z + quad[3]!.z) / 4 / MM_TO_UNITS
           : null;
       // 普通面同样取 quad 的真实高度：quad 已含视觉层变换后的世界高度。
@@ -341,7 +341,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
       faces.push({
         type: "road",
-        moduleId: module.id,
+        moduleId: piece.id,
         laneIndex: mesh.laneIndex,
         drivable: !elevatedDeck,
         points: quad,
@@ -353,7 +353,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       if (shape.closedMesh) {
         faces.push({
           type: "underside",
-          moduleId: module.id,
+          moduleId: piece.id,
           laneIndex: mesh.laneIndex,
           paintLayer,
           points: [lower(mesh.left[from]!), lower(mesh.right[from]!), lower(mesh.right[to]!), lower(mesh.left[to]!)],
@@ -378,10 +378,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         if (shape.key === "start") color = "#F7F6F2";
         else if (isRainbowCenter) color = "#9B790D";
         else if (angleBankColor) color = angleBankColor;
-        else if (shape.heightColor && !isAngleSlopeCatalogId(module.catalogId)) color = mix(roadColor, "#D1D5D5", 0.35);
+        else if (shape.heightColor && !isAngleSlopeCatalogId(piece.catalogId)) color = mix(roadColor, "#D1D5D5", 0.35);
         faces.push({
           type: "wall",
-          moduleId: module.id,
+          moduleId: piece.id,
           laneIndex: mesh.laneIndex,
           wallSide: isLeft ? "left" : "right",
           crossable: isCrossableRail,
@@ -394,7 +394,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         if ((mesh.laneIndex === 0 && isLeft) || (mesh.laneIndex === layout.lanes.length - 1 && !isLeft)) {
           faces.push({
             type: "base",
-            moduleId: module.id,
+            moduleId: piece.id,
             laneIndex: mesh.laneIndex,
             wallSide: isLeft ? "left" : "right",
             paintLayer,
@@ -412,12 +412,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           ...(mesh.laneIndex === 4 ? [mesh.right] : []),
         ]
       : [mesh.left, mesh.right]) as Point[][];
-    const hasCrossing = crossings.some((zone: any) => zone.upper === module.id || zone.lower === module.id);
+    const hasCrossing = crossings.some((zone: any) => zone.upper === piece.id || zone.lower === piece.id);
     for (const side of railSides) {
       const laneSide = side === mesh.left ? laneShape.left : laneShape.right;
       lines.push({
         type: "rail",
-        moduleId: module.id,
+        moduleId: piece.id,
         paintLayer: shape.key === "start" ? 2 : paintLayer,
         depthBias: hasCrossing ? 4 : 0,
         color: isRainbowCenter ? "#D7A700" : "#ffffff",
@@ -428,7 +428,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     if (["crossover", "rainbow"].includes(shape.kind) && mesh.laneIndex === layout.lanes.length - 1) {
       for (const ratio of [0.22, 0.78]) {
         const point = mesh.left[Math.round(ratio * lastIndex)]!;
-        if (point.z > 3) supports.push({ moduleId: module.id, from: { x: point.x, y: point.y, z: 0 }, to: point, visualOnly: true });
+        if (point.z > 3) supports.push({ moduleId: piece.id, from: { x: point.x, y: point.y, z: 0 }, to: point, visualOnly: true });
       }
     }
   }
@@ -528,12 +528,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
     const relevantFaces = (moduleId: string, port: string, type: string) => {
       let list = facesAtEdges(type, moduleId, port);
-      const module = moduleById.get(moduleId)!;
-      if (!isJump || port !== "outlet" || !module) return list;
-      const heading = (module.outlet.heading * Math.PI) / 180;
+      const piece = moduleById.get(moduleId)!;
+      if (!isJump || port !== "outlet" || !piece) return list;
+      const heading = (piece.outlet.heading * Math.PI) / 180;
       list = list.filter((face) => {
         const center = edgeCenter(face, port);
-        return Math.abs((center.x - module.outlet.x) * Math.cos(heading) + (center.y - module.outlet.y) * Math.sin(heading)) < 0.001;
+        return Math.abs((center.x - piece.outlet.x) * Math.cos(heading) + (center.y - piece.outlet.y) * Math.sin(heading)) < 0.001;
       });
       return list;
     };
@@ -589,31 +589,31 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     addCovers("wall", "seam-wall-cover", 4);
   }
 
-  for (const module of visual.modules) {
-    if (!drawn.has(module.id)) continue;
-    const def = moduleDefs[module.catalogId] as any;
+  for (const piece of visual.modules) {
+    if (!drawn.has(piece.id)) continue;
+    const def = moduleDefs[piece.catalogId] as any;
     const shape = def?.databaseShape;
     if (!shape || (!shape.closedMesh && shape.kind !== "cliff" && !def.label?.includes("马鞍"))) continue;
     const unitsPerMm = Number(def.physical?.unitsPerMm) || 1;
     const shell = (Number(shape.shellThickness) || 5) * unitsPerMm;
-    const fallbackZ = (module.visualBank ? module.visualBank.baseZ : module.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
-    const lowerCap = (point: Point): Point => (shape.intentionalClearance || module.visualBank ? { ...point, z: point.z - shell } : { ...point, z: fallbackZ });
-    const perLane = shape.kind === "cliff" || shape.kind === "single-side-jump" ? meshesByModuleSorted(module.id) : null;
+    const fallbackZ = (piece.visualBank ? piece.visualBank.baseZ : piece.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
+    const lowerCap = (point: Point): Point => (shape.intentionalClearance || piece.visualBank ? { ...point, z: point.z - shell } : { ...point, z: fallbackZ });
+    const perLane = shape.kind === "cliff" || shape.kind === "single-side-jump" ? meshesByModuleSorted(piece.id) : null;
     for (const port of ["inlet", "outlet"]) {
-      const portKey = `${module.id}:${port}`;
+      const portKey = `${piece.id}:${port}`;
       if (connectedPorts.has(portKey) || visuallyJoinedCliffPorts.has(portKey)) continue;
       if (shape.kind === "single-side-jump" && port === "outlet") {
-        const angle = (module.outlet.heading * Math.PI) / 180;
+        const angle = (piece.outlet.heading * Math.PI) / 180;
         const forward = { x: Math.cos(angle), y: Math.sin(angle) };
         for (const mesh of perLane || []) {
           const left = mesh.left.at(-1)!;
           const right = mesh.right.at(-1)!;
           const center = midpoint(left, right);
-          const projection = (center.x - module.outlet.x) * forward.x + (center.y - module.outlet.y) * forward.y;
+          const projection = (center.x - piece.outlet.x) * forward.x + (center.y - piece.outlet.y) * forward.y;
           if (Math.abs(projection) > 0.001) continue;
           faces.push({
             type: "end-cap",
-            moduleId: module.id,
+            moduleId: piece.id,
             portName: port,
             laneIndex: mesh.laneIndex,
             points: [left, right, lowerCap(right), lowerCap(left)],
@@ -622,12 +622,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         }
       } else {
         const index = port === "inlet" ? 0 : -1;
-        const first = (perLane?.[0]?.left.at(index) ?? module.boundaries[0]?.at(index)) as Point | undefined;
-        const last = (perLane?.at(-1)?.right.at(index) ?? module.boundaries.at(-1)?.at(index)) as Point | undefined;
+        const first = (perLane?.[0]?.left.at(index) ?? piece.boundaries[0]?.at(index)) as Point | undefined;
+        const last = (perLane?.at(-1)?.right.at(index) ?? piece.boundaries.at(-1)?.at(index)) as Point | undefined;
         if (!first || !last) continue;
         faces.push({
           type: "end-cap",
-          moduleId: module.id,
+          moduleId: piece.id,
           portName: port,
           points: [first, last, lowerCap(last), lowerCap(first)],
           color: "#9AA5A8",
@@ -636,36 +636,36 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  for (const module of visual.modules) {
-    if (!drawn.has(module.id)) continue;
-    const def = moduleDefs[module.catalogId] as any;
+  for (const piece of visual.modules) {
+    if (!drawn.has(piece.id)) continue;
+    const def = moduleDefs[piece.catalogId] as any;
     if (def?.family !== "ramp") continue;
-    const meshes = solidMeshesByModule.get(module.id) || [];
+    const meshes = solidMeshesByModule.get(piece.id) || [];
     const point = meshes[Math.floor(meshes.length / 2)]?.points;
     if (point?.length) {
       labels.push({
-        moduleId: module.id,
+        moduleId: piece.id,
         text: (def.label as string).replace(/^JCJC\s*/, ""),
         point: point[Math.floor(point.length / 2)],
       });
     }
   }
 
-  for (const module of visual.modules) {
-    if (!drawn.has(module.id) || !ROAD_PRINT_LABELS[module.catalogId]) continue;
-    const meshes = meshesByModuleSorted(module.id);
-    roadPrints.push(...roadPrintFaces(module.catalogId, meshes, "3d").map((face) => ({ ...face, moduleId: module.id })));
+  for (const piece of visual.modules) {
+    if (!drawn.has(piece.id) || !ROAD_PRINT_LABELS[piece.catalogId]) continue;
+    const meshes = meshesByModuleSorted(piece.id);
+    roadPrints.push(...roadPrintFaces(piece.catalogId, meshes, "3d").map((face) => ({ ...face, moduleId: piece.id })));
   }
 
   const labelIds = new Set(difficultyLabelModules(layout, moduleDefs).map((module: Module) => module.id));
-  for (const module of visual.modules) {
-    if (!drawn.has(module.id) || !labelIds.has(module.id)) continue;
-    const meshes = solidMeshesByModule.get(module.id) || [];
+  for (const piece of visual.modules) {
+    if (!drawn.has(piece.id) || !labelIds.has(piece.id)) continue;
+    const meshes = solidMeshesByModule.get(piece.id) || [];
     const point = meshes[Math.floor(meshes.length / 2)]?.points;
     if (point?.length) {
       difficultyLabels.push({
-        moduleId: module.id,
-        text: difficultyLabelText(layout, module, moduleDefs),
+        moduleId: piece.id,
+        text: difficultyLabelText(layout, piece, moduleDefs),
         point: point[Math.floor(point.length / 2)],
       });
     }
@@ -690,20 +690,20 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
 
   const cliffCandidates = [...cliffCuts];
-  for (const module of visual.modules) {
-    if (drawn.has(module.id) && module.databaseShape?.kind === "cliff") cliffCandidates.push(module.inlet, module.outlet);
+  for (const piece of visual.modules) {
+    if (drawn.has(piece.id) && piece.databaseShape?.kind === "cliff") cliffCandidates.push(piece.inlet, piece.outlet);
   }
   const dropHandled = new Set<string>();
   for (const cut of cliffCandidates) {
     if (!cut) continue;
-    for (const module of visual.modules) {
-      if (!drawn.has(module.id)) continue;
+    for (const piece of visual.modules) {
+      if (!drawn.has(piece.id)) continue;
       for (const port of ["inlet", "outlet"]) {
-        const point = module[port];
-        const key = `${module.id}:${port}`;
+        const point = piece[port];
+        const key = `${piece.id}:${port}`;
         if (!point || distance(point, cut) >= 0.01 || point.z <= cut.z + 1 || dropHandled.has(key)) continue;
         dropHandled.add(key);
-        const meshes = meshesByModuleSorted(module.id);
+        const meshes = meshesByModuleSorted(piece.id);
         if (!meshes.length) continue;
         const index = port === "inlet" ? 0 : -1;
         const upperLeft = meshes[0]!.left.at(index)!;
@@ -711,13 +711,13 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         const edge = [clone(upperLeft), clone(upperRight)];
         faces.push({
           type: "drop-face",
-          moduleId: module.id,
+          moduleId: piece.id,
           points: [...edge, { ...clone(upperRight), z: cut.z }, { ...clone(upperLeft), z: cut.z }],
           color: "rgba(201,71,76,0.55)",
           paintLayer: 0,
           strokeEdges: [true, true, true, true],
         });
-        lines.push({ type: "rail", moduleId: module.id, color: "#F08A8E", points: edge, depthBias: 0.5 });
+        lines.push({ type: "rail", moduleId: piece.id, color: "#F08A8E", points: edge, depthBias: 0.5 });
       }
     }
   }
