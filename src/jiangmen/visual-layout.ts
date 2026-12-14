@@ -650,10 +650,12 @@ export function bankedCurveVisuals(layout: any) {
         for (let lane = 0; lane < fromMeshes.length; lane++) {
           for (const sideName of MESH_SIDES) {
             const oppositeSide = sideName === "left" ? "right" : "left";
-            const endpoint = fromMeshes[lane]![sideName].at(fromIndex);
+            const sourcePoints = fromMeshes[lane]![sideName];
+            const endpoint = sourcePoints[fromIndex === 0 ? 0 : sourcePoints.length - 1];
             const targetMesh = toMeshes[mirrored ? toMeshes.length - 1 - lane : lane]!;
             const targetSide = mirrored ? oppositeSide : sideName;
-            const targetPoint = targetMesh[targetSide].at(toIndex);
+            const targetPoints = targetMesh[targetSide];
+            const targetPoint = targetPoints[toIndex === 0 ? 0 : targetPoints.length - 1];
             targetPoint[toIndex === -1 ? targetPoint.length - 1 : 0] = endpoint;
           }
         }
@@ -1110,8 +1112,10 @@ function prepareVisualLayoutUncached(layout: any) {
         if (link.drop && (current.visualBank || current.visualFrame)) {
           const meshes = meshMap.get(currentId)!;
           const edgeIndex = link.ownPort === "inlet" ? 0 : -1;
-          const first = meshes[0]!.left.at(edgeIndex)!;
-          const last = meshes[meshes.length - 1]!.right.at(edgeIndex)!;
+          const firstPoints = meshes[0]!.left;
+          const lastPoints = meshes[meshes.length - 1]!.right;
+          const first = firstPoints[edgeIndex === 0 ? 0 : firstPoints.length - 1]!;
+          const last = lastPoints[edgeIndex === 0 ? 0 : lastPoints.length - 1]!;
           ownHeading = (Math.atan2(first.x - last.x, last.y - first.y) * 180) / Math.PI;
           if (Math.cos(((ownHeading - fromPort.heading) * Math.PI) / 180) < 0) ownHeading += 180;
         }
