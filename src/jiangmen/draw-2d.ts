@@ -811,7 +811,6 @@ const candidateExpandedScratch: Box = { x: 0, y: 0, width: 0, height: 0 };
 
 export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: PlacedLabel[]; fallback: FallbackLabel[] } {
   const labels = input.labels || [];
-  const roadPolygons = (input.roadPolygons || []).filter((polygon) => polygon && polygon.length >= 3);
   const width = input.width;
   const height = input.height;
   const unit = input.unit || 1;
@@ -826,12 +825,18 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   let centerX = 0;
   let centerY = 0;
   let roadPointCount = 0;
-  const polygonBounds = roadPolygons.map((polygon) => {
+  const rawPolygons = input.roadPolygons || [];
+  const roadPolygons: Array<typeof rawPolygons[number]> = [];
+  const polygonBounds: Array<{ minX: number; minY: number; maxX: number; maxY: number }> = [];
+  for (let polygonIndex = 0; polygonIndex < rawPolygons.length; polygonIndex++) {
+    const polygon = rawPolygons[polygonIndex]!;
+    if (!polygon || polygon.length < 3) continue;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
-    for (const point of polygon) {
+    for (let pointIndex = 0; pointIndex < polygon.length; pointIndex++) {
+      const point = polygon[pointIndex]!;
       if (point.x < minX) minX = point.x;
       if (point.x > maxX) maxX = point.x;
       if (point.y < minY) minY = point.y;
@@ -840,8 +845,9 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
       centerY += point.y;
       roadPointCount++;
     }
-    return { minX, minY, maxX, maxY };
-  });
+    roadPolygons.push(polygon);
+    polygonBounds.push({ minX, minY, maxX, maxY });
+  }
   const center = roadPointCount
     ? {
         x: centerX / roadPointCount,
