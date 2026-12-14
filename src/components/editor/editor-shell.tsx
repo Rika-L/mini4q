@@ -143,7 +143,8 @@ export function EditorShell() {
   const { errors, warnings, actionableIssues } = useMemo(() => {
     const errors: typeof issues = [];
     const warnings: typeof issues = [];
-    for (const issue of issues) {
+    for (let issueIndex = 0; issueIndex < issues.length; issueIndex++) {
+      const issue = issues[issueIndex]!;
       if (issue.level === "error") errors.push(issue);
       else if (issue.level === "warning") warnings.push(issue);
     }
@@ -158,7 +159,8 @@ export function EditorShell() {
     // 同一模块可能有多条问题，按模块下标去重后只需定位一次。
     const seen = new Set<number>();
     const locatable: typeof actionableIssues = [];
-    for (const issue of actionableIssues) {
+    for (let issueIndex = 0; issueIndex < actionableIssues.length; issueIndex++) {
+      const issue = actionableIssues[issueIndex]!;
       if (issueFilter !== "all" && issue.level !== issueFilter) continue;
       if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) continue;
       seen.add(issue.pieceIndex);
