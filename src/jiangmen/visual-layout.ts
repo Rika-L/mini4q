@@ -713,22 +713,30 @@ export function bankedCurveVisuals(layout: any) {
 
     const flat = buildFlatLayout(target);
     const moduleIds = new Map<string, Module>();
-    for (const module of flat.modules) moduleIds.set(module.id, module);
+    for (let moduleIndex = 0; moduleIndex < flat.modules.length; moduleIndex++) {
+      const module = flat.modules[moduleIndex]!;
+      moduleIds.set(module.id, module);
+    }
     const oldModuleIds = new Map<string, Module>();
-    for (const module of target.modules) oldModuleIds.set(module.id, module);
+    for (let moduleIndex = 0; moduleIndex < target.modules.length; moduleIndex++) {
+      const module = target.modules[moduleIndex]!;
+      oldModuleIds.set(module.id, module);
+    }
     const moduleOrder = new Map<string, number>();
     for (let orderIndex = 0; orderIndex < target.modules.length; orderIndex++) moduleOrder.set(target.modules[orderIndex]!.id, orderIndex);
     const flatMeshes = new Map<string, Mesh[]>();
-    for (const module of flat.modules) flatMeshes.set(module.id, []);
-    for (const mesh of flat.meshes) {
+    for (let moduleIndex = 0; moduleIndex < flat.modules.length; moduleIndex++) flatMeshes.set(flat.modules[moduleIndex]!.id, []);
+    for (let meshIndex = 0; meshIndex < flat.meshes.length; meshIndex++) {
+      const mesh = flat.meshes[meshIndex]!;
       const list = flatMeshes.get(mesh.moduleId);
       if (list) list.push(mesh);
     }
     const transformedModules = new Map<string, Module>();
     const transformedMeshes = new Map<string, Mesh[]>();
     const adjacency = new Map<string, any[]>();
-    for (const module of target.modules) adjacency.set(module.id, []);
-    for (const connection of target.connections) {
+    for (let moduleIndex = 0; moduleIndex < target.modules.length; moduleIndex++) adjacency.set(target.modules[moduleIndex]!.id, []);
+    for (let connectionIndex = 0; connectionIndex < target.connections.length; connectionIndex++) {
+      const connection = target.connections[connectionIndex]!;
       if (!connection.connected) continue;
       const ownPort = connection.fromPort || "outlet";
       const otherPort = connection.toPort || "inlet";
@@ -738,7 +746,8 @@ export function bankedCurveVisuals(layout: any) {
 
     const components = new Map<string, string[]>();
     const componentVisited = new Set<string>();
-    for (const piece of target.modules) {
+    for (let pieceIndex = 0; pieceIndex < target.modules.length; pieceIndex++) {
+      const piece = target.modules[pieceIndex]!;
       if (!isAngleBankCatalogId(piece.catalogId)) continue;
       if (componentVisited.has(piece.id)) continue;
       const group = [piece.id];
@@ -746,7 +755,8 @@ export function bankedCurveVisuals(layout: any) {
       for (let index = 0; index < group.length; index++) {
         const links = adjacency.get(group[index]!);
         if (!links) continue;
-        for (const link of links) {
+        for (let linkIndex = 0; linkIndex < links.length; linkIndex++) {
+          const link = links[linkIndex]!;
           if (componentVisited.has(link.id)) continue;
           const neighbor = oldModuleIds.get(link.id)!;
           const current = oldModuleIds.get(group[index]!)!;
@@ -760,16 +770,19 @@ export function bankedCurveVisuals(layout: any) {
           }
         }
       }
-      for (const id of group) components.set(id, group);
+      for (let idIndex = 0; idIndex < group.length; idIndex++) components.set(group[idIndex]!, group);
     }
 
-    for (const [id, group] of components) {
+    for (const componentEntry of components) {
+      const id = componentEntry[0];
+      const group = componentEntry[1];
       const leading = group[0] === id;
       if (!leading) continue;
       const groupSet = new Set(group);
       let anchorConnection: any;
       let anchorOrder = Infinity;
-      for (const item of target.connections) {
+      for (let itemIndex = 0; itemIndex < target.connections.length; itemIndex++) {
+        const item = target.connections[itemIndex]!;
         if (!item.connected || groupSet.has(item.from) === groupSet.has(item.to)) continue;
         if (!isAngleSlopeCatalogId(oldModuleIds.get(groupSet.has(item.from) ? item.to : item.from)!.catalogId)) continue;
         const order = moduleOrder.get(groupSet.has(item.from) ? item.from : item.to) ?? 0;
