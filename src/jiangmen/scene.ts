@@ -34,6 +34,7 @@ const SUPPORT_RATIOS = [0.22, 0.78] as const;
 const PORT_NAMES = ["inlet", "outlet"] as const;
 /** 每条网格的两侧边只在单次遍历内使用，跨网格复用避免逐条分配数组。 */
 const sidePairScratch: Point[][] = [];
+const cliffRailSidesScratch: Point[][] = [];
 /** 边端点索引表固定，跨面复用避免每次配对分配小数组。 */
 const EDGE_PAIRS_UNDERSIDE_INLET = [[0, 1], [3, 2]] as const;
 const EDGE_PAIRS_UNDERSIDE_OUTLET = [[3, 2], [0, 1]] as const;
@@ -466,7 +467,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
     let railSides = sidePairScratch;
     if (shape.kind === "cliff" && layout.lanes.length === 5) {
-      railSides = [];
+      railSides = cliffRailSidesScratch;
+      cliffRailSidesScratch.length = 0;
       if (mesh.laneIndex === 0) railSides.push(mesh.left);
       if (mesh.laneIndex === 4) railSides.push(mesh.right);
     } else {
