@@ -587,14 +587,23 @@ class MeshBuilder {
  */
 const meshCache = new WeakMap<TrackFaces, Map<string, TrackMesh>>();
 const MESH_CACHE_LIMIT = 8;
+const keyBuffer: string[] = [];
 
 /** 把面列表按类型合并成几组网格；选中模块的路面与标线单独一组 */
 export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, selectedUids?: readonly string[]): TrackMesh {
   const extra = selectedUids?.length ? new Set(selectedUids) : null;
   const head = selectedUid ? `${selectedUid.length}:${selectedUid}` : "-";
-  const key = extra
-    ? `${head}|${[...extra].sort().map((uid) => `${uid.length}:${uid}`).join(",")}`
-    : `${head}|`;
+  let key = `${head}|`;
+  if (extra) {
+    keyBuffer.length = 0;
+    for (const uid of extra) keyBuffer.push(uid);
+    keyBuffer.sort();
+    for (let index = 0; index < keyBuffer.length; index++) {
+      if (index) key += ",";
+      const uid = keyBuffer[index]!;
+      key += `${uid.length}:${uid}`;
+    }
+  }
   let byUid = meshCache.get(faces);
   if (byUid) {
     const cached = byUid.get(key);
