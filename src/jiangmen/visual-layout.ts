@@ -857,7 +857,9 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
     const list = sortedGroup(moduleId);
     if (!list.length) return null;
     const index = port === "inlet" ? 0 : -1;
-    return [list[0]!.left.at(index), list[list.length - 1]!.right.at(index)];
+    const first = list[0]!.left;
+    const last = list[list.length - 1]!.right;
+    return [first[index === 0 ? 0 : first.length - 1], last[index === 0 ? 0 : last.length - 1]];
   };
   const sameEdge = (a: Point[] | null, b: Point[] | null) => {
     if (!a || !b) return false;
