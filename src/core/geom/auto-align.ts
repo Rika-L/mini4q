@@ -108,6 +108,21 @@ function nearestPortDistance(pieces: PieceLayout[], index: number, point: { x: n
 export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const pieces = layout.pieces;
   const bestByEnd = new Map<string, Misalignment>();
+  // 端口按网格分桶：两点间距 ≤ AUTO_ALIGN_DISTANCE 时，格子下标最多相差 1，
+  // 因此每个查询端只需检查 3×3 邻域，把逐对扫描从 O(n²) 降到只看附近模块。
+  // 候选先按模块去重，heading/镜像与堆叠等判定逻辑保持原样。
+  const cellSize = AUTO_ALIGN_DISTANCE;
+  const buckets = new Map<string, number[]>();
+  const bucketKey = (x: number, y: number) => `${Math.floor(x / cellSize)},${Math.floor(y / cellSize)}`;
+  pieces.forEach((piece) => {
+    if (!usable(piece)) return;
+    for (const point of [piece.entry, piece.exit]) {
+      const key = bucketKey(point.x, point.y);
+      const list = buckets.get(key) ?? [];
+      list.push(piece.index);
+      buckets.set(key, list);
+    }
+  });
 
   // 起点作锚点，但起点不一定是数组第 0 项（截图里弯道在前、Start 在后就是这种情况）。
   // 没有起点时不设锚点，否则第 0 项弯道永远修不了。
@@ -121,8 +136,17 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       if (wellConnected(pieces, own.index, end)) continue;
       const a = portOf(own, end);
       const otherEnd: End = end === "entry" ? "exit" : "entry";
+      const candidates = new Set<number>();
+      const gx = Math.floor(a.x / cellSize);
+      const gy = Math.floor(a.y / cellSize);
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          for (const index of buckets.get(`${gx + dx},${gy + dy}`) ?? []) candidates.add(index);
+        }
+      }
 
-      for (const other of pieces) {
+      for (const index of candidates) {
+        const other = pieces[index]!;
         if (other.index === own.index || !usable(other)) continue;
 
         for (const targetEnd of ["entry", "exit"] as const) {

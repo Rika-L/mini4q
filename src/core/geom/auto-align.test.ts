@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "../model/factory";
 import type { Piece, Track } from "../model/types";
-import { autoAlignTrack, findMisalignments } from "./auto-align";
+import { AUTO_ALIGN_DISTANCE, autoAlignTrack, findMisalignments } from "./auto-align";
 import { normalizeAngle } from "./math";
 import { buildLayout, TRACK_WIDTH } from "./layout";
 import { samplePiece } from "./sample";
@@ -202,5 +202,15 @@ describe("赛道自动对齐", () => {
     expect(Math.hypot(pieces[1]!.exit.x - pieces[2]!.entry.x, pieces[1]!.exit.y - pieces[2]!.entry.y)).toBeCloseTo(0, 4);
     expect(Math.hypot(pieces[2]!.exit.x - pieces[3]!.entry.x, pieces[2]!.exit.y - pieces[3]!.entry.y)).toBeCloseTo(0, 4);
     expect(findMisalignments(buildLayout(result.track))).toHaveLength(0);
+  });
+
+  it("跨网格边界的近邻端口仍然被检测为错位", () => {
+    // 起点出口在 (60, 0)；把直道入口放到 x=60+59.5（仍在 60 cm 检测范围内），
+    // 它落在不同的网格桶里，空间哈希必须检查相邻桶才不会漏报。
+    const input = track(
+      { id: "start" },
+      { id: "straight-full", free: { x: 60 + AUTO_ALIGN_DISTANCE - 0.5, y: 0, heading: 0 } },
+    );
+    expect(findMisalignments(buildLayout(input))).toHaveLength(1);
   });
 });
