@@ -45,7 +45,6 @@ const VIEW_PADDING = 28;
 interface FixedViewCache {
   plate: Face[];
   projected: Projected[][];
-  fitPoints: Projected[];
   order: number[];
   minX: number;
   maxX: number;
@@ -61,32 +60,34 @@ function cachedFixedView(track: TrackFaces): FixedViewCache {
   if (cached) return cached;
   const plate = plateFaces(track.bounds);
   const projected: Projected[][] = new Array(plate.length + track.faces.length);
-  const fitPoints: Projected[] = [];
   let index = 0;
-  for (const face of plate) {
-    const points = face.points.map(project);
-    projected[index++] = points;
-    for (const point of points) fitPoints.push(point);
-  }
-  for (const face of track.faces) {
-    const points = face.points.map(project);
-    projected[index++] = points;
-    for (const point of points) fitPoints.push(point);
-  }
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
   let maxY = -Infinity;
-  for (const point of fitPoints) {
-    if (point.x < minX) minX = point.x;
-    if (point.x > maxX) maxX = point.x;
-    if (point.y < minY) minY = point.y;
-    if (point.y > maxY) maxY = point.y;
+  for (const face of plate) {
+    const points = face.points.map(project);
+    projected[index++] = points;
+    for (const point of points) {
+      if (point.x < minX) minX = point.x;
+      if (point.x > maxX) maxX = point.x;
+      if (point.y < minY) minY = point.y;
+      if (point.y > maxY) maxY = point.y;
+    }
+  }
+  for (const face of track.faces) {
+    const points = face.points.map(project);
+    projected[index++] = points;
+    for (const point of points) {
+      if (point.x < minX) minX = point.x;
+      if (point.x > maxX) maxX = point.x;
+      if (point.y < minY) minY = point.y;
+      if (point.y > maxY) maxY = point.y;
+    }
   }
   const built: FixedViewCache = {
     plate,
     projected,
-    fitPoints,
     order: sortFaces(track.faces),
     minX,
     maxX,
