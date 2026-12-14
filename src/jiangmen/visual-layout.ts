@@ -858,7 +858,15 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
   for (const piece of cliffs) {
     for (const port of PORT_NAMES) {
       const edge = edges(piece.id, port);
-      if ((modules || []).some((other: Module) => other.id !== piece.id && (sameEdge(edge, edges(other.id, "inlet")) || sameEdge(edge, edges(other.id, "outlet"))))) {
+      let joined = false;
+      for (let index = 0; index < (modules || []).length; index++) {
+        const other = modules[index]!;
+        if (other.id !== piece.id && (sameEdge(edge, edges(other.id, "inlet")) || sameEdge(edge, edges(other.id, "outlet")))) {
+          joined = true;
+          break;
+        }
+      }
+      if (joined) {
         result.add(`${piece.id}:${port}`);
       }
     }
