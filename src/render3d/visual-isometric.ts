@@ -128,7 +128,9 @@ export function drawVisualIsometric(
   const { meshes, bounds } = buildVisualGeometry(scene);
   if (meshes.length === 0) return false;
   if (
-    ![bounds.minX, bounds.maxX, bounds.minY, bounds.maxY, bounds.minZ, bounds.maxZ].every(Number.isFinite) ||
+    !Number.isFinite(bounds.minX) || !Number.isFinite(bounds.maxX) ||
+    !Number.isFinite(bounds.minY) || !Number.isFinite(bounds.maxY) ||
+    !Number.isFinite(bounds.minZ) || !Number.isFinite(bounds.maxZ) ||
     bounds.minX > bounds.maxX ||
     bounds.minY > bounds.maxY ||
     bounds.minZ > bounds.maxZ
