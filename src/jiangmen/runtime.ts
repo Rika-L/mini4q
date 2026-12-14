@@ -9,7 +9,7 @@ export function angleFamilyFromCatalogId(id: string): number | null {
   if (cached !== undefined) return cached;
   const family = id === "jcjc-bank-approach" || id === "ramp-half"
     ? 20
-    : Number(String(id || "").match(ANGLE_REGEX)?.[1]) || null;
+    : Number(id.match(ANGLE_REGEX)?.[1]) || null;
   angleFamilyCache.set(id, family);
   return family;
 }
