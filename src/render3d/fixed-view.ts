@@ -65,26 +65,23 @@ function cachedFixedView(track: TrackFaces): FixedViewCache {
   let maxX = -Infinity;
   let minY = Infinity;
   let maxY = -Infinity;
-  for (const face of plate) {
-    const points = face.points.map(project);
-    projected[index++] = points;
-    for (const point of points) {
-      if (point.x < minX) minX = point.x;
-      if (point.x > maxX) maxX = point.x;
-      if (point.y < minY) minY = point.y;
-      if (point.y > maxY) maxY = point.y;
+  const projectFaces = (faces: Face[]) => {
+    for (const face of faces) {
+      const source = face.points;
+      const points: Projected[] = new Array(source.length);
+      for (let pointIndex = 0; pointIndex < source.length; pointIndex++) {
+        const point = project(source[pointIndex]!);
+        points[pointIndex] = point;
+        if (point.x < minX) minX = point.x;
+        if (point.x > maxX) maxX = point.x;
+        if (point.y < minY) minY = point.y;
+        if (point.y > maxY) maxY = point.y;
+      }
+      projected[index++] = points;
     }
-  }
-  for (const face of track.faces) {
-    const points = face.points.map(project);
-    projected[index++] = points;
-    for (const point of points) {
-      if (point.x < minX) minX = point.x;
-      if (point.x > maxX) maxX = point.x;
-      if (point.y < minY) minY = point.y;
-      if (point.y > maxY) maxY = point.y;
-    }
-  }
+  };
+  projectFaces(plate);
+  projectFaces(track.faces);
   const built: FixedViewCache = {
     plate,
     projected,
