@@ -61,17 +61,21 @@ interface SnapCandidate {
   headingTurn: number;
 }
 
-export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_GRID): SnapResult {
-  const { index, turn, entry, exit } = input;
-  const candidates: SnapCandidate[] = [];
-  const hints: SnapTarget[] = [];
+/**
+ * 端口分桶只依赖布局与被拖模块下标；拖拽期间两者都不变（moveDrag 复用按下时的 layout），
+ * 按 layout 引用缓存，避免每帧重建整条赛道的空间哈希。
+ */
+const snapBucketsCache = new WeakMap<TrackLayout, Map<number, Map<number, Map<number, PieceLayout[]>>>>();
+function snapPortBuckets(layout: TrackLayout, index: number): Map<number, Map<number, PieceLayout[]>> {
+  let byIndex = snapBucketsCache.get(layout);
+  if (!byIndex) {
+    byIndex = new Map();
+    snapBucketsCache.set(layout, byIndex);
+  }
+  const cached = byIndex.get(index);
+  if (cached) return cached;
 
-  const own = (end: "entry" | "exit") => (end === "entry" ? entry : exit);
-
-  // 端口按提示范围分桶：两个端口距离 ≤ SNAP_HINT_DISTANCE 时必在相邻桶，
-  // 每个查询端只需检查 3×3 邻域，避免拖动时每帧遍历整条赛道。
   const portBuckets = new Map<number, Map<number, PieceLayout[]>>();
-  const bucketAt = (gx: number, gy: number): PieceLayout[] | undefined => portBuckets.get(gx)?.get(gy);
   for (const piece of layout.pieces) {
     if (piece.index === index || !piece.def) continue;
     for (let end = 0; end < 2; end++) {
@@ -91,6 +95,21 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
       list.push(piece);
     }
   }
+  byIndex.set(index, portBuckets);
+  return portBuckets;
+}
+
+export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_GRID): SnapResult {
+  const { index, turn, entry, exit } = input;
+  const candidates: SnapCandidate[] = [];
+  const hints: SnapTarget[] = [];
+
+  const own = (end: "entry" | "exit") => (end === "entry" ? entry : exit);
+
+  // 端口按提示范围分桶：两个端口距离 ≤ SNAP_HINT_DISTANCE 时必在相邻桶，
+  // 每个查询端只需检查 3×3 邻域；分桶按布局+下标缓存，拖动时无需每帧重建。
+  const portBuckets = snapPortBuckets(layout, index);
+  const bucketAt = (gx: number, gy: number): PieceLayout[] | undefined => portBuckets.get(gx)?.get(gy);
 
   const consider = (distance: number, end: "entry" | "exit", other: PieceLayout, otherEnd: "entry" | "exit") => {
     const port = otherEnd === "entry" ? other.entry : other.exit;
