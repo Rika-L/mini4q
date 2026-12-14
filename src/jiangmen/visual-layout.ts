@@ -576,17 +576,22 @@ export function bankedCurveVisuals(layout: any) {
     }
 
     const flat = buildFlatLayout(target);
-    const moduleIds = new Map<string, Module>(flat.modules.map((module: Module) => [module.id, module]));
-    const oldModuleIds = new Map<string, Module>(target.modules.map((module: Module) => [module.id, module]));
-    const moduleOrder = new Map<string, number>(target.modules.map((module: Module, index: number) => [module.id, index]));
-    const flatMeshes = new Map<string, Mesh[]>(flat.modules.map((module: Module) => [module.id, []]));
+    const moduleIds = new Map<string, Module>();
+    for (const module of flat.modules) moduleIds.set(module.id, module);
+    const oldModuleIds = new Map<string, Module>();
+    for (const module of target.modules) oldModuleIds.set(module.id, module);
+    const moduleOrder = new Map<string, number>();
+    for (let orderIndex = 0; orderIndex < target.modules.length; orderIndex++) moduleOrder.set(target.modules[orderIndex]!.id, orderIndex);
+    const flatMeshes = new Map<string, Mesh[]>();
+    for (const module of flat.modules) flatMeshes.set(module.id, []);
     for (const mesh of flat.meshes) {
       const list = flatMeshes.get(mesh.moduleId);
       if (list) list.push(mesh);
     }
     const transformedModules = new Map<string, Module>();
     const transformedMeshes = new Map<string, Mesh[]>();
-    const adjacency = new Map<string, any[]>(target.modules.map((module: Module) => [module.id, []]));
+    const adjacency = new Map<string, any[]>();
+    for (const module of target.modules) adjacency.set(module.id, []);
     for (const connection of target.connections) {
       if (!connection.connected) continue;
       const ownPort = connection.fromPort || "outlet";
