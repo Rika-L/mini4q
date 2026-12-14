@@ -606,7 +606,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     else railLinesByModule.set(line.moduleId, [line]);
   }
 
-  for (const connection of connectedConnections) {
+  for (let connectionIndex = 0; connectionIndex < connectedConnections.length; connectionIndex++) {
+    const connection = connectedConnections[connectionIndex]!;
     const fromPort = connection.fromPort || "outlet";
     const toPort = connection.toPort || "inlet";
     const fromEnds = wallEnds(connection.from, fromPort);
@@ -615,30 +616,41 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const matchingFrom: typeof fromEnds = [];
     const matchingTo: typeof fromEnds = [];
     const combined: typeof fromEnds = [];
-    for (const fromEnd of fromEnds) {
+    for (let fromEndIndex = 0; fromEndIndex < fromEnds.length; fromEndIndex++) {
+      const fromEnd = fromEnds[fromEndIndex]!;
       if (handled.has(fromEnd)) continue;
       matchingFrom.length = 0;
       matchingTo.length = 0;
-      for (const item of fromEnds) if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingFrom.push(item);
-      for (const item of toEnds) if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingTo.push(item);
-      for (const item of matchingFrom) handled.add(item);
+      for (let itemIndex = 0; itemIndex < fromEnds.length; itemIndex++) {
+        const item = fromEnds[itemIndex]!;
+        if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingFrom.push(item);
+      }
+      for (let itemIndex = 0; itemIndex < toEnds.length; itemIndex++) {
+        const item = toEnds[itemIndex]!;
+        if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingTo.push(item);
+      }
+      for (let itemIndex = 0; itemIndex < matchingFrom.length; itemIndex++) handled.add(matchingFrom[itemIndex]!);
       if (!matchingTo.length) continue;
       combined.length = 0;
-      for (const item of matchingFrom) combined.push(item);
-      for (const item of matchingTo) combined.push(item);
+      for (let itemIndex = 0; itemIndex < matchingFrom.length; itemIndex++) combined.push(matchingFrom[itemIndex]!);
+      for (let itemIndex = 0; itemIndex < matchingTo.length; itemIndex++) combined.push(matchingTo[itemIndex]!);
       let topX = 0;
       let topY = 0;
       let topZ = 0;
-      for (const item of combined) {
+      for (let itemIndex = 0; itemIndex < combined.length; itemIndex++) {
+        const item = combined[itemIndex]!;
         topX += item.top.x || 0;
         topY += item.top.y || 0;
         topZ += item.top.z || 0;
       }
       const invCount = 1 / combined.length;
       const top = { x: topX * invCount, y: topY * invCount, z: topZ * invCount };
-      for (const item of combined) {
+      for (let itemIndex = 0; itemIndex < combined.length; itemIndex++) {
+        const item = combined[itemIndex]!;
         item.face.points[item.topIndex] = top;
-        for (const line of railLinesByModule.get(item.face.moduleId) ?? emptyLines) {
+        const railLines = railLinesByModule.get(item.face.moduleId) ?? emptyLines;
+        for (let lineIndex = 0; lineIndex < railLines.length; lineIndex++) {
+          const line = railLines[lineIndex]!;
           const port = matchingFrom.includes(item) ? fromPort : toPort;
           const index = port === "inlet" ? 0 : line.points.length - 1;
           if (distanceSq(line.points[index]!, item.top) < 1e-6) line.points[index] = top;
