@@ -589,10 +589,10 @@ export class VehicleSimulation {
             if (preventiveNormal) {
               const approach = Math.max(0, -dot(forward, preventiveNormal));
               if (approach > 0.15) {
-                const tangent = { x: -preventiveNormal.z, y: 0, z: preventiveNormal.x };
-                const aligned = tangent.x * forward.x + tangent.z * forward.z >= 0;
-                const direction = aligned ? tangent : { x: -tangent.x, y: 0, z: -tangent.z };
-                const tangentYaw = Math.atan2(direction.x, direction.z);
+                const tangentX = -preventiveNormal.z;
+                const tangentZ = preventiveNormal.x;
+                const directionSign = tangentX * forward.x + tangentZ * forward.z >= 0 ? 1 : -1;
+                const tangentYaw = Math.atan2(tangentX * directionSign, tangentZ * directionSign);
                 targetYaw += angleDelta(targetYaw, tangentYaw) * Math.min(1, approach * PREVENTIVE_WALL_BLEND);
               }
             }
