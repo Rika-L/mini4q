@@ -21,6 +21,7 @@ interface FaceNode {
 const scale = (value: Vec3, factor: number): Vec3 => ({ x: value.x * factor, y: value.y * factor, z: value.z * factor });
 const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const distance2D = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.z - b.z);
+const ORIGIN: Vec3 = { x: 0, y: 0, z: 0 };
 const CELL = 0.02;
 
 function nearbyKeys(point: Vec3): string[] {
@@ -307,7 +308,7 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
   const visited = new Set<number>([start]);
   let current = start;
   let heading = sub(nodes[start]!.exit, nodes[start]!.entry);
-  let headingLength = distance2D({ x: 0, y: 0, z: 0 }, heading);
+  let headingLength = distance2D(ORIGIN, heading);
   if (headingLength < 1e-6) {
     heading = { x: 1, y: 0, z: 0 };
     headingLength = 1;
@@ -322,7 +323,7 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
       if (visited.has(candidate)) continue;
       const other = nodes[candidate]!;
       const direction = sub(other.center, node.center);
-      const length = distance2D({ x: 0, y: 0, z: 0 }, direction);
+      const length = distance2D(ORIGIN, direction);
       if (length < 1e-6) continue;
       const score = (direction.x * heading.x + direction.z * heading.z) / length;
       if (score > bestScore) {
@@ -334,7 +335,7 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
     const previous = node.center;
     const other = nodes[next]!;
     heading = sub(other.center, previous);
-    const headingLength = distance2D({ x: 0, y: 0, z: 0 }, heading);
+    const headingLength = distance2D(ORIGIN, heading);
     if (headingLength > 1e-6) heading = scale(heading, 1 / headingLength);
     points.push(other.center);
     visited.add(next);
