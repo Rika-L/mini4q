@@ -39,6 +39,15 @@ function copyInto(out: Vec3, source: Vec3): Vec3 {
 }
 const normalKey = (value: number) => Math.round(value * 20) + 32;
 
+export interface WallResolution {
+  contacts: number;
+  uid: string | null;
+  normal: Vec3 | null;
+  impulse: number;
+}
+
+const makeWallResolution = (): WallResolution => ({ contacts: 0, uid: null, normal: null, impulse: 0 });
+
 function toWorld(point: { x: number; y: number; z?: number }): Vec3 {
   return { x: point.x * UNIT_SCALE, y: (point.z ?? 0) * UNIT_SCALE, z: point.y * UNIT_SCALE };
 }
@@ -92,6 +101,8 @@ export class CollisionWorld {
   private readonly normalsScratch: Vec3[] = [];
   private readonly frictionNormalsScratch: Vec3[] = [];
   private readonly correctionsScratch = new Map<string, Map<number, { normal: Vec3; penetration: number }>>();
+  /** corridorNormal 探测共用：20 次探测只读结果，跨探测复用。 */
+  private readonly corridorWallResult = makeWallResolution();
 
   constructor(scene: KLVisualScene) {
     for (const face of scene.faces ?? []) {
@@ -206,7 +217,8 @@ export class CollisionWorld {
     restitution: number,
     dt = 1 / 240,
     maxImpulse = Infinity,
-  ): { contacts: number; uid: string | null; normal: Vec3 | null; impulse: number } {
+    out?: WallResolution,
+  ): WallResolution {
     let contacts = 0;
     let uid: string | null = null;
     let normal: Vec3 | null = null;
@@ -357,7 +369,12 @@ export class CollisionWorld {
       const length = Math.hypot(normal.x, normal.z);
       normal = length > 0.1 ? { x: normal.x / length, y: 0, z: normal.z / length } : normals[0]!;
     }
-    return { contacts, uid, normal, impulse };
+    const result = out ?? makeWallResolution();
+    result.contacts = contacts;
+    result.uid = uid;
+    result.normal = normal;
+    result.impulse = impulse;
+    return result;
   }
 
   /**
@@ -381,7 +398,7 @@ export class CollisionWorld {
         zeroVelocityScratch.x = 0;
         zeroVelocityScratch.y = 0;
         zeroVelocityScratch.z = 0;
-        const result = this.resolveWalls(corridorProbeScratch, zeroVelocityScratch, probeRadius, 0, 0);
+        const result = this.resolveWalls(corridorProbeScratch, zeroVelocityScratch, probeRadius, 0, 0, 1 / 240, Infinity, this.corridorWallResult);
         if (!result.normal) continue;
         const raw = result.normal;
         const toCarX = position.x - corridorProbeScratch.x;

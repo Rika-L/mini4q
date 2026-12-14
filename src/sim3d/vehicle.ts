@@ -64,6 +64,13 @@ const guideIntentFallbackScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** 子步内的航向基向量：仅在 step 内同步消费，跨子步复用避免每步两次分配。 */
 const stepForwardScratch: Vec3 = { x: 0, y: 0, z: 0 };
 const stepRightScratch: Vec3 = { x: 0, y: 0, z: 0 };
+/** 墙面求解结果在单个子步内同步读取，不跨步持有。 */
+const wallResolutionScratch = {
+  contacts: 0,
+  uid: null as string | null,
+  normal: null as { x: number; y: number; z: number } | null,
+  impulse: 0,
+};
 /** 动力学输出在每子步内同步消费，跨子步复用避免每步分配结果对象。 */
 const dynamicsOutputScratch: DynamicsOutput = {
   forwardSpeed: 0,
@@ -688,6 +695,7 @@ export class VehicleSimulation {
     const preWallHorizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
     const wall = this.world.resolveWalls(
       state.position, state.velocity, BODY_RADIUS, params.wallFriction, params.restitution, dt, SOFT_WALL_IMPULSE,
+      wallResolutionScratch,
     );
     if (wall.contacts > 0) {
       state.wallContacts = wall.contacts;
