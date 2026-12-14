@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
-import { buildTrackLayout, buildVisualScene, TRACK_CATALOG } from "./adapter";
+import { buildTrackLayout, buildVisualScene } from "./adapter";
 import { prepareVisualLayout } from "./visual-layout";
 import { heightColor } from "@/render2d/height-color";
 
