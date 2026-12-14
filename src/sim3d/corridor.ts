@@ -31,7 +31,7 @@ const scoreDistance = (point: Vec3): number => {
 const CELL = 0.02;
 const SEARCH_RADIUS_SQ = 1.2 * 1.2;
 
-function nearbyKeys(point: Vec3): string[] {
+function nearbyKeys(point: Vec3): number[] {
   const cx = Math.round(point.x / CELL);
   const cz = Math.round(point.z / CELL);
   const cy = Math.round(point.y / CELL);
@@ -39,13 +39,13 @@ function nearbyKeys(point: Vec3): string[] {
   keys.length = 0;
   for (let dx = -1; dx <= 1; dx++) {
     for (let dz = -1; dz <= 1; dz++) {
-      for (let dy = -1; dy <= 1; dy++) keys.push(`${cx + dx}:${cz + dz}:${cy + dy}`);
+      for (let dy = -1; dy <= 1; dy++) keys.push(((cx + dx) * 65536 + (cz + dz)) * 256 + (cy + dy + 128));
     }
   }
   return keys;
 }
 
-const nearbyKeysScratch: string[] = [];
+const nearbyKeysScratch: number[] = [];
 
 export class CorridorGuide {
   readonly waypoints: Vec3[] = [];
@@ -111,9 +111,9 @@ export class CorridorGuide {
     startLane?: number,
   ): { nodes: FaceNode[]; startCenters: Vec3[] } {
     const nodes: FaceNode[] = [];
-    const ends = new Map<string, number[]>();
+    const ends = new Map<number, number[]>();
     const startCenters: Vec3[] = [];
-    const register = (key: string, index: number): void => {
+    const register = (key: number, index: number): void => {
       const bucket = ends.get(key);
       if (bucket) bucket.push(index);
       else ends.set(key, [index]);
