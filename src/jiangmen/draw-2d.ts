@@ -354,7 +354,6 @@ type DifficultyScene = {
   faces: Array<{ type: string; points: Point[] }>;
 };
 const difficultySceneCache = new WeakMap<KLLayout, WeakMap<TrackMeta, DifficultyScene>>();
-const EMPTY_LABEL_ENTRIES: Array<{ moduleId: string; text?: string; point: Point }> = [];
 const toggleReservedScratch: Box[] = [];
 
 /** 难点标注的静态输入只依赖 layout 与目录；缓存标签源和路面轮廓，避免每帧重建。 */
@@ -369,11 +368,15 @@ function difficultyLabelsScene(
   }
   const cached = byMeta.get(trackMeta);
   if (cached) return cached;
-  const difficultyLabels = difficultyLabelModules(layout, trackMeta).flatMap((module) => {
+  const labelModules = difficultyLabelModules(layout, trackMeta);
+  const difficultyLabels: Array<{ moduleId: string; text?: string; point: Point }> = [];
+  for (const module of labelModules) {
     const def = trackMeta[module.catalogId];
     const point = module.centerline && module.centerline[Math.floor(module.centerline.length / 2)];
-    return def.label && point ? [{ moduleId: module.id, text: difficultyLabelText(layout, module, trackMeta), point }] : EMPTY_LABEL_ENTRIES;
-  });
+    if (def.label && point) {
+      difficultyLabels.push({ moduleId: module.id, text: difficultyLabelText(layout, module, trackMeta), point });
+    }
+  }
   const faces = new Array<{ type: string; points: Point[] }>((layout.meshes || []).length);
   for (let index = 0; index < (layout.meshes || []).length; index++) {
     const mesh = layout.meshes[index]!;
