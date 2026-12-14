@@ -261,14 +261,14 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
 
   const entriesAt = new Map<number, number[]>();
   const exitsAt = new Map<number, number[]>();
+  const rootOfPort = ports.map((_, id) => merged.find(id));
   ports.forEach((port, id) => {
-    const node = merged.find(id);
+    const node = rootOfPort[id]!;
     const table = port.end === "entry" ? entriesAt : exitsAt;
     const list = table.get(node) ?? [];
     list.push(port.index);
     table.set(node, list);
   });
-  const rootOfPort = ports.map((_, id) => merged.find(id));
   return { ports, merged, rootOfPort, entryId, exitId, entriesAt, exitsAt };
 }
 
