@@ -177,11 +177,16 @@ export function roadPrintFaces(
             false,
           );
           if (cell.length > 2) {
+            const points: Point[] = new Array(cell.length);
+            for (let index = 0; index < cell.length; index++) {
+              const point = cell[index]!;
+              points[index] = sample(point.t, point.v);
+            }
             result.push({
               text,
               laneIndex: lane,
               color: "rgba(255,255,255,0.5)",
-              points: cell.map((point) => sample(point.t, point.v)),
+              points,
             });
           }
         }
