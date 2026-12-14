@@ -30,6 +30,8 @@ type Face = any;
 type Line = any;
 const LOOP_LIKE_SHAPE_KINDS = new Set(["crossover", "rainbow", "loop"]);
 const CROSSOVER_RAINBOW_SHAPE_KINDS = new Set(["crossover", "rainbow"]);
+const SUPPORT_RATIOS = [0.22, 0.78] as const;
+const PORT_NAMES = ["inlet", "outlet"] as const;
 
 const clone = (point: Point) => ({ ...point });
 const midpoint = (a: Point, b: Point): Point => ({
@@ -454,7 +456,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
 
     if (CROSSOVER_RAINBOW_SHAPE_KINDS.has(shape.kind) && mesh.laneIndex === layout.lanes.length - 1) {
-      for (const ratio of [0.22, 0.78]) {
+      for (const ratio of SUPPORT_RATIOS) {
         const point = mesh.left[Math.round(ratio * lastIndex)]!;
         if (point.z > 3) supports.push({ moduleId: piece.id, from: { x: point.x, y: point.y, z: 0 }, to: point, visualOnly: true });
       }
@@ -642,7 +644,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const fallbackZ = (piece.visualBank ? piece.visualBank.baseZ : piece.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
     const lowerCap = (point: Point): Point => (shape.intentionalClearance || piece.visualBank ? { ...point, z: point.z - shell } : { ...point, z: fallbackZ });
     const perLane = shape.kind === "cliff" || shape.kind === "single-side-jump" ? meshesByModuleSorted(piece.id) : null;
-    for (const port of ["inlet", "outlet"]) {
+    for (const port of PORT_NAMES) {
       const portKey = `${piece.id}:${port}`;
       if (connectedPorts.has(portKey) || visuallyJoinedCliffPorts.has(portKey)) continue;
       if (shape.kind === "single-side-jump" && port === "outlet") {
@@ -741,7 +743,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     if (!cut) continue;
     for (const piece of visual.modules) {
       if (!drawn.has(piece.id)) continue;
-      for (const port of ["inlet", "outlet"]) {
+      for (const port of PORT_NAMES) {
         const point = piece[port];
         const key = `${piece.id}:${port}`;
         if (!point || distance(point, cut) >= 0.01 || point.z <= cut.z + 1 || dropHandled.has(key)) continue;

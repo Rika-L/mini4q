@@ -1081,6 +1081,8 @@ function drawRoadEdges(
 const colorCache = new WeakMap<object, string[]>();
 /** start 模块逐段四边形只临时使用，复用同一数组避免每段分配。 */
 const startQuadScratch: Point[] = [];
+/** 三面轮廓分隔线的两处比例固定，提到模块常量免逐网格分配数组。 */
+const THREE_FACE_FRACTIONS = [1 / 3, 2 / 3] as const;
 /** 渐变缓存只在单帧内有效：复用同一个 Map，避免每帧分配。 */
 const gradientScratch = new Map<string, CanvasGradient | null>();
 /** 多选高亮 id 列表来自逐帧复用的数组；用同帧清空的 Set 容器避免每帧分配新 Set。 */
@@ -1354,7 +1356,7 @@ export function drawTrack2DBase(
       }
       drawRoadEdges(ctx, mesh.left, mesh.right, transform, undefined, connectedPorts.has(inletKey(mesh.moduleId)), connectedPorts.has(outletKey(mesh.moduleId)));
       if (shape.profileStyle === "three-faces") {
-        for (const fraction of [1 / 3, 2 / 3]) {
+        for (const fraction of THREE_FACE_FRACTIONS) {
           const index = Math.round(fraction * (mesh.left.length - 1));
           traceSegment(ctx, mesh.left[index]!, mesh.right[index]!, transform);
           ctx.strokeStyle = "#4F5F70";
