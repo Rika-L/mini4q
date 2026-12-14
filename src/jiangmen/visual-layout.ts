@@ -54,10 +54,11 @@ const rotateAxis = (point: Point, transform: Point) => {
   const sine = transform.sine;
   const dot = point.x * axis.x + point.y * axis.y + point.z * axis.z;
   const rotated = cross3(axis, point);
+  const inverseCosine = 1 - cosine;
   return {
-    x: point.x * cosine + rotated.x * sine + axis.x * dot * (1 - cosine),
-    y: point.y * cosine + rotated.y * sine + axis.y * dot * (1 - cosine),
-    z: point.z * cosine + rotated.z * sine + axis.z * dot * (1 - cosine),
+    x: point.x * cosine + rotated.x * sine + axis.x * dot * inverseCosine,
+    y: point.y * cosine + rotated.y * sine + axis.y * dot * inverseCosine,
+    z: point.z * cosine + rotated.z * sine + axis.z * dot * inverseCosine,
   };
 };
 const angleDelta = (deg: number) => ((deg % 360) + 540) % 360 - 180;
