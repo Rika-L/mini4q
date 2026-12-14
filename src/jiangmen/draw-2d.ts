@@ -899,7 +899,17 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
         expanded.y = box.y - clearance;
         expanded.width = box.width + 2 * clearance;
         expanded.height = box.height + 2 * clearance;
-        if (roadPolygons.some((polygon, index) => boxOverlapsBounds(expanded, polygonBounds[index]!) && boxIntersectsPolygon(expanded, polygon))) continue;
+        let overlapsRoad = false;
+        for (let polygonIndex = 0; polygonIndex < roadPolygons.length; polygonIndex++) {
+          if (
+            boxOverlapsBounds(expanded, polygonBounds[polygonIndex]!) &&
+            boxIntersectsPolygon(expanded, roadPolygons[polygonIndex]!)
+          ) {
+            overlapsRoad = true;
+            break;
+          }
+        }
+        if (overlapsRoad) continue;
         const closestX = Math.max(box.x, Math.min(anchor.x, box.x + box.width));
         const closestY = Math.max(box.y, Math.min(anchor.y, box.y + box.height));
         const leaderLength = Math.hypot(closestX - anchor.x, closestY - anchor.y);
