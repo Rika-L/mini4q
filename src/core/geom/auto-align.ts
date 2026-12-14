@@ -331,7 +331,8 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
     piece.free ? `${piece.free.x.toFixed(2)},${piece.free.y.toFixed(2)},${piece.free.heading.toFixed(2)}` : "-";
   const signatureOf = (parts: string[]) => parts.join("|");
   // 每步只有一块模块被 updatePiece 改写，维护逐块签名缓存，候选判重不必重算整条赛道。
-  let signatureParts = next.pieces.map(pieceSignature);
+  const signatureParts: string[] = new Array(next.pieces.length);
+  for (let index = 0; index < next.pieces.length; index++) signatureParts[index] = pieceSignature(next.pieces[index]!);
 
   for (let step = 0; step < limit; step++) {
     const layout = buildLayout(next);
