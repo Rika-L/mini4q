@@ -26,6 +26,9 @@ const CELL_SIZE = 0.4;
 const normalScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** corridorNormal 每次探测读到的法线只用于比较，命中后写回该缓冲，避免 20 次探测各分配一次。 */
 const corridorNormalScratch: Vec3 = { x: 0, y: 0, z: 0 };
+/** corridorNormal 的探测位置与零速度跨 20 次探测复用；resolveWalls 只读速度，结果法线另存 scratch。 */
+const corridorProbeScratch: Vec3 = { x: 0, y: 0, z: 0 };
+const zeroVelocityScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** 最近点结果由 resolveWalls 同步读取三个分量，跨三角形复用避免每次接触分配一个临时向量。 */
 const closestPointScratch: Vec3 = { x: 0, y: 0, z: 0 };
 function copyInto(out: Vec3, source: Vec3): Vec3 {
@@ -50,10 +53,6 @@ function cross(a: Vec3, b: Vec3): Vec3 {
     y: a.z * b.x - a.x * b.z,
     z: a.x * b.y - a.y * b.x,
   };
-}
-
-function toWorldDot(a: Vec3, b: Vec3): number {
-  return a.x * b.x + a.z * b.z;
 }
 
 function normalize(v: Vec3): Vec3 {
@@ -367,32 +366,33 @@ export class CollisionWorld {
    * Returns the inward normal (pointing into the drivable area).
    */
   corridorNormal(position: Vec3, forward: Vec3, radius: number, maxDistance = 1.2): Vec3 | null {
-    const right = { x: forward.z, y: 0, z: -forward.x };
     let bestScore = Infinity;
     let bestX = 0;
     let bestZ = 0;
     const probeRadius = radius * 0.9;
-    const zeroVelocity = { x: 0, y: 0, z: 0 };
+    const rightX = forward.z;
+    const rightZ = -forward.x;
     for (let step = 1; step <= 4; step++) {
       const distance = 0.16 + step * (maxDistance / 4);
       for (const lateral of [-0.9, -0.45, 0, 0.45, 0.9]) {
-        const probe = {
-          x: position.x + forward.x * distance + right.x * lateral,
-          y: position.y,
-          z: position.z + forward.z * distance + right.z * lateral,
-        };
-        const result = this.resolveWalls(probe, zeroVelocity, probeRadius, 0, 0);
+        corridorProbeScratch.x = position.x + forward.x * distance + rightX * lateral;
+        corridorProbeScratch.y = position.y;
+        corridorProbeScratch.z = position.z + forward.z * distance + rightZ * lateral;
+        zeroVelocityScratch.x = 0;
+        zeroVelocityScratch.y = 0;
+        zeroVelocityScratch.z = 0;
+        const result = this.resolveWalls(corridorProbeScratch, zeroVelocityScratch, probeRadius, 0, 0);
         if (!result.normal) continue;
         const raw = result.normal;
-        const toCar = { x: position.x - probe.x, y: 0, z: position.z - probe.z };
-        const sign = toWorldDot(raw, toCar) < 0 ? -1 : 1;
-        const normal = { x: raw.x * sign, y: 0, z: raw.z * sign };
+        const toCarX = position.x - corridorProbeScratch.x;
+        const toCarZ = position.z - corridorProbeScratch.z;
+        const sign = raw.x * toCarX + raw.z * toCarZ < 0 ? -1 : 1;
         // Keep the normal closest to the car and roughly perpendicular to the heading.
         const score = distance + Math.abs(lateral) * 0.3;
         if (score < bestScore) {
           bestScore = score;
-          bestX = normal.x;
-          bestZ = normal.z;
+          bestX = raw.x * sign;
+          bestZ = raw.z * sign;
         }
       }
       if (bestScore !== Infinity) break;
