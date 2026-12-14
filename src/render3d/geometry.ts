@@ -401,8 +401,10 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
 
     // 本模块相对入口的最高抬升（含横坡），决定渐变的终点
     let peakMm = 0;
-    for (const surface of surfaces) {
-      for (const sample of surface.centerline) {
+    for (let surfaceIndex = 0; surfaceIndex < surfaces.length; surfaceIndex++) {
+      const centerline = surfaces[surfaceIndex]!.centerline;
+      for (let sampleIndex = 0; sampleIndex < centerline.length; sampleIndex++) {
+        const sample = centerline[sampleIndex]!;
         peakMm = Math.max(peakMm, sample.z - piece.entry.z + Math.max(0, bankMmAt(sample)));
       }
     }
@@ -520,8 +522,10 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
   let boundsMinZ = bounds.minZ;
   let boundsMaxZ = bounds.maxZ;
   let boundsMaxY = bounds.maxY;
-  for (const face of faces) {
-    for (const p of face.points) {
+  for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+    const points = faces[faceIndex]!.points;
+    for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
+      const p = points[pointIndex]!;
       if (p[0] < boundsMinX) boundsMinX = p[0];
       if (p[0] > boundsMaxX) boundsMaxX = p[0];
       if (p[2] < boundsMinZ) boundsMinZ = p[2];
