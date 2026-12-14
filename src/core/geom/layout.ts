@@ -416,6 +416,26 @@ function resolveAutoTurnWithSamples(
     const own = [samples.centerline, samples.left, samples.right];
     const ownBounds = boundsOf(samples.outline);
     const ownOutline = samples.outline;
+    const anyPointInBounds = (
+      lines: Array<PieceSamples["centerline"]>,
+      minX: number,
+      maxX: number,
+      minY: number,
+      maxY: number,
+      polygon: Point[],
+    ): boolean => {
+      for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+        const line = lines[lineIndex]!;
+        for (let pointIndex = 0; pointIndex < line.length; pointIndex++) {
+          const point = line[pointIndex]!;
+          if (
+            point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY &&
+            pointInPolygon(point, polygon)
+          ) return true;
+        }
+      }
+      return false;
+    };
     for (let earlierIndex = 0; earlierIndex < earlierCount; earlierIndex++) {
       const other = previous[earlierIndex]!;
       if (!other.def || other.samples.outline.length === 0) continue;
@@ -425,14 +445,8 @@ function resolveAutoTurnWithSamples(
         ownBounds.maxY < otherBounds.minY || otherBounds.maxY < ownBounds.minY
       ) continue;
       const otherOutline = other.samples.outline;
-      if (own.some((line) => line.some((s) =>
-        s.x >= otherBounds.minX && s.x <= otherBounds.maxX && s.y >= otherBounds.minY && s.y <= otherBounds.maxY &&
-        pointInPolygon(s, otherOutline)))) overlaps += 1;
-      else if (
-        earlierLines[earlierIndex]!.some((line) => line.some((s) =>
-          s.x >= ownBounds.minX && s.x <= ownBounds.maxX && s.y >= ownBounds.minY && s.y <= ownBounds.maxY &&
-          pointInPolygon(s, ownOutline)))
-      ) overlaps += 1;
+      if (anyPointInBounds(own, otherBounds.minX, otherBounds.maxX, otherBounds.minY, otherBounds.maxY, otherOutline)) overlaps += 1;
+      else if (anyPointInBounds(earlierLines[earlierIndex]!, ownBounds.minX, ownBounds.maxX, ownBounds.minY, ownBounds.maxY, ownOutline)) overlaps += 1;
     }
     return { overlaps, toStart: distance(samples.exit.x, samples.exit.y, start.x, start.y) };
   };
