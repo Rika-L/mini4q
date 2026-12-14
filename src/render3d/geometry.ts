@@ -381,9 +381,10 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
   const archUids = new Set<string>();
   const bounds: FaceBounds = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, maxY: -Infinity };
 
-  layout.pieces.forEach((piece) => {
+  for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
+    const piece = layout.pieces[pieceIndex]!;
     const def = piece.def;
-    if (!def || piece.samples.centerline.length < 2) return;
+    if (!def || piece.samples.centerline.length < 2) continue;
     const uid = piece.piece.uid;
     const tone = def.tone;
     // 特殊零件（彩虹换道器）带自己的分层车道面，不砌墙、不生成落到地面的底座（否则会把拱洞填实）；
@@ -510,7 +511,7 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
         labels.push({ pieceUid: uid, text: def.name, anchor: [middle.x / 100, pieceMaxY + WALL_HEIGHT + 0.06, -middle.y / 100] });
       }
     }
-  });
+  }
 
   let boundsMinX = bounds.minX;
   let boundsMaxX = bounds.maxX;
