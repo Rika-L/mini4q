@@ -147,14 +147,20 @@ export function EditorShell() {
   }, [issues]);
   // 只有带有效模块下标的问题才能点击定位；闭环整体问题没有归属模块，不能错误定位到第一块。
   const focusableIssue = actionableIssues.find((issue) => issue.pieceIndex !== undefined && issue.pieceIndex >= 0);
-  const nextIssue = () => {
-    const filtered = actionableIssues.filter((issue) => issueFilter === "all" || issue.level === issueFilter);
+  const locatableIssues = () => {
+    // 同一模块可能有多条问题，按模块下标去重后只需定位一次。
     const seen = new Set<number>();
-    const locatable = filtered.filter((issue) => {
-      if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) return false;
+    const locatable: typeof actionableIssues = [];
+    for (const issue of actionableIssues) {
+      if (issueFilter !== "all" && issue.level !== issueFilter) continue;
+      if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) continue;
       seen.add(issue.pieceIndex);
-      return true;
-    });
+      locatable.push(issue);
+    }
+    return locatable;
+  };
+  const nextIssue = () => {
+    const locatable = locatableIssues();
     if (locatable.length === 0) return;
     const current = useEditorStore.getState().selectedUid;
     const currentIndex = locatable.findIndex((issue) => {
@@ -165,13 +171,7 @@ export function EditorShell() {
     focusPiece(next.pieceIndex!);
   };
   const navigateIssue = (direction: -1 | 1) => {
-    const filtered = actionableIssues.filter((issue) => issueFilter === "all" || issue.level === issueFilter);
-    const seen = new Set<number>();
-    const locatable = filtered.filter((issue) => {
-      if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) return false;
-      seen.add(issue.pieceIndex);
-      return true;
-    });
+    const locatable = locatableIssues();
     if (locatable.length === 0) return;
     const current = useEditorStore.getState().selectedUid;
     const currentIndex = locatable.findIndex((issue) => track.pieces[issue.pieceIndex!]?.uid === current);
