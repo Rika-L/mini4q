@@ -40,10 +40,6 @@ function cross(a: Vec3, b: Vec3): Vec3 {
   };
 }
 
-function dot3(a: Vec3, b: Vec3): number {
-  return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
 function toWorldDot(a: Vec3, b: Vec3): number {
   return a.x * b.x + a.z * b.z;
 }
@@ -211,15 +207,18 @@ export class CollisionWorld {
         if (triangle.crossable) continue;
         if (position.y > triangle.maxY + radius || position.y < triangle.minY - radius) continue;
         const closest = closestPointOnTriangle(position, triangle);
-        const offset = sub(position, closest);
-        const distance = Math.hypot(offset.x, offset.y, offset.z);
+        // 内联位置差，避免每个墙面三角形分配一个临时向量。
+        const offsetX = position.x - closest.x;
+        const offsetY = position.y - closest.y;
+        const offsetZ = position.z - closest.z;
+        const distance = Math.hypot(offsetX, offsetY, offsetZ);
         if (distance >= radius || distance < 1e-9) continue;
 
-        let normal = { x: offset.x / distance, y: offset.y / distance, z: offset.z / distance };
+        let normal = { x: offsetX / distance, y: offsetY / distance, z: offsetZ / distance };
         // The car centre may be nearly coplanar with a thin wall; use the face normal then,
         // flipped to point from the triangle towards the car.
         if (distance < 0.002) {
-          const sign = dot3(triangle.normal, offset) < 0 ? -1 : 1;
+          const sign = triangle.normal.x * offsetX + triangle.normal.y * offsetY + triangle.normal.z * offsetZ < 0 ? -1 : 1;
           normal = { x: triangle.normal.x * sign, y: triangle.normal.y * sign, z: triangle.normal.z * sign };
         }
         if (normal.y < 0) normal = { x: -normal.x, y: -normal.y, z: -normal.z };
@@ -228,7 +227,7 @@ export class CollisionWorld {
         if (horizontal < 0.2) continue;
         normal = { x: normal.x / horizontal, y: 0, z: normal.z / horizontal };
 
-        let contactNormal = { x: offset.x / Math.max(distance, 1e-6), y: 0, z: offset.z / Math.max(distance, 1e-6) };
+        let contactNormal = { x: offsetX / Math.max(distance, 1e-6), y: 0, z: offsetZ / Math.max(distance, 1e-6) };
         if (distance < 0.002) contactNormal = { x: normal.x, y: 0, z: normal.z };
         const normalLength = Math.hypot(contactNormal.x, contactNormal.z);
         if (normalLength > 0.1) {
