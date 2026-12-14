@@ -805,7 +805,7 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
   const result = new Set<string>();
   const cliffs = (modules || []).filter((piece: Module) => piece.databaseShape?.kind === "cliff");
   for (const piece of cliffs) {
-    for (const port of ["inlet", "outlet"]) {
+    for (const port of PORT_NAMES) {
       const edge = edges(piece.id, port);
       if ((modules || []).some((other: Module) => other.id !== piece.id && (sameEdge(edge, edges(other.id, "inlet")) || sameEdge(edge, edges(other.id, "outlet"))))) {
         result.add(`${piece.id}:${port}`);
