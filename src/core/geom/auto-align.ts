@@ -18,6 +18,7 @@ export const AUTO_ALIGN_DISTANCE = 60;
 const ALIGNED_GAP = 0.05;
 const ALIGNED_GAP_SQ = ALIGNED_GAP * ALIGNED_GAP;
 const PORT_JOIN_DISTANCE_SQ = PORT_JOIN_DISTANCE * PORT_JOIN_DISTANCE;
+const PORT_ENDS = ["entry", "exit"] as const;
 const withinSq = (ax: number, ay: number, bx: number, by: number, rangeSq: number) => {
   const dx = ax - bx;
   const dy = ay - by;
@@ -158,7 +159,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const wellConnectedSet = new Set<number>();
   for (const piece of pieces) {
     if (!usable(piece)) continue;
-    for (const end of ["entry", "exit"] as const) {
+    for (const end of PORT_ENDS) {
       const port = portOf(piece, end);
       const gx = Math.floor(port.x / ALIGNED_GAP);
       const gy = Math.floor(port.y / ALIGNED_GAP);
@@ -194,7 +195,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   for (const own of pieces) {
     if (own.index === anchorIndex || !usable(own)) continue;
 
-    for (const end of ["entry", "exit"] as const) {
+    for (const end of PORT_ENDS) {
       // 已经接好的端不要再挪去追别的端口；否则刚对齐到上一个出口的模块
       // 会立刻被同一个起点的另一个端口拉走
       if (wellConnectedSet.has(endKey(own.index, end))) continue;
@@ -215,7 +216,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
         const other = pieces[index]!;
         if (other.index === own.index || !usable(other)) continue;
 
-        for (const targetEnd of ["entry", "exit"] as const) {
+        for (const targetEnd of PORT_ENDS) {
           const b = portOf(other, targetEnd);
           const gap = distance(a.x, a.y, b.x, b.y);
           if (gap <= ALIGNED_GAP || gap > AUTO_ALIGN_DISTANCE) continue;
