@@ -157,8 +157,10 @@ export class CorridorGuide {
       };
       if (distance2D(entry, exit) < 1e-5) continue;
       const index = nodes.push({ center, entry, exit, neighbors: [] }) - 1;
-      for (const end of [entry, exit]) {
-        for (const key of nearbyKeys(end)) register(key, index);
+      const endPoints = [entry, exit];
+      for (let endIndex = 0; endIndex < endPoints.length; endIndex++) {
+        const keys = nearbyKeys(endPoints[endIndex]!);
+        for (let keyIndex = 0; keyIndex < keys.length; keyIndex++) register(keys[keyIndex]!, index);
       }
     }
     // Connect faces that share an endpoint, regardless of winding direction.
@@ -168,8 +170,11 @@ export class CorridorGuide {
       const node = nodes[index]!;
       const generation = ++neighborGeneration;
       const neighborIndices: number[] = [];
-      for (const end of [node.entry, node.exit]) {
-        for (const key of nearbyKeys(end)) {
+      const endsToCheck = [node.entry, node.exit];
+      for (let endIndex = 0; endIndex < endsToCheck.length; endIndex++) {
+        const keys = nearbyKeys(endsToCheck[endIndex]!);
+        for (let keyIndex = 0; keyIndex < keys.length; keyIndex++) {
+          const key = keys[keyIndex]!;
           const bucket = ends.get(key);
           if (!bucket) continue;
           for (let otherIndex = 0; otherIndex < bucket.length; otherIndex++) {
