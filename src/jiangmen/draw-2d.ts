@@ -372,7 +372,8 @@ function difficultyLabelsScene(
   if (cached) return cached;
   const labelModules = difficultyLabelModules(layout, trackMeta);
   const difficultyLabels: Array<{ moduleId: string; text?: string; point: Point }> = [];
-  for (const module of labelModules) {
+  for (let labelIndex = 0; labelIndex < labelModules.length; labelIndex++) {
+    const module = labelModules[labelIndex]!;
     const def = trackMeta[module.catalogId];
     const point = module.centerline && module.centerline[Math.floor(module.centerline.length / 2)];
     if (def.label && point) {
@@ -393,7 +394,9 @@ function meshesForModule(layout: KLLayout, module: Module): Mesh[] {
   let index = meshesByModuleCache.get(layout);
   if (!index) {
     index = new Map<string, Mesh[]>();
-    for (const mesh of layout.meshes || []) {
+    const sourceMeshes = layout.meshes || [];
+    for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
+      const mesh = sourceMeshes[meshIndex]!;
       const bucket = index.get(mesh.moduleId);
       if (bucket) bucket.push(mesh);
       else index.set(mesh.moduleId, [mesh]);
@@ -1612,7 +1615,9 @@ export function drawTrack2DBase(
     ctx.fill();
     drawRoadEdges(ctx, mesh.left, mesh.right, transform, "#a7a19b", connectedPorts.has(inletKey(mesh.moduleId)), connectedPorts.has(outletKey(mesh.moduleId)));
   }
-  for (const piece of layout.modules || []) {
+  const drawModules = layout.modules || [];
+  for (let moduleIndex = 0; moduleIndex < drawModules.length; moduleIndex++) {
+    const piece = drawModules[moduleIndex]!;
     if (piece.id === excluded || piece.databaseShape?.kind !== "single-side-jump") continue;
     drawRoadEdges(ctx, piece.boundaries[0]!, piece.boundaries[piece.boundaries.length - 1]!, transform, "#898C8E", connectedPorts.has(inletKey(piece.id)), connectedPorts.has(outletKey(piece.id)));
   }
@@ -1620,7 +1625,8 @@ export function drawTrack2DBase(
   drawConnectionSeams(ctx, layout, moduleById, transform, excluded);
   let startBox: Box | null = null;
   const startLineId = defs ? String(defs.startLine) : null;
-  for (const piece of layout.modules || []) {
+  for (let moduleIndex = 0; moduleIndex < drawModules.length; moduleIndex++) {
+    const piece = drawModules[moduleIndex]!;
     if (piece.id === excluded) continue;
     if (piece.catalogId === "crossover" && !piece.databaseShape) {
       const angle = (piece.pose.angle * Math.PI) / 180;
