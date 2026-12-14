@@ -16,6 +16,7 @@ import {
 type Point = any;
 type Module = any;
 type Mesh = any;
+const PORT_NAMES = ["inlet", "outlet"] as const;
 
 const BANK_BASE: Record<string, string> = {
   "bank-straight-20": "straight-full",
@@ -274,12 +275,12 @@ function buildFlatLayout(layout: any) {
 
   for (const piece of layout.modules) {
     if (piece.databaseShape?.kind !== "cliff") continue;
-    for (const port of ["inlet", "outlet"]) {
+    for (const port of PORT_NAMES) {
       const portPoint = piece[port];
       if (!portPoint) continue;
       for (const other of layout.modules) {
         if (other.id === piece.id) continue;
-        for (const otherPort of ["inlet", "outlet"]) {
+        for (const otherPort of PORT_NAMES) {
           const otherPoint = other[otherPort];
           if (!otherPoint || Math.hypot(portPoint.x - otherPoint.x, portPoint.y - otherPoint.y) > 0.001) continue;
           if (!adjacency.get(piece.id)!.some((item) => item.id === other.id && item.ownPort === port)) {
