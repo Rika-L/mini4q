@@ -59,10 +59,12 @@ export function startArrow(module: { boundaries: Point[][] }) {
 /** Sutherland–Hodgman 裁剪，保持顶点顺序与插值方式 */
 export function clipRoadToArrow(road: Point[], arrow: Point[]): Point[] {
   let output = road;
-  const winding = arrow.reduce((sum, point, index) => {
+  let winding = 0;
+  for (let index = 0; index < arrow.length; index++) {
+    const point = arrow[index]!;
     const next = arrow[(index + 1) % arrow.length]!;
-    return sum + point.x * next.y - next.x * point.y;
-  }, 0);
+    winding += point.x * next.y - next.x * point.y;
+  }
   const sign = winding >= 0 ? 1 : -1;
 
   for (let edge = 0; edge < arrow.length && output.length; edge++) {
@@ -70,15 +72,14 @@ export function clipRoadToArrow(road: Point[], arrow: Point[]): Point[] {
     const to = arrow[(edge + 1) % arrow.length]!;
     const edgeX = to.x - from.x;
     const edgeY = to.y - from.y;
-    const side = (point: Point) => sign * (edgeX * (point.y - from.y) - edgeY * (point.x - from.x));
     const input = output;
     output = [];
 
     for (let index = 0; index < input.length; index++) {
       const point = input[index]!;
       const previous = input[(index + input.length - 1) % input.length]!;
-      const currentSide = side(point);
-      const previousSide = side(previous);
+      const currentSide = sign * (edgeX * (point.y - from.y) - edgeY * (point.x - from.x));
+      const previousSide = sign * (edgeX * (previous.y - from.y) - edgeY * (previous.x - from.x));
       if ((currentSide >= 0) !== (previousSide >= 0)) {
         const ratio = previousSide / (previousSide - currentSide);
         output.push({
