@@ -61,8 +61,10 @@ function hexToRgb(hex: string): [number, number, number] {
 
 /** 高度所在档位的序号；低于地面的高度按地面处理 */
 export function heightBandIndex(z: number): number {
-  const index = HEIGHT_BANDS.findIndex((band) => z <= band.max);
-  return index < 0 ? HEIGHT_BANDS.length - 1 : Math.max(0, index);
+  for (let index = 0; index < HEIGHT_BANDS.length; index++) {
+    if (z <= HEIGHT_BANDS[index]!.max) return Math.max(0, index);
+  }
+  return HEIGHT_BANDS.length - 1;
 }
 
 /**
