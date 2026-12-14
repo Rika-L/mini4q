@@ -272,6 +272,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       raisedUnderside ? { ...point, z: point.z - shell } : { ...point, z: slopeBaseZ };
     const loopLike = LOOP_LIKE_SHAPE_KINDS.has(shape.kind);
     const baseZ = piece.inlet.z - MM_TO_UNITS * (shape.originZ || 0) - 0.6;
+    const poseAngleRad = (piece.pose.angle * Math.PI) / 180;
+    const poseCos = Math.cos(poseAngleRad);
+    const poseSin = Math.sin(poseAngleRad);
     const baseLower = (point: Point): Point => {
       if (shape.closedMesh) return lower(point);
       if (angleSlope) return { ...point, z: slopeBaseZ };
@@ -313,10 +316,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           z: point.z + (normal.z / length) * wallHeight,
         };
       }
-      const angle = (piece.pose.angle * Math.PI) / 180;
       const normalX = (laneSide.nx || 0) * wallHeight;
       const normalZ = (laneSide.nz ?? 1) * wallHeight;
-      let offset = { x: normalX * Math.cos(angle), y: normalX * Math.sin(angle), z: normalZ };
+      let offset = { x: normalX * poseCos, y: normalX * poseSin, z: normalZ };
       if (piece.visualFrame) offset = rotateAxis(offset, piece.visualFrame);
       return { ...point, x: point.x + offset.x, y: point.y + offset.y, z: point.z + offset.z };
     };
