@@ -1247,7 +1247,8 @@ function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; 
   const segmentCount = mesh.left.length - 1;
   const slopeShape = slopeShapeOf(shape);
   const startRatio = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : null;
-  return Array.from({ length: segmentCount }, (_, index) => {
+  const colors: string[] = new Array(segmentCount);
+  for (let index = 0; index < segmentCount; index++) {
     const segment = index + 1;
     if (slopeShape) {
       const scaledFirst = ((segment - 1) / segmentCount) * 96;
@@ -1256,19 +1257,21 @@ function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; 
       const ratioSecond = scaledSecond <= 39 ? scaledSecond / 39 : scaledSecond <= 63 ? 1 - (0.6 * (scaledSecond - 39)) / 24 : 0.4 - (0.4 * (scaledSecond - 63)) / 33;
       const first = (Math.round(slopeShape.peak! * ratioFirst * 1e3) / 1e3) * 0.12;
       const second = (Math.round(slopeShape.peak! * ratioSecond * 1e3) / 1e3) * 0.12;
-      return surfaceColors.surfaceColor(
+      colors[index] = surfaceColors.surfaceColor(
         slopeShape,
         (first + second) / 2 / 0.12,
         (segment - 0.5) / segmentCount,
       );
+      continue;
     }
     const height =
       ((laneShape.left[segment - 1]!.z || 0) + (laneShape.left[segment]!.z || 0) + (laneShape.right[segment]!.z || 0) + (laneShape.right[segment - 1]!.z || 0)) /
         4 /
         0.12 +
       (shape.originZ || 0);
-    return surfaceColors.surfaceColor(shape, height, startRatio ?? (segment - 0.5) / segmentCount);
-  });
+    colors[index] = surfaceColors.surfaceColor(shape, height, startRatio ?? (segment - 0.5) / segmentCount);
+  }
+  return colors;
 }
 
 export function drawTrack2DBase(
