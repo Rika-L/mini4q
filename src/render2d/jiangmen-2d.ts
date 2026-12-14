@@ -125,9 +125,12 @@ export function withWorldBaseZ(layout: KLLayout): KLLayout {
   // laneIndex -> 视觉网格（含 visualBank 抬升、alignChain 对齐后的真实高度）
   const meshByModule = new Map<string, Array<{ left: Array<{ z: number }>; right: Array<{ z: number }> }>>();
   for (const mesh of visual.meshes) {
-    const list = meshByModule.get(mesh.moduleId) ?? [];
+    let list = meshByModule.get(mesh.moduleId);
+    if (!list) {
+      list = [];
+      meshByModule.set(mesh.moduleId, list);
+    }
     list[mesh.laneIndex] = mesh as never;
-    meshByModule.set(mesh.moduleId, list);
   }
   const result: KLLayout = {
     ...layout,
