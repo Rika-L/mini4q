@@ -1062,7 +1062,9 @@ export function bankedCurveVisuals(layout: any) {
 /** 断崖模块视觉连接的端口：断崖模块视觉连接的端口 */
 export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) {
   const groups = new Map<string, Mesh[]>();
-  for (const mesh of meshes || []) {
+  const sourceMeshes = meshes || [];
+  for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
+    const mesh = sourceMeshes[meshIndex]!;
     if (!groups.has(mesh.moduleId)) groups.set(mesh.moduleId, []);
     groups.get(mesh.moduleId)!.push(mesh);
   }
