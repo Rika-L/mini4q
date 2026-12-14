@@ -390,7 +390,8 @@ function buildFlatLayout(layout: any) {
 
   const adjacency = new Map<string, any[]>();
   for (const piece of layout.modules) adjacency.set(piece.id, []);
-  for (const connection of layout.connections) {
+  for (let connectionIndex = 0; connectionIndex < layout.connections.length; connectionIndex++) {
+    const connection = layout.connections[connectionIndex]!;
     if (!connection.connected) continue;
     const ownPort = connection.fromPort || "outlet";
     const otherPort = connection.toPort || "inlet";
@@ -398,15 +399,18 @@ function buildFlatLayout(layout: any) {
     adjacency.get(connection.to)?.push({ id: connection.from, ownPort: otherPort, otherPort: ownPort });
   }
 
-  for (const piece of layout.modules) {
+  for (let pieceIndex = 0; pieceIndex < layout.modules.length; pieceIndex++) {
+    const piece = layout.modules[pieceIndex]!;
     if (piece.databaseShape?.kind !== "cliff") continue;
-    for (const port of PORT_NAMES) {
+    for (let portIndex = 0; portIndex < PORT_NAMES.length; portIndex++) {
+      const port = PORT_NAMES[portIndex]!;
       const portPoint = piece[port];
       if (!portPoint) continue;
       for (let otherIndex = 0; otherIndex < layout.modules.length; otherIndex++) {
         const other = layout.modules[otherIndex]!;
         if (other.id === piece.id) continue;
-        for (const otherPort of PORT_NAMES) {
+        for (let otherPortIndex = 0; otherPortIndex < PORT_NAMES.length; otherPortIndex++) {
+          const otherPort = PORT_NAMES[otherPortIndex]!;
           const otherPoint = other[otherPort];
           if (!otherPoint || distance2Sq(portPoint, otherPoint) > 1e-6) continue;
           const ownEdges = adjacency.get(piece.id)!;
