@@ -580,13 +580,13 @@ export const useEditorStore = create<EditorState>()(
           set({ selectedUid: null, selection: null });
           return;
         }
-        const index = get().track.pieces.findIndex((piece) => piece.uid === uid);
+        const index = trackPieceIndex(get().track).get(uid) ?? -1;
         set({ selectedUid: uid, selection: index >= 0 ? { anchor: index, head: index } : null });
       },
 
       toggleSelected: (uid) => {
         const { track, selection } = get();
-        const index = track.pieces.findIndex((piece) => piece.uid === uid);
+        const index = trackPieceIndex(track).get(uid) ?? -1;
         if (index < 0) return;
         if (!selection) {
           set({ selectedUid: uid, selection: { anchor: index, head: index } });
@@ -625,10 +625,12 @@ export const useEditorStore = create<EditorState>()(
 
       selectRange: (uid) => {
         const { track, selection } = get();
-        const index = track.pieces.findIndex((piece) => piece.uid === uid);
+        const indices = trackPieceIndex(track);
+        const index = indices.get(uid) ?? -1;
         if (index < 0) return;
         // 已有选区时以原锚点扩展；否则以当前选中项为锚点
-        const anchor = selection?.anchor ?? track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
+        const selectedUid = get().selectedUid;
+        const anchor = selection?.anchor ?? (selectedUid ? indices.get(selectedUid) ?? -1 : -1);
         const start = anchor >= 0 ? anchor : index;
         set({ selection: { anchor: start, head: index }, selectedUid: uid });
       },
@@ -934,7 +936,7 @@ export const useEditorStore = create<EditorState>()(
         let freePose: FreePose | undefined;
         if (selectedUid) {
           const layout = buildLayout(track);
-          const index = track.pieces.findIndex((piece) => piece.uid === selectedUid);
+          const index = trackPieceIndex(track).get(selectedUid) ?? -1;
           const entryConnected = index >= 0 && isPortConnected(layout.pieces, index, "entry");
           const exitConnected = index >= 0 && isPortConnected(layout.pieces, index, "exit");
           // 首件（通常是起点）前端没有意义，插到它前面会破坏起点作为第一块的约定；
