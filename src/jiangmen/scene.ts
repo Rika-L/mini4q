@@ -278,19 +278,27 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     };
 
     const meshLastIndex = mesh.left.length - 1;
+    const bankNormalFor = (bank: { heading: number; bank: number; frame?: Point }): Point => {
+      const heading = bank.heading;
+      const bankAngle = bank.bank;
+      let normal = {
+        x: -Math.cos(heading) * Math.sin(bankAngle) * wallHeight,
+        y: -Math.sin(heading) * Math.sin(bankAngle) * wallHeight,
+        z: Math.cos(bankAngle) * wallHeight,
+      };
+      if (bank.frame) normal = rotateAxis(normal, bank.frame);
+      return normal;
+    };
+    const visualBankNormal = piece.visualBank ? bankNormalFor(piece.visualBank) : null;
+    const seamBankInletNormal = piece.visualSeamBank?.inlet ? bankNormalFor(piece.visualSeamBank.inlet) : null;
+    const seamBankOutletNormal = piece.visualSeamBank?.outlet ? bankNormalFor(piece.visualSeamBank.outlet) : null;
     const wallTop = (point: Point, laneSide: Point, index: number): Point => {
       const seamBank =
         piece.visualSeamBank && (index === 0 ? piece.visualSeamBank.inlet : index === meshLastIndex ? piece.visualSeamBank.outlet : null);
       if (piece.visualBank || seamBank) {
-        const bank = seamBank || piece.visualBank;
-        const heading = bank.heading;
-        const bankAngle = bank.bank;
-        let normal = {
-          x: -Math.cos(heading) * Math.sin(bankAngle) * wallHeight,
-          y: -Math.sin(heading) * Math.sin(bankAngle) * wallHeight,
-          z: Math.cos(bankAngle) * wallHeight,
-        };
-        if (bank.frame) normal = rotateAxis(normal, bank.frame);
+        const normal = seamBank
+          ? (index === 0 ? seamBankInletNormal : seamBankOutletNormal)!
+          : visualBankNormal!;
         return { ...point, x: point.x + normal.x, y: point.y + normal.y, z: point.z + normal.z };
       }
       if (angleSlope) {
