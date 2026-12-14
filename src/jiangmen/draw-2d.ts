@@ -55,6 +55,7 @@ const SAVE_BUTTON_TOP = 12;
 const VIEWPORT_MIN_ZOOM = 1;
 const VIEWPORT_MAX_ZOOM = 2;
 const BANK_APPROACH_IDS = new Set(["bank", "jcjc-bank-approach"]);
+const EMPTY_BOXES: Box[] = [];
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -1505,7 +1506,7 @@ export function drawTrack2DBase(
         toggleTop: SAVE_BUTTON_TOP,
         startBox: startBox || undefined,
         reserved: options.labelReserved,
-        extraReserved: options.overlay === false || options.emptyState ? [] : [difficultyToggleBox(width)],
+        extraReserved: options.overlay === false || options.emptyState ? EMPTY_BOXES : [difficultyToggleBox(width)],
       },
     );
   }
