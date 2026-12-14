@@ -16,12 +16,6 @@ const matchOf = (piece: TrackLayout["pieces"][number]) => piece.def?.kunlunId
   ? { id: piece.def.kunlunId }
   : piece.def && kunlunMatch(piece.def.id);
 
-const rotatePoint = (x: number, y: number, deg: number, out: { x: number; y: number }) => {
-  const rad = (deg * Math.PI) / 180;
-  out.x = x * Math.cos(rad) - y * Math.sin(rad);
-  out.y = x * Math.sin(rad) + y * Math.cos(rad);
-};
-
 /**
  * 把编辑器布局转成渲染内核的模块位姿。
  *
@@ -51,11 +45,17 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
     let x = entry.x;
     let y = entry.y;
     let rotation = entry.heading;
+    let rotationCos = Math.cos((rotation * Math.PI) / 180);
+    let rotationSin = Math.sin((rotation * Math.PI) / 180);
     if (reversed) {
       const local = { x: def.outlet.x, y: mirrored ? -def.outlet.y : def.outlet.y };
       const outletHeading = mirrored ? -def.outlet.heading : def.outlet.heading;
       rotation = entry.heading + 180 - outletHeading;
-      rotatePoint(local.x, local.y, rotation, offset);
+      const rad = (rotation * Math.PI) / 180;
+      rotationCos = Math.cos(rad);
+      rotationSin = Math.sin(rad);
+      offset.x = local.x * rotationCos - local.y * rotationSin;
+      offset.y = local.x * rotationSin + local.y * rotationCos;
       x -= offset.x;
       y -= offset.y;
     }
@@ -85,7 +85,8 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
     const exitHeading = reversed
       ? rotation + (mirrored ? -def.inlet.heading : def.inlet.heading) + 180
       : rotation + localHeading;
-    rotatePoint(localExit.x, localExit.y, rotation, offset);
+    offset.x = localExit.x * rotationCos - localExit.y * rotationSin;
+    offset.y = localExit.x * rotationSin + localExit.y * rotationCos;
     cursor = {
       x: x + offset.x,
       y: y + offset.y,
