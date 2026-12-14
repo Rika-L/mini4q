@@ -300,7 +300,8 @@ function buildFlatLayout(layout: any) {
     ]),
   );
   // 单次遍历把每个 mesh 归到所属模块，避免按模块重复过滤全部 mesh（O(模块×网格数)）。
-  const meshMap = new Map<string, Mesh[]>(layout.modules.map((piece: Module) => [piece.id, []]));
+  const meshMap = new Map<string, Mesh[]>();
+  for (const piece of layout.modules) meshMap.set(piece.id, []);
   for (const mesh of layout.meshes) {
     const list = meshMap.get(mesh.moduleId);
     if (list) {
