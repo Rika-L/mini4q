@@ -17,6 +17,7 @@ type Point = any;
 type Module = any;
 type Mesh = any;
 const PORT_NAMES = ["inlet", "outlet"] as const;
+const MESH_SIDES = ["left", "right"] as const;
 const CROSSING_CATALOG_IDS = new Set(["rainbow-changer", "crossover"]);
 
 const BANK_BASE: Record<string, string> = {
@@ -695,7 +696,7 @@ export function bankedCurveVisuals(layout: any) {
           return { ...point, x: firstLeft.x + rotated.x, y: firstLeft.y + rotated.y, z: firstLeft.z + rotated.z };
         };
         const aligned = fromMeshes.every((mesh: Mesh, lane: number) =>
-          ["left", "right"].every((side) => {
+          MESH_SIDES.every((side) => {
             const source = mesh[side].at(fromIndex)!;
             const pairing = pairings[lane]!;
             const other = toMeshes[pairing.lane]![side === pairing.side ? "left" : "right"].at(toIndex)!;

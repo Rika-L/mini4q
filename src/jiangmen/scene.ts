@@ -312,7 +312,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const flatStraight =
       shape.kind === "straight" &&
       shape.key !== "start" &&
-      [mesh.left, mesh.right].every((line: Point[]) => line.every((point: Point) => Math.abs(point.z - line[0]!.z) < 1e-9));
+      mesh.left.every((point: Point) => Math.abs(point.z - mesh.left[0]!.z) < 1e-9) &&
+      mesh.right.every((point: Point) => Math.abs(point.z - mesh.right[0]!.z) < 1e-9);
     const lastIndex = mesh.left.length - 1;
     let indices: number[] = [];
     if (flatStraight) {
