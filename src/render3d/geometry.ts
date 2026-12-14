@@ -40,6 +40,8 @@ const PAINT_LIFT = 0.002;
 
 /** 支柱截面边长（米） */
 const PILLAR_SIZE = 0.035;
+const PILLAR_HALF = PILLAR_SIZE / 2;
+const GROUND_Y = -ROAD_THICKNESS;
 /** 桥形模块两侧支柱边缘只在单次遍历使用，跨模块复用避免逐桥分配。 */
 const bridgeEdgesScratch: Vec3[] = [];
 
@@ -334,7 +336,6 @@ function addWall(
 
 /** 一根落到地面的方柱，截面按行进方向摆正 */
 function addPillar(faces: Face[], center: Vec3, headingRad: number, pieceUid: string): void {
-  const half = PILLAR_SIZE / 2;
   const cos = Math.cos(headingRad);
   const sin = Math.sin(headingRad);
   // 行进方向 d 与横向 n（three 坐标里世界 y 取反）
@@ -342,13 +343,20 @@ function addPillar(faces: Face[], center: Vec3, headingRad: number, pieceUid: st
   const dz = -sin;
   const nx = -sin;
   const nz = -cos;
-  const corner = (a: number, b: number): Vec3 => [center[0] + dx * a + nx * b, center[1], center[2] + dz * a + nz * b];
-  const ground = -ROAD_THICKNESS;
-  const top = [corner(half, half), corner(half, -half), corner(-half, -half), corner(-half, half)] as Vec3[];
+  const centerX = center[0];
+  const centerY = center[1];
+  const centerZ = center[2];
+  const half = PILLAR_HALF;
+  const top: Vec3[] = [
+    [centerX + (dx + nx) * half, centerY, centerZ + (dz + nz) * half],
+    [centerX + (dx - nx) * half, centerY, centerZ + (dz - nz) * half],
+    [centerX - (dx + nx) * half, centerY, centerZ - (dz + nz) * half],
+    [centerX - (dx - nx) * half, centerY, centerZ - (dz - nz) * half],
+  ];
   for (let i = 0; i < 4; i++) {
     const a = top[i]!;
     const b = top[(i + 1) % 4]!;
-    pushFace(faces, "pillar", [a, [a[0], ground, a[2]], [b[0], ground, b[2]], b], PILLAR_GRAY, pieceUid);
+    pushFace(faces, "pillar", [a, [a[0], GROUND_Y, a[2]], [b[0], GROUND_Y, b[2]], b], PILLAR_GRAY, pieceUid);
   }
 }
 
