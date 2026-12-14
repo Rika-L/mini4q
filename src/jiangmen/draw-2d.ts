@@ -54,6 +54,7 @@ const DIFFICULTY_TOGGLE_TOP = 45;
 const SAVE_BUTTON_TOP = 12;
 const VIEWPORT_MIN_ZOOM = 1;
 const VIEWPORT_MAX_ZOOM = 2;
+const TAU = 2 * Math.PI;
 const BANK_APPROACH_IDS = new Set(["bank", "jcjc-bank-approach"]);
 const EMPTY_BOXES: Box[] = [];
 
@@ -1126,7 +1127,7 @@ function renderDifficultyLabels(
     ctx.fillStyle = textColor;
     ctx.fillText(placed.text ?? "", placed.box.x + placed.box.width / 2, placed.box.y + placed.box.height / 2);
     ctx.beginPath();
-    ctx.arc(placed.anchor.x, placed.anchor.y, 1.6 * unit, 0, 2 * Math.PI);
+    ctx.arc(placed.anchor.x, placed.anchor.y, 1.6 * unit, 0, TAU);
     ctx.fillStyle = lineColor;
     ctx.fill();
   }
@@ -1142,7 +1143,7 @@ function renderDifficultyLabels(
       const item = layout.fallback[itemIndex]!;
       const point = item.point!;
       ctx.beginPath();
-      ctx.arc(point.x, point.y, radius, 0, 2 * Math.PI);
+      ctx.arc(point.x, point.y, radius, 0, TAU);
       ctx.fillStyle = fallbackFill;
       ctx.fill();
       ctx.strokeStyle = fallbackStroke;
@@ -1734,11 +1735,11 @@ export function drawTrack2DBase(
       const hasIncoming = ports.incoming.has(piece.id);
       const hasOutgoing = ports.outgoing.has(piece.id);
       ctx.beginPath();
-      ctx.arc(inlet.x, inlet.y, 3.2, 0, 2 * Math.PI);
+      ctx.arc(inlet.x, inlet.y, 3.2, 0, TAU);
       ctx.fillStyle = hasIncoming ? "#65758a" : "#185aac";
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(outlet.x, outlet.y, 3.2, 0, 2 * Math.PI);
+      ctx.arc(outlet.x, outlet.y, 3.2, 0, TAU);
       ctx.fillStyle = hasOutgoing ? "#65758a" : "#185aac";
       ctx.fill();
     }
@@ -1919,7 +1920,7 @@ function drawOverlays(
   ctx.textBaseline = "middle";
   const help = { x: width - 14 * unit, y: 24.5 * unit, r: 13 * unit };
   ctx.beginPath();
-  ctx.arc(help.x, help.y, help.r, 0, 2 * Math.PI);
+  ctx.arc(help.x, help.y, help.r, 0, TAU);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.strokeStyle = "#e1e8f0";
@@ -1946,7 +1947,7 @@ function drawOverlays(
     ctx.lineWidth = 1.2 * unit;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(width / 2, y + size / 2, 12 * unit, 0, 2 * Math.PI);
+    ctx.arc(width / 2, y + size / 2, 12 * unit, 0, TAU);
     ctx.setLineDash([2 * unit, 2 * unit]);
     ctx.strokeStyle = "#8bb2ed";
     ctx.lineWidth = unit;
@@ -2090,11 +2091,11 @@ export function drawTrack2DDragPreview(
   const outlet = transform.toScreen({ x: piece.outlet.x + deltaX, y: piece.outlet.y + deltaY });
   if (Number(options.zoom || 1) > 0.5) {
     ctx.beginPath();
-    ctx.arc(inlet.x, inlet.y, 3.2, 0, 2 * Math.PI);
+    ctx.arc(inlet.x, inlet.y, 3.2, 0, TAU);
     ctx.fillStyle = "#185aac";
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(outlet.x, outlet.y, 3.2, 0, 2 * Math.PI);
+    ctx.arc(outlet.x, outlet.y, 3.2, 0, TAU);
     ctx.fillStyle = "#185aac";
     ctx.fill();
   }
