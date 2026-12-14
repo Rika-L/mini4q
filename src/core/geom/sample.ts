@@ -120,9 +120,11 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
   };
 
   // 从各端口的行进方向看，车道由右往左编号。1～4 顺移一轨，5 贴地回到 1。
-  const upperEdges = Array.from({ length: 5 }, (_, edge) => trace((edge - 2.5) * laneWidth, (edge - 1.5) * laneWidth, true));
+  const upperEdges: Sample[][] = new Array(5);
+  for (let edge = 0; edge < 5; edge++) upperEdges[edge] = trace((edge - 2.5) * laneWidth, (edge - 1.5) * laneWidth, true);
   const groundEdges = [trace(1.5 * laneWidth, -2.5 * laneWidth, false), trace(2.5 * laneWidth, -1.5 * laneWidth, false)];
-  return Array.from({ length: 5 }, (_, lane) => {
+  const surfaces: LaneSurface[] = new Array(5);
+  for (let lane = 0; lane < 5; lane++) {
     const edges = lane < 4 ? upperEdges : groundEdges;
     const edge = lane < 4 ? lane : 0;
     const right = edges[edge]!;
@@ -133,8 +135,9 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
     const outline: Sample[] = new Array(left.length + right.length);
     for (let i = 0; i < left.length; i++) outline[i] = left[i]!;
     for (let i = 0; i < right.length; i++) outline[left.length + right.length - 1 - i] = right[i]!;
-    return { lane, centerline, left, right, outline };
-  });
+    surfaces[lane] = { lane, centerline, left, right, outline };
+  }
+  return surfaces;
 }
 
 /** 赛道起点的位姿 */
