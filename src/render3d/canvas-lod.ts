@@ -48,7 +48,8 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
 
   const important: KLVisualFace[] = [];
   const rest: KLVisualFace[] = [];
-  for (const face of faces) {
+  for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+    const face = faces[faceIndex]!;
     if (KEEP_FIRST.has(face.type)) important.push(face);
     else rest.push(face);
   }
