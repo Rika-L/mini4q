@@ -498,9 +498,18 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
     let maxZ = -Infinity;
     const meshes = byModule.get(module.id);
     if (!meshes) return 0;
-    for (const mesh of meshes) {
-      for (const point of mesh.left || []) if (isFiniteNumber(point.z) && point.z > maxZ) maxZ = point.z;
-      for (const point of mesh.right || []) if (isFiniteNumber(point.z) && point.z > maxZ) maxZ = point.z;
+    for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++) {
+      const mesh = meshes[meshIndex]!;
+      const left = mesh.left || [];
+      const right = mesh.right || [];
+      for (let pointIndex = 0; pointIndex < left.length; pointIndex++) {
+        const point = left[pointIndex]!;
+        if (isFiniteNumber(point.z) && point.z > maxZ) maxZ = point.z;
+      }
+      for (let pointIndex = 0; pointIndex < right.length; pointIndex++) {
+        const point = right[pointIndex]!;
+        if (isFiniteNumber(point.z) && point.z > maxZ) maxZ = point.z;
+      }
     }
     return Number.isFinite(maxZ) ? maxZ : 0;
   };
