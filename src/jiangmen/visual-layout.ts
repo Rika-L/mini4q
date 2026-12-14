@@ -2,7 +2,7 @@
  * buildTrackVisualScene 使用的视觉布局辅助。
  * 包含横坡弯道重新求解、端口缝旋转对齐、断崖掉落端口与跨层交叉区检测。
  */
-import type { KLCatalogDef, KLLayout } from "./types";
+import type { KLCatalogDef } from "./types";
 import { catalog } from "./catalog";
 import { solveTrackLayoutTS } from "./geometry";
 import { ROAD_PRINT_LABELS } from "./road-print";
@@ -58,22 +58,22 @@ const angleDelta = (deg: number) => ((deg % 360) + 540) % 360 - 180;
 function chainFromPort(layout: any, connections: any[], anchor: { module: Module; port: string }) {
   const chain: Array<{ module: Module; entry: string }> = [];
   const visited = new Set<string>();
-  let module = anchor.module;
+  let piece = anchor.module;
   let port = anchor.port;
 
-  while (module && !visited.has(module.id)) {
-    visited.add(module.id);
-    chain.push({ module, entry: port });
+  while (piece && !visited.has(piece.id)) {
+    visited.add(piece.id);
+    chain.push({ module: piece, entry: port });
     const opposite = port === "inlet" ? "outlet" : "inlet";
     const connection = connections.find(
       (item) =>
-        (item.from === module.id && (item.fromPort || "outlet") === opposite) ||
-        (item.to === module.id && (item.toPort || "inlet") === opposite),
+        (item.from === piece.id && (item.fromPort || "outlet") === opposite) ||
+        (item.to === piece.id && (item.toPort || "inlet") === opposite),
     );
     if (!connection) break;
-    const nextId = connection.from === module.id ? connection.to : connection.from;
-    port = connection.from === module.id ? connection.toPort || "inlet" : connection.fromPort || "outlet";
-    module = layout.modules.find((item: Module) => item.id === nextId);
+    const nextId = connection.from === piece.id ? connection.to : connection.from;
+    port = connection.from === piece.id ? connection.toPort || "inlet" : connection.fromPort || "outlet";
+    piece = layout.modules.find((item: Module) => item.id === nextId);
   }
 
   const lengths = chain.map(({ module: item }) =>
@@ -209,36 +209,36 @@ function buildFlatLayout(layout: any) {
     ]),
   );
   const meshMap = new Map<string, Mesh[]>(
-    layout.modules.map((module: Module) => [
-      module.id,
+    layout.modules.map((piece: Module) => [
+      piece.id,
       layout.meshes
-        .filter((mesh: Mesh) => mesh.moduleId === module.id)
+        .filter((mesh: Mesh) => mesh.moduleId === piece.id)
         .map((mesh: Mesh) => ({ ...mesh, left: mesh.left.map(clonePoint), right: mesh.right.map(clonePoint), points: (mesh.points || []).map(clonePoint) })),
     ]),
   );
 
-  for (const module of layout.modules) {
-    const replacement = (laneCount === 5 && BANK_BASE_5[module.catalogId]) || BANK_BASE[module.catalogId];
-    if (!replacement || !moduleMap.has(module.id)) continue;
+  for (const piece of layout.modules) {
+    const replacement = (laneCount === 5 && BANK_BASE_5[piece.catalogId]) || BANK_BASE[piece.catalogId];
+    if (!replacement || !moduleMap.has(piece.id)) continue;
     const solved = solveTrackLayoutTS({
       laneCount,
       layoutMode: "spatial",
       modules: [
         {
-          id: module.id,
+          id: piece.id,
           catalogId: replacement,
-          x: module.pose.x,
-          y: module.pose.y,
-          rotation: module.pose.angle,
-          mirrored: module.mirrored,
+          x: piece.pose.x,
+          y: piece.pose.y,
+          rotation: piece.pose.angle,
+          mirrored: piece.mirrored,
         },
       ],
     });
     const copyXY = (point: Point, source: Point) => ({ ...point, x: source.x, y: source.y });
-    const current = moduleMap.get(module.id)!;
+    const current = moduleMap.get(piece.id)!;
     const solvedModule = solved.modules[0]!;
-    const meshes = meshMap.get(module.id)!;
-    moduleMap.set(module.id, {
+    const meshes = meshMap.get(piece.id)!;
+    moduleMap.set(piece.id, {
       ...current,
       inlet: copyXY(current.inlet, solvedModule.inlet),
       outlet: copyXY(current.outlet, solvedModule.outlet),
@@ -249,7 +249,7 @@ function buildFlatLayout(layout: any) {
       aabb: solvedModule.aabb,
     });
     meshMap.set(
-      module.id,
+      piece.id,
       meshes.map((mesh: Mesh, index: number) => ({
         ...mesh,
         left: mesh.left.map((point: Point, i: number) => copyXY(point, solved.meshes[index]?.left[i] ?? point)),
@@ -259,7 +259,7 @@ function buildFlatLayout(layout: any) {
     );
   }
 
-  const adjacency = new Map<string, any[]>(layout.modules.map((module: Module) => [module.id, []]));
+  const adjacency = new Map<string, any[]>(layout.modules.map((piece: Module) => [piece.id, []]));
   for (const connection of layout.connections.filter((item: any) => item.connected)) {
     const ownPort = connection.fromPort || "outlet";
     const otherPort = connection.toPort || "inlet";
@@ -267,18 +267,18 @@ function buildFlatLayout(layout: any) {
     adjacency.get(connection.to)?.push({ id: connection.from, ownPort: otherPort, otherPort: ownPort });
   }
 
-  for (const module of layout.modules.filter((item: Module) => item.databaseShape?.kind === "cliff")) {
+  for (const piece of layout.modules.filter((item: Module) => item.databaseShape?.kind === "cliff")) {
     for (const port of ["inlet", "outlet"]) {
-      const portPoint = module[port];
+      const portPoint = piece[port];
       if (!portPoint) continue;
       for (const other of layout.modules) {
-        if (other.id === module.id) continue;
+        if (other.id === piece.id) continue;
         for (const otherPort of ["inlet", "outlet"]) {
           const otherPoint = other[otherPort];
           if (!otherPoint || Math.hypot(portPoint.x - otherPoint.x, portPoint.y - otherPoint.y) > 0.001) continue;
-          if (!adjacency.get(module.id)!.some((item) => item.id === other.id && item.ownPort === port)) {
-            adjacency.get(module.id)!.push({ id: other.id, ownPort: port, otherPort });
-            adjacency.get(other.id)!.push({ id: module.id, ownPort: otherPort, otherPort: port });
+          if (!adjacency.get(piece.id)!.some((item) => item.id === other.id && item.ownPort === port)) {
+            adjacency.get(piece.id)!.push({ id: other.id, ownPort: port, otherPort });
+            adjacency.get(other.id)!.push({ id: piece.id, ownPort: otherPort, otherPort: port });
           }
         }
       }
@@ -286,10 +286,10 @@ function buildFlatLayout(layout: any) {
   }
 
   const visited = new Set<string>();
-  for (const module of layout.modules) {
-    if (visited.has(module.id)) continue;
-    visited.add(module.id);
-    const queue = [module.id];
+  for (const piece of layout.modules) {
+    if (visited.has(piece.id)) continue;
+    visited.add(piece.id);
+    const queue = [piece.id];
     for (let index = 0; index < queue.length; index++) {
       const current = moduleMap.get(queue[index]!)!;
       for (const link of adjacency.get(queue[index]!) || []) {
@@ -483,10 +483,10 @@ export function bankedCurveVisuals(layout: any, defs: Record<string, KLCatalogDe
 
     const components = new Map<string, string[]>();
     const componentVisited = new Set<string>();
-    for (const module of target.modules.filter((item: Module) => isAngleBankCatalogId(item.catalogId))) {
-      if (componentVisited.has(module.id)) continue;
-      const group = [module.id];
-      componentVisited.add(module.id);
+    for (const piece of target.modules.filter((item: Module) => isAngleBankCatalogId(item.catalogId))) {
+      if (componentVisited.has(piece.id)) continue;
+      const group = [piece.id];
+      componentVisited.add(piece.id);
       for (let index = 0; index < group.length; index++) {
         for (const link of adjacency.get(group[index]!) || []) {
           if (componentVisited.has(link.id)) continue;
@@ -775,12 +775,12 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
     return Math.min(Math.max(distance(a[0]!, b[0]!), distance(a[1]!, b[1]!)), Math.max(distance(a[0]!, b[1]!), distance(a[1]!, b[0]!))) < 0.001;
   };
   const result = new Set<string>();
-  const cliffs = (modules || []).filter((module: Module) => module.databaseShape?.kind === "cliff");
-  for (const module of cliffs) {
+  const cliffs = (modules || []).filter((piece: Module) => piece.databaseShape?.kind === "cliff");
+  for (const piece of cliffs) {
     for (const port of ["inlet", "outlet"]) {
-      const edge = edges(module.id, port);
-      if ((modules || []).some((other: Module) => other.id !== module.id && (sameEdge(edge, edges(other.id, "inlet")) || sameEdge(edge, edges(other.id, "outlet"))))) {
-        result.add(`${module.id}:${port}`);
+      const edge = edges(piece.id, port);
+      if ((modules || []).some((other: Module) => other.id !== piece.id && (sameEdge(edge, edges(other.id, "inlet")) || sameEdge(edge, edges(other.id, "outlet"))))) {
+        result.add(`${piece.id}:${port}`);
       }
     }
   }
