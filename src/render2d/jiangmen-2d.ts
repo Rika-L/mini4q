@@ -217,19 +217,15 @@ function familyCatalog(layout: TrackLayout): Record<string, KLCatalogDef> {
     const id = piece.def?.kunlunId ?? (piece.def && kunlunMatch(piece.def.id)?.id);
     if (id && piece.def?.tone) tones.set(id, piece.def.tone);
   }
-  const result = Object.fromEntries(
-    Object.entries(TRACK_CATALOG).map(([id, def]) => {
-      const tone = tones.get(id) ?? "base";
-      const shape = def.databaseShape;
-      return [
-        id,
-        {
-          ...def,
-          databaseShape: { ...shape, heightColor: false, color: FAMILY_FILL[tone] ?? FAMILY_FILL.base },
-        } as KLCatalogDef,
-      ];
-    }),
-  );
+  const result: Record<string, KLCatalogDef> = {};
+  for (const [id, def] of Object.entries(TRACK_CATALOG)) {
+    const tone = tones.get(id) ?? "base";
+    const shape = def.databaseShape;
+    result[id] = {
+      ...def,
+      databaseShape: { ...shape, heightColor: false, color: FAMILY_FILL[tone] ?? FAMILY_FILL.base },
+    } as KLCatalogDef;
+  }
   familyCatalogCache.set(layout, result);
   return result;
 }
