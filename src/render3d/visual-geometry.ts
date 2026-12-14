@@ -451,7 +451,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   const supports = new VisualMeshBuilder("supports", { renderOrder: 1 });
 
   const groundPoints: Vec3[] = [];
-  for (const point of scene.ground || []) {
+  const groundSource = scene.ground || [];
+  for (let pointIndex = 0; pointIndex < groundSource.length; pointIndex++) {
+    const point = groundSource[pointIndex]!;
     const world = toWorld(point);
     if (world) groundPoints.push(world);
   }
@@ -498,7 +500,8 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   for (const byType of faceBuilders.values()) for (const builder of byType.values()) builders.push(builder);
   builders.push(dropFaces, rails, supports);
   const meshes: VisualMeshBuffer[] = [];
-  for (const builder of builders) {
+  for (let builderIndex = 0; builderIndex < builders.length; builderIndex++) {
+    const builder = builders[builderIndex]!;
     const mesh = builder.build();
     if (mesh) meshes.push(mesh);
   }
@@ -510,7 +513,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     minZ: Infinity,
     maxZ: -Infinity,
   };
-  for (const builder of builders) mergeBounds(bounds, builder.bounds);
+  for (let builderIndex = 0; builderIndex < builders.length; builderIndex++) {
+    mergeBounds(bounds, builders[builderIndex]!.bounds);
+  }
   if (!Number.isFinite(bounds.minX)) {
     Object.assign(bounds, { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, maxZ: 0 });
   }
