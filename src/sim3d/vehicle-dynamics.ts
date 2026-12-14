@@ -61,8 +61,7 @@ export function surfaceFrame(normal: { x: number; y: number; z: number }, headin
   // right = (cos heading, -sin heading); the normal's lateral component is
   // what converts centripetal acceleration into extra tyre load on a bank.
   const lateralNormal = normal.x * forward.z - normal.z * forward.x;
-  const right = { x: Math.cos(heading), z: -Math.sin(heading) };
-  const lateralSlope = -(normal.x * right.x + normal.z * right.z) / normalY;
+  const lateralSlope = -lateralNormal / normalY;
   return { forward, normal: { ...normal, y: normalY }, slope, lateralNormal, lateralSlope };
 }
 
