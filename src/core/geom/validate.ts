@@ -2,7 +2,7 @@ import { TURN_STEP, type Track } from "../model/types";
 import { isStartPiece } from "../catalog";
 import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, type PieceLookup, type TrackLayout } from "./layout";
 import { pointInPolygon } from "./polygon";
-import type { Sample } from "./sample";
+import type { Point, Sample } from "./sample";
 
 /** 错误：赛道不可用；警告：可以搭建但可能有问题；提示：状态说明 */
 export type IssueLevel = "error" | "warning" | "info";
@@ -192,8 +192,17 @@ function minHeightGap(a: PieceRow, b: PieceRow, trackWidth: number): number | nu
   }
   // 平行重合的线段不会产生交点，用点包含补查，高度取最近采样点的值
   if (best === null) {
-    const insideB = linesB.some((line) => line.some((s) => pointInPolygon(s, a.samples.outline)));
-    const insideA = linesA.some((line) => line.some((s) => pointInPolygon(s, b.samples.outline)));
+    const anyInside = (lines: Sample[][], outline: Point[]) => {
+      for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+        const line = lines[lineIndex]!;
+        for (let pointIndex = 0; pointIndex < line.length; pointIndex++) {
+          if (pointInPolygon(line[pointIndex]!, outline)) return true;
+        }
+      }
+      return false;
+    };
+    const insideB = anyInside(linesB, a.samples.outline);
+    const insideA = anyInside(linesA, b.samples.outline);
     if (insideB || insideA) best = minCenterlineGap(a, b, trackWidth);
   }
   return best;
@@ -207,8 +216,12 @@ const reusableLinesB: Sample[][] = [[], [], []];
 function minCenterlineGap(a: PieceRow, b: PieceRow, trackWidth: number): number {
   let best = Infinity;
   const rangeSq = trackWidth * trackWidth;
-  for (const sa of a.samples.centerline) {
-    for (const sb of b.samples.centerline) {
+  const lineA = a.samples.centerline;
+  const lineB = b.samples.centerline;
+  for (let indexA = 0; indexA < lineA.length; indexA++) {
+    const sa = lineA[indexA]!;
+    for (let indexB = 0; indexB < lineB.length; indexB++) {
+      const sb = lineB[indexB]!;
       const dx = sa.x - sb.x;
       const dy = sa.y - sb.y;
       if (dx * dx + dy * dy <= rangeSq) best = Math.min(best, Math.abs(sa.z - sb.z));
