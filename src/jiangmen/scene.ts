@@ -534,7 +534,18 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const groups = coverGroups.get(`${moduleId}:${type}`) || new Map<string, Face[]>();
     return [...groups.values()].map((group) => (port === "inlet" ? group[0]! : group[group.length - 1]!));
   };
-  const edgeCenter = (face: Face, port: string) => midpoint(...(edgePairs(face, port)[0] as [Point, Point]));
+  const edgeCenter = (face: Face, port: string) => {
+    let first: number;
+    let second: number;
+    if (face.type === "underside") {
+      first = port === "inlet" ? 0 : 3;
+      second = port === "inlet" ? 1 : 2;
+    } else {
+      first = port === "inlet" ? 0 : 1;
+      second = port === "inlet" ? 3 : 2;
+    }
+    return midpoint(face.points[first]!, face.points[second]!);
+  };
 
   for (const connection of connectedConnections) {
     const fromPort = connection.fromPort || "outlet";
