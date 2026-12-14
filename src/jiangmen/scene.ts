@@ -56,11 +56,12 @@ const centerOf = (points: Point[]): Point => {
   let y = 0;
   let z = 0;
   for (const point of points) {
-    x += (point.x || 0) / points.length;
-    y += (point.y || 0) / points.length;
-    z += (point.z || 0) / points.length;
+    x += point.x || 0;
+    y += point.y || 0;
+    z += point.z || 0;
   }
-  return { x, y, z };
+  const inv = 1 / points.length;
+  return { x: x * inv, y: y * inv, z: z * inv };
 };
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 const distanceSq = (a: Point, b: Point) => {
