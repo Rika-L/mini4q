@@ -81,7 +81,8 @@ export function layoutLabels(
   // 不复制 obstacles：调用方可能复用它，标签矩形单独收集，检查时一起遍历。
   const placedRects: Rect[] = [];
 
-  for (const item of items) {
+  for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
+    const item = items[itemIndex]!;
     const w = measure(item.text) + 16;
     const length = Math.hypot(item.outward.x, item.outward.y) || 1;
     const baseX = item.outward.x / length;
