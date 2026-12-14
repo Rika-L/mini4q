@@ -12,6 +12,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:stress": "node -e \"process.env.SIM_STRESS='1';const p=require.resolve('vitest/package.json');const path=require('path');require('child_process').spawnSync(process.execPath,[path.join(path.dirname(p),'vitest.mjs'),'run'],{stdio:'inherit'})\"",
     "test:electron": "node --test electron/resolve-path.test.cjs",
     "desktop:build": "node scripts/build-desktop.cjs",
     "desktop:start": "node scripts/electron-start.cjs",

@@ -32,7 +32,8 @@ pnpm install        # 安装依赖
 pnpm dev            # 启动开发服务器，默认 http://localhost:3000
 pnpm typecheck      # 类型检查
 pnpm lint           # 代码规范检查
-pnpm test           # 单元测试（Vitest）
+pnpm test           # 日常单元测试（Vitest，默认跳过 4 个超长物理回归，并发限 4）
+pnpm test:stress    # 完整回归：包含全部 sim3d 长跑测试（约 5 分钟）
 pnpm build          # 生产构建
 pnpm start          # 启动生产服务
 ```
