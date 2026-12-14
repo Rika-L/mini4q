@@ -23,6 +23,7 @@ export interface Triangle {
 }
 
 const CELL_SIZE = 0.4;
+const normalScratch: Vec3 = { x: 0, y: 0, z: 0 };
 
 function toWorld(point: { x: number; y: number; z?: number }): Vec3 {
   return { x: point.x * UNIT_SCALE, y: (point.z ?? 0) * UNIT_SCALE, z: point.y * UNIT_SCALE };
@@ -221,24 +222,41 @@ export class CollisionWorld {
         const distance = Math.hypot(offsetX, offsetY, offsetZ);
         if (distance >= radius || distance < 1e-9) continue;
 
-        let normal = { x: offsetX / distance, y: offsetY / distance, z: offsetZ / distance };
+        let normal = normalScratch;
+        normal.x = offsetX / distance;
+        normal.y = offsetY / distance;
+        normal.z = offsetZ / distance;
         // The car centre may be nearly coplanar with a thin wall; use the face normal then,
         // flipped to point from the triangle towards the car.
         if (distance < 0.002) {
           const sign = triangle.normal.x * offsetX + triangle.normal.y * offsetY + triangle.normal.z * offsetZ < 0 ? -1 : 1;
-          normal = { x: triangle.normal.x * sign, y: triangle.normal.y * sign, z: triangle.normal.z * sign };
+          normal.x = triangle.normal.x * sign;
+          normal.y = triangle.normal.y * sign;
+          normal.z = triangle.normal.z * sign;
         }
-        if (normal.y < 0) normal = { x: -normal.x, y: -normal.y, z: -normal.z };
+        if (normal.y < 0) {
+          normal.x = -normal.x;
+          normal.y = -normal.y;
+          normal.z = -normal.z;
+        }
         // A wall should not launch the car upwards; keep the correction horizontal where possible.
         const horizontal = Math.hypot(normal.x, normal.z);
         if (horizontal < 0.2) continue;
-        normal = { x: normal.x / horizontal, y: 0, z: normal.z / horizontal };
+        normal.x /= horizontal;
+        normal.y = 0;
+        normal.z /= horizontal;
 
-        let contactNormal = { x: offsetX / Math.max(distance, 1e-6), y: 0, z: offsetZ / Math.max(distance, 1e-6) };
-        if (distance < 0.002) contactNormal = { x: normal.x, y: 0, z: normal.z };
+        let contactNormal: Vec3;
+        if (distance < 0.002) {
+          contactNormal = { x: normal.x, y: 0, z: normal.z };
+        } else {
+          const scale = 1 / Math.max(distance, 1e-6);
+          contactNormal = { x: offsetX * scale, y: 0, z: offsetZ * scale };
+        }
         const normalLength = Math.hypot(contactNormal.x, contactNormal.z);
         if (normalLength > 0.1) {
-          contactNormal = { x: contactNormal.x / normalLength, y: 0, z: contactNormal.z / normalLength };
+          contactNormal.x /= normalLength;
+          contactNormal.z /= normalLength;
           normals.push(contactNormal);
           // Keep one representative per wall axis. Opposite normals come from
           // the two sides of one wall or two parallel rails; damping along
