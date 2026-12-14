@@ -2,6 +2,7 @@
 
 import { Camera, Gauge, Pause, Play, RotateCcw, Settings2 } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { cn } from "@/lib/utils";
@@ -174,11 +175,18 @@ export function FreeBodyControls() {
 
       {events.length > 0 && (
         <div className="mt-2 truncate text-[10px] text-muted-foreground">
-          {events.slice(-3).reverse().map((event, index) => (
-            <span key={`${event.t}-${event.type}-${index}`} className="mr-2">
-              {EVENT_LABEL[event.type] ?? event.type}@{event.t.toFixed(1)}s
-            </span>
-          ))}
+          {(() => {
+            const items: ReactNode[] = [];
+            for (let reversedIndex = 0; reversedIndex < Math.min(3, events.length); reversedIndex++) {
+              const event = events[events.length - 1 - reversedIndex]!;
+              items.push(
+                <span key={`${event.t}-${event.type}-${reversedIndex}`} className="mr-2">
+                  {EVENT_LABEL[event.type] ?? event.type}@{event.t.toFixed(1)}s
+                </span>,
+              );
+            }
+            return items;
+          })()}
         </div>
       )}
     </div>
