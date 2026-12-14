@@ -1567,6 +1567,7 @@ function drawConnectionCaps(
     const normalX = dx / length;
     const normalY = dy / length;
     const radius = 0.75;
+    const shape = piece.databaseShape;
     for (const mesh of meshesForDrawing(layout, piece)) {
       const left = screen(mesh.left.at(atInlet ? 0 : -1)!, capLeft);
       const right = screen(mesh.right.at(atInlet ? 0 : -1)!, capRight);
@@ -1576,7 +1577,6 @@ function drawConnectionCaps(
       ctx.lineTo(right.x + normalX * radius, right.y + normalY * radius);
       ctx.lineTo(right.x - normalX * radius, right.y - normalY * radius);
       ctx.closePath();
-      const shape = piece.databaseShape;
       if (shape?.key === "rainbow-changer" && shape.lanes.length === 3) {
         ctx.fillStyle = mesh.laneIndex === 2 ? "#FFBF00" : "#F7F6F2";
       } else if (shape) {
