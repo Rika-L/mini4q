@@ -471,6 +471,7 @@ export function bankedCurveVisuals(layout: any) {
     const flat = buildFlatLayout(target);
     const moduleIds = new Map<string, Module>(flat.modules.map((module: Module) => [module.id, module]));
     const oldModuleIds = new Map<string, Module>(target.modules.map((module: Module) => [module.id, module]));
+    const moduleOrder = new Map<string, number>(target.modules.map((module: Module, index: number) => [module.id, index]));
     const flatMeshes = new Map<string, Mesh[]>(flat.modules.map((module: Module) => [module.id, []]));
     for (const mesh of flat.meshes) {
       const list = flatMeshes.get(mesh.moduleId);
@@ -516,8 +517,7 @@ export function bankedCurveVisuals(layout: any) {
       const anchorConnection = target.connections
         .filter((item: any) => item.connected && group.includes(item.from) !== group.includes(item.to) && isAngleSlopeCatalogId(oldModuleIds.get(group.includes(item.from) ? item.to : item.from)!.catalogId))
         .sort((a: any, b: any) => {
-          const order = new Map<string, number>(target.modules.map((module: Module, index: number) => [module.id, index]));
-          return (order.get(group.includes(a.from) ? a.from : a.to) ?? 0) - (order.get(group.includes(b.from) ? b.from : b.to) ?? 0);
+          return (moduleOrder.get(group.includes(a.from) ? a.from : a.to) ?? 0) - (moduleOrder.get(group.includes(b.from) ? b.from : b.to) ?? 0);
         })[0];
       const memberId = anchorConnection ? (group.includes(anchorConnection.from) ? anchorConnection.from : anchorConnection.to) : id;
       const portName = anchorConnection ? (group.includes(anchorConnection.from) ? anchorConnection.fromPort || "outlet" : anchorConnection.toPort || "inlet") : "inlet";
@@ -582,7 +582,6 @@ export function bankedCurveVisuals(layout: any) {
     const moved = new Set<string>();
     const moduleAt = (id: string) => transformedModules.get(id) ?? moduleIds.get(id)!;
     const meshesAt = (id: string) => transformedMeshes.get(id) ?? flatMeshes.get(id)!;
-    const moduleOrder = new Map<string, number>(target.modules.map((module: Module, index: number) => [module.id, index]));
     const connections = target.connections
       .filter((item: any) => item.connected)
       .sort((a: any, b: any) => Math.min(moduleOrder.get(a.from) ?? 0, moduleOrder.get(a.to) ?? 0) - Math.min(moduleOrder.get(b.from) ?? 0, moduleOrder.get(b.to) ?? 0));
