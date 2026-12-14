@@ -147,7 +147,10 @@ const trackPieceIndexCache = new WeakMap<Track, Map<string, number>>();
 function trackPieceIndex(track: Track): Map<string, number> {
   let index = trackPieceIndexCache.get(track);
   if (!index) {
-    index = new Map(track.pieces.map((piece, pieceIndex) => [piece.uid, pieceIndex] as const));
+    index = new Map<string, number>();
+    for (let pieceIndex = 0; pieceIndex < track.pieces.length; pieceIndex++) {
+      index.set(track.pieces[pieceIndex]!.uid, pieceIndex);
+    }
     trackPieceIndexCache.set(track, index);
   }
   return index;
