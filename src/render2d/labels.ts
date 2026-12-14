@@ -72,6 +72,12 @@ export function layoutLabels(
     other.x <= rect.x + rect.w + padding &&
     rect.y <= other.y + other.h + padding &&
     other.y <= rect.y + rect.h + padding;
+  const blockedBy = (rect: Rect, rects: Rect[]): boolean => {
+    for (let index = 0; index < rects.length; index++) {
+      if (blockedCheck(rect, rects[index]!)) return true;
+    }
+    return false;
+  };
 
   for (const item of items) {
     const w = measure(item.text) + 16;
@@ -95,7 +101,7 @@ export function layoutLabels(
       rect.w = w;
       rect.h = height;
       if (options.bounds && !inside(rect, options.bounds)) continue;
-      if (obstacles.some((other) => blockedCheck(rect, other)) || placedRects.some((other) => blockedCheck(rect, other))) continue;
+      if (blockedBy(rect, obstacles) || blockedBy(rect, placedRects)) continue;
       chosen = { text: item.text, rect: { ...rect }, anchor: edgePoint(center, rect, item.target), target: item.target };
       break;
     }
