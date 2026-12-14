@@ -1990,7 +1990,9 @@ export function drawTrack2DDragPreview(
   const transform = createCanvasTransform(width, height, options.zoom, options.viewport, options.displayScale);
   if (!drag) return transform;
   let piece: Module | undefined;
-  for (const item of layout.modules || []) {
+  const dragModules = layout.modules || [];
+  for (let itemIndex = 0; itemIndex < dragModules.length; itemIndex++) {
+    const item = dragModules[itemIndex]!;
     if (item.id === drag.moduleId) {
       piece = item as Module;
       break;
@@ -2025,7 +2027,8 @@ export function drawTrack2DDragPreview(
     const sourceOutlines = rainbowOutlines(layout, piece);
     const outlines = new Array<Point[]>(sourceOutlines.length);
     for (let index = 0; index < sourceOutlines.length; index++) outlines[index] = shiftPoints(sourceOutlines[index]!);
-    for (const outline of outlines) {
+    for (let outlineIndex = 0; outlineIndex < outlines.length; outlineIndex++) {
+      const outline = outlines[outlineIndex]!;
       tracePath(ctx, outline, transform, true);
       ctx.strokeStyle = "#185aac";
       ctx.lineWidth = 4.4;
@@ -2037,13 +2040,16 @@ export function drawTrack2DDragPreview(
       ctx.fill();
     }
     if (customMeshes) {
-      for (const mesh of customMeshes) {
+      for (let meshIndex = 0; meshIndex < customMeshes.length; meshIndex++) {
+        const mesh = customMeshes[meshIndex]!;
         drawRoadEdges(ctx, shiftPoints(mesh.left), shiftPoints(mesh.right), transform, "#777d84");
       }
     }
     const raised = new Array<Mesh>();
     if (!customMeshes) {
-      for (const mesh of meshesForModule(layout, piece)) {
+      const candidateMeshes = meshesForModule(layout, piece);
+      for (let meshIndex = 0; meshIndex < candidateMeshes.length; meshIndex++) {
+        const mesh = candidateMeshes[meshIndex]!;
         if (meshTopZ(mesh) > 0) raised.push(mesh);
       }
     }
