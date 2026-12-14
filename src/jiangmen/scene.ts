@@ -86,9 +86,16 @@ export interface SceneOptions {
 
 /** 连续同类弯道标注：连续同类弯道只保留一节标注 */
 export function difficultyLabelModules(layout: any, defs: Record<string, any> = catalog) {
-  const candidates: Module[] = (layout.modules || []).filter((module: Module) => defs[module.catalogId]?.category === "难点" && defs[module.catalogId]?.label);
-  const byId = new Map<string, Module>(candidates.map((module: Module) => [module.id, module]));
-  const adjacency = new Map<string, string[]>(candidates.map((module: Module) => [module.id, [] as string[]]));
+  const candidates: Module[] = [];
+  const byId = new Map<string, Module>();
+  const adjacency = new Map<string, string[]>();
+  for (const module of (layout.modules || []) as Module[]) {
+    const def = defs[module.catalogId];
+    if (def?.category !== "难点" || !def.label) continue;
+    candidates.push(module);
+    byId.set(module.id, module);
+    adjacency.set(module.id, []);
+  }
   for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
     const first = byId.get(connection.from);
     const second = byId.get(connection.to);
@@ -103,7 +110,9 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
     const group = [piece.id];
     visited.add(piece.id);
     for (let index = 0; index < group.length; index++) {
-      for (const next of adjacency.get(group[index]!) || []) {
+      const neighbors = adjacency.get(group[index]!);
+      if (!neighbors) continue;
+      for (const next of neighbors) {
         if (visited.has(next)) continue;
         visited.add(next);
         group.push(next);
