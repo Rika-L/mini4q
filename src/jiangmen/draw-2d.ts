@@ -1520,7 +1520,9 @@ export function drawTrack2DBase(
             ) as Array<{ laneIndex: number; points: Point[]; text: string }>,
           );
         }
-        for (const face of cache.get(piece.id)!) {
+        const printFaces = cache.get(piece.id)!;
+        for (let faceIndex = 0; faceIndex < printFaces.length; faceIndex++) {
+          const face = printFaces[faceIndex]!;
           if (face.laneIndex !== mesh.laneIndex) continue;
           const printPoint = roadPrintPointScratch;
           const write = transform.writeScreen;
@@ -1541,7 +1543,8 @@ export function drawTrack2DBase(
       }
       drawRoadEdges(ctx, mesh.left, mesh.right, transform, undefined, connectedPorts.has(inletKey(mesh.moduleId)), connectedPorts.has(outletKey(mesh.moduleId)));
       if (shape.profileStyle === "three-faces") {
-        for (const fraction of THREE_FACE_FRACTIONS) {
+        for (let fractionIndex = 0; fractionIndex < THREE_FACE_FRACTIONS.length; fractionIndex++) {
+          const fraction = THREE_FACE_FRACTIONS[fractionIndex]!;
           const index = Math.round(fraction * (mesh.left.length - 1));
           traceSegment(ctx, mesh.left[index]!, mesh.right[index]!, transform);
           ctx.strokeStyle = "#4F5F70";
