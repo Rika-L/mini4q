@@ -96,7 +96,8 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
 
   if (shape.kind === "cliff") return "#E65459";
 
-  const ratio = (shape.peak ?? 0) > 0 ? clamp01(z / shape.peak!) : 0;
+  const peak = shape.peak ?? 0;
+  const ratio = peak > 0 ? clamp01(z / peak) : 0;
   const palette = shape.heightPalette;
   if (palette) {
     const target =
@@ -114,5 +115,5 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
     if (target) return mix("#F6F5F0", target, ratio);
   }
 
-  return (shape.peak ?? 0) > 0 ? mix("#F6F5F0", paletteColor(shape.peak!), ratio) : "#E8E5DF";
+  return peak > 0 ? mix("#F6F5F0", paletteColor(peak), ratio) : "#E8E5DF";
 }
