@@ -1,6 +1,6 @@
 import { updatePiece } from "../edit";
 import { TURN_STEP, type FreePose, type Track } from "../model/types";
-import { distance, normalizeAngle, rotate } from "./math";
+import { distance, normalizeAngle } from "./math";
 import { buildLayout, CLOSE_TOLERANCE, PORT_JOIN_DISTANCE, type PieceLayout, type TrackLayout } from "./layout";
 import type { Pose } from "./sample";
 
@@ -230,7 +230,13 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
           if (headingDiff > AUTO_ALIGN_HEADING) continue;
 
           const angle = normalizeAngle(targetHeading - a.heading);
-          const [dx, dy] = rotate(own.exit.x - own.entry.x, own.exit.y - own.entry.y, angle);
+          const rotateRad = (angle * Math.PI) / 180;
+          const rotateCos = Math.cos(rotateRad);
+          const rotateSin = Math.sin(rotateRad);
+          const spanX = own.exit.x - own.entry.x;
+          const spanY = own.exit.y - own.entry.y;
+          const dx = spanX * rotateCos - spanY * rotateSin;
+          const dy = spanX * rotateSin + spanY * rotateCos;
           // 顺序拼接的模块没有 free，用当前入口位姿扣掉 turn 后作为写回基准
           const free: FreePose = own.piece.free ?? {
             x: own.entry.x,
