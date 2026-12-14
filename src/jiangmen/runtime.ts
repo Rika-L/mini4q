@@ -3,9 +3,15 @@
  */
 const ANGLE_REGEX = /(?:slope|bank-(?:straight|curve))-(20|30|45|60)$/;
 
+const angleFamilyCache = new Map<string, number | null>();
 export function angleFamilyFromCatalogId(id: string): number | null {
-  if (id === "jcjc-bank-approach" || id === "ramp-half") return 20;
-  return Number(String(id || "").match(ANGLE_REGEX)?.[1]) || null;
+  const cached = angleFamilyCache.get(id);
+  if (cached !== undefined) return cached;
+  const family = id === "jcjc-bank-approach" || id === "ramp-half"
+    ? 20
+    : Number(String(id || "").match(ANGLE_REGEX)?.[1]) || null;
+  angleFamilyCache.set(id, family);
+  return family;
 }
 
 export function angleSlopeCatalogId(angle: number | string, laneCount = 3): string | null {
