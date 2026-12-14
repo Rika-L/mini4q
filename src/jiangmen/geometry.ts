@@ -423,14 +423,19 @@ export function solveTrackLayoutTS(
 
   candidates.sort((a, b) => a.separation - b.separation);
   const moduleById = new Map<string, KLLayout["modules"][number]>();
-  for (const module of layout.modules) moduleById.set(module.id, module);
+  for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
+    const module = layout.modules[moduleIndex]!;
+    moduleById.set(module.id, module);
+  }
   const occupied = new Set<string>();
-  for (const raw of layout.dropConnections) {
+  for (let dropIndex = 0; dropIndex < layout.dropConnections.length; dropIndex++) {
+    const raw = layout.dropConnections[dropIndex]!;
     const drop = raw as KLConnection;
     occupied.add(`${drop.from}:${drop.fromPort}`);
     occupied.add(`${drop.to}:${drop.toPort}`);
   }
-  for (const candidate of candidates) {
+  for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+    const candidate = candidates[candidateIndex]!;
     const a = moduleById.get(candidate.from)!;
     const b = moduleById.get(candidate.to)!;
     const alreadyOccupied = occupied.has(`${candidate.from}:${candidate.fromPort}`) || occupied.has(`${candidate.to}:${candidate.toPort}`);
@@ -460,7 +465,8 @@ export function solveTrackLayoutTS(
 
   let connectedCount = 0;
   let broken = false;
-  for (const connection of layout.connections) {
+  for (let connectionIndex = 0; connectionIndex < layout.connections.length; connectionIndex++) {
+    const connection = layout.connections[connectionIndex]!;
     if (connection.connected) connectedCount++;
     else broken = true;
   }
@@ -474,7 +480,8 @@ export function solveTrackLayoutTS(
   }
   let closed = connectedCount === layout.modules.length;
   if (closed) {
-    for (const module of layout.modules) {
+    for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
+      const module = layout.modules[moduleIndex]!;
       if (!occupied.has(`${module.id}:inlet`) || !occupied.has(`${module.id}:outlet`)) {
         closed = false;
         break;
