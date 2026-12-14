@@ -130,12 +130,28 @@ export function drawPieceIsometric(
   if (!cached) {
     const mapped = faces.map((face) => face.points.map(project));
     const fitPoints = mapped.flat();
-    cached = { projected: mapped, fitPoints, order: sortFaces(faces) };
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const point of fitPoints) {
+      if (point.x < minX) minX = point.x;
+      if (point.x > maxX) maxX = point.x;
+      if (point.y < minY) minY = point.y;
+      if (point.y > maxY) maxY = point.y;
+    }
+    cached = { projected: mapped, order: sortFaces(faces), minX, maxX, minY, maxY };
     isometricCache.set(faces, cached);
   }
-  const { projected, fitPoints, order } = cached;
-  const fit = fitProjection(fitPoints, width, height, 12);
-  const { scale, offsetX, offsetY } = fit;
+  const { projected, order } = cached;
+  const padding = 12;
+  const availableW = Math.max(1, width - padding * 2);
+  const availableH = Math.max(1, height - padding * 2);
+  const boundsW = Math.max(0.001, cached.maxX - cached.minX);
+  const boundsH = Math.max(0.001, cached.maxY - cached.minY);
+  const scale = Math.min(availableW / boundsW, availableH / boundsH);
+  const offsetX = padding + (availableW - boundsW * scale) / 2 - cached.minX * scale;
+  const offsetY = padding + (availableH - boundsH * scale) / 2 - cached.minY * scale;
 
   // 连续同色面合并到单个 path，减少画布调用；面颜色均为不透明 hex，叠加结果一致。
   let batchColor: string | null = null;
@@ -159,4 +175,11 @@ export function drawPieceIsometric(
 }
 
 /** 图鉴卡片在尺寸变化时会重绘；投影与排序只依赖面集合，按 faces 数组弱引用缓存。 */
-const isometricCache = new WeakMap<Face[], { projected: Projected[][]; fitPoints: Projected[]; order: number[] }>();
+const isometricCache = new WeakMap<Face[], {
+  projected: Projected[][];
+  order: number[];
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}>();
