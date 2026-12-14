@@ -77,10 +77,16 @@ let drawRingStart = 0;
 let drawRingCount = 0;
 /** summarize 的排序暂存区：调用同步完成，不与其它调用交叉。 */
 const sortScratch: number[] = [];
+/** summarize 结果缓冲：两个调用方都在同一同步块内读取 avg/p95，不持有引用。 */
+const summaryScratch = { avg: 0, p95: 0 };
 
 /** 统计滑窗的均值与 P95；times 长度即有效窗口，sortScratch 按需要增长。 */
 function summarize(times: ArrayLike<number>, length: number, start = 0) {
-  if (length === 0) return { avg: 0, p95: 0 };
+  if (length === 0) {
+    summaryScratch.avg = 0;
+    summaryScratch.p95 = 0;
+    return summaryScratch;
+  }
   let sum = 0;
   sortScratch.length = length;
   for (let index = 0; index < length; index++) {
@@ -89,10 +95,9 @@ function summarize(times: ArrayLike<number>, length: number, start = 0) {
     sortScratch[index] = value;
   }
   sortScratch.sort((a, b) => a - b);
-  return {
-    avg: sum / length,
-    p95: sortScratch[Math.min(length - 1, Math.floor(length * 0.95))]!,
-  };
+  summaryScratch.avg = sum / length;
+  summaryScratch.p95 = sortScratch[Math.min(length - 1, Math.floor(length * 0.95))]!;
+  return summaryScratch;
 }
 
 export const usePerfStore = create<PerfState>((set) => ({
