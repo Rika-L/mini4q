@@ -26,11 +26,17 @@ interface VisualTriangle {
 }
 
 /** 把顶点色三角网格展开为带投影坐标的三角形列表，投影点同时用于统一取景 */
-function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: VisualTriangle[]; points: Projected[] } {
+type TriangleCollection = {
+  triangles: VisualTriangle[];
+  points: Projected[];
+  bounds: { minX: number; maxX: number; minY: number; maxY: number };
+};
+function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollection {
   const cached = triangleCache.get(meshes);
   if (cached) return cached;
   const triangles: VisualTriangle[] = [];
   const points: Projected[] = [];
+  const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   const scratchPoint: [number, number, number] = [0, 0, 0];
   for (const mesh of meshes) {
     const { positions, colors, indices, transparent } = mesh;
@@ -43,6 +49,10 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: Vis
       const point = project(scratchPoint);
       projected.push(point);
       points.push(point);
+      if (point.x < bounds.minX) bounds.minX = point.x;
+      if (point.x > bounds.maxX) bounds.maxX = point.x;
+      if (point.y < bounds.minY) bounds.minY = point.y;
+      if (point.y > bounds.maxY) bounds.maxY = point.y;
     }
     for (let index = 0; index + 2 < indices.length; index += 3) {
       const ia = indices[index]!;
@@ -74,7 +84,7 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): { triangles: Vis
       });
     }
   }
-  const result = { triangles, points };
+  const result = { triangles, points, bounds };
   triangleCache.set(meshes, result);
   return result;
 }
@@ -94,7 +104,7 @@ function sortedTriangles(triangles: VisualTriangle[]): VisualTriangle[] {
 const drawOrderCache = new WeakMap<VisualTriangle[], VisualTriangle[]>();
 
 /** 缩略图在容器尺寸变化时会重绘；投影几何只依赖网格内容，按场景缓存复用。 */
-const triangleCache = new WeakMap<readonly VisualMeshBuffer[], { triangles: VisualTriangle[]; points: Projected[] }>();
+const triangleCache = new WeakMap<readonly VisualMeshBuffer[], TriangleCollection>();
 
 /**
  * 图鉴卡片用的静态 3D 缩略图：与江门 Canvas / 详情页 three.js 共用 buildVisualGeometry 的场景几何，
@@ -126,10 +136,10 @@ export function drawVisualIsometric(
     return false;
   }
 
-  const { triangles, points } = collectTriangles(meshes);
+  const { triangles, bounds: projectionBounds } = collectTriangles(meshes);
   if (triangles.length === 0) return false;
 
-  const fit = fitProjection(points, width, height, 10);
+  const fit = fitProjection(null, width, height, 10, projectionBounds);
   const fitScale = fit.scale;
   const fitOffsetX = fit.offsetX;
   const fitOffsetY = fit.offsetY;

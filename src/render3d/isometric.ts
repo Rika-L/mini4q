@@ -83,20 +83,29 @@ export interface Fit {
 
 /** 让一组投影点在留出边距后完整落进画布，并水平、垂直居中 */
 export function fitProjection(
-  points: ReadonlyArray<Pick<Projected, "x" | "y">>,
+  points: ReadonlyArray<Pick<Projected, "x" | "y">> | null,
   width: number,
   height: number,
   padding: number,
+  bounds?: { minX: number; maxX: number; minY: number; maxY: number },
 ): Fit {
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const point of points) {
-    if (point.x < minX) minX = point.x;
-    if (point.x > maxX) maxX = point.x;
-    if (point.y < minY) minY = point.y;
-    if (point.y > maxY) maxY = point.y;
+  let minX: number;
+  let maxX: number;
+  let minY: number;
+  let maxY: number;
+  if (bounds) {
+    ({ minX, maxX, minY, maxY } = bounds);
+  } else {
+    minX = Infinity;
+    maxX = -Infinity;
+    minY = Infinity;
+    maxY = -Infinity;
+    for (const point of points ?? []) {
+      if (point.x < minX) minX = point.x;
+      if (point.x > maxX) maxX = point.x;
+      if (point.y < minY) minY = point.y;
+      if (point.y > maxY) maxY = point.y;
+    }
   }
   const availableW = Math.max(1, width - padding * 2);
   const availableH = Math.max(1, height - padding * 2);
