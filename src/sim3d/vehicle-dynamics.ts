@@ -120,6 +120,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
     ? clamp(input.surface.lateralNormal * corneringAcceleration / params.gravity, 0, 1)
     : 0;
   const normalLoad = gravityForce * ((input.surface?.normal.y ?? 1) + 0.3 * bankLoad);
+  const peakGripForce = PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad;
 
   // A mini 4WD has a fixed drive axle: the motor always pushes the car along
   // +forward (the chassis heading), never along the sign of travel. Reversing
@@ -140,7 +141,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // friction limit allows.
   const rollingForceLimit = Math.min(
     rollingLimit,
-    PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad,
+    peakGripForce,
   );
   const rolling = rollingForceLimit * Math.tanh(speed / 0.02);
   const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
@@ -153,14 +154,14 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   const brake = input.braking && Math.abs(speed) > 1e-6
     ? Math.sign(speed) * Math.min(
         Math.abs(params.brakeForce) * normalLoad,
-        PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad,
+        peakGripForce,
         Math.abs(speed) * mass / dt + gravityAssist,
       )
     : 0;
   // Once stopped, a brake can hold the car against gravity. Without this the
   // grip-capped brake lets a steep downhill push a braked car backwards.
   const hold = input.braking && Math.abs(speed) <= 1e-6
-    ? clamp(slopeForce, -PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad, PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad)
+    ? clamp(slopeForce, -peakGripForce, peakGripForce)
     : 0;
   // Traction limit: the driven wheels can only put down mu*normalLoad before
   // spinning. Without this, the stall force (2.6N on a 0.15kg car) produced
@@ -169,8 +170,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // A short launch burst is allowed above steady-state grip (mini 4WDs do
   // spin their wheels off the line), but capped well below the old unbounded
   // 1.86x overshoot that gave impossible acceleration everywhere.
-  const tractionLimit = PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad;
-  const tractionForce = clamp(drive, -tractionLimit, tractionLimit);
+  const tractionForce = clamp(drive, -peakGripForce, peakGripForce);
   const longitudinalForce = tractionForce - brake - aero - rolling + slopeForce - hold;
   const longitudinalAcceleration = clamp(longitudinalForce / mass, -25, 25);
 
