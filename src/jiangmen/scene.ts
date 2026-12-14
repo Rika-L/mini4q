@@ -616,12 +616,21 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     } else pairs = port === "inlet" ? EDGE_PAIRS_INLET : EDGE_PAIRS_OUTLET;
     return pairs.map(([a, b]) => [face.points[a]!, face.points[b]!]);
   };
-  const shortenedEdge = (face: Face, port: string): Point[] =>
-    edgePairs(face, port, true).map(([a, b]) => {
+  const shortenedEdgeInto = (face: Face, port: string, out: Point[]): void => {
+    const pairs = face.type === "underside"
+      ? (port === "inlet" ? EDGE_PAIRS_UNDERSIDE_INLET : EDGE_PAIRS_UNDERSIDE_OUTLET)
+      : (port === "inlet" ? EDGE_PAIRS_SHORTEN_INLET : EDGE_PAIRS_SHORTEN_OUTLET);
+    for (let index = 0; index < pairs.length; index++) {
+      const pair = pairs[index]!;
+      const a = face.points[pair[0]]!;
+      const b = face.points[pair[1]]!;
       const length = distance(a, b) || 1;
       const ratio = Math.min(0.75, 0.35 * length) / length;
-      return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, z: a.z + (b.z - a.z) * ratio };
-    });
+      out[index] = { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, z: a.z + (b.z - a.z) * ratio };
+    }
+  };
+  const shortenedA: Point[] = [];
+  const shortenedB: Point[] = [];
   // 在生成任何盖片前先固定分组，后续新增的 seam-cover 不参与配对。
   const coverGroups = new Map<string, Map<string, Face[]>>();
   for (const face of faces) {
@@ -709,11 +718,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           const crossed = Math.max(distance(fromEdge[0]![0]!, toEdge[0]![1]!), distance(fromEdge[0]![1]!, toEdge[0]![0]!));
           if (Math.min(same, crossed) > 1) continue;
         }
-        const a = shortenedEdge(fromFace, fromPort);
-        let b = shortenedEdge(toFace, toPort);
-        if (distance(a[0]!, b[1]!) + distance(a[1]!, b[0]!) < distance(a[0]!, b[0]!) + distance(a[1]!, b[1]!)) {
-          b = [b[1]!, b[0]!];
-        }
+        shortenedEdgeInto(fromFace, fromPort, shortenedA);
+        shortenedEdgeInto(toFace, toPort, shortenedB);
+        const bSwapped = distance(shortenedA[0]!, shortenedB[1]!) + distance(shortenedA[1]!, shortenedB[0]!)
+          < distance(shortenedA[0]!, shortenedB[0]!) + distance(shortenedA[1]!, shortenedB[1]!);
+        const b0 = bSwapped ? shortenedB[1]! : shortenedB[0]!;
+        const b1 = bSwapped ? shortenedB[0]! : shortenedB[1]!;
         faces.push({
           type: coverType,
           moduleId: connection.to,
@@ -722,7 +732,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           laneIndex: toFace.laneIndex,
           wallSide: toFace.wallSide,
           paintLayer: layer,
-          points: [a[0]!, b[0]!, b[1]!, a[1]!],
+          points: [shortenedA[0]!, b0, b1, shortenedA[1]!],
           color: toFace.color,
           strokeEdges: [false, false, false, false],
         });
