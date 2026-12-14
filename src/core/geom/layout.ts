@@ -491,7 +491,8 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
   // 在「端口节点」上再按模块连边，数出连通分量
   const connected = new DisjointSet(ports.length);
   for (const edge of edges) connected.union(edge.a, edge.b);
-  const components = new Set([...vertices].map((root) => connected.find(root)));
+  const components = new Set<number>();
+  for (const root of vertices) components.add(connected.find(root));
   const loops = edges.length - vertices.size + components.size;
 
   // 记录端口接上的模块对：闭合后首尾也许不是首尾相接，不能只跳过第 1 个和最后 1 个
