@@ -110,7 +110,19 @@ export interface TrackLayout {
 
 export type PieceLookup = (defId: string) => PieceDef | undefined;
 
+/**
+ * 默认查找函数下的布局缓存：赛道对象不可变，编辑器里同一份 track 会被
+ * analyzeTrack、画布、工具栏、导出等反复摆放。用 WeakMap 按 track 引用缓存，
+ * 换 track 自动失效，不占用额外清理。
+ * 自定义 lookup（预览、测试）不缓存，避免依赖非稳定的函数引用。
+ */
+const layoutCache = new WeakMap<Track, TrackLayout>();
+
 export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): TrackLayout {
+  if (lookup === getPieceDef) {
+    const cached = layoutCache.get(track);
+    if (cached) return cached;
+  }
   const width = TRACK_WIDTH[track.rails];
   const pieces: PieceLayout[] = [];
   let pose = originPose();
@@ -155,12 +167,14 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
   // 高度按实际端口连接传播，而不是按数组顺序传递；自由摆放或拆开后才能实时更新颜色
   propagateHeights(pieces, width, portGraph);
 
-  return {
+  const layout: TrackLayout = {
     pieces,
     closure: checkClosure(pieces, portGraph),
     stats: computeStats(track, pieces),
     trackWidth: width,
   };
+  if (lookup === getPieceDef) layoutCache.set(track, layout);
+  return layout;
 }
 
 interface Port {
