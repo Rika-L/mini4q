@@ -35,7 +35,9 @@ export function parsePlan(markdown: string): Plan {
 
   const items: PlanItem[] = [];
   let doneCount = 0;
-  for (const line of section.split(/\r?\n/)) {
+  const lines = section.split(/\r?\n/);
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const line = lines[lineIndex]!;
     const match = ITEM_PATTERN.exec(line);
     if (!match) continue;
     const done = match[1] === "x";
