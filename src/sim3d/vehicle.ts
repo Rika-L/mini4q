@@ -88,10 +88,6 @@ const dynamicsOutputScratch: DynamicsOutput = {
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
 
-function forwardOf(yaw: number): Vec3 {
-  return { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
-}
-
 function angleDelta(from: number, to: number): number {
   let delta = (to - from) % (Math.PI * 2);
   if (delta > Math.PI) delta -= Math.PI * 2;
@@ -430,7 +426,9 @@ export class VehicleSimulation {
     if (frameState.grounded && frameSpeed < 0.5 && nearWall &&
         frameState.time >= this.nextWallIntentRefresh) {
       this.nextWallIntentRefresh = frameState.time + 0.1;
-      const guideAhead = this.guide.targetAhead(frameState.position, 1.1, forwardOf(frameState.yaw), frameState.position.y);
+      guideIntentFallbackScratch.x = Math.sin(frameState.yaw);
+      guideIntentFallbackScratch.z = Math.cos(frameState.yaw);
+      const guideAhead = this.guide.targetAhead(frameState.position, 1.1, guideIntentFallbackScratch, frameState.position.y);
       if (guideAhead) {
         const dx = guideAhead.x - frameState.position.x;
         const dz = guideAhead.z - frameState.position.z;
