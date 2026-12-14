@@ -30,6 +30,7 @@ const framingPointsCache = new WeakMap<KLVisualScene, KLPoint[]>();
 const drawablesCache = new WeakMap<KLVisualScene, Map<string, Drawable[]>>();
 const roadPrintModulesCache = new WeakMap<KLVisualScene, Set<string | undefined>>();
 type HighlightFace = { points: KLPoint[]; moduleId?: string; fromModuleId?: string };
+const EMPTY_FACES: readonly HighlightFace[] = Object.freeze([]);
 const highlightFacesCache = new WeakMap<KLVisualScene, Map<string, HighlightFace[]>>();
 const dropFacesCache = new WeakMap<KLVisualScene, KLVisualFace[]>();
 /** 高亮去重集合只在单次绘制内使用，跨帧复用避免选中时每次分配。 */
@@ -491,7 +492,7 @@ export function drawTrack3D(
     drawn.clear();
     const highlight = (uid: string | undefined) => {
       if (!uid) return;
-      for (const face of index.get(uid) || []) {
+      for (const face of index.get(uid) ?? EMPTY_FACES) {
         if (drawn.has(face)) continue;
         drawn.add(face);
         drawFace(ctx, face.points, "rgba(56, 189, 248, 0.6)", null, undefined, false, project);

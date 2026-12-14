@@ -138,6 +138,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const solidMeshes: Mesh[] = [];
   const connectedConnections = (layout.connections || []).filter((connection: any) => connection.connected);
   const solidMeshesByModule = new Map<string, Mesh[]>();
+  const emptyMeshes: Mesh[] = [];
   const meshesByModuleSortedCache = new Map<string, Mesh[]>();
   for (const mesh of visual.meshes) {
     if (!drawn.has(mesh.moduleId)) continue;
@@ -147,7 +148,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     else solidMeshesByModule.set(mesh.moduleId, [mesh]);
   }
   const meshesByModuleSorted = (moduleId: string): Mesh[] => {
-    const meshes = solidMeshesByModule.get(moduleId) || [];
+    const meshes = solidMeshesByModule.get(moduleId) ?? emptyMeshes;
     if (meshes.length <= 1) return meshes;
     let sorted = meshesByModuleSortedCache.get(moduleId);
     if (!sorted) {
@@ -471,6 +472,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     return ends;
   };
   const railLinesByModule = new Map<string, Line[]>();
+  const emptyLines: readonly Line[] = Object.freeze([]);
   for (const line of lines) {
     if (line.type !== "rail" || !line.moduleId) continue;
     const bucket = railLinesByModule.get(line.moduleId);
@@ -494,7 +496,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const top = centerOf(combined.map((item) => item.top));
       for (const item of combined) {
         item.face.points[item.topIndex] = top;
-        for (const line of railLinesByModule.get(item.face.moduleId) ?? []) {
+        for (const line of railLinesByModule.get(item.face.moduleId) ?? emptyLines) {
           const port = matchingFrom.includes(item) ? fromPort : toPort;
           const index = port === "inlet" ? 0 : line.points.length - 1;
           if (distance(line.points[index]!, item.top) < 0.001) line.points[index] = top;
@@ -654,7 +656,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     if (!drawn.has(piece.id)) continue;
     const def = moduleDefs[piece.catalogId] as any;
     if (def?.family !== "ramp") continue;
-    const meshes = solidMeshesByModule.get(piece.id) || [];
+    const meshes = solidMeshesByModule.get(piece.id) ?? emptyMeshes;
     const point = meshes[Math.floor(meshes.length / 2)]?.points;
     if (point?.length) {
       labels.push({
@@ -674,7 +676,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const labelIds = new Set(difficultyLabelModules(layout, moduleDefs).map((module: Module) => module.id));
   for (const piece of visual.modules) {
     if (!drawn.has(piece.id) || !labelIds.has(piece.id)) continue;
-    const meshes = solidMeshesByModule.get(piece.id) || [];
+    const meshes = solidMeshesByModule.get(piece.id) ?? emptyMeshes;
     const point = meshes[Math.floor(meshes.length / 2)]?.points;
     if (point?.length) {
       difficultyLabels.push({

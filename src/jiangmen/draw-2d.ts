@@ -282,6 +282,7 @@ function meshTopZ(mesh: Mesh): number {
 }
 
 const meshesByModuleCache = new WeakMap<KLLayout, Map<string, Mesh[]>>();
+const EMPTY_MESHES: Mesh[] = [];
 /** fourUp 模块按堆叠高度排序的结果只依赖 layout 与模块定义；每帧绘制复用，避免 slice+sort。 */
 const stackSortedMeshesCache = new WeakMap<KLLayout, Map<string, Mesh[]>>();
 function sortMeshesByStack(layout: KLLayout, meshes: Mesh[], def: Module): Mesh[] {
@@ -337,7 +338,7 @@ function meshesForModule(layout: KLLayout, module: Module): Mesh[] {
     }
     meshesByModuleCache.set(layout, index);
   }
-  return sortMeshesByStack(layout, index.get(module.id) || [], module);
+  return sortMeshesByStack(layout, index.get(module.id) ?? EMPTY_MESHES, module);
 }
 const rainbowChangerMeshesCache = new WeakMap<Module, Mesh[] | null>();
 
