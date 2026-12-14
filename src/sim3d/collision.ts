@@ -420,32 +420,6 @@ export class CollisionWorld {
     return corridorNormalScratch;
   }
 
-  /**
-   * Purely geometric look-ahead: find the road-surface point ahead that is closest
-   * to the car's current heading. This reads the visible road mesh only; it has no
-   * notion of lanes, pieces, entries or exits.
-   */
-  roadAhead(position: Vec3, forward: Vec3, radius: number, maxDistance = 1.5): Vec3 | null {
-    const right = { x: forward.z, y: 0, z: -forward.x };
-    let best: { score: number; point: Vec3 } | null = null;
-    for (let step = 2; step <= 8; step++) {
-      const distance = (step / 8) * maxDistance;
-      for (const lateral of [-2, -1, 0, 1, 2]) {
-        const offset = lateral * radius * 1.4;
-        const x = position.x + forward.x * distance + right.x * offset;
-        const z = position.z + forward.z * distance + right.z * offset;
-        const ground = this.sampleGround(x, z, position.y + 0.4, 0.8);
-        if (!ground) continue;
-        // Prefer near, centred samples that lie on roughly the same surface height.
-        const heightPenalty = Math.abs(ground.y - (position.y - 0.045)) * 4;
-        const score = distance + Math.abs(offset) * 0.4 + heightPenalty;
-        if (!best || score < best.score) {
-          best = { score, point: { x, y: ground.y, z } };
-        }
-      }
-    }
-    return best?.point ?? null;
-  }
 }
 
 function pointInTriangle2D(x: number, z: number, triangle: Triangle): boolean {
