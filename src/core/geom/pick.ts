@@ -17,12 +17,20 @@ const DEFAULT_TOLERANCE = 4;
 export function pickPiece(layout: TrackLayout, point: Point, options: PickOptions = {}): PieceLayout | null {
   const tolerance = options.tolerance ?? DEFAULT_TOLERANCE;
   const half = layout.trackWidth / 2;
+  const slack = half + tolerance;
   const pieces = layout.pieces;
   for (let i = pieces.length - 1; i >= 0; i--) {
     const piece = pieces[i];
     if (!piece.def || piece.samples.outline.length === 0) continue;
+    // 轮廓包围盒外扩容差后仍不包含该点，就不可能落在轮廓或中心线容差内，
+    // 先用包围盒排除远处模块，避免逐块跑多边形与折线判定。
+    const bounds = piece.bounds;
+    if (
+      point.x < bounds.minX - slack || point.x > bounds.maxX + slack ||
+      point.y < bounds.minY - slack || point.y > bounds.maxY + slack
+    ) continue;
     if (pointInPolygon(point, piece.samples.outline)) return piece;
-    if (tolerance > 0 && withinPolylineDistance(point, piece.samples.centerline, half + tolerance)) return piece;
+    if (tolerance > 0 && withinPolylineDistance(point, piece.samples.centerline, slack)) return piece;
   }
   return null;
 }
