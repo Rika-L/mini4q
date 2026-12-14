@@ -188,13 +188,14 @@ function darken(hex: string, factor: number): string {
 
 /** 全局调色板：在相邻锚点之间线性插值 */
 function paletteAt(heightMm: number): string {
+  const count = HEIGHT_STOPS.length;
   if (heightMm <= HEIGHT_STOPS[0]![0]) return HEIGHT_STOPS[0]![1];
-  for (let i = 1; i < HEIGHT_STOPS.length; i++) {
+  for (let i = 1; i < count; i++) {
     const [z0, c0] = HEIGHT_STOPS[i - 1]!;
     const [z1, c1] = HEIGHT_STOPS[i]!;
     if (heightMm <= z1) return mixColor(c0, c1, (heightMm - z0) / (z1 - z0));
   }
-  return HEIGHT_STOPS[HEIGHT_STOPS.length - 1]![1];
+  return HEIGHT_STOPS[count - 1]![1];
 }
 
 /** 起点模块：按车道位置在六色彩虹里取色 */
