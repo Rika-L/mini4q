@@ -10,7 +10,7 @@ import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-ge
 import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, type RenderPose } from "./vehicle";
 import { CorridorGuide } from "./corridor";
-import { followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
+import { cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followPositionTimeConstant, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
 import type { VehicleState, VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
 
@@ -28,6 +28,9 @@ const renderPoseScratch: RenderPose = {
   roll: 0,
 };
 const frameTelemetryScratch = { wallContacts: 0, wallImpulse: 0 };
+/** 相机跟随采样对象逐帧复用；stepFollowCameraYaw 只读不持有。 */
+const onboardCameraSampleScratch = { yaw: 0 };
+const followCameraSampleScratch = { yaw: 0, speed: 0 };
 const vehicleStateScratch: VehicleState = {
   position: { x: 0, y: 0, z: 0 },
   velocity: { x: 0, y: 0, z: 0 },
@@ -232,14 +235,15 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
       hasLastOnboardCarPosition.current = true;
       const delta = Math.min(rawDelta, 0.1);
       if (resetRealign.current) onboardYawState.current.ready = false;
+      onboardCameraSampleScratch.yaw = rawYaw;
       const yaw = stepFollowCameraYaw(
         onboardYawState.current,
-        { yaw: rawYaw },
+        onboardCameraSampleScratch,
         delta,
         // Tuning lives in onboardCameraOptions (camera-follow.ts): the time
         // constant and normal yaw cap scale with playback rate while lane/reset
         // realigning keeps a fixed, gentle cap.
-        onboardCameraOptions(rate, onboardRealigning && !resetRealign.current),
+        cachedOnboardCameraOptions(rate, onboardRealigning && !resetRealign.current),
       );
       temp.smoothedForward.set(Math.sin(yaw), 0, Math.cos(yaw));
       temp.eye.copy(temp.target).addScaledVector(temp.smoothedForward, 0.18);
@@ -286,11 +290,13 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
         // snap is visible during switching. Ease the heading within the same
         // frame-rate-independent rate cap used for ordinary following.
         const delta = Math.min(rawDelta, 0.1);
+        followCameraSampleScratch.yaw = rawYaw;
+        followCameraSampleScratch.speed = livePose.speed;
         stepFollowCameraYaw(
           cameraYawState.current,
-          { yaw: rawYaw, speed: livePose.speed },
+          followCameraSampleScratch,
           delta,
-          { teleportThreshold: Math.PI, ...followCameraOptions(rate, true) },
+          cachedTeleportFollowCameraOptions(rate, true),
         );
       }
       // Re-anchor position to the new spawn immediately. The heading is eased
@@ -307,7 +313,9 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
     // Position teleports and intentional lane/reset realignments are handled
     // above. A heading-only delta above PI/2 can still be a legitimate spawn
     // heading after reset, so never hard-snap it here; smoothing is stable.
-    stepFollowCameraYaw(cameraYawState.current, { yaw: rawYaw, speed: livePose.speed }, delta, { teleportThreshold: Math.PI, ...followCameraOptions(rate, false) });
+    followCameraSampleScratch.yaw = rawYaw;
+    followCameraSampleScratch.speed = livePose.speed;
+    stepFollowCameraYaw(cameraYawState.current, followCameraSampleScratch, delta, cachedTeleportFollowCameraOptions(rate, false));
     const cameraYaw = cameraYawState.current.yaw;
     const targetTimeConstant = followPositionTimeConstant(0.18, rate);
     const eyeTimeConstant = followPositionTimeConstant(0.24, rate);

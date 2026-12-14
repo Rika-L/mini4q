@@ -53,6 +53,17 @@ export function onboardCameraOptions(rate: number, realigning: boolean): FollowC
   };
 }
 
+const onboardOptionsCache = new Map<string, FollowCameraOptions>();
+/** 逐帧相机跟随复用调参对象；rate/realigning 取值有限，缓存命中即可免去每帧分配。 */
+export function cachedOnboardCameraOptions(rate: number, realigning: boolean): FollowCameraOptions {
+  const key = `${rate}|${realigning ? 1 : 0}`;
+  const cached = onboardOptionsCache.get(key);
+  if (cached) return cached;
+  const built = onboardCameraOptions(rate, realigning);
+  onboardOptionsCache.set(key, built);
+  return built;
+}
+
 /**
  * Chase camera tuning for a given playback rate.
  *
@@ -72,6 +83,28 @@ export function followCameraOptions(rate: number, realigning: boolean): FollowCa
     yawTimeConstant: (realigning ? 0.12 : 0.25) / safeRate,
     maxYawRate: realigning ? 8 : 8 * safeRate,
   };
+}
+
+const followOptionsCache = new Map<string, FollowCameraOptions>();
+/** 逐帧相机跟随复用调参对象；rate/realigning 取值有限，缓存命中即可免去每帧分配。 */
+export function cachedFollowCameraOptions(rate: number, realigning: boolean): FollowCameraOptions {
+  const key = `${rate}|${realigning ? 1 : 0}`;
+  const cached = followOptionsCache.get(key);
+  if (cached) return cached;
+  const built = followCameraOptions(rate, realigning);
+  followOptionsCache.set(key, built);
+  return built;
+}
+
+const teleportFollowOptionsCache = new Map<string, FollowCameraOptions>();
+/** 带 teleport 阈值的跟随调参，供每帧追尾相机复用。 */
+export function cachedTeleportFollowCameraOptions(rate: number, realigning: boolean): FollowCameraOptions {
+  const key = `${rate}|${realigning ? 1 : 0}`;
+  const cached = teleportFollowOptionsCache.get(key);
+  if (cached) return cached;
+  const built: FollowCameraOptions = { teleportThreshold: Math.PI, ...followCameraOptions(rate, realigning) };
+  teleportFollowOptionsCache.set(key, built);
+  return built;
 }
 
 /**
