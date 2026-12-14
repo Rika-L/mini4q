@@ -758,7 +758,8 @@ export function boxIntersectsPolygon(box: Box, polygon: ScreenPoint[] | undefine
     }
     if (inside) return true;
   }
-  for (const point of polygon) {
+  for (let pointIndex = 0; pointIndex < polygon.length; pointIndex++) {
+    const point = polygon[pointIndex]!;
     if (point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY) return true;
   }
   const from = boxEdgeFrom;
