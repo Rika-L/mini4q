@@ -184,8 +184,10 @@ export class CorridorGuide {
     // on the upper deck latch onto a waypoint on the lower deck, steering
     // toward a target a metre below and eventually spinning the chassis.
     const score = (point: Vec3): number => {
-      const flat = distance2D(point, position);
-      return Math.hypot(flat, (point.y - position.y) * 1.5);
+      const dx = point.x - position.x;
+      const dy = (point.y - position.y) * 1.5;
+      const dz = point.z - position.z;
+      return dx * dx + dy * dy + dz * dz;
     };
     let bestIndex = this.cursor;
     let bestDistance = Infinity;
@@ -206,7 +208,7 @@ export class CorridorGuide {
     // car is physically on the upper deck. A full scan also finds the upper
     // waypoint, whose height penalty makes it the correct best candidate.
     const heightMismatch = carY !== undefined && Math.abs(this.waypoints[bestIndex]!.y - carY) > 0.3;
-    if (bestDistance > 1.2 || heightMismatch) {
+    if (bestDistance > 1.2 * 1.2 || heightMismatch) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
         const distance = score(this.waypoints[index]!);
