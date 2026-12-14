@@ -351,7 +351,8 @@ function buildFlatLayout(layout: any) {
     );
   }
 
-  const adjacency = new Map<string, any[]>(layout.modules.map((piece: Module) => [piece.id, []]));
+  const adjacency = new Map<string, any[]>();
+  for (const piece of layout.modules) adjacency.set(piece.id, []);
   for (const connection of layout.connections) {
     if (!connection.connected) continue;
     const ownPort = connection.fromPort || "outlet";
