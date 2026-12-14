@@ -532,11 +532,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const coverGroups = new Map<string, Map<string, Face[]>>();
   for (const face of faces) {
     const key = `${face.moduleId}:${face.type}`;
-    if (!coverGroups.has(key)) coverGroups.set(key, new Map());
-    const group = coverGroups.get(key)!;
+    let group = coverGroups.get(key);
+    if (!group) coverGroups.set(key, (group = new Map()));
     const laneKey = `${face.laneIndex ?? ""}:${face.wallSide || ""}`;
-    if (!group.has(laneKey)) group.set(laneKey, []);
-    group.get(laneKey)!.push(face);
+    let bucket = group.get(laneKey);
+    if (!bucket) group.set(laneKey, (bucket = []));
+    bucket.push(face);
   }
   const facesAtEdges = (type: string, moduleId: string, port: string) => {
     const groups = coverGroups.get(`${moduleId}:${type}`) || new Map<string, Face[]>();
