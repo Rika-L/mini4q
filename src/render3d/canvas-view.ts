@@ -20,6 +20,9 @@ export function createCanvasFreeView(): CanvasFreeView {
   return { yaw: Math.PI / 5, zoom: CANVAS_MIN_ZOOM, viewport: { x: 0, y: 0 } };
 }
 
+/** 缩放/平移的中间视口缓冲：钳制后结果同步写入 out，不跨调用持有。 */
+const viewportScratch: CanvasViewport = { x: 0, y: 0 };
+
 export function clampCanvasZoom(zoom: number): number {
   if (!Number.isFinite(zoom)) return CANVAS_MIN_ZOOM;
   return Math.min(CANVAS_MAX_ZOOM, Math.max(CANVAS_MIN_ZOOM, zoom));
@@ -62,10 +65,9 @@ export function zoomCanvasViewport(
   const ratio = to / from;
   const centerX = width / 2;
   const centerY = height / 2;
-  return clampCanvasViewport(width, height, to, {
-    x: pointer.x - centerX - (pointer.x - centerX - viewport.x) * ratio,
-    y: pointer.y - centerY - (pointer.y - centerY - viewport.y) * ratio,
-  }, out);
+  viewportScratch.x = pointer.x - centerX - (pointer.x - centerX - viewport.x) * ratio;
+  viewportScratch.y = pointer.y - centerY - (pointer.y - centerY - viewport.y) * ratio;
+  return clampCanvasViewport(width, height, to, viewportScratch, out);
 }
 
 export function panCanvasViewport(
@@ -77,10 +79,9 @@ export function panCanvasViewport(
   dy: number,
   out: CanvasViewport = { x: 0, y: 0 },
 ): CanvasViewport {
-  return clampCanvasViewport(width, height, zoom, {
-    x: viewport.x + (Number.isFinite(dx) ? dx : 0),
-    y: viewport.y + (Number.isFinite(dy) ? dy : 0),
-  }, out);
+  viewportScratch.x = viewport.x + (Number.isFinite(dx) ? dx : 0);
+  viewportScratch.y = viewport.y + (Number.isFinite(dy) ? dy : 0);
+  return clampCanvasViewport(width, height, zoom, viewportScratch, out);
 }
 
 /** 原地更新指针记录，返回本帧相对上一帧的位移。传入 out 可复用结果对象。 */
