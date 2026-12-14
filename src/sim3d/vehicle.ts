@@ -8,7 +8,7 @@ import {
   type VehicleState,
   type Vec3,
 } from "./freebody-types";
-import { stepDynamics, surfaceFrame } from "./vehicle-dynamics";
+import { stepDynamics, surfaceFrame, type DynamicsInput } from "./vehicle-dynamics";
 
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
@@ -41,6 +41,17 @@ const CORNER_SCRUB_RATE = 0.4;
 export const MAX_VISUAL_TILT = Math.PI / 18;
 /** Maximum chassis yaw-change per fixed substep, shared by all steering sources. */
 const MAX_YAW_STEP = 3.2 / 240;
+const dynamicsInput: DynamicsInput = {
+  forwardSpeed: 0,
+  lateralSpeed: 0,
+  yawRate: 0,
+  wheelbase: WHEELBASE,
+  powered: false,
+  braking: false,
+  surface: null,
+  params: DEFAULT_PHYSICS_PARAMS,
+  dt: FIXED_STEP,
+};
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const scale = (a: Vec3, factor: number): Vec3 => ({ x: a.x * factor, y: a.y * factor, z: a.z * factor });
@@ -520,17 +531,15 @@ export class VehicleSimulation {
       let steeredRight = right;
 
       const surface = surfaceFrame(ground.normal, state.yaw);
-      const dynamics = stepDynamics({
-        forwardSpeed,
-        lateralSpeed,
-        yawRate: state.yawRate,
-        wheelbase: WHEELBASE,
-        powered: this.powered,
-        braking: this.braking,
-        surface,
-        params,
-        dt,
-      });
+      dynamicsInput.forwardSpeed = forwardSpeed;
+      dynamicsInput.lateralSpeed = lateralSpeed;
+      dynamicsInput.yawRate = state.yawRate;
+      dynamicsInput.powered = this.powered;
+      dynamicsInput.braking = this.braking;
+      dynamicsInput.surface = surface;
+      dynamicsInput.params = params;
+      dynamicsInput.dt = dt;
+      const dynamics = stepDynamics(dynamicsInput);
       forwardSpeed = dynamics.forwardSpeed;
       lateralSpeed = dynamics.lateralSpeed;
       this.corneringGripLimit = dynamics.lateralGripLimit;
