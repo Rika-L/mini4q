@@ -21,6 +21,9 @@ type CrossingZone = { lower?: string; upper?: string; minX: number; maxX: number
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2;
 const ZERO_VIEWPORT: ScreenPoint = { x: 0, y: 0 };
+const AUTO_YAW_PITCH = Math.PI / 6;
+const AUTO_YAW_SIN_PITCH = Math.sin(AUTO_YAW_PITCH);
+const AUTO_YAW_COS_PITCH = Math.cos(AUTO_YAW_PITCH);
 
 const zOf = (point: KLPoint) => Number(point.z) || 0;
 
@@ -115,10 +118,6 @@ function resolveAutoYaw(scene: KLVisualScene, points: KLPoint[], width: number, 
   if (cached !== undefined) return cached;
   const yaw0 = Math.PI / 5;
   const padding = scene.moduleCount > 1 ? 1 : 16;
-  const pitch = Math.PI / 6;
-  const sinPitch = Math.sin(pitch);
-  const cosPitch = Math.cos(pitch);
-  const pointZ = points.map(zOf);
   let best = -Infinity;
   let yaw = yaw0;
   for (let degrees = -85; degrees <= 85; degrees += 5) {
@@ -133,7 +132,7 @@ function resolveAutoYaw(scene: KLVisualScene, points: KLPoint[], width: number, 
     for (let index = 0; index < points.length; index++) {
       const point = points[index]!;
       const x = cos * point.x - sin * point.y;
-      const y = (sin * point.x + cos * point.y) * sinPitch - cosPitch * pointZ[index]!;
+      const y = (sin * point.x + cos * point.y) * AUTO_YAW_SIN_PITCH - AUTO_YAW_COS_PITCH * zOf(point);
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
