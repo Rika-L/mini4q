@@ -359,7 +359,10 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
 
     // 排序比较器里 priority 会被调用 O(n log n) 次；每项只依赖目标模块，先算好。
     const priorities = new Map<Misalignment, number>();
-    for (const item of current) priorities.set(item, priority(layout, item));
+    for (let itemIndex = 0; itemIndex < current.length; itemIndex++) {
+      const item = current[itemIndex]!;
+      priorities.set(item, priority(layout, item));
+    }
     const candidates = [...current].sort(
       (a, b) => priorities.get(a)! - priorities.get(b)! || a.gap - b.gap || a.headingDiff - b.headingDiff || b.index - a.index,
     );
