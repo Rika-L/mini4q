@@ -748,7 +748,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   for (const piece of visual.modules) {
     if (!drawn.has(piece.id) || !ROAD_PRINT_LABELS[piece.catalogId]) continue;
     const meshes = meshesByModuleSorted(piece.id);
-    roadPrints.push(...roadPrintFaces(piece.catalogId, meshes, "3d").map((face) => ({ ...face, moduleId: piece.id })));
+    for (const face of roadPrintFaces(piece.catalogId, meshes, "3d")) {
+      roadPrints.push({ ...face, moduleId: piece.id });
+    }
   }
 
   const labelIds = new Set(difficultyLabelModules(layout, moduleDefs).map((module: Module) => module.id));
