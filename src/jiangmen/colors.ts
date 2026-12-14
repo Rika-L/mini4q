@@ -27,6 +27,7 @@ const HEIGHT_TABLE: Array<[number, string]> = [
   [300, "#EEA154"],
   [450, "#CBB3ED"],
 ];
+const LAST_HEIGHT_COLOR = HEIGHT_TABLE[HEIGHT_TABLE.length - 1]![1];
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -74,7 +75,7 @@ function paletteColor(value: number): string {
       return mix(previous[1], entry[1], clamp01((value - previous[0]) / (limit - previous[0])));
     }
   }
-  return HEIGHT_TABLE.at(-1)![1];
+  return LAST_HEIGHT_COLOR;
 }
 
 /** 起点五条车道由左到右依次：白、黄、红、蓝、绿 */
