@@ -663,7 +663,7 @@ export class VehicleSimulation {
     state.position.y += state.velocity.y * dt;
     state.position.z += state.velocity.z * dt;
 
-    const preWallForwardSpeed = dot(state.velocity, forwardOf(state.yaw));
+    const preWallForwardSpeed = state.velocity.x * Math.sin(state.yaw) + state.velocity.z * Math.cos(state.yaw);
     const preWallHorizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
     const wall = this.world.resolveWalls(
       state.position, state.velocity, BODY_RADIUS, params.wallFriction, params.restitution, dt, SOFT_WALL_IMPULSE,
