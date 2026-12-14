@@ -275,7 +275,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     outletPortKeys.set(piece.id, `${piece.id}:outlet`);
   }
 
-  for (const mesh of solidMeshes) {
+  for (let meshIndex = 0; meshIndex < solidMeshes.length; meshIndex++) {
+    const mesh = solidMeshes[meshIndex]!;
     const piece = moduleById.get(mesh.moduleId)!;
     const def = moduleDefs[piece.catalogId] as any;
     if (!def?.databaseShape) continue;
@@ -806,7 +807,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     addCovers("wall", "seam-wall-cover", 4);
   }
 
-  for (const piece of visual.modules) {
+  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
+    const piece = visual.modules[pieceIndex]!;
     if (!drawn.has(piece.id)) continue;
     const def = moduleDefs[piece.catalogId] as any;
     const shape = def?.databaseShape;
@@ -816,7 +818,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const fallbackZ = (piece.visualBank ? piece.visualBank.baseZ : piece.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
     const lowerCap = (point: Point): Point => (shape.intentionalClearance || piece.visualBank ? { ...point, z: point.z - shell } : { ...point, z: fallbackZ });
     const perLane = shape.kind === "cliff" || shape.kind === "single-side-jump" ? meshesByModuleSorted(piece.id) : null;
-    for (const port of PORT_NAMES) {
+    for (let portIndex = 0; portIndex < PORT_NAMES.length; portIndex++) {
+      const port = PORT_NAMES[portIndex]!;
       const portKey = `${piece.id}:${port}`;
       if (connectedPorts.has(portKey) || visuallyJoinedCliffPorts.has(portKey)) continue;
       if (shape.kind === "single-side-jump" && port === "outlet") {
