@@ -11,6 +11,9 @@ import { extraSelectedUids } from "@/state/selection";
 import { CanvasContextMenu } from "./canvas-context-menu";
 import { useCanvasGestures, type ScreenRect } from "./use-canvas-gestures";
 
+/** 框选虚线样式跨帧复用，避免框选期间每帧分配。 */
+const MARQUEE_DASH = [5, 4];
+
 /**
  * 2D 画布：绘制赛道与交互叠加层。
  *
@@ -215,7 +218,7 @@ export function TrackCanvas() {
         const { x, y, w, h } = box.rect;
         const color = box.mode === "remove" ? "#dc2626" : box.mode === "add" ? "#2563eb" : "#16a34a";
         ctx.save();
-        ctx.setLineDash([5, 4]);
+        ctx.setLineDash(MARQUEE_DASH);
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.5;
         ctx.strokeRect(x, y, w, h);
