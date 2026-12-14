@@ -76,15 +76,16 @@ function chainFromPort(layout: any, connections: any[], anchor: { module: Module
     piece = layout.modules.find((item: Module) => item.id === nextId);
   }
 
-  const lengths = chain.map(({ module: item }) =>
-    Math.max(
-      (item.centerline || []).reduce((sum: number, point: Point, index: number, list: Point[]) => {
-        if (!index) return sum;
-        return sum + Math.hypot(point.x - list[index - 1]!.x, point.y - list[index - 1]!.y);
-      }, 0),
-      1e-6,
-    ),
-  );
+  const lengths = chain.map(({ module: item }) => {
+    const centerline = item.centerline || [];
+    let length = 0;
+    for (let index = 1; index < centerline.length; index++) {
+      const point = centerline[index]!;
+      const previous = centerline[index - 1]!;
+      length += Math.hypot(point.x - previous.x, point.y - previous.y);
+    }
+    return Math.max(length, 1e-6);
+  });
   return { chain, lengths, total: lengths.reduce((sum: number, value: number) => sum + value, 0) };
 }
 
