@@ -34,6 +34,7 @@ const familyCatalogCache = new WeakMap<TrackLayout, Record<string, KLCatalogDef>
 /** 接缝的静态几何：端口位置与切线方向只依赖布局，相机变化只影响屏幕中心。 */
 type JoinedSeam = { x: number; y: number; ax: number; ay: number; bx: number; by: number };
 const joinedSeamsCache = new WeakMap<TrackLayout, JoinedSeam[]>();
+const seamLuminance = (data: Uint8ClampedArray, o: number): number => (data[o]! * 299 + data[o + 1]! * 587 + data[o + 2]! * 114) / 1000;
 /** 可选网格步长（厘米），网格模式下每帧查找，提为模块常量免重复分配。 */
 const GRID_STEPS = [1, 5, 10, 20, 50, 100];
 
@@ -251,7 +252,6 @@ function blendJoinedSeams(
     const bottom = Math.min(canvasHeight, cy + seamRadius + 1);
     if (right <= left || bottom <= top) continue;
     const image = ctx.getImageData(left, top, right - left, bottom - top);
-    const luminance = (o: number) => (image.data[o]! * 299 + image.data[o + 1]! * 587 + image.data[o + 2]! * 114) / 1000;
 
     for (let y = top; y < bottom; y++) {
       for (let x = left; x < right; x++) {
@@ -269,8 +269,8 @@ function blendJoinedSeams(
         if (roX < left || roX >= right || roY < top || roY >= bottom) continue;
         const lo = ((loY - top) * image.width + (loX - left)) * 4;
         const ro = ((roY - top) * image.width + (roX - left)) * 4;
-        const center = luminance(o);
-        if (center >= Math.min(luminance(lo), luminance(ro)) - 18) continue;
+        const center = seamLuminance(image.data, o);
+        if (center >= Math.min(seamLuminance(image.data, lo), seamLuminance(image.data, ro)) - 18) continue;
         for (let c = 0; c < 3; c++) image.data[o + c] = (image.data[lo + c]! + image.data[ro + c]!) / 2;
       }
     }
