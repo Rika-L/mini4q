@@ -564,7 +564,7 @@ export class VehicleSimulation {
       let steeredForward = forward;
       let steeredRight = right;
 
-      const surface = surfaceFrame(ground.normal, state.yaw, this.surfaceScratch);
+      const surface = surfaceFrame(ground.normal, state.yaw, this.surfaceScratch, forward.x, forward.z);
       dynamicsInput.forwardSpeed = forwardSpeed;
       dynamicsInput.lateralSpeed = lateralSpeed;
       dynamicsInput.yawRate = state.yawRate;
@@ -867,10 +867,10 @@ export class VehicleSimulation {
     const airborneNow = landingGap > GROUND_SNAP && (landingGap > 0.12 || !afterGround);
     if (afterGround && !airborneNow && state.velocity.y <= 2.5) {
       state.position.y = afterGround.y + RIDE_HEIGHT;
-      const afterSurface = surfaceFrame(afterGround.normal, state.yaw, this.landingSurfaceScratch);
       const landingImpactSpeed = -state.velocity.y;
       const landingSin = Math.sin(state.yaw);
       const landingCos = Math.cos(state.yaw);
+      const afterSurface = surfaceFrame(afterGround.normal, state.yaw, this.landingSurfaceScratch, landingSin, landingCos);
       state.velocity.y = surfaceFollowRate(
         state.velocity.x * landingSin + state.velocity.z * landingCos,
         afterSurface,

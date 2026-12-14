@@ -58,6 +58,8 @@ export function surfaceFrame(
   normal: { x: number; y: number; z: number },
   heading: number,
   out?: SurfaceFrame,
+  forwardX = Math.sin(heading),
+  forwardZ = Math.cos(heading),
 ): SurfaceFrame {
   const result = out ?? {
     forward: { x: 0, z: 0 },
@@ -66,8 +68,8 @@ export function surfaceFrame(
     lateralNormal: 0,
     lateralSlope: 0,
   };
-  result.forward.x = Math.sin(heading);
-  result.forward.z = Math.cos(heading);
+  result.forward.x = forwardX;
+  result.forward.z = forwardZ;
   const normalY = Math.max(0.2, normal.y);
   result.normal.x = normal.x;
   result.normal.y = normalY;
