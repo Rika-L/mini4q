@@ -1058,9 +1058,11 @@ function renderDifficultyLabels(
     const legendFont = 8 * unit;
     const lineHeight = 12 * unit;
     const measure = ctx.measureText ? (text: string) => ctx.measureText(text) : null;
+    const legendLabels: string[] = [];
+    for (const item of layout.fallback) legendLabels.push(`${item.number}. ${item.text}`);
     let legendWidth = 0;
-    for (const item of layout.fallback) {
-      const width = measureLabelWidth(measure, `${item.number}. ${item.text}`, legendFont) + 14 * unit;
+    for (const label of legendLabels) {
+      const width = measureLabelWidth(measure, label, legendFont) + 14 * unit;
       if (width > legendWidth) legendWidth = width;
     }
     const legendHeight = layout.fallback.length * lineHeight + 7 * unit;
@@ -1076,8 +1078,8 @@ function renderDifficultyLabels(
     ctx.font = `600 ${legendFont}px sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    layout.fallback.forEach((item, index) => {
-      ctx.fillText(`${item.number}. ${item.text}`, legendX + 6 * unit, legendY + 5 * unit + index * lineHeight);
+    legendLabels.forEach((label, index) => {
+      ctx.fillText(label, legendX + 6 * unit, legendY + 5 * unit + index * lineHeight);
     });
   }
 }
