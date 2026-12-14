@@ -632,7 +632,6 @@ export class VehicleSimulation {
       // alignment above intentionally keeps the higher threshold.
       if (state.grounded && horizontalSpeed > 0.05 && wall.normal) {
         const tangent = { x: -wall.normal.z, y: 0, z: wall.normal.x };
-        const currentForward = forwardOf(state.yaw);
         // When the chassis points into a wall, the forward/tangent dot
         // product is near zero and its sign is numerical noise. Use the
         // corridor target heading, which remains valid while the wall owns
