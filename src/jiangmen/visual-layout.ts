@@ -394,7 +394,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const startLetter = labels.some(([text]: [string, number]) => text === "A") ? "A" : "B";
   const letterMap = new Map<string, string>();
   const adjacency = new Map<string, any[]>((layout.modules || []).map((item: Module) => [item.id, []]));
-  for (const connection of (layout.connections || []).filter((item: KLConnection) => item.connected)) {
+  for (const connection of layout.connections || []) {
+    if (!connection.connected) continue;
     adjacency.get(connection.from)?.push(connection.to);
     adjacency.get(connection.to)?.push(connection.from);
   }
