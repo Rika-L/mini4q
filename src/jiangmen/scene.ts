@@ -344,12 +344,24 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       let cutStart = Infinity;
       let cutEnd = -Infinity;
       for (let index = 1; index <= lastIndex; index++) {
-        const quad = [mesh.left[index - 1]!, mesh.left[index]!, mesh.right[index]!, mesh.right[index - 1]!];
-        if (
-          localCrossings.some((zone: any) =>
-            quad.some((point: Point) => point.x >= zone.minX && point.x <= zone.maxX && point.y >= zone.minY && point.y <= zone.maxY),
-          )
-        ) {
+        const quadLeft0 = mesh.left[index - 1]!;
+        const quadLeft1 = mesh.left[index]!;
+        const quadRight0 = mesh.right[index - 1]!;
+        const quadRight1 = mesh.right[index]!;
+        let crossingHit = false;
+        for (let zoneIndex = 0; zoneIndex < localCrossings.length; zoneIndex++) {
+          const zone = localCrossings[zoneIndex]!;
+          if (
+            (quadLeft0.x >= zone.minX && quadLeft0.x <= zone.maxX && quadLeft0.y >= zone.minY && quadLeft0.y <= zone.maxY) ||
+            (quadLeft1.x >= zone.minX && quadLeft1.x <= zone.maxX && quadLeft1.y >= zone.minY && quadLeft1.y <= zone.maxY) ||
+            (quadRight0.x >= zone.minX && quadRight0.x <= zone.maxX && quadRight0.y >= zone.minY && quadRight0.y <= zone.maxY) ||
+            (quadRight1.x >= zone.minX && quadRight1.x <= zone.maxX && quadRight1.y >= zone.minY && quadRight1.y <= zone.maxY)
+          ) {
+            crossingHit = true;
+            break;
+          }
+        }
+        if (crossingHit) {
           cutStart = Math.min(cutStart, index - 1);
           cutEnd = Math.max(cutEnd, index);
         }
