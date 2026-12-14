@@ -163,7 +163,7 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
 function boundsOf(module: Module) {
   const points = module.boundaries?.flat() || [];
   return points.reduce(
-    (acc: any, point: Point) => ({
+    (acc: { minX: number; maxX: number; minY: number; maxY: number }, point: Point) => ({
       minX: Math.min(acc.minX, point.x),
       maxX: Math.max(acc.maxX, point.x),
       minY: Math.min(acc.minY, point.y),
