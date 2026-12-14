@@ -12,7 +12,7 @@ describe("2D取色实际传入的高度", () => {
   it("被抬高的直道5条车道收到不同高度", () => {
     const raw = JSON.parse(fs.readFileSync("C:/Users/Administrator/ego/slope-colors-20261210/track1111.mini4qu.json", "utf8"));
     const kl = buildTrackLayout(buildLayout(trackSchema.parse(raw)), TRACK_CATALOG);
-    const painted = withWorldBaseZ(kl, TRACK_CATALOG);
+    const painted = withWorldBaseZ(kl);
     const original = surfaceColors.surfaceColor;
     const seen: number[] = [];
     (surfaceColors as unknown as { surfaceColor: (s: unknown, z: number, t: number) => string }).surfaceColor = ((shape: unknown, z: number) => {

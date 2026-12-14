@@ -114,7 +114,7 @@ const colorModule = surfaceColors as unknown as { surfaceColor: SurfaceColorFn }
 
 const heightLayoutCache = new WeakMap<KLLayout, KLLayout>();
 
-export function withWorldBaseZ(layout: KLLayout, _catalog: Record<string, KLCatalogDef>): KLLayout {
+export function withWorldBaseZ(layout: KLLayout): KLLayout {
   const cached = heightLayoutCache.get(layout);
   if (cached) return cached;
   // 横坡弯道在昆仑场景里由 visualBank 整体抬升，下游模块随之被抬高；求解层的高度传播
@@ -335,7 +335,7 @@ export function drawJiangmenTrack2D(
     ctx,
     size.width,
     size.height,
-    heightMode ? withWorldBaseZ(klLayout, drawCatalog) : klLayout,
+    heightMode ? withWorldBaseZ(klLayout) : klLayout,
     heightMode ? drawCatalog : familyCatalog(layout),
     {
       transform: transformScratch,
