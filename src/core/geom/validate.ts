@@ -134,7 +134,8 @@ function checkOverlaps(pieces: PieceRow[], joinedPairs: Array<[number, number]>,
   // 用数值编码代替 `${a}-${b}` 字符串：模块下标不会超过 65535，
   // 内层循环只有真正包围盒相交时才需要构造键，省去每对模块一次字符串分配。
   const joinKey = (a: number, b: number) => a * 65536 + b;
-  const joined = new Set(joinedPairs.map(([a, b]) => joinKey(Math.min(a, b), Math.max(a, b))));
+  const joined = new Set<number>();
+  for (const [a, b] of joinedPairs) joined.add(joinKey(Math.min(a, b), Math.max(a, b)));
   for (let i = 0; i < pieces.length; i++) {
     const a = pieces[i];
     if (!a.def) continue;
