@@ -172,10 +172,19 @@ function overlapsBounds(a: { minX: number; maxX: number; minY: number; maxY: num
 /** 两个模块相交处的最小高度差；不相交时返回 null */
 function minHeightGap(a: PieceRow, b: PieceRow, trackWidth: number): number | null {
   let best: number | null = null;
-  const linesA = [a.samples.left, a.samples.centerline, a.samples.right];
-  const linesB = [b.samples.left, b.samples.centerline, b.samples.right];
+  const linesA = reusableLinesA;
+  const linesB = reusableLinesB;
+  linesA[0] = a.samples.left;
+  linesA[1] = a.samples.centerline;
+  linesA[2] = a.samples.right;
+  linesB[0] = b.samples.left;
+  linesB[1] = b.samples.centerline;
+  linesB[2] = b.samples.right;
   // 同一条 B 折线会被三条 A 折线各扫一遍，预先把 B 每条线段的包围盒算好复用。
-  const boundsB = linesB.map(lineBounds);
+  const boundsB = reusableBoundsB;
+  boundsB[0] = lineBounds(linesB[0]!);
+  boundsB[1] = lineBounds(linesB[1]!);
+  boundsB[2] = lineBounds(linesB[2]!);
   for (const la of linesA) {
     for (let lineIndex = 0; lineIndex < linesB.length; lineIndex++) {
       const gap = polylineGap(la, linesB[lineIndex]!, boundsB[lineIndex]!);
@@ -190,6 +199,11 @@ function minHeightGap(a: PieceRow, b: PieceRow, trackWidth: number): number | nu
   }
   return best;
 }
+
+/** 同步校验中 minHeightGap 逐对调用，复用三条线的容器避免每对分配。 */
+const reusableLinesA: Sample[][] = [[], [], []];
+const reusableLinesB: Sample[][] = [[], [], []];
+const reusableBoundsB: SegmentBounds[][] = [[], [], []];
 
 /** 两个模块中心线之间的最小高度差 */
 function minCenterlineGap(a: PieceRow, b: PieceRow, trackWidth: number): number {
