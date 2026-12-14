@@ -61,6 +61,13 @@ function isContinuingEdit(kind: EditBatch["kind"], delta: string, now: number): 
   return continuing;
 }
 
+/** 选中索引转 uid 集合：旋转/平移/复制共用，预分配避免每次 map 中间数组。 */
+function selectedUids(track: Track, indices: number[]): Set<string> {
+  const uids = new Set<string>();
+  for (const index of indices) uids.add(track.pieces[index]!.uid);
+  return uids;
+}
+
 const RENDERER_STORAGE_KEY = "mini4qu.rendererId";
 
 /** 渲染器选择的默认值。SSR 与客户端首屏必须一致，否则 hydration 会不匹配 */
@@ -822,7 +829,7 @@ export const useEditorStore = create<EditorState>()(
         finishDragOfSelected(get);
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
-        const uids = new Set(indices.map((index) => get().track.pieces[index]!.uid));
+        const uids = selectedUids(get().track, indices);
         set({ track: rotatePieces(get().track, uids, delta) });
       },
 
@@ -831,7 +838,7 @@ export const useEditorStore = create<EditorState>()(
         finishDragOfSelected(get);
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
-        const uids = new Set(indices.map((index) => get().track.pieces[index]!.uid));
+        const uids = selectedUids(get().track, indices);
         const currentTrack = get().track;
         const now = Date.now();
         const continuing = editBatch !== null
@@ -854,7 +861,7 @@ export const useEditorStore = create<EditorState>()(
         finishDragOfSelected(get);
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
-        const uids = new Set(indices.map((index) => get().track.pieces[index]!.uid));
+        const uids = selectedUids(get().track, indices);
         const result = duplicatePieces(get().track, uids);
         if (!result) return;
         const resultIndices = trackPieceIndex(result.track);
