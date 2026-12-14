@@ -295,7 +295,9 @@ function buildFlatLayout(layout: any) {
     const queue = [piece.id];
     for (let index = 0; index < queue.length; index++) {
       const current = moduleMap.get(queue[index]!)!;
-      for (const link of adjacency.get(queue[index]!) || []) {
+      const links = adjacency.get(queue[index]!);
+      if (!links) continue;
+      for (const link of links) {
         if (visited.has(link.id)) continue;
         visited.add(link.id);
         queue.push(link.id);
@@ -403,7 +405,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     const id = componentQueue.shift()!;
     if (connectedIds.has(id)) continue;
     connectedIds.add(id);
-    for (const next of adjacency.get(id) || []) componentQueue.push(next);
+    const nexts = adjacency.get(id);
+    if (nexts) for (const next of nexts) componentQueue.push(next);
   }
   const componentStarts = (layout.modules || []).filter(
     (item: Module) => connectedIds.has(item.id) && (item.catalogId === "start" || item.catalogId === "start-120"),
@@ -424,7 +427,9 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     const id = orderedQueue.shift()!;
     if (ordered.has(id)) continue;
     ordered.add(id);
-    for (const next of adjacency.get(id) || []) {
+    const nexts = adjacency.get(id);
+    if (!nexts) continue;
+    for (const next of nexts) {
       if (sameKindSet.has(next)) orderedQueue.push(next);
     }
   }
@@ -443,7 +448,9 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     visited.add(id);
     const current = moduleMap.get(id);
     if (!current || !sameKind(current)) continue;
-    for (const next of adjacency.get(id) || []) {
+    const nexts = adjacency.get(id);
+    if (!nexts) continue;
+    for (const next of nexts) {
       if (visited.has(next) || !letterMap.has(id)) continue;
       const nextModule = moduleMap.get(next);
       if (!nextModule || !sameKind(nextModule)) continue;
@@ -494,7 +501,9 @@ export function bankedCurveVisuals(layout: any) {
       const group = [piece.id];
       componentVisited.add(piece.id);
       for (let index = 0; index < group.length; index++) {
-        for (const link of adjacency.get(group[index]!) || []) {
+        const links = adjacency.get(group[index]!);
+        if (!links) continue;
+        for (const link of links) {
           if (componentVisited.has(link.id)) continue;
           const neighbor = oldModuleIds.get(link.id)!;
           const current = oldModuleIds.get(group[index]!)!;
