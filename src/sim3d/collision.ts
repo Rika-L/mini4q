@@ -191,7 +191,9 @@ export class CollisionWorld {
   sampleGround(x: number, z: number, fromY: number, maxDistance = 3, preferredY?: number): { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null {
     let best: { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null = null;
     let bestScore = Infinity;
-    for (const triangle of this.near(x, z, CELL_SIZE)) {
+    const nearbyRoad = this.near(x, z, CELL_SIZE);
+    for (let triangleIndex = 0; triangleIndex < nearbyRoad.length; triangleIndex++) {
+      const triangle = nearbyRoad[triangleIndex]!;
       if (triangle.kind !== "road") continue;
       if (x < triangle.minX - 1e-6 || x > triangle.maxX + 1e-6 || z < triangle.minZ - 1e-6 || z > triangle.maxZ + 1e-6) continue;
       const flip = triangle.normal.y < 0;
@@ -248,7 +250,9 @@ export class CollisionWorld {
       let touched = false;
       const corrections = this.correctionsScratch;
       corrections.clear();
-      for (const triangle of this.near(position.x, position.z, radius + 0.05)) {
+      const nearbyWalls = this.near(position.x, position.z, radius + 0.05);
+      for (let triangleIndex = 0; triangleIndex < nearbyWalls.length; triangleIndex++) {
+        const triangle = nearbyWalls[triangleIndex]!;
         if (triangle.kind !== "wall") continue;
         if (triangle.crossable) continue;
         if (position.y > triangle.maxY + radius || position.y < triangle.minY - radius) continue;
@@ -368,7 +372,8 @@ export class CollisionWorld {
       // the velocity that is actually free along all contacted wall planes.
       let freeX = velocity.x;
       let freeZ = velocity.z;
-      for (const normal of frictionNormals) {
+      for (let normalIndex = 0; normalIndex < frictionNormals.length; normalIndex++) {
+        const normal = frictionNormals[normalIndex]!;
         const intoWall = freeX * normal.x + freeZ * normal.z;
         freeX -= intoWall * normal.x;
         freeZ -= intoWall * normal.z;
@@ -379,7 +384,8 @@ export class CollisionWorld {
     if (normal === null && normals.length) {
       let sumX = 0;
       let sumZ = 0;
-      for (const item of normals) {
+      for (let normalIndex = 0; normalIndex < normals.length; normalIndex++) {
+        const item = normals[normalIndex]!;
         sumX += item.x;
         sumZ += item.z;
       }
@@ -408,7 +414,8 @@ export class CollisionWorld {
     const rightZ = -forward.x;
     for (let step = 1; step <= 4; step++) {
       const distance = 0.16 + step * (maxDistance / 4);
-      for (const lateral of CORRIDOR_LATERAL_PROBES) {
+      for (let lateralIndex = 0; lateralIndex < CORRIDOR_LATERAL_PROBES.length; lateralIndex++) {
+        const lateral = CORRIDOR_LATERAL_PROBES[lateralIndex]!;
         corridorProbeScratch.x = position.x + forward.x * distance + rightX * lateral;
         corridorProbeScratch.y = position.y;
         corridorProbeScratch.z = position.z + forward.z * distance + rightZ * lateral;
