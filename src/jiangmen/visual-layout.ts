@@ -876,15 +876,20 @@ export function bankedCurveVisuals(layout: any) {
             outlet: rotate(current.outlet),
             boundaries: current.boundaries.map((boundary: Point[]) => boundary.map(rotate)),
           });
-          transformedMeshes.set(
-            id,
-            meshesAt(id).map((mesh: Mesh) => ({
-              ...mesh,
-              left: mesh.left.map(rotate),
-              right: mesh.right.map(rotate),
-              points: (mesh.points || []).map(rotate),
-            })),
-          );
+          const sourceMeshes = meshesAt(id);
+          const rotatedMeshes = new Array<Mesh>(sourceMeshes.length);
+          for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
+            const mesh = sourceMeshes[meshIndex]!;
+            const left = new Array<Point>(mesh.left.length);
+            for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = rotate(mesh.left[pointIndex]!);
+            const right = new Array<Point>(mesh.right.length);
+            for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) right[pointIndex] = rotate(mesh.right[pointIndex]!);
+            const points = mesh.points || [];
+            const mappedPoints = new Array<Point>(points.length);
+            for (let pointIndex = 0; pointIndex < points.length; pointIndex++) mappedPoints[pointIndex] = rotate(points[pointIndex]!);
+            rotatedMeshes[meshIndex] = { ...mesh, left, right, points: mappedPoints };
+          }
+          transformedMeshes.set(id, rotatedMeshes);
         }
         if (isAngleBankCatalogId(fromModule.catalogId) && isAngleSlopeCatalogId(toModule.catalogId)) {
           const current = moduleAt(from);
