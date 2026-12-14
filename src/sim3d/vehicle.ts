@@ -127,24 +127,45 @@ export interface RenderPose {
   roll: number;
 }
 
-function roadFacePose(face: KLVisualScene["faces"][number]): RoadFacePose | null {
+const roadFacePoseScratch: RoadFacePose = {
+  center: { x: 0, y: 0, z: 0 },
+  nearSide: { x: 0, y: 0, z: 0 },
+  farSide: { x: 0, y: 0, z: 0 },
+  yaw: 0,
+};
+
+function roadFacePose(face: KLVisualScene["faces"][number], out: RoadFacePose = roadFacePoseScratch): RoadFacePose | null {
   if (face.type !== "road" || (face.points?.length ?? 0) < 4) return null;
   const raw = face.points!;
   const p0x = raw[0]!.x * UNIT_SCALE, p0y = (raw[0]!.z ?? 0) * UNIT_SCALE, p0z = raw[0]!.y * UNIT_SCALE;
   const p1x = raw[1]!.x * UNIT_SCALE, p1y = (raw[1]!.z ?? 0) * UNIT_SCALE, p1z = raw[1]!.y * UNIT_SCALE;
   const p2x = raw[2]!.x * UNIT_SCALE, p2y = (raw[2]!.z ?? 0) * UNIT_SCALE, p2z = raw[2]!.y * UNIT_SCALE;
   const p3x = raw[3]!.x * UNIT_SCALE, p3y = (raw[3]!.z ?? 0) * UNIT_SCALE, p3z = raw[3]!.y * UNIT_SCALE;
-  const center: Vec3 = {
-    x: (((p0x + p1x) + p2x) + p3x) * 0.25,
-    y: (((p0y + p1y) + p2y) + p3y) * 0.25,
-    z: (((p0z + p1z) + p2z) + p3z) * 0.25,
-  };
-  const nearSide: Vec3 = { x: (p0x + p3x) * 0.5, y: (p0y + p3y) * 0.5, z: (p0z + p3z) * 0.5 };
-  const farSide: Vec3 = { x: (p1x + p2x) * 0.5, y: (p1y + p2y) * 0.5, z: (p1z + p2z) * 0.5 };
+  const center = out.center;
+  center.x = (((p0x + p1x) + p2x) + p3x) * 0.25;
+  center.y = (((p0y + p1y) + p2y) + p3y) * 0.25;
+  center.z = (((p0z + p1z) + p2z) + p3z) * 0.25;
+  const nearSide = out.nearSide;
+  nearSide.x = (p0x + p3x) * 0.5;
+  nearSide.y = (p0y + p3y) * 0.5;
+  nearSide.z = (p0z + p3z) * 0.5;
+  const farSide = out.farSide;
+  farSide.x = (p1x + p2x) * 0.5;
+  farSide.y = (p1y + p2y) * 0.5;
+  farSide.z = (p1z + p2z) * 0.5;
   const directionX = farSide.x - nearSide.x;
   const directionZ = farSide.z - nearSide.z;
-  const yaw = Math.hypot(directionX, directionZ) > 1e-6 ? Math.atan2(directionX, directionZ) : 0;
-  return { center, nearSide, farSide, yaw };
+  out.yaw = Math.hypot(directionX, directionZ) > 1e-6 ? Math.atan2(directionX, directionZ) : 0;
+  return out;
+}
+
+function cloneRoadFacePose(pose: RoadFacePose): RoadFacePose {
+  return {
+    center: { ...pose.center },
+    nearSide: { ...pose.nearSide },
+    farSide: { ...pose.farSide },
+    yaw: pose.yaw,
+  };
 }
 
 /**
@@ -162,13 +183,13 @@ export function startPoseForLane(
     // 单趟扫描取最近的出生面，省去 filter/map/filter 中间数组与整表排序。
     let bestScore = Infinity;
     let selected: RoadFacePose | null = null;
+    const pose = roadFacePoseScratch;
     for (const face of allFaces) {
       if (!accept(face)) continue;
-      const pose = roadFacePose(face);
-      if (!pose) continue;
+      if (!roadFacePose(face, pose)) continue;
       const score = Math.hypot(pose.nearSide.x - target.x, pose.nearSide.z - target.z);
       if (selected === null || score < bestScore) {
-        selected = pose;
+        selected = cloneRoadFacePose(pose);
         bestScore = score;
       }
     }
