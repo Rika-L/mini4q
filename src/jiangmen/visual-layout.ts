@@ -1152,9 +1152,12 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
   const allModules = modules || [];
   /** 预先求解每个模块两端的边界，避免 O(n²) 配对时反复走 map 查找与排序缓存。 */
   const edgesByModule = new Map<string, { inlet: ReturnType<typeof edges>; outlet: ReturnType<typeof edges> }>();
+  const edgesList = new Array<{ inlet: ReturnType<typeof edges>; outlet: ReturnType<typeof edges> }>(allModules.length);
   for (let moduleIndex = 0; moduleIndex < allModules.length; moduleIndex++) {
     const piece = allModules[moduleIndex]!;
-    edgesByModule.set(piece.id, { inlet: edges(piece.id, "inlet"), outlet: edges(piece.id, "outlet") });
+    const entry = { inlet: edges(piece.id, "inlet"), outlet: edges(piece.id, "outlet") };
+    edgesList[moduleIndex] = entry;
+    edgesByModule.set(piece.id, entry);
   }
   for (let moduleIndex = 0; moduleIndex < allModules.length; moduleIndex++) {
     const piece = allModules[moduleIndex]!;
@@ -1166,7 +1169,7 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
       for (let index = 0; index < allModules.length; index++) {
         const other = allModules[index]!;
         if (other.id === piece.id) continue;
-        const otherEdges = edgesByModule.get(other.id)!;
+        const otherEdges = edgesList[index]!;
         if (sameEdge(edge, otherEdges.inlet) || sameEdge(edge, otherEdges.outlet)) {
           joined = true;
           break;
