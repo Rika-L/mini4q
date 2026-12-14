@@ -70,15 +70,24 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
 
   // 端口按提示范围分桶：两个端口距离 ≤ SNAP_HINT_DISTANCE 时必在相邻桶，
   // 每个查询端只需检查 3×3 邻域，避免拖动时每帧遍历整条赛道。
-  const portBuckets = new Map<string, PieceLayout[]>();
-  const bucketKey = (gx: number, gy: number) => `${gx},${gy}`;
+  const portBuckets = new Map<number, Map<number, PieceLayout[]>>();
+  const bucketAt = (gx: number, gy: number): PieceLayout[] | undefined => portBuckets.get(gx)?.get(gy);
   for (const piece of layout.pieces) {
     if (piece.index === index || !piece.def) continue;
     for (const pose of [piece.entry, piece.exit]) {
-      const key = bucketKey(Math.floor(pose.x / SNAP_HINT_DISTANCE), Math.floor(pose.y / SNAP_HINT_DISTANCE));
-      const list = portBuckets.get(key) ?? [];
+      const gx = Math.floor(pose.x / SNAP_HINT_DISTANCE);
+      const gy = Math.floor(pose.y / SNAP_HINT_DISTANCE);
+      let column = portBuckets.get(gx);
+      if (!column) {
+        column = new Map();
+        portBuckets.set(gx, column);
+      }
+      let list = column.get(gy);
+      if (!list) {
+        list = [];
+        column.set(gy, list);
+      }
       list.push(piece);
-      portBuckets.set(key, list);
     }
   }
 
@@ -109,7 +118,7 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     nearby.clear();
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
-        for (const piece of portBuckets.get(bucketKey(gx + dx, gy + dy)) ?? []) nearby.add(piece);
+        for (const piece of bucketAt(gx + dx, gy + dy) ?? []) nearby.add(piece);
       }
     }
     // 被拖模块的当前端 × 近邻模块的两端：头头、头尾、尾头、尾尾都能吸
