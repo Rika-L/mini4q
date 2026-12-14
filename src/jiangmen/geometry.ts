@@ -1,5 +1,5 @@
 // 结构保持稳定；行为由对比测试约束，类型在对齐完成后收紧。
-import type { KLConnection, KLCatalogDef, KLModule, KLLayout, KLModuleInput, KLPoint } from "./types";
+import type { KLConnection, KLCatalogDef, KLLayout, KLModuleInput, KLPoint } from "./types";
 
 type Any = any;
 import { catalog } from "./catalog";
@@ -201,7 +201,7 @@ export function solveTrackLayoutTS(
     const boundaries = Array.from({ length: laneCount + 1 }, (_, index) =>
       offsetPath(centerline, (index - laneCount / 2) * LANE_GAP, inlet.heading, outlet.heading),
     );
-    const module = {
+    const piece = {
       id: moduleInput.id,
       catalogId: moduleInput.catalogId,
       family: def.family,
@@ -217,7 +217,7 @@ export function solveTrackLayoutTS(
       trackLengthMm: def.trackLengthMm,
       databaseShape: def.databaseShape,
     } as KLLayout["modules"][number];
-    layout.modules.push(module);
+    layout.modules.push(piece);
 
     for (let laneIndex = 0; laneIndex < laneCount; laneIndex++) {
       const points = offsetPath(centerline, (laneIndex - (laneCount - 1) / 2) * LANE_GAP, inlet.heading, outlet.heading);
@@ -241,7 +241,7 @@ export function solveTrackLayoutTS(
         return { ...transform(local), z: (point.z ?? 0) + baseZ };
       };
       const lanes = def.databaseShape.lanes.map((lane) => ({ left: lane.left.map(shapePoint), right: lane.right.map(shapePoint) }));
-      module.boundaries = [lanes[0]!.left, ...lanes.map((lane) => lane.right)];
+      piece.boundaries = [lanes[0]!.left, ...lanes.map((lane) => lane.right)];
       layout.meshes.splice(
         layout.meshes.length - laneCount,
         laneCount,
@@ -259,7 +259,7 @@ export function solveTrackLayoutTS(
         })),
       );
     }
-    module.aabb = boundsOf(module) as KLLayout["modules"][number]["aabb"];
+    piece.aabb = boundsOf(piece) as KLLayout["modules"][number]["aabb"];
 
     if (["verified", "approved-estimate"].includes(String(def.dimensionsStatus ?? "")) && Number.isFinite(def.lengthMm) && def.lengthMm > 0) totalLength += def.lengthMm;
     else lengthUnknown = true;
