@@ -73,7 +73,7 @@ function makeTriangle(
 /** Spatial hash over wall/road triangles so physics never scans the whole scene. */
 export class CollisionWorld {
   readonly triangles: Triangle[] = [];
-  private readonly grid = new Map<string, number[]>();
+  private readonly grid = new Map<number, Map<number, number[]>>();
   /** near() 的复用缓冲：物理子步每秒调用数百次，调用方只同步遍历一次结果。 */
   private readonly nearScratch: Triangle[] = [];
   private readonly nearSeen = new Set<number>();
@@ -100,8 +100,8 @@ export class CollisionWorld {
     }
   }
 
-  private cellKey(cx: number, cz: number): string {
-    return `${cx}:${cz}`;
+  private bucketAt(cx: number, cz: number): number[] | undefined {
+    return this.grid.get(cx)?.get(cz);
   }
 
   private addTriangle(triangle: Triangle): void {
@@ -112,10 +112,14 @@ export class CollisionWorld {
     const maxZ = Math.floor(triangle.maxZ / CELL_SIZE);
     for (let cx = minX; cx <= maxX; cx++) {
       for (let cz = minZ; cz <= maxZ; cz++) {
-        const key = this.cellKey(cx, cz);
-        const bucket = this.grid.get(key);
+        let column = this.grid.get(cx);
+        if (!column) {
+          column = new Map();
+          this.grid.set(cx, column);
+        }
+        const bucket = column.get(cz);
         if (bucket) bucket.push(index);
-        else this.grid.set(key, [index]);
+        else column.set(cz, [index]);
       }
     }
   }
@@ -131,7 +135,7 @@ export class CollisionWorld {
     const maxZ = Math.floor((z + radius) / CELL_SIZE);
     for (let cx = minX; cx <= maxX; cx++) {
       for (let cz = minZ; cz <= maxZ; cz++) {
-        for (const index of this.grid.get(this.cellKey(cx, cz)) ?? []) {
+        for (const index of this.bucketAt(cx, cz) ?? []) {
           if (seen.has(index)) continue;
           seen.add(index);
           result.push(this.triangles[index]!);
