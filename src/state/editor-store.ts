@@ -64,7 +64,7 @@ function isContinuingEdit(kind: EditBatch["kind"], delta: string, now: number): 
 /** 选中索引转 uid 集合：旋转/平移/复制共用，预分配避免每次 map 中间数组。 */
 function selectedUids(track: Track, indices: number[]): Set<string> {
   const uids = new Set<string>();
-  for (const index of indices) uids.add(track.pieces[index]!.uid);
+  for (let indexPosition = 0; indexPosition < indices.length; indexPosition++) uids.add(track.pieces[indices[indexPosition]!]!.uid);
   return uids;
 }
 
@@ -1080,7 +1080,8 @@ export const useEditorStore = create<EditorState>()(
         const { track } = get();
         const indices = get().selectedIndices();
         const patches: Array<[string, PiecePatch]> = [];
-        for (const index of indices) {
+        for (let indexPosition = 0; indexPosition < indices.length; indexPosition++) {
+          const index = indices[indexPosition]!;
           const piece = track.pieces[index];
           if (piece) patches.push([piece.uid, { turn: normalizeAngle(turn) }]);
         }
@@ -1151,7 +1152,8 @@ export const useEditorStore = create<EditorState>()(
         const indices = get().selectedIndices();
         if (indices.length > 1) {
           const patches: Array<[string, PiecePatch]> = [];
-          for (const index of indices) {
+          for (let indexPosition = 0; indexPosition < indices.length; indexPosition++) {
+            const index = indices[indexPosition]!;
             const piece = current.pieces[index]!;
             if (reversible(piece.uid)) patches.push([piece.uid, { reverse: !piece.reverse }]);
           }
@@ -1174,7 +1176,8 @@ export const useEditorStore = create<EditorState>()(
         const flip = mode === "right";
         // 多选：只设置选区内弯道的转向模式；直道等没有转向概念，写入 flip 只会产生无意义数据。
         const patches: Array<[string, PiecePatch]> = [];
-        for (const i of indices) {
+        for (let indexPosition = 0; indexPosition < indices.length; indexPosition++) {
+          const i = indices[indexPosition]!;
           const piece = track.pieces[i]!;
           const def = getPieceDef(piece.defId);
           if (!def || !isTurningPath(def.path)) continue;
