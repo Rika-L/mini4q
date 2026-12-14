@@ -194,6 +194,8 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const candidates = new Set<number>();
   for (const own of pieces) {
     if (own.index === anchorIndex || !usable(own)) continue;
+    const spanX = own.exit.x - own.entry.x;
+    const spanY = own.exit.y - own.entry.y;
 
     for (const end of PORT_ENDS) {
       // 已经接好的端不要再挪去追别的端口；否则刚对齐到上一个出口的模块
@@ -201,6 +203,12 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       if (wellConnectedSet.has(endKey(own.index, end))) continue;
       const a = portOf(own, end);
       const otherEnd: End = end === "entry" ? "exit" : "entry";
+      // 顺序拼接的模块没有 free，用当前入口位姿扣掉 turn 后作为写回基准；只依赖 own，提到内层循环外。
+      const free: FreePose = own.piece.free ?? {
+        x: own.entry.x,
+        y: own.entry.y,
+        heading: normalizeAngle(own.entry.heading - own.piece.turn),
+      };
       candidates.clear();
       const gx = Math.floor(a.x / cellSize);
       const gy = Math.floor(a.y / cellSize);
@@ -234,16 +242,8 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
           const rotateRad = (angle * Math.PI) / 180;
           const rotateCos = Math.cos(rotateRad);
           const rotateSin = Math.sin(rotateRad);
-          const spanX = own.exit.x - own.entry.x;
-          const spanY = own.exit.y - own.entry.y;
           const dx = spanX * rotateCos - spanY * rotateSin;
           const dy = spanX * rotateSin + spanY * rotateCos;
-          // 顺序拼接的模块没有 free，用当前入口位姿扣掉 turn 后作为写回基准
-          const free: FreePose = own.piece.free ?? {
-            x: own.entry.x,
-            y: own.entry.y,
-            heading: normalizeAngle(own.entry.heading - own.piece.turn),
-          };
           const pose: FreePose = {
             x: end === "entry" ? b.x : b.x - dx,
             y: end === "entry" ? b.y : b.y - dy,
