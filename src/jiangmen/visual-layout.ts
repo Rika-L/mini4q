@@ -358,7 +358,8 @@ function buildFlatLayout(layout: any) {
       })),
     ),
   };
-  const moduleOrder = new Map(layout.modules.map((module: Module, index: number) => [module.id, index]));
+  const moduleOrder = new Map<string, number>();
+  layout.modules.forEach((module: Module, index: number) => moduleOrder.set(module.id, index));
   const connected = (layout.connections as KLConnection[]).filter((item) => item.connected);
   for (const connection of connected) {
     const anchor = {
