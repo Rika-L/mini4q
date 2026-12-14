@@ -12,6 +12,14 @@ export interface CrossoverSurface {
 
 const SAMPLE_COUNT = 41;
 
+/** 正序拼接 first 与逆序拼接 second，省去 second.slice().reverse() 的中间数组。 */
+function appendReversed(first: CrossoverPoint[], second: CrossoverPoint[]): CrossoverPoint[] {
+  const result: CrossoverPoint[] = new Array(first.length + second.length);
+  for (let i = 0; i < first.length; i++) result[i] = first[i]!;
+  for (let i = 0; i < second.length; i++) result[first.length + i] = second[second.length - 1 - i]!;
+  return result;
+}
+
 /** Ease a lane from one vertical offset to another across the full width. */
 function laneCurve(startY: number, endY: number, width: number): CrossoverPoint[] {
   return Array.from({ length: SAMPLE_COUNT }, (_, index) => {
@@ -55,7 +63,7 @@ export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14):
 
   const result = [parallel, ends].map((boundaries) => ({
     boundaries,
-    outline: [...boundaries[0]!, ...boundaries[boundaries.length - 1]!.slice().reverse()],
+    outline: appendReversed(boundaries[0]!, boundaries[boundaries.length - 1]!),
   }));
   surfacesCache.set(key, result);
   return result;
