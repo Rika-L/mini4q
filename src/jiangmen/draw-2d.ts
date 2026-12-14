@@ -1175,9 +1175,16 @@ export function layoutBounds(layout: KLLayout): Bounds {
     minY = Math.min(minY, point.y);
     maxY = Math.max(maxY, point.y);
   };
-  for (const piece of layout.modules || []) {
-    for (const boundary of piece.boundaries || []) for (const point of boundary) includePoint(point);
-    for (const point of piece.centerline || []) includePoint(point);
+  const modules = layout.modules || [];
+  for (let moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
+    const piece = modules[moduleIndex]!;
+    const boundaries = piece.boundaries || [];
+    for (let boundaryIndex = 0; boundaryIndex < boundaries.length; boundaryIndex++) {
+      const boundary = boundaries[boundaryIndex]!;
+      for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) includePoint(boundary[pointIndex]);
+    }
+    const centerline = piece.centerline || [];
+    for (let pointIndex = 0; pointIndex < centerline.length; pointIndex++) includePoint(centerline[pointIndex]);
     includePoint(piece.inlet);
     includePoint(piece.outlet);
   }
