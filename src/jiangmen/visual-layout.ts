@@ -406,13 +406,24 @@ function buildFlatLayout(layout: any) {
         const dy = current[link.ownPort].y - neighbor[link.otherPort].y;
         if (Math.abs(dx) + Math.abs(dy) < 1e-9) continue;
         const translate = (point: Point) => ({ ...point, x: point.x + dx, y: point.y + dy });
+        const translatedCenterline = new Array<Point>(neighbor.centerline.length);
+        for (let pointIndex = 0; pointIndex < neighbor.centerline.length; pointIndex++) {
+          translatedCenterline[pointIndex] = translate(neighbor.centerline[pointIndex]!);
+        }
+        const translatedBoundaries = new Array<Point[]>(neighbor.boundaries.length);
+        for (let boundaryIndex = 0; boundaryIndex < neighbor.boundaries.length; boundaryIndex++) {
+          const boundary = neighbor.boundaries[boundaryIndex]!;
+          const mapped = new Array<Point>(boundary.length);
+          for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) mapped[pointIndex] = translate(boundary[pointIndex]!);
+          translatedBoundaries[boundaryIndex] = mapped;
+        }
         const updated = {
           ...neighbor,
           pose: translate(neighbor.pose),
           inlet: translate(neighbor.inlet),
           outlet: translate(neighbor.outlet),
-          centerline: neighbor.centerline.map(translate),
-          boundaries: neighbor.boundaries.map((boundary: Point[]) => boundary.map(translate)),
+          centerline: translatedCenterline,
+          boundaries: translatedBoundaries,
           aabb: neighbor.aabb
             ? {
                 ...neighbor.aabb,
@@ -424,15 +435,20 @@ function buildFlatLayout(layout: any) {
             : neighbor.aabb,
         };
         moduleMap.set(link.id, updated);
-        meshMap.set(
-          link.id,
-          meshMap.get(link.id)!.map((mesh: Mesh) => ({
-            ...mesh,
-            left: mesh.left.map(translate),
-            right: mesh.right.map(translate),
-            points: (mesh.points || []).map(translate),
-          })),
-        );
+        const sourceMeshes = meshMap.get(link.id)!;
+        const translatedMeshes = new Array<Mesh>(sourceMeshes.length);
+        for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
+          const mesh = sourceMeshes[meshIndex]!;
+          const left = new Array<Point>(mesh.left.length);
+          for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = translate(mesh.left[pointIndex]!);
+          const right = new Array<Point>(mesh.right.length);
+          for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) right[pointIndex] = translate(mesh.right[pointIndex]!);
+          const points = mesh.points || [];
+          const mappedPoints = new Array<Point>(points.length);
+          for (let pointIndex = 0; pointIndex < points.length; pointIndex++) mappedPoints[pointIndex] = translate(points[pointIndex]!);
+          translatedMeshes[meshIndex] = { ...mesh, left, right, points: mappedPoints };
+        }
+        meshMap.set(link.id, translatedMeshes);
       }
     }
   }
