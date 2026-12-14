@@ -22,6 +22,13 @@ const scale = (value: Vec3, factor: number): Vec3 => ({ x: value.x * factor, y: 
 const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const distance2D = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.z - b.z);
 const ORIGIN: Vec3 = { x: 0, y: 0, z: 0 };
+const scorePosition: Vec3 = { x: 0, y: 0, z: 0 };
+const scoreDistance = (point: Vec3): number => {
+  const dx = point.x - scorePosition.x;
+  const dy = (point.y - scorePosition.y) * 1.5;
+  const dz = point.z - scorePosition.z;
+  return dx * dx + dy * dy + dz * dz;
+};
 const CELL = 0.02;
 
 function nearbyKeys(point: Vec3): string[] {
@@ -208,12 +215,9 @@ export class CorridorGuide {
     // lower roads sharing the same x/z footprint. Using only x/z let the car
     // on the upper deck latch onto a waypoint on the lower deck, steering
     // toward a target a metre below and eventually spinning the chassis.
-    const score = (point: Vec3): number => {
-      const dx = point.x - position.x;
-      const dy = (point.y - position.y) * 1.5;
-      const dz = point.z - position.z;
-      return dx * dx + dy * dy + dz * dz;
-    };
+    scorePosition.x = position.x;
+    scorePosition.y = position.y;
+    scorePosition.z = position.z;
     let bestIndex = this.cursor;
     let bestDistance = Infinity;
     // Search a window first, then fall back to a full scan after a reset/teleport.
@@ -222,7 +226,7 @@ export class CorridorGuide {
     const to = Math.min(this.waypoints.length - 1, this.cursor + window);
     for (let index = from; index <= to; index++) {
       const point = this.waypoints[index]!;
-      const distance = score(point);
+      const distance = scoreDistance(point);
       if (distance < bestDistance) {
         bestDistance = distance;
         bestIndex = index;
@@ -236,7 +240,7 @@ export class CorridorGuide {
     if (bestDistance > 1.2 * 1.2 || heightMismatch) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
-        const distance = score(this.waypoints[index]!);
+        const distance = scoreDistance(this.waypoints[index]!);
         if (distance < bestDistance) {
           bestDistance = distance;
           bestIndex = index;
