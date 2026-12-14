@@ -43,7 +43,8 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   const issues: Issue[] = [];
   const pieces = layout.pieces;
 
-  for (const p of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const p = pieces[pieceIndex]!;
     if (!p.def) {
       issues.push({
         code: "unknown-piece",
@@ -92,7 +93,8 @@ function describeClosure(closure: TrackLayout["closure"]): string {
 function checkJoints(pieces: PieceRow[]): Issue[] {
   const issues: Issue[] = [];
   const connected = connectedEntryIndices(pieces);
-  for (const p of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const p = pieces[pieceIndex]!;
     // 起点本身就是赛道入口，入口悬空是正常现象；多起点赛道里每个额外起点都如此。
     if (p.index === 0 || !p.def || isStartPiece(p.def.id)) continue;
     if (!connected.has(p.index)) {
@@ -110,7 +112,8 @@ function checkJoints(pieces: PieceRow[]): Issue[] {
 /** 断崖：当前高度必须不低于落差，否则会落到地面以下 */
 function checkDrops(pieces: TrackLayout["pieces"]): Issue[] {
   const issues: Issue[] = [];
-  for (const p of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const p = pieces[pieceIndex]!;
     const h = p.def?.height;
     if (!h || h.kind !== "drop" || h.height <= 0) continue;
     if (p.entry.z < h.height - 0.5) {
