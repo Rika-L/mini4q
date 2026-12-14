@@ -505,27 +505,22 @@ function drawModuleOutline(
   style: OutlineStyle = {},
 ): void {
   if (style.lineDash) ctx.setLineDash(style.lineDash);
-  const paintOutline = () => {
-    if (style.fillStyle) {
-      ctx.fillStyle = style.fillStyle;
-      ctx.fill();
-    }
-    if (style.stroke !== false) {
-      ctx.strokeStyle = style.strokeStyle || "#185aac";
-      ctx.lineWidth = style.lineWidth || 2.5;
-      ctx.stroke();
-    }
-  };
+  const fillStyle = style.fillStyle;
+  const strokeStyle = style.strokeStyle || "#185aac";
+  const lineWidth = style.lineWidth || 2.5;
+  const stroke = style.stroke !== false;
   if (isRainbowModule(module)) {
     for (const outline of rainbowOutlines(layout, module)) {
       ctx.beginPath();
       traceSimplifiedPath(ctx, outline, transform);
       ctx.closePath();
-      paintOutline();
+      if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth; ctx.stroke(); }
     }
   } else {
     traceMeshOutline(ctx, module.boundaries[0]!, module.boundaries[module.boundaries.length - 1]!, transform, true);
-    paintOutline();
+    if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth; ctx.stroke(); }
   }
   if (style.lineDash) ctx.setLineDash(NO_DASH);
 }
