@@ -930,9 +930,15 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const family = angleFamilyFromCatalogId(curveModule?.catalogId ?? "");
   const familyNumber = Number(family);
   const slopeCatalogId = angleSlopeCatalogId(familyNumber, 5);
-  const matchingBank = bankStraight?.catalogId === `bank-straight-${family}`
-    ? bankStraight
-    : layout.modules.find((module) => (familyNumber === 3 || familyNumber === 5) && module.catalogId === slopeCatalogId);
+  let matchingBank = bankStraight?.catalogId === `bank-straight-${family}` ? bankStraight : undefined;
+  if (!matchingBank) {
+    for (const module of layout.modules) {
+      if ((familyNumber === 3 || familyNumber === 5) && module.catalogId === slopeCatalogId) {
+        matchingBank = module;
+        break;
+      }
+    }
+  }
   const pairing = layout.modules.length === 2 && curveModule && matchingBank
     ? layout.connections.find(
         (connection) =>
