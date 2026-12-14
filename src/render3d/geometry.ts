@@ -409,7 +409,8 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
     const isBridge = def.height.kind === "hump" || def.height.kind === "wave" || def.height.kind === "profile";
     let pieceMaxY = -Infinity;
 
-    surfaces.forEach((surface, lane) => {
+    for (let lane = 0; lane < surfaces.length; lane++) {
+      const surface = surfaces[lane]!;
       const { centerline, left, right } = surface;
       // 右侧墙每条车道都有（外侧墙在车道 0 的右侧）；最左侧车道的左墙是赛道另一侧的外侧墙。
       const spans: WallSpan[] = [{ r0: -wallRatio, r1: 0, outer: lane === 0, outerSide: 0 }];
@@ -488,7 +489,7 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
           );
         }
       }
-    });
+    }
 
     // 桥形模块（拱、起伏、龙背）在两侧外侧边缘的中点各立一根支柱，从地面撑到桥面
     if (isBridge) {
