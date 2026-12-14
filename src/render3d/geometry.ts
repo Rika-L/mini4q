@@ -530,12 +530,16 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
 
 /** three.js 顶点色按线性空间解释，把 #rrggbb 转成线性 0～1 通道 */
 export function colorChannels(hex: string): RGB {
+  const cached = LINEAR_COLOR_CACHE.get(hex);
+  if (cached) return cached;
   const [r, g, b] = cachedRgb(hex);
   const encode = (channel: number) => {
     const srgb = channel / 255;
     return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
   };
-  return [encode(r), encode(g), encode(b)];
+  const rgb: RGB = [encode(r), encode(g), encode(b)];
+  LINEAR_COLOR_CACHE.set(hex, rgb);
+  return rgb;
 }
 
 /** 线性颜色缓存：`buildTrackMesh` 逐面调用，颜色集合很小，缓存后省去重复幂运算。 */
