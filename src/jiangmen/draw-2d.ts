@@ -1084,6 +1084,8 @@ const startQuadScratch: Point[] = [];
 /** 渐变色标中点只在单次插值内使用，跨段复用避免每段分配一个屏幕点。 */
 const gradientMidpointScratch: ScreenPoint = { x: 0, y: 0 };
 const gradientMidpointWorldScratch: Point = { x: 0, y: 0 };
+const gradientStartScratch: ScreenPoint = { x: 0, y: 0 };
+const gradientEndScratch: ScreenPoint = { x: 0, y: 0 };
 /** 三面轮廓分隔线的两处比例固定，提到模块常量免逐网格分配数组。 */
 const THREE_FACE_FRACTIONS = [1 / 3, 2 / 3] as const;
 /** 渐变缓存只在单帧内有效：复用同一个 Map，避免每帧分配。 */
@@ -1253,8 +1255,18 @@ export function drawTrack2DBase(
       const colorAt = (segment: number) => colors![segment - 1]!;
       if (isAngleSlopeCatalogId(piece.catalogId) && typeof ctx.createLinearGradient === "function") {
         if (!gradients.has(piece.id)) {
-          const gradientStart = transform.toScreen(mesh.left[0]!);
-          const gradientEnd = transform.toScreen(mesh.left[mesh.left.length - 1]!);
+          const writeEndpoint = transform.writeScreen;
+          let gradientStart: ScreenPoint;
+          let gradientEnd: ScreenPoint;
+          if (writeEndpoint) {
+            writeEndpoint(mesh.left[0]!, gradientStartScratch);
+            writeEndpoint(mesh.left[mesh.left.length - 1]!, gradientEndScratch);
+            gradientStart = gradientStartScratch;
+            gradientEnd = gradientEndScratch;
+          } else {
+            gradientStart = transform.toScreen(mesh.left[0]!);
+            gradientEnd = transform.toScreen(mesh.left[mesh.left.length - 1]!);
+          }
           const gradient = ctx.createLinearGradient(gradientStart.x, gradientStart.y, gradientEnd.x, gradientEnd.y);
           if (gradient && typeof gradient.addColorStop === "function") {
             const dx = gradientEnd.x - gradientStart.x;
