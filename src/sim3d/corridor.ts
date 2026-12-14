@@ -228,27 +228,25 @@ export class CorridorGuide {
 
     let traveled = 0;
     let previous = this.waypoints[bestIndex]!;
-    let lastStep: Vec3 | null = null;
+    let lastStepX = 0;
+    let lastStepZ = 0;
+    let hasLastStep = false;
     if (bestIndex > 0) {
       const before = this.waypoints[bestIndex - 1]!;
       const segment = distance2D(previous, before);
       if (segment > 1e-6) {
-        lastStep = {
-          x: (previous.x - before.x) / segment,
-          y: (previous.y - before.y) / segment,
-          z: (previous.z - before.z) / segment,
-        };
+        lastStepX = (previous.x - before.x) / segment;
+        lastStepZ = (previous.z - before.z) / segment;
+        hasLastStep = true;
       }
     }
     for (let index = bestIndex + 1; index < this.waypoints.length; index++) {
       const point = this.waypoints[index]!;
       const segment = distance2D(point, previous);
       if (segment < 1e-6) continue;
-      lastStep = {
-        x: (point.x - previous.x) / segment,
-        y: (point.y - previous.y) / segment,
-        z: (point.z - previous.z) / segment,
-      };
+      lastStepX = (point.x - previous.x) / segment;
+      lastStepZ = (point.z - previous.z) / segment;
+      hasLastStep = true;
       if (traveled + segment >= lookahead) {
         const ratio = Math.min(1, (lookahead - traveled) / segment);
         return {
@@ -271,8 +269,8 @@ export class CorridorGuide {
     // Blend with the real heading when available so the target never points
     // back toward the dead end after an overshoot.
     const remaining = Math.max(0, lookahead - traveled);
-    const direction = lastStep
-      ? { x: lastStep.x, y: 0, z: lastStep.z }
+    const direction = hasLastStep
+      ? { x: lastStepX, y: 0, z: lastStepZ }
       : heading
         ? { x: heading.x, y: 0, z: heading.z }
         : null;
