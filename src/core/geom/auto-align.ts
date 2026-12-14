@@ -16,6 +16,13 @@ import type { Pose } from "./sample";
 export const AUTO_ALIGN_DISTANCE = 60;
 /** 已经贴合的判据（厘米）：比校验容差严格，几毫米的缝也要能被一键修掉 */
 const ALIGNED_GAP = 0.05;
+const ALIGNED_GAP_SQ = ALIGNED_GAP * ALIGNED_GAP;
+const PORT_JOIN_DISTANCE_SQ = PORT_JOIN_DISTANCE * PORT_JOIN_DISTANCE;
+const withinSq = (ax: number, ay: number, bx: number, by: number, rangeSq: number) => {
+  const dx = ax - bx;
+  const dy = ay - by;
+  return dx * dx + dy * dy <= rangeSq;
+};
 /** 允许自动修正的朝向偏差（度）：超过三个旋转步长视为故意转向，不自动改 */
 export const AUTO_ALIGN_HEADING = TURN_STEP * 3;
 
@@ -56,7 +63,7 @@ function followedByNext(pieces: PieceLayout[], index: number, end: End): boolean
   const own = pieces[index];
   const next = pieces[index + 1];
   if (!own || !next || next.piece.free || !usable(next) || !usable(own)) return false;
-  return distance(own.exit.x, own.exit.y, next.entry.x, next.entry.y) <= ALIGNED_GAP
+  return withinSq(own.exit.x, own.exit.y, next.entry.x, next.entry.y, ALIGNED_GAP_SQ)
     && Math.abs(normalizeAngle(own.exit.heading - next.entry.heading)) <= CLOSE_TOLERANCE.heading;
 }
 
@@ -65,8 +72,8 @@ function stacksAnotherPiece(pieces: PieceLayout[], index: number, entry: { x: nu
   return pieces.some((other) => {
     if (other.index === index || !usable(other)) return false;
     return (
-      distance(entry.x, entry.y, other.entry.x, other.entry.y) <= PORT_JOIN_DISTANCE &&
-      distance(exit.x, exit.y, other.exit.x, other.exit.y) <= PORT_JOIN_DISTANCE
+      withinSq(entry.x, entry.y, other.entry.x, other.entry.y, PORT_JOIN_DISTANCE_SQ) &&
+      withinSq(exit.x, exit.y, other.exit.x, other.exit.y, PORT_JOIN_DISTANCE_SQ)
     );
   });
 }
@@ -139,7 +146,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
             const headingDiff = Math.abs(normalizeAngle(port.heading - target.pose.heading));
             const facingDiff = Math.min(headingDiff, Math.abs(180 - headingDiff));
             if (
-              distance(port.x, port.y, target.pose.x, target.pose.y) <= ALIGNED_GAP &&
+              withinSq(port.x, port.y, target.pose.x, target.pose.y, ALIGNED_GAP_SQ) &&
               facingDiff <= CLOSE_TOLERANCE.heading &&
               Math.abs(port.z - target.pose.z) <= CLOSE_TOLERANCE.height
             ) {
