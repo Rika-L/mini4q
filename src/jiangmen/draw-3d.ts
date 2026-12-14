@@ -511,7 +511,8 @@ export function drawTrack3D(
   drawFace(ctx, scene.ground, "#263440", null, undefined, true, project);
 
   const drawables = sortedDrawables(scene, yaw, pitch);
-  for (const face of drawables) {
+  for (let drawIndex = 0; drawIndex < drawables.length; drawIndex++) {
+    const face = drawables[drawIndex]!;
     drawFace(ctx, face.points, face.color || "#d7d9d7", face.color || "#7d888e", face.strokeEdges, face.type !== "road-paint", project);
   }
 
@@ -523,7 +524,9 @@ export function drawTrack3D(
     drawn.clear();
     const highlight = (uid: string | undefined) => {
       if (!uid) return;
-      for (const face of index.get(uid) ?? EMPTY_FACES) {
+      const faces = index.get(uid) ?? EMPTY_FACES;
+      for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
+        const face = faces[faceIndex]!;
         if (drawn.has(face)) continue;
         drawn.add(face);
         drawFace(ctx, face.points, "rgba(56, 189, 248, 0.6)", null, undefined, false, project);
@@ -536,7 +539,8 @@ export function drawTrack3D(
   const roadPrints = scene.roadPrints || [];
   if (roadPrints.length) {
     ctx.beginPath();
-    for (const print of roadPrints) {
+    for (let printIndex = 0; printIndex < roadPrints.length; printIndex++) {
+      const print = roadPrints[printIndex]!;
       for (let index = 0; index < print.points.length; index++) {
         const at = project(print.points[index]!, scratchScreenA);
         if (index) ctx.lineTo(at.x, at.y);
@@ -549,13 +553,17 @@ export function drawTrack3D(
     ctx.save();
     ctx.clip();
     const modules = roadPrintModules(scene);
-    for (const line of scene.lines || []) {
+    const lines = scene.lines || [];
+    for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+      const line = lines[lineIndex]!;
       if (line.moduleId && modules.has(line.moduleId)) drawFace(ctx, line.points, null, line.color || null, undefined, true, project);
     }
     ctx.restore();
   }
 
-  for (const support of scene.supports || []) {
+  const supports = scene.supports || [];
+  for (let supportIndex = 0; supportIndex < supports.length; supportIndex++) {
+    const support = supports[supportIndex]!;
     const from = project(support.from, scratchScreenA);
     const to = project(support.to, scratchScreenB);
     ctx.beginPath();
