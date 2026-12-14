@@ -1391,8 +1391,18 @@ export function drawTrack2DBase(
     const bankApproach = Boolean(piece && BANK_APPROACH_IDS.has(piece.catalogId));
     const ramp = Boolean(meta && meta.family === "ramp");
     if (ramp && typeof ctx.createLinearGradient === "function") {
-      const gradientStart = transform.toScreen(piece!.inlet);
-      const gradientEnd = transform.toScreen(piece!.outlet);
+      const writeRampEndpoint = transform.writeScreen;
+      let gradientStart: ScreenPoint;
+      let gradientEnd: ScreenPoint;
+      if (writeRampEndpoint) {
+        writeRampEndpoint(piece!.inlet, gradientStartScratch);
+        writeRampEndpoint(piece!.outlet, gradientEndScratch);
+        gradientStart = gradientStartScratch;
+        gradientEnd = gradientEndScratch;
+      } else {
+        gradientStart = transform.toScreen(piece!.inlet);
+        gradientEnd = transform.toScreen(piece!.outlet);
+      }
       const gradientKey = `${piece!.id}:${gradientStart.x}:${gradientStart.y}:${gradientEnd.x}:${gradientEnd.y}:${bankApproach}`;
       let gradient = gradients.get(gradientKey) ?? null;
       if (!gradient) {
