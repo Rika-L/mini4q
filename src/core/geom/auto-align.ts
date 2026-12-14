@@ -197,7 +197,8 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const anchorIndex = pieces.findIndex((piece) => piece.piece.defId.startsWith("start"));
   // 每个端口复用同一个候选集合，逐端口 clear 后重新填充，省去逐端口分配 Set。
   const candidates = new Set<number>();
-  for (const own of pieces) {
+  for (let ownIndex = 0; ownIndex < pieces.length; ownIndex++) {
+    const own = pieces[ownIndex]!;
     if (own.index === anchorIndex || !usable(own)) continue;
     const spanX = own.exit.x - own.entry.x;
     const spanY = own.exit.y - own.entry.y;
@@ -221,7 +222,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
         for (let dy = -1; dy <= 1; dy++) {
           const bucket = buckets.get(gx + dx, gy + dy);
           if (!bucket) continue;
-          for (const index of bucket) candidates.add(index);
+          for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) candidates.add(bucket[bucketIndex]!);
         }
       }
 
