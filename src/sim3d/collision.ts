@@ -110,7 +110,9 @@ export class CollisionWorld {
   private readonly corridorWallResult = makeWallResolution();
 
   constructor(scene: KLVisualScene) {
-    for (const face of scene.faces ?? []) {
+    const sceneFaces = scene.faces ?? [];
+    for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
+      const face = sceneFaces[faceIndex]!;
       const kind: Triangle["kind"] | null =
         face.type === "road" ? "road" : face.type === "wall" ? "wall" : null;
       if (!kind) continue;
@@ -168,7 +170,8 @@ export class CollisionWorld {
       for (let cz = minZ; cz <= maxZ; cz++) {
         const bucket = this.bucketAt(cx, cz);
         if (!bucket) continue;
-        for (const index of bucket) {
+        for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
+          const index = bucket[bucketIndex]!;
           if (seen.has(index)) continue;
           seen.add(index);
           result.push(this.triangles[index]!);
