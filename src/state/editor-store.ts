@@ -185,7 +185,9 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
       const at = indices.get(drag.following.uid) ?? -1;
       if (at >= 0) pieces[at] = { ...pieces[at]!, free: drag.following.pose };
     }
-    for (const follower of drag.followers ?? []) {
+    const followers = drag.followers ?? [];
+    for (let followerIndex = 0; followerIndex < followers.length; followerIndex++) {
+      const follower = followers[followerIndex]!;
       const at = indices.get(follower.uid) ?? -1;
       if (at >= 0) pieces[at] = { ...pieces[at]!, free: follower.pose };
     }
@@ -212,7 +214,11 @@ function committedDragTrack(track: Track, drag: DragState): Track {
     patches.push([drag.uid, { free: drag.pose, autoTurn: false, flip: drag.flip }]);
   }
   if (drag.following) patches.push([drag.following.uid, { free: drag.following.pose }]);
-  for (const follower of drag.followers ?? []) patches.push([follower.uid, { free: follower.pose }]);
+  const dragFollowers = drag.followers ?? [];
+  for (let followerIndex = 0; followerIndex < dragFollowers.length; followerIndex++) {
+    const follower = dragFollowers[followerIndex]!;
+    patches.push([follower.uid, { free: follower.pose }]);
+  }
   return updatePieces(track, patches);
 }
 
@@ -460,7 +466,8 @@ export const useEditorStore = create<EditorState>()(
         if (selectedIdx.length > 1) {
           const groupOrigins = new Map<string, FreePose>();
           const groupFlips = new Map<string, boolean>();
-          for (const i of selectedIdx) {
+          for (let selectedIndex = 0; selectedIndex < selectedIdx.length; selectedIndex++) {
+            const i = selectedIdx[selectedIndex]!;
             const p = layout.pieces[i]!;
             groupOrigins.set(p.piece.uid, freePoseOf(p));
             // 每个弯道都要固定自己按下时解析出的镜像，不能统一用主拖模块的 flip
@@ -470,7 +477,8 @@ export const useEditorStore = create<EditorState>()(
           // 拖整组时先把这些下游模块固定在按下时的位置，避免选区间隙的模块跟着跑。
           const selectedSet = new Set(selectedIdx);
           const followers: NonNullable<DragState["followers"]> = [];
-          for (const i of selectedIdx) {
+          for (let selectedIndex = 0; selectedIndex < selectedIdx.length; selectedIndex++) {
+            const i = selectedIdx[selectedIndex]!;
             const nextIndex = i + 1;
             const nextPiece = layout.pieces[nextIndex];
             if (!selectedSet.has(nextIndex) && nextPiece?.def && !nextPiece.piece.free) {
@@ -675,7 +683,8 @@ export const useEditorStore = create<EditorState>()(
         }
         if (hitIndices.length === 0) return;
         const current = new Set(get().selectedIndices());
-        for (const index of hitIndices) {
+        for (let hitIndex = 0; hitIndex < hitIndices.length; hitIndex++) {
+          const index = hitIndices[hitIndex]!;
           if (mode === "add") current.add(index);
           else current.delete(index);
         }
@@ -1236,7 +1245,9 @@ function selectedIndicesOf(track: Track, selection: Selection | null, uid: strin
     indices.push(i);
     seen.add(i);
   }
-  for (const extraIndex of selection.extra ?? []) {
+  const extraIndices = selection.extra ?? [];
+  for (let extraIndexPosition = 0; extraIndexPosition < extraIndices.length; extraIndexPosition++) {
+    const extraIndex = extraIndices[extraIndexPosition]!;
     if (extraIndex < 0 || extraIndex > last || seen.has(extraIndex)) continue;
     indices.push(extraIndex);
     seen.add(extraIndex);
