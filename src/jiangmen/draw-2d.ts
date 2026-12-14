@@ -823,6 +823,8 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
     const scratchBox = candidateBoxScratch;
     for (const direction of DIFFICULTY_LABEL_DIRECTIONS) {
       const directionAngle = direction.angle;
+      const directionDelta = directionAngle - anchorAngle;
+      const angleDelta = Math.abs(Math.atan2(Math.sin(directionDelta), Math.cos(directionDelta)));
       for (const distance of distances) {
         const x = anchor.x + direction.x * distance;
         const y = anchor.y + direction.y * distance;
@@ -841,7 +843,6 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
         const closestX = Math.max(box.x, Math.min(anchor.x, box.x + box.width));
         const closestY = Math.max(box.y, Math.min(anchor.y, box.y + box.height));
         const leaderLength = Math.hypot(closestX - anchor.x, closestY - anchor.y);
-        const angleDelta = Math.abs(Math.atan2(Math.sin(directionAngle - anchorAngle), Math.cos(directionAngle - anchorAngle)));
         visit(box, distance, closestX, closestY, leaderLength, angleDelta);
       }
     }
