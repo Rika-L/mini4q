@@ -663,7 +663,8 @@ export const useEditorStore = create<EditorState>()(
         const layout = buildLayout(track);
         // layout.pieces 按下标升序构建，filter 保序，命中下标天然有序，无需再排序。
         const hitIndices: number[] = [];
-        for (const p of layout.pieces) {
+        for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
+          const p = layout.pieces[pieceIndex]!;
           if (
             p.def &&
             p.bounds.maxX >= rect.x &&
@@ -825,7 +826,9 @@ export const useEditorStore = create<EditorState>()(
         const indices: number[] = [];
         for (let index = lo; index <= hi; index++) indices.push(index);
         const seen = new Set<number>(indices);
-        for (const index of selection.extra ?? []) {
+        const extraIndices = selection.extra ?? [];
+        for (let extraPosition = 0; extraPosition < extraIndices.length; extraPosition++) {
+          const index = extraIndices[extraPosition]!;
           if ((index < from || index > to) && index >= 0 && index < track.pieces.length && !seen.has(index)) {
             seen.add(index);
             indices.push(index);
