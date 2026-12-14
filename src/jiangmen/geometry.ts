@@ -207,8 +207,14 @@ export function solveTrackLayoutTS(
     };
     const { path, heights } = resolvePath(def);
     const baseZ = Number(moduleInput.z) || 0;
-    const localHeights = heights.map((height) => height - heights[0]! + baseZ);
-    const centerline = path.map((point, index) => ({ ...transform(point), z: localHeights[index]! }));
+    const localHeights = new Array<number>(heights.length);
+    for (let index = 0; index < heights.length; index++) {
+      localHeights[index] = heights[index]! - heights[0]! + baseZ;
+    }
+    const centerline = new Array<KLLayout["modules"][number]["centerline"][number]>(path.length);
+    for (let index = 0; index < path.length; index++) {
+      centerline[index] = { ...transform(path[index]!), z: localHeights[index]! };
+    }
 
     const inletAt = transform(def.inlet);
     const outletAt = transform(def.outlet);
