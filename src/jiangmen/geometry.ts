@@ -107,17 +107,6 @@ const pitchesMatch = (a: KLPoint, ownPort: PortName, b: KLPoint, otherPort: Port
 const connectionDirection = (from: KLModuleInput, port: PortName): PortName =>
   from.portsReversed ? (port === "inlet" ? "outlet" : "inlet") : port;
 
-function connectionOrder(a: KLLayout["modules"][number], ownPort: PortName, b: KLLayout["modules"][number], otherPort: PortName) {
-  if (ownPort === "outlet" && otherPort === "inlet") {
-    return { from: a.id, fromPort: ownPort, to: b.id, toPort: otherPort };
-  }
-  if (ownPort === "inlet" && otherPort === "outlet") {
-    return { from: b.id, fromPort: otherPort, to: a.id, toPort: ownPort };
-  }
-  // 同侧端口按模块顺序归一，避免同一条连接生成两条记录
-  return { from: a.id, fromPort: ownPort, to: b.id, toPort: otherPort };
-}
-
 function boundsOf(module: KLLayout["modules"][number]) {
   const points = module.boundaries.flat();
   if (!points.length) return null;

@@ -564,7 +564,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           const crossed = Math.max(distance(fromEdge[0]![0]!, toEdge[0]![1]!), distance(fromEdge[0]![1]!, toEdge[0]![0]!));
           if (Math.min(same, crossed) > 1) continue;
         }
-        let [a, b] = [shortenedEdge(fromFace, fromPort), shortenedEdge(toFace, toPort)];
+        const a = shortenedEdge(fromFace, fromPort);
+        let b = shortenedEdge(toFace, toPort);
         if (distance(a[0]!, b[1]!) + distance(a[1]!, b[0]!) < distance(a[0]!, b[0]!) + distance(a[1]!, b[1]!)) {
           b = [b[1]!, b[0]!];
         }
