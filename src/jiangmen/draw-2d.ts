@@ -995,11 +995,11 @@ function renderDifficultyLabels(
     const legendFont = 8 * unit;
     const lineHeight = 12 * unit;
     const measure = ctx.measureText ? (text: string) => ctx.measureText(text) : null;
-    const legendWidth = Math.max(
-      ...layout.fallback.map((item) =>
-        measureLabelWidth(measure, `${item.number}. ${item.text}`, legendFont) + 14 * unit,
-      ),
-    );
+    let legendWidth = 0;
+    for (const item of layout.fallback) {
+      const width = measureLabelWidth(measure, `${item.number}. ${item.text}`, legendFont) + 14 * unit;
+      if (width > legendWidth) legendWidth = width;
+    }
     const legendHeight = layout.fallback.length * lineHeight + 7 * unit;
     const legendX = 8 * unit;
     const legendY = height - legendHeight - (options.disclaimer ? 46 * unit : 8 * unit);
