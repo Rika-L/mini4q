@@ -121,8 +121,8 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     const flipped = normalizeAngle(port.heading + 180);
     const straightDiff = Math.abs(normalizeAngle(ownHeading - straight));
     const flippedDiff = Math.abs(normalizeAngle(ownHeading - flipped));
+    const diff = Math.min(straightDiff, flippedDiff);
     const heading = straightDiff <= flippedDiff ? straight : flipped;
-    const diff = Math.abs(normalizeAngle(ownHeading - heading));
     // 朝向完全对不上时不提示也不吸附，避免把模块吸到一个方向截然不同的端口上
     if (diff > SNAP_HEADING) return;
     const active = distance <= SNAP_DISTANCE;
