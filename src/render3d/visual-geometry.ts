@@ -136,20 +136,6 @@ function parseColorUncached(raw: string | undefined, fallback: string): { rgb: R
   return { rgb: colorChannels(hex) as RGB, alpha };
 }
 
-function cross(a: Vec3, b: Vec3): Vec3 {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
-function normalize(vector: Vec3): Vec3 | null {
-  const length = Math.hypot(vector[0], vector[1], vector[2]);
-  if (!Number.isFinite(length) || length < 1e-9) return null;
-  return [vector[0] / length, vector[1] / length, vector[2] / length];
-}
-
 /** 折线相邻两点之间生成一条水平细带，端点高度沿用各自原始高度 */
 const ribbonStrip: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
 const highlightKeyBuffer: string[] = [];
@@ -327,27 +313,55 @@ function mergeBounds(target: VisualBounds, source: VisualBounds): void {
   target.maxZ = Math.max(target.maxZ, source.maxZ);
 }
 
+const supportAxisScratch: Vec3 = [0, 0, 0];
+const supportUnitScratch: Vec3 = [0, 0, 0];
+const supportNormalScratch: Vec3 = [0, 0, 0];
+const supportBinormalScratch: Vec3 = [0, 0, 0];
+const supportReferenceScratch: Vec3 = [0, 0, 0];
+const supportBottomScratch: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+const supportTopScratch: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+const supportSigns = [[1, 1], [1, -1], [-1, -1], [-1, 1]] as const;
+const writeCrossInto = (out: Vec3, a: Vec3, b: Vec3): Vec3 => {
+  writeVec3(
+    out,
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  );
+  return out;
+};
+const normalizeInto = (out: Vec3, vector: Vec3): Vec3 | null => {
+  const length = Math.hypot(vector[0], vector[1], vector[2]);
+  if (!Number.isFinite(length) || length < 1e-9) return null;
+  writeVec3(out, vector[0] / length, vector[1] / length, vector[2] / length);
+  return out;
+};
+
 /** 沿 from → to 生成细长方体支柱，包含一个正交基与六个外侧四边形 */
 function addSupport(builder: VisualMeshBuilder, from: Vec3, to: Vec3, rgb: RGB): void {
-  const axis: Vec3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const axis = supportAxisScratch;
+  writeVec3(axis, to[0] - from[0], to[1] - from[1], to[2] - from[2]);
   const length = Math.hypot(axis[0], axis[1], axis[2]);
   if (!Number.isFinite(length) || length < 1e-9) return;
-  const unit: Vec3 = [axis[0] / length, axis[1] / length, axis[2] / length];
-  const reference: Vec3 = Math.abs(unit[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
-  const n = normalize(cross(unit, reference));
+  const unit = supportUnitScratch;
+  writeVec3(unit, axis[0] / length, axis[1] / length, axis[2] / length);
+  const reference = supportReferenceScratch;
+  if (Math.abs(unit[1]) > 0.95) writeVec3(reference, 1, 0, 0);
+  else writeVec3(reference, 0, 1, 0);
+  const n = normalizeInto(supportNormalScratch, writeCrossInto(axis, unit, reference));
   if (!n) return;
-  const m = normalize(cross(n, unit));
+  const m = normalizeInto(supportBinormalScratch, writeCrossInto(axis, n, unit));
   if (!m) return;
 
-  const signs: Array<[number, number]> = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
-  const bottom: Vec3[] = [];
-  const top: Vec3[] = [];
-  for (const [sn, sm] of signs) {
+  const bottom = supportBottomScratch;
+  const top = supportTopScratch;
+  for (let index = 0; index < supportSigns.length; index++) {
+    const [sn, sm] = supportSigns[index]!;
     const offsetX = (n[0] * sn + m[0] * sm) * SUPPORT_HALF_SIZE;
     const offsetY = (n[1] * sn + m[1] * sm) * SUPPORT_HALF_SIZE;
     const offsetZ = (n[2] * sn + m[2] * sm) * SUPPORT_HALF_SIZE;
-    bottom.push([from[0] + offsetX, from[1] + offsetY, from[2] + offsetZ]);
-    top.push([to[0] + offsetX, to[1] + offsetY, to[2] + offsetZ]);
+    writeVec3(bottom[index]!, from[0] + offsetX, from[1] + offsetY, from[2] + offsetZ);
+    writeVec3(top[index]!, to[0] + offsetX, to[1] + offsetY, to[2] + offsetZ);
   }
   for (let index = 0; index < 4; index++) {
     const next = (index + 1) % 4;
