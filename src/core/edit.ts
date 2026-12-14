@@ -274,9 +274,10 @@ export function duplicatePieces(
   context: EditContext = {},
 ): { track: Track; newUids: string[] } | null {
   if (uids.size === 0) return null;
-  const indices = track.pieces
-    .map((piece, index) => (uids.has(piece.uid) ? index : -1))
-    .filter((index) => index >= 0);
+  const indices: number[] = [];
+  for (let index = 0; index < track.pieces.length; index++) {
+    if (uids.has(track.pieces[index]!.uid)) indices.push(index);
+  }
   if (indices.length === 0) return null;
   const last = indices[indices.length - 1]!;
   const clones = indices.map((index) => {
