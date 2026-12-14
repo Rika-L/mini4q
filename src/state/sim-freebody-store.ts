@@ -52,8 +52,8 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     for (const key of Object.keys(patch) as Array<keyof PhysicsParams>) {
       const value = patch[key];
       if (typeof value !== "number" || !Number.isFinite(value)) continue;
-      const [min, max] = PHYSICS_PARAM_LIMITS[key];
-      params[key] = Math.max(min, Math.min(max, value));
+      const limits = PHYSICS_PARAM_LIMITS[key];
+      params[key] = Math.max(limits[0], Math.min(limits[1], value));
     }
     return { params };
   }),
