@@ -945,6 +945,8 @@ function renderDifficultyLabels(
   const boxStroke = light ? "#b9d3ef" : "#8fe3ff55";
   const textColor = light ? "#123a55" : "#83dfff";
   const labelFont = `600 ${fontSize}px sans-serif`;
+  const leaderLineWidth = Math.max(0.65, 0.75 * unit);
+  const boxLineWidth = Math.max(0.5, 0.6 * unit);
   ctx.font = labelFont;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -953,13 +955,13 @@ function renderDifficultyLabels(
     ctx.moveTo(placed.line.x1, placed.line.y1);
     ctx.lineTo(placed.line.x2, placed.line.y2);
     ctx.strokeStyle = lineColor;
-    ctx.lineWidth = Math.max(0.65, 0.75 * unit);
+    ctx.lineWidth = leaderLineWidth;
     ctx.stroke();
     roundedRectPath(ctx, placed.box.x, placed.box.y, placed.box.width, placed.box.height, 3 * unit);
     ctx.fillStyle = boxFill;
     ctx.fill();
     ctx.strokeStyle = boxStroke;
-    ctx.lineWidth = Math.max(0.5, 0.6 * unit);
+    ctx.lineWidth = boxLineWidth;
     ctx.stroke();
     ctx.fillStyle = textColor;
     ctx.fillText(placed.text ?? "", placed.box.x + placed.box.width / 2, placed.box.y + placed.box.height / 2);
