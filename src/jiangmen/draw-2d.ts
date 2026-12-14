@@ -1153,13 +1153,15 @@ export function drawTrack2DBase(
   }
   let ports = layoutPortsCache.get(layout);
   if (!ports) {
-    const connectedConnections: typeof layout.connections = [];
     const connected = new Set<string>();
+    const incoming = new Set<string>();
+    const outgoing = new Set<string>();
     for (const connection of layout.connections || []) {
       if (!connection.connected) continue;
-      connectedConnections.push(connection);
       connected.add(`${connection.from}:${connection.fromPort || "outlet"}`);
       connected.add(`${connection.to}:${connection.toPort || "inlet"}`);
+      incoming.add(connection.to);
+      outgoing.add(connection.from);
     }
     const cliffs = findVisuallyJoinedCliffPorts(layout.modules, layout.meshes);
     const inletKeys = new Map<string, string>();
@@ -1171,8 +1173,8 @@ export function drawTrack2DBase(
     ports = {
       connected,
       cliffs,
-      incoming: new Set(connectedConnections.map((connection) => connection.to)),
-      outgoing: new Set(connectedConnections.map((connection) => connection.from)),
+      incoming,
+      outgoing,
       inletKeys,
       outletKeys,
     };
