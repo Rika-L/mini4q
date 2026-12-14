@@ -169,7 +169,8 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width:
 function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[], toScreen: (point: Projected) => { x: number; y: number }): void {
   ctx.font = LABEL_FONT;
   ctx.textBaseline = "middle";
-  labels.forEach((label, index) => {
+  for (let index = 0; index < labels.length; index++) {
+    const label = labels[index]!;
     const base = toScreen(project(label.anchor));
     const lift = LABEL_LIFT[index % LABEL_LIFT.length]!;
     ctx.strokeStyle = LABEL_LINE;
@@ -199,7 +200,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     ctx.stroke();
     ctx.fillStyle = LABEL_TEXT;
     ctx.fillText(label.text, left + LABEL_PADDING_X, top + LABEL_HEIGHT / 2);
-  });
+  }
 }
 
 /** 把整条赛道按固定视角画满画布 */
