@@ -917,12 +917,15 @@ export class VehicleSimulation {
     if (state.grounded && this.powered && !this.braking && horizontalSpeed < 0.12) {
       this.lowSpeedTime += dt;
       if (this.lowSpeedTime > 0.8) {
-        let nudge = { x: forward.x, z: forward.z };
+        let nudgeX = forward.x;
+        let nudgeZ = forward.z;
         if (wall.normal) {
           // Slide along the wall we are actually touching.
-          const tangent = { x: -wall.normal.z, z: wall.normal.x };
-          const along = tangent.x * forward.x + tangent.z * forward.z >= 0 ? 1 : -1;
-          nudge = { x: tangent.x * along, z: tangent.z * along };
+          const tangentX = -wall.normal.z;
+          const tangentZ = wall.normal.x;
+          const along = tangentX * forward.x + tangentZ * forward.z >= 0 ? 1 : -1;
+          nudgeX = tangentX * along;
+          nudgeZ = tangentZ * along;
         } else {
           // No active contact means the car is wedged at a seam or a
           // crossable rail. Steer toward the guide target instead of blindly
@@ -931,13 +934,16 @@ export class VehicleSimulation {
           if (target) {
             const dx = target.x - state.position.x;
             const dz = target.z - state.position.z;
-            if (Math.hypot(dx, dz) > 0.1) nudge = { x: dx, z: dz };
+            if (Math.hypot(dx, dz) > 0.1) {
+              nudgeX = dx;
+              nudgeZ = dz;
+            }
           }
         }
-        const nudgeLength = Math.hypot(nudge.x, nudge.z);
+        const nudgeLength = Math.hypot(nudgeX, nudgeZ);
         if (nudgeLength > 0.1) {
-          state.velocity.x += (nudge.x / nudgeLength) * 0.12;
-          state.velocity.z += (nudge.z / nudgeLength) * 0.12;
+          state.velocity.x += (nudgeX / nudgeLength) * 0.12;
+          state.velocity.z += (nudgeZ / nudgeLength) * 0.12;
         }
         this.lowSpeedTime = 0;
       }
