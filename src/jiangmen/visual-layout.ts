@@ -161,7 +161,8 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
   const dy = to.y - from.y;
   let travelled = 0;
 
-  chain.forEach(({ module: item, entry }, index) => {
+  for (let index = 0; index < chain.length; index++) {
+    const { module: item, entry } = chain[index]!;
     const length = lengths[index]!;
     const moved = new Set<Point>();
     const shiftFromInlet = entry === "inlet";
@@ -203,7 +204,7 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
     delete item.aabb;
     item.aabb = boundsOf(item);
     travelled += length;
-  });
+  }
 
   to.x = from.x;
   to.y = from.y;
