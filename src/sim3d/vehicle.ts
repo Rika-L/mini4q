@@ -184,7 +184,8 @@ export function startPoseForLane(
     let bestScore = Infinity;
     let selected: RoadFacePose | null = null;
     const pose = roadFacePoseScratch;
-    for (const face of allFaces) {
+    for (let faceIndex = 0; faceIndex < allFaces.length; faceIndex++) {
+      const face = allFaces[faceIndex]!;
       if (!accept(face)) continue;
       if (!roadFacePose(face, pose)) continue;
       const score = Math.hypot(pose.nearSide.x - target.x, pose.nearSide.z - target.z);
