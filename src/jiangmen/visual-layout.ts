@@ -66,10 +66,14 @@ const rotateAxis = (point: Point, transform: Point) => {
 const angleDelta = (deg: number) => ((deg % 360) + 540) % 360 - 180;
 
 /** 沿端口追踪模块链：从锚点端口沿连接追踪一串模块 */
-function chainFromPort(layout: any, connections: any[], anchor: { module: Module; port: string }) {
+function chainFromPort(layout: any, connections: any[], anchor: { module: Module; port: string }, sharedModuleMap?: Map<string, Module>) {
   const chain: Array<{ module: Module; entry: string }> = [];
   const visited = new Set<string>();
-  const moduleById = new Map<string, Module>((layout.modules || []).map((item: Module) => [item.id, item]));
+  let moduleById = sharedModuleMap;
+  if (!moduleById) {
+    moduleById = new Map<string, Module>();
+    for (const item of layout.modules || []) moduleById.set(item.id, item);
+  }
   const connectionsByEndpoint = new Map<string, any[]>();
   for (const item of connections) {
     const fromPort = item.fromPort || "outlet";
@@ -459,7 +463,7 @@ function buildFlatLayout(layout: any) {
     const fromIsEarlier = (moduleOrder.get(anchor.module.id) ?? 0) >= (moduleOrder.get(target.module.id) ?? 0);
     const first = fromIsEarlier ? anchor : target;
     const second = fromIsEarlier ? target : anchor;
-    const chainInfo = chainFromPort(result, connected.filter((item) => item !== connection), first);
+    const chainInfo = chainFromPort(result, connected.filter((item) => item !== connection), first, moduleById);
     alignChain(result, first, second, chainInfo.chain, chainInfo.lengths, chainInfo.total);
   }
   return result;
