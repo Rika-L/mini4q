@@ -1782,8 +1782,8 @@ function drawConnectionSeams(
     if (!piece) continue;
     const index = (connection.toPort || "inlet") === "inlet" ? 0 : -1;
     for (const mesh of meshesForDrawing(layout, piece)) {
-      const left = mesh.left.at(index)!;
-      const right = mesh.right.at(index)!;
+      const left = mesh.left[index === 0 ? 0 : mesh.left.length - 1]!;
+      const right = mesh.right[index === 0 ? 0 : mesh.right.length - 1]!;
       const leftAt = writeScreen ? (writeScreen(left, seamLeft), seamLeft) : transform.toScreen(left);
       const rightAt = writeScreen ? (writeScreen(right, seamRight), seamRight) : transform.toScreen(right);
       ctx.beginPath();
