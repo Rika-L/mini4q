@@ -424,7 +424,7 @@ export const useEditorStore = create<EditorState>()(
       beginDrag: (uid, world) => {
         const { track, selection } = get();
         const layout = buildLayout(track);
-        const index = layout.pieces.findIndex((p) => p.piece.uid === uid);
+        const index = trackPieceIndex(track).get(uid) ?? -1;
         const piece = layout.pieces[index];
         if (!piece?.def) return;
         const start = freePoseOf(piece);
@@ -458,7 +458,7 @@ export const useEditorStore = create<EditorState>()(
         // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
         const next = layout.pieces[index + 1];
         const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
-        const selectedIndex = track.pieces.findIndex((piece) => piece.uid === uid);
+        const selectedIndex = index;
         set({
           drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], following, layout, pieceIndex: index },
           selectedUid: uid,
@@ -1190,7 +1190,7 @@ function selectionFromIndices(indices: readonly number[]): Selection {
 
 /** 给定 uid 返回应一起操作的连续下标：有选区且包含该 uid 时用选区，否则只用该模块 */
 function selectedIndicesOf(track: Track, selection: Selection | null, uid: string): number[] {
-  const index = track.pieces.findIndex((piece) => piece.uid === uid);
+  const index = trackPieceIndex(track).get(uid) ?? -1;
   if (index < 0) return [];
   if (!selection) return [index];
   const from = Math.min(selection.anchor, selection.head);
