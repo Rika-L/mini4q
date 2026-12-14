@@ -1494,33 +1494,38 @@ export function drawTrack2DBase(
       const normalY = cosine;
       const colors = START_LINE_COLORS;
       const halfWidth = (14 * (Number(defs.laneCount) || 5) * transform.scale) / 2;
+      const capX = 2 * cosine;
+      const capY = 2 * sine;
+      const endX = 11 * cosine;
+      const endY = 11 * sine;
       for (let index = 0; index < colors.length; index++) {
         const fromOffset = (index * halfWidth * 2) / colors.length - halfWidth;
         const toOffset = ((index + 1) * halfWidth * 2) / colors.length - halfWidth;
-        const from = { x: inlet.x + normalX * fromOffset + 2 * cosine, y: inlet.y + normalY * fromOffset + 2 * sine };
-        const to = { x: inlet.x + normalX * toOffset + 2 * cosine, y: inlet.y + normalY * toOffset + 2 * sine };
+        const fromX = inlet.x + normalX * fromOffset + capX;
+        const fromY = inlet.y + normalY * fromOffset + capY;
+        const toX = inlet.x + normalX * toOffset + capX;
+        const toY = inlet.y + normalY * toOffset + capY;
         ctx.beginPath();
-        ctx.moveTo(from.x, from.y);
-        ctx.lineTo(to.x, to.y);
-        ctx.lineTo(to.x + 11 * cosine, to.y + 11 * sine);
-        ctx.lineTo(from.x + 11 * cosine, from.y + 11 * sine);
+        ctx.moveTo(fromX, fromY);
+        ctx.lineTo(toX, toY);
+        ctx.lineTo(toX + endX, toY + endY);
+        ctx.lineTo(fromX + endX, fromY + endY);
         ctx.closePath();
         ctx.fillStyle = colors[index]!;
         ctx.fill();
       }
-      const label = {
-        x: inlet.x + cosine * Math.min(50, 46 * transform.scale),
-        y: inlet.y + sine * Math.min(50, 46 * transform.scale),
-      };
-      roundedRectPath(ctx, label.x - 22, label.y - 10, 44, 20, 3);
+      const labelOffset = Math.min(50, 46 * transform.scale);
+      const labelX = inlet.x + cosine * labelOffset;
+      const labelY = inlet.y + sine * labelOffset;
+      roundedRectPath(ctx, labelX - 22, labelY - 10, 44, 20, 3);
       ctx.fillStyle = "#fffffff0";
       ctx.fill();
       ctx.fillStyle = "#101b2b";
       ctx.font = "bold 11px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("Start", label.x, label.y);
-      startBox = { x: label.x - 22, y: label.y - 10, width: 44, height: 20 };
+      ctx.fillText("Start", labelX, labelY);
+      startBox = { x: labelX - 22, y: labelY - 10, width: 44, height: 20 };
     }
     if (options.showConnections !== false && !lowDetail) {
       const writePort = transform.writeScreen;
