@@ -11,7 +11,7 @@ import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, type RenderPose } from "./vehicle";
 import { CorridorGuide } from "./corridor";
 import { cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followPositionTimeConstant, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
-import type { VehicleState, VehicleTelemetry } from "./freebody-types";
+import type { SimCameraMode, VehicleState, VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
 
 /** E2E 报告里的车道索引固定为五条，避免每帧重建数组。 */
@@ -31,6 +31,20 @@ const frameTelemetryScratch = { wallContacts: 0, wallImpulse: 0 };
 /** 相机跟随采样对象逐帧复用；stepFollowCameraYaw 只读不持有。 */
 const onboardCameraSampleScratch = { yaw: 0 };
 const followCameraSampleScratch = { yaw: 0, speed: 0 };
+/** 相机 E2E 快照每帧覆盖同一对象与数组；消费方都在同一帧内同步拷贝字段，不持有引用。 */
+const cameraE2EScratch: {
+  t: number;
+  mode: SimCameraMode;
+  yaw: number;
+  position: [number, number, number];
+  target: [number, number, number];
+} = {
+  t: 0,
+  mode: "orbit",
+  yaw: 0,
+  position: [0, 0, 0],
+  target: [0, 0, 0],
+};
 const vehicleStateScratch: VehicleState = {
   position: { x: 0, y: 0, z: 0 },
   velocity: { x: 0, y: 0, z: 0 },
@@ -252,13 +266,16 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
       temp.lookAt.copy(temp.eye).addScaledVector(temp.smoothedForward, 2);
       camera.lookAt(temp.lookAt);
       const windowRef = window as unknown as Record<string, unknown>;
-      windowRef.__sim3dCameraE2E = {
-        t: performance.now(),
-        mode,
-        yaw,
-        position: temp.eye.toArray(),
-        target: temp.lookAt.toArray(),
-      };
+      cameraE2EScratch.t = performance.now();
+      cameraE2EScratch.mode = mode;
+      cameraE2EScratch.yaw = yaw;
+      cameraE2EScratch.position[0] = temp.eye.x;
+      cameraE2EScratch.position[1] = temp.eye.y;
+      cameraE2EScratch.position[2] = temp.eye.z;
+      cameraE2EScratch.target[0] = temp.lookAt.x;
+      cameraE2EScratch.target[1] = temp.lookAt.y;
+      cameraE2EScratch.target[2] = temp.lookAt.z;
+      windowRef.__sim3dCameraE2E = cameraE2EScratch;
       return;
     }
     if (mode !== "follow") return;
@@ -330,13 +347,16 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
     camera.position.copy(cameraPosition.current);
     camera.lookAt(cameraTarget.current);
     const windowRef = window as unknown as Record<string, unknown>;
-    windowRef.__sim3dCameraE2E = {
-      t: performance.now(),
-      mode,
-      yaw: cameraYaw,
-      position: camera.position.toArray(),
-      target: cameraTarget.current.toArray(),
-    };
+    cameraE2EScratch.t = performance.now();
+    cameraE2EScratch.mode = mode;
+    cameraE2EScratch.yaw = cameraYaw;
+    cameraE2EScratch.position[0] = camera.position.x;
+    cameraE2EScratch.position[1] = camera.position.y;
+    cameraE2EScratch.position[2] = camera.position.z;
+    cameraE2EScratch.target[0] = cameraTarget.current.x;
+    cameraE2EScratch.target[1] = cameraTarget.current.y;
+    cameraE2EScratch.target[2] = cameraTarget.current.z;
+    windowRef.__sim3dCameraE2E = cameraE2EScratch;
     if (controls.current) {
       controls.current.enabled = false;
       controls.current.target.copy(cameraTarget.current);
