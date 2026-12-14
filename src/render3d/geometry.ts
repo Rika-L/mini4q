@@ -273,10 +273,6 @@ function lower(p: Vec3, distance: number): Vec3 {
 }
 
 /** 墙顶点与墙底点仅差一个 lift，直接抬高避免重复插值计算。 */
-function raised(p: Vec3, lift: number): Vec3 {
-  return [p[0], p[1] + lift, p[2]];
-}
-
 /** 采样点处的横向高差（毫米，不放大） */
 function bankMmAt(sample: EdgeSample): number {
   return (sample.lateralOffsetCm ?? 0) * 10 * rollSin(sample.roll);
@@ -315,10 +311,10 @@ function addWall(
   const bottomI1 = pointAt(left, right, r1, halfWidthCm, 0);
   const bottomJ0 = pointAt(nextLeft, nextRight, r0, halfWidthCm, 0);
   const bottomJ1 = pointAt(nextLeft, nextRight, r1, halfWidthCm, 0);
-  const topI0 = raised(bottomI0, WALL_HEIGHT);
-  const topI1 = raised(bottomI1, WALL_HEIGHT);
-  const topJ0 = raised(bottomJ0, WALL_HEIGHT);
-  const topJ1 = raised(bottomJ1, WALL_HEIGHT);
+  const topI0: Vec3 = [bottomI0[0], bottomI0[1] + WALL_HEIGHT, bottomI0[2]];
+  const topI1: Vec3 = [bottomI1[0], bottomI1[1] + WALL_HEIGHT, bottomI1[2]];
+  const topJ0: Vec3 = [bottomJ0[0], bottomJ0[1] + WALL_HEIGHT, bottomJ0[2]];
+  const topJ1: Vec3 = [bottomJ1[0], bottomJ1[1] + WALL_HEIGHT, bottomJ1[2]];
 
   // 两个竖直面
   pushFace(faces, "wall", [bottomI0, topI0, topJ0, bottomJ0], wallColor, pieceUid);
