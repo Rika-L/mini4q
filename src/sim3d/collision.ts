@@ -20,6 +20,8 @@ export interface Triangle {
   maxY: number;
   minZ: number;
   maxZ: number;
+  /** 1 / 有向面积；退化三角形为 0，供 pointInTriangle2D 复用。 */
+  invArea: number;
 }
 
 const CELL_SIZE = 0.4;
@@ -82,11 +84,14 @@ function makeTriangle(
     ? { x: rawX / length, y: rawY / length, z: rawZ / length }
     : { x: 0, y: 1, z: 0 };
   if (!Number.isFinite(normal.x + normal.y + normal.z)) return null;
+  const area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+  const invArea = Math.abs(area) < 1e-12 ? 0 : 1 / area;
   return {
     a, b, c, normal, uid, kind, laneIndex, crossable,
     minX: Math.min(a.x, b.x, c.x), maxX: Math.max(a.x, b.x, c.x),
     minY: Math.min(a.y, b.y, c.y), maxY: Math.max(a.y, b.y, c.y),
     minZ: Math.min(a.z, b.z, c.z), maxZ: Math.max(a.z, b.z, c.z),
+    invArea,
   };
 }
 
@@ -427,11 +432,11 @@ export class CollisionWorld {
 }
 
 function pointInTriangle2D(x: number, z: number, triangle: Triangle): boolean {
+  if (triangle.invArea === 0) return false;
   const { a, b, c } = triangle;
-  const area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
-  if (Math.abs(area) < 1e-12) return false;
-  const s = ((b.x - x) * (c.z - z) - (c.x - x) * (b.z - z)) / area;
-  const t = ((c.x - x) * (a.z - z) - (a.x - x) * (c.z - z)) / area;
+  const invArea = triangle.invArea;
+  const s = ((b.x - x) * (c.z - z) - (c.x - x) * (b.z - z)) * invArea;
+  const t = ((c.x - x) * (a.z - z) - (a.x - x) * (c.z - z)) * invArea;
   const u = 1 - s - t;
   return s >= -1e-4 && t >= -1e-4 && u >= -1e-4;
 }
