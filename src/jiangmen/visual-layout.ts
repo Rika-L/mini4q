@@ -161,16 +161,19 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
 }
 
 function boundsOf(module: Module) {
-  const points = module.boundaries?.flat() || [];
-  return points.reduce(
-    (acc: { minX: number; maxX: number; minY: number; maxY: number }, point: Point) => ({
-      minX: Math.min(acc.minX, point.x),
-      maxX: Math.max(acc.maxX, point.x),
-      minY: Math.min(acc.minY, point.y),
-      maxY: Math.max(acc.maxY, point.y),
-    }),
-    { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
-  );
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const boundary of module.boundaries || []) {
+    for (const point of boundary) {
+      if (point.x < minX) minX = point.x;
+      if (point.x > maxX) maxX = point.x;
+      if (point.y < minY) minY = point.y;
+      if (point.y > maxY) maxY = point.y;
+    }
+  }
+  return { minX, maxX, minY, maxY };
 }
 
 /** 横坡件换基础件后重求 2D 平面：横坡件换成基础件后重新求 2D 平面 */
