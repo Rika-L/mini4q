@@ -83,15 +83,12 @@ const rotateAxis = (point: Point, frame: Point): Point => {
 };
 /** 生成去重后的采样索引：0、切割范围、末点各保留一次。 */
 const buildCutIndices = (cutStart: number, cutEnd: number, lastIndex: number): number[] => {
-  const seen = new Set<number>();
   const indices: number[] = [];
+  if (cutStart > 0) indices.push(0);
   for (let index = cutStart; index <= cutEnd; index++) {
-    if (seen.has(index)) continue;
     indices.push(index);
-    seen.add(index);
   }
-  if (!seen.has(0)) indices.unshift(0);
-  if (!seen.has(lastIndex)) indices.push(lastIndex);
+  if (cutEnd < lastIndex) indices.push(lastIndex);
   return indices;
 };
 
