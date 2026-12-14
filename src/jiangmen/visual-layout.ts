@@ -524,10 +524,11 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
       if (sameKindSet.has(next)) orderedQueue.push(next);
     }
   }
-  const sequence = sameKindIds.filter((id) => ordered.has(id));
   let currentLetter = startLetter;
   // 起点不参与 A/B 链，链上第一个同类模块从起点方向继承首个字母。
-  for (const id of sequence) {
+  for (let idIndex = 0; idIndex < sameKindIds.length; idIndex++) {
+    const id = sameKindIds[idIndex]!;
+    if (!ordered.has(id)) continue;
     letterMap.set(id, currentLetter);
     currentLetter = currentLetter === "A" ? "B" : "A";
   }
