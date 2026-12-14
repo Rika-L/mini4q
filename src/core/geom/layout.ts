@@ -553,9 +553,11 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
 /** 并查集：用于把重合端口和相连节点合并 */
 class DisjointSet {
   private parent: number[];
+  private size: number[];
 
   constructor(size: number) {
     this.parent = Array.from({ length: size }, (_, index) => index);
+    this.size = Array.from({ length: size }, () => 1);
   }
 
   find(value: number): number {
@@ -570,7 +572,16 @@ class DisjointSet {
   union(a: number, b: number): void {
     const ra = this.find(a);
     const rb = this.find(b);
-    if (ra !== rb) this.parent[rb] = ra;
+    if (ra === rb) return;
+    // 小树挂到大树下并做路径压缩后的 find，保证长赛道上端口合并近似 O(1)。
+    // 根节点编号只用于分组，不改变其具体值，语义与原先「b 挂到 a」完全一致。
+    if (this.size[ra]! < this.size[rb]!) {
+      this.parent[ra] = rb;
+      this.size[rb]! += this.size[ra]!;
+    } else {
+      this.parent[rb] = ra;
+      this.size[ra]! += this.size[rb]!;
+    }
   }
 }
 
