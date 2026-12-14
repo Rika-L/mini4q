@@ -31,6 +31,29 @@ type End = "entry" | "exit";
 /** 把「模块下标 + 端口」压成一个数值键，避免热循环里反复拼 `${index}:${end}` 字符串。 */
 const endKey = (index: number, end: End) => index * 2 + (end === "exit" ? 1 : 0);
 
+/** 二维整数格分桶：用嵌套数字 Map 代替 `${gx},${gy}` 字符串键，不引入编码碰撞。 */
+class GridBuckets<T> {
+  private readonly columns = new Map<number, Map<number, T[]>>();
+
+  add(gx: number, gy: number, value: T): void {
+    let column = this.columns.get(gx);
+    if (!column) {
+      column = new Map();
+      this.columns.set(gx, column);
+    }
+    let list = column.get(gy);
+    if (!list) {
+      list = [];
+      column.set(gy, list);
+    }
+    list.push(value);
+  }
+
+  get(gx: number, gy: number): T[] | undefined {
+    return this.columns.get(gx)?.get(gy);
+  }
+}
+
 export interface Misalignment {
   /** 需要移动的模块下标 */
   index: number;
@@ -109,30 +132,22 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   // 因此每个查询端只需检查 3×3 邻域，把逐对扫描从 O(n²) 降到只看附近模块。
   // 候选先按模块去重，heading/镜像与堆叠等判定逻辑保持原样。
   const cellSize = AUTO_ALIGN_DISTANCE;
-  const buckets = new Map<string, number[]>();
-  const bucketKey = (x: number, y: number) => `${Math.floor(x / cellSize)},${Math.floor(y / cellSize)}`;
+  const buckets = new GridBuckets<number>();
   pieces.forEach((piece) => {
     if (!usable(piece)) return;
     for (const point of [piece.entry, piece.exit]) {
-      const key = bucketKey(point.x, point.y);
-      const list = buckets.get(key) ?? [];
-      list.push(piece.index);
-      buckets.set(key, list);
+      buckets.add(Math.floor(point.x / cellSize), Math.floor(point.y / cellSize), piece.index);
     }
   });
   // 每个端口的「已对齐」状态只依赖静态布局。端口间距 ≤ ALIGNED_GAP 才算对齐，
   // 用 ALIGNED_GAP 作网格边长，命中只在同桶或相邻桶，避免逐个端口扫描全表。
-  const alignedBuckets = new Map<string, Array<{ index: number; pose: Pose }>>();
+  const alignedBuckets = new GridBuckets<{ index: number; pose: Pose }>();
   const alignedGrid = (x: number, y: number) => [Math.floor(x / ALIGNED_GAP), Math.floor(y / ALIGNED_GAP)] as const;
-  const alignedKey = (gx: number, gy: number) => `${gx},${gy}`;
   for (const piece of pieces) {
     if (!usable(piece)) continue;
     for (const pose of [piece.entry, piece.exit]) {
       const [gx, gy] = alignedGrid(pose.x, pose.y);
-      const key = alignedKey(gx, gy);
-      const list = alignedBuckets.get(key) ?? [];
-      list.push({ index: piece.index, pose });
-      alignedBuckets.set(key, list);
+      alignedBuckets.add(gx, gy, { index: piece.index, pose });
     }
   }
   const wellConnectedSet = new Set<number>();
@@ -144,7 +159,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       let connected = false;
       for (let dx = -1; dx <= 1 && !connected; dx++) {
         for (let dy = -1; dy <= 1 && !connected; dy++) {
-          for (const target of alignedBuckets.get(alignedKey(gx + dx, gy + dy)) ?? []) {
+          for (const target of alignedBuckets.get(gx + dx, gy + dy) ?? []) {
             if (target.index === piece.index) continue;
             const headingDiff = Math.abs(normalizeAngle(port.heading - target.pose.heading));
             const facingDiff = Math.min(headingDiff, Math.abs(180 - headingDiff));
@@ -182,7 +197,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       const gy = Math.floor(a.y / cellSize);
       for (let dx = -1; dx <= 1; dx++) {
         for (let dy = -1; dy <= 1; dy++) {
-          for (const index of buckets.get(`${gx + dx},${gy + dy}`) ?? []) candidates.add(index);
+          for (const index of buckets.get(gx + dx, gy + dy) ?? []) candidates.add(index);
         }
       }
 
