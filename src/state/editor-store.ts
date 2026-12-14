@@ -686,7 +686,10 @@ export const useEditorStore = create<EditorState>()(
         const { track } = get();
         if (track.pieces.length === 0) return;
         const selected = new Set(get().selectedIndices());
-        const indices = track.pieces.map((_, index) => index).filter((index) => !selected.has(index));
+        const indices: number[] = [];
+        for (let index = 0; index < track.pieces.length; index++) {
+          if (!selected.has(index)) indices.push(index);
+        }
         if (indices.length === 0) {
           set({ selection: null, selectedUid: null });
           return;

@@ -423,7 +423,11 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   }
 
   const builders = [ground, ...faceBuilders.values(), dropFaces, rails, supports];
-  const meshes = builders.map((builder) => builder.build()).filter((mesh): mesh is VisualMeshBuffer => mesh !== null);
+  const meshes: VisualMeshBuffer[] = [];
+  for (const builder of builders) {
+    const mesh = builder.build();
+    if (mesh) meshes.push(mesh);
+  }
   const bounds: VisualBounds = {
     minX: Infinity,
     maxX: -Infinity,
