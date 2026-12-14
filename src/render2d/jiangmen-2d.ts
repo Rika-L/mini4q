@@ -296,6 +296,30 @@ const transformScratch: KLTransform = {
 };
 const drawViewportScratch = { x: 0, y: 0 };
 const replacementIdsScratch: string[] = [];
+/** 2D 绘制选项跨帧复用：drawTrack2D 同步消费后立即返回，不持有该对象。 */
+const drawOptionsScratch: {
+  transform: typeof transformScratch;
+  zoom: number;
+  viewport: typeof drawViewportScratch;
+  showGrid: boolean;
+  showConnections: boolean;
+  showDifficultyLabels: boolean;
+  overlay: boolean;
+  emptyState: boolean;
+  replacementTargetIds: string[];
+  selectedModuleId: string;
+} = {
+  transform: transformScratch,
+  zoom: 1,
+  viewport: drawViewportScratch,
+  showGrid: true,
+  showConnections: false,
+  showDifficultyLabels: false,
+  overlay: false,
+  emptyState: false,
+  replacementTargetIds: replacementIdsScratch,
+  selectedModuleId: "",
+};
 
 export function drawJiangmenTrack2D(
   ctx: CanvasRenderingContext2D,
@@ -336,25 +360,17 @@ export function drawJiangmenTrack2D(
   // 小于 10px 时直接隐藏，避免高密度网格把赛道淹掉。
   const customGrid = input.gridStep !== undefined;
   const showGrid = (input.showGrid ?? true) && gridStepPx >= 10;
+  drawOptionsScratch.zoom = camera.scale;
+  // 自定义步长时由本文件在赛道绘制后覆盖网格；关闭原生装饰网格避免双层网格。
+  drawOptionsScratch.showGrid = customGrid ? false : showGrid;
+  drawOptionsScratch.selectedModuleId = input.selectedUid ?? "";
   const draw = () => drawTrack2D(
     ctx,
     size.width,
     size.height,
     heightMode ? withWorldBaseZ(klLayout) : klLayout,
     heightMode ? drawCatalog : familyCatalog(layout),
-    {
-      transform: transformScratch,
-      zoom: camera.scale,
-      viewport: drawViewportScratch,
-      // 自定义步长时由本文件在赛道绘制后覆盖网格；关闭原生装饰网格避免双层网格。
-      showGrid: customGrid ? false : showGrid,
-      showConnections: false,
-      showDifficultyLabels: false,
-      overlay: false,
-      emptyState: false,
-      replacementTargetIds: replacementIdsScratch,
-      selectedModuleId: input.selectedUid ?? "",
-    },
+    drawOptionsScratch,
   );
 
   if (heightMode) withHeightSurfaceColor(draw);
