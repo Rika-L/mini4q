@@ -49,7 +49,8 @@ function joinedSeams(layout: TrackLayout): JoinedSeam[] {
     const from = pieces[i]!;
     const to = pieces[i + 1]!;
     if (!from.def || !to.def) continue;
-    for (const [fromPort, toPort] of SEAM_PORT_PAIRS) {
+    for (let pairIndex = 0; pairIndex < SEAM_PORT_PAIRS.length; pairIndex++) {
+      const [fromPort, toPort] = SEAM_PORT_PAIRS[pairIndex]!;
       const a = fromPort === 0 ? from.exit : from.entry;
       const b = toPort === 0 ? to.exit : to.entry;
       const seamDx = a.x - b.x;
