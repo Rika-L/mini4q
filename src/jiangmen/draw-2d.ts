@@ -1639,7 +1639,9 @@ export function drawTrack2DBase(
       const sine = Math.sin(angle);
       const originX = piece.pose.x;
       const originY = piece.pose.y;
-      for (const surface of crossoverVisual.crossoverSurfaces(Number(defs.laneCount) || 5)) {
+      const surfaces = crossoverVisual.crossoverSurfaces(Number(defs.laneCount) || 5);
+      for (let surfaceIndex = 0; surfaceIndex < surfaces.length; surfaceIndex++) {
+        const surface = surfaces[surfaceIndex]!;
         traceTransformedPath(ctx, surface.outline, originX, originY, cosine, sine, transform, true);
         ctx.fillStyle = "#e9e5df";
         ctx.fill();
@@ -2138,7 +2140,8 @@ export function orderCrossingFaces(
   if (!crossings || !crossings.length) return faces;
   let ordered = faces;
   const overlapFlags: boolean[] = [];
-  for (const zone of crossings) {
+  for (let zoneIndex = 0; zoneIndex < crossings.length; zoneIndex++) {
+    const zone = crossings[zoneIndex]!;
     let lowerIndex = -1;
     let upperIndex = -1;
     overlapFlags.length = ordered.length;
