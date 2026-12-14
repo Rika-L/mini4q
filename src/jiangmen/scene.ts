@@ -292,6 +292,22 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const visualBankNormal = piece.visualBank ? bankNormalFor(piece.visualBank) : null;
     const seamBankInletNormal = piece.visualSeamBank?.inlet ? bankNormalFor(piece.visualSeamBank.inlet) : null;
     const seamBankOutletNormal = piece.visualSeamBank?.outlet ? bankNormalFor(piece.visualSeamBank.outlet) : null;
+    // 坡道的墙顶偏移只取决于索引与网格几何，与传入的 point/laneSide 无关；每段墙面与护栏会按同一索引重复取用，预先算好。
+    const angleSlopeOffsets: Point[] | null = angleSlope
+      ? Array.from({ length: mesh.left.length }, (_, index) => {
+          const previous = mesh.left[Math.max(0, index - 1)]!;
+          const next = mesh.left[Math.min(mesh.left.length - 1, index + 1)]!;
+          const tangent = { x: next.x - previous.x, y: next.y - previous.y, z: next.z - previous.z };
+          const across = {
+            x: mesh.right[index]!.x - mesh.left[index]!.x,
+            y: mesh.right[index]!.y - mesh.left[index]!.y,
+            z: mesh.right[index]!.z - mesh.left[index]!.z,
+          };
+          const normal = cross(tangent, across);
+          const length = Math.hypot(normal.x, normal.y, normal.z) || 1;
+          return { x: (normal.x / length) * wallHeight, y: (normal.y / length) * wallHeight, z: (normal.z / length) * wallHeight };
+        })
+      : null;
     const wallTop = (point: Point, laneSide: Point, index: number): Point => {
       const seamBank =
         piece.visualSeamBank && (index === 0 ? piece.visualSeamBank.inlet : index === meshLastIndex ? piece.visualSeamBank.outlet : null);
@@ -302,21 +318,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         return { ...point, x: point.x + normal.x, y: point.y + normal.y, z: point.z + normal.z };
       }
       if (angleSlope) {
-        const previous = mesh.left[Math.max(0, index - 1)]!;
-        const next = mesh.left[Math.min(mesh.left.length - 1, index + 1)]!;
-        const tangent = { x: next.x - previous.x, y: next.y - previous.y, z: next.z - previous.z };
-        const across = {
-          x: mesh.right[index]!.x - mesh.left[index]!.x,
-          y: mesh.right[index]!.y - mesh.left[index]!.y,
-          z: mesh.right[index]!.z - mesh.left[index]!.z,
-        };
-        const normal = cross(tangent, across);
-        const length = Math.hypot(normal.x, normal.y, normal.z) || 1;
+        const offset = angleSlopeOffsets![index]!;
         return {
           ...point,
-          x: point.x + (normal.x / length) * wallHeight,
-          y: point.y + (normal.y / length) * wallHeight,
-          z: point.z + (normal.z / length) * wallHeight,
+          x: point.x + offset.x,
+          y: point.y + offset.y,
+          z: point.z + offset.z,
         };
       }
       const normalX = (laneSide.nx || 0) * wallHeight;
