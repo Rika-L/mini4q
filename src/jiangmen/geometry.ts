@@ -192,9 +192,14 @@ export function solveTrackLayoutTS(
       return layout;
     }
     if (moduleInput.mirrored) {
+      const mirroredPath = new Array<PointLike>(def.localPath.length);
+      for (let index = 0; index < def.localPath.length; index++) {
+        const point = def.localPath[index]!;
+        mirroredPath[index] = { ...point, y: -point.y };
+      }
       def = {
         ...def,
-        localPath: def.localPath.map((point) => ({ ...point, y: -point.y })),
+        localPath: mirroredPath,
         inlet: { ...def.inlet, y: -(def.inlet.y ?? 0), heading: -def.inlet.heading },
         outlet: { ...def.outlet, y: -(def.outlet.y ?? 0), heading: -def.outlet.heading },
       };
