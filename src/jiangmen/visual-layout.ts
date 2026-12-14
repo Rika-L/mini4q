@@ -1378,7 +1378,11 @@ function prepareVisualLayoutUncached(layout: any) {
     }
   }
 
-  const modules = visitedModules.modules.map((module: Module) => moduleMap.get(module.id) ?? module);
+  const modules = new Array<Module>(visitedModules.modules.length);
+  for (let moduleIndex = 0; moduleIndex < visitedModules.modules.length; moduleIndex++) {
+    const module = visitedModules.modules[moduleIndex]! as Module;
+    modules[moduleIndex] = moduleMap.get(module.id) ?? module;
+  }
   const meshes: Mesh[] = [];
   for (const module of modules) {
     const bucket = meshMap.get(module.id);
@@ -1390,8 +1394,13 @@ function prepareVisualLayoutUncached(layout: any) {
       }
     }
   }
+  const resolvedCliffCuts = new Array(cliffCuts.length);
+  for (let cutIndex = 0; cutIndex < cliffCuts.length; cutIndex++) {
+    const { id, port } = cliffCuts[cutIndex]!;
+    resolvedCliffCuts[cutIndex] = moduleMap.get(id)?.[port];
+  }
   return {
-    cliffCuts: cliffCuts.map(({ id, port }) => moduleMap.get(id)?.[port]),
+    cliffCuts: resolvedCliffCuts,
     modules,
     meshes,
   };
