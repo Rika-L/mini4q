@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * 从昆仑解包代码导出五轨零件规格，生成 src/core/catalog/kunlun-piece-data.json。
  * 只导出与本工程目录对齐需要的字段；完整轮廓数据已经内置到 src/jiangmen/data/catalog.json。

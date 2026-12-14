@@ -18,8 +18,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
   ]),
   {
-    // Electron 主进程与构建脚本运行在 Node CommonJS 环境
-    files: ["electron/**/*.cjs", "scripts/**/*.cjs"],
+    // Electron 主进程、构建与 E2E 脚本运行在 Node CommonJS 环境
+    files: ["electron/**/*.cjs", "scripts/**/*.cjs", "tools/**/*.cjs"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
     },
