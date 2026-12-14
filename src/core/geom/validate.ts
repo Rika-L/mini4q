@@ -205,11 +205,24 @@ type PieceRow = TrackLayout["pieces"][number];
 function polylineGap(a: Sample[], b: Sample[]): number | null {
   let best: number | null = null;
   for (let i = 0; i + 1 < a.length; i++) {
+    const a0 = a[i]!;
+    const a1 = a[i + 1]!;
+    const aMinX = Math.min(a0.x, a1.x);
+    const aMaxX = Math.max(a0.x, a1.x);
+    const aMinY = Math.min(a0.y, a1.y);
+    const aMaxY = Math.max(a0.y, a1.y);
     for (let j = 0; j + 1 < b.length; j++) {
-      const hit = segmentHit(a[i], a[i + 1], b[j], b[j + 1]);
+      const b0 = b[j]!;
+      const b1 = b[j + 1]!;
+      // 包围盒不相交的线段不可能有交点，先于行列式判断跳过。
+      if (
+        aMaxX < Math.min(b0.x, b1.x) || Math.max(b0.x, b1.x) < aMinX ||
+        aMaxY < Math.min(b0.y, b1.y) || Math.max(b0.y, b1.y) < aMinY
+      ) continue;
+      const hit = segmentHit(a0, a1, b0, b1);
       if (!hit) continue;
-      const za = a[i].z + (a[i + 1].z - a[i].z) * hit.t;
-      const zb = b[j].z + (b[j + 1].z - b[j].z) * hit.u;
+      const za = a0.z + (a1.z - a0.z) * hit.t;
+      const zb = b0.z + (b1.z - b0.z) * hit.u;
       const gap = Math.abs(za - zb);
       if (best === null || gap < best) best = gap;
     }
