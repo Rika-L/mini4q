@@ -868,13 +868,20 @@ export function bankedCurveVisuals(layout: any) {
         }
         for (const id of movedIds) {
           const current = moduleAt(id);
+          const rotatedBoundaries = new Array<Point[]>(current.boundaries.length);
+          for (let boundaryIndex = 0; boundaryIndex < current.boundaries.length; boundaryIndex++) {
+            const boundary = current.boundaries[boundaryIndex]!;
+            const mapped = new Array<Point>(boundary.length);
+            for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) mapped[pointIndex] = rotate(boundary[pointIndex]!);
+            rotatedBoundaries[boundaryIndex] = mapped;
+          }
           transformedModules.set(id, {
             ...current,
             visualFrame: frame,
             visualBank: current.visualBank ? { ...current.visualBank, frame } : undefined,
             inlet: rotate(current.inlet),
             outlet: rotate(current.outlet),
-            boundaries: current.boundaries.map((boundary: Point[]) => boundary.map(rotate)),
+            boundaries: rotatedBoundaries,
           });
           const sourceMeshes = meshesAt(id);
           const rotatedMeshes = new Array<Mesh>(sourceMeshes.length);
