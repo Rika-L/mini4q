@@ -337,7 +337,8 @@ function buildFlatLayout(layout: any) {
     }
   }
 
-  for (const piece of layout.modules) {
+  for (let pieceIndex = 0; pieceIndex < layout.modules.length; pieceIndex++) {
+    const piece = layout.modules[pieceIndex]!;
     const replacement = (laneCount === 5 && BANK_BASE_5[piece.catalogId]) || BANK_BASE[piece.catalogId];
     if (!replacement || !moduleMap.has(piece.id)) continue;
     const solved = solveTrackLayoutTS({
@@ -402,7 +403,7 @@ function buildFlatLayout(layout: any) {
   }
 
   const adjacency = new Map<string, any[]>();
-  for (const piece of layout.modules) adjacency.set(piece.id, []);
+  for (let pieceIndex = 0; pieceIndex < layout.modules.length; pieceIndex++) adjacency.set(layout.modules[pieceIndex]!.id, []);
   for (let connectionIndex = 0; connectionIndex < layout.connections.length; connectionIndex++) {
     const connection = layout.connections[connectionIndex]!;
     if (!connection.connected) continue;
@@ -445,7 +446,8 @@ function buildFlatLayout(layout: any) {
   }
 
   const visited = new Set<string>();
-  for (const piece of layout.modules) {
+  for (let pieceIndex = 0; pieceIndex < layout.modules.length; pieceIndex++) {
+    const piece = layout.modules[pieceIndex]!;
     if (visited.has(piece.id)) continue;
     visited.add(piece.id);
     const queue = [piece.id];
@@ -453,7 +455,8 @@ function buildFlatLayout(layout: any) {
       const current = moduleMap.get(queue[index]!)!;
       const links = adjacency.get(queue[index]!);
       if (!links) continue;
-      for (const link of links) {
+      for (let linkIndex = 0; linkIndex < links.length; linkIndex++) {
+        const link = links[linkIndex]!;
         if (visited.has(link.id)) continue;
         visited.add(link.id);
         queue.push(link.id);
