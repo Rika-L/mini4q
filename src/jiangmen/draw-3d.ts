@@ -253,6 +253,7 @@ const clampedViewportScratch: ScreenPoint = { x: 0, y: 0 };
 let crossingTouching = new Uint8Array(0);
 let crossingBefore: Drawable[] = [];
 let crossingRest: Drawable[] = [];
+let crossingResultScratch: Drawable[] = [];
 
 function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[] {
   let result = faces;
@@ -293,7 +294,10 @@ function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[]
         before.length = 0;
       }
     }
-    result = rest.slice();
+    const next = crossingResultScratch.length >= result.length ? crossingResultScratch : (crossingResultScratch = []);
+    next.length = 0;
+    for (let index = 0; index < rest.length; index++) next.push(rest[index]!);
+    result = next;
     crossingBefore = before;
     crossingRest = rest;
   }
@@ -368,7 +372,12 @@ function splitFacesByCut(faces: Drawable[], cuts: KLPoint[], yaw: number): Drawa
       before.push({ ...face, points: split[0]!, strokeEdges: points.length === 2 ? undefined : edges[0] });
       after.push({ ...face, points: split[1]!, strokeEdges: points.length === 2 ? undefined : edges[1] });
     }
-    result = [...before, ...on, ...after];
+    const next: Drawable[] = new Array(before.length + on.length + after.length);
+    let cursor = 0;
+    for (let index = 0; index < before.length; index++) next[cursor++] = before[index]!;
+    for (let index = 0; index < on.length; index++) next[cursor++] = on[index]!;
+    for (let index = 0; index < after.length; index++) next[cursor++] = after[index]!;
+    result = next;
   }
   return result;
 }
