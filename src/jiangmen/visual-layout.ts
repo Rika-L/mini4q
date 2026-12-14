@@ -111,6 +111,13 @@ function chainFromPort(layout: any, connections: any[], anchor: { module: Module
 /** 整体旋转平移模块链：把一串模块整体旋转、平移到目标端口 */
 function alignChain(layout: any, anchor: { module: Module; port: string }, target: { module: Module; port: string }, chain: Array<{ module: Module; entry: string }>, lengths: number[], total: number) {
   const seen = new Set<Point>();
+  const meshesByModule = new Map<string, any[]>();
+  for (const mesh of layout.meshes) {
+    let bucket = meshesByModule.get(mesh.moduleId);
+    if (!bucket) meshesByModule.set(mesh.moduleId, (bucket = []));
+    bucket.push(mesh);
+  }
+  const emptyMeshes: any[] = [];
   const from = anchor.module[anchor.port];
   const to = target.module[target.port];
   const delta = angleDelta(to.heading + (anchor.port === target.port ? 180 : 0) - from.heading);
@@ -131,8 +138,7 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
   if (Math.abs(delta) > 1e-9) {
     rotateList(anchor.module.centerline);
     for (const boundary of anchor.module.boundaries || []) rotateList(boundary);
-    for (const mesh of layout.meshes) {
-      if (mesh.moduleId !== anchor.module.id) continue;
+    for (const mesh of meshesByModule.get(anchor.module.id) ?? emptyMeshes) {
       rotateList(mesh.left);
       rotateList(mesh.right);
       rotateList(mesh.points);
@@ -159,8 +165,7 @@ function alignChain(layout: any, anchor: { module: Module; port: string }, targe
     const shiftList = (list: Point[]) => Array.isArray(list) && list.forEach((point, i) => shift(point, list.length > 1 ? i / (list.length - 1) : 0));
     shiftList(item.centerline);
     for (const boundary of item.boundaries || []) shiftList(boundary);
-    for (const mesh of layout.meshes) {
-      if (mesh.moduleId !== item.id) continue;
+    for (const mesh of meshesByModule.get(item.id) ?? emptyMeshes) {
       shiftList(mesh.left);
       shiftList(mesh.right);
       shiftList(mesh.points);
