@@ -1958,7 +1958,9 @@ export function drawTrack2DDragPreview(
   ctx.globalAlpha = 0.62;
   if (isRainbowModule(piece)) {
     const customMeshes = rainbowChangerMeshes(piece);
-    const outlines = rainbowOutlines(layout, piece).map(shiftPoints);
+    const sourceOutlines = rainbowOutlines(layout, piece);
+    const outlines = new Array<Point[]>(sourceOutlines.length);
+    for (let index = 0; index < sourceOutlines.length; index++) outlines[index] = shiftPoints(sourceOutlines[index]!);
     for (const outline of outlines) {
       tracePath(ctx, outline, transform, true);
       ctx.strokeStyle = "#185aac";
@@ -1975,7 +1977,12 @@ export function drawTrack2DDragPreview(
         drawRoadEdges(ctx, shiftPoints(mesh.left), shiftPoints(mesh.right), transform, "#777d84");
       }
     }
-    const raised = customMeshes ? EMPTY_MESHES : meshesForModule(layout, piece).filter((mesh) => meshTopZ(mesh) > 0);
+    const raised = new Array<Mesh>();
+    if (!customMeshes) {
+      for (const mesh of meshesForModule(layout, piece)) {
+        if (meshTopZ(mesh) > 0) raised.push(mesh);
+      }
+    }
     for (let raisedIndex = 0; raisedIndex + 1 < raised.length; raisedIndex++) {
       const mesh = raised[raisedIndex]!;
       tracePath(ctx, shiftPoints(mesh.right), transform);
