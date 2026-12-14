@@ -327,6 +327,8 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   const left: Sample[] = [];
   const right: Sample[] = [];
   const point: LocalPoint = { x: 0, y: 0, angle: 0 };
+  // 反接高度 = heightAt(1-t) - heightAt(1)，后者与 t 无关，循环外算一次即可。
+  const reverseEndHeight = reverse ? heightAt(def.height, 1, entry.z) : 0;
 
   for (let i = 0; i <= count; i++) {
     const t = i / count;
@@ -338,7 +340,9 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const normalRad = degToRad(p.angle + 90);
     const normalCos = Math.cos(normalRad);
     const normalSin = Math.sin(normalRad);
-    const z = entry.z + (reverse ? reverseHeightAt(def.height, t, entry.z) : heightAt(def.height, t, entry.z));
+    const z = entry.z + (reverse
+      ? (def.height.kind === "drop" && def.height.height === 0 ? 0 : heightAt(def.height, 1 - t, entry.z) - reverseEndHeight)
+      : heightAt(def.height, t, entry.z));
     const roll = entry.roll + rollAt(def.roll, t, reverse) * sign;
     const heading = entry.heading + p.angle * sign;
     centerline.push({ x: entry.x + wx, y: entry.y + wy, z, roll, heading, t });
