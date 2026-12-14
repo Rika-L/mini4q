@@ -570,7 +570,7 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
   let estimatedPieces = 0;
   let challengeCount = 0;
   let maxHeight = 0;
-  let bounds: Bounds | undefined;
+  const bounds: Bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
 
   for (const p of pieces) {
     const def = p.def;
@@ -580,12 +580,17 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
     if (def.source === "estimate") estimatedPieces += 1;
     if (def.challenge) challengeCount += 1;
     for (const s of p.samples.centerline) maxHeight = Math.max(maxHeight, s.z);
-    bounds = union(bounds, p.bounds);
+    bounds.minX = Math.min(bounds.minX, p.bounds.minX);
+    bounds.maxX = Math.max(bounds.maxX, p.bounds.maxX);
+    bounds.minY = Math.min(bounds.minY, p.bounds.minY);
+    bounds.maxY = Math.max(bounds.maxY, p.bounds.maxY);
   }
 
   // 没有可识别的模块时，至少给出一个赛道宽度的场地
   const width = TRACK_WIDTH[track.rails];
-  const final = bounds ?? { minX: -width / 2, maxX: width / 2, minY: -width / 2, maxY: width / 2 };
+  const final = Number.isFinite(bounds.minX)
+    ? bounds
+    : { minX: -width / 2, maxX: width / 2, minY: -width / 2, maxY: width / 2 };
 
   return {
     pieceCount: track.pieces.length,
@@ -611,16 +616,6 @@ function boundsOf(points: Point[]): Bounds {
     maxY = Math.max(maxY, p.y);
   }
   return { minX, maxX, minY, maxY };
-}
-
-function union(a: Bounds | undefined, b: Bounds): Bounds {
-  if (!a) return b;
-  return {
-    minX: Math.min(a.minX, b.minX),
-    maxX: Math.max(a.maxX, b.maxX),
-    minY: Math.min(a.minY, b.minY),
-    maxY: Math.max(a.maxY, b.maxY),
-  };
 }
 
 function round(value: number): number {
