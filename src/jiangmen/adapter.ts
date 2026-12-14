@@ -142,7 +142,8 @@ export function buildVisualScene(layout: TrackLayout, colorMode: "family" | "hei
 
   const solved = buildTrackLayout(layout);
   // 用 Map 索引模块，避免每条连接都线性查找（96 模块 × 95 连接原本要做近 2 万次比较）
-  const moduleById = new Map(solved.modules.map((m) => [m.id, m]));
+  const moduleById = new Map<string, (typeof solved.modules)[number]>();
+  for (const module of solved.modules) moduleById.set(module.id, module);
   // 编辑器允许高度不闭合的闭环；端口重合时按接上处理，避免闭环出现假断口。
   for (const connection of solved.connections as KLConnection[]) {
     if (connection.connected || connection.reason !== "height-mismatch") continue;
