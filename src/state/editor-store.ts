@@ -1,5 +1,5 @@
 import { autoAlignTrack, buildLayout, isPortConnected, snapFreePose, type SnapTarget, type TrackLayout } from "@/core/geom";
-import { advance, samplePiece } from "@/core/geom/sample";
+import { advance } from "@/core/geom/sample";
 import { clearTrack, duplicatePieces, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "@/core/edit";
 import { createTrack } from "@/core/model/factory";
 import { defaultTrack } from "@/core/presets";
@@ -505,8 +505,8 @@ export const useEditorStore = create<EditorState>()(
           x: drag.start.x + (world.x - drag.origin.x),
           y: drag.start.y + (world.y - drag.origin.y),
         };
-        // 用按下时的镜像采样：吸附时算出的出口才与画布上显示的出口一致
-        const { exit } = samplePiece(piece.def, entry, drag.flip, layout.trackWidth, piece.piece.reverse);
+        // 吸附只需要出口位姿；advance 与 samplePiece 的 exit 同源，省去逐帧全量采样。
+        const exit = advance(entry, piece.def, drag.flip, piece.piece.reverse);
         const snap = snapFreePose(layout, {
           index: piece.index,
           turn: piece.piece.turn,
