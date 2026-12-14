@@ -588,7 +588,7 @@ export function bankedCurveVisuals(layout: any) {
         const fromMeshes = transformedMeshes.get(connection.from)!;
         const toMeshes = transformedMeshes.get(connection.to)!;
         for (let lane = 0; lane < fromMeshes.length; lane++) {
-          for (const sideName of ["left", "right"]) {
+          for (const sideName of MESH_SIDES) {
             const oppositeSide = sideName === "left" ? "right" : "left";
             const endpoint = fromMeshes[lane]![sideName].at(fromIndex);
             const targetMesh = toMeshes[mirrored ? toMeshes.length - 1 - lane : lane]!;
