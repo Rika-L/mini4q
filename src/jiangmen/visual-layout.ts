@@ -1074,14 +1074,22 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
     return Math.min(Math.max(distance(a[0]!, b[0]!), distance(a[1]!, b[1]!)), Math.max(distance(a[0]!, b[1]!), distance(a[1]!, b[0]!))) < 0.001;
   };
   const result = new Set<string>();
-  for (const piece of modules || []) {
+  const allModules = modules || [];
+  /** 预先求解每个模块两端的边界，避免 O(n²) 配对时反复走 map 查找与排序缓存。 */
+  const edgesByModule = new Map<string, { inlet: ReturnType<typeof edges>; outlet: ReturnType<typeof edges> }>();
+  for (const piece of allModules) {
+    edgesByModule.set(piece.id, { inlet: edges(piece.id, "inlet"), outlet: edges(piece.id, "outlet") });
+  }
+  for (const piece of allModules) {
     if (piece.databaseShape?.kind !== "cliff") continue;
     for (const port of PORT_NAMES) {
-      const edge = edges(piece.id, port);
+      const edge = edgesByModule.get(piece.id)![port];
       let joined = false;
-      for (let index = 0; index < (modules || []).length; index++) {
-        const other = modules[index]!;
-        if (other.id !== piece.id && (sameEdge(edge, edges(other.id, "inlet")) || sameEdge(edge, edges(other.id, "outlet")))) {
+      for (let index = 0; index < allModules.length; index++) {
+        const other = allModules[index]!;
+        if (other.id === piece.id) continue;
+        const otherEdges = edgesByModule.get(other.id)!;
+        if (sameEdge(edge, otherEdges.inlet) || sameEdge(edge, otherEdges.outlet)) {
           joined = true;
           break;
         }
