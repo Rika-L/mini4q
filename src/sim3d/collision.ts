@@ -80,7 +80,7 @@ export class CollisionWorld {
   /** resolveWalls 的复用缓冲：每个物理子步都会调用，避免重复分配法线数组。 */
   private readonly normalsScratch: Vec3[] = [];
   private readonly frictionNormalsScratch: Vec3[] = [];
-  private readonly correctionsScratch = new Map<string, { normal: Vec3; penetration: number }>();
+  private readonly correctionsScratch = new Map<string, Map<number, { normal: Vec3; penetration: number }>>();
 
   constructor(scene: KLVisualScene) {
     for (const face of scene.faces ?? []) {
@@ -206,6 +206,7 @@ export class CollisionWorld {
       let touched = false;
       const corrections = this.correctionsScratch;
       corrections.clear();
+      const normalKey = (value: number) => Math.round(value * 20) + 32;
       for (const triangle of this.near(position.x, position.z, radius + 0.05)) {
         if (triangle.kind !== "wall") continue;
         if (triangle.crossable) continue;
@@ -257,29 +258,38 @@ export class CollisionWorld {
         // triangles. Applying the full push for every triangle sums the same
         // correction repeatedly and can launch the car across a narrow lane.
         // Keep only the deepest correction per wall/normal group in this pass.
-        const key = `${triangle.uid || "wall"}|${Math.round(normal.x * 20)}:${Math.round(normal.z * 20)}`;
-        const existing = corrections.get(key);
+        const uidKey = triangle.uid || "wall";
+        let byNormal = corrections.get(uidKey);
+        if (!byNormal) {
+          byNormal = new Map();
+          corrections.set(uidKey, byNormal);
+        }
+        // 法线量化到 [-32, 32] 后用 64 进制打包，无碰撞且不用逐三角形拼字符串。
+        const packedNormal = normalKey(normal.x) * 64 + normalKey(normal.z);
+        const existing = byNormal.get(packedNormal);
         if (!existing || penetration > existing.penetration) {
-          corrections.set(key, { normal: { ...normal }, penetration });
+          byNormal.set(packedNormal, { normal: { ...normal }, penetration });
         }
       }
-      for (const correction of corrections.values()) {
-        const correctionNormal = correction.normal;
-        position.x += correctionNormal.x * correction.penetration;
-        position.z += correctionNormal.z * correction.penetration;
-        const intoWall = velocity.x * correctionNormal.x + velocity.z * correctionNormal.z;
-        if (intoWall < 0) {
-          // Use the velocity still heading into the wall at correction time:
-          // the same correction group can be encountered in both solver passes
-          // and a stale value would apply the impulse twice.
-          const rawImpulse = -intoWall;
-          const affected = Number.isFinite(maxImpulse)
-            ? maxImpulse * Math.tanh(rawImpulse / maxImpulse)
-            : rawImpulse;
-          if (affected > 0) {
-            impulse = Math.max(impulse, affected);
-            velocity.x += affected * (1 + restitution) * correctionNormal.x;
-            velocity.z += affected * (1 + restitution) * correctionNormal.z;
+      for (const byNormal of corrections.values()) {
+        for (const correction of byNormal.values()) {
+          const correctionNormal = correction.normal;
+          position.x += correctionNormal.x * correction.penetration;
+          position.z += correctionNormal.z * correction.penetration;
+          const intoWall = velocity.x * correctionNormal.x + velocity.z * correctionNormal.z;
+          if (intoWall < 0) {
+            // Use the velocity still heading into the wall at correction time:
+            // the same correction group can be encountered in both solver passes
+            // and a stale value would apply the impulse twice.
+            const rawImpulse = -intoWall;
+            const affected = Number.isFinite(maxImpulse)
+              ? maxImpulse * Math.tanh(rawImpulse / maxImpulse)
+              : rawImpulse;
+            if (affected > 0) {
+              impulse = Math.max(impulse, affected);
+              velocity.x += affected * (1 + restitution) * correctionNormal.x;
+              velocity.z += affected * (1 + restitution) * correctionNormal.z;
+            }
           }
         }
       }
