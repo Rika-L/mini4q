@@ -21,6 +21,16 @@ const LANE_INDICES = Array.from({ length: 5 }, (_, index) => index);
 const telemetryForwardScratch = new THREE.Vector3();
 const telemetryQuaternionScratch = new THREE.Quaternion();
 
+/** E2E 快照每帧覆盖同一对象；消费方（page.evaluate）读取后立即序列化，不持有引用。 */
+const e2eSnapshot: Record<string, unknown> & {
+  forward: number[];
+} = {
+  distances: LANE_INDICES,
+  telemetryVersion: 2,
+  freeBody: true,
+  forward: [0, 0, 1],
+};
+
 /** Convert a real frame delta into simulated time, with a stall guard. */
 export function simulationDeltaFor(rawDelta: number, rate: number): number {
   return Math.min(rawDelta, 0.05) * rate;
@@ -347,37 +357,35 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
       const forwardX = telemetryForward.x;
       const forwardZ = telemetryForward.z;
       const windowRef = window as unknown as Record<string, unknown>;
-      windowRef.__sim3dE2E = {
-        lane,
-        x: state.position.x,
-        y: state.position.y,
-        z: state.position.z,
-        distances: LANE_INDICES,
-        progress: state.distance,
-        speed: state.speed,
-        airborne: !state.grounded,
-        uid: state.uid,
-        laneIndex: state.laneIndex,
-        t: store.time,
-        hit: state.grounded,
-        quaternion: renderQuaternion,
-        forward: [forwardX, 0, forwardZ],
-        hereY: state.surfaceY,
-        rawGroundY: state.surfaceY,
-        visibleGroundY: state.surfaceY,
-        freeBody: true,
-        guideYawDelta: state.guideYawDelta,
-        wallVelocityYawDelta: state.wallVelocityYawDelta,
-        wallTangentYawDelta: state.wallTangentYawDelta,
-        wallContacts: frameTelemetry.wallContacts,
-        wallImpulse: frameTelemetry.wallImpulse,
-        guideSuppressed: state.guideSuppressed,
-        braking: state.braking,
-        telemetryVersion: 2,
-        yaw: state.yaw,
-        pitch: state.pitch,
-        roll: state.roll,
-      };
+      e2eSnapshot.lane = lane;
+      e2eSnapshot.x = state.position.x;
+      e2eSnapshot.y = state.position.y;
+      e2eSnapshot.z = state.position.z;
+      e2eSnapshot.progress = state.distance;
+      e2eSnapshot.speed = state.speed;
+      e2eSnapshot.airborne = !state.grounded;
+      e2eSnapshot.uid = state.uid;
+      e2eSnapshot.laneIndex = state.laneIndex;
+      e2eSnapshot.t = store.time;
+      e2eSnapshot.hit = state.grounded;
+      e2eSnapshot.quaternion = renderQuaternion;
+      e2eSnapshot.forward[0] = forwardX;
+      e2eSnapshot.forward[1] = 0;
+      e2eSnapshot.forward[2] = forwardZ;
+      e2eSnapshot.hereY = state.surfaceY;
+      e2eSnapshot.rawGroundY = state.surfaceY;
+      e2eSnapshot.visibleGroundY = state.surfaceY;
+      e2eSnapshot.guideYawDelta = state.guideYawDelta;
+      e2eSnapshot.wallVelocityYawDelta = state.wallVelocityYawDelta;
+      e2eSnapshot.wallTangentYawDelta = state.wallTangentYawDelta;
+      e2eSnapshot.wallContacts = frameTelemetry.wallContacts;
+      e2eSnapshot.wallImpulse = frameTelemetry.wallImpulse;
+      e2eSnapshot.guideSuppressed = state.guideSuppressed;
+      e2eSnapshot.braking = state.braking;
+      e2eSnapshot.yaw = state.yaw;
+      e2eSnapshot.pitch = state.pitch;
+      e2eSnapshot.roll = state.roll;
+      windowRef.__sim3dE2E = e2eSnapshot;
     }
 
     if (events.length || now - lastEmit.current > 100) {
