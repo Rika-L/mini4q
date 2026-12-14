@@ -60,8 +60,6 @@ const makeSurfaceFrameScratch = (): SurfaceFrame => ({
   lateralSlope: 0,
 });
 
-const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
-const scale = (a: Vec3, factor: number): Vec3 => ({ x: a.x * factor, y: a.y * factor, z: a.z * factor });
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
 
@@ -625,7 +623,10 @@ export class VehicleSimulation {
         }
       }
 
-      state.velocity = add(scale(steeredForward, forwardSpeed), scale(steeredRight, lateralSpeed));
+      // 原地合成速度：该向量紧接被后续步骤读取，不保留旧的 velocity 引用。
+      state.velocity.x = steeredForward.x * forwardSpeed + steeredRight.x * lateralSpeed;
+      state.velocity.y = 0;
+      state.velocity.z = steeredForward.z * forwardSpeed + steeredRight.z * lateralSpeed;
       // Recompute the slope for the final heading: guide/wall steering can
       // rotate the chassis substantially within one step, and using the
       // pre-steer slope makes the car climb or fall along its old direction
@@ -660,7 +661,9 @@ export class VehicleSimulation {
       }
     }
 
-    state.position = add(state.position, scale(state.velocity, dt));
+    state.position.x += state.velocity.x * dt;
+    state.position.y += state.velocity.y * dt;
+    state.position.z += state.velocity.z * dt;
 
     const preWallForwardSpeed = dot(state.velocity, forwardOf(state.yaw));
     const preWallHorizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
