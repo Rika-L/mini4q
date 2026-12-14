@@ -1101,7 +1101,8 @@ function renderDifficultyLabels(
   ctx.font = labelFont;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  for (const placed of layout.labels) {
+  for (let labelIndex = 0; labelIndex < layout.labels.length; labelIndex++) {
+    const placed = layout.labels[labelIndex]!;
     ctx.beginPath();
     ctx.moveTo(placed.line.x1, placed.line.y1);
     ctx.lineTo(placed.line.x2, placed.line.y2);
@@ -1129,7 +1130,8 @@ function renderDifficultyLabels(
     ctx.font = `700 ${6.5 * unit}px sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const item of layout.fallback) {
+    for (let itemIndex = 0; itemIndex < layout.fallback.length; itemIndex++) {
+      const item = layout.fallback[itemIndex]!;
       const point = item.point!;
       ctx.beginPath();
       ctx.arc(point.x, point.y, radius, 0, 2 * Math.PI);
@@ -1145,9 +1147,13 @@ function renderDifficultyLabels(
     const lineHeight = 12 * unit;
     const measure = ctx.measureText ? (text: string) => ctx.measureText(text) : null;
     const legendLabels: string[] = [];
-    for (const item of layout.fallback) legendLabels.push(`${item.number}. ${item.text}`);
+    for (let itemIndex = 0; itemIndex < layout.fallback.length; itemIndex++) {
+      const item = layout.fallback[itemIndex]!;
+      legendLabels.push(`${item.number}. ${item.text}`);
+    }
     let legendWidth = 0;
-    for (const label of legendLabels) {
+    for (let legendIndex = 0; legendIndex < legendLabels.length; legendIndex++) {
+      const label = legendLabels[legendIndex]!;
       const width = measureLabelWidth(measure, label, legendFont) + 14 * unit;
       if (width > legendWidth) legendWidth = width;
     }
