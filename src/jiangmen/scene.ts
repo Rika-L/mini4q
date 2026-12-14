@@ -64,6 +64,13 @@ const rotateAxis = (point: Point, frame: Point): Point => {
 };
 const dedupe = (values: number[]) => [...new Set(values)];
 
+const buildCutIndices = (cutStart: number, cutEnd: number, lastIndex: number) => {
+  const indices = [0];
+  for (let index = cutStart; index <= cutEnd; index++) indices.push(index);
+  indices.push(lastIndex);
+  return indices;
+};
+
 /** strokeEdges/undersideEdges 只有 inlet/outlet 两个布尔量的 4 种组合，全局共享只读数组避免每面分配。 */
 const STROKE_EDGES = [
   [true, false, true, false],
@@ -301,7 +308,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       }
       indices =
         cutStart <= cutEnd
-          ? dedupe([0, cutStart, ...Array.from({ length: cutEnd - cutStart + 1 }, (_, index) => cutStart + index), lastIndex])
+          ? dedupe(buildCutIndices(cutStart, cutEnd, lastIndex))
           : [0, lastIndex];
     } else {
       indices = Array.from({ length: lastIndex + 1 }, (_, index) => index);
