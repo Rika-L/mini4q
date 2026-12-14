@@ -136,7 +136,8 @@ export function plateFaces(bounds: FaceBounds): Face[] {
     { edge: [[x1, top, z1], [x0, top, z1]], normal: [0, 1] },
     { edge: [[x0, top, z1], [x0, top, z0]], normal: [-1, 0] },
   ];
-  for (const { edge, normal } of sides) {
+  for (let sideIndex = 0; sideIndex < sides.length; sideIndex++) {
+    const { edge, normal } = sides[sideIndex]!;
     if (normal[0] * TOWARD_CAMERA[0] + normal[1] * TOWARD_CAMERA[1] <= 0) continue;
     const [a, b] = edge;
     faces.push({
@@ -242,7 +243,8 @@ export function drawFixedView(
   const { selectedUid } = options;
   const selectedHasArch = selectedUid !== null && track.archUids.has(selectedUid);
   const plateCount = plate.length;
-  for (const index of order) {
+  for (let orderIndex = 0; orderIndex < order.length; orderIndex++) {
+    const index = order[orderIndex]!;
     const face = track.faces[index]!;
     const isSelected = face.pieceUid === selectedUid && face.type === "road";
     fill(plateCount + index, isSelected ? selectColor(face.color, selectedHasArch ? 0.08 : 0.6) : face.color);
