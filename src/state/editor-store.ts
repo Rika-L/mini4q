@@ -1218,11 +1218,20 @@ function selectedIndicesOf(track: Track, selection: Selection | null, uid: strin
   const inRange = index >= from && index <= to;
   const inExtra = selection.extra?.includes(index) ?? false;
   if (!inRange && !inExtra) return [index];
-  const indices = Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
-  for (const extraIndex of selection.extra ?? []) {
-    if (extraIndex < from || extraIndex > to) indices.push(extraIndex);
+  const last = track.pieces.length - 1;
+  const seen = new Set<number>();
+  const indices: number[] = [];
+  for (let i = from; i <= to; i++) {
+    if (i < 0 || i > last) continue;
+    indices.push(i);
+    seen.add(i);
   }
-  return [...new Set(indices)].filter((i) => i >= 0 && i < track.pieces.length);
+  for (const extraIndex of selection.extra ?? []) {
+    if (extraIndex < 0 || extraIndex > last || seen.has(extraIndex)) continue;
+    indices.push(extraIndex);
+    seen.add(extraIndex);
+  }
+  return indices;
 }
 
 /** 载入/新建赛道时清空撤销历史，避免 Ctrl+Z 跳回上一条完全不同的赛道 */
