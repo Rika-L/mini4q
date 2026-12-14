@@ -115,7 +115,11 @@ export class CollisionWorld {
         face.type === "road" ? "road" : face.type === "wall" ? "wall" : null;
       if (!kind) continue;
       if (kind === "road" && face.drivable === false) continue;
-      const points = (face.points ?? []).map(toWorld);
+      const sourcePoints = face.points ?? [];
+      const points = new Array<Vec3>(sourcePoints.length);
+      for (let pointIndex = 0; pointIndex < sourcePoints.length; pointIndex++) {
+        points[pointIndex] = toWorld(sourcePoints[pointIndex]!);
+      }
       if (points.length < 3) continue;
       const uid = typeof face.moduleId === "string" ? face.moduleId : "";
       const laneIndex = typeof face.laneIndex === "number" ? face.laneIndex : null;
