@@ -664,7 +664,7 @@ export class VehicleSimulation {
       // rotate the chassis substantially within one step, and using the
       // pre-steer slope makes the car climb or fall along its old direction
       // while already pointing somewhere else on a banked ramp.
-      const finalSurface = surfaceFrame(ground.normal, state.yaw, this.finalSurfaceScratch);
+      const finalSurface = surfaceFrame(ground.normal, state.yaw, this.finalSurfaceScratch, steeredForward.x, steeredForward.z);
       state.velocity.y = surfaceFollowRate(forwardSpeed, finalSurface, dot(state.velocity, steeredRight));
       // yawRate is recomputed from the actual heading change at the end of
       // this step (including guide, wall and recovery rotations).
