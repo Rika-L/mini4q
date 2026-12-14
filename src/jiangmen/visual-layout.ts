@@ -1207,7 +1207,17 @@ function prepareVisualLayoutUncached(layout: any) {
   }
 
   const modules = visitedModules.modules.map((module: Module) => moduleMap.get(module.id) ?? module);
-  const meshes = modules.flatMap((module: Module) => meshMap.get(module.id) ?? visitedModules.meshes.filter((mesh: Mesh) => mesh.moduleId === module.id));
+  const meshes: Mesh[] = [];
+  for (const module of modules) {
+    const bucket = meshMap.get(module.id);
+    if (bucket) {
+      for (const mesh of bucket) meshes.push(mesh);
+    } else {
+      for (const mesh of visitedModules.meshes as Mesh[]) {
+        if (mesh.moduleId === module.id) meshes.push(mesh);
+      }
+    }
+  }
   return {
     cliffCuts: cliffCuts.map(({ id, port }) => moduleMap.get(id)?.[port]),
     modules,
