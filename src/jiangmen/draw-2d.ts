@@ -428,12 +428,15 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
   if (cached) return cached;
   const byModule = new Map<string, Mesh[]>();
   for (const mesh of layout.meshes || []) {
-    if (!byModule.has(mesh.moduleId)) byModule.set(mesh.moduleId, []);
-    byModule.get(mesh.moduleId)!.push(mesh);
+    const list = byModule.get(mesh.moduleId);
+    if (list) list.push(mesh);
+    else byModule.set(mesh.moduleId, [mesh]);
   }
   const topOf = (module: Module): number => {
     let maxZ = -Infinity;
-    for (const mesh of byModule.get(module.id) || []) {
+    const meshes = byModule.get(module.id);
+    if (!meshes) return 0;
+    for (const mesh of meshes) {
       for (const point of mesh.left || []) if (isFiniteNumber(point.z) && point.z > maxZ) maxZ = point.z;
       for (const point of mesh.right || []) if (isFiniteNumber(point.z) && point.z > maxZ) maxZ = point.z;
     }
@@ -445,7 +448,13 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
   const result: Mesh[] = [];
   for (const { module } of ordered) {
     if (!moduleById.has(module.id)) continue;
-    result.push(...(rainbowChangerMeshes(module) || sortMeshesByStack(layout, byModule.get(module.id) || [], module)));
+    const special = rainbowChangerMeshes(module);
+    if (special) {
+      for (const mesh of special) result.push(mesh);
+    } else {
+      const meshes = sortMeshesByStack(layout, byModule.get(module.id) ?? [], module);
+      for (const mesh of meshes) result.push(mesh);
+    }
   }
   orderedMeshesCache.set(layout, result);
   return result;
