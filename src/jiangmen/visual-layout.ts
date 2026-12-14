@@ -851,15 +851,17 @@ export function bankedCurveVisuals(layout: any) {
       modules: target.modules.map((module: Module) => moduleAt(module.id)),
       meshes: target.modules.flatMap((module: Module) => meshesAt(module.id)),
     };
+    const resultById = new Map<string, Module>();
+    for (const module of result.modules) resultById.set(module.id, module);
 
     for (const connection of target.connections) {
       if (!connection.connected) continue;
       const anchor = {
-        module: result.modules.find((module: Module) => module.id === connection.from)!,
+        module: resultById.get(connection.from)!,
         port: connection.fromPort || "outlet",
       };
       const targetRef = {
-        module: result.modules.find((module: Module) => module.id === connection.to)!,
+        module: resultById.get(connection.to)!,
         port: connection.toPort || "inlet",
       };
       if (!anchor.module || !targetRef.module) continue;
