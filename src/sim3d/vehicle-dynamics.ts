@@ -116,10 +116,11 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // never manufacture unlimited grip, and keep the existing model unchanged
   // on flat roads where lateralNormal is zero.
   const corneringAcceleration = -input.lateralSpeed * params.wheelGrip + speed * input.yawRate;
+  const surfaceNormalY = input.surface?.normal.y ?? 1;
   const bankLoad = input.surface
     ? clamp(input.surface.lateralNormal * corneringAcceleration / params.gravity, 0, 1)
     : 0;
-  const normalLoad = gravityForce * ((input.surface?.normal.y ?? 1) + 0.3 * bankLoad);
+  const normalLoad = gravityForce * (surfaceNormalY + 0.3 * bankLoad);
   const peakGripForce = PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad;
 
   // A mini 4WD has a fixed drive axle: the motor always pushes the car along
@@ -184,7 +185,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // corner centripetal force presses the car into the road, which raises the
   // available grip. Leaving bankLoad out here gave rolling/braking more grip
   // on a bank while cornering got less, which is physically inconsistent.
-  const gripBudget = gripMu * params.gravity * ((input.surface?.normal.y ?? 1) + 0.3 * bankLoad);
+  const gripBudget = gripMu * params.gravity * (surfaceNormalY + 0.3 * bankLoad);
   // Friction circle: tyres have one shared grip budget. Heavy throttle or
   // braking spends part of it longitudinally, leaving less for cornering, so
   // the car understeers wide instead of cornering on rails. A floor keeps the
