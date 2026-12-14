@@ -165,7 +165,8 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
     const piece = pieces[pieceIndex]!;
     if (!usable(piece)) continue;
-    for (const end of PORT_ENDS) {
+    for (let endIndex = 0; endIndex < PORT_ENDS.length; endIndex++) {
+      const end = PORT_ENDS[endIndex]!;
       const port = portOf(piece, end);
       const gx = Math.floor(port.x / ALIGNED_GAP);
       const gy = Math.floor(port.y / ALIGNED_GAP);
@@ -205,7 +206,8 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
     const spanX = own.exit.x - own.entry.x;
     const spanY = own.exit.y - own.entry.y;
 
-    for (const end of PORT_ENDS) {
+    for (let endIndex = 0; endIndex < PORT_ENDS.length; endIndex++) {
+      const end = PORT_ENDS[endIndex]!;
       // 已经接好的端不要再挪去追别的端口；否则刚对齐到上一个出口的模块
       // 会立刻被同一个起点的另一个端口拉走
       if (wellConnectedSet.has(endKey(own.index, end))) continue;
@@ -232,7 +234,8 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
         const other = pieces[index]!;
         if (other.index === own.index || !usable(other)) continue;
 
-        for (const targetEnd of PORT_ENDS) {
+        for (let targetEndIndex = 0; targetEndIndex < PORT_ENDS.length; targetEndIndex++) {
+          const targetEnd = PORT_ENDS[targetEndIndex]!;
           const b = portOf(other, targetEnd);
           const gap = distance(a.x, a.y, b.x, b.y);
           if (gap <= ALIGNED_GAP || gap > AUTO_ALIGN_DISTANCE) continue;
