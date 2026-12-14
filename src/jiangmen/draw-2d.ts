@@ -868,7 +868,7 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   };
   const countCandidates = (entry: (typeof entries)[number]): number => {
     let count = 0;
-    visitCandidates(entry, [], () => { count += 1; });
+    visitCandidates(entry, EMPTY_BOXES, () => { count += 1; });
     return count;
   };
   const ordering = entries
