@@ -49,6 +49,7 @@ type TrackMeta = Record<string, Def> & { laneCount?: number; startLine?: string 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 1;
 const LINE_SIMPLIFY_TOLERANCE = 0.02;
+const LINE_SIMPLIFY_TOLERANCE_SQ = LINE_SIMPLIFY_TOLERANCE * LINE_SIMPLIFY_TOLERANCE;
 const DIFFICULTY_TOGGLE_TOP = 45;
 const SAVE_BUTTON_TOP = 12;
 const VIEWPORT_MIN_ZOOM = 1;
@@ -134,7 +135,7 @@ function traceSimplifiedPath(
     const dy = endPoint.y - startPoint.y;
     const lengthSq = dx * dx + dy * dy;
     let farthest = -1;
-    let farthestDistanceSq = LINE_SIMPLIFY_TOLERANCE * LINE_SIMPLIFY_TOLERANCE;
+    let farthestDistanceSq = LINE_SIMPLIFY_TOLERANCE_SQ;
     for (let index = start + 1; index < end; index++) {
       const candidate = screenPoints[index]!;
       let ratio = 0;
@@ -213,7 +214,7 @@ function traceMeshOutline(
     const dy = endPoint.y - startPoint.y;
     const lengthSq = dx * dx + dy * dy;
     let farthest = -1;
-    let farthestDistanceSq = LINE_SIMPLIFY_TOLERANCE * LINE_SIMPLIFY_TOLERANCE;
+    let farthestDistanceSq = LINE_SIMPLIFY_TOLERANCE_SQ;
     for (let index = start + 1; index < end; index++) {
       const candidate = screenPoints[index]!;
       let ratio = 0;
