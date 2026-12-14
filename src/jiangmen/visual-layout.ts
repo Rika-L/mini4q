@@ -247,21 +247,42 @@ function buildFlatLayout(layout: any) {
     }
   }
   if (!hasBank) {
-    return {
-      modules: layout.modules.map((module: Module) => ({
+    const clonedModules = new Array<Module>(layout.modules.length);
+    for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
+      const module = layout.modules[moduleIndex]!;
+      const centerline = new Array<Point>(module.centerline.length);
+      for (let pointIndex = 0; pointIndex < module.centerline.length; pointIndex++) centerline[pointIndex] = clonePoint(module.centerline[pointIndex]!);
+      const boundaries = new Array<Point[]>(module.boundaries.length);
+      for (let boundaryIndex = 0; boundaryIndex < module.boundaries.length; boundaryIndex++) {
+        const boundary = module.boundaries[boundaryIndex]!;
+        const mapped = new Array<Point>(boundary.length);
+        for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) mapped[pointIndex] = clonePoint(boundary[pointIndex]!);
+        boundaries[boundaryIndex] = mapped;
+      }
+      clonedModules[moduleIndex] = {
         ...module,
         inlet: clonePoint(module.inlet),
         outlet: clonePoint(module.outlet),
-        centerline: module.centerline.map(clonePoint),
-        boundaries: module.boundaries.map((boundary: Point[]) => boundary.map(clonePoint)),
+        centerline,
+        boundaries,
         aabb: module.aabb ? { ...module.aabb } : undefined,
-      })),
-      meshes: layout.meshes.map((mesh: Mesh) => ({
-        ...mesh,
-        left: mesh.left.map(clonePoint),
-        right: mesh.right.map(clonePoint),
-        points: (mesh.points || []).map(clonePoint),
-      })),
+      };
+    }
+    const clonedMeshes = new Array<Mesh>(layout.meshes.length);
+    for (let meshIndex = 0; meshIndex < layout.meshes.length; meshIndex++) {
+      const mesh = layout.meshes[meshIndex]!;
+      const left = new Array<Point>(mesh.left.length);
+      for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = clonePoint(mesh.left[pointIndex]!);
+      const right = new Array<Point>(mesh.right.length);
+      for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) right[pointIndex] = clonePoint(mesh.right[pointIndex]!);
+      const points = mesh.points || [];
+      const mappedPoints = new Array<Point>(points.length);
+      for (let pointIndex = 0; pointIndex < points.length; pointIndex++) mappedPoints[pointIndex] = clonePoint(points[pointIndex]!);
+      clonedMeshes[meshIndex] = { ...mesh, left, right, points: mappedPoints };
+    }
+    return {
+      modules: clonedModules,
+      meshes: clonedMeshes,
     };
   }
 
