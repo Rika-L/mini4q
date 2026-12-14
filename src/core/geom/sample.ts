@@ -324,9 +324,10 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   const headingRad = degToRad(entry.heading);
   const headingCos = Math.cos(headingRad);
   const headingSin = Math.sin(headingRad);
-  const centerline: Sample[] = [];
-  const left: Sample[] = [];
-  const right: Sample[] = [];
+  const capacity = count + 1;
+  const centerline: Sample[] = new Array(capacity);
+  const left: Sample[] = new Array(capacity);
+  const right: Sample[] = new Array(capacity);
   const point: LocalPoint = { x: 0, y: 0, angle: 0 };
   // 反接高度 = heightAt(1-t) - heightAt(1)，后者与 t 无关，循环外算一次即可。
   const reverseEndHeight = reverse ? heightAt(def.height, 1, entry.z) : 0;
@@ -348,9 +349,9 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
       : heightAt(def.height, t, entry.z));
     const roll = entry.roll + (fixedRoll !== null ? fixedRoll : rollAt(def.roll, t, reverse)) * sign;
     const heading = entry.heading + p.angle * sign;
-    centerline.push({ x: entry.x + wx, y: entry.y + wy, z, roll, heading, t });
-    left.push(edgePoint(p, normalCos, normalSin, half, entry, sign, z, roll, heading, t, headingCos, headingSin));
-    right.push(edgePoint(p, normalCos, normalSin, -half, entry, sign, z, roll, heading, t, headingCos, headingSin));
+    centerline[i] = { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };
+    left[i] = edgePoint(p, normalCos, normalSin, half, entry, sign, z, roll, heading, t, headingCos, headingSin);
+    right[i] = edgePoint(p, normalCos, normalSin, -half, entry, sign, z, roll, heading, t, headingCos, headingSin);
   }
 
   const surfaces = def.special === "rainbow" && def.path.kind === "arc"
