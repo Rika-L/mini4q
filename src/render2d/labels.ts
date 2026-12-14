@@ -67,14 +67,15 @@ export function layoutLabels(
   const placed: LabelBox[] = [];
   // 不复制 obstacles：调用方可能复用它，标签矩形单独收集，检查时一起遍历。
   const placedRects: Rect[] = [];
-  const blockedCheck = (rect: Rect, other: Rect) =>
-    rect.x <= other.x + other.w + padding &&
-    other.x <= rect.x + rect.w + padding &&
-    rect.y <= other.y + other.h + padding &&
-    other.y <= rect.y + rect.h + padding;
   const blockedBy = (rect: Rect, rects: Rect[]): boolean => {
     for (let index = 0; index < rects.length; index++) {
-      if (blockedCheck(rect, rects[index]!)) return true;
+      const other = rects[index]!;
+      if (
+        rect.x <= other.x + other.w + padding &&
+        other.x <= rect.x + rect.w + padding &&
+        rect.y <= other.y + other.h + padding &&
+        other.y <= rect.y + rect.h + padding
+      ) return true;
     }
     return false;
   };
