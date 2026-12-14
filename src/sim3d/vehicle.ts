@@ -129,12 +129,16 @@ export function startPoseForLane(
     : allFaces.filter((face) => face.laneIndex === lane).map(roadFacePose).filter((pose): pose is RoadFacePose => pose !== null);
   if (scoped.length === 0) return null;
   const target = options.hint ?? { x: 0, z: 0 };
-  const scored = scoped.map((pose) => ({
-    pose,
-    score: Math.hypot(pose.nearSide.x - target.x, pose.nearSide.z - target.z),
-  }));
-  scored.sort((left, right) => left.score - right.score);
-  const selected = scored[0]!.pose;
+  // 只需离目标最近的一个出生面：单趟扫描取最小值，省去整表打分与排序。
+  let bestScore = Infinity;
+  let selected = scoped[0]!;
+  for (const pose of scoped) {
+    const score = Math.hypot(pose.nearSide.x - target.x, pose.nearSide.z - target.z);
+    if (score < bestScore) {
+      bestScore = score;
+      selected = pose;
+    }
+  }
   return {
     position: { x: selected.center.x, y: selected.center.y + RIDE_HEIGHT, z: selected.center.z },
     yaw: selected.yaw,
