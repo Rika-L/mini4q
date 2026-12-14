@@ -574,10 +574,13 @@ export function drawTrack3D(
     ctx.stroke();
   }
 
-  for (const face of dropFaces(scene)) {
+  const dropFaceList = dropFaces(scene);
+  for (let dropIndex = 0; dropIndex < dropFaceList.length; dropIndex++) {
+    const face = dropFaceList[dropIndex]!;
     let minZ = Infinity;
     let maxZ = -Infinity;
-    for (const point of face.points) {
+    for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
+      const point = face.points[pointIndex]!;
       const z = zOf(point);
       minZ = Math.min(minZ, z);
       maxZ = Math.max(maxZ, z);
