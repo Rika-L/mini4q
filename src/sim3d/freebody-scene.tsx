@@ -295,7 +295,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
   useEffect(() => {
     const start = startPoseForLane(scene, lane, { startUid });
     if (start) vehicle.reset(start.position, start.yaw);
-  }, [scene, vehicle, resetKey]);
+  }, [scene, vehicle, resetKey, lane, startUid]);
 
   useFrame((_, rawDelta) => {
     const store = useFreeBodySimStore.getState();
