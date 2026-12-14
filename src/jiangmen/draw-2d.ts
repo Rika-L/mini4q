@@ -1105,9 +1105,9 @@ function renderDifficultyLabels(
     ctx.font = `600 ${legendFont}px sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    legendLabels.forEach((label, index) => {
-      ctx.fillText(label, legendX + 6 * unit, legendY + 5 * unit + index * lineHeight);
-    });
+    for (let index = 0; index < legendLabels.length; index++) {
+      ctx.fillText(legendLabels[index]!, legendX + 6 * unit, legendY + 5 * unit + index * lineHeight);
+    }
   }
 }
 
