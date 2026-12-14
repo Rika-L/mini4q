@@ -2,6 +2,8 @@ import type { HeightSpec, PathSpec, PieceDef, RollSpec } from "../model/types";
 import { KUNLUN_PIECES } from "../catalog/kunlun-map";
 import { degToRad, radToDeg } from "./math";
 
+const TAU = 2 * Math.PI;
+
 /**
  * 几何采样：把一个模块的平面路径、高度剖面和横坡展开成一组等间距的点。
  * 2D 渲染、3D 渲染和校验规则都使用这里的输出，保证三个视图一致。
@@ -247,7 +249,7 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
     case "hump":
       return height.height * Math.sin(Math.PI * height.peaks * t) ** 2;
     case "wave":
-      return height.amplitude * Math.sin(2 * Math.PI * height.cycles * t);
+      return height.amplitude * Math.sin(TAU * height.cycles * t);
     case "drop":
       // 落差发生在模块末端；height 为 0 时表示直接落到地面
       if (t < 1) return 0;

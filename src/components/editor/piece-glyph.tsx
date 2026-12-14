@@ -6,6 +6,8 @@ import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { TONE_FILL, TONE_LINE } from "@/render2d/draw";
 import { drawJiangmenPieceThumbnail } from "@/render2d/jiangmen-thumbnail";
 
+const TAU = 2 * Math.PI;
+
 /**
  * 模块缩略图：优先调用江门四驱联盟 2D 预览，让模块库里看到的形状和画布一致。
  * 没有数据库映射的模块回退到旧的手绘示意图。
@@ -137,7 +139,7 @@ function profileHeight(def: PieceDef, t: number): number {
     case "hump":
       return Math.sin(Math.PI * h.peaks * t) ** 2 * 1.4;
     case "wave":
-      return Math.sin(2 * Math.PI * h.cycles * t);
+      return Math.sin(TAU * h.cycles * t);
     case "drop":
       return t < 1 ? 1.2 : -0.8;
     case "profile": {
