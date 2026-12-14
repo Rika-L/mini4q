@@ -1254,8 +1254,12 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
       const maxY = Math.max(p0.y, p1.y, p2.y, p3.y);
       const z = (p0.z || 0) * 0.25 + (p1.z || 0) * 0.25 + (p2.z || 0) * 0.25 + (p3.z || 0) * 0.25;
       const id = zones.push({ moduleId: mesh.moduleId, moduleIdx, points, minX, maxX, minY, maxY, z }) - 1;
-      for (let x = Math.floor(minX / CROSSING_BUCKET_SIZE); x <= Math.floor(maxX / CROSSING_BUCKET_SIZE); x++) {
-        for (let y = Math.floor(minY / CROSSING_BUCKET_SIZE); y <= Math.floor(maxY / CROSSING_BUCKET_SIZE); y++) {
+      const minBucketX = Math.floor(minX / CROSSING_BUCKET_SIZE);
+      const maxBucketX = Math.floor(maxX / CROSSING_BUCKET_SIZE);
+      const minBucketY = Math.floor(minY / CROSSING_BUCKET_SIZE);
+      const maxBucketY = Math.floor(maxY / CROSSING_BUCKET_SIZE);
+      for (let x = minBucketX; x <= maxBucketX; x++) {
+        for (let y = minBucketY; y <= maxBucketY; y++) {
           // 网格索引远小于 1e6，数字键比 `${x},${y}` 字符串拼接更快且无碰撞
           const key = x * 1e6 + y;
           let bucket = buckets.get(key);
