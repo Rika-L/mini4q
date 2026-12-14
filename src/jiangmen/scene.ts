@@ -239,6 +239,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     connectedPorts.add(`${connection.to}:${connection.toPort || "inlet"}`);
   }
   const visuallyJoinedCliffPorts = findVisuallyJoinedCliffPorts(visual.modules, solidMeshes);
+  const inletPortKeys = new Map<string, string>();
+  const outletPortKeys = new Map<string, string>();
+  for (const piece of visual.modules) {
+    inletPortKeys.set(piece.id, `${piece.id}:inlet`);
+    outletPortKeys.set(piece.id, `${piece.id}:outlet`);
+  }
 
   for (const mesh of solidMeshes) {
     const piece = moduleById.get(mesh.moduleId)!;
@@ -380,8 +386,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       indices = Array.from({ length: lastIndex + 1 }, (_, index) => index);
     }
 
-    const inletConnected = connectedPorts.has(`${piece.id}:inlet`);
-    const outletConnected = connectedPorts.has(`${piece.id}:outlet`);
+    const inletConnected = connectedPorts.has(inletPortKeys.get(piece.id)!);
+    const outletConnected = connectedPorts.has(outletPortKeys.get(piece.id)!);
     const worldBaseZ = Math.max(0, piece.inlet.z / MM_TO_UNITS - (shape.originZ || 0));
     const startBand = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : null;
     for (let segment = 1; segment < indices.length; segment++) {
