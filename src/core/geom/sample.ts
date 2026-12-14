@@ -329,6 +329,8 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   const point: LocalPoint = { x: 0, y: 0, angle: 0 };
   // 反接高度 = heightAt(1-t) - heightAt(1)，后者与 t 无关，循环外算一次即可。
   const reverseEndHeight = reverse ? heightAt(def.height, 1, entry.z) : 0;
+  // 固定横坡与 t 无关，循环外解析一次；只有渐变横坡才逐点插值。
+  const fixedRoll = typeof def.roll === "number" ? def.roll : null;
 
   for (let i = 0; i <= count; i++) {
     const t = i / count;
@@ -343,7 +345,7 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const z = entry.z + (reverse
       ? (def.height.kind === "drop" && def.height.height === 0 ? 0 : heightAt(def.height, 1 - t, entry.z) - reverseEndHeight)
       : heightAt(def.height, t, entry.z));
-    const roll = entry.roll + rollAt(def.roll, t, reverse) * sign;
+    const roll = entry.roll + (fixedRoll !== null ? fixedRoll : rollAt(def.roll, t, reverse)) * sign;
     const heading = entry.heading + p.angle * sign;
     centerline.push({ x: entry.x + wx, y: entry.y + wy, z, roll, heading, t });
     left.push(edgePoint(p, normalCos, normalSin, half, entry, sign, z, roll, heading, t, headingCos, headingSin));
