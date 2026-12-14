@@ -452,30 +452,39 @@ export function isPortConnected(pieces: PieceLayout[], index: number, end: "entr
  */
 export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
   const connected = new Set<number>();
-  const buckets = new Map<string, Array<{ index: number; pose: Pose }>>();
-  const grid = (x: number, y: number) => [Math.floor(x / PORT_JOIN_DISTANCE), Math.floor(y / PORT_JOIN_DISTANCE)] as const;
-  const key = (gx: number, gy: number) => `${gx},${gy}`;
+  const buckets = new Map<number, Map<number, Array<{ index: number; pose: Pose }>>>();
+  const bucketAt = (gx: number, gy: number): Array<{ index: number; pose: Pose }> | undefined => buckets.get(gx)?.get(gy);
+  const addPort = (gx: number, gy: number, entry: { index: number; pose: Pose }) => {
+    let column = buckets.get(gx);
+    if (!column) {
+      column = new Map();
+      buckets.set(gx, column);
+    }
+    let list = column.get(gy);
+    if (!list) {
+      list = [];
+      column.set(gy, list);
+    }
+    list.push(entry);
+  };
   for (const piece of pieces) {
     if (!piece.def || piece.samples.outline.length === 0) {
       connected.add(piece.index);
       continue;
     }
     for (const pose of [piece.entry, piece.exit]) {
-      const [gx, gy] = grid(pose.x, pose.y);
-      const bucketKey = key(gx, gy);
-      const list = buckets.get(bucketKey) ?? [];
-      list.push({ index: piece.index, pose });
-      buckets.set(bucketKey, list);
+      addPort(Math.floor(pose.x / PORT_JOIN_DISTANCE), Math.floor(pose.y / PORT_JOIN_DISTANCE), { index: piece.index, pose });
     }
   }
   for (const piece of pieces) {
     if (connected.has(piece.index)) continue;
     const entry = piece.entry;
-    const [gx, gy] = grid(entry.x, entry.y);
+    const gx = Math.floor(entry.x / PORT_JOIN_DISTANCE);
+    const gy = Math.floor(entry.y / PORT_JOIN_DISTANCE);
     let found = false;
     for (let dx = -1; dx <= 1 && !found; dx++) {
       for (let dy = -1; dy <= 1 && !found; dy++) {
-        for (const port of buckets.get(key(gx + dx, gy + dy)) ?? []) {
+        for (const port of bucketAt(gx + dx, gy + dy) ?? []) {
           if (port.index !== piece.index && withinPortJoin(entry.x, entry.y, port.pose.x, port.pose.y)) {
             found = true;
             break;
