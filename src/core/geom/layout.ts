@@ -490,13 +490,15 @@ export function isPortConnected(pieces: PieceLayout[], index: number, end: "entr
   const own = pieces[index];
   if (!own?.def || own.samples.outline.length === 0) return true;
   const port = end === "entry" ? own.entry : own.exit;
-  return pieces.some((other) => {
-    if (other.index === index || !other.def || other.samples.outline.length === 0) return false;
-    return (
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const other = pieces[pieceIndex]!;
+    if (other.index === index || !other.def || other.samples.outline.length === 0) continue;
+    if (
       withinPortJoin(port.x, port.y, other.entry.x, other.entry.y) ||
       withinPortJoin(port.x, port.y, other.exit.x, other.exit.y)
-    );
-  });
+    ) return true;
+  }
+  return false;
 }
 
 /**
