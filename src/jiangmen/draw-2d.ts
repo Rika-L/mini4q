@@ -998,7 +998,10 @@ const difficultyRoadFacesCache = new WeakMap<object, Array<{ type: string; point
 function difficultyRoadFaces(scene: { faces?: Array<{ type: string; points: Point[] }> }): Array<{ type: string; points: Point[] }> {
   const cached = difficultyRoadFacesCache.get(scene);
   if (cached) return cached;
-  const road = (scene.faces || []).filter((face) => face.type === "road");
+  const road: Array<{ type: string; points: Point[] }> = [];
+  for (const face of scene.faces || []) {
+    if (face.type === "road") road.push(face);
+  }
   difficultyRoadFacesCache.set(scene, road);
   return road;
 }
