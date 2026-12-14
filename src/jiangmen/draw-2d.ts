@@ -536,7 +536,11 @@ function rainbowOutlines(layout: KLLayout, module: Module): Point[][] {
   if (cached) return cached;
   const meshes = meshesForDrawing(layout, module);
   if (module.databaseShape?.key === "rainbow-changer" && module.databaseShape.lanes.length === 3) {
-    const outlines = meshes.map((mesh) => appendReversed(mesh.left, mesh.right));
+    const outlines = new Array<Point[]>(meshes.length);
+    for (let index = 0; index < meshes.length; index++) {
+      const mesh = meshes[index]!;
+      outlines[index] = appendReversed(mesh.left, mesh.right);
+    }
     rainbowOutlinesCache.set(module, outlines);
     return outlines;
   }
@@ -547,7 +551,11 @@ function rainbowOutlines(layout: KLLayout, module: Module): Point[][] {
     if (topZ === 0) flat.push(mesh);
     else if (topZ > 0) raised.push(mesh);
   }
-  const outlines = flat.map((mesh) => appendReversed(mesh.left, mesh.right));
+  const outlines = new Array<Point[]>(flat.length);
+  for (let index = 0; index < flat.length; index++) {
+    const mesh = flat[index]!;
+    outlines[index] = appendReversed(mesh.left, mesh.right);
+  }
   if (raised.length) outlines.push(appendReversed(raised[0]!.left, raised[raised.length - 1]!.right));
   rainbowOutlinesCache.set(module, outlines);
   return outlines;
