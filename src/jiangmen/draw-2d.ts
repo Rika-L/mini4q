@@ -150,14 +150,14 @@ function traceSimplifiedScreenPath(
     let farthestDistanceSq = LINE_SIMPLIFY_TOLERANCE_SQ;
     for (let index = start + 1; index < end; index++) {
       const candidate = screenPoints[index]!;
+      const offsetX = candidate.x - startPoint.x;
+      const offsetY = candidate.y - startPoint.y;
       let ratio = 0;
       if (lengthSq) {
-        const raw = ((candidate.x - startPoint.x) * dx + (candidate.y - startPoint.y) * dy) / lengthSq;
+        const raw = (offsetX * dx + offsetY * dy) / lengthSq;
         ratio = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
       }
-      const distanceSq =
-        (candidate.x - startPoint.x - ratio * dx) ** 2 +
-        (candidate.y - startPoint.y - ratio * dy) ** 2;
+      const distanceSq = (offsetX - ratio * dx) ** 2 + (offsetY - ratio * dy) ** 2;
       if (distanceSq >= farthestDistanceSq) {
         farthestDistanceSq = distanceSq;
         farthest = index;
