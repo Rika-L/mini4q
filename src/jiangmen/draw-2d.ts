@@ -1394,7 +1394,8 @@ export function drawTrack2DBase(
         ctx.strokeStyle = "#9a948e";
         ctx.lineWidth = 1;
         ctx.stroke();
-        for (const boundary of surface.boundaries.slice(1, -1)) {
+        for (let boundaryIndex = 1; boundaryIndex + 1 < surface.boundaries.length; boundaryIndex++) {
+          const boundary = surface.boundaries[boundaryIndex]!;
           tracePath(ctx, rotatePoints(boundary), transform);
           ctx.stroke();
         }
@@ -1740,7 +1741,8 @@ export function drawTrack2DDragPreview(
       }
     }
     const raised = customMeshes ? [] : meshesForModule(layout, piece).filter((mesh) => meshTopZ(mesh) > 0);
-    for (const mesh of raised.slice(0, -1)) {
+    for (let raisedIndex = 0; raisedIndex + 1 < raised.length; raisedIndex++) {
+      const mesh = raised[raisedIndex]!;
       tracePath(ctx, shiftPoints(mesh.right), transform);
       ctx.strokeStyle = "#777d84";
       ctx.lineWidth = 0.9;
@@ -1754,7 +1756,8 @@ export function drawTrack2DDragPreview(
     ctx.strokeStyle = "#185aac";
     ctx.lineWidth = 2.2;
     ctx.stroke();
-    for (const boundary of boundaries.slice(1, -1)) {
+    for (let boundaryIndex = 1; boundaryIndex + 1 < boundaries.length; boundaryIndex++) {
+      const boundary = boundaries[boundaryIndex]!;
       tracePath(ctx, boundary, transform);
       ctx.strokeStyle = "#777d84";
       ctx.lineWidth = 0.9;
