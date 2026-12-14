@@ -21,8 +21,9 @@ export function normalizeAngle(deg: number): number {
 
 /** 把局部坐标按朝向旋转到世界坐标 */
 export function rotate(x: number, y: number, headingDeg: number): [number, number] {
-  const c = Math.cos(degToRad(headingDeg));
-  const s = Math.sin(degToRad(headingDeg));
+  const radians = degToRad(headingDeg);
+  const c = Math.cos(radians);
+  const s = Math.sin(radians);
   return [x * c - y * s, x * s + y * c];
 }
 
