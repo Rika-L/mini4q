@@ -68,6 +68,20 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
 
   const own = (end: "entry" | "exit") => (end === "entry" ? entry : exit);
 
+  // 端口按提示范围分桶：两个端口距离 ≤ SNAP_HINT_DISTANCE 时必在相邻桶，
+  // 每个查询端只需检查 3×3 邻域，避免拖动时每帧遍历整条赛道。
+  const portBuckets = new Map<string, PieceLayout[]>();
+  const bucketKey = (gx: number, gy: number) => `${gx},${gy}`;
+  for (const piece of layout.pieces) {
+    if (piece.index === index || !piece.def) continue;
+    for (const pose of [piece.entry, piece.exit]) {
+      const key = bucketKey(Math.floor(pose.x / SNAP_HINT_DISTANCE), Math.floor(pose.y / SNAP_HINT_DISTANCE));
+      const list = portBuckets.get(key) ?? [];
+      list.push(piece);
+      portBuckets.set(key, list);
+    }
+  }
+
   const consider = (distance: number, end: "entry" | "exit", other: PieceLayout, otherEnd: "entry" | "exit") => {
     const port = otherEnd === "entry" ? other.entry : other.exit;
     const ownHeading = own(end).heading;
@@ -87,12 +101,22 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     else hints.push(target);
   };
 
-  for (const other of layout.pieces) {
-    if (other.index === index || !other.def) continue;
-    // 被拖模块的两端 × 目标模块的两端：头头、头尾、尾头、尾尾都能吸
-    for (const end of ["entry", "exit"] as const) {
+  const nearby = new Set<PieceLayout>();
+  for (const end of ["entry", "exit"] as const) {
+    const point = own(end);
+    const gx = Math.floor(point.x / SNAP_HINT_DISTANCE);
+    const gy = Math.floor(point.y / SNAP_HINT_DISTANCE);
+    nearby.clear();
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const piece of portBuckets.get(bucketKey(gx + dx, gy + dy)) ?? []) nearby.add(piece);
+      }
+    }
+    // 被拖模块的当前端 × 近邻模块的两端：头头、头尾、尾头、尾尾都能吸
+    for (const other of nearby) {
       for (const otherEnd of ["entry", "exit"] as const) {
-        const distance = Math.hypot(own(end).x - (otherEnd === "entry" ? other.entry.x : other.exit.x), own(end).y - (otherEnd === "entry" ? other.entry.y : other.exit.y));
+        const port = otherEnd === "entry" ? other.entry : other.exit;
+        const distance = Math.hypot(point.x - port.x, point.y - port.y);
         // 提示范围比吸附范围大：靠近时先显示空心提示环，让用户知道这里能接
         if (distance <= SNAP_HINT_DISTANCE) consider(distance, end, other, otherEnd);
       }

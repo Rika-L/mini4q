@@ -3,7 +3,7 @@ import { createPiece, createTrack } from "../model/factory";
 import type { Piece, Track } from "../model/types";
 import { buildLayout, CLOSE_TOLERANCE, TRACK_WIDTH } from "./layout";
 import { samplePiece } from "./sample";
-import { snapFreePose, SNAP_DISTANCE } from "./snap";
+import { snapFreePose, SNAP_DISTANCE, SNAP_HINT_DISTANCE } from "./snap";
 import { analyzeTrack } from "./validate";
 
 const near = (a: number, b: number, eps = 1e-6) => expect(Math.abs(a - b)).toBeLessThanOrEqual(eps);
@@ -86,6 +86,18 @@ describe("自由摆放", () => {
 
 describe("吸附", () => {
   const layout = buildLayout(track({ id: "start" }, { id: "straight-full" }));
+
+  it("跨网格边界的近邻端口仍然给出吸附提示", () => {
+    // 起点出口在 (60, 0)，把入口放在 x=60+17.5：落在另一个网格桶，
+    // 但仍在 18cm 提示范围内，空间哈希必须检查相邻桶才不会漏掉提示。
+    const result = snapFreePose(layout, {
+      index: 1,
+      turn: 0,
+      entry: { x: 60 + SNAP_HINT_DISTANCE - 0.5, y: 0, heading: 0, z: 0, roll: 0 },
+      exit: { x: 180 + SNAP_HINT_DISTANCE - 0.5, y: 0, heading: 0, z: 0, roll: 0 },
+    });
+    expect(result.hints.some((hint) => hint.index === 0 && hint.end === "entry")).toBe(true);
+  });
 
   it("入口靠近另一个模块的出口时吸到端口上并对齐朝向", () => {
     // 把第 2 个直道拖到起点出口（60, 0）附近，朝向偏 10°
