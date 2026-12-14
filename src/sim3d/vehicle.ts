@@ -545,12 +545,14 @@ export class VehicleSimulation {
 
     const forward = stepForwardScratch;
     const right = stepRightScratch;
-    forward.x = Math.sin(state.yaw);
+    const forwardSin = Math.sin(state.yaw);
+    const forwardCos = Math.cos(state.yaw);
+    forward.x = forwardSin;
     forward.y = 0;
-    forward.z = Math.cos(state.yaw);
-    right.x = Math.cos(state.yaw);
+    forward.z = forwardCos;
+    right.x = forwardCos;
     right.y = 0;
-    right.z = -Math.sin(state.yaw);
+    right.z = -forwardSin;
 
     if (state.grounded && ground) {
       state.position.y = ground.y + RIDE_HEIGHT;
@@ -633,12 +635,14 @@ export class VehicleSimulation {
             this.guideTargetYaw = desiredTargetYaw;
             state.guideYawDelta = clamp(angleDelta(state.yaw, desiredTargetYaw), -guideYawRate * dt, guideYawRate * dt);
             state.yaw += state.guideYawDelta;
-            steeredForwardScratch.x = Math.sin(state.yaw);
+            const steeredSin = Math.sin(state.yaw);
+            const steeredCos = Math.cos(state.yaw);
+            steeredForwardScratch.x = steeredSin;
             steeredForwardScratch.y = 0;
-            steeredForwardScratch.z = Math.cos(state.yaw);
-            steeredRightScratch.x = Math.cos(state.yaw);
+            steeredForwardScratch.z = steeredCos;
+            steeredRightScratch.x = steeredCos;
             steeredRightScratch.y = 0;
-            steeredRightScratch.z = -Math.sin(state.yaw);
+            steeredRightScratch.z = -steeredSin;
             steeredForward = steeredForwardScratch;
             steeredRight = steeredRightScratch;
             // Rotate the already-integrated velocity into the new basis instead of
