@@ -135,7 +135,8 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
   const pieces: PieceLayout[] = [];
   let pose = originPose();
 
-  track.pieces.forEach((piece, index) => {
+  for (let index = 0; index < track.pieces.length; index++) {
+    const piece = track.pieces[index]!;
     const def = lookup(piece.defId);
     // 平面位姿：自由摆放的模块用保存的位置，否则接在数组前一个模块的出口上。
     // 这里的 z 只是初值，稍后 propagateHeights 会按实际连接重算。
@@ -162,7 +163,7 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
         samples: { entry, exit: entry, centerline: [], left: [], right: [], outline: [] },
         bounds: boundsOf([entry]),
       });
-      return;
+      continue;
     }
     let flip = piece.flip;
     let samples: PieceSamples;
@@ -176,7 +177,7 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
     }
     pose = samples.exit;
     pieces.push({ index, piece, def, entry, exit: samples.exit, joint, flip, samples, bounds: boundsOf(samples.outline) });
-  });
+  }
 
   // 高度传播与闭合判定共用同一份端口图：原本各构建一次，96 模块赛道要重复做两轮 O(n²) 端口配对
   const portGraph = buildPortGraph(pieces);
