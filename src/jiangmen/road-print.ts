@@ -103,21 +103,21 @@ export function roadPrintFaces(
     const lane = Math.min(meshes.length - 1, Math.floor(across * meshes.length));
     const laneT = across * meshes.length - lane;
 
-    const at = (side: "left" | "right") => {
-      const a = meshes[lane]![side][segment]!;
-      const b = meshes[lane]![side][segment + 1]!;
-      return {
-        x: a.x + (b.x - a.x) * segmentT,
-        y: a.y + (b.y - a.y) * segmentT,
-        z: (a.z || 0) + ((b.z || 0) - (a.z || 0)) * segmentT,
-      };
-    };
-    const left = at("left");
-    const right = at("right");
+    const laneMeshes = meshes[lane]!;
+    const leftA = laneMeshes.left[segment]!;
+    const leftB = laneMeshes.left[segment + 1]!;
+    const leftX = leftA.x + (leftB.x - leftA.x) * segmentT;
+    const leftY = leftA.y + (leftB.y - leftA.y) * segmentT;
+    const leftZ = (leftA.z || 0) + ((leftB.z || 0) - (leftA.z || 0)) * segmentT;
+    const rightA = laneMeshes.right[segment]!;
+    const rightB = laneMeshes.right[segment + 1]!;
+    const rightX = rightA.x + (rightB.x - rightA.x) * segmentT;
+    const rightY = rightA.y + (rightB.y - rightA.y) * segmentT;
+    const rightZ = (rightA.z || 0) + ((rightB.z || 0) - (rightA.z || 0)) * segmentT;
     return {
-      x: left.x + (right.x - left.x) * laneT,
-      y: left.y + (right.y - left.y) * laneT,
-      z: (left.z || 0) + ((right.z || 0) - (left.z || 0)) * laneT,
+      x: leftX + (rightX - leftX) * laneT,
+      y: leftY + (rightY - leftY) * laneT,
+      z: leftZ + (rightZ - leftZ) * laneT,
     };
   };
 
