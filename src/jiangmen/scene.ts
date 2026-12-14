@@ -35,6 +35,7 @@ const PORT_NAMES = ["inlet", "outlet"] as const;
 /** 每条网格的两侧边只在单次遍历内使用，跨网格复用避免逐条分配数组。 */
 const sidePairScratch: Point[][] = [];
 const cliffRailSidesScratch: Point[][] = [];
+const noWallEnds: Array<{ face: Face; bottom: Point; top: Point; topIndex: number }> = [];
 /** 边端点索引表固定，跨面复用避免每次配对分配小数组。 */
 const EDGE_PAIRS_UNDERSIDE_INLET = [[0, 1], [3, 2]] as const;
 const EDGE_PAIRS_UNDERSIDE_OUTLET = [[3, 2], [0, 1]] as const;
@@ -511,7 +512,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
   const wallEnds = (moduleId: string, port: string) => {
     const groups = wallGroupsByModule.get(moduleId);
-    if (!groups) return [];
+    if (!groups) return noWallEnds;
     const bottomIndex = port === "inlet" ? 0 : 1;
     const topIndex = port === "inlet" ? 3 : 2;
     const ends: Array<{ face: Face; bottom: Point; top: Point; topIndex: number }> = [];
