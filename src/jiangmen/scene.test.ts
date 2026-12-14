@@ -3,10 +3,19 @@ import { getCatalog } from "@/core/catalog";
 import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { buildVisualScene } from "./adapter";
+import { buildTrackLayout, buildVisualScene } from "./adapter";
+import { prepareVisualLayout } from "./visual-layout";
 import { heightColor } from "@/render2d/height-color";
 
 describe("赛道场景构建", () => {
+  it("prepareVisualLayout 对同一布局返回稳定结果，不同布局互不影响", () => {
+    const layout = buildTrackLayout(buildLayout({ ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] }));
+    const first = prepareVisualLayout(layout);
+    expect(prepareVisualLayout(layout)).toBe(first);
+    const changed = buildTrackLayout(buildLayout({ ...createTrack(), pieces: [createPiece("start"), createPiece("corner-90")] }));
+    expect(prepareVisualLayout(changed)).not.toBe(first);
+  });
+
   it("45 个零件都能生成可绘制场景", () => {
     for (const def of getCatalog(5)) {
       const visual = buildVisualScene(buildPiecePreviewLayout(def));
