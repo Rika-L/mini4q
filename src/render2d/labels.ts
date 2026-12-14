@@ -87,7 +87,8 @@ export function layoutLabels(
     const baseY = item.outward.y / length;
     let chosen: LabelBox | null = null;
 
-    for (const angle of ANGLE_VECTORS) {
+    for (let angleIndex = 0; angleIndex < ANGLE_VECTORS.length; angleIndex++) {
+      const angle = ANGLE_VECTORS[angleIndex]!;
       const dir = candidateDirScratch;
       dir.x = baseX * angle.cos - baseY * angle.sin;
       dir.y = baseX * angle.sin + baseY * angle.cos;
