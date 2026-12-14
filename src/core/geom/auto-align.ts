@@ -313,7 +313,7 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
 
   const gapSum = (items: Misalignment[]) => {
     let sum = 0;
-    for (const item of items) sum += item.gap;
+    for (let index = 0; index < items.length; index++) sum += items[index]!.gap;
     return sum;
   };
   let bestGapSum = gapSum(bestItems);
