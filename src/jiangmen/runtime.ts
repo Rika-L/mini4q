@@ -24,11 +24,10 @@ const idFlagCache = new Map<string, [boolean, boolean, boolean]>();
 function idFlags(id: string): [boolean, boolean, boolean] {
   const cached = idFlagCache.get(id);
   if (cached) return cached;
-  const text = String(id || "");
   const flags: [boolean, boolean, boolean] = [
-    id === "jcjc-bank-approach" || id === "ramp-half" || /^(?:slope)-(30|45|60)$/.test(text),
-    /^bank-(?:straight|curve)-(20|30|45|60)$/.test(text),
-    /^bank-curve-(20|30|45|60)$/.test(text),
+    id === "jcjc-bank-approach" || id === "ramp-half" || /^(?:slope)-(30|45|60)$/.test(id),
+    /^bank-(?:straight|curve)-(20|30|45|60)$/.test(id),
+    /^bank-curve-(20|30|45|60)$/.test(id),
   ];
   idFlagCache.set(id, flags);
   return flags;
