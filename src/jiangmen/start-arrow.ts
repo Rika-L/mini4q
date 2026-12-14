@@ -61,7 +61,9 @@ export function clipRoadToArrow(road: Point[], arrow: Point[]): Point[] {
   for (let edge = 0; edge < arrow.length && output.length; edge++) {
     const from = arrow[edge]!;
     const to = arrow[(edge + 1) % arrow.length]!;
-    const side = (point: Point) => sign * ((to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x));
+    const edgeX = to.x - from.x;
+    const edgeY = to.y - from.y;
+    const side = (point: Point) => sign * (edgeX * (point.y - from.y) - edgeY * (point.x - from.x));
     const input = output;
     output = [];
 
