@@ -64,6 +64,9 @@ const guideIntentFallbackScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** 子步内的航向基向量：仅在 step 内同步消费，跨子步复用避免每步两次分配。 */
 const stepForwardScratch: Vec3 = { x: 0, y: 0, z: 0 };
 const stepRightScratch: Vec3 = { x: 0, y: 0, z: 0 };
+/** 引导转向后的航向基向量：覆盖 step 内同名的局部引用，跨子步复用。 */
+const steeredForwardScratch: Vec3 = { x: 0, y: 0, z: 0 };
+const steeredRightScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** 墙面求解结果在单个子步内同步读取，不跨步持有。 */
 const wallResolutionScratch = {
   contacts: 0,
@@ -87,10 +90,6 @@ const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
 
 function forwardOf(yaw: number): Vec3 {
   return { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
-}
-
-function rightOf(yaw: number): Vec3 {
-  return { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
 }
 
 function angleDelta(from: number, to: number): number {
@@ -636,8 +635,14 @@ export class VehicleSimulation {
             this.guideTargetYaw = desiredTargetYaw;
             state.guideYawDelta = clamp(angleDelta(state.yaw, desiredTargetYaw), -guideYawRate * dt, guideYawRate * dt);
             state.yaw += state.guideYawDelta;
-            steeredForward = forwardOf(state.yaw);
-            steeredRight = rightOf(state.yaw);
+            steeredForwardScratch.x = Math.sin(state.yaw);
+            steeredForwardScratch.y = 0;
+            steeredForwardScratch.z = Math.cos(state.yaw);
+            steeredRightScratch.x = Math.cos(state.yaw);
+            steeredRightScratch.y = 0;
+            steeredRightScratch.z = -Math.sin(state.yaw);
+            steeredForward = steeredForwardScratch;
+            steeredRight = steeredRightScratch;
             // Rotate the already-integrated velocity into the new basis instead of
             // projecting the stale pre-step velocity: the latter drops this frame's
             // acceleration every time the guide steers, pinning the car near 1 m/s.
