@@ -17,7 +17,7 @@ describe("2D 高度色取逐车道真实高度", () => {
 
   it("视觉几何中被抬高的直道：5 条车道高度各不相同", () => {
     const solved = buildTrackLayout(layout, TRACK_CATALOG);
-    const visual = prepareVisualLayout(solved, TRACK_CATALOG);
+    const visual = prepareVisualLayout(solved);
     const raised = solved.modules.find((module) => {
       if (module.catalogId !== "straight-full") return false;
       const vm = visual.modules.find((item: { id: string }) => item.id === module.id) as { inlet: { z: number } } | undefined;
@@ -34,7 +34,7 @@ describe("2D 高度色取逐车道真实高度", () => {
 
   it("普通直道各车道高度相同，仍为均匀色", () => {
     const solved = buildTrackLayout(layout, TRACK_CATALOG);
-    const visual = prepareVisualLayout(solved, TRACK_CATALOG);
+    const visual = prepareVisualLayout(solved);
     const flat = solved.modules.find((module) => {
       if (module.catalogId !== "straight-full") return false;
       const vm = visual.modules.find((item: { id: string }) => item.id === module.id) as { inlet: { z: number } } | undefined;

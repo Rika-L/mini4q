@@ -126,7 +126,7 @@ export function withWorldBaseZ(layout: KLLayout, catalog: Record<string, KLCatal
   // 不感知这一步，仍按横坡件的 elevation 首末等高算。取色必须与 3D/Canvas 看到的真实
   // 高度一致，否则同一段直道 2D 是 106 mm 的浅黄、3D 却是 412 mm 的橙色，颜色不连续。
   // 因此取视觉层变换后的入口海拔作为取色基准，几何仍用求解层。
-  const visual = prepareVisualLayout(layout, catalog);
+  const visual = prepareVisualLayout(layout);
   // laneIndex -> 视觉网格（含 visualBank 抬升、alignChain 对齐后的真实高度）
   const meshByModule = new Map<string, Array<{ left: Array<{ z: number }>; right: Array<{ z: number }> }>>();
   for (const mesh of visual.meshes) {

@@ -117,7 +117,7 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
 /** 把求解结果转成可绘制的场景数据 */
 export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, options: SceneOptions = {}): KLVisualScene {
   const moduleDefs = _catalog;
-  const visual = prepareVisualLayout(layout, moduleDefs);
+  const visual = prepareVisualLayout(layout);
   const moduleById = new Map<string, Module>(visual.modules.map((module: Module) => [module.id, module]));
 
   const unmodeled = new Set(layout.unmodeledElevation || []);

@@ -455,7 +455,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
 const bankedVisualCache = new WeakMap<any, any>();
 
 /** 横坡弯道视觉修正：横坡弯道视觉修正 */
-export function bankedCurveVisuals(layout: any, defs: Record<string, KLCatalogDef> = catalog) {
+export function bankedCurveVisuals(layout: any) {
   const run = (target: any) => {
     const cached = bankedVisualCache.get(target);
     if (cached) return cached;
@@ -931,8 +931,8 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
 }
 
 /** 按连接摆放并处理断崖的最终视觉布局：按连接摆放、处理掉落断崖后的最终视觉布局 */
-export function prepareVisualLayout(layout: any, defs: Record<string, KLCatalogDef> = catalog) {
-  const visitedModules = bankedCurveVisuals(layout, defs);
+export function prepareVisualLayout(layout: any) {
+  const visitedModules = bankedCurveVisuals(layout);
   const moduleMap = new Map<string, Module>(visitedModules.modules.map((module: Module) => [module.id, module]));
   const meshMap = new Map<string, Mesh[]>(visitedModules.modules.map((module: Module) => [module.id, []]));
   for (const mesh of visitedModules.meshes as Mesh[]) {

@@ -30,7 +30,7 @@ describe("高度色按视觉几何真实高度", () => {
     const layout = buildLayout(track);
     const solved = buildTrackLayout(layout);
     const visualScene = buildVisualScene(layout, "height");
-    const visual = prepareVisualLayout(solved, TRACK_CATALOG);
+    const visual = prepareVisualLayout(solved);
 
     // 找到被 alignChain 抬高的直道：视觉高度明显高于求解层高度
     const raised = solved.modules.find((module) => {
@@ -53,7 +53,7 @@ describe("高度色按视觉几何真实高度", () => {
     const layout = buildLayout(track);
     const solved = buildTrackLayout(layout);
     const visualScene = buildVisualScene(layout, "height");
-    const visual = prepareVisualLayout(solved, TRACK_CATALOG);
+    const visual = prepareVisualLayout(solved);
 
     for (const bank of solved.modules.filter((module) => module.catalogId === "bank-corner-20")) {
       const faces = visualScene.faces.filter((face) => face.type === "road" && face.moduleId === bank.id);
