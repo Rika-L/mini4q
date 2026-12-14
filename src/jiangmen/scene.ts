@@ -212,8 +212,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     extents.maxX = Math.max(extents.maxX, point.x);
     extents.minY = Math.min(extents.minY, point.y);
     extents.maxY = Math.max(extents.maxY, point.y);
-    extents.minZ = Math.min(extents.minZ, point.z || 0);
-    extents.maxZ = Math.max(extents.maxZ, point.z || 0);
+    const z = point.z || 0;
+    extents.minZ = Math.min(extents.minZ, z);
+    extents.maxZ = Math.max(extents.maxZ, z);
   };
   for (let meshIndex = 0; meshIndex < solidMeshes.length; meshIndex++) {
     const mesh = solidMeshes[meshIndex]!;
