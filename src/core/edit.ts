@@ -263,16 +263,21 @@ export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: num
     const laidOut = layout.pieces[index]!;
     byUid.set(laidOut.piece.uid, laidOut);
   }
-  const pieces = track.pieces.map((piece) => {
-    if (!uids.has(piece.uid)) return piece;
+  const pieces: Piece[] = new Array(track.pieces.length);
+  for (let pieceIndex = 0; pieceIndex < track.pieces.length; pieceIndex++) {
+    const piece = track.pieces[pieceIndex]!;
+    if (!uids.has(piece.uid)) {
+      pieces[pieceIndex] = piece;
+      continue;
+    }
     const laidOut = byUid.get(piece.uid)!;
     const positioned = piece.free ?? {
       x: laidOut.entry.x,
       y: laidOut.entry.y,
       heading: normalizeAngle(laidOut.entry.heading - (piece.turn ?? 0)),
     };
-    return { ...piece, autoTurn: false, free: { ...positioned, x: positioned.x + dx, y: positioned.y + dy } };
-  });
+    pieces[pieceIndex] = { ...piece, autoTurn: false, free: { ...positioned, x: positioned.x + dx, y: positioned.y + dy } };
+  }
   return commit(track, pieces, context.now);
 }
 
