@@ -275,6 +275,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const poseAngleRad = (piece.pose.angle * Math.PI) / 180;
     const poseCos = Math.cos(poseAngleRad);
     const poseSin = Math.sin(poseAngleRad);
+    const isCrossableRail = shape.kind === "loop";
     const baseLower = (point: Point): Point => {
       if (shape.closedMesh) return lower(point);
       if (angleSlope) return { ...point, z: slopeBaseZ };
@@ -430,13 +431,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         // changer: lanes cross and bank through the piece, so any low guide
         // rail is something a chassis can ride over. Only collision walls of
         // ordinary track pieces remain hard barriers.
-        const isCrossableRail = shape.kind === "loop";
         const laneSide = isLeft ? laneShape.left : laneShape.right;
         let color = "#D1D5D5";
         if (shape.key === "start") color = "#F7F6F2";
         else if (isRainbowCenter) color = "#9B790D";
         else if (angleBankColor) color = angleBankColor;
-        else if (shape.heightColor && !isAngleSlopeCatalogId(piece.catalogId)) color = mix(roadColor, "#D1D5D5", 0.35);
+        else if (shape.heightColor && !angleSlope) color = mix(roadColor, "#D1D5D5", 0.35);
         faces.push({
           type: "wall",
           moduleId: piece.id,
