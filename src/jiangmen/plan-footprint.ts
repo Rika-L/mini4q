@@ -62,16 +62,21 @@ function curveLanes(original: KLCatalogDef["databaseShape"]["lanes"], bankSin: n
 
 /** 600 mm 直道，车道由 y 负侧向正侧排列 */
 function straightLanes(original: KLCatalogDef["databaseShape"]["lanes"], bankSin: number) {
-  return Array.from({ length: 5 }, (_, lane) => {
-    const trace = (offset: number, source: KLPoint[]) =>
-      Array.from({ length: SAMPLE_COUNT + 1 }, (_, index) =>
-        reshape(source[index], STRAIGHT_LENGTH * (index / SAMPLE_COUNT), offset, bankSin),
-      );
-    return {
+  const lanes = new Array<{ left: KLPoint[]; right: KLPoint[] }>(5);
+  for (let lane = 0; lane < 5; lane++) {
+    const trace = (offset: number, source: KLPoint[]) => {
+      const points = new Array<KLPoint>(SAMPLE_COUNT + 1);
+      for (let index = 0; index <= SAMPLE_COUNT; index++) {
+        points[index] = reshape(source[index], STRAIGHT_LENGTH * (index / SAMPLE_COUNT), offset, bankSin);
+      }
+      return points;
+    };
+    lanes[lane] = {
       left: trace(-HALF_WIDTH + lane * LANE_WIDTH, original[lane]!.left),
       right: trace(-HALF_WIDTH + (lane + 1) * LANE_WIDTH, original[lane]!.right),
     };
-  });
+  }
+  return lanes;
 }
 
 const PLAN_SHAPE: Record<string, "curve" | "straight"> = {
