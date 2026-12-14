@@ -23,23 +23,27 @@ function appendReversed(first: CrossoverPoint[], second: CrossoverPoint[]): Cros
 /** Ease a lane from one vertical offset to another across the full width. */
 function laneCurve(startY: number, endY: number, width: number): CrossoverPoint[] {
   const deltaY = endY - startY;
-  return Array.from({ length: SAMPLE_COUNT }, (_, index) => {
+  const points = new Array<CrossoverPoint>(SAMPLE_COUNT);
+  for (let index = 0; index < SAMPLE_COUNT; index++) {
     const progress = index / (SAMPLE_COUNT - 1);
-    return {
+    points[index] = {
       x: width * progress,
       y: startY + deltaY * (progress * progress * (3 - 2 * progress)),
     };
-  });
+  }
+  return points;
 }
 
 /** The S-shaped lane paths of a 3- or 5-lane crossover. Other counts have none. */
 export function crossoverLanePaths(laneCount: number, width = 160, spacing = 14): CrossoverPoint[][] {
   if (laneCount !== 3 && laneCount !== 5) return [];
-  return Array.from({ length: laneCount }, (_, index) => {
+  const paths = new Array<CrossoverPoint[]>(laneCount);
+  for (let index = 0; index < laneCount; index++) {
     const start = (index - (laneCount - 1) / 2) * spacing;
     const end = index === laneCount - 1 ? -((laneCount - 1) / 2) * spacing : start + spacing;
-    return laneCurve(start, end, width);
-  });
+    paths[index] = laneCurve(start, end, width);
+  }
+  return paths;
 }
 
 /** Filled ribbon surfaces that sit between the crossover's lane boundaries. */
