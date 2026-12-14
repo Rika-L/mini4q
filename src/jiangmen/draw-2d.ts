@@ -2144,14 +2144,22 @@ export function orderCrossingFaces(
     const zone = crossings[zoneIndex]!;
     let lowerIndex = -1;
     let upperIndex = -1;
+    const minX0 = zone.minX;
+    const maxX0 = zone.maxX;
+    const minY0 = zone.minY;
+    const maxY0 = zone.maxY;
+    const minX3 = zone.minX - 3;
+    const maxX3 = zone.maxX + 3;
+    const minY3 = zone.minY - 3;
+    const maxY3 = zone.maxY + 3;
     overlapFlags.length = ordered.length;
     for (let index = 0; index < ordered.length; index++) {
       const face = ordered[index]!;
-      const margin = face.points.length === 2 ? 3 : 0;
-      const minX = zone.minX - margin;
-      const maxX = zone.maxX + margin;
-      const minY = zone.minY - margin;
-      const maxY = zone.maxY + margin;
+      const wide = face.points.length === 2;
+      const minX = wide ? minX3 : minX0;
+      const maxX = wide ? maxX3 : maxX0;
+      const minY = wide ? minY3 : minY0;
+      const maxY = wide ? maxY3 : maxY0;
       let touching = false;
       for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
         const point = face.points[pointIndex]!;
