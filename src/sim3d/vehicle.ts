@@ -745,15 +745,15 @@ export class VehicleSimulation {
       // tangent alignment to free itself from crossing rails. Velocity-heading
       // alignment above intentionally keeps the higher threshold.
       if (state.grounded && horizontalSpeed > 0.05 && wall.normal) {
-        const tangent = { x: -wall.normal.z, y: 0, z: wall.normal.x };
         // When the chassis points into a wall, the forward/tangent dot
         // product is near zero and its sign is numerical noise. Use the
         // corridor target heading, which remains valid while the wall owns
         // steering, to choose which way along the rail is progress.
         const intent = alongIntent;
-        const aligned = tangent.x * intent.x + tangent.z * intent.z >= 0;
-        const direction = aligned ? tangent : { x: -tangent.x, y: 0, z: -tangent.z };
-        const tangentYaw = Math.atan2(direction.x, direction.z);
+        const tangentX = -wall.normal.z;
+        const tangentZ = wall.normal.x;
+        const directionSign = tangentX * intent.x + tangentZ * intent.z >= 0 ? 1 : -1;
+        const tangentYaw = Math.atan2(tangentX * directionSign, tangentZ * directionSign);
         const tangentDelta = angleDelta(state.yaw, tangentYaw);
         const tangentYawRate = Math.min(params.wallAssist, MAX_WALL_TANGENT_YAW_RATE);
         state.wallTangentYawDelta = clamp(tangentDelta, -tangentYawRate * dt, tangentYawRate * dt);
