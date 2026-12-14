@@ -304,24 +304,44 @@ export function solveTrackLayoutTS(
         const local = moduleInput.mirrored ? { x: point.x, y: -(point.y ?? 0) } : point;
         return { ...transform(local), z: (point.z ?? 0) + baseZ };
       };
-      const lanes = def.databaseShape.lanes.map((lane) => ({ left: lane.left.map(shapePoint), right: lane.right.map(shapePoint) }));
-      piece.boundaries = [lanes[0]!.left, ...lanes.map((lane) => lane.right)];
-      layout.meshes.splice(
-        layout.meshes.length - laneCount,
-        laneCount,
-        ...lanes.map((lane, index) => ({
+      const shapeLanes = def.databaseShape.lanes;
+      const lanes = new Array<{ left: KLPoint[]; right: KLPoint[] }>(shapeLanes.length);
+      const boundaries = new Array<KLPoint[]>(shapeLanes.length + 1);
+      const replacementMeshes = new Array<KLLayout["meshes"][number]>(shapeLanes.length);
+      for (let laneIndex = 0; laneIndex < shapeLanes.length; laneIndex++) {
+        const lane = shapeLanes[laneIndex]!;
+        const left = new Array<KLPoint>(lane.left.length);
+        const right = new Array<KLPoint>(lane.right.length);
+        for (let pointIndex = 0; pointIndex < lane.left.length; pointIndex++) {
+          left[pointIndex] = shapePoint(lane.left[pointIndex]!);
+        }
+        for (let pointIndex = 0; pointIndex < lane.right.length; pointIndex++) {
+          right[pointIndex] = shapePoint(lane.right[pointIndex]!);
+        }
+        lanes[laneIndex] = { left, right };
+        boundaries[laneIndex + 1] = right;
+        const midpoints = new Array<KLPoint>(left.length);
+        for (let pointIndex = 0; pointIndex < left.length; pointIndex++) {
+          const leftPoint = left[pointIndex]!;
+          const rightPoint = right[pointIndex]!;
+          midpoints[pointIndex] = {
+            x: (leftPoint.x + rightPoint.x) / 2,
+            y: (leftPoint.y + rightPoint.y) / 2,
+            z: ((leftPoint.z ?? 0) + (rightPoint.z ?? 0)) / 2,
+          };
+        }
+        replacementMeshes[laneIndex] = {
           moduleId: moduleInput.id,
-          laneIndex: index,
+          laneIndex,
           wallHeight: 50 * (def.physical?.unitsPerMm ?? 1),
-          points: lane.left.map((point, pointIndex) => ({
-            x: (point.x + lane.right[pointIndex]!.x) / 2,
-            y: (point.y + lane.right[pointIndex]!.y) / 2,
-            z: (point.z + lane.right[pointIndex]!.z) / 2,
-          })),
-          left: lane.left,
-          right: lane.right,
-        })),
-      );
+          points: midpoints,
+          left,
+          right,
+        } as KLLayout["meshes"][number];
+      }
+      boundaries[0] = lanes[0]!.left;
+      piece.boundaries = boundaries;
+      layout.meshes.splice(layout.meshes.length - laneCount, laneCount, ...replacementMeshes);
     }
     piece.aabb = boundsOf(piece) as KLLayout["modules"][number]["aabb"];
 
