@@ -159,7 +159,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const moduleDefs = _catalog;
   const visual = prepareVisualLayout(layout);
   const moduleById = new Map<string, Module>();
-  for (const module of visual.modules) moduleById.set(module.id, module);
+  for (let moduleIndex = 0; moduleIndex < visual.modules.length; moduleIndex++) {
+    const module = visual.modules[moduleIndex]!;
+    moduleById.set(module.id, module);
+  }
 
   const unmodeled = new Set(layout.unmodeledElevation || []);
   let unmodeledIndex = -1;
@@ -244,7 +247,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const noCrossings: any[] = [];
   const crossingModuleIds = new Set<string>();
   const crossingsByModule = new Map<string, any[]>();
-  for (const zone of crossings) {
+  for (let zoneIndex = 0; zoneIndex < crossings.length; zoneIndex++) {
+    const zone = crossings[zoneIndex]!;
     crossingModuleIds.add(zone.upper);
     crossingModuleIds.add(zone.lower);
     let upperZones = crossingsByModule.get(zone.upper);
@@ -594,7 +598,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   };
   const railLinesByModule = new Map<string, Line[]>();
   const emptyLines: readonly Line[] = Object.freeze([]);
-  for (const line of lines) {
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const line = lines[lineIndex]!;
     if (line.type !== "rail" || !line.moduleId) continue;
     const bucket = railLinesByModule.get(line.moduleId);
     if (bucket) bucket.push(line);
