@@ -95,10 +95,12 @@ function projectBounds(scene: KLVisualScene, points: KLPoint[], yaw: number, pit
   const cosYaw = Math.cos(yaw);
   const sinPitch = Math.sin(pitch);
   const cosPitch = Math.cos(pitch);
+  const sinYawSinPitch = sinYaw * sinPitch;
+  const cosYawSinPitch = cosYaw * sinPitch;
   const bounds: ProjectBounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   for (const raw of points) {
     const x = cosYaw * raw.x - sinYaw * raw.y;
-    const y = sinYaw * sinPitch * raw.x + cosYaw * sinPitch * raw.y - cosPitch * zOf(raw);
+    const y = sinYawSinPitch * raw.x + cosYawSinPitch * raw.y - cosPitch * zOf(raw);
     if (x < bounds.minX) bounds.minX = x;
     if (x > bounds.maxX) bounds.maxX = x;
     if (y < bounds.minY) bounds.minY = y;
