@@ -533,8 +533,11 @@ function buildFlatLayout(layout: any) {
     };
   }
   const clonedMeshes: Mesh[] = [];
-  for (const module of layout.modules) {
-    for (const mesh of meshMap.get(module.id)!) {
+  for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
+    const module = layout.modules[moduleIndex]!;
+    const moduleMeshes = meshMap.get(module.id)!;
+    for (let meshIndex = 0; meshIndex < moduleMeshes.length; meshIndex++) {
+      const mesh = moduleMeshes[meshIndex]!;
       const left = new Array<Point>(mesh.left.length);
       for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = clonePoint(mesh.left[pointIndex]!);
       const right = new Array<Point>(mesh.right.length);
@@ -554,12 +557,18 @@ function buildFlatLayout(layout: any) {
     moduleOrder.set(layout.modules[index]!.id, index);
   }
   const connected: KLConnection[] = [];
-  for (const connection of layout.connections as KLConnection[]) {
+  const sourceConnections = layout.connections as KLConnection[];
+  for (let connectionIndex = 0; connectionIndex < sourceConnections.length; connectionIndex++) {
+    const connection = sourceConnections[connectionIndex]!;
     if (connection.connected) connected.push(connection);
   }
   const moduleById = new Map<string, Module>();
-  for (const module of result.modules) moduleById.set(module.id, module);
-  for (const connection of connected) {
+  for (let moduleIndex = 0; moduleIndex < result.modules.length; moduleIndex++) {
+    const module = result.modules[moduleIndex]!;
+    moduleById.set(module.id, module);
+  }
+  for (let connectionIndex = 0; connectionIndex < connected.length; connectionIndex++) {
+    const connection = connected[connectionIndex]!;
     const anchor = {
       module: moduleById.get(connection.from)!,
       port: connection.fromPort || "outlet",
