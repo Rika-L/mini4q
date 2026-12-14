@@ -604,15 +604,15 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         if (!toList.length) break;
         const center = edgeCenter(fromFace, fromPort);
         let nearest = 0;
-        let nearestDistance = distance(center, toCenters[0]!);
+        let nearestDistanceSq = distanceSq(center, toCenters[0]!);
         for (let index = 1; index < toList.length; index++) {
-          const value = distance(center, toCenters[index]!);
-          if (value < nearestDistance) {
-            nearestDistance = value;
+          const valueSq = distanceSq(center, toCenters[index]!);
+          if (valueSq < nearestDistanceSq) {
+            nearestDistanceSq = valueSq;
             nearest = index;
           }
         }
-        if (isJump && nearestDistance > 1) continue;
+        if (isJump && nearestDistanceSq > 1) continue;
         const toFace = toList.splice(nearest, 1)[0]!;
         toCenters.splice(nearest, 1);
         if (type === "base" || type === "underside") {
