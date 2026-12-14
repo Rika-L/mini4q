@@ -30,7 +30,8 @@ export function clampScale(scale: number): number {
  */
 export function fitCamera(bounds: Bounds, width: number, height: number, padding = 32, maxScale = MAX_SCALE): Camera {
   // 空/非法包围盒（例如所有模块都被过滤掉）会算出 NaN 中心，导致画布全白；回退到原点
-  const finite = [bounds.minX, bounds.maxX, bounds.minY, bounds.maxY].every(Number.isFinite);
+  const finite = Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
+    && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
   const w = finite ? Math.max(1, bounds.maxX - bounds.minX) : 1;
   const h = finite ? Math.max(1, bounds.maxY - bounds.minY) : 1;
   const availableW = Math.max(1, width - padding * 2);
