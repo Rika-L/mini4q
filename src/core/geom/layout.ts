@@ -706,7 +706,8 @@ function boundsOf(points: Point[]): Bounds {
   let maxX = -Infinity;
   let minY = Infinity;
   let maxY = -Infinity;
-  for (const p of points) {
+  for (let index = 0; index < points.length; index++) {
+    const p = points[index]!;
     if (p.x < minX) minX = p.x;
     if (p.x > maxX) maxX = p.x;
     if (p.y < minY) minY = p.y;
