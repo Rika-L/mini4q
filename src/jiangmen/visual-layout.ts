@@ -672,11 +672,18 @@ export function bankedCurveVisuals(layout: any) {
       };
       for (const member of group) {
         const original = moduleIds.get(member)!;
+        const boundaries = new Array<Point[]>(original.boundaries.length);
+        for (let boundaryIndex = 0; boundaryIndex < original.boundaries.length; boundaryIndex++) {
+          const boundary = original.boundaries[boundaryIndex]!;
+          const mapped = new Array<Point>(boundary.length);
+          for (let pointIndex = 0; pointIndex < boundary.length; pointIndex++) mapped[pointIndex] = transform(boundary[pointIndex]!);
+          boundaries[boundaryIndex] = mapped;
+        }
         transformedModules.set(member, {
           ...original,
           inlet: transform(original.inlet),
           outlet: transform(original.outlet),
-          boundaries: original.boundaries.map((boundary: Point[]) => boundary.map(transform)),
+          boundaries,
           visualBank: { heading, bank, baseZ },
         });
         const sourceMeshes = flatMeshes.get(member)!;
