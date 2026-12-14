@@ -437,16 +437,22 @@ function buildFlatLayout(layout: any) {
       aabb: value.aabb ? { ...value.aabb } : undefined,
     };
   }
+  const clonedMeshes: Mesh[] = [];
+  for (const module of layout.modules) {
+    for (const mesh of meshMap.get(module.id)!) {
+      const left = new Array<Point>(mesh.left.length);
+      for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) left[pointIndex] = clonePoint(mesh.left[pointIndex]!);
+      const right = new Array<Point>(mesh.right.length);
+      for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) right[pointIndex] = clonePoint(mesh.right[pointIndex]!);
+      const points = mesh.points || [];
+      const mappedPoints = new Array<Point>(points.length);
+      for (let pointIndex = 0; pointIndex < points.length; pointIndex++) mappedPoints[pointIndex] = clonePoint(points[pointIndex]!);
+      clonedMeshes.push({ ...mesh, left, right, points: mappedPoints });
+    }
+  }
   const result = {
     modules: clonedModules,
-    meshes: layout.modules.flatMap((module: Module) =>
-      meshMap.get(module.id)!.map((mesh: Mesh) => ({
-        ...mesh,
-        left: mesh.left.map(clonePoint),
-        right: mesh.right.map(clonePoint),
-        points: (mesh.points || []).map(clonePoint),
-      })),
-    ),
+    meshes: clonedMeshes,
   };
   const moduleOrder = new Map<string, number>();
   for (let index = 0; index < layout.modules.length; index++) {
