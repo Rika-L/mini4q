@@ -59,6 +59,8 @@ const makeSurfaceFrameScratch = (): SurfaceFrame => ({
   lateralNormal: 0,
   lateralSlope: 0,
 });
+/** wallProgressIntent/guideTargetYaw 均未就绪时的航向回退，读后即弃，跨步复用。 */
+const guideIntentFallbackScratch: Vec3 = { x: 0, y: 0, z: 0 };
 
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
@@ -686,7 +688,12 @@ export class VehicleSimulation {
       // too expensive in long fixed-step regressions, so use the cached guide
       // heading maintained on normal steering frames, falling back to chassis
       // forward before the guide has produced any target.
-      const alongIntent = this.wallProgressIntent ?? (this.guideTargetYaw === null ? forward : forwardOf(this.guideTargetYaw));
+      if (this.wallProgressIntent === null && this.guideTargetYaw !== null) {
+        guideIntentFallbackScratch.x = Math.sin(this.guideTargetYaw);
+        guideIntentFallbackScratch.z = Math.cos(this.guideTargetYaw);
+      }
+      const alongIntent = this.wallProgressIntent ??
+        (this.guideTargetYaw === null ? forward : guideIntentFallbackScratch);
       // Two crossing rails can cancel nearly all tangential motion while the
       // motor is still pushing into the corner. Without a small powered assist
       // the drive force is consumed by the next normal impulse and the car
