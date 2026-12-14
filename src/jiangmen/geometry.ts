@@ -46,7 +46,9 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
   const pathT = cumulative.map((value) => value / total);
   const elevation = def.elevation;
   const elevationT = elevation.map((item) => item.t);
-  const samples = [...new Set([...pathT, ...elevationT])].sort((a, b) => a - b);
+  const uniqueT = new Set<number>(pathT);
+  for (const t of elevationT) uniqueT.add(t);
+  const samples = [...uniqueT].sort((a, b) => a - b);
 
   // 插值只用于两种固定结构：平面点 {x,y} 与高度点 {z}。直接构造字段，避免每个采样点都
   // 走 Object.keys + Object.fromEntries 的通用反射路径。
