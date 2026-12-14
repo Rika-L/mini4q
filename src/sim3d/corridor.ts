@@ -30,6 +30,7 @@ const scoreDistance = (point: Vec3): number => {
   return dx * dx + dy * dy + dz * dz;
 };
 const CELL = 0.02;
+const SEARCH_RADIUS_SQ = 1.2 * 1.2;
 
 function nearbyKeys(point: Vec3): string[] {
   const cx = Math.round(point.x / CELL);
@@ -81,7 +82,7 @@ export class CorridorGuide {
         bestIndex = index;
       }
     }
-    if (bestDistance > 1.2 * 1.2) {
+    if (bestDistance > SEARCH_RADIUS_SQ) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
         const point = this.waypoints[index]!;
@@ -237,7 +238,7 @@ export class CorridorGuide {
     // car is physically on the upper deck. A full scan also finds the upper
     // waypoint, whose height penalty makes it the correct best candidate.
     const heightMismatch = carY !== undefined && Math.abs(this.waypoints[bestIndex]!.y - carY) > 0.3;
-    if (bestDistance > 1.2 * 1.2 || heightMismatch) {
+    if (bestDistance > SEARCH_RADIUS_SQ || heightMismatch) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
         const distance = scoreDistance(this.waypoints[index]!);
