@@ -274,7 +274,9 @@ let crossingResultScratch: Drawable[] = [];
 
 function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[] {
   let result = faces;
-  for (const raw of crossings || []) {
+  const zones = crossings || [];
+  for (let zoneIndex = 0; zoneIndex < zones.length; zoneIndex++) {
+    const raw = zones[zoneIndex];
     const zone = raw as CrossingZone;
     let lowerIndex = -1;
     let upperIndex = -1;
