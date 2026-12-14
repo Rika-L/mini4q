@@ -360,7 +360,8 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
       (a, b) => priorities.get(a)! - priorities.get(b)! || a.gap - b.gap || a.headingDiff - b.headingDiff || b.index - a.index,
     );
     let applied = false;
-    for (const item of candidates) {
+    for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+      const item = candidates[candidateIndex]!;
       // 与拖动吸附一致：写死当前镜像、退出自动转向，避免写回 free 后 flip 被重新解析，
       // 导致对齐后的出口与预览不一致
       const candidate = updatePiece(next, item.uid, { free: item.pose, flip: item.flip, autoTurn: false });
