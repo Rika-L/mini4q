@@ -13,6 +13,10 @@ interface DropHint {
   label: string;
 }
 
+/** 拖放提示的虚线样式跨次绘制复用，避免每次 dragover 分配。 */
+const DROP_HINT_DASH = [6, 4];
+const NO_DASH: number[] = [];
+
 /** 画布拖放层：用 DOM 叠加层处理零件库拖拽，避免改动 2D 画布的高频绘制路径。 */
 export function PieceDropLayer({ children }: { children: ReactNode }) {
   const hintRef = useRef<DropHint | null>(null);
@@ -38,7 +42,7 @@ export function PieceDropLayer({ children }: { children: ReactNode }) {
     ctx.save();
     ctx.strokeStyle = hint.before ? "#2563eb" : "#16a34a";
     ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
+    ctx.setLineDash(DROP_HINT_DASH);
     ctx.beginPath();
     ctx.moveTo(hint.x - 9, hint.y);
     ctx.lineTo(hint.x + 9, hint.y);
@@ -46,7 +50,7 @@ export function PieceDropLayer({ children }: { children: ReactNode }) {
     ctx.lineTo(hint.x, hint.y + 9);
     ctx.stroke();
     const label = hint.label;
-    ctx.setLineDash([]);
+    ctx.setLineDash(NO_DASH);
     ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
     const textWidth = ctx.measureText(label).width;
     const labelX = Math.min(rect.width - textWidth - 14, Math.max(6, hint.x + 12));
