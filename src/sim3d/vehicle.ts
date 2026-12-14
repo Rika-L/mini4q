@@ -215,6 +215,8 @@ export class VehicleSimulation {
   private nextWallIntentRefresh = -Infinity;
   private frameWallContacts = 0;
   private frameWallImpulse = 0;
+  /** 复用每帧事件缓冲，避免 update() 逐帧分配数组。 */
+  private readonly frameEventsScratch: VehicleEvent[] = [];
   private prevStepPose: { position: Vec3; yaw: number; pitch: number; roll: number } | null = null;
   private readonly prevStepPoseScratch: { position: Vec3; yaw: number; pitch: number; roll: number } = {
     position: { x: 0, y: 0, z: 0 },
@@ -369,7 +371,9 @@ export class VehicleSimulation {
   /** Advance by a real-time delta; physics always runs at a fixed step. */
   update(delta: number): VehicleEvent[] {
     this.accumulator += clamp(delta, 0, 0.1);
-    const events: VehicleEvent[] = [];
+    // 复用事件缓冲：调用方（addEvents）同步复制事件到自己的数组，不持有这里返回的引用。
+    const events = this.frameEventsScratch;
+    events.length = 0;
     const previousFrameWallContacts = this.frameWallContacts;
     this.frameWallContacts = 0;
     this.frameWallImpulse = 0;
