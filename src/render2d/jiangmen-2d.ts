@@ -37,6 +37,8 @@ const joinedSeamsCache = new WeakMap<TrackLayout, JoinedSeam[]>();
 const seamLuminance = (data: Uint8ClampedArray, o: number): number => (data[o]! * 299 + data[o + 1]! * 587 + data[o + 2]! * 114) / 1000;
 /** 可选网格步长（厘米），网格模式下每帧查找，提为模块常量免重复分配。 */
 const GRID_STEPS = [1, 5, 10, 20, 50, 100];
+/** 相邻模块接缝的四种端口组合，顺序与匹配优先级一致：0=exit 1=entry。 */
+const SEAM_PORT_PAIRS = [[0, 1], [1, 0], [0, 0], [1, 1]] as const;
 
 function joinedSeams(layout: TrackLayout): JoinedSeam[] {
   const cached = joinedSeamsCache.get(layout);
@@ -47,13 +49,9 @@ function joinedSeams(layout: TrackLayout): JoinedSeam[] {
     const from = pieces[i]!;
     const to = pieces[i + 1]!;
     if (!from.def || !to.def) continue;
-    const pairs = [
-      [from.exit, to.entry],
-      [from.entry, to.exit],
-      [from.exit, to.exit],
-      [from.entry, to.entry],
-    ] as const;
-    for (const [a, b] of pairs) {
+    for (const [fromPort, toPort] of SEAM_PORT_PAIRS) {
+      const a = fromPort === 0 ? from.exit : from.entry;
+      const b = toPort === 0 ? to.exit : to.entry;
       if (Math.hypot(a.x - b.x, a.y - b.y) > 0.05) continue;
       const straight = Math.abs(normalizeAngle(a.heading - b.heading));
       const reversed = Math.abs(normalizeAngle(a.heading - (b.heading + 180)));
