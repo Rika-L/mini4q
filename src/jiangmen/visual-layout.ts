@@ -471,9 +471,11 @@ export function bankedCurveVisuals(layout: any) {
     const flat = buildFlatLayout(target);
     const moduleIds = new Map<string, Module>(flat.modules.map((module: Module) => [module.id, module]));
     const oldModuleIds = new Map<string, Module>(target.modules.map((module: Module) => [module.id, module]));
-    const flatMeshes = new Map<string, Mesh[]>(
-      flat.modules.map((module: Module) => [module.id, flat.meshes.filter((mesh: Mesh) => mesh.moduleId === module.id)]),
-    );
+    const flatMeshes = new Map<string, Mesh[]>(flat.modules.map((module: Module) => [module.id, []]));
+    for (const mesh of flat.meshes) {
+      const list = flatMeshes.get(mesh.moduleId);
+      if (list) list.push(mesh);
+    }
     const transformedModules = new Map<string, Module>();
     const transformedMeshes = new Map<string, Mesh[]>();
     const adjacency = new Map<string, any[]>(target.modules.map((module: Module) => [module.id, []]));
