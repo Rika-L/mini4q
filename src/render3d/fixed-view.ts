@@ -236,7 +236,9 @@ export function drawFixedView(
     ctx.fillStyle = color;
     ctx.fill();
   };
-  plate.forEach((face, index) => fill(index, face.color));
+  for (let index = 0; index < plate.length; index++) {
+    fill(index, plate[index]!.color);
+  }
 
   // 选中的模块：路面染上高亮色；分层零件（彩虹换道器）保留原本的配色，只轻微提亮
   const { selectedUid } = options;
