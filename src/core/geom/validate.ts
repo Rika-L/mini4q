@@ -174,9 +174,11 @@ function minHeightGap(a: PieceRow, b: PieceRow, trackWidth: number): number | nu
   let best: number | null = null;
   const linesA = [a.samples.left, a.samples.centerline, a.samples.right];
   const linesB = [b.samples.left, b.samples.centerline, b.samples.right];
+  // 同一条 B 折线会被三条 A 折线各扫一遍，预先把 B 每条线段的包围盒算好复用。
+  const boundsB = linesB.map(lineBounds);
   for (const la of linesA) {
-    for (const lb of linesB) {
-      const gap = polylineGap(la, lb);
+    for (let lineIndex = 0; lineIndex < linesB.length; lineIndex++) {
+      const gap = polylineGap(la, linesB[lineIndex]!, boundsB[lineIndex]!);
       if (gap !== null && (best === null || gap < best)) best = gap;
     }
   }
@@ -205,7 +207,19 @@ function minCenterlineGap(a: PieceRow, b: PieceRow, trackWidth: number): number 
 
 type PieceRow = TrackLayout["pieces"][number];
 
-function polylineGap(a: Sample[], b: Sample[]): number | null {
+type SegmentBounds = [number, number, number, number];
+
+function lineBounds(line: Sample[]): SegmentBounds[] {
+  const bounds: SegmentBounds[] = [];
+  for (let j = 0; j + 1 < line.length; j++) {
+    const p0 = line[j]!;
+    const p1 = line[j + 1]!;
+    bounds.push([Math.min(p0.x, p1.x), Math.max(p0.x, p1.x), Math.min(p0.y, p1.y), Math.max(p0.y, p1.y)]);
+  }
+  return bounds;
+}
+
+function polylineGap(a: Sample[], b: Sample[], boundsB: SegmentBounds[]): number | null {
   let best: number | null = null;
   for (let i = 0; i + 1 < a.length; i++) {
     const a0 = a[i]!;
@@ -217,10 +231,10 @@ function polylineGap(a: Sample[], b: Sample[]): number | null {
     for (let j = 0; j + 1 < b.length; j++) {
       const b0 = b[j]!;
       const b1 = b[j + 1]!;
+      const [bMinX, bMaxX, bMinY, bMaxY] = boundsB[j]!;
       // 包围盒不相交的线段不可能有交点，先于行列式判断跳过。
       if (
-        aMaxX < Math.min(b0.x, b1.x) || Math.max(b0.x, b1.x) < aMinX ||
-        aMaxY < Math.min(b0.y, b1.y) || Math.max(b0.y, b1.y) < aMinY
+        aMaxX < bMinX || bMaxX < aMinX || aMaxY < bMinY || bMaxY < aMinY
       ) continue;
       const hit = segmentHit(a0, a1, b0, b1);
       if (!hit) continue;
