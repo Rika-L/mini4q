@@ -32,6 +32,8 @@ const LOOP_LIKE_SHAPE_KINDS = new Set(["crossover", "rainbow", "loop"]);
 const CROSSOVER_RAINBOW_SHAPE_KINDS = new Set(["crossover", "rainbow"]);
 const SUPPORT_RATIOS = [0.22, 0.78] as const;
 const PORT_NAMES = ["inlet", "outlet"] as const;
+/** 每条网格的两侧边只在单次遍历内使用，跨网格复用避免逐条分配数组。 */
+const sidePairScratch: Point[][] = [];
 
 const clone = (point: Point) => ({ ...point });
 const midpoint = (a: Point, b: Point): Point => ({
@@ -392,7 +394,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         });
       }
 
-      for (const side of [mesh.left, mesh.right] as Point[][]) {
+      sidePairScratch[0] = mesh.left;
+      sidePairScratch[1] = mesh.right;
+      for (const side of sidePairScratch) {
         const isLeft = side === mesh.left;
         if (shape.kind === "cliff" && !((mesh.laneIndex === 0 && isLeft) || (mesh.laneIndex === layout.lanes.length - 1 && !isLeft))) continue;
         // Loop-style changers route lanes across each other. Their internal
@@ -436,12 +440,15 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       }
     }
 
-    const railSides = (shape.kind === "cliff" && layout.lanes.length === 5
-      ? [
-          ...(mesh.laneIndex === 0 ? [mesh.left] : []),
-          ...(mesh.laneIndex === 4 ? [mesh.right] : []),
-        ]
-      : [mesh.left, mesh.right]) as Point[][];
+    let railSides = sidePairScratch;
+    if (shape.kind === "cliff" && layout.lanes.length === 5) {
+      railSides = [];
+      if (mesh.laneIndex === 0) railSides.push(mesh.left);
+      if (mesh.laneIndex === 4) railSides.push(mesh.right);
+    } else {
+      sidePairScratch[0] = mesh.left;
+      sidePairScratch[1] = mesh.right;
+    }
     const hasCrossing = crossings.some((zone: any) => zone.upper === piece.id || zone.lower === piece.id);
     for (const side of railSides) {
       const laneSide = side === mesh.left ? laneShape.left : laneShape.right;
