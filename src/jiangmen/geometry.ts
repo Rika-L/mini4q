@@ -76,9 +76,14 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
   };
 
   const result = {
-    path: samples.map((t) => interpolatePoint(localPath as unknown as PathPoint[], pathT, t)),
-    heights: samples.map((t) => interpolateHeight(elevation as unknown as Array<{ z: number }>, elevationT, t)),
+    path: new Array<PathPoint>(samples.length),
+    heights: new Array<number>(samples.length),
   };
+  for (let i = 0; i < samples.length; i++) {
+    const t = samples[i]!;
+    result.path[i] = interpolatePoint(localPath as unknown as PathPoint[], pathT, t);
+    result.heights[i] = interpolateHeight(elevation as unknown as Array<{ z: number }>, elevationT, t);
+  }
   pathCache.set(def, result);
   return result;
 }
