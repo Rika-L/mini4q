@@ -3,7 +3,7 @@
  * 依次生成路面、墙面、底座、护栏、接缝、端盖、路印与标注；
  * 高度色通过显式 projectHeightColor 参数注入，不再修改生成文件。
  */
-import type { KLConnection, KLLayout, KLVisualScene } from "./types";
+import type { KLLayout, KLVisualScene } from "./types";
 import { catalog } from "./catalog";
 import { mix, surfaceColor, type SurfaceShape } from "./colors";
 import { ROAD_PRINT_LABELS, roadPrintFaces } from "./road-print";
@@ -197,12 +197,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const roadPrints: KLVisualScene["roadPrints"] = [];
   const cliffCuts = visual.cliffCuts as Point[];
   const crossings = findCrossingZones(solidMeshes, layout.connections);
-  const connectedPorts = new Set(
-    connectedConnections.flatMap((connection: KLConnection) => [
-      `${connection.from}:${connection.fromPort || "outlet"}`,
-      `${connection.to}:${connection.toPort || "inlet"}`,
-    ]),
-  );
+  const connectedPorts = new Set<string>();
+  for (const connection of connectedConnections) {
+    connectedPorts.add(`${connection.from}:${connection.fromPort || "outlet"}`);
+    connectedPorts.add(`${connection.to}:${connection.toPort || "inlet"}`);
+  }
   const visuallyJoinedCliffPorts = findVisuallyJoinedCliffPorts(visual.modules, solidMeshes);
 
   for (const mesh of solidMeshes) {
