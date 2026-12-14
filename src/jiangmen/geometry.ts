@@ -15,6 +15,7 @@ const HEADING_TOLERANCE = 2;
 const PORT_NAMES = ["inlet", "outlet"] as const;
 type PortName = (typeof PORT_NAMES)[number];
 const VERIFIED_DIMENSION_STATUSES = new Set(["verified", "approved-estimate"]);
+const NO_CONNECTORS: readonly string[] = [];
 
 interface PathPoint {
   x: number;
@@ -108,7 +109,7 @@ const laneMapOf = (port: KLCatalogDef["inlet"], lanes: number) => {
 };
 
 const connectorsMatch = (a: KLCatalogDef["inlet"], b: KLCatalogDef["inlet"]) =>
-  a.connector === b.connector || (a.acceptsConnectors ?? []).includes(b.connector) || (b.acceptsConnectors ?? []).includes(a.connector);
+  a.connector === b.connector || (a.acceptsConnectors ?? NO_CONNECTORS).includes(b.connector) || (b.acceptsConnectors ?? NO_CONNECTORS).includes(a.connector);
 
 const directionsMatch = (a: KLPoint & { heading: number }, ownPort: PortName, b: KLPoint & { heading: number }, otherPort: PortName) => {
   const expected = ownPort === otherPort ? 180 : 0;
