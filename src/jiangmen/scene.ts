@@ -517,15 +517,20 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       sidePairScratch[1] = mesh.right;
     }
     const hasCrossing = crossingModuleIds.has(piece.id);
-    for (const side of railSides) {
+    for (let sideIndex = 0; sideIndex < railSides.length; sideIndex++) {
+      const side = railSides[sideIndex]!;
       const laneSide = side === mesh.left ? laneShape.left : laneShape.right;
+      const railPoints: Point[] = new Array(side.length);
+      for (let pointIndex = 0; pointIndex < side.length; pointIndex++) {
+        railPoints[pointIndex] = wallTop(side[pointIndex]!, laneSide[pointIndex]!, pointIndex);
+      }
       lines.push({
         type: "rail",
         moduleId: piece.id,
         paintLayer: shape.key === "start" ? 2 : paintLayer,
         depthBias: hasCrossing ? 4 : 0,
         color: isRainbowCenter ? "#D7A700" : "#ffffff",
-        points: side.map((point: Point, index: number) => wallTop(point, laneSide[index]!, index)),
+        points: railPoints,
       });
     }
 
