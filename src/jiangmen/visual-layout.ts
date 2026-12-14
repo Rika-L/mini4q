@@ -681,7 +681,8 @@ export function bankedCurveVisuals(layout: any) {
           })),
         );
       }
-      for (const connection of target.connections.filter((item: any) => item.connected && groupSet.has(item.from) && groupSet.has(item.to))) {
+      for (const connection of target.connections) {
+        if (!connection.connected || !groupSet.has(connection.from) || !groupSet.has(connection.to)) continue;
         const fromPort = connection.fromPort || "outlet";
         const toPort = connection.toPort || "inlet";
         const fromIndex = fromPort === "inlet" ? 0 : -1;
