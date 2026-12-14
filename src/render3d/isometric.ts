@@ -26,7 +26,10 @@ export interface Projected {
   depth: number;
 }
 
-export type Projector = (point: Vec3) => Projected;
+export interface Projector {
+  (point: Vec3): Projected;
+  write(point: Vec3, out: Projected): Projected;
+}
 
 function dot(a: Vec3, b: Vec3): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -42,8 +45,20 @@ export function createProjector(yaw: number = YAW, pitch: number = PITCH): Proje
     view[2] * right[0] - view[0] * right[2],
     view[0] * right[1] - view[1] * right[0],
   ];
-  return (point) => ({ x: dot(point, right), y: -dot(point, up), depth: dot(point, view) });
+  const write: WriteProjector = (point, out) => {
+    out.x = dot(point, right);
+    out.y = -dot(point, up);
+    out.depth = dot(point, view);
+    return out;
+  };
+  const projectFn = (point: Vec3): Projected => write(point, { x: 0, y: 0, depth: 0 });
+  projectFn.write = write;
+  return projectFn;
 }
+
+type WriteProjector = (point: Vec3, out: Projected) => Projected;
+
+const sortProjectedScratch: Projected = { x: 0, y: 0, depth: 0 };
 
 /** 默认视角的投影 */
 export const project: Projector = createProjector();
@@ -65,7 +80,7 @@ export function sortFaces(faces: readonly Face[], projector: Projector = project
   for (let index = 0; index < faces.length; index++) {
     const face = faces[index]!;
     let sum = 0;
-    for (const point of face.points) sum += projector(point).depth;
+    for (const point of face.points) sum += projector.write(point, sortProjectedScratch).depth;
     depths[index] = sum / face.points.length + LAYER_BIAS[face.type];
   }
   const order: number[] = new Array(faces.length);
