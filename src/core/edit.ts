@@ -238,12 +238,20 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
   const radians = (delta * Math.PI) / 180;
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
-  const pieces = track.pieces.map((piece) => {
-    if (!uids.has(piece.uid)) return piece;
-    if (!piece.free) return { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+  const pieces: Piece[] = new Array(track.pieces.length);
+  for (let pieceIndex = 0; pieceIndex < track.pieces.length; pieceIndex++) {
+    const piece = track.pieces[pieceIndex]!;
+    if (!uids.has(piece.uid)) {
+      pieces[pieceIndex] = piece;
+      continue;
+    }
+    if (!piece.free) {
+      pieces[pieceIndex] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+      continue;
+    }
     const dx = piece.free.x - pivot.x;
     const dy = piece.free.y - pivot.y;
-    return {
+    pieces[pieceIndex] = {
       ...piece,
       free: {
         ...piece.free,
@@ -252,7 +260,7 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
         heading: normalizeAngle(piece.free.heading + delta),
       },
     };
-  });
+  }
   return commit(track, pieces, context.now);
 }
 
