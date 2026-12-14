@@ -106,6 +106,8 @@ export class CollisionWorld {
   private readonly normalsScratch: Vec3[] = [];
   private readonly frictionNormalsScratch: Vec3[] = [];
   private readonly correctionsScratch = new Map<string, Map<number, { normal: Vec3; penetration: number }>>();
+  private readonly correctionMapsPool: Array<Map<number, { normal: Vec3; penetration: number }>> = [];
+  private correctionMapsCursor = 0;
   /** corridorNormal 探测共用：20 次探测只读结果，跨探测复用。 */
   private readonly corridorWallResult = makeWallResolution();
 
@@ -250,6 +252,7 @@ export class CollisionWorld {
       let touched = false;
       const corrections = this.correctionsScratch;
       corrections.clear();
+      this.correctionMapsCursor = 0;
       const nearbyWalls = this.near(position.x, position.z, radius + 0.05);
       for (let triangleIndex = 0; triangleIndex < nearbyWalls.length; triangleIndex++) {
         const triangle = nearbyWalls[triangleIndex]!;
@@ -329,7 +332,13 @@ export class CollisionWorld {
         const uidKey = triangle.uid || "wall";
         let byNormal = corrections.get(uidKey);
         if (!byNormal) {
-          byNormal = new Map();
+          byNormal = this.correctionMapsPool[this.correctionMapsCursor];
+          if (!byNormal) {
+            byNormal = new Map();
+            this.correctionMapsPool.push(byNormal);
+          }
+          byNormal.clear();
+          this.correctionMapsCursor++;
           corrections.set(uidKey, byNormal);
         }
         // 法线量化到 [-32, 32] 后用 64 进制打包，无碰撞且不用逐三角形拼字符串。
