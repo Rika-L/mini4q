@@ -116,7 +116,10 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
     const centerline = lane < 4
       ? trace((lane - 2) * laneWidth, (lane - 1) * laneWidth, true)
       : trace(2 * laneWidth, -2 * laneWidth, false);
-    return { lane, centerline, left, right, outline: [...left, ...[...right].reverse()] };
+    const outline: Sample[] = new Array(left.length + right.length);
+    for (let i = 0; i < left.length; i++) outline[i] = left[i]!;
+    for (let i = 0; i < right.length; i++) outline[left.length + right.length - 1 - i] = right[i]!;
+    return { lane, centerline, left, right, outline };
   });
 }
 
