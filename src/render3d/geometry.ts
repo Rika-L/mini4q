@@ -638,7 +638,7 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
   const rails = new MeshBuilder();
   const paint = new MeshBuilder();
 
-  let extraSelected: Set<string> | undefined = selectedUids ? new Set(selectedUids) : undefined;
+  let extraSelected: Set<string> | undefined = selectedUids instanceof Set ? selectedUids : selectedUids ? new Set(selectedUids) : undefined;
   if (selectedUid != null) {
     if (extraSelected) extraSelected.add(selectedUid);
     else extraSelected = new Set([selectedUid]);
