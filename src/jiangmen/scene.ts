@@ -515,10 +515,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     if (!groups) return noWallEnds;
     const bottomIndex = port === "inlet" ? 0 : 1;
     const topIndex = port === "inlet" ? 3 : 2;
-    let ends = wallEndsScratch.get(`${moduleId}:${port}`);
+    const key = `${moduleId}:${port}`;
+    let ends = wallEndsScratch.get(key);
     if (!ends) {
       ends = [];
-      wallEndsScratch.set(`${moduleId}:${port}`, ends);
+      wallEndsScratch.set(key, ends);
     } else ends.length = 0;
     for (const group of groups.values()) {
       const face = port === "inlet" ? group[0]! : group[group.length - 1]!;
