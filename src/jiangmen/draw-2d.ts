@@ -374,7 +374,11 @@ function difficultyLabelsScene(
     const point = module.centerline && module.centerline[Math.floor(module.centerline.length / 2)];
     return def.label && point ? [{ moduleId: module.id, text: difficultyLabelText(layout, module, trackMeta), point }] : EMPTY_LABEL_ENTRIES;
   });
-  const faces = (layout.meshes || []).map((mesh) => ({ type: "road", points: appendReversed(mesh.left, mesh.right) }));
+  const faces = new Array<{ type: string; points: Point[] }>((layout.meshes || []).length);
+  for (let index = 0; index < (layout.meshes || []).length; index++) {
+    const mesh = layout.meshes[index]!;
+    faces[index] = { type: "road", points: appendReversed(mesh.left, mesh.right) };
+  }
   const scene = { difficultyLabels, faces };
   byMeta.set(trackMeta, scene);
   return scene;
