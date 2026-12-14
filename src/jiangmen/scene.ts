@@ -831,11 +831,13 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         const index = port === "inlet" ? 0 : -1;
         const upperLeft = meshes[0]!.left.at(index)!;
         const upperRight = meshes[meshes.length - 1]!.right.at(index)!;
-        const edge = [clone(upperLeft), clone(upperRight)];
+        const leftEdge = clone(upperLeft);
+        const rightEdge = clone(upperRight);
+        const edge = [leftEdge, rightEdge];
         faces.push({
           type: "drop-face",
           moduleId: piece.id,
-          points: [...edge, { ...clone(upperRight), z: cut.z }, { ...clone(upperLeft), z: cut.z }],
+          points: [leftEdge, rightEdge, { ...rightEdge, z: cut.z }, { ...leftEdge, z: cut.z }],
           color: "rgba(201,71,76,0.55)",
           paintLayer: 0,
           strokeEdges: [true, true, true, true],
