@@ -992,7 +992,14 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
     const [upper, lower] = key.split("|");
     const merged: any[] = [];
     for (const region of regions) {
-      const existing = merged.find((item) => region.minX <= item.maxX + 6 && item.minX <= region.maxX + 6 && region.minY <= item.maxY + 6 && item.minY <= region.maxY + 6);
+      let existing: any = null;
+      for (let index = 0; index < merged.length; index++) {
+        const item = merged[index]!;
+        if (region.minX <= item.maxX + 6 && item.minX <= region.maxX + 6 && region.minY <= item.maxY + 6 && item.minY <= region.maxY + 6) {
+          existing = item;
+          break;
+        }
+      }
       if (!existing) {
         merged.push({ ...region });
         continue;
