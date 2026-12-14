@@ -17,6 +17,7 @@ type Point = any;
 type Module = any;
 type Mesh = any;
 const PORT_NAMES = ["inlet", "outlet"] as const;
+const CROSSING_CATALOG_IDS = new Set(["rainbow-changer", "crossover"]);
 
 const BANK_BASE: Record<string, string> = {
   "bank-straight-20": "straight-full",
@@ -641,7 +642,7 @@ export function bankedCurveVisuals(layout: any) {
         const toMeshes = meshesAt(to);
         const fromIndex = fromPort === "inlet" ? 0 : -1;
         const toIndex = toPort === "outlet" ? -1 : 0;
-        const isCrossing = [fromModule, toModule].some((item) => ["rainbow-changer", "crossover"].includes(item.catalogId));
+        const isCrossing = CROSSING_CATALOG_IDS.has(fromModule.catalogId) || CROSSING_CATALOG_IDS.has(toModule.catalogId);
         const mirrored = fromPort === toPort !== (Boolean(fromModule.mirrored) !== Boolean(toModule.mirrored));
         const pairings = isCrossing
           ? fromMeshes.map((mesh: Mesh) =>
