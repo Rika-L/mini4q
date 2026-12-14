@@ -372,8 +372,10 @@ export function solveTrackLayoutTS(
       if (a.detachedFromModuleId === b.id || b.detachedFromModuleId === a.id) {
         if (laneCount === 5 && (a.databaseShape?.kind === "cliff" || b.databaseShape?.kind === "cliff")) {
           const [upper, lower] = b.detachedFromModuleId === a.id ? [a, b] : [b, a];
-          for (const ownPort of PORT_NAMES) {
-            for (const otherPort of PORT_NAMES) {
+          for (let ownIndex = 0; ownIndex < PORT_NAMES.length; ownIndex++) {
+            const ownPort = PORT_NAMES[ownIndex]!;
+            for (let otherIndex = 0; otherIndex < PORT_NAMES.length; otherIndex++) {
+              const otherPort = PORT_NAMES[otherIndex]!;
               if (distance(upper[ownPort], lower[otherPort]) >= 0.001) continue;
               if (!directionsMatch(upper[ownPort], ownPort, lower[otherPort], otherPort)) continue;
               layout.dropConnections.push({
@@ -389,8 +391,10 @@ export function solveTrackLayoutTS(
         }
         continue;
       }
-      for (const ownPort of PORT_NAMES) {
-        for (const otherPort of PORT_NAMES) {
+      for (let ownIndex = 0; ownIndex < PORT_NAMES.length; ownIndex++) {
+        const ownPort = PORT_NAMES[ownIndex]!;
+        for (let otherIndex = 0; otherIndex < PORT_NAMES.length; otherIndex++) {
+          const otherPort = PORT_NAMES[otherIndex]!;
           const portA = a[ownPort];
           const portB = b[otherPort];
           const separation = distance(portA, portB);
