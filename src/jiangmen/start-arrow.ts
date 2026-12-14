@@ -50,10 +50,16 @@ export function startArrow(module: { boundaries: Point[][] }) {
     z: az + t * abz + u * acz,
   });
 
-  return {
-    outline: ARROW_OUTLINE.map(at),
-    pieces: ARROW_PIECES.map((piece) => piece.map(at)),
-  };
+  const outline = new Array<Point>(ARROW_OUTLINE.length);
+  for (let index = 0; index < ARROW_OUTLINE.length; index++) outline[index] = at(ARROW_OUTLINE[index]!);
+  const pieces = new Array<Point[]>(ARROW_PIECES.length);
+  for (let index = 0; index < ARROW_PIECES.length; index++) {
+    const piece = ARROW_PIECES[index]!;
+    const mapped = new Array<Point>(piece.length);
+    for (let pointIndex = 0; pointIndex < piece.length; pointIndex++) mapped[pointIndex] = at(piece[pointIndex]!);
+    pieces[index] = mapped;
+  }
+  return { outline, pieces };
 }
 
 /** Sutherland–Hodgman 裁剪，保持顶点顺序与插值方式 */
