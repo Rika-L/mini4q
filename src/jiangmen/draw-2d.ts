@@ -956,9 +956,12 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
     visitCandidates(entry, EMPTY_BOXES, () => { count += 1; });
     return count;
   };
-  const ordering = entries
-    .map((entry) => ({ entry, count: countCandidates(entry) }))
-    .sort((a, b) => a.count - b.count || b.entry.width - a.entry.width || a.entry.index - b.entry.index);
+  const ordering = new Array<{ entry: (typeof entries)[number]; count: number }>(entries.length);
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index]!;
+    ordering[index] = { entry, count: countCandidates(entry) };
+  }
+  ordering.sort((a, b) => a.count - b.count || b.entry.width - a.entry.width || a.entry.index - b.entry.index);
   placedBoxScratch.length = 0;
   for (const { entry } of ordering) {
     const placement = candidatesFor(entry, placedBoxScratch)[0];
