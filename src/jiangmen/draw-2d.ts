@@ -1115,6 +1115,7 @@ function slopeShapeOf(shape: Def["databaseShape"]): Def["databaseShape"] | null 
 function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; right: Point[] }, mesh: Mesh): string[] {
   const segmentCount = mesh.left.length - 1;
   const slopeShape = slopeShapeOf(shape);
+  const startRatio = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : null;
   return Array.from({ length: segmentCount }, (_, index) => {
     const segment = index + 1;
     if (slopeShape) {
@@ -1135,8 +1136,7 @@ function getBandColors(shape: Def["databaseShape"], laneShape: { left: Point[]; 
         4 /
         0.12 +
       (shape.originZ || 0);
-    const ratio = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : (segment - 0.5) / segmentCount;
-    return surfaceColors.surfaceColor(shape, height, ratio);
+    return surfaceColors.surfaceColor(shape, height, startRatio ?? (segment - 0.5) / segmentCount);
   });
 }
 
