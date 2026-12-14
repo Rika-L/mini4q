@@ -97,17 +97,21 @@ function chainFromPort(layout: any, connections: any[], anchor: { module: Module
     piece = moduleById.get(nextId)!;
   }
 
-  const lengths = chain.map(({ module: item }) => {
-    const centerline = item.centerline || [];
+  const lengths: number[] = new Array(chain.length);
+  let total = 0;
+  for (let chainIndex = 0; chainIndex < chain.length; chainIndex++) {
+    const centerline = chain[chainIndex]!.module.centerline || [];
     let length = 0;
     for (let index = 1; index < centerline.length; index++) {
       const point = centerline[index]!;
       const previous = centerline[index - 1]!;
       length += Math.hypot(point.x - previous.x, point.y - previous.y);
     }
-    return Math.max(length, 1e-6);
-  });
-  return { chain, lengths, total: lengths.reduce((sum: number, value: number) => sum + value, 0) };
+    const bounded = Math.max(length, 1e-6);
+    lengths[chainIndex] = bounded;
+    total += bounded;
+  }
+  return { chain, lengths, total };
 }
 
 /** 整体旋转平移模块链：把一串模块整体旋转、平移到目标端口 */
