@@ -118,6 +118,7 @@ function resolveAutoYaw(scene: KLVisualScene, points: KLPoint[], width: number, 
   const pitch = Math.PI / 6;
   const sinPitch = Math.sin(pitch);
   const cosPitch = Math.cos(pitch);
+  const pointZ = points.map(zOf);
   let best = -Infinity;
   let yaw = yaw0;
   for (let degrees = -85; degrees <= 85; degrees += 5) {
@@ -129,9 +130,10 @@ function resolveAutoYaw(scene: KLVisualScene, points: KLPoint[], width: number, 
     let maxX = -Infinity;
     let minY = Infinity;
     let maxY = -Infinity;
-    for (const point of points) {
+    for (let index = 0; index < points.length; index++) {
+      const point = points[index]!;
       const x = cos * point.x - sin * point.y;
-      const y = (sin * point.x + cos * point.y) * sinPitch - cosPitch * zOf(point);
+      const y = (sin * point.x + cos * point.y) * sinPitch - cosPitch * pointZ[index]!;
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
