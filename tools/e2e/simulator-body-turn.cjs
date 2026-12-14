@@ -13,6 +13,7 @@ const CHROME = process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Applic
 const RUN_MS = Number(process.env.SIM_BODY_TURN_RUN_MS ?? 15000);
 const MAX_STEP_DEG_PER_RATE = Number(process.env.SIM_BODY_TURN_MAX_DEG_PER_RATE ?? 5);
 const RATES = (process.env.SIM_BODY_TURN_RATES ?? "0.5,1,2").split(",").map(Number).filter((rate) => rate === 0.5 || rate === 1 || rate === 2);
+const HIGH_TUNING = process.env.SIM_BODY_TURN_HIGH_TUNING === "1";
 
 function shortestAngleDelta(from, to) {
   let delta = (to - from) % (Math.PI * 2);
@@ -38,6 +39,15 @@ async function main() {
   try {
     await page.goto(`${BASE_URL}/simulator?bodyTurn=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 60000 });
     await page.waitForFunction(() => window.__sim3dE2E?.telemetryVersion === 2, undefined, { timeout: 30000 });
+    if (HIGH_TUNING) {
+      // Fast mini car: highest UI-reachable top speed and motor force, default
+      // grip/assist. Same tuning the lightning gate uses to exercise fast laps.
+      await page.locator('button[aria-label="调校参数"]').click();
+      const sliders = page.locator('input[type="range"]');
+      await sliders.nth(0).fill("15");
+      await sliders.nth(1).fill("8");
+      await page.locator('button[aria-label="调校参数"]').click();
+    }
     for (const rate of RATES) {
       await clickExact(page, rate === 2 ? "2×" : rate === 0.5 ? "0.5×" : "1×");
       await page.evaluate(() => {
@@ -87,6 +97,7 @@ async function main() {
       const endProgress = records.at(-1)?.progress ?? 0;
       reports.push({
         rate,
+        highTuning: HIGH_TUNING,
         samples: records.length,
         limitDeg: limit,
         maxYawStep: Math.round(maxStep * 100) / 100,
@@ -100,7 +111,7 @@ async function main() {
       await page.waitForFunction(() => (window.__sim3dE2E?.t ?? 0) < 0.2, undefined, { timeout: 15000 });
     }
     const pass = reports.length > 0 && reports.every((report) => report.pass);
-    console.log('BODY_TURN', JSON.stringify({ generatedAt: new Date().toISOString(), baseUrl: BASE_URL, maxStepDegPerRate: MAX_STEP_DEG_PER_RATE, rates: reports, pass }));
+    console.log('BODY_TURN', JSON.stringify({ generatedAt: new Date().toISOString(), baseUrl: BASE_URL, maxStepDegPerRate: MAX_STEP_DEG_PER_RATE, highTuning: HIGH_TUNING, rates: reports, pass }));
     if (!pass) process.exitCode = 1;
   } finally {
     await browser.close().catch(() => {});

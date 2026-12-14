@@ -679,6 +679,9 @@ function analyzeCameraSwitchStability(samples, mode) {
     stutterFrames,
     resetFrames,
     pass: samples.length > 50 &&
+      // Require real continuous frames: if playback never advanced, every
+      // sample is a reset frame and the stable-yaw gate silently checks nothing.
+      stable.count > 50 &&
       (stable.count === 0 || (stable.max ?? Infinity) <= CAMERA_MAX_STABLE_YAW_DEG) &&
       (resetFrames === 0 || (resetStats.max ?? Infinity) <= CAMERA_MAX_RESET_YAW_DEG),
   };
@@ -701,10 +704,19 @@ async function collectCameraSwitchStability(page, mode) {
   for (const lane of LANES) {
     await page.click(`button[title="第 ${lane} 车道"]`);
     await page.waitForFunction((index) => window.__sim3dE2E?.lane === index, lane - 1, { timeout: 15000 });
-    await page.waitForTimeout(250);
+    // Keep the car moving through each lane switch. Without playback the
+    // simulation time stays frozen at 0, so analyzeCameraSwitchStability
+    // classifies every sample as a reset frame and the continuous-yaw gate
+    // never runs. A short drive per lane also exercises realignment while the
+    // chassis is rotating, which is the behaviour this gate is meant to check.
+    await page.click('button[aria-label="播放"]');
+    await page.waitForTimeout(400);
+    await page.click('button[aria-label="暂停"]');
   }
   await page.click('button[aria-label="重置"]');
-  await page.waitForTimeout(250);
+  await page.click('button[aria-label="播放"]');
+  await page.waitForTimeout(400);
+  await page.click('button[aria-label="暂停"]');
   const samples = await page.evaluate(() => {
     cancelAnimationFrame(window.__sim111CameraSwitchRaf);
     return window.__sim111CameraSwitch;

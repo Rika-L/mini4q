@@ -15,6 +15,7 @@ const RUN_MS = Number(process.env.SIM_LIGHTNING_RUN_MS ?? 20000);
 const BRAKE_MS = Number(process.env.SIM_LIGHTNING_BRAKE_MS ?? 500);
 const WEAK_TUNING = process.env.SIM_LIGHTNING_WEAK_TUNING === "1";
 const HIGH_TUNING = process.env.SIM_LIGHTNING_HIGH_TUNING === "1";
+const RATE = Number(process.env.SIM_LIGHTNING_RATE ?? 1);
 const CHANGER_UID = "lightning-2";
 const CAMERA_MODE = process.env.SIM_LIGHTNING_CAMERA_MODE || "跟随";
 function cameraModeId(mode, fallback) {
@@ -47,7 +48,7 @@ function percent(values, p) {
 }
 
 /** Camera yaw stability over one changer run; stutter frames are excluded. */
-function analyzeCamera(records) {
+function analyzeCamera(records, rate = 1) {
   const steps = [];
   let stutter = 0;
   let teleports = 0;
@@ -61,7 +62,10 @@ function analyzeCamera(records) {
     const previous = records[index - 1];
     const current = records[index];
     const dt = current.ms - previous.ms;
-    const degrees = Math.abs(shortestAngleDelta(previous.yaw, current.yaw)) * 180 / Math.PI;
+    // Normalize to simulated-frame degrees: at 2x the physics advances twice
+    // as far per rendered frame, so a real corner legitimately turns ~2x more
+    // per frame (S356/S357). Dividing by rate keeps the gate rate-independent.
+    const degrees = Math.abs(shortestAngleDelta(previous.yaw, current.yaw)) * 180 / Math.PI / rate;
     // A respawn resets progress to zero and legitimately hard-snaps the
     // chase camera to the spawn heading. Treat it like the main gate's reset
     // frame: exclude it from the continuous-stability gate, but still count
@@ -248,7 +252,7 @@ async function injectTrack(page, track) {
   }, track);
 }
 
-async function driveLane(page, lane) {
+async function driveLane(page, lane, rate = 1) {
   await page.evaluate(() => window.__sim3dE2E = undefined);
   await page.click(`button[title="第 ${lane + 1} 车道"]`);
   await page.click('button[aria-label="重置"]');
@@ -256,20 +260,33 @@ async function driveLane(page, lane) {
   // Sample every rendered frame inside the page. A 100ms Node-side poll can
   // miss a short stall or a couple of airborne frames entirely, which is
   // exactly the failure mode this regression is meant to catch.
-  await page.evaluate(() => {
+  await page.evaluate(({ changerUid, brakeMs }) => {
     if (window.__lightningSampler?.raf) cancelAnimationFrame(window.__lightningSampler.raf);
-    const sampler = { active: true, raf: 0, records: [], cameraRecords: [] };
+    const sampler = { active: true, raf: 0, records: [], cameraRecords: [], braked: false, changerFrames: 0 };
     window.__lightningSampler = sampler;
+    const brakeButton = document.querySelector('button[aria-label="刹车"]');
     const tick = () => {
       if (!sampler.active) return;
       const data = window.__sim3dE2E;
       if (data && Number.isFinite(data.x)) {
+        if (data.uid === changerUid) sampler.changerFrames++;
         sampler.records.push({
           t: data.t, uid: data.uid ?? null, speed: data.speed,
           progress: data.progress, hit: Boolean(data.hit),
           y: data.y ?? null, hereY: data.hereY ?? null,
           braking: Boolean(data.braking),
         });
+        // Trigger the brake from inside the page the moment the car is well
+        // inside the changer. The old 100ms Node-side poll missed this window
+        // at 2x (the car crossed the changer in <100ms of real time), leaving
+        // brakeFrames=0 even though the button was eventually pressed.
+        if (!sampler.braked && sampler.changerFrames > 5 && brakeButton) {
+          sampler.braked = true;
+          brakeButton.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+          setTimeout(() => {
+            brakeButton.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+          }, brakeMs);
+        }
       }
       const camera = window.__sim3dCameraE2E;
       if (camera && Number.isFinite(camera.yaw)) {
@@ -281,7 +298,7 @@ async function driveLane(page, lane) {
       sampler.raf = requestAnimationFrame(tick);
     };
     sampler.raf = requestAnimationFrame(tick);
-  });
+  }, { changerUid: CHANGER_UID, brakeMs: BRAKE_MS });
 
   await page.click('button[aria-label="播放"]');
 
@@ -300,14 +317,7 @@ async function driveLane(page, lane) {
       }
       return { changer: records.filter((item) => item.uid === changerUid).length, exited };
     }, CHANGER_UID);
-    if (!braked && entry.changer > 5) {
-      const brake = page.locator('button[aria-label="刹车"]');
-      await brake.hover();
-      await page.mouse.down();
-      await page.waitForTimeout(BRAKE_MS);
-      await page.mouse.up();
-      braked = true;
-    }
+    braked = await page.evaluate(() => Boolean(window.__lightningSampler?.braked));
     if (entry.exited) {
       // Stop at the first exit: a weak motor loops the short closed track and
       // re-enters the changer, which would otherwise inflate cumulative frame
@@ -336,7 +346,7 @@ async function driveLane(page, lane) {
   const records = Array.isArray(samples) ? samples : samples.records;
   const cameraRecords = Array.isArray(samples.cameraRecords) ? samples.cameraRecords : [];
   const stats = analyzeFirstRun(records);
-  const camera = analyzeCamera(cameraRecords);
+  const camera = analyzeCamera(cameraRecords, rate);
   const { exitIndex, changerSamples, runSamples, longestStall, airborne, airborneUids,
     airborneOutsideChanger, maxAirGap, brakeFrames } = stats;
   // The rAF sampler records ~10x more frames than a Node-side poll. Judge the
@@ -403,9 +413,11 @@ async function main() {
       await page.waitForFunction((mode) => window.__sim3dCameraE2E?.mode === mode &&
         Number.isFinite(window.__sim3dCameraE2E?.yaw), CAMERA_MODE_ID, { timeout: 15000 });
     }
+    if (![0.5, 1, 2].includes(RATE)) throw new Error(`SIM_LIGHTNING_RATE=${RATE} is not a supported rate`);
+    await page.getByRole("button", { name: `${RATE}×`, exact: true }).click();
 
     const lanes = [];
-    for (let lane = 0; lane < 5; lane++) lanes.push(await driveLane(page, lane));
+    for (let lane = 0; lane < 5; lane++) lanes.push(await driveLane(page, lane, RATE));
     await page.screenshot({ path: path.join(OUT_DIR, "lightning-changer.png"), fullPage: false });
     report = {
       generatedAt: new Date().toISOString(),
@@ -413,6 +425,7 @@ async function main() {
       trackId: track.id,
       weakTuning: WEAK_TUNING,
       highTuning: HIGH_TUNING,
+      rate: RATE,
       lanes,
       errors,
       pass: lanes.every((entry) => entry.passed) && errors.length === 0,

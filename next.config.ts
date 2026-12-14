@@ -7,8 +7,9 @@ const isPagesBuild = process.env.PAGES_BUILD === "1";
 const basePath = isPagesBuild ? "/mini4q" : "";
 
 const nextConfig: NextConfig = {
-  // 允许局域网 IP 访问开发服务器。
-  allowedDevOrigins: ["192.168.1.115"],
+  // 允许局域网 IP 与本机回环访问开发服务器；E2E 门禁通过 127.0.0.1 连接，
+  // 未列入时 Next.js 会拦截跨源 HMR 请求并阻止客户端模块加载。
+  allowedDevOrigins: ["192.168.1.115", "127.0.0.1"],
   // 仅 GitHub Pages 构建启用；桌面端和本地开发保持根路径。
   basePath,
   env: {

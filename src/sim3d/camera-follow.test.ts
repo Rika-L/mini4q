@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { angleDelta, onboardCameraOptions, stepFollowCameraYaw } from "./camera-follow";
+import { angleDelta, followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw } from "./camera-follow";
 
 describe("onboard camera options", () => {
   it("scales response with playback rate", () => {
@@ -37,6 +37,41 @@ describe("onboard camera options", () => {
 });
 
 describe("follow camera heading", () => {
+  it("scales chase response with playback rate but keeps realign gentle", () => {
+    expect(followCameraOptions(0.5, false)).toEqual({ yawTimeConstant: 0.5, maxYawRate: 4 });
+    expect(followCameraOptions(2, false)).toEqual({ yawTimeConstant: 0.125, maxYawRate: 16 });
+    expect(followCameraOptions(2, true)).toEqual({ yawTimeConstant: 0.06, maxYawRate: 8 });
+    expect(followCameraOptions(Number.NaN, false)).toEqual(followCameraOptions(1, false));
+  });
+
+  it("keeps chase lag proportional to playback rate for the same heading sweep", () => {
+    const meanLag = (rate: number): number => {
+      const state = { yaw: 0, ready: true };
+      const dt = 1 / 60;
+      let total = 0;
+      for (let frame = 1; frame <= 240; frame++) {
+        const simulatedSeconds = frame * dt * rate;
+        const target = Math.sin(simulatedSeconds) * 0.8;
+        const yaw = stepFollowCameraYaw(state, { yaw: target, speed: 6 }, dt, {
+          teleportThreshold: Math.PI,
+          ...followCameraOptions(rate, false),
+        });
+        total += Math.abs(angleDelta(yaw, target));
+      }
+      return total / 240;
+    };
+    const slow = meanLag(1);
+    const fast = meanLag(2);
+    expect(Math.abs(fast - slow)).toBeLessThan(slow * 0.25);
+  });
+
+  it("shortens position smoothing with playback rate so spatial lag stays proportional", () => {
+    expect(followPositionTimeConstant(0.18, 0.5)).toBeCloseTo(0.36, 6);
+    expect(followPositionTimeConstant(0.18, 1)).toBeCloseTo(0.18, 6);
+    expect(followPositionTimeConstant(0.18, 2)).toBeCloseTo(0.09, 6);
+    expect(followPositionTimeConstant(0.18, Number.NaN)).toBeCloseTo(0.18, 6);
+  });
+
   it("takes the shortest path across the -PI/+PI seam", () => {
     expect(angleDelta(Math.PI - 0.1, -Math.PI + 0.1)).toBeCloseTo(0.2, 6);
     const state = { yaw: Math.PI - 0.1, ready: true };

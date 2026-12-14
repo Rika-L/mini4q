@@ -10,7 +10,7 @@ import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-ge
 import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation } from "./vehicle";
 import { CorridorGuide } from "./corridor";
-import { onboardCameraOptions, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
+import { followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
 import type { VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
 
@@ -69,6 +69,7 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
   const lastResetKey = useRef(resetKey);
   const lastLane = useRef(lane);
   const realignFramesLeft = useRef(0);
+  const resetRealign = useRef(false);
   const cameraTarget = useRef(new THREE.Vector3());
   const cameraPosition = useRef(new THREE.Vector3());
   const cameraReady = useRef(false);
@@ -136,6 +137,11 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
     temp.forward.normalize();
     const rawYaw = Math.atan2(temp.forward.x, temp.forward.z);
     if (lastResetKey.current !== resetKey || lastLane.current !== lane) {
+      // A reset teleports the car back to the start, so there is no camera
+      // continuity to preserve: the onboard view must snap to the spawn nose
+      // while awaiting the fresh pose. A lane change moves the car only a few
+      // metres and keeps its heading, so it keeps the gentle ease (S352).
+      resetRealign.current = lastResetKey.current !== resetKey;
       lastResetKey.current = resetKey;
       lastLane.current = lane;
       // Consume the reset/lane change once for both camera modes. Doing it
@@ -159,7 +165,10 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
       // keep the gentle cap rather than the rate-scaled corner-tracking cap.
       const onboardRealigning = realignFramesLeft.current > 0;
       if (realignFramesLeft.current > 0) realignFramesLeft.current--;
-      if (staleRealignFrame) return;
+      if (staleRealignFrame) {
+        if (resetRealign.current) onboardYawState.current.ready = false;
+        return;
+      }
       const target = temp.target;
       // A fall respawn does not change resetKey/lane, so the lane realign
       // window above does not cover it. Detect it from the car's own per-frame
@@ -173,6 +182,7 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
       if (onboardTeleported) onboardYawState.current.ready = false;
       lastOnboardCarPosition.current = target.clone();
       const delta = Math.min(rawDelta, 0.1);
+      if (resetRealign.current) onboardYawState.current.ready = false;
       const yaw = stepFollowCameraYaw(
         onboardYawState.current,
         { yaw: rawYaw },
@@ -180,7 +190,7 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
         // Tuning lives in onboardCameraOptions (camera-follow.ts): the time
         // constant and normal yaw cap scale with playback rate while lane/reset
         // realigning keeps a fixed, gentle cap.
-        onboardCameraOptions(rate, onboardRealigning),
+        onboardCameraOptions(rate, onboardRealigning && !resetRealign.current),
       );
       temp.smoothedForward.set(Math.sin(yaw), 0, Math.cos(yaw));
       temp.eye.copy(temp.target).addScaledVector(temp.smoothedForward, 0.18);
@@ -231,7 +241,7 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
           cameraYawState.current,
           { yaw: rawYaw, speed: livePose.speed },
           delta,
-          { teleportThreshold: Math.PI, yawTimeConstant: 0.12, maxYawRate: 8 },
+          { teleportThreshold: Math.PI, ...followCameraOptions(rate, true) },
         );
       }
       // Re-anchor position to the new spawn immediately. The heading is eased
@@ -248,15 +258,17 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
     // Position teleports and intentional lane/reset realignments are handled
     // above. A heading-only delta above PI/2 can still be a legitimate spawn
     // heading after reset, so never hard-snap it here; smoothing is stable.
-    stepFollowCameraYaw(cameraYawState.current, { yaw: rawYaw, speed: livePose.speed }, delta, { teleportThreshold: Math.PI });
+    stepFollowCameraYaw(cameraYawState.current, { yaw: rawYaw, speed: livePose.speed }, delta, { teleportThreshold: Math.PI, ...followCameraOptions(rate, false) });
     const cameraYaw = cameraYawState.current.yaw;
-    cameraTarget.current.lerp(carTarget, 1 - Math.exp(-delta / 0.18));
+    const targetTimeConstant = followPositionTimeConstant(0.18, rate);
+    const eyeTimeConstant = followPositionTimeConstant(0.24, rate);
+    cameraTarget.current.lerp(carTarget, 1 - Math.exp(-delta / targetTimeConstant));
     lastCarPosition.current = carTarget.clone();
 
     temp.forward.set(Math.sin(cameraYaw), 0, Math.cos(cameraYaw));
     temp.desired.copy(cameraTarget.current).addScaledVector(temp.forward, -0.9);
     temp.desired.y += cameraEyeHeight;
-    cameraPosition.current.lerp(temp.desired, 1 - Math.exp(-delta / 0.24));
+    cameraPosition.current.lerp(temp.desired, 1 - Math.exp(-delta / eyeTimeConstant));
     camera.position.copy(cameraPosition.current);
     camera.lookAt(cameraTarget.current);
     const windowRef = window as unknown as Record<string, unknown>;
