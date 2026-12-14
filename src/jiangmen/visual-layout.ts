@@ -468,7 +468,8 @@ function buildFlatLayout(layout: any) {
 export function difficultyLabelText(layout: any, module: Module, defs: Record<string, KLCatalogDef> = catalog): string | undefined {
   const labels = ROAD_PRINT_LABELS[module.catalogId];
   if (!labels?.length) return defs[module.catalogId]?.label;
-  const moduleMap = new Map((layout.modules || []).map((item: Module) => [item.id, item]));
+  const moduleMap = new Map<string, Module>();
+  for (const item of layout.modules || []) moduleMap.set(item.id, item);
   const startLetter = labels.some(([text]: [string, number]) => text === "A") ? "A" : "B";
   const letterMap = new Map<string, string>();
   const adjacency = new Map<string, any[]>((layout.modules || []).map((item: Module) => [item.id, []]));
