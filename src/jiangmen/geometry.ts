@@ -1,7 +1,6 @@
 // 结构保持稳定；行为由对比测试约束，类型在对齐完成后收紧。
 import type { KLConnection, KLCatalogDef, KLLayout, KLModuleInput, KLPoint } from "./types";
 
-type Any = any;
 import { catalog } from "./catalog";
 
 /**
@@ -271,7 +270,7 @@ export function solveTrackLayoutTS(
   layout.totalTrackLengthMm = trackLengthUnknown ? null : trackLength;
   layout.dimensionsStatus = lengthUnknown ? "pending-verification" : "verified";
 
-  const candidates: Any[] = [];
+  const candidates: Array<{ from: string; fromPort: PortName; to: string; toPort: PortName; separation: number; reason: string | null }> = [];
   for (let i = 0; i < layout.modules.length; i++) {
     for (let j = i + 1; j < layout.modules.length; j++) {
       const a = layout.modules[i]!;
@@ -325,7 +324,10 @@ export function solveTrackLayoutTS(
   candidates.sort((a, b) => a.separation - b.separation);
   const moduleById = new Map(layout.modules.map((module) => [module.id, module]));
   const occupied = new Set(
-    layout.dropConnections.flatMap((connection: Any) => [`${connection.from}:${connection.fromPort}`, `${connection.to}:${connection.toPort}`]),
+    layout.dropConnections.flatMap((connection: unknown) => {
+      const drop = connection as KLConnection;
+      return [`${drop.from}:${drop.fromPort}`, `${drop.to}:${drop.toPort}`];
+    }),
   );
   for (const candidate of candidates) {
     const a = moduleById.get(candidate.from)!;
@@ -334,7 +336,7 @@ export function solveTrackLayoutTS(
     const issue = candidate.reason || (alreadyOccupied ? "port-occupied" : null);
     const fromRole = connectionDirection(a as unknown as KLModuleInput, candidate.fromPort);
     const toRole = connectionDirection(b as unknown as KLModuleInput, candidate.toPort);
-    const connection: Any = {
+    const connection: KLConnection = {
       from: candidate.from,
       to: candidate.to,
       fromPort: candidate.fromPort,
@@ -346,7 +348,7 @@ export function solveTrackLayoutTS(
       outlet: { x: (a[candidate.fromPort] as KLPoint).x, y: (a[candidate.fromPort] as KLPoint).y },
       inlet: { x: (b[candidate.toPort] as KLPoint).x, y: (b[candidate.toPort] as KLPoint).y },
     };
-    layout.connections.push(connection as KLConnection);
+    layout.connections.push(connection);
     if (issue) {
       layout.issues.push({ code: issue, moduleIds: [candidate.from, candidate.to], connectionIndex: layout.connections.length - 1 } as KLLayout["issues"][number]);
     } else {
