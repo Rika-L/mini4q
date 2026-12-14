@@ -643,7 +643,7 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
   let extraSelected: Set<string> | undefined = selectedUids instanceof Set ? selectedUids : selectedUids ? new Set(selectedUids) : undefined;
   if (selectedUid != null) {
     if (extraSelected) extraSelected.add(selectedUid);
-    else extraSelected = new Set([selectedUid]);
+    else extraSelected = new Set<string>().add(selectedUid);
   }
   const selectedSet = extraSelected;
   let selectedHasArch = false;
