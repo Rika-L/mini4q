@@ -249,7 +249,11 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
 export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: number, dy: number, context: EditContext = {}): Track {
   if ((dx === 0 && dy === 0) || uids.size === 0) return track;
   const layout = buildLayout(track);
-  const byUid = new Map(layout.pieces.map((p) => [p.piece.uid, p]));
+  const byUid = new Map<string, (typeof layout.pieces)[number]>();
+  for (let index = 0; index < layout.pieces.length; index++) {
+    const laidOut = layout.pieces[index]!;
+    byUid.set(laidOut.piece.uid, laidOut);
+  }
   const pieces = track.pieces.map((piece) => {
     if (!uids.has(piece.uid)) return piece;
     const laidOut = byUid.get(piece.uid)!;
