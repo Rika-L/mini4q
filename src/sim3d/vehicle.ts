@@ -783,7 +783,7 @@ export class VehicleSimulation {
           CORNER_WALL_SPEED_FLOOR,
           Math.max(
             CORNER_WALL_SPEED_FLOOR * 0.7,
-            Math.max(preWallForwardSpeed, preWallHorizontalSpeed, Math.hypot(state.velocity.x, state.velocity.z)),
+            Math.max(preWallForwardSpeed, preWallHorizontalSpeed, horizontalSpeed),
           ),
         );
         if (targetSpeed > tangentialBefore) {
