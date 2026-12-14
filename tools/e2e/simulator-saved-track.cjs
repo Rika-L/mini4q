@@ -9,6 +9,7 @@ const FIXTURE = path.join(__dirname, "..", "..", "src", "sim3d", "fixtures", "tr
 const START_ONLY = process.env.SIM_SAVED_TRACK_START_ONLY === "1";
 const REMOVE_START = process.env.SIM_SAVED_TRACK_REMOVE_START === "1";
 const DRIVE_DISTANCE = Number(process.env.SIM_SAVED_TRACK_DRIVE_DISTANCE || 40);
+const RATE = Number(process.env.SIM_SAVED_TRACK_RATE ?? 1);
 const STABLE_FRAME_MAX_MS = 35;
 const CAMERA_MAX_STABLE_YAW_DEG = 6;
 const CAMERA_MAX_STABLE_YAW_P95_DEG = 2;
@@ -26,7 +27,7 @@ function percentile(values, p) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (index - lo);
 }
 
-function cameraYawStats(records) {
+function cameraYawStats(records, rate = 1) {
   const steps = [];
   let stutterFrames = 0;
   for (let index = 1; index < records.length; index++) {
@@ -36,7 +37,10 @@ function cameraYawStats(records) {
     const dtMs = Math.max(0, record.ms - previous.ms);
     let delta = (record.yaw - previous.yaw + Math.PI) % (Math.PI * 2);
     if (delta < 0) delta += Math.PI * 2;
-    const degrees = Math.abs(delta - Math.PI) * 180 / Math.PI;
+    // Normalize to simulated-frame degrees: at 2x the physics advances twice
+    // as far per rendered frame, so a real corner legitimately turns ~2x more
+    // per frame. Dividing by rate keeps the fixed gate thresholds meaningful.
+    const degrees = Math.abs(delta - Math.PI) * 180 / Math.PI / rate;
     if (dtMs > STABLE_FRAME_MAX_MS) stutterFrames++;
     else steps.push(degrees);
   }
@@ -48,6 +52,32 @@ function cameraYawStats(records) {
     p95StableYawDeg: percentile(steps, 0.95),
     stutterFrames,
   };
+}
+
+if (process.env.SIM_SELF_TEST === "1") {
+  const records = [
+    { ms: 0, yaw: 0 },
+    { ms: 16, yaw: 0.02 },
+    { ms: 32, yaw: 0.04 },
+  ];
+  const base = cameraYawStats(records, 1);
+  const double = cameraYawStats(records, 2);
+  if (!base || !double ||
+      Math.abs(base.p95StableYawDeg - 2 * double.p95StableYawDeg) > 1e-9 ||
+      Math.abs(base.maxStableYawDeg - 2 * double.maxStableYawDeg) > 1e-9) {
+    throw new Error(`camera rate normalization failed: ${JSON.stringify({ base, double })}`);
+  }
+  const stutter = cameraYawStats([
+    { ms: 0, yaw: 0 },
+    { ms: 100, yaw: 0.5 },
+    { ms: 116, yaw: 0.51 },
+  ], 1);
+  if (!stutter || stutter.stutterFrames !== 1 || stutter.stableCount !== 1) {
+    throw new Error(`stutter frame handling failed: ${JSON.stringify(stutter)}`);
+  }
+  console.log("SELFTEST saved-track camera rate normalization ok");
+  console.log("SELFTEST saved-track stutter frame handling ok");
+  process.exit(0);
 }
 
 async function main() {
@@ -127,6 +157,8 @@ async function main() {
     }), track.name);
 
     const runs = [];
+    if (![0.5, 1, 2].includes(RATE)) throw new Error(`SIM_SAVED_TRACK_RATE=${RATE} is not a supported rate`);
+    await page.getByRole("button", { name: `${RATE}×`, exact: true }).click();
     for (const mode of CAMERA_MODES) {
       await page.getByRole("button", { name: mode.label, exact: true }).click();
       await page.waitForFunction((expected) => {
@@ -178,7 +210,7 @@ async function main() {
           cameraRecords: Array.isArray(sampler?.records) ? sampler.records : [],
         };
       });
-      const camera = cameraYawStats(driven.cameraRecords);
+      const camera = cameraYawStats(driven.cameraRecords, RATE);
       const drivePass = Number.isFinite(driven.progress) &&
         driven.progress - (startProgress ?? 0) > DRIVE_DISTANCE && driven.speed > 0.1 && driven.grounded;
       const cameraPass = Boolean(
@@ -207,6 +239,7 @@ async function main() {
     report = {
       generatedAt: new Date().toISOString(),
       baseUrl: BASE_URL,
+      rate: RATE,
       savedTrackId: track.id,
       selected,
       runs,
