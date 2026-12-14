@@ -1,6 +1,6 @@
 import type { HeightSpec, PathSpec, PieceDef, RollSpec } from "../model/types";
 import { KUNLUN_PIECES } from "../catalog/kunlun-map";
-import { degToRad, radToDeg, rotate } from "./math";
+import { degToRad, radToDeg } from "./math";
 
 /**
  * 几何采样：把一个模块的平面路径、高度剖面和横坡展开成一组等间距的点。
@@ -282,7 +282,12 @@ export function sampleCount(length: number): number {
 export function advance(entry: Pose, def: PieceDef, flip: boolean, reverse = false): Pose {
   const end = pathPoint(def.path, 1);
   const sign = flip ? -1 : 1;
-  const [dx, dy] = rotate(end.x, end.y * sign, entry.heading);
+  const headingRad = degToRad(entry.heading);
+  const cosine = Math.cos(headingRad);
+  const sine = Math.sin(headingRad);
+  const localY = end.y * sign;
+  const dx = end.x * cosine - localY * sine;
+  const dy = end.x * sine + localY * cosine;
   return {
     x: entry.x + dx,
     y: entry.y + dy,
