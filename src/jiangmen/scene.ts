@@ -257,14 +257,16 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
   const connectedPorts = new Set<string>();
-  for (const connection of connectedConnections) {
+  for (let connectionIndex = 0; connectionIndex < connectedConnections.length; connectionIndex++) {
+    const connection = connectedConnections[connectionIndex]!;
     connectedPorts.add(`${connection.from}:${connection.fromPort || "outlet"}`);
     connectedPorts.add(`${connection.to}:${connection.toPort || "inlet"}`);
   }
   const visuallyJoinedCliffPorts = findVisuallyJoinedCliffPorts(visual.modules, solidMeshes);
   const inletPortKeys = new Map<string, string>();
   const outletPortKeys = new Map<string, string>();
-  for (const piece of visual.modules) {
+  for (let moduleIndex = 0; moduleIndex < visual.modules.length; moduleIndex++) {
+    const piece = visual.modules[moduleIndex]!;
     inletPortKeys.set(piece.id, `${piece.id}:inlet`);
     outletPortKeys.set(piece.id, `${piece.id}:outlet`);
   }
