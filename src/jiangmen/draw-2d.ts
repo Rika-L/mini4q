@@ -497,9 +497,12 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
     }
     return Number.isFinite(maxZ) ? maxZ : 0;
   };
-  const ordered = (layout.modules || [])
-    .map((module, index) => ({ module: module as Module, index, top: topOf(module as Module) }))
-    .sort((a, b) => a.top - b.top || b.index - a.index);
+  const ordered = new Array<{ module: Module; index: number; top: number }>((layout.modules || []).length);
+  for (let index = 0; index < (layout.modules || []).length; index++) {
+    const module = layout.modules[index] as Module;
+    ordered[index] = { module, index, top: topOf(module) };
+  }
+  ordered.sort((a, b) => a.top - b.top || b.index - a.index);
   const result: Mesh[] = [];
   for (const { module } of ordered) {
     if (!moduleById.has(module.id)) continue;
