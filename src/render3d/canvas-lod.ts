@@ -31,9 +31,10 @@ const pickedFaces: KLVisualFace[] = [];
 export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOptions = CANVAS_INTERACTIVE_LOD): KLVisualScene {
   const lineStep = Number.isFinite(options.lineStep) && options.lineStep > 0 ? Math.max(1, Math.floor(options.lineStep)) : 1;
   const maxFaces = Number.isFinite(options.maxFaces) && options.maxFaces > 0 ? Math.max(1, Math.floor(options.maxFaces)) : CANVAS_INTERACTIVE_LOD.maxFaces;
+  const cacheKey = `${maxFaces}:${lineStep}`;
   let byKey = lodCache.get(visual);
   if (byKey) {
-    const cached = byKey.get(`${maxFaces}:${lineStep}`);
+    const cached = byKey.get(cacheKey);
     if (cached) return cached;
   } else {
     byKey = new Map();
@@ -41,7 +42,7 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   }
   const faces = visual.faces as KLVisualFace[];
   if (faces.length <= maxFaces) {
-    byKey.set(`${maxFaces}:${lineStep}`, visual);
+    byKey.set(cacheKey, visual);
     return visual;
   }
 
@@ -85,6 +86,6 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
     labels: [],
     difficultyLabels: [],
   } as KLVisualScene;
-  byKey.set(`${maxFaces}:${lineStep}`, lod);
+  byKey.set(cacheKey, lod);
   return lod;
 }
