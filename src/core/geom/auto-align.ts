@@ -123,6 +123,14 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       buckets.set(key, list);
     }
   });
+  // 每个端口的「已对齐」状态只依赖静态布局，预先算一次，避免在多轮候选比较里反复扫描全表。
+  const wellConnectedSet = new Set<string>();
+  for (const piece of pieces) {
+    if (!usable(piece)) continue;
+    for (const end of ["entry", "exit"] as const) {
+      if (wellConnected(pieces, piece.index, end)) wellConnectedSet.add(`${piece.index}:${end}`);
+    }
+  }
 
   // 起点作锚点，但起点不一定是数组第 0 项（截图里弯道在前、Start 在后就是这种情况）。
   // 没有起点时不设锚点，否则第 0 项弯道永远修不了。
@@ -133,7 +141,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
     for (const end of ["entry", "exit"] as const) {
       // 已经接好的端不要再挪去追别的端口；否则刚对齐到上一个出口的模块
       // 会立刻被同一个起点的另一个端口拉走
-      if (wellConnected(pieces, own.index, end)) continue;
+      if (wellConnectedSet.has(`${own.index}:${end}`)) continue;
       const a = portOf(own, end);
       const otherEnd: End = end === "entry" ? "exit" : "entry";
       const candidates = new Set<number>();
@@ -184,7 +192,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
           // 另一端本来已经接好时，不能为了修这端把那端拆开。
           // 但紧随其后的无 free 模块会随本模块整体移动，接缝不会断，不能据此漏报真实缝隙。
           if (
-            wellConnected(pieces, own.index, otherEnd) &&
+            wellConnectedSet.has(`${own.index}:${otherEnd}`) &&
             !followedByNext(pieces, own.index, otherEnd) &&
             nearestPortDistance(pieces, own.index, movedOther) > PORT_JOIN_DISTANCE
           ) continue;
