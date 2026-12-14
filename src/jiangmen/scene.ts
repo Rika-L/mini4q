@@ -302,8 +302,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const seamBankInletNormal = piece.visualSeamBank?.inlet ? bankNormalFor(piece.visualSeamBank.inlet) : null;
     const seamBankOutletNormal = piece.visualSeamBank?.outlet ? bankNormalFor(piece.visualSeamBank.outlet) : null;
     // 坡道的墙顶偏移只取决于索引与网格几何，与传入的 point/laneSide 无关；每段墙面与护栏会按同一索引重复取用，预先算好。
-    const angleSlopeOffsets: Point[] | null = angleSlope
-      ? Array.from({ length: mesh.left.length }, (_, index) => {
+    let angleSlopeOffsets: Point[] | null = null;
+    if (angleSlope) {
+      const offsets: Point[] = new Array(mesh.left.length);
+      for (let index = 0; index < mesh.left.length; index++) {
           const previous = mesh.left[Math.max(0, index - 1)]!;
           const next = mesh.left[Math.min(mesh.left.length - 1, index + 1)]!;
           const tangent = { x: next.x - previous.x, y: next.y - previous.y, z: next.z - previous.z };
@@ -316,9 +318,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           const normalY = tangent.z * across.x - tangent.x * across.z;
           const normalZ = tangent.x * across.y - tangent.y * across.x;
           const length = Math.hypot(normalX, normalY, normalZ) || 1;
-          return { x: (normalX / length) * wallHeight, y: (normalY / length) * wallHeight, z: (normalZ / length) * wallHeight };
-        })
-      : null;
+          offsets[index] = { x: (normalX / length) * wallHeight, y: (normalY / length) * wallHeight, z: (normalZ / length) * wallHeight };
+      }
+      angleSlopeOffsets = offsets;
+    }
     const wallTop = (point: Point, laneSide: Point, index: number): Point => {
       const seamBank =
         piece.visualSeamBank && (index === 0 ? piece.visualSeamBank.inlet : index === meshLastIndex ? piece.visualSeamBank.outlet : null);
