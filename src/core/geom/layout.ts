@@ -238,7 +238,8 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
   // 整数直接作键不存在编码碰撞问题（不同于把两维压进一个 number）。
   const buckets = new Map<number, Map<number, number[]>>();
   const bucketAt = (gx: number, gy: number): number[] | undefined => buckets.get(gx)?.get(gy);
-  ports.forEach((port, id) => {
+  for (let id = 0; id < ports.length; id++) {
+    const port = ports[id]!;
     const gx = Math.floor(port.x / PORT_JOIN_DISTANCE);
     const gy = Math.floor(port.y / PORT_JOIN_DISTANCE);
     let column = buckets.get(gx);
@@ -252,8 +253,9 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
       column.set(gy, list);
     }
     list.push(id);
-  });
-  ports.forEach((a, i) => {
+  }
+  for (let i = 0; i < ports.length; i++) {
+    const a = ports[i]!;
     const gx = Math.floor(a.x / PORT_JOIN_DISTANCE);
     const gy = Math.floor(a.y / PORT_JOIN_DISTANCE);
     for (let dx = -1; dx <= 1; dx++) {
@@ -278,7 +280,7 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
         }
       }
     }
-  });
+  }
 
   const entriesAt = new Map<number, number[]>();
   const exitsAt = new Map<number, number[]>();
