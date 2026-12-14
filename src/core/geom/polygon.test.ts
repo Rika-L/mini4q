@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceToPolyline, distanceToSegment, pointInPolygon } from "./polygon";
+import { distanceToPolyline, distanceToSegment, pointInPolygon, withinPolylineDistance } from "./polygon";
 import type { Point } from "./sample";
 
 const square: Point[] = [
@@ -83,5 +83,26 @@ describe("点到折线距离", () => {
   it("单点折线与空折线", () => {
     expect(distanceToPolyline({ x: 3, y: 4 }, [{ x: 0, y: 0 }])).toBe(Infinity);
     expect(distanceToPolyline({ x: 3, y: 4 }, [])).toBe(Infinity);
+  });
+});
+
+describe("withinPolylineDistance", () => {
+  const polyline: Point[] = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 10, y: 10 },
+  ];
+
+  it("与 distanceToPolyline 的阈值判定一致", () => {
+    for (const range of [0, 1, 2, 5, 20]) {
+      for (const point of [{ x: 5, y: 2 }, { x: 12, y: 5 }, { x: 5, y: 8 }, { x: -3, y: -4 }]) {
+        expect(withinPolylineDistance(point, polyline, range)).toBe(distanceToPolyline(point, polyline) <= range);
+      }
+    }
+  });
+
+  it("单点折线与空折线返回 false", () => {
+    expect(withinPolylineDistance({ x: 3, y: 4 }, [{ x: 0, y: 0 }], 100)).toBe(false);
+    expect(withinPolylineDistance({ x: 3, y: 4 }, [], 100)).toBe(false);
   });
 });

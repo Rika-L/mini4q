@@ -1,5 +1,5 @@
 import type { Point, TrackLayout } from "@/core/geom";
-import { distanceToPolyline, pointInPolygon } from "@/core/geom/polygon";
+import { pointInPolygon, withinPolylineDistance } from "@/core/geom/polygon";
 import { CM_TO_UNITS } from "@/jiangmen/adapter";
 import type { KLLayout, KLPoint } from "@/jiangmen/types";
 import { getPlanLayout } from "./jiangmen-2d";
@@ -94,7 +94,7 @@ export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm =
     for (const polygon of entry.polygons) {
       if (polygon.length > 2 && pointInPolygon(point, polygon)) return entry.id;
     }
-    if (toleranceCm > 0 && distanceToPolyline(point, entry.centerline) <= toleranceCm) return entry.id;
+    if (toleranceCm > 0 && withinPolylineDistance(point, entry.centerline, toleranceCm)) return entry.id;
   }
   return null;
 }

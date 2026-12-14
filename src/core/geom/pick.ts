@@ -1,4 +1,4 @@
-import { distanceToPolyline, pointInPolygon } from "./polygon";
+import { pointInPolygon, withinPolylineDistance } from "./polygon";
 import type { PieceLayout, TrackLayout } from "./layout";
 import type { Point } from "./sample";
 
@@ -22,7 +22,7 @@ export function pickPiece(layout: TrackLayout, point: Point, options: PickOption
     const piece = pieces[i];
     if (!piece.def || piece.samples.outline.length === 0) continue;
     if (pointInPolygon(point, piece.samples.outline)) return piece;
-    if (tolerance > 0 && distanceToPolyline(point, piece.samples.centerline) <= half + tolerance) return piece;
+    if (tolerance > 0 && withinPolylineDistance(point, piece.samples.centerline, half + tolerance)) return piece;
   }
   return null;
 }

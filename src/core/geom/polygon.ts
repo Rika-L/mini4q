@@ -32,3 +32,23 @@ export function distanceToPolyline(p: Point, line: Point[]): number {
   }
   return best;
 }
+
+/**
+ * 点到折线的距离是否不超过 range。调用方只与阈值比较，
+ * 因此用平方距离逐段提前返回，省去每段的开方与中间点计算。
+ */
+export function withinPolylineDistance(p: Point, line: Point[], range: number): boolean {
+  const rangeSq = range * range;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const a = line[i]!;
+    const b = line[i + 1]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSq = dx * dx + dy * dy;
+    const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq));
+    const offsetX = p.x - (a.x + dx * t);
+    const offsetY = p.y - (a.y + dy * t);
+    if (offsetX * offsetX + offsetY * offsetY <= rangeSq) return true;
+  }
+  return false;
+}
