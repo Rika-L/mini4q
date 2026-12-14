@@ -141,9 +141,16 @@ export function EditorShell() {
   const { stats, closure } = analysis.layout;
   const { issues } = analysis;
   const { errors, warnings, actionableIssues } = useMemo(() => {
-    const errors = issues.filter((issue) => issue.level === "error");
-    const warnings = issues.filter((issue) => issue.level === "warning");
-    return { errors, warnings, actionableIssues: [...errors, ...warnings] };
+    const errors: typeof issues = [];
+    const warnings: typeof issues = [];
+    for (const issue of issues) {
+      if (issue.level === "error") errors.push(issue);
+      else if (issue.level === "warning") warnings.push(issue);
+    }
+    const actionableIssues: typeof issues = new Array(errors.length + warnings.length);
+    for (let index = 0; index < errors.length; index++) actionableIssues[index] = errors[index]!;
+    for (let index = 0; index < warnings.length; index++) actionableIssues[errors.length + index] = warnings[index]!;
+    return { errors, warnings, actionableIssues };
   }, [issues]);
   // 只有带有效模块下标的问题才能点击定位；闭环整体问题没有归属模块，不能错误定位到第一块。
   const focusableIssue = actionableIssues.find((issue) => issue.pieceIndex !== undefined && issue.pieceIndex >= 0);
