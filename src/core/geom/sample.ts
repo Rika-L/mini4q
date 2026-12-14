@@ -141,22 +141,34 @@ interface LocalPoint {
 
 /** 平面路径在比例 t 处的局部坐标。未镜像时 arc 向左弯，s 向 shift 的方向横移 */
 export function pathPoint(path: PathSpec, t: number): LocalPoint {
+  const out: LocalPoint = { x: 0, y: 0, angle: 0 };
+  writePathPoint(path, t, out);
+  return out;
+}
+
+/** 写入调用方提供的对象，供逐采样点循环复用，避免每点分配一个局部坐标对象。 */
+function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
   switch (path.kind) {
     case "line":
-      return { x: path.length * t, y: 0, angle: 0 };
+      out.x = path.length * t;
+      out.y = 0;
+      out.angle = 0;
+      return;
     case "arc": {
       const a = degToRad(path.angle * t);
-      return {
-        x: path.radius * Math.sin(a),
-        y: path.radius * (1 - Math.cos(a)),
-        angle: path.angle * t,
-      };
+      out.x = path.radius * Math.sin(a);
+      out.y = path.radius * (1 - Math.cos(a));
+      out.angle = path.angle * t;
+      return;
     }
     case "s": {
       // 三次平滑过渡：起点和终点的切线都沿行进方向
       const y = path.shift * t * t * (3 - 2 * t);
       const dy = path.shift * 6 * t * (1 - t);
-      return { x: path.length * t, y, angle: radToDeg(Math.atan2(dy, path.length)) };
+      out.x = path.length * t;
+      out.y = y;
+      out.angle = radToDeg(Math.atan2(dy, path.length));
+      return;
     }
     case "bezier": {
       const { p1, p2, p3 } = bezierControls(path);
@@ -165,7 +177,10 @@ export function pathPoint(path: PathSpec, t: number): LocalPoint {
       const y = 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y;
       const dx = 3 * u * u * p1.x + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x);
       const dy = 3 * u * u * p1.y + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y);
-      return { x, y, angle: radToDeg(Math.atan2(dy, dx)) };
+      out.x = x;
+      out.y = y;
+      out.angle = radToDeg(Math.atan2(dy, dx));
+      return;
     }
   }
 }
@@ -308,10 +323,12 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   const centerline: Sample[] = [];
   const left: Sample[] = [];
   const right: Sample[] = [];
+  const point: LocalPoint = { x: 0, y: 0, angle: 0 };
 
   for (let i = 0; i <= count; i++) {
     const t = i / count;
-    const p = pathPoint(def.path, t);
+    writePathPoint(def.path, t, point);
+    const p = point;
     const ly = p.y * sign;
     const wx = p.x * headingCos - ly * headingSin;
     const wy = p.x * headingSin + ly * headingCos;
