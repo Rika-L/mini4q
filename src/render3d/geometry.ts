@@ -455,7 +455,9 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
         // 墙与底座；分层零件（彩虹换道器）的拱面不砌墙，像参考图那样只画白色车道分隔线
         if (custom) {
           const line = Math.min(0.06, 1.2 / laneWidthCm);
-          const strip = (from: number, to: number) =>
+          for (let edge = 0; edge < (lane === 0 ? 2 : 1); edge++) {
+            const from = edge === 0 ? 1 - line : 0;
+            const to = edge === 0 ? 1 : line;
             pushFace(
               faces,
               "paint",
@@ -468,8 +470,7 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
               RAIL_WHITE,
               uid,
             );
-          strip(1 - line, 1);
-          if (lane === 0) strip(0, line);
+          }
         } else {
           for (const span of spans) addWall(faces, span, li, ri, lj, rj, halfWidthCm, wallColor, uid);
         }
