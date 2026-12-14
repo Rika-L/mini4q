@@ -88,15 +88,11 @@ export function removePiece(track: Track, uid: string, context: EditContext = {}
  */
 export function removePieces(track: Track, uids: ReadonlySet<string>, context: EditContext = {}): Track {
   if (uids.size === 0) return track;
-  const removable = track.pieces.filter((piece) => uids.has(piece.uid));
-  if (removable.length === 0) return track;
-
-  const indices = new Map(track.pieces.map((piece, index) => [piece.uid, index] as const));
   let lastIndex = -1;
-  for (const piece of removable) {
-    const index = indices.get(piece.uid) ?? -1;
-    if (index > lastIndex) lastIndex = index;
+  for (let index = 0; index < track.pieces.length; index++) {
+    if (uids.has(track.pieces[index]!.uid)) lastIndex = index;
   }
+  if (lastIndex < 0) return track;
   // 只需固定选区后紧邻的一个模块：它原本接在被删模块上
   const following = buildLayout(track).pieces[lastIndex + 1];
   const pieces = track.pieces.filter((piece) => !uids.has(piece.uid));
