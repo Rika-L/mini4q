@@ -813,7 +813,8 @@ export function bankedCurveVisuals(layout: any) {
           z: baseZ + along * bankSin,
         };
       };
-      for (const member of group) {
+      for (let memberIndex = 0; memberIndex < group.length; memberIndex++) {
+        const member = group[memberIndex]!;
         const original = moduleIds.get(member)!;
         const boundaries = new Array<Point[]>(original.boundaries.length);
         for (let boundaryIndex = 0; boundaryIndex < original.boundaries.length; boundaryIndex++) {
@@ -844,7 +845,8 @@ export function bankedCurveVisuals(layout: any) {
         }
         transformedMeshes.set(member, transformed);
       }
-      for (const connection of target.connections) {
+      for (let connectionIndex = 0; connectionIndex < target.connections.length; connectionIndex++) {
+        const connection = target.connections[connectionIndex]!;
         if (!connection.connected || !groupSet.has(connection.from) || !groupSet.has(connection.to)) continue;
         const fromPort = connection.fromPort || "outlet";
         const toPort = connection.toPort || "inlet";
@@ -854,7 +856,8 @@ export function bankedCurveVisuals(layout: any) {
         const fromMeshes = transformedMeshes.get(connection.from)!;
         const toMeshes = transformedMeshes.get(connection.to)!;
         for (let lane = 0; lane < fromMeshes.length; lane++) {
-          for (const sideName of MESH_SIDES) {
+          for (let sideIndex = 0; sideIndex < MESH_SIDES.length; sideIndex++) {
+            const sideName = MESH_SIDES[sideIndex]!;
             const oppositeSide = sideName === "left" ? "right" : "left";
             const sourcePoints = fromMeshes[lane]![sideName];
             const endpoint = sourcePoints[fromIndex === 0 ? 0 : sourcePoints.length - 1];
