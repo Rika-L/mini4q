@@ -54,6 +54,7 @@ const DIFFICULTY_TOGGLE_TOP = 45;
 const SAVE_BUTTON_TOP = 12;
 const VIEWPORT_MIN_ZOOM = 1;
 const VIEWPORT_MAX_ZOOM = 2;
+const BANK_APPROACH_IDS = new Set(["bank", "jcjc-bank-approach"]);
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -1362,7 +1363,7 @@ export function drawTrack2DBase(
     }
     if (piece?.catalogId === "crossover") continue;
     traceMeshOutline(ctx, mesh.left, mesh.right, transform, true);
-    const bankApproach = Boolean(piece && ["bank", "jcjc-bank-approach"].includes(piece.catalogId));
+    const bankApproach = Boolean(piece && BANK_APPROACH_IDS.has(piece.catalogId));
     const ramp = Boolean(meta && meta.family === "ramp");
     if (ramp && typeof ctx.createLinearGradient === "function") {
       const gradientStart = transform.toScreen(piece!.inlet);
