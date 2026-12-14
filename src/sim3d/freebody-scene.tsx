@@ -8,7 +8,7 @@ import type { KLVisualScene } from "@/jiangmen/types";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
 import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
 import { useFreeBodySimStore } from "@/state/sim-freebody-store";
-import { startPoseForLane, VehicleSimulation } from "./vehicle";
+import { startPoseForLane, VehicleSimulation, type RenderPose } from "./vehicle";
 import { CorridorGuide } from "./corridor";
 import { followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
 import type { VehicleTelemetry } from "./freebody-types";
@@ -20,6 +20,14 @@ const LANE_INDICES = Array.from({ length: 5 }, (_, index) => index);
 /** 遥测朝向计算每帧复用同一组向量/四元数，避免高频 GC 抖动。 */
 const telemetryForwardScratch = new THREE.Vector3();
 const telemetryQuaternionScratch = new THREE.Quaternion();
+/** useFrame 每帧复用渲染位姿与帧证据对象，避免逐帧分配。 */
+const renderPoseScratch: RenderPose = {
+  position: { x: 0, y: 0, z: 0 },
+  quaternion: [0, 0, 0, 0],
+  pitch: 0,
+  roll: 0,
+};
+const frameTelemetryScratch = { wallContacts: 0, wallImpulse: 0 };
 
 /** E2E 快照每帧覆盖同一对象；消费方（page.evaluate）读取后立即序列化，不持有引用。 */
 const e2eSnapshot: Record<string, unknown> & {
@@ -323,8 +331,10 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
     const events = vehicle.update(simulationDelta);
     if (store.playing) store.advance(simulationDelta);
     const state = vehicle.getState();
-    const frameTelemetry = vehicle.getFrameTelemetry();
-    const renderPose = vehicle.getRenderPose();
+    vehicle.writeFrameTelemetry(frameTelemetryScratch);
+    vehicle.writeRenderPose(renderPoseScratch);
+    const frameTelemetry = frameTelemetryScratch;
+    const renderPose = renderPoseScratch;
     const renderQuaternion = renderPose.quaternion;
 
     if (meshRef.current) {

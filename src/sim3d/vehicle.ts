@@ -167,15 +167,28 @@ export function stateQuaternion(state: VehicleState): [number, number, number, n
 }
 
 function orientationQuaternion(halfYaw: number, halfPitch: number, halfRoll: number): [number, number, number, number] {
+  const out: [number, number, number, number] = [0, 0, 0, 0];
+  writeOrientationQuaternion(halfYaw, halfPitch, halfRoll, out);
+  return out;
+}
+
+function writeOrientationQuaternion(
+  halfYaw: number,
+  halfPitch: number,
+  halfRoll: number,
+  out: [number, number, number, number],
+): void {
   const cy = Math.cos(halfYaw), sy = Math.sin(halfYaw);
   const cp = Math.cos(halfPitch), sp = Math.sin(halfPitch);
   const cr = Math.cos(halfRoll), sr = Math.sin(halfRoll);
-  return [
-    sp * cy * cr + cp * sy * sr,
-    cp * sy * cr - sp * cy * sr,
-    cy * cp * sr - sy * sp * cr,
-    cy * cp * cr + sy * sp * sr,
-  ];
+  out[0] = sp * cy * cr + cp * sy * sr;
+  out[1] = cp * sy * cr - sp * cy * sr;
+  out[2] = cy * cp * sr - sy * sp * cr;
+  out[3] = cy * cp * cr + sy * sp * sr;
+}
+
+function writeStateQuaternion(state: VehicleState, out: [number, number, number, number]): void {
+  writeOrientationQuaternion(state.yaw / 2, state.pitch / 2, state.roll / 2, out);
 }
 
 export class VehicleSimulation {
@@ -370,17 +383,36 @@ export class VehicleSimulation {
     return { wallContacts: this.frameWallContacts, wallImpulse: this.frameWallImpulse };
   }
 
+  /** 写入调用方复用的帧证据对象，避免 useFrame 每帧分配。 */
+  writeFrameTelemetry(out: { wallContacts: number; wallImpulse: number }): void {
+    out.wallContacts = this.frameWallContacts;
+    out.wallImpulse = this.frameWallImpulse;
+  }
+
   /** Pose for rendering only, interpolated across the leftover fixed-step accumulator. */
   getRenderPose(): RenderPose {
+    const out: RenderPose = {
+      position: { x: 0, y: 0, z: 0 },
+      quaternion: [0, 0, 0, 0],
+      pitch: 0,
+      roll: 0,
+    };
+    this.writeRenderPose(out);
+    return out;
+  }
+
+  /** 写入调用方复用的渲染位姿，位置与四元数原地更新，避免逐帧分配。 */
+  writeRenderPose(out: RenderPose): void {
     const current = this.state;
     const previous = this.prevStepPose;
     if (!previous) {
-      return {
-        position: { ...current.position },
-        quaternion: stateQuaternion(current),
-        pitch: current.pitch,
-        roll: current.roll,
-      };
+      out.position.x = current.position.x;
+      out.position.y = current.position.y;
+      out.position.z = current.position.z;
+      writeStateQuaternion(current, out.quaternion);
+      out.pitch = current.pitch;
+      out.roll = current.roll;
+      return;
     }
     const jump = Math.hypot(
       current.position.x - previous.position.x,
@@ -388,27 +420,24 @@ export class VehicleSimulation {
       current.position.z - previous.position.z,
     );
     if (jump > 0.25) {
-      return {
-        position: { ...current.position },
-        quaternion: stateQuaternion(current),
-        pitch: current.pitch,
-        roll: current.roll,
-      };
+      out.position.x = current.position.x;
+      out.position.y = current.position.y;
+      out.position.z = current.position.z;
+      writeStateQuaternion(current, out.quaternion);
+      out.pitch = current.pitch;
+      out.roll = current.roll;
+      return;
     }
     const alpha = clamp(this.accumulator / FIXED_STEP, 0, 1);
     const yaw = previous.yaw + angleDelta(previous.yaw, current.yaw) * alpha;
     const pitch = previous.pitch + (current.pitch - previous.pitch) * alpha;
     const roll = previous.roll + (current.roll - previous.roll) * alpha;
-    return {
-      position: {
-        x: previous.position.x + (current.position.x - previous.position.x) * alpha,
-        y: previous.position.y + (current.position.y - previous.position.y) * alpha,
-        z: previous.position.z + (current.position.z - previous.position.z) * alpha,
-      },
-      quaternion: orientationQuaternion(yaw / 2, pitch / 2, roll / 2),
-      pitch,
-      roll,
-    };
+    out.position.x = previous.position.x + (current.position.x - previous.position.x) * alpha;
+    out.position.y = previous.position.y + (current.position.y - previous.position.y) * alpha;
+    out.position.z = previous.position.z + (current.position.z - previous.position.z) * alpha;
+    writeOrientationQuaternion(yaw / 2, pitch / 2, roll / 2, out.quaternion);
+    out.pitch = pitch;
+    out.roll = roll;
   }
 
   private step(dt: number, events: VehicleEvent[]): void {
