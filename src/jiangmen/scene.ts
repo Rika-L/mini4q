@@ -62,12 +62,17 @@ const rotateAxis = (point: Point, frame: Point): Point => {
     z: point.z * frame.cosine + rotated.z * frame.sine + axis.z * dot * (1 - frame.cosine),
   };
 };
-const dedupe = (values: number[]) => [...new Set(values)];
-
-const buildCutIndices = (cutStart: number, cutEnd: number, lastIndex: number) => {
-  const indices = [0];
-  for (let index = cutStart; index <= cutEnd; index++) indices.push(index);
-  indices.push(lastIndex);
+/** 生成去重后的采样索引：0、切割范围、末点各保留一次。 */
+const buildCutIndices = (cutStart: number, cutEnd: number, lastIndex: number): number[] => {
+  const seen = new Set<number>();
+  const indices: number[] = [];
+  for (let index = cutStart; index <= cutEnd; index++) {
+    if (seen.has(index)) continue;
+    indices.push(index);
+    seen.add(index);
+  }
+  if (!seen.has(0)) indices.unshift(0);
+  if (!seen.has(lastIndex)) indices.push(lastIndex);
   return indices;
 };
 
@@ -308,7 +313,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       }
       indices =
         cutStart <= cutEnd
-          ? dedupe(buildCutIndices(cutStart, cutEnd, lastIndex))
+          ? buildCutIndices(cutStart, cutEnd, lastIndex)
           : [0, lastIndex];
     } else {
       indices = Array.from({ length: lastIndex + 1 }, (_, index) => index);
