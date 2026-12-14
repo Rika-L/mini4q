@@ -457,7 +457,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   }
   ground.addPolygon(groundPoints, parseColor("#263440", "#263440").rgb);
 
-  for (const face of scene.faces || []) {
+  const sceneFaces = scene.faces || [];
+  for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
+    const face = sceneFaces[faceIndex]!;
     const points = face.points;
     if (!points || points.length < 3) continue;
     const { rgb, alpha } = parseColor(face.color, "#d7d9d7");
@@ -469,7 +471,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     }
   }
 
-  for (const line of scene.lines || []) {
+  const sceneLines = scene.lines || [];
+  for (let lineIndex = 0; lineIndex < sceneLines.length; lineIndex++) {
+    const line = sceneLines[lineIndex]!;
     const { rgb } = parseColor(line.color, "#ffffff");
     const points = line.points || [];
     const from = lineFromScratch;
@@ -482,7 +486,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   }
 
   const supportColor = parseColor("#9eabb0", "#9eabb0").rgb;
-  for (const support of scene.supports || []) {
+  const sceneSupports = scene.supports || [];
+  for (let supportIndex = 0; supportIndex < sceneSupports.length; supportIndex++) {
+    const support = sceneSupports[supportIndex]!;
     if (writeWorld(support.from, supportFromScratch) && writeWorld(support.to, supportToScratch)) {
       addSupport(supports, supportFromScratch, supportToScratch, supportColor);
     }
