@@ -398,8 +398,12 @@ export function splitLaneSurfaces(
       right.push(lerpSample(r, l, lo, trackWidth, centerRatio));
       left.push(lerpSample(r, l, hi, trackWidth, centerRatio));
     }
-    // 注意不能原地 reverse：right 本身要保持「沿行进方向」的点序，供 3D 逐截面取点
-    surfaces.push({ lane, centerline, left, right, outline: [...left, ...[...right].reverse()] });
+    // 注意不能原地 reverse：right 本身要保持「沿行进方向」的点序，供 3D 逐截面取点。
+    // 轮廓单独预分配并从尾部倒填右边缘，避免 reverse 产生中间数组。
+    const outline: Sample[] = new Array(left.length + right.length);
+    for (let i = 0; i < left.length; i++) outline[i] = left[i]!;
+    for (let i = 0; i < right.length; i++) outline[left.length + right.length - 1 - i] = right[i]!;
+    surfaces.push({ lane, centerline, left, right, outline });
   }
   return surfaces;
 }
