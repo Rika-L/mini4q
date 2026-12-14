@@ -54,6 +54,41 @@ export function onboardCameraOptions(rate: number, realigning: boolean): FollowC
 }
 
 /**
+ * Chase camera tuning for a given playback rate.
+ *
+ * Without rate scaling the yaw smoothing time constant and speed-lag
+ * multiplier stay fixed in real time while the car's heading changes 2x as
+ * fast per rendered frame at 2x playback. Measured browser alignment error
+ * roughly doubled (mean 15.6 deg at 1x vs 30.7 deg at 2x, p95 43.7 vs 69.6
+ * deg), so the chase view looked unstable only at higher rates. Convert both
+ * response terms to simulated-time semantics: a faster playback shortens the
+ * real-time time constant and lets the cap keep up with the quicker heading
+ * change. The gentle lane/reset realign cap stays fixed so transitions do not
+ * become a whip at 2x.
+ */
+export function followCameraOptions(rate: number, realigning: boolean): FollowCameraOptions {
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
+  return {
+    yawTimeConstant: (realigning ? 0.12 : 0.25) / safeRate,
+    maxYawRate: realigning ? 8 : 8 * safeRate,
+  };
+}
+
+/**
+ * Chase-camera position smoothing time constant for a given playback rate.
+ *
+ * Position lerps use the real rendered frame delta, so a fixed real-time
+ * constant makes the car cover twice the simulated distance per frame at 2x
+ * and the steady-state target/eye lag doubles with it (measured target lag
+ * 0.55 m at 1x vs 1.04 m at 2x). Dividing by rate keeps the lag a property of
+ * simulated distance, consistent with the yaw response above.
+ */
+export function followPositionTimeConstant(baseSeconds: number, rate: number): number {
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
+  return baseSeconds / safeRate;
+}
+
+/**
  * Smooth the car heading for the chase camera.
  *
  * The old modulo expression kept the sign of the dividend, so wrapping at
