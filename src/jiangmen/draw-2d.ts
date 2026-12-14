@@ -1894,11 +1894,24 @@ export function drawTrack2DDragPreview(
   if (options.clear !== false) ctx.clearRect(0, 0, width, height);
   const transform = createCanvasTransform(width, height, options.zoom, options.viewport, options.displayScale);
   if (!drag) return transform;
-  const piece = (layout.modules || []).find((item) => item.id === drag.moduleId) as Module | undefined;
+  let piece: Module | undefined;
+  for (const item of layout.modules || []) {
+    if (item.id === drag.moduleId) {
+      piece = item as Module;
+      break;
+    }
+  }
   if (!piece) return transform;
   const deltaX = drag.x - piece.pose.x;
   const deltaY = drag.y - piece.pose.y;
-  const shiftPoints = (points: Point[]) => points.map((point) => ({ x: point.x + deltaX, y: point.y + deltaY }));
+  const shiftPoints = (points: Point[]) => {
+    const shifted = new Array<Point>(points.length);
+    for (let index = 0; index < points.length; index++) {
+      const point = points[index]!;
+      shifted[index] = { x: point.x + deltaX, y: point.y + deltaY };
+    }
+    return shifted;
+  };
   const shiftOutline = (left: Point[], right: Point[]) => {
     const shifted: Point[] = [];
     for (let index = 0; index < left.length; index++) {
