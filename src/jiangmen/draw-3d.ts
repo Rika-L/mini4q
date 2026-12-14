@@ -328,7 +328,9 @@ function splitFacesByCut(faces: Drawable[], cuts: KLPoint[], yaw: number): Drawa
   let result = faces;
   const sinYaw = Math.sin(yaw);
   const cosYaw = Math.cos(yaw);
-  for (const cut of cuts || []) {
+  const cutList = cuts || [];
+  for (let cutIndex = 0; cutIndex < cutList.length; cutIndex++) {
+    const cut = cutList[cutIndex]!;
     const angle = (cut.heading || 0) * Math.PI / 180;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
@@ -338,7 +340,9 @@ function splitFacesByCut(faces: Drawable[], cuts: KLPoint[], yaw: number): Drawa
     const before: Drawable[] = [];
     const on: Drawable[] = [];
     const after: Drawable[] = [];
-    for (const face of result) {
+    const currentFaces = result;
+    for (let faceIndex = 0; faceIndex < currentFaces.length; faceIndex++) {
+      const face = currentFaces[faceIndex]!;
       const points = face.points;
       if (cutDistances.length < points.length) cutDistances = new Float64Array(points.length);
       let positive = false;
