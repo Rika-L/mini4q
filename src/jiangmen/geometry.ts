@@ -47,9 +47,11 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
   const cumulative = [0];
   for (let i = 1; i < localPath.length; i++) cumulative.push(cumulative[i - 1]! + distance(localPath[i - 1]!, localPath[i]!));
   const total = cumulative[cumulative.length - 1] || 1;
-  const pathT = cumulative.map((value) => value / total);
+  const pathT = new Array<number>(cumulative.length);
+  for (let index = 0; index < cumulative.length; index++) pathT[index] = cumulative[index]! / total;
   const elevation = def.elevation;
-  const elevationT = elevation.map((item) => item.t);
+  const elevationT = new Array<number>(elevation.length);
+  for (let index = 0; index < elevation.length; index++) elevationT[index] = elevation[index]!.t;
   const uniqueT = new Set<number>(pathT);
   for (const t of elevationT) uniqueT.add(t);
   const samples = [...uniqueT].sort((a, b) => a - b);
