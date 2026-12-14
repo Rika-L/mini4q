@@ -17,7 +17,7 @@ export function angleFamilyFromCatalogId(id: string): number | null {
 export function angleSlopeCatalogId(angle: number | string, laneCount = 3): string | null {
   const value = Number(angle);
   if (value === 20) return Number(laneCount) === 5 ? "ramp-half" : "jcjc-bank-approach";
-  return [30, 45, 60].includes(value) ? `slope-${value}` : null;
+  return value === 30 || value === 45 || value === 60 ? `slope-${value}` : null;
 }
 
 const idFlagCache = new Map<string, [boolean, boolean, boolean]>();
