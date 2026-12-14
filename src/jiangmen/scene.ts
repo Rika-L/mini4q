@@ -59,11 +59,6 @@ const distanceSq = (a: Point, b: Point) => {
   const dz = (a.z || 0) - (b.z || 0);
   return dx * dx + dy * dy + dz * dz;
 };
-const cross = (a: Point, b: Point): Point => ({
-  x: a.y * b.z - a.z * b.y,
-  y: a.z * b.x - a.x * b.z,
-  z: a.x * b.y - a.y * b.x,
-});
 const rotateAxis = (point: Point, frame: Point): Point => {
   const axis = frame.axis;
   const dot = point.x * axis.x + point.y * axis.y + point.z * axis.z;
@@ -305,9 +300,11 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
             y: mesh.right[index]!.y - mesh.left[index]!.y,
             z: mesh.right[index]!.z - mesh.left[index]!.z,
           };
-          const normal = cross(tangent, across);
-          const length = Math.hypot(normal.x, normal.y, normal.z) || 1;
-          return { x: (normal.x / length) * wallHeight, y: (normal.y / length) * wallHeight, z: (normal.z / length) * wallHeight };
+          const normalX = tangent.y * across.z - tangent.z * across.y;
+          const normalY = tangent.z * across.x - tangent.x * across.z;
+          const normalZ = tangent.x * across.y - tangent.y * across.x;
+          const length = Math.hypot(normalX, normalY, normalZ) || 1;
+          return { x: (normalX / length) * wallHeight, y: (normalY / length) * wallHeight, z: (normalZ / length) * wallHeight };
         })
       : null;
     const wallTop = (point: Point, laneSide: Point, index: number): Point => {
