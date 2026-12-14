@@ -833,18 +833,23 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
   };
   const candidatesFor = (entry: (typeof entries)[number], occupied: Box[]): PlacedLabel[] => {
     const anchor = entry.label.point!;
-    const candidates: PlacedLabel[] = [];
+    // 只需代价最低的一个候选，单趟取最小值即可，省去构建并排序完整候选表。
+    let best: PlacedLabel | null = null;
+    let bestCost = Infinity;
     visitCandidates(entry, occupied, (box, distance, closestX, closestY, leaderLength, angleDelta) => {
-      candidates.push({
+      const cost = distance + 0.35 * leaderLength + 8 * angleDelta * unit;
+      if (cost >= bestCost) return;
+      bestCost = cost;
+      best = {
         text: entry.label.text,
         index: entry.index,
         anchor: { x: anchor.x, y: anchor.y },
         box: { x: box.x, y: box.y, width: box.width, height: box.height },
         line: { x1: anchor.x, y1: anchor.y, x2: closestX, y2: closestY },
-        cost: distance + 0.35 * leaderLength + 8 * angleDelta * unit,
-      });
+        cost,
+      };
     });
-    return candidates.sort((a, b) => a.cost - b.cost);
+    return best === null ? [] : [best];
   };
   const countCandidates = (entry: (typeof entries)[number]): number => {
     let count = 0;
