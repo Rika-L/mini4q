@@ -36,11 +36,18 @@ export function startArrow(module: { boundaries: Point[][] }) {
   const a = first[0]!;
   const b = first[first.length - 1]!;
   const c = last[0]!;
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  const abz = (b.z || 0) - (a.z || 0);
+  const acx = c.x - a.x;
+  const acy = c.y - a.y;
+  const acz = (c.z || 0) - (a.z || 0);
+  const az = a.z || 0;
 
   const at = ([t, u]: [number, number]): Point => ({
-    x: a.x + t * (b.x - a.x) + u * (c.x - a.x),
-    y: a.y + t * (b.y - a.y) + u * (c.y - a.y),
-    z: (a.z || 0) + t * ((b.z || 0) - (a.z || 0)) + u * ((c.z || 0) - (a.z || 0)),
+    x: a.x + t * abx + u * acx,
+    y: a.y + t * aby + u * acy,
+    z: az + t * abz + u * acz,
   });
 
   return {
