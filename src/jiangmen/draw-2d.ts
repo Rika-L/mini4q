@@ -1338,12 +1338,15 @@ export function drawTrack2DBase(
     }
     ctx.stroke();
   }
+  const layoutModules = layout.modules || [];
   let ports = layoutPortsCache.get(layout);
   if (!ports) {
     const connected = new Set<string>();
     const incoming = new Set<string>();
     const outgoing = new Set<string>();
-    for (const connection of layout.connections || []) {
+    const layoutConnections = layout.connections || [];
+    for (let connectionIndex = 0; connectionIndex < layoutConnections.length; connectionIndex++) {
+      const connection = layoutConnections[connectionIndex]!;
       if (!connection.connected) continue;
       connected.add(`${connection.from}:${connection.fromPort || "outlet"}`);
       connected.add(`${connection.to}:${connection.toPort || "inlet"}`);
@@ -1353,7 +1356,8 @@ export function drawTrack2DBase(
     const cliffs = findVisuallyJoinedCliffPorts(layout.modules, layout.meshes);
     const inletKeys = new Map<string, string>();
     const outletKeys = new Map<string, string>();
-    for (const piece of layout.modules || []) {
+    for (let moduleIndex = 0; moduleIndex < layoutModules.length; moduleIndex++) {
+      const piece = layoutModules[moduleIndex]!;
       inletKeys.set(piece.id, `${piece.id}:inlet`);
       outletKeys.set(piece.id, `${piece.id}:outlet`);
     }
@@ -1374,7 +1378,10 @@ export function drawTrack2DBase(
   let moduleById = moduleByIdCache.get(layout);
   if (!moduleById) {
     moduleById = new Map<string, Module>();
-    for (const module of layout.modules || []) moduleById.set(module.id, module as Module);
+    for (let moduleIndex = 0; moduleIndex < layoutModules.length; moduleIndex++) {
+      const module = layoutModules[moduleIndex]!;
+      moduleById.set(module.id, module as Module);
+    }
     moduleByIdCache.set(layout, moduleById);
   }
   gradientScratch.clear();
@@ -1385,9 +1392,10 @@ export function drawTrack2DBase(
   if (options.replacementTargetIds?.length) {
     replacementIds = replacementIdsScratch;
     replacementIds.clear();
-    for (const id of options.replacementTargetIds) replacementIds.add(id);
+    for (let idIndex = 0; idIndex < options.replacementTargetIds.length; idIndex++) replacementIds.add(options.replacementTargetIds[idIndex]!);
   }
-  for (const piece of layout.modules || []) {
+  for (let moduleIndex = 0; moduleIndex < layoutModules.length; moduleIndex++) {
+    const piece = layoutModules[moduleIndex]!;
     if (piece.id === excluded || !isRainbowModule(piece as Module)) continue;
     const selected = piece.id === options.selectedModuleId;
     const replacement = replacementIds?.has(piece.id) ?? false;
