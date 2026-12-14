@@ -261,8 +261,13 @@ export class CollisionWorld {
           // Keep one representative per wall axis. Opposite normals come from
           // the two sides of one wall or two parallel rails; damping along
           // both would apply the same tangential loss twice.
-          const tracked = frictionNormals.some((existing) =>
-            Math.abs(existing.x * contactNormal.x + existing.z * contactNormal.z) > 0.95);
+          let tracked = false;
+          for (const existing of frictionNormals) {
+            if (Math.abs(existing.x * contactNormal.x + existing.z * contactNormal.z) > 0.95) {
+              tracked = true;
+              break;
+            }
+          }
           if (!tracked) {
             // Canonicalise the axis so a normal seen from the opposite side
             // produces the same tangential damping plane.
