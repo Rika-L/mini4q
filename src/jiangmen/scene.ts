@@ -777,8 +777,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         }
       } else {
         const index = port === "inlet" ? 0 : -1;
-        const first = (perLane?.[0]?.left.at(index) ?? piece.boundaries[0]?.at(index)) as Point | undefined;
-        const last = (perLane?.[perLane.length - 1]?.right.at(index) ?? piece.boundaries[piece.boundaries.length - 1]?.at(index)) as Point | undefined;
+        const endpoint = (points: Point[] | undefined) => points?.[index === 0 ? 0 : points.length - 1] as Point | undefined;
+        const first = endpoint(perLane?.[0]?.left) ?? endpoint(piece.boundaries[0]);
+        const last = endpoint(perLane?.[perLane.length - 1]?.right) ?? endpoint(piece.boundaries[piece.boundaries.length - 1]);
         if (!first || !last) continue;
         faces.push({
           type: "end-cap",
