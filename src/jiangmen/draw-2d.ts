@@ -1915,11 +1915,11 @@ export function drawTrack2DDragPreview(
       ctx.lineWidth = 4.4;
       ctx.stroke();
     }
-    outlines.forEach((outline, index) => {
-      tracePath(ctx, outline, transform, true);
+    for (let index = 0; index < outlines.length; index++) {
+      tracePath(ctx, outlines[index]!, transform, true);
       ctx.fillStyle = customMeshes ? (index === 2 ? "#FFBF00" : "#F7F6F2") : "#e9e5df";
       ctx.fill();
-    });
+    }
     if (customMeshes) {
       for (const mesh of customMeshes) {
         drawRoadEdges(ctx, shiftPoints(mesh.left), shiftPoints(mesh.right), transform, "#777d84");
