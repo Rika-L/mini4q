@@ -96,13 +96,15 @@ function followedByNext(pieces: PieceLayout[], index: number, end: End): boolean
 
 /** 同向整块叠在另一个模块上：这是重复摆放，不是端口对接；反向两端互接则允许（两件闭环） */
 function stacksAnotherPiece(pieces: PieceLayout[], index: number, entry: { x: number; y: number }, exit: { x: number; y: number }): boolean {
-  return pieces.some((other) => {
-    if (other.index === index || !usable(other)) return false;
-    return (
+  for (let i = 0; i < pieces.length; i++) {
+    const other = pieces[i]!;
+    if (other.index === index || !usable(other)) continue;
+    if (
       withinSq(entry.x, entry.y, other.entry.x, other.entry.y, PORT_JOIN_DISTANCE_SQ) &&
       withinSq(exit.x, exit.y, other.exit.x, other.exit.y, PORT_JOIN_DISTANCE_SQ)
-    );
-  });
+    ) return true;
+  }
+  return false;
 }
 
 /**
