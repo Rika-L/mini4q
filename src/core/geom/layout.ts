@@ -694,14 +694,19 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
   let maxHeight = 0;
   const bounds: Bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
 
-  for (const p of pieces) {
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const p = pieces[pieceIndex]!;
     const def = p.def;
     if (!def) continue;
     totalLength += def.lapLength;
     centerlineLength += def.length;
     if (def.source === "estimate") estimatedPieces += 1;
     if (def.challenge) challengeCount += 1;
-    for (const s of p.samples.centerline) if (s.z > maxHeight) maxHeight = s.z;
+    const centerline = p.samples.centerline;
+    for (let sampleIndex = 0; sampleIndex < centerline.length; sampleIndex++) {
+      const z = centerline[sampleIndex]!.z;
+      if (z > maxHeight) maxHeight = z;
+    }
     if (p.bounds.minX < bounds.minX) bounds.minX = p.bounds.minX;
     if (p.bounds.maxX > bounds.maxX) bounds.maxX = p.bounds.maxX;
     if (p.bounds.minY < bounds.minY) bounds.minY = p.bounds.minY;
