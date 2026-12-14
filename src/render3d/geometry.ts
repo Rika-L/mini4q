@@ -663,7 +663,9 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
       }
     }
   }
-  for (const face of faces.faces) {
+  const sourceFaces = faces.faces;
+  for (let faceIndex = 0; faceIndex < sourceFaces.length; faceIndex++) {
+    const face = sourceFaces[faceIndex]!;
     const isSelected = selectedSet?.has(face.pieceUid) ?? false;
     const preservePalette = isSelected && selectedHasArch;
     const color = colorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
