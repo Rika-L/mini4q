@@ -491,7 +491,7 @@ export const useEditorStore = create<EditorState>()(
           const dy = world.y - drag.origin.y;
           const origins = drag.groupOrigins;
           const moved = new Map<string, FreePose>();
-          origins.forEach((pose, uid) => moved.set(uid, { ...pose, x: pose.x + dx, y: pose.y + dy }));
+          for (const [uid, pose] of origins) moved.set(uid, { ...pose, x: pose.x + dx, y: pose.y + dy });
           set({ drag: { ...drag, pose: moved.get(drag.uid) ?? drag.pose, groupPoses: moved } });
           return;
         }
