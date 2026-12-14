@@ -256,14 +256,14 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     const paintLayer = isRainbowCenter ? 1 : 0;
     const unitsPerMm = Number(def.physical?.unitsPerMm) || 1;
     const shell = (Number(shape.shellThickness) || 5) * unitsPerMm;
-    const slopeBaseZ = isAngleSlopeCatalogId(piece.catalogId)
+    const angleSlope = isAngleSlopeCatalogId(piece.catalogId);
+    const slopeBaseZ = angleSlope
       ? -shell
       : (piece.visualBank ? piece.visualBank.baseZ : piece.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
     const raisedUnderside = shape.intentionalClearance || piece.visualBank || piece.catalogId === "ramp-half" || shape.kind === "spiral";
     const lower = (point: Point): Point =>
       raisedUnderside ? { ...point, z: point.z - shell } : { ...point, z: slopeBaseZ };
     const loopLike = LOOP_LIKE_SHAPE_KINDS.has(shape.kind);
-    const angleSlope = isAngleSlopeCatalogId(piece.catalogId);
     const baseZ = piece.inlet.z - MM_TO_UNITS * (shape.originZ || 0) - 0.6;
     const baseLower = (point: Point): Point => {
       if (shape.closedMesh) return lower(point);
