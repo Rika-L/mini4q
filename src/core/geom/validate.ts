@@ -2,7 +2,7 @@ import { TURN_STEP, type Track } from "../model/types";
 import { isStartPiece } from "../catalog";
 import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, type PieceLookup, type TrackLayout } from "./layout";
 import { pointInPolygon } from "./polygon";
-import type { Point, Sample } from "./sample";
+import type { Sample } from "./sample";
 
 /** 错误：赛道不可用；警告：可以搭建但可能有问题；提示：状态说明 */
 export type IssueLevel = "error" | "warning" | "info";
@@ -180,14 +180,9 @@ function minHeightGap(a: PieceRow, b: PieceRow, trackWidth: number): number | nu
   linesB[0] = b.samples.left;
   linesB[1] = b.samples.centerline;
   linesB[2] = b.samples.right;
-  // 同一条 B 折线会被三条 A 折线各扫一遍，预先把 B 每条线段的包围盒算好复用。
-  const boundsB = reusableBoundsB;
-  boundsB[0] = lineBounds(linesB[0]!);
-  boundsB[1] = lineBounds(linesB[1]!);
-  boundsB[2] = lineBounds(linesB[2]!);
   for (const la of linesA) {
     for (let lineIndex = 0; lineIndex < linesB.length; lineIndex++) {
-      const gap = polylineGap(la, linesB[lineIndex]!, boundsB[lineIndex]!);
+      const gap = polylineGap(la, linesB[lineIndex]!);
       if (gap !== null && (best === null || gap < best)) best = gap;
     }
   }
@@ -203,7 +198,6 @@ function minHeightGap(a: PieceRow, b: PieceRow, trackWidth: number): number | nu
 /** 同步校验中 minHeightGap 逐对调用，复用三条线的容器避免每对分配。 */
 const reusableLinesA: Sample[][] = [[], [], []];
 const reusableLinesB: Sample[][] = [[], [], []];
-const reusableBoundsB: SegmentBounds[][] = [[], [], []];
 
 /** 两个模块中心线之间的最小高度差 */
 function minCenterlineGap(a: PieceRow, b: PieceRow, trackWidth: number): number {
@@ -221,60 +215,44 @@ function minCenterlineGap(a: PieceRow, b: PieceRow, trackWidth: number): number 
 
 type PieceRow = TrackLayout["pieces"][number];
 
-type SegmentBounds = [number, number, number, number];
-
-function lineBounds(line: Sample[]): SegmentBounds[] {
-  const bounds: SegmentBounds[] = [];
-  for (let j = 0; j + 1 < line.length; j++) {
-    const p0 = line[j]!;
-    const p1 = line[j + 1]!;
-    bounds.push([Math.min(p0.x, p1.x), Math.max(p0.x, p1.x), Math.min(p0.y, p1.y), Math.max(p0.y, p1.y)]);
-  }
-  return bounds;
-}
-
-function polylineGap(a: Sample[], b: Sample[], boundsB: SegmentBounds[]): number | null {
+function polylineGap(a: Sample[], b: Sample[]): number | null {
   let best: number | null = null;
   for (let i = 0; i + 1 < a.length; i++) {
     const a0 = a[i]!;
     const a1 = a[i + 1]!;
-    const aMinX = Math.min(a0.x, a1.x);
-    const aMaxX = Math.max(a0.x, a1.x);
-    const aMinY = Math.min(a0.y, a1.y);
-    const aMaxY = Math.max(a0.y, a1.y);
+    const aMinX = a0.x < a1.x ? a0.x : a1.x;
+    const aMaxX = a0.x > a1.x ? a0.x : a1.x;
+    const aMinY = a0.y < a1.y ? a0.y : a1.y;
+    const aMaxY = a0.y > a1.y ? a0.y : a1.y;
+    const d1x = a1.x - a0.x;
+    const d1y = a1.y - a0.y;
     for (let j = 0; j + 1 < b.length; j++) {
       const b0 = b[j]!;
       const b1 = b[j + 1]!;
-      const [bMinX, bMaxX, bMinY, bMaxY] = boundsB[j]!;
+      const bMinX = b0.x < b1.x ? b0.x : b1.x;
+      const bMaxX = b0.x > b1.x ? b0.x : b1.x;
+      const bMinY = b0.y < b1.y ? b0.y : b1.y;
+      const bMaxY = b0.y > b1.y ? b0.y : b1.y;
       // 包围盒不相交的线段不可能有交点，先于行列式判断跳过。
       if (
         aMaxX < bMinX || bMaxX < aMinX || aMaxY < bMinY || bMaxY < aMinY
       ) continue;
-      const hit = segmentHit(a0, a1, b0, b1);
-      if (!hit) continue;
-      const za = a0.z + (a1.z - a0.z) * hit.t;
-      const zb = b0.z + (b1.z - b0.z) * hit.u;
+      const d2x = b1.x - b0.x;
+      const d2y = b1.y - b0.y;
+      const denom = d1x * d2y - d1y * d2x;
+      if (Math.abs(denom) < 1e-9) continue;
+      const ex = b0.x - a0.x;
+      const ey = b0.y - a0.y;
+      const t = (ex * d2y - ey * d2x) / denom;
+      const u = (ex * d1y - ey * d1x) / denom;
+      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      const za = a0.z + (a1.z - a0.z) * t;
+      const zb = b0.z + (b1.z - b0.z) * u;
       const gap = Math.abs(za - zb);
       if (best === null || gap < best) best = gap;
     }
   }
   return best;
-}
-
-/** 两线段的交点参数；不相交或平行时返回 null */
-function segmentHit(p1: Point, p2: Point, p3: Point, p4: Point): { t: number; u: number } | null {
-  const d1x = p2.x - p1.x;
-  const d1y = p2.y - p1.y;
-  const d2x = p4.x - p3.x;
-  const d2y = p4.y - p3.y;
-  const denom = d1x * d2y - d1y * d2x;
-  if (Math.abs(denom) < 1e-9) return null;
-  const ex = p3.x - p1.x;
-  const ey = p3.y - p1.y;
-  const t = (ex * d2y - ey * d2x) / denom;
-  const u = (ex * d1y - ey * d1x) / denom;
-  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
-  return { t, u };
 }
 
 /** 渐变横坡在闭合处应当转回水平 */
