@@ -266,7 +266,9 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
   const highlightUids = useMemo(() => {
     const ids = new Set<string>();
     if (selectedUid) ids.add(selectedUid);
-    for (const uid of selectedUids ?? []) {
+    const extraUids = selectedUids ?? [];
+    for (let uidIndex = 0; uidIndex < extraUids.length; uidIndex++) {
+      const uid = extraUids[uidIndex];
       if (uid) ids.add(uid);
     }
     return [...ids];
