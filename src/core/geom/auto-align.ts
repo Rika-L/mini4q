@@ -28,6 +28,9 @@ export const AUTO_ALIGN_HEADING = TURN_STEP * 3;
 
 type End = "entry" | "exit";
 
+/** 把「模块下标 + 端口」压成一个数值键，避免热循环里反复拼 `${index}:${end}` 字符串。 */
+const endKey = (index: number, end: End) => index * 2 + (end === "exit" ? 1 : 0);
+
 export interface Misalignment {
   /** 需要移动的模块下标 */
   index: number;
@@ -101,7 +104,7 @@ function anyPortWithin(pieces: PieceLayout[], index: number, point: { x: number;
  */
 export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const pieces = layout.pieces;
-  const bestByEnd = new Map<string, Misalignment>();
+  const bestByEnd = new Map<number, Misalignment>();
   // 端口按网格分桶：两点间距 ≤ AUTO_ALIGN_DISTANCE 时，格子下标最多相差 1，
   // 因此每个查询端只需检查 3×3 邻域，把逐对扫描从 O(n²) 降到只看附近模块。
   // 候选先按模块去重，heading/镜像与堆叠等判定逻辑保持原样。
@@ -132,7 +135,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       alignedBuckets.set(key, list);
     }
   }
-  const wellConnectedSet = new Set<string>();
+  const wellConnectedSet = new Set<number>();
   for (const piece of pieces) {
     if (!usable(piece)) continue;
     for (const end of ["entry", "exit"] as const) {
@@ -156,23 +159,25 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
           }
         }
       }
-      if (connected) wellConnectedSet.add(`${piece.index}:${end}`);
+      if (connected) wellConnectedSet.add(endKey(piece.index, end));
     }
   }
 
   // 起点作锚点，但起点不一定是数组第 0 项（截图里弯道在前、Start 在后就是这种情况）。
   // 没有起点时不设锚点，否则第 0 项弯道永远修不了。
   const anchorIndex = pieces.findIndex((piece) => piece.piece.defId.startsWith("start"));
+  // 每个端口复用同一个候选集合，逐端口 clear 后重新填充，省去逐端口分配 Set。
+  const candidates = new Set<number>();
   for (const own of pieces) {
     if (own.index === anchorIndex || !usable(own)) continue;
 
     for (const end of ["entry", "exit"] as const) {
       // 已经接好的端不要再挪去追别的端口；否则刚对齐到上一个出口的模块
       // 会立刻被同一个起点的另一个端口拉走
-      if (wellConnectedSet.has(`${own.index}:${end}`)) continue;
+      if (wellConnectedSet.has(endKey(own.index, end))) continue;
       const a = portOf(own, end);
       const otherEnd: End = end === "entry" ? "exit" : "entry";
-      const candidates = new Set<number>();
+      candidates.clear();
       const gx = Math.floor(a.x / cellSize);
       const gy = Math.floor(a.y / cellSize);
       for (let dx = -1; dx <= 1; dx++) {
@@ -220,7 +225,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
           // 另一端本来已经接好时，不能为了修这端把那端拆开。
           // 但紧随其后的无 free 模块会随本模块整体移动，接缝不会断，不能据此漏报真实缝隙。
           if (
-            wellConnectedSet.has(`${own.index}:${otherEnd}`) &&
+            wellConnectedSet.has(endKey(own.index, otherEnd)) &&
             !followedByNext(pieces, own.index, otherEnd) &&
             !anyPortWithin(pieces, own.index, movedOther)
           ) continue;
@@ -239,7 +244,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
             pose,
             flip: own.flip,
           };
-          const key = `${own.index}:${end}`;
+          const key = endKey(own.index, end);
           const current = bestByEnd.get(key);
           if (!current || candidate.gap < current.gap - 1e-6 || (Math.abs(candidate.gap - current.gap) <= 1e-6 && candidate.headingDiff < current.headingDiff)) {
             bestByEnd.set(key, candidate);
