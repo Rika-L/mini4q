@@ -196,13 +196,15 @@ export class CollisionWorld {
       const triangle = nearbyRoad[triangleIndex]!;
       if (triangle.kind !== "road") continue;
       if (x < triangle.minX - 1e-6 || x > triangle.maxX + 1e-6 || z < triangle.minZ - 1e-6 || z > triangle.maxZ + 1e-6) continue;
-      const flip = triangle.normal.y < 0;
-      const normalX = flip ? -triangle.normal.x : triangle.normal.x;
-      const normalY = flip ? -triangle.normal.y : triangle.normal.y;
-      const normalZ = flip ? -triangle.normal.z : triangle.normal.z;
+      const faceNormal = triangle.normal;
+      const flip = faceNormal.y < 0;
+      const normalX = flip ? -faceNormal.x : faceNormal.x;
+      const normalY = flip ? -faceNormal.y : faceNormal.y;
+      const normalZ = flip ? -faceNormal.z : faceNormal.z;
       const denominator = normalY;
       if (Math.abs(denominator) < 0.05) continue;
-      const y = triangle.a.y - (normalX * (x - triangle.a.x) + normalZ * (z - triangle.a.z)) / denominator;
+      const anchor = triangle.a;
+      const y = anchor.y - (normalX * (x - anchor.x) + normalZ * (z - anchor.z)) / denominator;
       const gap = fromY - y;
       if (gap < -0.02 || gap > maxDistance) continue;
       if (!pointInTriangle2D(x, z, triangle)) continue;
@@ -217,7 +219,7 @@ export class CollisionWorld {
         // 只在胜出的三角形上分配法线：调用方跨子步持有该对象引用，不能复用临时缓冲。
         const normal = flip
           ? { x: normalX, y: normalY, z: normalZ }
-          : triangle.normal;
+          : faceNormal;
         best = { y, normal, uid: triangle.uid, laneIndex: triangle.laneIndex };
       }
     }
