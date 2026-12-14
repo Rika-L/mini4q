@@ -917,9 +917,15 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  const rainbowTilt = layout.modules.find((module) => moduleDefs[module.catalogId]?.databaseShape?.rainbowRoundedTiltDeg);
-  const curveModule = layout.modules.find((module) => isAngleCurveCatalogId(module.catalogId));
-  const bankStraight = layout.modules.find((module) => /^bank-straight-(20|30|45|60)$/.test(module.catalogId));
+  let rainbowTilt: any;
+  let curveModule: any;
+  let bankStraight: any;
+  for (const module of layout.modules) {
+    if (!rainbowTilt && moduleDefs[module.catalogId]?.databaseShape?.rainbowRoundedTiltDeg) rainbowTilt = module;
+    if (!curveModule && isAngleCurveCatalogId(module.catalogId)) curveModule = module;
+    if (!bankStraight && /^bank-straight-(20|30|45|60)$/.test(module.catalogId)) bankStraight = module;
+    if (rainbowTilt && curveModule && bankStraight) break;
+  }
   const family = angleFamilyFromCatalogId(curveModule?.catalogId ?? "");
   const familyNumber = Number(family);
   const slopeCatalogId = angleSlopeCatalogId(familyNumber, 5);
