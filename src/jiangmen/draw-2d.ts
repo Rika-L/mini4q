@@ -494,6 +494,8 @@ interface OutlineStyle {
 
 /** 虚线高亮的固定数组，跨帧复用避免每次创建。 */
 const REPLACEMENT_DASH = [6, 4];
+/** 关闭虚线的固定空数组，跨帧复用避免每次描边创建。 */
+const NO_DASH: number[] = [];
 
 function drawModuleOutline(
   ctx: CanvasRenderingContext2D,
@@ -525,7 +527,7 @@ function drawModuleOutline(
     traceMeshOutline(ctx, module.boundaries[0]!, module.boundaries[module.boundaries.length - 1]!, transform, true);
     paintOutline();
   }
-  if (style.lineDash) ctx.setLineDash([]);
+  if (style.lineDash) ctx.setLineDash(NO_DASH);
 }
 
 function roundedRectPath(
@@ -1677,7 +1679,7 @@ function drawOverlays(
     ctx.strokeStyle = "#8bb2ed";
     ctx.lineWidth = unit;
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.setLineDash(NO_DASH);
     ctx.beginPath();
     ctx.moveTo(width / 2 - 10 * unit, y + size / 2);
     ctx.lineTo(width / 2 + 10 * unit, y + size / 2);
@@ -1701,7 +1703,7 @@ function drawOverlays(
     ctx.strokeStyle = "#8bb2ed";
     ctx.lineWidth = unit;
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.setLineDash(NO_DASH);
     ctx.fillStyle = "#185aac";
     ctx.font = `700 ${12 * unit}px sans-serif`;
     ctx.textBaseline = "middle";
