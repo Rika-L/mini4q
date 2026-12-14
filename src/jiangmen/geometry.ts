@@ -243,9 +243,10 @@ export function solveTrackLayoutTS(
       const length = Math.hypot(dx, dy) || 1;
       centerlineNormals[index] = { x: -dy / length, y: dx / length };
     }
-    const boundaries = Array.from({ length: laneCount + 1 }, (_, index) =>
-      offsetPath(centerline, centerlineNormals, (index - laneCount / 2) * LANE_GAP, startSin, startCos, endSin, endCos),
-    );
+    const boundaries: KLPoint[][] = new Array(laneCount + 1);
+    for (let index = 0; index <= laneCount; index++) {
+      boundaries[index] = offsetPath(centerline, centerlineNormals, (index - laneCount / 2) * LANE_GAP, startSin, startCos, endSin, endCos);
+    }
     const piece = {
       id: moduleInput.id,
       catalogId: moduleInput.catalogId,
