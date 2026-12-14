@@ -1815,7 +1815,7 @@ export function drawTrack2DDragPreview(
         drawRoadEdges(ctx, shiftPoints(mesh.left), shiftPoints(mesh.right), transform, "#777d84");
       }
     }
-    const raised = customMeshes ? [] : meshesForModule(layout, piece).filter((mesh) => meshTopZ(mesh) > 0);
+    const raised = customMeshes ? EMPTY_MESHES : meshesForModule(layout, piece).filter((mesh) => meshTopZ(mesh) > 0);
     for (let raisedIndex = 0; raisedIndex + 1 < raised.length; raisedIndex++) {
       const mesh = raised[raisedIndex]!;
       tracePath(ctx, shiftPoints(mesh.right), transform);
