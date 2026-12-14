@@ -305,11 +305,13 @@ let cutDistances = new Float64Array(0);
 
 function splitFacesByCut(faces: Drawable[], cuts: KLPoint[], yaw: number): Drawable[] {
   let result = faces;
+  const sinYaw = Math.sin(yaw);
+  const cosYaw = Math.cos(yaw);
   for (const cut of cuts || []) {
     const angle = (cut.heading || 0) * Math.PI / 180;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    const side = Math.sin(yaw) * cos + Math.cos(yaw) * sin;
+    const side = sinYaw * cos + cosYaw * sin;
     if (Math.abs(side) < 1e-8) continue;
     const sign = Math.sign(side);
     const before: Drawable[] = [];
