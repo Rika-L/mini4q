@@ -475,7 +475,9 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
   // 记录端口接上的模块对：闭合后首尾也许不是首尾相接，不能只跳过第 1 个和最后 1 个
   const joined = new Set<string>();
   // 同一接合点内的端口才可能接上；按根节点分组后组内比较，避免全局 O(n²) 扫描。
-  for (const indices of groupByRoot(ports.length, merged.find.bind(merged))) {
+  // 分组只算一次，后面的成环高度差也复用。
+  const rootGroups = groupByRoot(ports.length, merged.find.bind(merged));
+  for (const indices of rootGroups) {
     for (let i = 0; i < indices.length; i++) {
       for (let j = i + 1; j < indices.length; j++) {
         const a = ports[indices[i]!]!.index;
@@ -500,7 +502,7 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
     return port.end === "entry" ? piece.entry.z : piece.exit.z;
   };
   let heightDiff = 0;
-  for (const indices of groupByRoot(ports.length, merged.find.bind(merged))) {
+  for (const indices of rootGroups) {
     for (let i = 0; i < indices.length; i++) {
       for (let j = i + 1; j < indices.length; j++) {
         const first = ports[indices[i]!]!;
