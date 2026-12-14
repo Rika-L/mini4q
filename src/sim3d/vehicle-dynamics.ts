@@ -245,11 +245,12 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
     // making scrub vanish at 240 Hz but be strong at 60 Hz. The real delta is
     // linear in dt and makes high-speed slides cost noticeably more speed.
     const scrubEnergy = 0.5 * mass * (beforeLateralSpeedSquared - afterLateralSpeedSquared);
-    const scrubSpeedLoss = 0.2 * scrubEnergy / (mass * Math.max(0.1, Math.abs(forwardSpeed)));
+    const forwardMagnitude = Math.abs(forwardSpeed);
+    const scrubSpeedLoss = 0.2 * scrubEnergy / (mass * Math.max(0.1, forwardMagnitude));
     // Dissipation can remove at most the motion that exists: cap the loss at
     // |forwardSpeed| so scrub can never reverse a braked car that the earlier
     // no-reverse guard had already brought almost to a stop.
-    const appliedLoss = Math.min(scrubSpeedLoss, gripLimit * dt, Math.abs(forwardSpeed));
+    const appliedLoss = Math.min(scrubSpeedLoss, gripLimit * dt, forwardMagnitude);
     forwardSpeed -= Math.sign(forwardSpeed) * appliedLoss;
   }
   // Scrub is dissipative: it must never push the car past the speed envelope.
