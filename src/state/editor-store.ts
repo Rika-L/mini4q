@@ -1047,12 +1047,12 @@ export const useEditorStore = create<EditorState>()(
         finishDragOfSelected(get);
         const { track } = get();
         const indices = get().selectedIndices();
-        let next = track;
+        const patches: Array<[string, PiecePatch]> = [];
         for (const index of indices) {
-          const piece = next.pieces[index];
-          if (!piece) continue;
-          next = updatePiece(next, piece.uid, { turn: normalizeAngle(turn) });
+          const piece = track.pieces[index];
+          if (piece) patches.push([piece.uid, { turn: normalizeAngle(turn) }]);
         }
+        const next = updatePieces(track, patches);
         if (next !== track) set({ track: next });
       },
 
@@ -1096,11 +1096,11 @@ export const useEditorStore = create<EditorState>()(
         const indices = get().selectedIndices();
         if (indices.length > 1) {
           const { track } = get();
-          let next = track;
-          for (const i of indices) {
-            const piece = next.pieces[i]!;
-            next = updatePiece(next, piece.uid, { flip: !piece.flip, autoTurn: false });
-          }
+          const patches: Array<[string, PiecePatch]> = indices.map((index) => [
+            track.pieces[index]!.uid,
+            { flip: !track.pieces[index]!.flip, autoTurn: false },
+          ]);
+          const next = updatePieces(track, patches);
           set({ track: next });
           return;
         }
@@ -1118,11 +1118,12 @@ export const useEditorStore = create<EditorState>()(
         };
         const indices = get().selectedIndices();
         if (indices.length > 1) {
-          let next = current;
-          for (const i of indices) {
-            const piece = next.pieces[i]!;
-            if (reversible(piece.uid)) next = updatePiece(next, piece.uid, { reverse: !piece.reverse });
+          const patches: Array<[string, PiecePatch]> = [];
+          for (const index of indices) {
+            const piece = current.pieces[index]!;
+            if (reversible(piece.uid)) patches.push([piece.uid, { reverse: !piece.reverse }]);
           }
+          const next = updatePieces(current, patches);
           set({ track: next });
           return;
         }
@@ -1140,14 +1141,14 @@ export const useEditorStore = create<EditorState>()(
         const { track } = get();
         const flip = mode === "right";
         // 多选：只设置选区内弯道的转向模式；直道等没有转向概念，写入 flip 只会产生无意义数据。
-        let next = track;
+        const patches: Array<[string, PiecePatch]> = [];
         for (const i of indices) {
-          const piece = next.pieces[i]!;
+          const piece = track.pieces[i]!;
           const def = getPieceDef(piece.defId);
           if (!def || !isTurningPath(def.path)) continue;
-          next = updatePiece(next, piece.uid, { autoTurn: mode === "auto", flip });
+          patches.push([piece.uid, { autoTurn: mode === "auto", flip }]);
         }
-        set({ track: next });
+        set({ track: updatePieces(track, patches) });
       },
 
       undo: () => {
