@@ -18,10 +18,9 @@ interface FaceNode {
   neighbors: number[];
 }
 
-const scale = (value: Vec3, factor: number): Vec3 => ({ x: value.x * factor, y: value.y * factor, z: value.z * factor });
-const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const distance2D = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.z - b.z);
 const ORIGIN: Vec3 = { x: 0, y: 0, z: 0 };
+const walkHeadingScratch: Vec3 = { x: 0, y: 0, z: 0 };
 const scorePosition: Vec3 = { x: 0, y: 0, z: 0 };
 const scoreDistance = (point: Vec3): number => {
   const dx = point.x - scorePosition.x;
@@ -314,13 +313,23 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
   const points: Vec3[] = [nodes[start]!.center];
   const visited = new Set<number>([start]);
   let current = start;
-  let heading = sub(nodes[start]!.exit, nodes[start]!.entry);
+  const heading = walkHeadingScratch;
+  const startExit = nodes[start]!.exit;
+  const startEntry = nodes[start]!.entry;
+  heading.x = startExit.x - startEntry.x;
+  heading.y = startExit.y - startEntry.y;
+  heading.z = startExit.z - startEntry.z;
   let headingLength = distance2D(ORIGIN, heading);
   if (headingLength < 1e-6) {
-    heading = { x: 1, y: 0, z: 0 };
+    heading.x = 1;
+    heading.y = 0;
+    heading.z = 0;
     headingLength = 1;
   }
-  heading = scale(heading, 1 / headingLength);
+  const initialScale = 1 / headingLength;
+  heading.x *= initialScale;
+  heading.y *= initialScale;
+  heading.z *= initialScale;
 
   for (let step = 0; step < 4000; step++) {
     const node = nodes[current]!;
@@ -342,9 +351,16 @@ function walk(nodes: FaceNode[], start: number): Vec3[] {
     if (next < 0 || bestScore < -0.2) break;
     const previous = node.center;
     const other = nodes[next]!;
-    heading = sub(other.center, previous);
-    const headingLength = distance2D(ORIGIN, heading);
-    if (headingLength > 1e-6) heading = scale(heading, 1 / headingLength);
+    heading.x = other.center.x - previous.x;
+    heading.y = other.center.y - previous.y;
+    heading.z = other.center.z - previous.z;
+    const stepLength = distance2D(ORIGIN, heading);
+    if (stepLength > 1e-6) {
+      const stepScale = 1 / stepLength;
+      heading.x *= stepScale;
+      heading.y *= stepScale;
+      heading.z *= stepScale;
+    }
     points.push(other.center);
     visited.add(next);
     current = next;
