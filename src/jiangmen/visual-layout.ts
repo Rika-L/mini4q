@@ -2,7 +2,7 @@
  * buildTrackVisualScene 使用的视觉布局辅助。
  * 包含横坡弯道重新求解、端口缝旋转对齐、断崖掉落端口与跨层交叉区检测。
  */
-import type { KLCatalogDef } from "./types";
+import type { KLCatalogDef, KLConnection } from "./types";
 import { catalog } from "./catalog";
 import { solveTrackLayoutTS } from "./geometry";
 import { ROAD_PRINT_LABELS } from "./road-print";
@@ -386,7 +386,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const startLetter = labels.some(([text]: [string, number]) => text === "A") ? "A" : "B";
   const letterMap = new Map<string, string>();
   const adjacency = new Map<string, any[]>((layout.modules || []).map((item: Module) => [item.id, []]));
-  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
+  for (const connection of (layout.connections || []).filter((item: KLConnection) => item.connected)) {
     adjacency.get(connection.from)?.push(connection.to);
     adjacency.get(connection.to)?.push(connection.from);
   }
@@ -940,7 +940,7 @@ export function prepareVisualLayout(layout: any) {
     if (bucket) bucket.push(mesh);
   }
   const adjacency = new Map<string, any[]>(visitedModules.modules.map((module: Module) => [module.id, []]));
-  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
+  for (const connection of (layout.connections || []).filter((item: KLConnection) => item.connected)) {
     const ownPort = connection.fromPort || "outlet";
     const otherPort = connection.toPort || "inlet";
     adjacency.get(connection.from)?.push({ id: connection.to, ownPort, otherPort });
