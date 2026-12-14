@@ -449,7 +449,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
       queue.push(next);
     }
   }
-  return letterMap.get(module.id) ?? (defs[module.catalogId] as any)?.label;
+  return letterMap.get(module.id) ?? defs[module.catalogId]?.label;
 }
 
 const bankedVisualCache = new WeakMap<any, any>();
