@@ -703,6 +703,8 @@ export function bankedCurveVisuals(layout: any) {
         const toMeshes = meshesAt(to);
         const fromIndex = fromPort === "inlet" ? 0 : -1;
         const toIndex = toPort === "outlet" ? -1 : 0;
+        const atFrom = (points: Point[]) => points[fromIndex === 0 ? 0 : points.length - 1]!;
+        const atTo = (points: Point[]) => points[toIndex === 0 ? 0 : points.length - 1]!;
         const isCrossing = CROSSING_CATALOG_IDS.has(fromModule.catalogId) || CROSSING_CATALOG_IDS.has(toModule.catalogId);
         const mirrored = fromPort === toPort !== (Boolean(fromModule.mirrored) !== Boolean(toModule.mirrored));
         const pairings = isCrossing
@@ -713,8 +715,8 @@ export function bankedCurveVisuals(layout: any) {
                     lane,
                     side,
                     distance:
-                      distance(mesh.left.at(fromIndex), other[side].at(toIndex)) +
-                      distance(mesh.right.at(fromIndex), other[side === "left" ? "right" : "left"].at(toIndex)),
+                      distance(atFrom(mesh.left), atTo(other[side])) +
+                      distance(atFrom(mesh.right), atTo(other[side === "left" ? "right" : "left"])),
                   })),
                 )
                 .sort((a: any, b: any) => a.distance - b.distance)[0],
@@ -724,11 +726,11 @@ export function bankedCurveVisuals(layout: any) {
               side: mirrored ? "right" : "left",
             }));
 
-        const firstLeft = fromMeshes[0]!.left.at(fromIndex)!;
-        const firstRight = fromMeshes[0]!.right.at(fromIndex)!;
+        const firstLeft = atFrom(fromMeshes[0]!.left);
+        const firstRight = atFrom(fromMeshes[0]!.right);
         const before = { x: firstRight.x - firstLeft.x, y: firstRight.y - firstLeft.y, z: firstRight.z - firstLeft.z };
-        const chosen = toMeshes[pairings[0]!.lane]![pairings[0]!.side].at(toIndex)!;
-        const chosenOther = toMeshes[pairings[0]!.lane]![pairings[0]!.side === "left" ? "right" : "left"].at(toIndex)!;
+        const chosen = atTo(toMeshes[pairings[0]!.lane]![pairings[0]!.side]);
+        const chosenOther = atTo(toMeshes[pairings[0]!.lane]![pairings[0]!.side === "left" ? "right" : "left"]);
         const after = { x: chosenOther.x - chosen.x, y: chosenOther.y - chosen.y, z: chosenOther.z - chosen.z };
         const beforeLength = Math.hypot(before.x, before.y, before.z);
         const afterLength = Math.hypot(after.x, after.y, after.z);
@@ -755,9 +757,9 @@ export function bankedCurveVisuals(layout: any) {
         };
         const aligned = fromMeshes.every((mesh: Mesh, lane: number) =>
           MESH_SIDES.every((side) => {
-            const source = mesh[side].at(fromIndex)!;
+            const source = atFrom(mesh[side]);
             const pairing = pairings[lane]!;
-            const other = toMeshes[pairing.lane]![side === pairing.side ? "left" : "right"].at(toIndex)!;
+            const other = atTo(toMeshes[pairing.lane]![side === pairing.side ? "left" : "right"]);
             const target = rotate(other);
             return distance(source, target) < 0.001;
           }),
