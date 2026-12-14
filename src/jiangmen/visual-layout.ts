@@ -624,8 +624,12 @@ export function bankedCurveVisuals(layout: any) {
         const fromIsMoved = moved.has(from) && !moved.has(to);
         const fromIsUnmovedSlope = !isAngleBankCatalogId(oldModuleIds.get(from)!.catalogId) && !moved.has(from) && isAngleBankCatalogId(oldModuleIds.get(to)!.catalogId);
         if (fromIsMoved || fromIsUnmovedSlope) {
-          [from, to] = [to, from];
-          [fromPort, toPort] = [toPort, fromPort];
+          const swapId = from;
+          from = to;
+          to = swapId;
+          const swapPort = fromPort;
+          fromPort = toPort;
+          toPort = swapPort;
         }
         const fromModule = oldModuleIds.get(from)!;
         const toModule = oldModuleIds.get(to)!;
