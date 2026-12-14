@@ -1097,13 +1097,18 @@ export function prepareVisualLayout(layout: any) {
 
 function prepareVisualLayoutUncached(layout: any) {
   const visitedModules = bankedCurveVisuals(layout);
-  const moduleMap = new Map<string, Module>(visitedModules.modules.map((module: Module) => [module.id, module]));
-  const meshMap = new Map<string, Mesh[]>(visitedModules.modules.map((module: Module) => [module.id, []]));
+  const moduleMap = new Map<string, Module>();
+  const meshMap = new Map<string, Mesh[]>();
+  for (const module of visitedModules.modules as Module[]) {
+    moduleMap.set(module.id, module);
+    meshMap.set(module.id, []);
+  }
   for (const mesh of visitedModules.meshes as Mesh[]) {
     const bucket = meshMap.get(mesh.moduleId);
     if (bucket) bucket.push(mesh);
   }
-  const adjacency = new Map<string, any[]>(visitedModules.modules.map((module: Module) => [module.id, []]));
+  const adjacency = new Map<string, any[]>();
+  for (const module of visitedModules.modules as Module[]) adjacency.set(module.id, []);
   for (const connection of layout.connections || []) {
     if (!connection.connected) continue;
     const ownPort = connection.fromPort || "outlet";
