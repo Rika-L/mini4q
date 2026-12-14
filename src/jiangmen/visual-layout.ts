@@ -947,7 +947,7 @@ export function prepareVisualLayout(layout: any) {
     adjacency.get(connection.to)?.push({ id: connection.from, ownPort: otherPort, otherPort: ownPort });
   }
 
-  const cliffCuts: any[] = [];
+  const cliffCuts: Array<{ id: string; port: string }> = [];
   const dropped = new Set<string>();
   for (const connection of layout.dropConnections || []) {
     adjacency.get(connection.from)?.push({ id: connection.to, ownPort: connection.fromPort, otherPort: connection.toPort, drop: true });
