@@ -46,7 +46,7 @@ function resolvePath(def: KLCatalogDef): { path: PathPoint[]; heights: number[] 
   const localPath = def.localPath;
   const cumulative = [0];
   for (let i = 1; i < localPath.length; i++) cumulative.push(cumulative[i - 1]! + distance(localPath[i - 1]!, localPath[i]!));
-  const total = cumulative.at(-1) || 1;
+  const total = cumulative[cumulative.length - 1] || 1;
   const pathT = cumulative.map((value) => value / total);
   const elevation = def.elevation;
   const elevationT = elevation.map((item) => item.t);
@@ -219,7 +219,7 @@ export function solveTrackLayoutTS(
     };
     const outlet = {
       ...outletAt,
-      z: localHeights.at(-1)!,
+      z: localHeights[localHeights.length - 1]!,
       pitch: def.outlet.pitch ?? 0,
       heading: rotation + def.outlet.heading,
       connector: def.outlet.connector,
