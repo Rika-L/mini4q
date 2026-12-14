@@ -79,6 +79,14 @@ function paletteColor(value: number): string {
 
 /** 起点五条车道由左到右依次：白、黄、红、蓝、绿 */
 const START_COLORS = ["#F7F6F2", "#E9D965", "#E97075", "#60A7DE", "#69B890"];
+/** 高度色板名到目标色的映射，替代多段三元比较。 */
+const HEIGHT_PALETTE_TARGETS: Record<string, string> = {
+  "light-green": "#9FDDB8",
+  blue: "#65A5EF",
+  yellow: "#E4D85B",
+  orange: "#EEA154",
+  purple: "#CBB3ED",
+};
 
 /**
  * surfaceColor 保留 projectHeightColor 注入点。
@@ -100,18 +108,7 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
   const ratio = peak > 0 ? clamp01(z / peak) : 0;
   const palette = shape.heightPalette;
   if (palette) {
-    const target =
-      palette === "light-green"
-        ? "#9FDDB8"
-        : palette === "blue"
-          ? "#65A5EF"
-          : palette === "yellow"
-            ? "#E4D85B"
-            : palette === "orange"
-              ? "#EEA154"
-              : palette === "purple"
-                ? "#CBB3ED"
-                : null;
+    const target = HEIGHT_PALETTE_TARGETS[palette] ?? null;
     if (target) return mix("#F6F5F0", target, ratio);
   }
 
