@@ -80,6 +80,8 @@ const LABEL_MIN_SCALE = 0.4;
 const EMPTY_POINTS: readonly Point[] = [];
 const snapSinglePoint: Point[] = [{ x: 0, y: 0 }];
 const snapPointScratch: Point = { x: 0, y: 0 };
+const HINT_DASH: number[] = [4, 3];
+const NO_DASH: number[] = [];
 const labelObstacleScratch: Rect[] = [];
 /** 难点标签项与bounds跨帧复用：layoutLabels 只读入参、返回新盒子，不保留这些对象。 */
 const labelItemPool: LabelItem[] = [];
@@ -132,12 +134,12 @@ export function drawTrack(
     if (snapPoints.some((p) => p.x === point.x && p.y === point.y)) continue;
     const at = worldToScreen(camera, point, size, snapPointScratch);
     ctx.beginPath();
-    ctx.setLineDash([4, 3]);
+    ctx.setLineDash(HINT_DASH);
     ctx.arc(at.x, at.y, 11, 0, Math.PI * 2);
     ctx.strokeStyle = COLORS.snap;
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.setLineDash(NO_DASH);
   }
   if (options.watermark) {
     ctx.font = `13px ${FONT}`;
