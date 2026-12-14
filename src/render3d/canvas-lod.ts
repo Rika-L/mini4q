@@ -53,18 +53,19 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   }
 
   // 重要面仍可能超限，按原顺序等距抽样，保证空间分布均匀
-  const pick = (list: KLVisualFace[], limit: number) => {
-    if (list.length <= limit) return list;
+  const fillPicked = (list: KLVisualFace[], limit: number) => {
+    if (list.length <= limit) {
+      for (const face of list) pickedFaces.push(face);
+      return;
+    }
     const step = list.length / limit;
-    const out: KLVisualFace[] = [];
-    for (let i = 0; i < limit; i++) out.push(list[Math.floor(i * step)]!);
-    return out;
+    for (let i = 0; i < limit; i++) pickedFaces.push(list[Math.floor(i * step)]!);
   };
 
   const remaining = Math.max(0, maxFaces - important.length);
   pickedFaces.length = 0;
-  for (const face of pick(important, maxFaces)) pickedFaces.push(face);
-  for (const face of pick(rest, remaining)) pickedFaces.push(face);
+  fillPicked(important, maxFaces);
+  fillPicked(rest, remaining);
   const kept = pickedFaces.slice();
 
   const lines: typeof visual.lines = [];
