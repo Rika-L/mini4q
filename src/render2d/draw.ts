@@ -220,7 +220,7 @@ function drawChallengeLabels(
   labelBoundsScratch.w = size.width - 8;
   labelBoundsScratch.h = size.height - 8;
   const boxes = layoutLabels(items, (text) => ctx.measureText(text).width, obstacles, { bounds: labelBoundsScratch });
-  for (const box of boxes) drawLabelBox(ctx, box);
+  for (let boxIndex = 0; boxIndex < boxes.length; boxIndex++) drawLabelBox(ctx, boxes[boxIndex]!);
 }
 
 function drawLabelBox(ctx: CanvasRenderingContext2D, box: LabelBox) {
