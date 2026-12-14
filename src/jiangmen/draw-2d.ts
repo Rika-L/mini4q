@@ -59,7 +59,14 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 function append<T>(...lists: T[][]): T[] {
-  return ([] as T[]).concat(...lists);
+  let total = 0;
+  for (const list of lists) total += list.length;
+  const result: T[] = new Array(total);
+  let offset = 0;
+  for (const list of lists) {
+    for (const item of list) result[offset++] = item;
+  }
+  return result;
 }
 
 export function createCanvasTransform(
