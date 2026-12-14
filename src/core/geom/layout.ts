@@ -226,20 +226,31 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
   const merged = new DisjointSet(ports.length);
   // 空间哈希：距离 ≤ PORT_JOIN_DISTANCE 的端口必然落在同一桶或相邻桶，
   // 用网格代替 O(n²) 双重循环。桶大小取容差本身，只需检查 3×3 邻域。
-  const buckets = new Map<string, number[]>();
-  const key = (gx: number, gy: number) => `${gx},${gy}`;
+  // 二维嵌套 Map：按整数格坐标分桶，不用字符串键，避免每个端口 9 次邻域查询各分配一个字符串；
+  // 整数直接作键不存在编码碰撞问题（不同于把两维压进一个 number）。
+  const buckets = new Map<number, Map<number, number[]>>();
+  const bucketAt = (gx: number, gy: number): number[] | undefined => buckets.get(gx)?.get(gy);
   ports.forEach((port, id) => {
-    const k = key(Math.floor(port.x / PORT_JOIN_DISTANCE), Math.floor(port.y / PORT_JOIN_DISTANCE));
-    const list = buckets.get(k) ?? [];
+    const gx = Math.floor(port.x / PORT_JOIN_DISTANCE);
+    const gy = Math.floor(port.y / PORT_JOIN_DISTANCE);
+    let column = buckets.get(gx);
+    if (!column) {
+      column = new Map();
+      buckets.set(gx, column);
+    }
+    let list = column.get(gy);
+    if (!list) {
+      list = [];
+      column.set(gy, list);
+    }
     list.push(id);
-    buckets.set(k, list);
   });
   ports.forEach((a, i) => {
     const gx = Math.floor(a.x / PORT_JOIN_DISTANCE);
     const gy = Math.floor(a.y / PORT_JOIN_DISTANCE);
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
-        for (const j of buckets.get(key(gx + dx, gy + dy)) ?? []) {
+        for (const j of bucketAt(gx + dx, gy + dy) ?? []) {
           if (j <= i) continue; // 每对只处理一次
           const b = ports[j]!;
           if (!withinPortJoin(a.x, a.y, b.x, b.y)) continue;
