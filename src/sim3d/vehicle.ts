@@ -195,6 +195,12 @@ export class VehicleSimulation {
   private frameWallContacts = 0;
   private frameWallImpulse = 0;
   private prevStepPose: { position: Vec3; yaw: number; pitch: number; roll: number } | null = null;
+  private readonly prevStepPoseScratch: { position: Vec3; yaw: number; pitch: number; roll: number } = {
+    position: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+  };
 
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
     this.world = new CollisionWorld(scene);
@@ -338,12 +344,14 @@ export class VehicleSimulation {
     while (this.accumulator >= FIXED_STEP) {
       this.accumulator -= FIXED_STEP;
       const state = this.state;
-      this.prevStepPose = {
-        position: { ...state.position },
-        yaw: state.yaw,
-        pitch: state.pitch,
-        roll: state.roll,
-      };
+      const previous = this.prevStepPoseScratch;
+      previous.position.x = state.position.x;
+      previous.position.y = state.position.y;
+      previous.position.z = state.position.z;
+      previous.yaw = state.yaw;
+      previous.pitch = state.pitch;
+      previous.roll = state.roll;
+      this.prevStepPose = previous;
       this.step(FIXED_STEP, events);
     }
     return events;
@@ -398,7 +406,8 @@ export class VehicleSimulation {
   private step(dt: number, events: VehicleEvent[]): void {
     const state = this.state;
     const params = this.params;
-    const previousPosition = { ...state.position };
+    const previousPositionX = state.position.x;
+    const previousPositionZ = state.position.z;
     const previousYaw = state.yaw;
     const hasPreviousVelocityHeading = Math.hypot(state.velocity.x, state.velocity.z) > 0.1;
     const previousVelocityHeading = hasPreviousVelocityHeading
@@ -800,7 +809,7 @@ export class VehicleSimulation {
     }
 
     state.speed = length(state.velocity);
-    state.distance += Math.hypot(state.position.x - previousPosition.x, state.position.z - previousPosition.z);
+    state.distance += Math.hypot(state.position.x - previousPositionX, state.position.z - previousPositionZ);
     // Report the real yaw rate the chassis underwent this step. Dynamics,
     // guide steering, wall rollers and the reverse-recovery guard all rotate
     // yaw; using only the dynamics term makes visual lean and telemetry
