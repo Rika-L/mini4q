@@ -35,6 +35,11 @@ describe("extraSelectedUids", () => {
     expect(extraSelectedUids(selection as never, pieces, "a")).toEqual(["c"]);
   });
 
+  it("忽略越界的有限额外点，避免读取空模块抛错", () => {
+    const selection = { anchor: 0, head: 0, extra: [1, -1, 4, 999] };
+    expect(extraSelectedUids(selection as never, pieces, "a")).toEqual(["b"]);
+  });
+
   it("连续区间端点非法或越界时钳制到模块范围，不读取空项", () => {
     expect(extraSelectedUids({ anchor: -50, head: 2.8 }, pieces, null)).toEqual(["a", "b", "c"]);
     expect(extraSelectedUids({ anchor: 1.2, head: 99 }, pieces, null)).toEqual(["b", "c", "d"]);

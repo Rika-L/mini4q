@@ -22,7 +22,9 @@ export function extraSelectedUids(selection: Selection | null, pieces: Track["pi
   const extraIndices = selection.extra ?? [];
   for (let indexPosition = 0; indexPosition < extraIndices.length; indexPosition++) {
     const index = extraIndices[indexPosition]!;
-    if (Number.isInteger(index)) seen.add(index);
+    // extra 也可能来自持久化状态；非整数或越界下标会在下面读取 pieces 之外的
+    // undefined 并在 .uid 处抛错，必须连同连续区间端点一起做范围校验。
+    if (Number.isInteger(index) && index >= 0 && index < pieces.length) seen.add(index);
   }
   const result: string[] = [];
   for (const index of seen) {
