@@ -1,3 +1,4 @@
+- [x] S623. 跟随相机时间常数防御非法值：stepFollowCameraYaw 校验了 maxYawRate/teleportThreshold 却信任 yawTimeConstant，NaN/负数会让 smoothFactor 回退瞬移、逐帧硬跳朝向；非法值回退默认 0.25s 并补回归，88 项相机/物理测试与 tsc 通过。
 - [x] S622. 下载链接失败也释放 blob URL：downloadBlob 在 try 之外创建 <a> 并设置 href/download，DOM 异常时 URL.createObjectURL 申请的 object URL 永远不会 revoke、持续占内存；链接创建纳入 try/finally 并补回归，5 项下载测试与 tsc 通过。
 - [x] S621. 布局统计跳过非法长度：computeStats 直接累加 def.lapLength/length，导入目录里 NaN/Infinity 会让 totalLength/centerlineLength 变成 NaN、污染导出说明与性能面板；逐项跳过非有限/非正值并补回归，10 项布局/几何测试与 tsc 通过。
 - [x] S620. 车道面拆分防御非法宽度：splitLaneSurfaces 直接以 trackWidth/laneCount 相除，非法宽度或车道数会让车道比例变成 NaN 污染整块路面几何，非有限 gap 也会写进采样；非法宽度/车道数返回空列表、非法 gap 回退 0 并补回归，25 项几何测试与 tsc 通过。

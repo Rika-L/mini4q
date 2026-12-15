@@ -139,7 +139,8 @@ export function stepFollowCameraYaw(
   if (!Number.isFinite(delta) || delta < 0) return angleDelta(0, state.yaw);
   const requestedThreshold = options.teleportThreshold ?? Math.PI / 2;
   const teleportThreshold = Number.isFinite(requestedThreshold) && requestedThreshold >= 0 ? requestedThreshold : Math.PI / 2;
-  const yawTimeConstant = options.yawTimeConstant ?? 0.25;
+  const requestedTimeConstant = options.yawTimeConstant ?? 0.25;
+  const yawTimeConstant = Number.isFinite(requestedTimeConstant) && requestedTimeConstant > 0 ? requestedTimeConstant : 0.25;
   const requestedRate = options.maxYawRate ?? 8;
   const maxYawRate = Number.isFinite(requestedRate) && requestedRate > 0 ? requestedRate : 8;
   const normalizedYaw = angleDelta(0, state.yaw);
