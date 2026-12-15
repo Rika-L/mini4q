@@ -82,4 +82,10 @@ describe("文件大小格式化", () => {
     expect(formatBytes(12.7)).toBe("13 B");
     expect(formatBytes(1023.6)).toBe("1024 B");
   });
+
+  it("四舍五入进位到 1024 时提升显示单位，避免出现 1024.0 KB", () => {
+    expect(formatBytes(1024 * 1024 - 1)).toBe("1.0 MB");
+    expect(formatBytes(1024 ** 3 - 1)).toBe("1.0 GB");
+    expect(formatBytes(1024 ** 4 - 1)).toBe("1.0 TB");
+  });
 });

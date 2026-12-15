@@ -28,18 +28,21 @@ export interface TrackRepository {
 /** 把字节单位的文件大小等数字格式化为简短的文本 */
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-  if (bytes < 1024) return `${Math.round(bytes)} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  // 超大数值直接呈现科学计数法会挤占界面，按 PB/EB 继续分档并在极端值处封顶。
-  const terabyte = 1024 ** 4;
-  const petabyte = 1024 ** 5;
-  const exabyte = 1024 ** 6;
-  if (bytes < terabyte) return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
-  if (bytes < petabyte) return `${(bytes / terabyte).toFixed(1)} TB`;
-  if (bytes < exabyte) return `${(bytes / petabyte).toFixed(1)} PB`;
-  // 超过 Number.MAX_SAFE_INTEGER 后除以 exabyte 仍可能得到科学计数法，统一封顶为 1e6 EB。
-  return `${Number.isFinite(bytes / exabyte) ? Math.min(bytes / exabyte, 1e6).toFixed(1) : "0.0"} EB`;
+  const units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
+  // 按一位小数四舍五入后的值选单位：1048575 B 会先舍入成 1024.0 KB，
+  // 此时提升为 1.0 MB，避免界面出现「1024.0 KB」这类进位边界文案。
+  let unit = 0;
+  let scaled = bytes;
+  while (unit < units.length - 1) {
+    // 当前单位按一位小数显示是否已到 1024：是则升一级，否则停在当前单位。
+    if (Number(scaled.toFixed(1)) < 1024) break;
+    scaled /= 1024;
+    unit++;
+  }
+  if (unit === 0) return `${Math.round(scaled)} B`;
+  // 超过 Number.MAX_SAFE_INTEGER 后除以 exabyte 仍可能出现科学计数法，统一封顶为 1e6 EB。
+  const value = Number.isFinite(scaled) ? Math.min(scaled, 1e6) : 0;
+  return `${value.toFixed(1)} ${units[unit]}`;
 }
 
 export function sortByNewest(items: SavedTrackMeta[]): SavedTrackMeta[] {
