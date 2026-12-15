@@ -315,10 +315,13 @@ export class CorridorGuide {
     // Blend with the real heading when available so the target never points
     // back toward the dead end after an overshoot.
     const remaining = Math.max(0, lookahead - traveled);
+    const safeHeading = heading && Number.isFinite(heading.x) && Number.isFinite(heading.y) && Number.isFinite(heading.z)
+      ? heading
+      : null;
     const direction = hasLastStep
       ? { x: lastStepX, y: 0, z: lastStepZ }
-      : heading
-        ? { x: heading.x, y: 0, z: heading.z }
+      : safeHeading
+        ? { x: safeHeading.x, y: 0, z: safeHeading.z }
         : null;
     if (direction && Math.hypot(direction.x, direction.z) > 1e-6) {
       return {
