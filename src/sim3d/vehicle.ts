@@ -131,6 +131,12 @@ const roadFacePoseScratch: RoadFacePose = {
 function roadFacePose(face: KLVisualScene["faces"][number], out: RoadFacePose = roadFacePoseScratch): RoadFacePose | null {
   if (face.type !== "road" || (face.points?.length ?? 0) < 4) return null;
   const raw = face.points!;
+  // 出生面可能来自导入/调试数据；非有限顶点会让中心与航向变成 NaN，
+  // 进而把出生位姿永久写成 NaN。跳过这类面，让选面回退到有效候选。
+  for (let index = 0; index < 4; index++) {
+    const point = raw[index]!;
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) return null;
+  }
   const p0x = raw[0]!.x * UNIT_SCALE, p0y = (raw[0]!.z ?? 0) * UNIT_SCALE, p0z = raw[0]!.y * UNIT_SCALE;
   const p1x = raw[1]!.x * UNIT_SCALE, p1y = (raw[1]!.z ?? 0) * UNIT_SCALE, p1z = raw[1]!.y * UNIT_SCALE;
   const p2x = raw[2]!.x * UNIT_SCALE, p2y = (raw[2]!.z ?? 0) * UNIT_SCALE, p2z = raw[2]!.y * UNIT_SCALE;
