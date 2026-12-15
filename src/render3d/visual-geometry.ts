@@ -102,7 +102,7 @@ function parseColor(raw: string | undefined, fallback: string): { rgb: RGB; alph
   const cached = byFallback.get(fallback);
   if (cached) return cached;
   const parsed = parseColorUncached(raw, fallback);
-  if (colorCache.size < 2048) byFallback.set(fallback, parsed);
+  if (byFallback.size < 2048) byFallback.set(fallback, parsed);
   return parsed;
 }
 
