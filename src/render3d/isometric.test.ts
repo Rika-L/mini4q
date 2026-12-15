@@ -95,6 +95,20 @@ describe("固定视角投影", () => {
     expect(valid).toEqual([2, 0]);
   });
 
+  it("malformed faces and vertices do not interrupt the depth sort", () => {
+    const far = face("road", 0);
+    const near = face("road", 1);
+    const malformed = [
+      null,
+      { ...far, points: null },
+      { ...far, points: { length: 4 } },
+      { ...far, points: [far.points[0], null, far.points[2], far.points[3]] },
+    ];
+    const order = sortFaces([near, ...malformed, far] as never);
+    expect(new Set(order)).toEqual(new Set([0, 1, 2, 3, 4, 5]));
+    expect(order.indexOf(5)).toBeLessThan(order.indexOf(0));
+  });
+
   it("取景：整组点落进画布并居中", () => {
     const fit = fitProjection([{ x: 0, y: 0 }, { x: 10, y: 20 }], 110, 140, 5);
     expect(fit.scale).toBeCloseTo(6.5);

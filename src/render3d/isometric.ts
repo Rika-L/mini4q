@@ -95,11 +95,16 @@ export function sortFaces(faces: readonly Face[], projector: Projector = project
   const depths = new Float64Array(faces.length);
   for (let index = 0; index < faces.length; index++) {
     const face = faces[index]!;
+    if (!face || typeof face !== "object") continue;
+    const points: unknown = face.points;
+    if (!Array.isArray(points)) continue;
     let sum = 0;
-    for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
-      sum += projector.write(face.points[pointIndex]!, sortProjectedScratch).depth;
+    for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
+      const point = points[pointIndex] as Vec3 | undefined;
+      if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || !Number.isFinite(point[2])) continue;
+      sum += projector.write(point, sortProjectedScratch).depth;
     }
-    const meanDepth = face.points.length > 0 ? sum / face.points.length : 0;
+    const meanDepth = points.length > 0 ? sum / points.length : 0;
     depths[index] = Number.isFinite(meanDepth) ? meanDepth + layerBias(face.type) : 0;
   }
   const order: number[] = new Array(faces.length);
