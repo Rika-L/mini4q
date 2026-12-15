@@ -13,6 +13,8 @@ interface Command {
   label: string;
   detail: string;
   keywords?: string;
+  /** 构建命令时一次性生成的小写搜索文本，输入时直接匹配。 */
+  searchText?: string;
   disabled?: boolean;
   /** 禁用时显示的原因，避免用户不知道为什么不能执行 */
   disabledHint?: string;
@@ -117,7 +119,11 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
       keywords: `${def.id} ${def.name}`,
       run: () => useEditorStore.getState().addPiece(def.id),
     }));
-    return [...actions, ...pieces];
+    const all = [...actions, ...pieces];
+    for (const command of all) {
+      command.searchText = `${command.label} ${command.detail} ${command.keywords ?? ""}`.toLocaleLowerCase();
+    }
+    return all;
   }, [selectedUid, clipboardCount, multiSelectMode, colorMode, gridStep, track, canUndo, canRedo, onClearTrack, onSave, onSaveImage, onExportFile, onImportFile, onToggleIssues, onNextIssue, onToggleHelp]);
 
   const normalized = query.trim().toLocaleLowerCase();
@@ -127,7 +133,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
       return enabled.length > 0 ? enabled.slice(0, 12) : commands.slice(0, 12);
     }
     const matches = commands
-      .filter((command) => `${command.label} ${command.detail} ${command.keywords ?? ""}`.toLocaleLowerCase().includes(normalized))
+      .filter((command) => command.searchText!.includes(normalized))
       .slice(0, 20);
     const firstEnabled = matches.findIndex((command) => !command.disabled);
     return firstEnabled > 0 ? [matches[firstEnabled]!, ...matches.slice(0, firstEnabled), ...matches.slice(firstEnabled + 1)] : matches;
