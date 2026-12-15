@@ -318,8 +318,9 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
       const drop = height.height > 0 ? height.height : entryZ;
       return Number.isFinite(drop) ? -drop : 0;
     case "profile": {
+      // 自定义/导入定义可能携带损坏的采样点；与其余剖面类型一致，无法插值时按平坦路面处理。
+      if (!Array.isArray(height.samples) || height.samples.length < 2) return 0;
       const n = height.samples.length;
-      if (n < 2) return 0;
       // 调用方偶尔会传入浮点误差导致的越界比例或非法数值；直接索引会得到 NaN，
       // 越界外推也会产生超出剖面的高度。与其余剖面类型一致，把比例钳制到 [0,1]。
       const safeT = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;

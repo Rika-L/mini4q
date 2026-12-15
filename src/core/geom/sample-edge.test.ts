@@ -183,6 +183,12 @@ describe("几何采样边界", () => {
     expect(heightAt(profile, Number.NaN, 0)).toBe(0);
   });
 
+  it("profile 剖面采样点不是数组时按平坦路面处理", () => {
+    for (const samples of [undefined, null, {}, "abc"] as never[]) {
+      expect(heightAt({ kind: "profile", samples }, 0.5, 0)).toBe(0);
+    }
+  });
+
   it("高度剖面参数非有限时按平坦路面处理", () => {
     const invalid = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
     for (const rise of invalid) {
