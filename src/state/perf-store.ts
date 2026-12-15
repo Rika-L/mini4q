@@ -159,6 +159,11 @@ export const usePerfStore = create<PerfState>((set) => ({
       const length = Math.min(count, FRAME_WINDOW);
       if (length <= 0) return state;
       const start = count - length;
+      // 单个非法帧间隔会污染均值/P95，进而让 fps 变成 NaN 或 0；整批忽略，等下一批干净数据。
+      for (let index = start; index < count; index++) {
+        const value = intervals[index]!;
+        if (!Number.isFinite(value) || value <= 0) return state;
+      }
       const { avg, p95 } = summarize(intervals, length, start);
       return {
         frameMs: intervals[count - 1]!,

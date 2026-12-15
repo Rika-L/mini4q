@@ -59,6 +59,14 @@ describe("绘制耗时滑窗", () => {
     expect(state.avgFrameMs).toBeCloseTo(window.reduce((sum, value) => sum + value, 0) / window.length);
     expect(state.p95FrameMs).toBe(sorted[Math.floor(sorted.length * 0.95)]!);
   });
+
+  it("帧间隔含非有限值时整批忽略，不污染 fps", () => {
+    recordDraw(10, "2d");
+    const before = usePerfStore.getState();
+    reportFrameIntervals([16, 17, Number.NaN]);
+    reportFrameIntervals([16, -1, 17]);
+    expect(usePerfStore.getState()).toBe(before);
+  });
 });
 
 describe("measurePrepare", () => {
