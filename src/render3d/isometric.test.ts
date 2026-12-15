@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { buildPiecePreviewLayout } from "@/core/piece-preview";
+import { getPieceDef } from "@/core/catalog";
 import { plateFaces } from "./fixed-view";
 import type { Face } from "./geometry";
-import { fitProjection, sortFaces } from "./isometric";
+import { drawPieceIsometric, fitProjection, sortFaces } from "./isometric";
 
 function face(type: Face["type"], x: number): Face {
   return {
@@ -70,6 +72,31 @@ describe("固定视角投影", () => {
     expect(Number.isFinite(fit.scale)).toBe(true);
     expect(Number.isFinite(fit.offsetX)).toBe(true);
     expect(Number.isFinite(fit.offsetY)).toBe(true);
+  });
+});
+
+describe("drawPieceIsometric", () => {
+  it("非法画布尺寸或 dpr 不触碰画布", () => {
+    const layout = buildPiecePreviewLayout(getPieceDef("straight-full")!);
+    const ctx = {
+      setTransform: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      fillStyle: "",
+    } as unknown as CanvasRenderingContext2D;
+
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      expect(drawPieceIsometric(ctx, layout, bad, 160, 1)).toBe(false);
+      expect(drawPieceIsometric(ctx, layout, 200, bad, 1)).toBe(false);
+      expect(drawPieceIsometric(ctx, layout, 200, 160, bad)).toBe(false);
+    }
+    expect(ctx.setTransform).not.toHaveBeenCalled();
+    expect(ctx.fillRect).not.toHaveBeenCalled();
+    expect(ctx.moveTo).not.toHaveBeenCalled();
   });
 });
 

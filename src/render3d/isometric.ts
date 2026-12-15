@@ -158,6 +158,8 @@ export function drawPieceIsometric(
   dpr: number,
   mode: MeshColorMode = "height",
 ): boolean {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(dpr)) return false;
+  if (width <= 0 || height <= 0 || dpr <= 0) return false;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = SCENE_BACKGROUND;
   ctx.fillRect(0, 0, width, height);
