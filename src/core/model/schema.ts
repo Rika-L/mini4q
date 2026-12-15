@@ -35,8 +35,8 @@ const pieceDefSchema = z.object({
   kunlunId: z.string().optional(),
 });
 
-/** 控制字符（换行/制表/零宽等）会破坏顶栏单行显示、文件名和图片说明 */
-const SAFE_TEXT = /^[^\p{Cc}\p{Cf}]+$/u;
+/** 控制字符（换行/制表/零宽）与孤立代理项会破坏单行显示、文件名和图片说明；合法 emoji 是成对码点不受影响 */
+const SAFE_TEXT = /^[^\p{Cc}\p{Cf}\p{Cs}]+$/u;
 
 /**
  * 原型图/来源字段会进入 <img src> 与 <a href>。
