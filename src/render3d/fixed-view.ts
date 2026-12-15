@@ -174,6 +174,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     if (!Array.isArray(anchor) || anchor.length < 3 || !anchor.every((coordinate) => Number.isFinite(coordinate))) continue;
     const base = toScreen(project(anchor));
     if (!Number.isFinite(base.x) || !Number.isFinite(base.y)) continue;
+    const text = typeof label.text === "string" ? label.text : String(label.text ?? "");
     const lift = LABEL_LIFT[index % LABEL_LIFT.length]!;
     ctx.strokeStyle = LABEL_LINE;
     ctx.lineWidth = 1.4;
@@ -182,14 +183,14 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     ctx.lineTo(base.x, base.y - lift);
     ctx.stroke();
 
-    let textWidth = textWidths.get(label.text);
+    let textWidth = textWidths.get(text);
     if (textWidth === undefined) {
-      textWidth = ctx.measureText(label.text).width;
+      textWidth = ctx.measureText(text).width;
       if (textWidths.size >= 512) {
         const oldest = textWidths.keys().next().value;
         if (oldest !== undefined) textWidths.delete(oldest);
       }
-      textWidths.set(label.text, textWidth);
+      textWidths.set(text, textWidth);
     }
     const width = textWidth + LABEL_PADDING_X * 2;
     const left = base.x - width / 2;
@@ -201,7 +202,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = LABEL_TEXT;
-    ctx.fillText(label.text, left + LABEL_PADDING_X, top + LABEL_HEIGHT / 2);
+    ctx.fillText(text, left + LABEL_PADDING_X, top + LABEL_HEIGHT / 2);
   }
 }
 

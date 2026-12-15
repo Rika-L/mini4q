@@ -9,7 +9,10 @@ function recordingContext() {
   const target: Record<string, unknown> = {};
   const ctx = new Proxy(target, {
     get(_target, prop) {
-      if (prop === "measureText") return (text: string) => ({ width: text.length * 6 });
+      if (prop === "measureText") return (text: string) => {
+        calls.push(["measureText", text]);
+        return { width: text.length * 6 };
+      };
       return (...args: unknown[]) => {
         calls.push([prop, ...args]);
       };
@@ -154,6 +157,22 @@ describe("drawFixedView 缓存", () => {
     const numbers = result.calls.flatMap((call) => call.filter((arg): arg is number => typeof arg === "number"));
     expect(numbers.length).toBeGreaterThan(0);
     expect(numbers.every(Number.isFinite)).toBe(true);
+    expect(result.calls.some((call) => call[0] === "fillText" && call[1] === "好标注")).toBe(true);
+  });
+
+  it("非字符串标注文本会被规范化且不影响正常标注", () => {
+    const track = sampleTrack();
+    const withLabels: TrackFaces = {
+      ...track,
+      labels: [
+        { pieceUid: "bad", text: 42, anchor: [0, 0, 0] } as unknown as TrackFaces["labels"][number],
+        { pieceUid: "good", text: "好标注", anchor: [0, 0, 0] },
+      ],
+    };
+    const result = recordingContext();
+    expect(() => drawFixedView(result.ctx, withLabels, viewport, { selectedUid: null, showLabels: true })).not.toThrow();
+    const measured = result.calls.find((call) => call[0] === "measureText");
+    expect(measured?.[1]).toBe("42");
     expect(result.calls.some((call) => call[0] === "fillText" && call[1] === "好标注")).toBe(true);
   });
 });
