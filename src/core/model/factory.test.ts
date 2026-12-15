@@ -27,6 +27,14 @@ describe("赛道数据校验", () => {
     expect(createTrack({ name: "   " }).name).toBe("新建赛道");
   });
 
+  it("falls back to the default name when the template name is not a string", () => {
+    for (const name of [null, undefined, 123, {}, []] as unknown as string[]) {
+      const track = createTrack({ name });
+      expect(track.name).toBe("新建赛道");
+      expect(trackSchema.safeParse(track).success).toBe(true);
+    }
+  });
+
   it("非法日期参数回退到当前时间，不抛 RangeError", () => {
     const track = createTrack({ now: new Date(Number.NaN) });
     expect(trackSchema.safeParse(track).success).toBe(true);

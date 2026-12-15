@@ -32,10 +32,11 @@ export function createTrack(options: CreateTrackOptions = {}): Track {
   const timestamp = options.now ?? new Date();
   const now = (Number.isNaN(timestamp.getTime()) ? new Date() : timestamp).toISOString();
   const pieces = options.startDefId ? [createPiece(options.startDefId)] : [];
+  const name = typeof options.name === "string" ? sanitizeTrackName(options.name) : "";
   return trackSchema.parse({
     version: 1,
     id: createId(),
-    name: sanitizeTrackName(options.name ?? "新建赛道") || "新建赛道",
+    name: name || "新建赛道",
     rails: options.rails ?? 5,
     createdAt: now,
     updatedAt: now,
