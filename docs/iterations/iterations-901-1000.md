@@ -87,3 +87,4 @@
 - [x] S987. 事件计数容忍损坏的恢复基线：addEventCounts 对 NaN/负数/缺键基线执行 ++ 把统计污染成 NaN；仅接受非负有限基线否则从 0 起算，补 1 项测试、core+state 2361 项测试与 tsc 通过。
 - [x] S988. 场景构建跳过畸形网格点：buildTrackVisualSceneTS 对 null/非有限网格点在包围盒、墙面与颜色插值多处抛 TypeError 或生成 NaN；整条非法网格降级跳过，补 1 项测试、jiangmen 1536 项测试与 tsc 通过。
 - [x] S989. 难点标注容忍非有限相机中心：损坏包围盒配非有限相机中心让目标点与外方向变成 NaN，所有难点标签被丢弃；标注布局用有限中心回落并规范缩放，补 1 项测试、组件与 render2d 322 项测试及 tsc 通过。
+- [x] S991. 车体可见性选择器容忍畸形状态：selectVehicleModelVisible 对 null/基本类型状态读 cameraMode 抛 TypeError 中断渲染选择器；非对象回退车体可见，补 1 项测试、render3d 与 sim3d 415 项测试及 tsc 通过。
