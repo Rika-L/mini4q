@@ -60,4 +60,9 @@ describe("speedHistoryCsv", () => {
     const csv = speedHistoryCsv([5], [{ index: 0, type: "wall|landing" as never }]);
     expect(csv.split("\r\n")[1]).toBe("0,5.00,wall/landing");
   });
+
+  it("持久化数据里的非字符串事件类型被忽略，不抛错", () => {
+    const csv = speedHistoryCsv([5], [{ index: 0, type: 42 as never }]);
+    expect(csv.split("\r\n")[1]).toBe("0,5.00,");
+  });
 });
