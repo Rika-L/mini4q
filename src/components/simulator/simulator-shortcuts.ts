@@ -1,5 +1,16 @@
+import type { SimCameraMode } from "@/sim3d/freebody-types";
+
 /** 模拟器快捷键动作，供键盘事件解析与处理共用。 */
-export type SimulatorAction = "toggle" | "reset" | "clearStats" | null;
+export type SimulatorAction = "toggle" | "reset" | "clearStats" | "cycleCamera" | null;
+
+/** 相机模式循环顺序，与控制栏按钮顺序一致。 */
+const CAMERA_ORDER: SimCameraMode[] = ["orbit", "follow", "onboard"];
+
+/** 切到下一个相机模式，到末尾后回到开头。 */
+export function cycleCameraMode(current: SimCameraMode): SimCameraMode {
+  const index = CAMERA_ORDER.indexOf(current);
+  return CAMERA_ORDER[(index + 1 + CAMERA_ORDER.length) % CAMERA_ORDER.length]!;
+}
 
 /**
  * 把键盘事件解析成模拟器动作。使用 P/R/C 而非空格：
@@ -7,6 +18,7 @@ export type SimulatorAction = "toggle" | "reset" | "clearStats" | null;
  * - P：播放/暂停
  * - R：重置车辆
  * - C：清除统计
+ * - V：循环切换视角（环绕 → 跟随 → 小车视角）
  * 仅在 keydown 且非重复、不在输入框、不带修饰键时触发。
  */
 export function resolveSimulatorAction(
@@ -22,6 +34,7 @@ export function resolveSimulatorAction(
     case "p": return "toggle";
     case "r": return "reset";
     case "c": return "clearStats";
+    case "v": return "cycleCamera";
     default: return null;
   }
 }

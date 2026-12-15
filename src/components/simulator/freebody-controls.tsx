@@ -12,7 +12,7 @@ import { downloadBlob } from "@/lib/download-data-url";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { isParamsModified, parsePhysicsParams } from "@/sim3d/physics-params-io";
-import { resolveSimulatorAction } from "./simulator-shortcuts";
+import { cycleCameraMode, resolveSimulatorAction } from "./simulator-shortcuts";
 import { speedHistoryCsv } from "./speed-export";
 import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
@@ -108,6 +108,7 @@ export function FreeBodyControls() {
       if (action === "toggle") state.setPlaying(!state.playing);
       else if (action === "reset") state.reset();
       else if (action === "clearStats") state.clearStats();
+      else if (action === "cycleCamera") state.setCameraMode(cycleCameraMode(state.cameraMode));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -346,7 +347,7 @@ export function FreeBodyControls() {
           })()}
         </div>
       )}
-      <p className="mt-1.5 text-[10px] text-muted-foreground max-sm:hidden">快捷键：P 播放/暂停 · R 重置 · C 清统计</p>
+      <p className="mt-1.5 text-[10px] text-muted-foreground max-sm:hidden">快捷键：P 播放/暂停 · R 重置 · C 清统计 · V 切换视角</p>
     </div>
   );
 }
