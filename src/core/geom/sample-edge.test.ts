@@ -10,6 +10,9 @@ describe("几何采样边界", () => {
       expect(splitLaneSurfaces(samples, width)).toEqual([]);
     }
     expect(splitLaneSurfaces(samples, 100, 0)).toEqual([]);
+    for (const lanes of [0.5, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(splitLaneSurfaces(samples, 100, lanes)).toEqual([]);
+    }
     expect(splitLaneSurfaces(samples, 100, 5, Number.NaN)).toHaveLength(5);
   });
 
