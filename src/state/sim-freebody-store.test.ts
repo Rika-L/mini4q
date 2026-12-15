@@ -50,6 +50,18 @@ describe("free body sim store", () => {
     expect(store.getState()).toBe(before);
   });
 
+  it("advance 忽略非有限与负时间步", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.getState().advance(1.5);
+    expect(store.getState().time).toBe(1.5);
+    const before = store.getState();
+    store.getState().advance(Number.NaN);
+    store.getState().advance(Number.POSITIVE_INFINITY);
+    store.getState().advance(-1);
+    expect(store.getState()).toBe(before);
+  });
+
   it("clamps physics parameter updates to their supported range", () => {
     const store = useFreeBodySimStore;
     store.getState().resetParams();
