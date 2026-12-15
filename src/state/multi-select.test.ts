@@ -274,6 +274,22 @@ describe("多选与撤销", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([1, 3]);
     expect(useEditorStore.getState().selectedUid).toBe(uids[3]);
   });
+
+  it("撤销删除后恢复原选中模块", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[2]!);
+    store.toggleSelected(uids[1]!);
+    expect(store.selectedIndices()).toEqual([1, 2]);
+
+    store.removeSelected();
+    expect(useEditorStore.getState().track.pieces).toHaveLength(2);
+    useEditorStore.getState().undo();
+
+    expect(useEditorStore.getState().track.pieces).toHaveLength(4);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[2]);
+  });
 });
 
 describe("框选", () => {

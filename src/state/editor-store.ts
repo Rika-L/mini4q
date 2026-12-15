@@ -39,6 +39,13 @@ interface EditBatch {
 
 let editBatch: EditBatch | null = null;
 
+/** 删除操作前的选区快照：撤销删除时按 uid 恢复，避免删除时清空的选择永久丢失。 */
+interface DeletedSelection {
+  track: Track;
+  uids: string[];
+}
+let deletedSelection: DeletedSelection | null = null;
+
 function endEditBatch(): void {
   editBatch = null;
 }
@@ -1143,6 +1150,13 @@ export const useEditorStore = create<EditorState>()(
         if (!selectedUid) return;
         // 多选：删除整个选区；单选：保持原逻辑
         const indices = get().selectedIndices();
+        const removedUids = selectedUids(track, indices);
+        if (removedUids.size > 0) {
+          deletedSelection = {
+            track,
+            uids: track.pieces.filter((piece) => removedUids.has(piece.uid)).map((piece) => piece.uid),
+          };
+        }
         const nextTrack = indices.length > 1
           ? removePieces(track, selectedUids(track, indices))
           : removePiece(track, selectedUid);
@@ -1295,11 +1309,24 @@ export const useEditorStore = create<EditorState>()(
 
       undo: () => {
         useEditorStore.temporal.getState().undo();
-        dropMissingSelection();
+        const snapshot = deletedSelection;
+        if (snapshot && get().track === snapshot.track) {
+          const indices = new Map<string, number>();
+          get().track.pieces.forEach((piece, index) => indices.set(piece.uid, index));
+          const selected = snapshot.uids.map((uid) => indices.get(uid)).filter((index): index is number => index !== undefined);
+          if (selected.length > 0) {
+            const selection = selectionFromIndices(selected);
+            const primary = get().track.pieces[selection.head]!.uid;
+            set({ selection, selectedUid: primary });
+          }
+        } else {
+          dropMissingSelection();
+        }
       },
 
       redo: () => {
         useEditorStore.temporal.getState().redo();
+        if (deletedSelection && get().track !== deletedSelection.track) set({ selectedUid: null, selection: null, drag: null });
         dropMissingSelection();
       },
     }),
