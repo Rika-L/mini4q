@@ -37,5 +37,13 @@ export function formatBytes(bytes: number): string {
 export function sortByNewest(items: SavedTrackMeta[]): SavedTrackMeta[] {
   // 时间相等时必须返回 0：Array.prototype.sort 自 ES2019 起保证稳定，
   // 返回 -1 会把同一时间戳的赛道反序，导致列表在每次读取时顺序跳变。
-  return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const timestamps = new Map(items.map((item) => [item, Date.parse(item.updatedAt)]));
+  return [...items].sort((a, b) => {
+    const left = timestamps.get(a)!;
+    const right = timestamps.get(b)!;
+    const aValid = Number.isFinite(left);
+    const bValid = Number.isFinite(right);
+    if (aValid !== bValid) return aValid ? -1 : 1;
+    return right - left;
+  });
 }

@@ -28,6 +28,17 @@ describe("赛道列表排序", () => {
     const one = [meta("a", "2026-12-01T00:00:00Z")];
     expect(sortByNewest(one)).toEqual(one);
   });
+
+  it("非法时间按最早处理并保持原始顺序", () => {
+    const valid = meta("新", "2026-12-03T00:00:00Z");
+    const items = [
+      meta("非法1", "not-a-date"),
+      valid,
+      meta("非法2", Number.NaN.toString()),
+      meta("较早", "2026-12-01T00:00:00Z"),
+    ];
+    expect(sortByNewest(items).map((item) => item.id)).toEqual(["新", "较早", "非法1", "非法2"]);
+  });
 });
 
 describe("文件大小格式化", () => {
