@@ -65,6 +65,27 @@ describe("连续多选", () => {
     expect(useEditorStore.getState().selection).toBeNull();
   });
 
+  it("损坏的非数组 extra 不让 toggleSelected 抛异常", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    for (const extra of [null, 42, "bad", { length: 2 }]) {
+      useEditorStore.setState({ selection: { anchor: 1, head: 2, extra } as never });
+      expect(() => useEditorStore.getState().toggleSelected(uids[3]!)).not.toThrow();
+      expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2, 3]);
+    }
+  });
+
+  it("损坏的非数组 extra 不影响选区读取与撤销收尾", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    for (const extra of [null, 42, "bad", { length: 2 }]) {
+      useEditorStore.setState({ selection: { anchor: 1, head: 2, extra } as never, selectedUid: uids[1]! });
+      expect(() => useEditorStore.getState().selectedIndices()).not.toThrow();
+      expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2]);
+      // beginDrag 内部走 selectedIndicesOf；非数组 extra 不应中断拖拽准备。
+      expect(() => useEditorStore.getState().beginDrag(uids[2]!, { x: 0, y: 0 })).not.toThrow();
+      useEditorStore.getState().endDrag();
+    }
+  });
+
   it("选区端点或额外下标非法时钳制到有效整数下标", () => {
     const store = useEditorStore.getState();
     useEditorStore.setState({

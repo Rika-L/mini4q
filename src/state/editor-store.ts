@@ -639,7 +639,8 @@ export const useEditorStore = create<EditorState>()(
         // 选区可能来自未净化的持久化状态：extra 里混入越界/非整数下标时，
         // 下面把它当作合法 piece 下标读取 .uid 会抛错，或让 collapse 后的选区指向错误模块。
         const last = track.pieces.length - 1;
-        const extra = (selection.extra ?? []).filter((value) => Number.isInteger(value) && value >= 0 && value <= last);
+        const rawExtra = Array.isArray(selection.extra) ? selection.extra : [];
+        const extra = rawExtra.filter((value) => Number.isInteger(value) && value >= 0 && value <= last);
         const from = Math.min(selection.anchor, selection.head);
         const to = Math.max(selection.anchor, selection.head);
         const inRange = index >= from && index <= to;
@@ -877,7 +878,7 @@ export const useEditorStore = create<EditorState>()(
         const indices: number[] = [];
         for (let index = lo; index <= hi; index++) indices.push(index);
         const seen = new Set<number>(indices);
-        const extraIndices = selection.extra ?? [];
+        const extraIndices = Array.isArray(selection.extra) ? selection.extra : [];
         for (let extraPosition = 0; extraPosition < extraIndices.length; extraPosition++) {
           const index = extraIndices[extraPosition]!;
           if (!Number.isFinite(index)) continue;
@@ -1306,7 +1307,8 @@ function selectedIndicesOf(track: Track, selection: Selection | null, uid: strin
   const from = Math.min(selection.anchor, selection.head);
   const to = Math.max(selection.anchor, selection.head);
   const inRange = index >= from && index <= to;
-  const inExtra = selection.extra?.includes(index) ?? false;
+  const rawExtra = Array.isArray(selection.extra) ? selection.extra : [];
+  const inExtra = rawExtra.includes(index);
   if (!inRange && !inExtra) return [index];
   const last = track.pieces.length - 1;
   const seen = new Set<number>();
@@ -1316,7 +1318,7 @@ function selectedIndicesOf(track: Track, selection: Selection | null, uid: strin
     indices.push(i);
     seen.add(i);
   }
-  const extraIndices = selection.extra ?? [];
+  const extraIndices = rawExtra;
   for (let extraIndexPosition = 0; extraIndexPosition < extraIndices.length; extraIndexPosition++) {
     const extraIndex = extraIndices[extraIndexPosition]!;
     if (extraIndex < 0 || extraIndex > last || seen.has(extraIndex)) continue;
@@ -1358,8 +1360,9 @@ function dropMissingSelection() {
     } else {
       const anchor = Math.min(selection.anchor, last);
       const head = Math.min(selection.head, last);
+      const rawExtra = Array.isArray(selection.extra) ? selection.extra : [];
       useEditorStore.setState({
-        selection: { anchor, head, extra: (selection.extra ?? []).filter((index) => index >= 0 && index <= last) },
+        selection: { anchor, head, extra: rawExtra.filter((index) => index >= 0 && index <= last) },
         selectedUid: track.pieces[head]?.uid ?? null,
       });
     }
