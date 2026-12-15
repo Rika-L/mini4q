@@ -24,7 +24,8 @@ export function groupPiecesByCategory(catalog: PieceDef[], query: string, search
   const catalogCount = catalog.length;
   for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
     const def = catalog[defIndex]!;
-    if (!normalized || (searchIndex.get(def.id) ?? "").includes(normalized)) {
+    const indexed = searchIndex.get(def.id);
+    if (!normalized || (typeof indexed === "string" && indexed.includes(normalized))) {
       let bucket = byCategory.get(def.category);
       if (!bucket) byCategory.set(def.category, (bucket = []));
       bucket.push(def);

@@ -31,4 +31,15 @@ describe("piece library filter", () => {
     const found = groupPiecesByCategory(defs, heightLabel(featured), index).flatMap((group) => group.pieces);
     expect(found.map((def) => def.id)).toContain(featured.id);
   });
+
+  it("损坏的搜索索引被忽略，不中断整个零件库", () => {
+    const damagedIndex = new Map<string, string>([
+      [defs[0]!.id, 42 as never],
+      [defs[1]!.id, "valid search text"],
+    ]);
+    const subset = defs.slice(0, 2);
+    expect(() => groupPiecesByCategory(subset, "search", damagedIndex)).not.toThrow();
+    const found = groupPiecesByCategory(subset, "search", damagedIndex).flatMap((group) => group.pieces);
+    expect(found.map((def) => def.id)).toEqual([defs[1]!.id]);
+  });
 });
