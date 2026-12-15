@@ -50,4 +50,17 @@ describe("download helpers", () => {
     expect(() => downloadDataUrl("data:image/png;base64,AAA", "shot.png")).toThrow("detached");
     expect(dom.remove).toHaveBeenCalledTimes(1);
   });
+
+  it("创建链接失败时仍释放 blob object URL，避免内存泄漏", () => {
+    const revoke = vi.fn();
+    vi.useFakeTimers();
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:test", revokeObjectURL: revoke });
+    vi.stubGlobal("document", {
+      createElement: () => { throw new Error("no dom"); },
+    });
+    expect(() => downloadBlob(new Blob(["x"]), "track.json")).toThrow("no dom");
+    vi.runAllTimers();
+    expect(revoke).toHaveBeenCalledWith("blob:test");
+    vi.useRealTimers();
+  });
 });
