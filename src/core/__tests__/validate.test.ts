@@ -102,6 +102,16 @@ describe("高度校验", () => {
     expect(codes(withPieces("start", "cliff-ground"))).not.toContain("drop-too-high");
   });
 
+  it("非有限断崖高度不产生误导性错误或 Infinity 描述", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const issues = codes(withPieces("start", "cliff-15"), override("cliff-15", { height: { kind: "drop", height: bad } }));
+      expect(issues).not.toContain("drop-too-high");
+      for (const issue of analyzeTrack(withPieces("start", "cliff-15"), override("cliff-15", { height: { kind: "drop", height: bad } })).issues) {
+        expect(issue.message).not.toMatch(/NaN|Infinity/);
+      }
+    }
+  });
+
 });
 
 describe("重叠检测", () => {

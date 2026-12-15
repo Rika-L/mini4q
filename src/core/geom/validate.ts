@@ -122,6 +122,8 @@ function checkDrops(pieces: TrackLayout["pieces"]): Issue[] {
     const p = pieces[pieceIndex]!;
     const h = p.def?.height;
     if (!h || h.kind !== "drop" || h.height <= 0) continue;
+    // 导入数据的落差可能是 NaN/Infinity：无从判断高度是否足够，跳过校验而不是报误导性错误。
+    if (!Number.isFinite(h.height)) continue;
     if (p.entry.z < h.height - 0.5) {
       issues.push({
         code: "drop-too-high",
