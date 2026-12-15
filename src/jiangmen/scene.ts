@@ -591,8 +591,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const wallEnds = (moduleId: string, port: string) => {
     const groups = wallGroupsByModule.get(moduleId);
     if (!groups) return noWallEnds;
-    const bottomIndex = port === "inlet" ? 0 : 1;
-    const topIndex = port === "inlet" ? 3 : 2;
+    const atInlet = port === "inlet";
+    const bottomIndex = atInlet ? 0 : 1;
+    const topIndex = atInlet ? 3 : 2;
     const key = `${moduleId}:${port}`;
     let ends = wallEndsScratch.get(key);
     if (!ends) {
@@ -600,7 +601,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       wallEndsScratch.set(key, ends);
     } else ends.length = 0;
     for (const group of groups.values()) {
-      const face = port === "inlet" ? group[0]! : group[group.length - 1]!;
+      const face = atInlet ? group[0]! : group[group.length - 1]!;
       ends.push({ face, bottom: face.points[bottomIndex]!, top: face.points[topIndex]!, topIndex });
     }
     return ends;
