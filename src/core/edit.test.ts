@@ -546,6 +546,26 @@ describe("translatePieces", () => {
       expect(free.heading).toBe(30);
     }
   });
+
+  it("平移自动转向弯道时固定布局解析出的镜像，避免形状翻转", () => {
+    // A 是挡在左弯路径上的自由直道，B 是起点，C 是接在起点后的自动转向弯道。
+    // 布局时 C 因左侧与 A 重叠而解析为右弯（flip=true）。
+    const track = {
+      ...createTrack(),
+      pieces: [
+        createPiece("straight-full", { free: { x: 260, y: 60, heading: 0 } }),
+        createPiece("start", { free: { x: 200, y: 0, heading: 0 } }),
+        createPiece("corner-90", { autoTurn: true }),
+      ],
+    };
+    const before = buildLayout(track).pieces[2]!;
+    expect(before.flip).toBe(true);
+    const result = translatePieces(track, new Set([track.pieces[2]!.uid]), 5, 7, context);
+    expect(result.pieces[2]).toMatchObject({ autoTurn: false, flip: true });
+    const after = buildLayout(result).pieces[2]!;
+    expect(after.exit.x).toBeCloseTo(before.exit.x + 5, 6);
+    expect(after.exit.y).toBeCloseTo(before.exit.y + 7, 6);
+  });
 });
 
 describe("rotatePieces", () => {
