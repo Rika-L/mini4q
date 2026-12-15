@@ -8,7 +8,8 @@ export function sparklineScale(samples: number[], width: number): { max: number;
   let max = SPARKLINE_MIN_MAX;
   for (const value of samples) if (Number.isFinite(value) && value > max) max = value;
   const divisor = samples.length - 1;
-  const step = divisor > 0 && Number.isFinite(width) ? width / divisor : 0;
+  const finiteWidth = Number.isFinite(width) ? Math.max(0, width) : 0;
+  const step = divisor > 0 ? finiteWidth / divisor : 0;
   return { max, step, maxIndex: samples.length - 1 };
 }
 

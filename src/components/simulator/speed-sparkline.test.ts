@@ -34,6 +34,14 @@ describe("speed sparkline helpers", () => {
     expect(sparklineScale([42], 320).step).toBe(0);
   });
 
+  it("非有限或负宽度不会产生 NaN/负的横向步进", () => {
+    for (const width of [Number.NaN, Number.POSITIVE_INFINITY, -100]) {
+      const scale = sparklineScale([10, 20], width);
+      expect(Number.isFinite(scale.step)).toBe(true);
+      expect(scale.step).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it("clamps plotted values inside the viewBox height", () => {
     expect(sparklinePoint(0, -10, 32, 20, 10).y).toBe(31);
     expect(sparklinePoint(0, 100, 32, 20, 10).y).toBe(1);
