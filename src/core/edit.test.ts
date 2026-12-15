@@ -323,6 +323,11 @@ describe("translatePieces", () => {
       expect(translatePieces(track, uids, dx, dy, context)).toBe(track);
     }
   });
+
+  it("选区不包含任何模块时不产生空撤销步", () => {
+    const track = build("straight-full");
+    expect(translatePieces(track, new Set(["no-such-uid"]), 10, 0, context)).toBe(track);
+  });
 });
 
 describe("rotatePieces", () => {

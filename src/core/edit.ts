@@ -294,6 +294,8 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
  */
 export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: number, dy: number, context: EditContext = {}): Track {
   if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0) || uids.size === 0) return track;
+  // 选区 uid 都不在赛道里时没有可移动的模块，避免提交只改了时间戳的空撤销步。
+  if (!track.pieces.some((piece) => uids.has(piece.uid))) return track;
   const layout = buildLayout(track);
   const byUid = new Map<string, (typeof layout.pieces)[number]>();
   for (let index = 0; index < layout.pieces.length; index++) {
