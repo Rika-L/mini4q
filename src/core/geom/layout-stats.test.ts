@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "../catalog";
 import { createPiece, createTrack } from "../model/factory";
-import { buildLayout } from "./layout";
+import { buildLayout, TRACK_WIDTH } from "./layout";
 
 describe("布局统计非法长度", () => {
   it("跳过非有限圈长与中心线长度，统计仍为有限值", () => {
@@ -81,6 +81,23 @@ describe("布局统计非法长度", () => {
       for (const bound of Object.values(piece.bounds)) {
         expect(Number.isFinite(bound)).toBe(true);
       }
+    }
+  });
+
+  it("非法轨数回退到默认五轨宽度，统计保持有限", () => {
+    for (const rails of [0, 4, Number.NaN, "5"] as unknown as number[]) {
+      const track = {
+        ...createTrack(),
+        rails,
+        pieces: [createPiece("start")],
+      };
+      const layout = buildLayout(track as Parameters<typeof buildLayout>[0]);
+      expect(layout.trackWidth).toBe(TRACK_WIDTH[5]);
+      for (const value of Object.values(layout.stats.bounds)) {
+        expect(Number.isFinite(value)).toBe(true);
+      }
+      expect(Number.isFinite(layout.stats.footprint.w)).toBe(true);
+      expect(Number.isFinite(layout.stats.footprint.h)).toBe(true);
     }
   });
 });

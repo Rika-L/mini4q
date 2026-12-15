@@ -132,7 +132,10 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
     const cached = layoutCache.get(track);
     if (cached) return cached;
   }
-  const width = TRACK_WIDTH[track.rails];
+  // 导入或旧存档可能绕过 schema 携带非法轨数；回退到默认五轨，避免宽度
+  // undefined 污染采样间距、stats.bounds 与渲染取景。
+  const rails = track.rails === 3 ? 3 : 5;
+  const width = TRACK_WIDTH[rails];
   const pieces: PieceLayout[] = [];
   let pose = originPose();
 
