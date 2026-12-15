@@ -17,3 +17,6 @@
 - [x] S917. 下载链接容忍畸形地址与文件名：downloadDataUrl/downloadBlob 把非字符串地址/文件名写入 DOM 属性污染链接状态；统一降级为空字符串，补 1 项测试、lib 78 项测试与 tsc 通过。
 - [x] S918. 跟随相机容忍损坏的调参容器：stepFollowCameraYaw 显式传入 null/非对象 options 时读字段抛 TypeError；非对象按空对象处理并保留逐字段默认值守卫，补 1 项测试、render3d 与 sim3d 383 项测试及 tsc 通过。
 - [x] S919. 难点标注去重容忍损坏模块与连接：difficultyLabelModules 对 null 连接项读 connected 抛 TypeError；非数组模块/连接按空、空项跳过，补 1 项测试、jiangmen 1530 项测试与 tsc 通过。
+- [x] S920. 文本截断容忍非字符串文案：truncateToWidth 把非字符串文案交给 stripLoneSurrogates 的 replace 抛 TypeError 中断图片导出；非字符串回退空串，补 1 项测试、render2d 100 项与组件 203 项测试及 tsc 通过。
+- [x] S921. 文件名与日期工具容忍非字符串输入：stripLoneSurrogates/sanitizeTrackName/safeFileName/localDateTimeParts 遇 null/数字输入抛 TypeError；统一降级为空串/默认名/null，补 1 项测试、lib 79 项测试与 tsc 通过。
+- [x] S922. 路面跟随速度容忍损坏的路面对象：surfaceFollowRate 遇 null/非对象 surface 读 slope 抛 TypeError 中断物理跟随；非对象按零坡度返回 0，补 1 项测试、render3d 与 sim3d 384 项测试及 tsc 通过。
