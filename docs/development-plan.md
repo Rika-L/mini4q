@@ -1,4 +1,5 @@
 ﻿- [x] S943. 尺寸文案容忍缺失的尺寸容器：sizeLabel 对 null/非对象的 def.size 直接解构抛 TypeError 中断零件库与详情面板渲染；统一按占位符降级，补 1 项测试、lib 83 项测试与 tsc 通过。
+- [x] S940. 难点标注忽略非字符串文本：layoutLabels 未校验文本字段，损坏的非字符串文本让测宽回调抛 TypeError 并污染 fillText；非字符串标签跳过，补 1 项测试、组件与 render2d 308 项测试及 tsc 通过。
 - [x] S939. 求解器容忍损坏的端口定义：solveTrackLayoutTS 未校验自定义定义的 inlet/outlet，空端口抛 TypeError、非有限坐标/朝向污染布局；端口校验失败按不支持模块降级，补 1 项测试、jiangmen 1534 项测试与 tsc 通过。
 - [x] S938. 高度文案容忍缺失的高度定义：heightLabel 对 null/非对象或未知 kind 的 def.height 直接读 h.kind 抛 TypeError 中断零件库与详情面板渲染；统一按「自定义起伏」降级，补 1 项测试、lib 82 项、storage 18 项测试与 tsc 通过。
 - [x] S937. 视觉几何构建容忍空项与畸形数组条目：buildVisualGeometry/buildVisualHighlight 直接解引用 scene 中 null 面/线/支撑抛 TypeError；遍历时跳过非对象项并校验 points 数组，补 2 项测试、render3d 与 sim3d 389 项测试及 tsc 通过。
