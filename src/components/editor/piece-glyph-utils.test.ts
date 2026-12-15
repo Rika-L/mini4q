@@ -30,6 +30,12 @@ describe("fallbackProfileHeight", () => {
     expect(fallbackProfileHeight({ kind: "profile", samples: [10] }, 0.5)).toBe(0);
   });
 
+  it("自定义剖面的采样容器损坏时按地面处理，不让缩略图渲染抛错", () => {
+    for (const samples of [null, undefined, 42, { length: 3 }]) {
+      expect(fallbackProfileHeight({ kind: "profile", samples } as never, 0.5)).toBe(0);
+    }
+  });
+
   it("有效采样仍按线性插值输出", () => {
     expect(fallbackProfileHeight({ kind: "profile", samples: [0, 100, 0] }, 0.5)).toBeCloseTo(1.4);
   });
@@ -46,6 +52,11 @@ describe("fallbackProfilePoints", () => {
     expectFinitePoints({ kind: "profile", samples: [0, Number.NaN, Number.POSITIVE_INFINITY] });
     expectFinitePoints({ kind: "wave", amplitude: 50, cycles: Number.NEGATIVE_INFINITY });
     expectFinitePoints({ kind: "hump", height: 50, peaks: Number.NaN });
+  });
+
+  it("损坏的采样容器生成的 polyline 坐标仍全部有限", () => {
+    expectFinitePoints({ kind: "profile", samples: null } as never);
+    expectFinitePoints({ kind: "profile", samples: 42 } as never);
   });
 
   it("点数固定为步数加一", () => {

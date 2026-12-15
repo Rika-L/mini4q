@@ -34,6 +34,9 @@ export function fallbackProfileHeight(height: HeightSpec, t: number): number {
       break;
     case "profile": {
       const samples = height.samples;
+      // 自定义剖面的采样容器来自持久化/导入数据；非数组时按地面处理，
+      // 否则 length / 索引取值会让整个零件库缩略图渲染失败。
+      if (!Array.isArray(samples)) return 0;
       const maxIndex = samples.length - 2;
       if (maxIndex < 0) return 0;
       let max = 0.001;
