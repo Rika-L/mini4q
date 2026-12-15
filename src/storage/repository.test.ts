@@ -60,4 +60,11 @@ describe("文件大小格式化", () => {
     expect(formatBytes(Number.NaN)).toBe("0 B");
     expect(formatBytes(Number.POSITIVE_INFINITY)).toBe("0 B");
   });
+
+  it("字节数取整显示，避免出现小数 B", () => {
+    expect(formatBytes(0.4)).toBe("0 B");
+    expect(formatBytes(0.5)).toBe("1 B");
+    expect(formatBytes(12.7)).toBe("13 B");
+    expect(formatBytes(1023.6)).toBe("1024 B");
+  });
 });
