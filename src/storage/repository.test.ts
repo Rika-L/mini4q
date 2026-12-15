@@ -39,6 +39,14 @@ describe("赛道列表排序", () => {
     ];
     expect(sortByNewest(items).map((item) => item.id)).toEqual(["新", "较早", "非法1", "非法2"]);
   });
+
+  it("列表混入损坏条目时安全跳过而不中断排序", () => {
+    const valid = meta("有效", "2026-12-03T00:00:00Z");
+    const badTime = meta("坏时间", "not-a-date");
+    const items = [null, valid, undefined, 42, badTime] as never[];
+    expect(() => sortByNewest(items)).not.toThrow();
+    expect(sortByNewest(items).map((item) => item.id)).toEqual(["有效", "坏时间"]);
+  });
 });
 
 describe("文件大小格式化", () => {

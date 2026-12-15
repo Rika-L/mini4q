@@ -45,8 +45,11 @@ export function formatBytes(bytes: number): string {
 export function sortByNewest(items: SavedTrackMeta[]): SavedTrackMeta[] {
   // 时间相等时必须返回 0：Array.prototype.sort 自 ES2019 起保证稳定，
   // 返回 -1 会把同一时间戳的赛道反序，导致列表在每次读取时顺序跳变。
-  const timestamps = new Map(items.map((item) => [item, Date.parse(item.updatedAt)]));
-  return [...items].sort((a, b) => {
+  // 条目可能来自损坏的 IndexedDB / 导入数据；读取 null 条目的 updatedAt 会抛
+  // TypeError 中断整个赛道列表，先过滤掉非对象项再解析时间。
+  const valid = items.filter((item): item is SavedTrackMeta => !!item && typeof item === "object");
+  const timestamps = new Map(valid.map((item) => [item, Date.parse(item.updatedAt)]));
+  return [...valid].sort((a, b) => {
     const left = timestamps.get(a)!;
     const right = timestamps.get(b)!;
     const aValid = Number.isFinite(left);
