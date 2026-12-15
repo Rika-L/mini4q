@@ -265,8 +265,11 @@ function clampPreviewViewport(width: number, height: number, zoom: number, viewp
   if (scale === MIN_ZOOM) return ZERO_VIEWPORT;
   const maxX = (width * (scale - 1)) / 2;
   const maxY = (height * (scale - 1)) / 2;
-  clampedViewportScratch.x = Math.max(-maxX, Math.min(maxX, Number(viewport.x) || 0));
-  clampedViewportScratch.y = Math.max(-maxY, Math.min(maxY, Number(viewport.y) || 0));
+  // 视口偏移来自交互状态/导入配置；非有限值会让取景中心变成 NaN，整幅画布空白。
+  const rawX = Number(viewport?.x);
+  const rawY = Number(viewport?.y);
+  clampedViewportScratch.x = Number.isFinite(rawX) ? Math.max(-maxX, Math.min(maxX, rawX)) : 0;
+  clampedViewportScratch.y = Number.isFinite(rawY) ? Math.max(-maxY, Math.min(maxY, rawY)) : 0;
   return clampedViewportScratch;
 }
 const clampedViewportScratch: ScreenPoint = { x: 0, y: 0 };

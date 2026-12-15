@@ -65,6 +65,23 @@ function makeCrossingScene(): KLVisualScene {
 }
 
 describe("drawTrack3D 线段缓存", () => {
+  it("非有限视口偏移被钳为 0，不产生 NaN 绘制坐标", () => {
+    const scene = makeCrossingScene();
+    const ctx = recordingContext();
+    for (const viewport of [
+      { x: Number.NaN, y: 0 },
+      { x: Number.POSITIVE_INFINITY, y: 20 },
+      { x: 10, y: Number.NEGATIVE_INFINITY },
+    ]) {
+      expect(() => drawTrack3D(ctx.ctx, 800, 600, scene, { ...options, viewport })).not.toThrow();
+    }
+    for (const call of ctx.calls) {
+      for (const arg of call) {
+        if (typeof arg === "number") expect(Number.isFinite(arg)).toBe(true);
+      }
+    }
+  });
+
   it("交叉区排序保留出现在下层之前的上层面", () => {
     const scene = makeCrossingScene();
     const ctx = recordingContext();
