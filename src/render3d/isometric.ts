@@ -77,6 +77,11 @@ export const LAYER_BIAS: Record<Face["type"], number> = {
   paint: 0.006,
 };
 
+/** 面类型可能来自导入数据；原型链键不能当成层级偏移参与排序。 */
+function layerBias(type: string): number {
+  return Object.prototype.hasOwnProperty.call(LAYER_BIAS, type) ? LAYER_BIAS[type as Face["type"]]! : 0;
+}
+
 /** 画家算法：远的面先画；返回面的索引，按绘制顺序排列 */
 export function sortFaces(faces: readonly Face[], projector: Projector = project): number[] {
   const depths = new Float64Array(faces.length);
@@ -87,7 +92,7 @@ export function sortFaces(faces: readonly Face[], projector: Projector = project
       sum += projector.write(face.points[pointIndex]!, sortProjectedScratch).depth;
     }
     const meanDepth = face.points.length > 0 ? sum / face.points.length : 0;
-    depths[index] = Number.isFinite(meanDepth) ? meanDepth + (LAYER_BIAS[face.type] ?? 0) : 0;
+    depths[index] = Number.isFinite(meanDepth) ? meanDepth + layerBias(face.type) : 0;
   }
   const order: number[] = new Array(faces.length);
   for (let index = 0; index < faces.length; index++) order[index] = index;

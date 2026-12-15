@@ -58,6 +58,16 @@ describe("固定视角投影", () => {
     expect(order).toEqual([2, 1, 0]);
   });
 
+  it("prototype-chain face type does not poison the sort", () => {
+    const far = face("road", 0);
+    const near = face("road", 1);
+    for (const type of ["__proto__", "constructor", "toString"]) {
+      const weird: Face = { ...face("road", 0.5), type: type as Face["type"] };
+      const order = sortFaces([near, weird, far]);
+      expect(order).toEqual([2, 1, 0]);
+    }
+  });
+
   it("empty-points face does not poison the depth sort", () => {
     const far = face("road", 0);
     const near = face("road", 1);
