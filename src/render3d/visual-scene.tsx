@@ -83,6 +83,12 @@ function hasRenderablePoint(label: KLVisualLabel): boolean {
   return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(z);
 }
 
+/** 标注文本可能来自导入/损坏场景；非字符串统一回退为可读文本。 */
+export function visualLabelText(label: KLVisualLabel): string {
+  const text = typeof label?.text === "string" ? label.text : String(label?.text ?? "");
+  return text.trim() || "标注";
+}
+
 /** 标注数组可能来自导入/损坏场景；缺失时按空列表处理，避免展开 undefined。 */
 export function collectSceneLabels(scene: KLVisualScene, showLabels: boolean): readonly KLVisualLabel[] {
   if (!showLabels) return EMPTY_LABELS;
@@ -225,7 +231,7 @@ function createLabelTexture(text: string): LabelTexture {
 
 /** 标注：从锚点引一条短线，顶端是名称标签；尺寸随模型跨度自适应 */
 function LabelSprite({ label, span }: { label: KLVisualLabel; span: number }) {
-  const text = label.text?.trim() || "标注";
+  const text = visualLabelText(label);
   const image = useMemo(() => labelTexture(text), [text]);
   const lift = Math.max(0.02, Math.min(span * 0.035, 0.35));
   const leaderPoints = useMemo<[number, number, number][]>(() => [[0, 0, 0], [0, lift, 0]], [lift]);

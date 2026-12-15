@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KLVisualScene } from "@/jiangmen/types";
-import { collectHighlightUids, collectSceneLabels, DEFAULT_YAW, resolveSceneYaw, safeVisualBounds } from "./visual-scene";
+import { collectHighlightUids, collectSceneLabels, DEFAULT_YAW, resolveSceneYaw, safeVisualBounds, visualLabelText } from "./visual-scene";
 
 describe("视觉场景取景角", () => {
   it("保留有限的 previewYaw", () => {
@@ -43,6 +43,13 @@ describe("视觉场景标注汇总", () => {
     const scene = { labels: [label], difficultyLabels: [difficulty] } as KLVisualScene;
     expect(collectSceneLabels(scene, true)).toEqual([label, difficulty]);
     expect(collectSceneLabels(scene, false)).toEqual([]);
+  });
+
+  it("visual label text is normalized for corrupt imports", () => {
+    expect(visualLabelText({ text: "  实测  " })).toBe("实测");
+    expect(visualLabelText({ text: 42 } as never)).toBe("42");
+    expect(visualLabelText({ text: null } as never)).toBe("标注");
+    expect(visualLabelText({})).toBe("标注");
   });
 
   it("跳过锚点缺失或坐标非有限的标注，正常标注仍然保留", () => {
