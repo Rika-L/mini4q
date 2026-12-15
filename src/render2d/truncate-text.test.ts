@@ -34,4 +34,11 @@ describe("truncateToWidth", () => {
       expect(result).not.toMatch(/[\uD800-\uDBFF]$/);
     }
   });
+
+  it("切口正好在高代理之后时保留完整 emoji", () => {
+    const text = "😀abcdefghij";
+    const result = truncateToWidth(text, 20, measure);
+    expect(result).toBe("😀…");
+    expect(result).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
 });
