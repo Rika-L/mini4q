@@ -6,6 +6,7 @@ describe("clampPhysicsParam", () => {
   it("非有限值返回 null，供调用方跳过更新", () => {
     expect(clampPhysicsParam("maxSpeed", Number.NaN)).toBeNull();
     expect(clampPhysicsParam("engineForce", Number.POSITIVE_INFINITY)).toBeNull();
+    expect(clampPhysicsParam("unknown" as never, 1)).toBeNull();
   });
 
   it("钳制到该参数的安全范围", () => {

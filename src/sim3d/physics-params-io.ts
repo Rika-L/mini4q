@@ -2,6 +2,8 @@ import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, type PhysicsParams } from
 
 /** 把单个物理参数钳制到安全范围；非有限值返回 null（不更新）。 */
 export function clampPhysicsParam(key: keyof PhysicsParams, value: number): number | null {
+  // 运行时可能来自 JSON/as 强转的非法键；缺范围时直接跳过，避免解构 undefined 抛错。
+  if (!Object.prototype.hasOwnProperty.call(PHYSICS_PARAM_LIMITS, key)) return null;
   if (!Number.isFinite(value)) return null;
   const [min, max] = PHYSICS_PARAM_LIMITS[key];
   return Math.max(min, Math.min(max, value));
