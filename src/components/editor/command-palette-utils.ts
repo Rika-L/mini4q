@@ -29,6 +29,11 @@ export function nextEnabledIndex<T extends { disabled?: boolean }>(current: numb
   return start;
 }
 
+/** 鼠标移入只高亮可用命令，禁用项保持原有高亮，避免 Enter 落到不可执行的动作上。 */
+export function hoverEnabledIndex<T extends { disabled?: boolean }>(current: number, index: number, items: T[]): number {
+  return items[index]?.disabled ? current : index;
+}
+
 export interface PaletteCommand {
   disabled?: boolean;
   searchOnly?: boolean;

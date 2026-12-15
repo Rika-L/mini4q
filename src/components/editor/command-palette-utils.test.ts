@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getCatalog } from "@/core/catalog";
 import { categoryLabel, heightLabel, toneLabel } from "@/lib/piece-format";
-import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
+import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, hoverEnabledIndex, nextEnabledIndex } from "./command-palette-utils";
 
 describe("addPieceCommandSearchText", () => {
   it("覆盖动作名、类别、家族与高度特征关键词", () => {
@@ -120,5 +120,19 @@ describe("nextEnabledIndex", () => {
     expect(nextEnabledIndex(0, Number.NaN, mixed)).toBe(1);
     expect(nextEnabledIndex(0, Number.POSITIVE_INFINITY, mixed)).toBe(1);
     expect(nextEnabledIndex(0, Number.NEGATIVE_INFINITY, mixed)).toBe(1);
+  });
+});
+
+describe("hoverEnabledIndex", () => {
+  const items = [
+    { label: "可用" },
+    { label: "禁用", disabled: true },
+  ];
+
+  it("移入禁用项不改变高亮，移入可用项才更新", () => {
+    expect(hoverEnabledIndex(0, 1, items)).toBe(0);
+    expect(hoverEnabledIndex(1, 0, items)).toBe(0);
+    // 键盘高亮恰好落在禁用项时，移入同一个禁用项也不清除它
+    expect(hoverEnabledIndex(1, 1, items)).toBe(1);
   });
 });

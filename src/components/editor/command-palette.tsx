@@ -7,7 +7,7 @@ import type { PieceDef } from "@/core/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TURN_MODES, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
 import { categoryLabel } from "@/lib/piece-format";
-import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
+import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, hoverEnabledIndex, nextEnabledIndex } from "./command-palette-utils";
 
 interface Command {
   id: string;
@@ -219,7 +219,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
               aria-selected={index === safeActive}
               aria-disabled={command.disabled || undefined}
               disabled={command.disabled}
-              onMouseEnter={() => setActive(index)}
+              onMouseEnter={() => setActive((current) => hoverEnabledIndex(current, index, results))}
               onClick={() => run(command)}
               className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors ${index === safeActive ? "bg-accent text-accent-foreground" : "hover:bg-muted"}`}
             >
