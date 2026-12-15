@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { PieceDef } from "@/core/model/types";
+import { PieceGlyph } from "./piece-glyph";
+
+function fallbackDef(path: PieceDef["path"]): PieceDef {
+  return {
+    id: "no-mapping-test-piece",
+    name: "测试",
+    category: "straight",
+    size: { w: 10, h: 10 },
+    length: 10,
+    lapLength: 0.1,
+    source: "spec",
+    path,
+    height: { kind: "flat" },
+    tone: "base",
+  };
+}
+
+describe("PieceGlyph 兼容画法", () => {
+  it("损坏的贝塞尔控制点不会让零件库缩略图抛错", () => {
+    const def = fallbackDef({ kind: "bezier", out: null as never, turn: 30 });
+    expect(() => renderToStaticMarkup(PieceGlyph({ def }))).not.toThrow();
+    const html = renderToStaticMarkup(PieceGlyph({ def }));
+    expect(html).toContain("<svg");
+    expect(html).not.toContain("NaN");
+  });
+});

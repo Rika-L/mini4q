@@ -87,6 +87,10 @@ function bandPath(def: PieceDef): string {
     return `M 4 ${mid} C 18 ${mid}, 20 ${(mid + sign * 10).toFixed(1)}, 28 ${(mid + sign * 10).toFixed(1)} S 38 ${mid}, 44 ${mid}`;
   }
   if (path.kind === "bezier") {
+    // 路径来自持久化/导入数据；控制点缺失或非有限时按直线示意，避免读取 out.x 抛错。
+    if (!path.out || !Number.isFinite(path.out.x) || !Number.isFinite(path.out.y) || !Number.isFinite(path.turn)) {
+      return `M 4 ${mid} L 44 ${mid}`;
+    }
     const scale = Math.min(40 / Math.max(1, Math.abs(path.out.x)), 24 / Math.max(1, Math.abs(path.out.y)));
     const x = path.out.x * scale;
     const y = -path.out.y * scale;
