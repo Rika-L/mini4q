@@ -1,6 +1,6 @@
 import { TURN_STEP, type Track } from "../model/types";
 import { isStartPiece } from "../catalog";
-import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, PORT_JOIN_DISTANCE, type PieceLookup, type TrackLayout } from "./layout";
+import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, PORT_JOIN_DISTANCE, type Closure, type PieceLookup, type TrackLayout } from "./layout";
 import { encodePair } from "./pair-key";
 import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";
@@ -43,6 +43,7 @@ export function analyzeTrack(track: Track, lookup?: PieceLookup) {
 export function validateLayout(layout: TrackLayout): Issue[] {
   const issues: Issue[] = [];
   const pieces = layout.pieces;
+  const closure = layout.closure ?? emptyClosure();
 
   for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
     const p = pieces[pieceIndex]!;
@@ -57,7 +58,6 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   }
 
   if (pieces.length > 1) {
-    const { closure } = layout;
     // 闭合只看是否成环；高度不一致降级为提示，不再否定闭合状态
     if (closure.loops === 1 && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
       issues.push({
@@ -76,10 +76,14 @@ export function validateLayout(layout: TrackLayout): Issue[] {
 
   issues.push(...checkJoints(pieces));
   issues.push(...checkDrops(pieces));
-  issues.push(...checkOverlaps(pieces, layout.closure.joinedPairs, layout.trackWidth));
-  issues.push(...checkRoll(pieces, layout));
+  issues.push(...checkOverlaps(pieces, closure.joinedPairs, layout.trackWidth));
+  issues.push(...checkRoll(pieces, closure));
 
   return issues;
+}
+
+function emptyClosure(): Closure {
+  return { closed: false, loops: 0, offset: 0, headingDiff: 0, heightDiff: 0, joinedPairs: [] };
 }
 
 function describeClosure(closure: TrackLayout["closure"]): string {
@@ -286,14 +290,14 @@ function polylineGap(a: Sample[], b: Sample[]): number | null {
 }
 
 /** 渐变横坡在闭合处应当转回水平 */
-function checkRoll(pieces: PieceRow[], layout: TrackLayout): Issue[] {
-  if (!layout.closure.closed || pieces.length < 2) return [];
+function checkRoll(pieces: PieceRow[], closure: Closure): Issue[] {
+  if (!closure.closed || pieces.length < 2) return [];
   const startEntry = pieces[0]!.entry;
   // 数组末件未必是闭环的收口件：尾部追加游离块或重排后，真正回到起点入口的是另一块。
   // 用接合关系找到与起点入口相连的端口，取该处的横坡再判断，避免漏报。
   let rawRoll: number | undefined;
   let bestDistance = PORT_JOIN_DISTANCE;
-  for (const [a, b] of layout.closure.joinedPairs) {
+  for (const [a, b] of closure.joinedPairs) {
     const other = a === 0 ? b : b === 0 ? a : -1;
     const piece = pieces[other];
     if (!piece?.def) continue;

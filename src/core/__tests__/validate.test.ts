@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "../catalog";
-import { analyzeTrack, CLEARANCE } from "../geom/validate";
-import { buildLayout } from "../geom/layout";
+import { analyzeTrack, CLEARANCE, validateLayout } from "../geom/validate";
+import { buildLayout, type TrackLayout } from "../geom/layout";
 import { createPiece, createTrack } from "../model/factory";
 import type { PieceDef, Track } from "../model/types";
 
@@ -55,6 +55,13 @@ describe("结构校验", () => {
     const issues = analyzeTrack(withPieces("start", "straight-full")).issues;
     expect(issues).toHaveLength(1);
     expect(issues[0]).toMatchObject({ code: "not-closed", level: "info" });
+  });
+
+  it("缺失闭合结果时仍返回未闭合提示而不抛错", () => {
+    const layout = buildLayout(withPieces("start", "straight-full"));
+    const damaged: TrackLayout = { ...layout, closure: null as unknown as TrackLayout["closure"] };
+    const issues = validateLayout(damaged);
+    expect(issues).toContainEqual(expect.objectContaining({ code: "not-closed", level: "info" }));
   });
 
   it("非有限坐标不产生 NaN/Infinity 的闭合描述", () => {
