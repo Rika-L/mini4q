@@ -471,6 +471,9 @@ export const useEditorStore = create<EditorState>()(
       },
 
       beginDrag: (uid, world) => {
+        // 按下坐标来自外部指针事件；非有限值会污染 origin，使后续每次位移与松手落盘位姿变成 NaN。
+        // 与 moveDrag 一致，无法可靠换算时拒绝这次按下，保留上一次有效拖拽状态。
+        if (!world || !Number.isFinite(world.x) || !Number.isFinite(world.y)) return;
         const { track, selection } = get();
         const layout = buildLayout(track);
         const index = trackPieceIndex(track).get(uid) ?? -1;

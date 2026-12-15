@@ -395,6 +395,20 @@ describe("编辑动作", () => {
 describe("拖动单个模块", () => {
   beforeEach(reset);
 
+  it("按下的指针坐标非有限时不启动拖拽，不污染落盘位姿", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    const track = useEditorStore.getState().track;
+    const uid = track.pieces[1]!.uid;
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      useEditorStore.getState().beginDrag(uid, { x: bad, y: 100 });
+      expect(useEditorStore.getState().drag).toBeNull();
+      useEditorStore.getState().moveDrag({ x: 200, y: 80 });
+      useEditorStore.getState().endDrag();
+      const free = useEditorStore.getState().track.pieces[1]!.free;
+      expect(free === undefined || (Number.isFinite(free.x) && Number.isFinite(free.y))).toBe(true);
+    }
+  });
+
   it("拖动中间模块时，后面的模块留在原位", () => {
     const store = useEditorStore.getState();
     store.addPiece("straight-full");
