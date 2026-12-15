@@ -21,6 +21,11 @@ describe("赛道数据校验", () => {
     expect(trackSchema.safeParse({ ...track, pieces: [] }).success).toBe(true);
   });
 
+  it("创建赛道时清理非法名称，不因控制字符抛错", () => {
+    expect(createTrack({ name: "赛\n道\u200b" }).name).toBe("赛道");
+    expect(createTrack({ name: "   " }).name).toBe("新建赛道");
+  });
+
   it("轨数只能是 3 或 5", () => {
     const track = createTrack();
     expect(trackSchema.safeParse({ ...track, rails: 4 }).success).toBe(false);

@@ -1,5 +1,6 @@
 import { trackSchema } from "./schema";
 import type { Piece, Track } from "./types";
+import { sanitizeTrackName } from "@/lib/file-name";
 
 /** 生成浏览器内唯一的标识 */
 export function createId(): string {
@@ -28,7 +29,7 @@ export function createTrack(options: CreateTrackOptions = {}): Track {
   return trackSchema.parse({
     version: 1,
     id: createId(),
-    name: options.name ?? "新建赛道",
+    name: sanitizeTrackName(options.name ?? "新建赛道") || "新建赛道",
     rails: options.rails ?? 5,
     createdAt: now,
     updatedAt: now,
