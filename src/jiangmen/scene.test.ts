@@ -27,6 +27,19 @@ describe("赛道场景构建", () => {
     expect(degraded.faces.length).toBeLessThan(visual.faces.length);
   });
 
+  it("损坏的未建模高度列表按空处理，不中断场景构建", () => {
+    const layout = buildTrackLayout(buildLayout({
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("straight-full")],
+    }));
+    const healthy = buildTrackVisualSceneTS(layout).faces.length;
+    for (const bad of [42, "bad", {}, true]) {
+      (layout as never as { unmodeledElevation: unknown }).unmodeledElevation = bad;
+      expect(() => buildTrackVisualSceneTS(layout)).not.toThrow();
+      expect(buildTrackVisualSceneTS(layout).faces.length).toBe(healthy);
+    }
+  });
+
   it("prepareVisualLayout 对同一布局返回稳定结果，不同布局互不影响", () => {
     const layout = buildTrackLayout(buildLayout({ ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] }));
     const first = prepareVisualLayout(layout);

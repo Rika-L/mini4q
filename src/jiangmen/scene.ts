@@ -185,7 +185,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     moduleById.set(module.id, module);
   }
 
-  const unmodeled = new Set(layout.unmodeledElevation || []);
+  // 未建模高度列表可能来自损坏的导入数据；非可迭代值传给 Set 会抛 TypeError
+  // 中断整个场景构建，按没有未建模段处理。
+  const rawUnmodeled = layout.unmodeledElevation;
+  const unmodeled = new Set(Array.isArray(rawUnmodeled) ? rawUnmodeled : []);
   let unmodeledIndex = -1;
   for (let index = 0; index < layout.modules.length; index++) {
     if (unmodeled.has(layout.modules[index]!.id)) {
