@@ -226,9 +226,12 @@ export function startPoseFromScene(scene: KLVisualScene): { position: Vec3; yaw:
 
 /** Orientation quaternion from yaw/pitch/roll (YXZ order). */
 export function stateQuaternion(state: VehicleState): [number, number, number, number] {
-  const halfYaw = (Number.isFinite(state.yaw) ? state.yaw : 0) / 2;
-  const halfPitch = (Number.isFinite(state.pitch) ? state.pitch : 0) / 2;
-  const halfRoll = (Number.isFinite(state.roll) ? state.roll : 0) / 2;
+  // 姿态可能来自损坏的反序列化快照；非对象状态容器读取角度会抛错，
+  // 与 writeStateQuaternion 一致按零角度回退到单位四元数。
+  const source = state && typeof state === "object" ? state : null;
+  const halfYaw = (source && Number.isFinite(source.yaw) ? source.yaw : 0) / 2;
+  const halfPitch = (source && Number.isFinite(source.pitch) ? source.pitch : 0) / 2;
+  const halfRoll = (source && Number.isFinite(source.roll) ? source.roll : 0) / 2;
   return orientationQuaternion(halfYaw, halfPitch, halfRoll);
 }
 
