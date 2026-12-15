@@ -49,3 +49,4 @@
 - [x] S949. 选区读取容忍损坏的非数组 extra：持久化选区里的非数组 extra 在 toggleSelected/selectedIndices/beginDrag/dropMissingSelection 调用 filter/includes 抛 TypeError；统一数组校验后降级为空，补 2 项测试、单文件 39 项、core+state 2350 项测试与 tsc 通过。
 - [x] S950. 碰撞查询忽略非有限坐标：CollisionWorld.near 用非有限 x/z 算网格区间使 cz++ 永不推进卡死物理线程，sampleGround 非有限查询点产出 NaN 分数；两者对非有限输入直接返回空集/null，补 4 项测试、render3d 与 sim3d 397 项测试及 tsc 通过。
 - [x] S951. 复制文本容忍畸形 navigator：copyText 仅判断 typeof navigator !== undefined，navigator 为 null/非对象时读 clipboard 抛 TypeError；先做对象守卫再探测 Clipboard API，补 1 项测试、lib 84 项测试与 tsc 通过。
+- [x] S955. 赛道记录转摘要跳过损坏行：LocalTrackRepository.list 直接解引用 IndexedDB 行，null/缺字段行抛 TypeError 击垮赛道列表；提取 toTrackMeta 校验字段并跳过坏行，补 1 项测试、storage 20 项测试与 tsc 通过。
