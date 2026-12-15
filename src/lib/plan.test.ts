@@ -30,6 +30,13 @@ describe("parsePlan", () => {
     expect(parsePlan("# 只有标题")).toEqual({ items: [], doneCount: 0, totalCount: 0 });
   });
 
+  it("带 UTF-8 BOM 的文档仍能解析", () => {
+    const plan = parsePlan("\ufeff## 开发计划\n- [x] S0. 第一步\n");
+    expect(plan.items).toEqual([{ id: "S0", title: "第一步", done: true }]);
+    const iterations = parseIterations(["\ufeff- [x] S1. 迭代记录\n"]);
+    expect(iterations.items).toEqual([{ id: "S1", title: "迭代记录", done: true }]);
+  });
+
   it("兼容 Windows 换行符", () => {
     const plan = parsePlan("## 开发计划\r\n\r\n- [x] S0. 第一步\r\n");
     expect(plan.items).toHaveLength(1);

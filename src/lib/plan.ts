@@ -25,6 +25,11 @@ const NEXT_SECTION_PATTERN = /^##[ \t]/;
 /** 开发计划与迭代日志共用同一行格式，避免两处正则漂移。 */
 const ITEM_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
 
+/** 去掉文档开头的 UTF-8 BOM；readFileSync('utf8') 会保留它，使首行标题/条目匹配失败。 */
+function stripLeadingBom(text: string): string {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
 /**
  * 迭代日志文件名按起始编号数值排序。
  * 直接字典序会把 iterations-1001-1100.md 排到 iterations-101-200.md 之前，
@@ -52,7 +57,7 @@ const startCache = new Map<string, number>();
 
 export function parsePlan(markdown: string): Plan {
   if (typeof markdown !== "string") return { items: [], doneCount: 0, totalCount: 0 };
-  const lines = markdown.split(/\r?\n/);
+  const lines = stripLeadingBom(markdown).split(/\r?\n/);
   const start = lines.findIndex((line) => SECTION_HEADING_PATTERN.test(line));
   if (start === -1) {
     return { items: [], doneCount: 0, totalCount: 0 };
@@ -88,7 +93,7 @@ export function parseIterations(markdowns: string[]): Plan {
   if (!Array.isArray(markdowns)) return { items, doneCount, totalCount: 0 };
   for (const markdown of markdowns) {
     if (typeof markdown !== "string") continue;
-    for (const line of markdown.split(/\r?\n/)) {
+    for (const line of stripLeadingBom(markdown).split(/\r?\n/)) {
       const match = ITEM_PATTERN.exec(line);
       if (!match) continue;
       const done = match[1] === "x";
