@@ -51,6 +51,8 @@ export function buildPiecePreviewLayout(def: PieceDef, flip = false): TrackLayou
       piece.exit = { ...piece.exit, z: piece.exit.z + lift };
       piece.samples = {
         ...piece.samples,
+        entry: piece.entry,
+        exit: piece.exit,
         centerline: shiftZ(piece.samples.centerline, lift),
         left: shiftZ(piece.samples.left, lift),
         right: shiftZ(piece.samples.right, lift),

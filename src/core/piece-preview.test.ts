@@ -44,4 +44,18 @@ describe("单零件预览布局", () => {
       }
     }
   });
+
+  it("抬升后样本自带出入口高度与模块出入口一致", () => {
+    const base = getPieceDef("bank-30")!;
+    const def: PieceDef = {
+      ...base,
+      id: "custom-negative-bank",
+      height: { kind: "profile", samples: [0, -200, 0] },
+    };
+    const piece = buildPiecePreviewLayout(def).pieces[0]!;
+    expect(piece.samples.entry.z).toBe(piece.entry.z);
+    expect(piece.samples.exit.z).toBe(piece.exit.z);
+    expect(piece.samples.entry.z).toBeGreaterThan(0);
+    expect(piece.samples.centerline[0]!.z).toBeCloseTo(piece.samples.entry.z, 6);
+  });
 });
