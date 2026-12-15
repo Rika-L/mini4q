@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TRACKED_EVENT_TYPES } from "@/state/sim-freebody-store";
-import { EVENT_LEGEND, eventColor, eventLabel } from "./event-legend";
+import { EVENT_LEGEND, eventColor, eventLabel, formatRecentEvents } from "./event-legend";
 
 describe("模拟器事件图例", () => {
   it("覆盖全部已跟踪事件类型且不重复", () => {
@@ -21,5 +21,17 @@ describe("模拟器事件图例", () => {
   it("未登记类型返回 undefined", () => {
     expect(eventColor("__proto__")).toBeUndefined();
     expect(eventLabel("toString")).toBeUndefined();
+  });
+});
+
+describe("formatRecentEvents", () => {
+  it("跳过空项，按倒序输出最近事件", () => {
+    const events = [null, { t: 1.25, type: "wall" }, undefined, { t: 2.5, type: "landing" }] as never;
+    expect(formatRecentEvents(events)).toEqual(["落地@2.5s", "蹭墙@1.3s"]);
+  });
+
+  it("非法时间与未知类型回退而不是抛错", () => {
+    const events = [{ t: Number.NaN, type: "landing" }, { t: 3, type: "unknown" }] as never;
+    expect(formatRecentEvents(events)).toEqual(["unknown@3.0s", "落地@0.0s"]);
   });
 });

@@ -2,7 +2,6 @@
 
 import { Camera, Gauge, Pause, Play, RotateCcw, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -13,7 +12,7 @@ import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/st
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
-import { EVENT_LEGEND, eventColor, eventLabel } from "./event-legend";
+import { EVENT_LEGEND, eventColor, formatRecentEvents } from "./event-legend";
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
 import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
@@ -73,6 +72,7 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const modifiedKeys = modifiedParamKeys(params);
+  const recentEvents = formatRecentEvents(events);
 
   useEffect(() => () => {
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -315,20 +315,11 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
         </div>
       )}
 
-      {events.length > 0 && (
+      {recentEvents.length > 0 && (
         <div className="mt-2 truncate text-[10px] text-muted-foreground">
-          {(() => {
-            const items: ReactNode[] = [];
-            for (let reversedIndex = 0; reversedIndex < Math.min(3, events.length); reversedIndex++) {
-              const event = events[events.length - 1 - reversedIndex]!;
-              items.push(
-                <span key={`${event.t}-${event.type}-${reversedIndex}`} className="mr-2">
-                  {eventLabel(event.type) ?? event.type}@{event.t.toFixed(1)}s
-                </span>,
-              );
-            }
-            return items;
-          })()}
+          {recentEvents.map((text, index) => (
+            <span key={`${index}-${text}`} className="mr-2">{text}</span>
+          ))}
         </div>
       )}
       <p className="mt-1.5 text-[10px] text-muted-foreground max-sm:hidden">快捷键：P 播放/暂停 · R 重置 · C 清统计 · V 切换视角 · S 切换倍率</p>
