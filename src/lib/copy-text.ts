@@ -19,14 +19,16 @@ export async function copyText(text: string): Promise<boolean> {
   textarea.style.opacity = "0";
   document.body.appendChild(textarea);
   const active = document.activeElement as HTMLElement | null;
-  textarea.select();
   let copied = false;
   try {
+    textarea.select();
     copied = document.execCommand("copy");
   } catch {
     copied = false;
+  } finally {
+    // select() 或 execCommand() 抛错时也必须清理临时节点并恢复焦点
+    textarea.remove();
+    active?.focus?.();
   }
-  textarea.remove();
-  active?.focus?.();
   return copied;
 }
