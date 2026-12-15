@@ -26,6 +26,12 @@ const MARKER_COLORS: Partial<Record<SpeedMarker["type"], string>> = {
   landing: "#059669",
 };
 
+const MARKER_LEGEND: Array<{ type: keyof typeof MARKER_COLORS; label: string }> = [
+  { type: "offtrack", label: "飞出" },
+  { type: "airborne", label: "腾空" },
+  { type: "landing", label: "落地" },
+];
+
 function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
   const height = 32;
@@ -152,6 +158,14 @@ export function FreeBodyControls() {
         </span>
       </div>
       <SpeedSparkline samples={speedHistory} markers={speedMarkers} />
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground" aria-label="速度曲线事件图例">
+        {MARKER_LEGEND.map((item) => (
+          <span key={item.type} className="inline-flex items-center gap-1">
+            <span className="size-1.5 rounded-full" style={{ backgroundColor: MARKER_COLORS[item.type] }} aria-hidden="true" />
+            {item.label}
+          </span>
+        ))}
+      </div>
 
       <div className="mt-2 flex items-center gap-1.5">
         <span className="text-xs text-muted-foreground">起点车道</span>
