@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX, windowAverage } from "./speed-sparkline";
+import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, windowAverage } from "./speed-sparkline";
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
@@ -79,5 +79,18 @@ describe("windowAverage", () => {
   it("忽略非有限采样", () => {
     expect(windowAverage([10, Number.NaN, 30, Number.POSITIVE_INFINITY])).toBe(20);
     expect(windowAverage([Number.NaN])).toBe(0);
+  });
+});
+
+describe("sparklineSummary", () => {
+  it("空采样给出占位摘要", () => {
+    expect(sparklineSummary([])).toContain("暂无采样");
+  });
+
+  it("摘要包含采样数、峰值与均值", () => {
+    const summary = sparklineSummary([10, 20, 30]);
+    expect(summary).toContain("3 个采样");
+    expect(summary).toContain("最高 30");
+    expect(summary).toContain("平均 20");
   });
 });

@@ -58,3 +58,9 @@ export function windowAverage(samples: number[]): number {
   }
   return count > 0 ? sum / count : 0;
 }
+
+/** 速度曲线的无障碍摘要文本，供 svg 的 aria-label 使用。 */
+export function sparklineSummary(samples: number[]): string {
+  if (samples.length === 0) return "速度曲线，暂无采样";
+  return `速度曲线，最近 ${samples.length} 个采样，最高 ${peakSpeed(samples).toFixed(0)} 公里每小时，平均 ${windowAverage(samples).toFixed(0)} 公里每小时`;
+}

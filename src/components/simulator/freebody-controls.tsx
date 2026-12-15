@@ -12,7 +12,7 @@ import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/st
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { isParamsModified, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { resolveSimulatorAction } from "./simulator-shortcuts";
-import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, windowAverage } from "./speed-sparkline";
+import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
@@ -48,7 +48,7 @@ function SpeedSparkline({ samples, markers }: { samples: number[]; markers: Spee
   const path = sparklinePath(samples, width, height, { max, step });
   return (
     <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
-      role="img" aria-label="最近速度曲线">
+      role="img" aria-label={sparklineSummary(samples)}>
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
       {markers.map((marker, index) => {
         if (marker.index < 0 || marker.index > maxIndex) return null;
