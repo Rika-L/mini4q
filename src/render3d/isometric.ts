@@ -147,13 +147,15 @@ export function fitProjection(
     maxX = -Infinity;
     minY = Infinity;
     maxY = -Infinity;
-    const source = points ?? [];
+    const source: readonly (Pick<Projected, "x" | "y"> | undefined)[] = Array.isArray(points) ? points : [];
     for (let pointIndex = 0; pointIndex < source.length; pointIndex++) {
       const point = source[pointIndex]!;
-      if (point.x < minX) minX = point.x;
-      if (point.x > maxX) maxX = point.x;
-      if (point.y < minY) minY = point.y;
-      if (point.y > maxY) maxY = point.y;
+      // 点项可能来自损坏的导入数据；null/非对象项直接跳过，不让取景抛错。
+      if (!point || typeof point !== "object") continue;
+      if (Number.isFinite(point.x) && point.x < minX) minX = point.x;
+      if (Number.isFinite(point.x) && point.x > maxX) maxX = point.x;
+      if (Number.isFinite(point.y) && point.y < minY) minY = point.y;
+      if (Number.isFinite(point.y) && point.y > maxY) maxY = point.y;
     }
   }
   // 没有可用点（空数组或显式 null）时 min/max 仍是 ±Infinity，按 0 处理，避免 NaN 比例。
@@ -179,10 +181,11 @@ export function appendProjectedPolygon(
   offsetX: number,
   offsetY: number,
 ): boolean {
-  if (points.length === 0) return false;
+  // 点数组可能来自损坏的导入数据；非数组或空数组都不写入画布路径。
+  if (!Array.isArray(points) || points.length === 0) return false;
   for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
     const point = points[pointIndex]!;
-    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
+    if (!point || typeof point !== "object" || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
   }
   ctx.moveTo(points[0]!.x * scale + offsetX, points[0]!.y * scale + offsetY);
   for (let pointIndex = 1; pointIndex < points.length; pointIndex++) {

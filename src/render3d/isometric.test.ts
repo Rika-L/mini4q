@@ -3,7 +3,7 @@ import { buildPiecePreviewLayout } from "@/core/piece-preview";
 import { getPieceDef } from "@/core/catalog";
 import { plateFaces } from "./fixed-view";
 import type { Face } from "./geometry";
-import { createProjector, drawPieceIsometric, fitProjection, sortFaces, YAW } from "./isometric";
+import { appendProjectedPolygon, createProjector, drawPieceIsometric, fitProjection, sortFaces, YAW } from "./isometric";
 
 function face(type: Face["type"], x: number): Face {
   return {
@@ -136,6 +136,34 @@ describe("固定视角投影", () => {
     expect(Number.isFinite(fit.scale)).toBe(true);
     expect(Number.isFinite(fit.offsetX)).toBe(true);
     expect(Number.isFinite(fit.offsetY)).toBe(true);
+  });
+
+  it("损坏的点项被跳过，不抛错也不污染取景", () => {
+    const valid = { x: 2, y: 4 };
+    for (const bad of [null, undefined]) {
+      const fit = fitProjection([bad, valid] as never, 110, 140, 5);
+      expect(Number.isFinite(fit.scale)).toBe(true);
+      expect(Number.isFinite(fit.offsetX)).toBe(true);
+      expect(Number.isFinite(fit.offsetY)).toBe(true);
+      const alone = fitProjection([valid], 110, 140, 5);
+      expect(fit).toEqual(alone);
+    }
+  });
+});
+
+describe("appendProjectedPolygon", () => {
+  it("损坏的点数组与点项被安全跳过而不抛错", () => {
+    const calls: unknown[][] = [];
+    const ctx = new Proxy({}, {
+      get(_target, prop) {
+        return (...args: unknown[]) => { calls.push([prop, ...args]); };
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    for (const bad of [null, undefined, [null], [undefined]]) {
+      expect(() => appendProjectedPolygon(ctx, bad as never, 1, 0, 0)).not.toThrow();
+      expect(appendProjectedPolygon(ctx, bad as never, 1, 0, 0)).toBe(false);
+    }
+    expect(calls.length).toBe(0);
   });
 });
 
