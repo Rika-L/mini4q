@@ -59,4 +59,10 @@ describe("extraSelectedUids", () => {
     expect(extraSelectedUids({ anchor: 1, head: 2, extra: "bad" } as never, pieces, null)).toEqual(["b", "c"]);
     expect(extraSelectedUids({ anchor: 1, head: 2 }, null as never, null)).toEqual([]);
   });
+
+  it("损坏的模块项被跳过，不让 uid 读取抛错", () => {
+    const damaged = [pieces[0], null, undefined, { uid: "d" }, 42, "bad"] as never;
+    expect(() => extraSelectedUids({ anchor: 0, head: 5, extra: [2, 4] } as never, damaged, "a")).not.toThrow();
+    expect(extraSelectedUids({ anchor: 0, head: 5, extra: [2, 4] } as never, damaged, "a")).toEqual(["d"]);
+  });
 });

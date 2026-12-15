@@ -36,7 +36,12 @@ export function extraSelectedUids(selection: Selection | null, pieces: Track["pi
   const result: string[] = [];
   for (const index of seen) {
     if (index < 0 || index >= pieces.length) continue;
-    const uid = pieces[index]!.uid;
+    const piece = pieces[index];
+    // 模块项可能来自未净化的草稿/导入数据；空项或非对象条目没有可用 uid，
+    // 直接读取 .uid 会中断画布与编辑器的选中高亮计算。
+    if (!piece || typeof piece !== "object") continue;
+    const uid = piece.uid;
+    if (typeof uid !== "string" || !uid) continue;
     if (uid !== selectedUid) result.push(uid);
   }
   return result;
