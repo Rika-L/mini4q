@@ -1,4 +1,5 @@
-﻿- [x] S970. 走廊引导忽略非有限前瞻距离：CorridorGuide.targetAhead 未校验 lookahead，NaN/±Infinity 让插值比例与外推距离变成非有限转向目标；非有限/负值回退默认 1.1，补 3 项测试、render3d 与 sim3d 405 项测试及 tsc 通过。
+﻿- [x] S972. 布局容忍损坏的模块项：buildLayout 直接读 track.pieces[i].defId，草稿/导入的空项或原始值抛 TypeError 中断求解；非法项归一为最小合法模块走未知零件降级，补 1 项测试、单文件 25 项、core+state 2356 项测试与 tsc 通过。
+- [x] S970. 走廊引导忽略非有限前瞻距离：CorridorGuide.targetAhead 未校验 lookahead，NaN/±Infinity 让插值比例与外推距离变成非有限转向目标；非有限/负值回退默认 1.1，补 3 项测试、render3d 与 sim3d 405 项测试及 tsc 通过。
 - [x] S969. 多选 uid 汇总跳过损坏模块项：extraSelectedUids 直接读 pieces[index].uid，草稿/导入数据里的空项或非对象模块抛 TypeError 中断画布高亮；跳过无效项与非字符串 uid，补 1 项测试、单文件 11 项、core+state 2355 项测试与 tsc 通过。
 - [x] S968. 兼容缩略图容忍损坏的配色与高度定义：FallbackGlyph 直接索引 TONE_FILL 并读 def.height.kind，畸形 tone/height 输出 undefined 样式或抛 TypeError；原型链安全的配色回退并跳过无效高度，补 1 项测试、组件与 render2d 316 项测试及 tsc 通过。
 - [x] S967. 内存仓储忽略损坏的赛道条目：MemoryTrackRepository.save 对 null/缺 id 赛道直接写入 Map 抛 TypeError 并污染列表；无效条目忽略，补 1 项测试、storage 22 项测试与 tsc 通过。
