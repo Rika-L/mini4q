@@ -606,12 +606,15 @@ export const useEditorStore = create<EditorState>()(
         if (!get().persisted) set({ persisted: true });
       },
       select: (uid) => {
+        const state = get();
         if (!uid) {
-          set({ selectedUid: null, selection: null });
+          if (state.selectedUid !== null || state.selection !== null) set({ selectedUid: null, selection: null });
           return;
         }
-        const index = trackPieceIndex(get().track).get(uid) ?? -1;
-        set({ selectedUid: uid, selection: index >= 0 ? { anchor: index, head: index } : null });
+        const index = trackPieceIndex(state.track).get(uid) ?? -1;
+        const selection = index >= 0 ? { anchor: index, head: index } : null;
+        if (state.selectedUid === uid && state.selection?.anchor === selection?.anchor && state.selection?.head === selection?.head) return;
+        set({ selectedUid: uid, selection });
       },
 
       toggleSelected: (uid) => {

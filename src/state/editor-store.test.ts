@@ -64,6 +64,19 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track.pieces[0]!.turn).toBe(45);
   });
 
+  it("重复选中同一模块不产生新状态", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().select(track.pieces[1]!.uid);
+    const selected = useEditorStore.getState();
+    useEditorStore.getState().select(track.pieces[1]!.uid);
+    expect(useEditorStore.getState()).toBe(selected);
+    useEditorStore.getState().select(null);
+    const cleared = useEditorStore.getState();
+    useEditorStore.getState().select(null);
+    expect(useEditorStore.getState()).toBe(cleared);
+  });
+
   it("聚焦选区把相机缩放并居中到选中模块", () => {
     const far = createPiece("straight-full", { free: { x: 2000, y: 1500, heading: 0 } });
     useEditorStore.getState().setTrack({ ...createTrack(), pieces: [createPiece("start"), far] });

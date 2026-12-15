@@ -482,3 +482,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S423. 进度页容忍重复编号：历史迭代日志里 S193–S236、S309 等编号有重复（早期并行工作树合并遗留），`/progress` 直接以 S 编号作 React key 会碰撞；改为按「序号-S 编号」组合键，保持显示不变。生产构建通过。
 - [x] S424. 相机缩放防御非有限因子：clampScale 此前对 NaN/Infinity 会返回 NaN，zoomCamera 再据此算出 NaN 中心；现在非有限比例回退到 MIN_SCALE，并补三种非法因子的回归。8 项相机测试与 tsc 通过。
 - [x] S425. 角度归一化防御非有限输入：normalizeAngle 对 NaN/±Infinity 原样返回，会经旋转、吸附等路径污染赛道布局；现在非有限值回退为 0（正常角度语义的中性元素），并补三种非法值回归。11 项数学测试与 tsc 通过。
+- [x] S426. 重复选中同一模块不产生新状态：editor-store 的 select 每次都写入新的 selection 对象并清空/重设已相同的值，指针移动等路径会反复唤醒订阅者；现在比较 selectedUid 与 selection 的 anchor/head，无变化直接返回。新增引用回归，56 项编辑器 store 测试与 tsc 通过。
