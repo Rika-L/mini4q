@@ -16,10 +16,6 @@ import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./si
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
 import { formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
-const EVENT_LABEL: Record<string, string> = {
-  wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
-};
-
 const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "orbit", label: "环绕" },
   { value: "follow", label: "跟随" },
@@ -39,6 +35,11 @@ const MARKER_LEGEND: Array<{ type: keyof typeof MARKER_COLORS; label: string }> 
   { type: "airborne", label: "腾空" },
   { type: "landing", label: "落地" },
 ];
+
+/** 事件日志的类型名从图例派生，避免标签两处定义漂移。 */
+const EVENT_LABEL: Partial<Record<SpeedMarker["type"], string>> = Object.fromEntries(
+  MARKER_LEGEND.map((item) => [item.type, item.label]),
+);
 
 function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
