@@ -1,3 +1,7 @@
+- [x] S883. 路径与高度顶点逐项校验：solveTrackLayoutTS 只校验 localPath/elevation 为数组，数组内 null/非有限顶点在 resolvePath 插值时抛错；逐项校验有限坐标，损坏按不支持模块降级，补 1 项测试、jiangmen geometry 9 项测试与 tsc 通过。
+- [x] S882. 缓存键编码容忍畸形 uid：encodeCanvasStaticKey 对 null/非字符串 uid 读 length 抛错中断 Canvas 渲染；新增 encodeUid 将非字符串编码为占位桶并保留合法 uid 原编码，补 1 项测试、render3d 365 项测试与 tsc 通过。
+- [x] S881. 空赛道统计沿用归一化轨道宽度：computeStats 用原始 track.rails 取宽度，非法轨数时空赛道 bounds/footprint 出现 undefined；改为使用 buildLayout 已归一化的 width，补 1 项测试、core layout-stats 9 项测试与 tsc 通过。
+- [x] S880. 模块缩略图容忍损坏的贝塞尔控制点：PieceGlyph 兼容画法读 path.out.x，损坏/导入数据 out:null 抛 TypeError 中断零件库渲染；非有限控制点按直线示意降级并新建测试文件，补 1 项测试、组件目录 199 项与 render2d 94 项测试及 tsc 通过。
 - [x] S879. 损坏的车道映射按缺省处理：laneMapOf 直接返回 truthy 的 port.laneMap，非数组/长度不符数据使 laneMapsMatch 的 length/every 抛错或误判连接；仅数组且长度匹配才采用，否则回退恒等映射，补 1 项测试、jiangmen geometry 8 项测试与 tsc 通过。
 - [x] S878. 面排序跳过畸形面与顶点：sortFaces 遇 null 面或非数组/含空顶点的 points 抛错中断等轴测绘制；统一校验面与顶点形状并跳过坏项，补 1 项测试、render3d isometric 13 项测试与 tsc 通过。
 - [x] S877. 校验容忍缺失的闭合结果：validateLayout 直接读 layout.closure.joinedPairs/closed，损坏数据抛 TypeError；缺失时以空闭合结果降级为未闭合提示，补 1 项测试、core validate 30 项测试与 tsc 通过。
