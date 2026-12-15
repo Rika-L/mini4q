@@ -1,3 +1,4 @@
+- [x] S759. 速度曲线忽略空事件标记：SpeedSparkline 直接读取 marker.index/type，导入数据混入 null/基本类型标记会在渲染时抛 TypeError 使控制面板崩溃（CSV 导出已有同类防御）；标记映射前跳过非对象项，补回归测试、simulator 59 项测试与 tsc 通过。
 - [x] S758. 直线路径采样防御非有限长度：writePathPoint 已守卫 arc/S 路径却漏了 line，损坏 def 的 length 为 NaN/±Infinity 会污染采样点、出口位姿与包围盒；非有限线长按零长度处理，补 1 项边界测试、core 2128 项测试与 tsc 通过。
 - [x] S757. 车载视角隐藏车体模型：Vehicle 组件用 getState().cameraMode 在渲染期读值却未订阅，切到 onboard 视角时只有 CameraRig 重渲染、车体遮挡相机；改用 selectVehicleModelVisible 选择器订阅并绑定 group.visible，补 2 项测试、render3d/sim3d 319 项测试与 tsc 通过。
 - [x] S756. 复制赛道名截断不拆分 emoji：copyBuiltinTrack 用 slice(0,36) 预留副本后缀，边界落在 emoji 中间会产生孤代理、违反 SAFE_TEXT 使 trackSchema 解析抛错；截断后丢弃尾部高位代理，补 1 项回归测试、core 2127 项测试与 tsc 通过。
