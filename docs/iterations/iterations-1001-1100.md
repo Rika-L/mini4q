@@ -6,4 +6,8 @@
 - [x] S1008. 难点标注跳过损坏锚点：layoutDifficultyLabels 对 null/NaN 标注锚点读 x/y 抛 TypeError 中断整帧；过滤非法锚点后仅布局有效标注，补 1 项测试、jiangmen 1542 项测试与 tsc 通过。
 - [x] S1005. 速度曲线摘要避免科学计数法：无障碍摘要对极大遥测采样调 toFixed(0) 仍输出 1.79e+308；改用已钳制的定点格式 formatSample，补 1 项测试、组件与 render2d 327 项测试及 tsc 通过。
 - [x] S1007. 走廊引导容忍畸形场景容器：CorridorGuide.buildNodes 对 null/基本类型场景读 faces 抛 TypeError 使引导无法生成；非对象按无可用面生成空引导，补 1 项测试、render3d 与 sim3d 421 项测试及 tsc 通过。
+- [x] S1009. 标签布局容忍损坏的入参容器：layoutLabels 对 null/非数组 items/obstacles 读 length 抛 TypeError 中断标注渲染；损坏按空集合处理，补 1 项测试、组件与 render2d 328 项测试及 tsc 通过。
+- [x] S1010. 相机设置容忍缺失的容器：setCamera 对 null/原始值 camera 读 scale 抛 TypeError；非对象容器直接忽略，补 1 项测试、core+state 2367 项测试与 tsc 通过。
+- [x] S1011. 出生点选择容忍畸形场景容器：startPoseForLane 对 null/基本类型场景读 faces 抛 TypeError 使仿真无法构造；非对象返回 null 回退默认出生点，补 1 项测试、render3d 与 sim3d 423 项测试及 tsc 通过。
+- [x] S1012. 3D 绘制容忍畸形交叉面：drawTrack3D 对 null/NaN 面点容器在排序与深度计算读 length/.x 抛 TypeError；校验点容器与坐标后按无深度降级，补 1 项测试、jiangmen 1543 项测试与 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。
