@@ -33,6 +33,10 @@ function mapPiece(track: Track, uid: string, map: (piece: Piece) => Piece): Piec
       pieces[index] = piece;
       continue;
     }
+    if (found) {
+      pieces[index] = piece;
+      continue;
+    }
     found = true;
     pieces[index] = map(piece);
   }

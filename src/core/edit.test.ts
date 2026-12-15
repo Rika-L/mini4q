@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
 import { trackSchema } from "./model/schema";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, duplicatePieces, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
+import { clearTrack, duplicatePieces, findPiece, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
@@ -240,6 +240,24 @@ describe("toggleFlip 与 updatePiece", () => {
     const uid = track.pieces[1]!.uid;
     const patch = Object.create({ turn: 45 });
     expect(updatePiece(track, uid, patch, context)).toBe(track);
+  });
+
+  it("duplicate uid edits only affect the piece findPiece resolves", () => {
+    const base = createTrack({ startDefId: "start" });
+    const duplicateUid = "duplicate-uid";
+    const track = {
+      ...base,
+      pieces: [
+        { ...createPiece("start"), uid: duplicateUid },
+        { ...createPiece("straight-full"), uid: duplicateUid },
+      ],
+    };
+    expect(findPiece(track, duplicateUid)?.defId).toBe("start");
+
+    const updated = updatePiece(track, duplicateUid, { turn: 30 }, context);
+    expect(updated.pieces.map((piece) => piece.turn)).toEqual([30, 0]);
+    expect(toggleFlip(track, duplicateUid, context).pieces.map((piece) => piece.flip)).toEqual([true, false]);
+    expect(rotatePiece(track, duplicateUid, 30, context).pieces.map((piece) => piece.turn)).toEqual([30, 0]);
   });
 });
 
