@@ -203,7 +203,7 @@ export function startPoseForLane(
   const selected =
     nearest((face) =>
       (face.laneIndex === lane || (face.laneIndex === undefined && lane === 2)) &&
-      (!startUid || face.moduleId === startUid),
+      (startUid == null || face.moduleId === startUid),
     ) ?? nearest((face) => face.laneIndex === lane);
   if (!selected) return null;
   return {

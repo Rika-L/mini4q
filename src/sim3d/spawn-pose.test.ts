@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KLVisualScene } from "../jiangmen/types";
+import { CorridorGuide } from "./corridor";
 import { startPoseForLane, VehicleSimulation } from "./vehicle";
 
 function sceneWithRoad(thirdVertexZ: number): KLVisualScene {
@@ -35,5 +36,22 @@ describe("出生面顶点非法时回退", () => {
     const state = vehicle.getState();
     for (const value of Object.values(state.position)) expect(Number.isFinite(value)).toBe(true);
     expect(Number.isFinite(state.yaw)).toBe(true);
+  });
+});
+
+describe("空字符串起点 uid", () => {
+  it("仍按 moduleId 选择出生面与引导起点", () => {
+    const scene = sceneWithRoad(0);
+    scene.faces[0]!.moduleId = "";
+    scene.faces[1]!.moduleId = "later";
+
+    const pose = startPoseForLane(scene, 2, { startUid: "", hint: { x: 8, z: 0 } });
+    expect(pose).not.toBeNull();
+    // 提示刻意落在第二个模块；指定空 uid 后必须仍选第一个模块。
+    expect(pose!.position.x).toBeLessThan(1);
+
+    const guide = CorridorGuide.buildFromStartFace(scene, "", 2);
+    expect(guide.waypoints.length).toBeGreaterThan(0);
+    expect(guide.waypoints[0]!.x).toBeLessThan(1);
   });
 });

@@ -151,7 +151,8 @@ export class CorridorGuide {
         centerZ += point.y * 0.01;
       }
       const center: Vec3 = { x: centerX * 0.25, y: centerY * 0.25, z: centerZ * 0.25 };
-      if (startUid && face.moduleId === startUid && (startLane === undefined || face.laneIndex === startLane)) {
+      // 空字符串是合法的 piece uid；只有 undefined 才表示未指定起点。
+      if (startUid !== undefined && face.moduleId === startUid && (startLane === undefined || face.laneIndex === startLane)) {
         startCenters.push(center);
       }
       const first = raw[0]!;
