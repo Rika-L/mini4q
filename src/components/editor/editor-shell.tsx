@@ -51,6 +51,8 @@ const CanvasTrackScene = dynamic(() => import("@/render3d/canvas-scene").then((m
   loading: () => <div className="absolute inset-0 grid place-items-center bg-white text-xs text-slate-400">正在加载 Canvas 预览…</div>,
 });
 
+const ISSUE_FILTERS = ["all", "error", "warning"] as const;
+
 /** 编辑器页面：紧凑工具栏 + 画布 + 统计状态条。右侧编辑面板只在 2D 视图出现。 */
 export function EditorShell() {
   const capture3dRef = useRef<(() => string | null) | null>(null);
@@ -122,9 +124,8 @@ export function EditorShell() {
   }, [issuesOpen]);
   const cycleIssueFilter = issuesOpen
     ? (direction: -1 | 1) => setIssueFilter((current) => {
-        const filters = ["all", "error", "warning"] as const;
-        const index = filters.indexOf(current);
-        return filters[(index + direction + filters.length) % filters.length]!;
+        const index = ISSUE_FILTERS.indexOf(current);
+        return ISSUE_FILTERS[(index + direction + ISSUE_FILTERS.length) % ISSUE_FILTERS.length]!;
       })
     : undefined;
   usePerfSampler();
