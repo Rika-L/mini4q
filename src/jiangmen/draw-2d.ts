@@ -71,12 +71,15 @@ export function createCanvasTransform(
   displayScale = 1,
 ): KLTransform {
   const safeScale = isFiniteNumber(displayScale) && displayScale > 0 ? displayScale : 1;
+  const safeWidth = isFiniteNumber(width) && width > 0 ? width : 520;
+  const safeHeight = isFiniteNumber(height) && height > 0 ? height : 460;
+  const safeZoom = isFiniteNumber(zoom) ? Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom)) : 1;
   const scale = Math.max(
     0.05,
-    Math.min(width / 520, height / 460) * Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom || 1)) * safeScale,
+    Math.min(safeWidth / 520, safeHeight / 460) * safeZoom * safeScale,
   );
-  const originX = width / 2 + (viewport.x || 0);
-  const originY = height / 2 + (viewport.y || 0);
+  const originX = safeWidth / 2 + (isFiniteNumber(viewport?.x) ? viewport.x : 0);
+  const originY = safeHeight / 2 + (isFiniteNumber(viewport?.y) ? viewport.y : 0);
   return {
     scale,
     toScreen: (point) => ({ x: originX + point.x * scale, y: originY + point.y * scale }),
