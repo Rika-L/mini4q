@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
+import { addEventCounts, emptyEventCounts, SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, PHYSICS_PARAM_UI_RANGES } from "@/sim3d/freebody-types";
 
 describe("free body sim store", () => {
+  it("事件计数每次返回新对象并忽略未跟踪的事件类型", () => {
+    const first = emptyEventCounts();
+    const second = emptyEventCounts();
+    expect(first).not.toBe(second);
+    const next = addEventCounts(first, [
+      { type: "wall", t: 1 } as never,
+      { type: "wall", t: 2 } as never,
+      { type: "unknown", t: 3 } as never,
+    ]);
+    expect(next.wall).toBe(2);
+    expect(first.wall).toBe(0);
+    expect(next).not.toBe(first);
+    expect(addEventCounts(first, [])).toBe(first);
+  });
+
   it("clears the braking state when the simulation is reset", () => {
     const store = useFreeBodySimStore;
     store.getState().setBraking(true);
