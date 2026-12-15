@@ -211,12 +211,15 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
       continue;
     }
     const { x, y, heading } = piece.free;
+    // 导入或外部写入的非法坐标不能参与旋转，否则整个自由位姿变成 NaN/Infinity。
+    const finiteX = Number.isFinite(x) ? x : 0;
+    const finiteY = Number.isFinite(y) ? y : 0;
     pieces[index] = {
       ...piece,
       free: {
         ...piece.free,
-        x: x * cosine - y * sine,
-        y: x * sine + y * cosine,
+        x: finiteX * cosine - finiteY * sine,
+        y: finiteX * sine + finiteY * cosine,
         heading: normalizeAngle(heading + angle),
       },
     };
@@ -275,12 +278,14 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
     }
     const dx = piece.free.x - pivot.x;
     const dy = piece.free.y - pivot.y;
+    const finiteDx = Number.isFinite(dx) ? dx : 0;
+    const finiteDy = Number.isFinite(dy) ? dy : 0;
     pieces[pieceIndex] = {
       ...piece,
       free: {
         ...piece.free,
-        x: pivot.x + dx * cosine - dy * sine,
-        y: pivot.y + dx * sine + dy * cosine,
+        x: pivot.x + finiteDx * cosine - finiteDy * sine,
+        y: pivot.y + finiteDx * sine + finiteDy * cosine,
         heading: normalizeAngle(piece.free.heading + angle),
       },
     };

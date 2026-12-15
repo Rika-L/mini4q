@@ -313,6 +313,21 @@ describe("rotateTrack", () => {
     expect(rotateTrack(track, 360)).toBe(track);
     expect(rotateTrack(track, -720)).toBe(track);
   });
+
+  it("自由位姿含非有限坐标时旋转不产生 NaN 位置", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const track = {
+        ...createTrack(),
+        pieces: [createPiece("start", { free: { x: bad, y: 10, heading: 0 } }), createPiece("straight-full")],
+      };
+      const rotated = rotateTrack(track, 90);
+      for (const piece of rotated.pieces) {
+        if (!piece.free) continue;
+        expect(Number.isFinite(piece.free.x)).toBe(true);
+        expect(Number.isFinite(piece.free.y)).toBe(true);
+      }
+    }
+  });
 });
 
 describe("translatePieces", () => {
@@ -336,6 +351,22 @@ describe("rotatePieces", () => {
     const uids = new Set(track.pieces.map((piece) => piece.uid));
     for (const delta of [0, 360, -720]) {
       expect(rotatePieces(track, uids, delta, context)).toBe(track);
+    }
+  });
+
+  it("自由位姿含非有限坐标时批量旋转不产生 NaN 位置", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      const track = {
+        ...createTrack(),
+        pieces: [createPiece("start", { free: { x: 10, y: 0, heading: 0 } }), createPiece("straight-full", { free: { x: bad, y: 20, heading: 0 } })],
+      };
+      const uids = new Set(track.pieces.map((piece) => piece.uid));
+      const rotated = rotatePieces(track, uids, 90);
+      for (const piece of rotated.pieces) {
+        if (!piece.free) continue;
+        expect(Number.isFinite(piece.free.x)).toBe(true);
+        expect(Number.isFinite(piece.free.y)).toBe(true);
+      }
     }
   });
 });
