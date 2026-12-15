@@ -1,3 +1,6 @@
+- [x] S677. 标签布局忽略非有限障碍物：layoutLabels 把含 NaN/Infinity 坐标或尺寸的障碍物参与相交判定，intersects 全返回 false 使标签穿过有效障碍；放置前过滤非法障碍、保留有效顺序，补 40 项 render2d 测试与 tsc 通过。
+- [x] S676. 协议相对链接不叠加站点子路径：withBasePath 把 //cdn.example.com 当作站内根相对路径，错误生成 /mini4q//cdn...；协议相对 URL 视为外链原样返回，补 9 项 base path 测试与 tsc 通过。
+- [x] S675. 赛道搜索防御损坏记录字段：track-filter 搜索索引直接拼接 name/updatedAt，损坏记录里的 null/undefined/数字会让搜索异常；非字符串字段回退空串，补 6 项筛选测试与 tsc 通过。
 - [x] S674. 投影路径跳过非有限面顶点：固定视角与等轴测预览直接把投影点写进 Canvas 路径，NaN/Infinity 顶点会产生非法坐标并让整块面渲染异常；抽出 appendProjectedPolygon 统一校验、整面跳过，保留同色面批量绘制，补 124 项 3D 测试与 tsc 通过。
 - [x] S673. 路面跟随速度防御非有限值：surfaceFollowRate 用前向/侧向速度与坡度计算垂直跟随速度，任一输入非有限都会把 NaN 注入车辆垂直速度；结果非有限时回退 0，补 7 项 sim3d 测试与 tsc 通过。
 - [x] S672. 江门非有限旋转角回退为 0：normalizeRotation 对 Infinity 取模得到 NaN，会污染模块位姿、中心线与包围盒；非有限输入统一回退 0，补 4 项几何测试与 tsc 通过。
