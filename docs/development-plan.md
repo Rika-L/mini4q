@@ -1,3 +1,5 @@
+- [x] S823. 固定视角跳过非数组标注锚点：drawLabels 在缺失锚点守卫后直接 anchor.every，非数组或长度不足 3 的锚点抛 TypeError 中断绘制；投影前校验 Array.isArray且长度与元素有限，补 1 项测试、render3d/sim3d 350 项测试与 tsc 通过。
+- [x] S822. 奇异贝塞尔转角安全回退：有限转角接近整圈（±360°倍数）使半径公式发散、路径坐标达 6.9e17；非有限或整圈转角按零长度路径处理、pathTurn 报 0、bezierControls 避开奇异计算，补 1 项测试、core 2150 项测试与 tsc 通过。
 - [x] S821. 问题筛选循环防御未知状态：ISSUE_FILTERS.indexOf(current) 遇未知/失效状态返回 -1，倒退循环错误落到 warning；提取独立工具函数、未知状态统一重置 all，补 3 项测试、editor 106 项测试与 tsc 通过。
 - [x] S820. 跳过缺少采样数据的布局模块：buildTrackFacesUncached 在有限性守卫前直接读 piece.samples.centerline.length，损坏布局模块缺 samples/centerline 时抛 TypeError 使整条赛道几何构建失败；先校验 Array.isArray 安全跳过，补 1 项测试、render3d/sim3d 349 项测试与 tsc 通过。
 - [x] S819. 非法圆弧半径不生成彩虹车道面：rainbow-changer 的 arc 半径非有限时常规路径采样安全回退，但车道面生成仍产出 NaN 中心线/边缘/轮廓；半径非有限时不生成 surfaces，补 1 项测试、core 2149 项测试与 tsc 通过。
