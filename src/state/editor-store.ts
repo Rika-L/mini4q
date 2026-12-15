@@ -596,10 +596,15 @@ export const useEditorStore = create<EditorState>()(
         const current = get().track;
         // 保存是异步的；期间用户可能继续编辑，此时不能把新内容标记为已保存
         if (savedTrack && current !== savedTrack) return;
+        if (get().savedSnapshot === current && get().persisted) return;
         set({ savedSnapshot: current, persisted: true });
       },
-      markUnsaved: () => set({ persisted: false }),
-      markUnsavedButPersisted: () => set({ persisted: true }),
+      markUnsaved: () => {
+        if (get().persisted) set({ persisted: false });
+      },
+      markUnsavedButPersisted: () => {
+        if (!get().persisted) set({ persisted: true });
+      },
       select: (uid) => {
         if (!uid) {
           set({ selectedUid: null, selection: null });

@@ -606,6 +606,19 @@ describe("异步保存的竞态防护", () => {
     expect(useEditorStore.getState().savedSnapshot).toBe(current);
     expect(useEditorStore.getState().persisted).toBe(true);
   });
+
+  it("重复的保存状态同步不再产生新状态", () => {
+    useEditorStore.getState().markSaved();
+    const saved = useEditorStore.getState();
+    useEditorStore.getState().markSaved();
+    useEditorStore.getState().markUnsavedButPersisted();
+    expect(useEditorStore.getState()).toBe(saved);
+    useEditorStore.getState().markUnsaved();
+    expect(useEditorStore.getState().persisted).toBe(false);
+    const unsaved = useEditorStore.getState();
+    useEditorStore.getState().markUnsaved();
+    expect(useEditorStore.getState()).toBe(unsaved);
+  });
 });
 
 describe("拖拽中撤销的状态清理", () => {
