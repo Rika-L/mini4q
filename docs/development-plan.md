@@ -8,6 +8,7 @@
 - [x] S988. 场景构建跳过畸形网格点：buildTrackVisualSceneTS 对 null/非有限网格点在包围盒、墙面与颜色插值多处抛 TypeError 或生成 NaN；整条非法网格降级跳过，补 1 项测试、jiangmen 1536 项测试与 tsc 通过。
 - [x] S989. 难点标注容忍非有限相机中心：损坏包围盒配非有限相机中心让目标点与外方向变成 NaN，所有难点标签被丢弃；标注布局用有限中心回落并规范缩放，补 1 项测试、组件与 render2d 322 项测试及 tsc 通过。
 - [x] S991. 车体可见性选择器容忍畸形状态：selectVehicleModelVisible 对 null/基本类型状态读 cameraMode 抛 TypeError 中断渲染选择器；非对象回退车体可见，补 1 项测试、render3d 与 sim3d 415 项测试及 tsc 通过。
+- [x] S990. 几何判定容忍损坏的顶点容器：pointInPolygon/distanceToPolyline/withinPolylineDistance 对 null/非数组容器读 length 抛 TypeError；统一按非法容器返回 false/Infinity/false，补 2 项测试、core+state 2362 项测试与 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
