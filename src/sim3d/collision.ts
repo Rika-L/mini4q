@@ -197,9 +197,10 @@ export class CollisionWorld {
       if (triangle.kind !== "road") continue;
       if (x < triangle.minX - 1e-6 || x > triangle.maxX + 1e-6 || z < triangle.minZ - 1e-6 || z > triangle.maxZ + 1e-6) continue;
       const faceNormal = triangle.normal;
-      const flip = faceNormal.y < 0;
+      const faceNormalY = faceNormal.y;
+      const flip = faceNormalY < 0;
       const normalX = flip ? -faceNormal.x : faceNormal.x;
-      const normalY = flip ? -faceNormal.y : faceNormal.y;
+      const normalY = flip ? -faceNormalY : faceNormalY;
       const normalZ = flip ? -faceNormal.z : faceNormal.z;
       const denominator = normalY;
       if (Math.abs(denominator) < 0.05) continue;
