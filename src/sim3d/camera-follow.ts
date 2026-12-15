@@ -112,6 +112,7 @@ export function cachedTeleportFollowCameraOptions(rate: number, realigning: bool
  * simulated distance, consistent with the yaw response above.
  */
 export function followPositionTimeConstant(baseSeconds: number, rate: number): number {
+  if (!Number.isFinite(baseSeconds) || baseSeconds <= 0) return 0;
   const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
   return baseSeconds / safeRate;
 }

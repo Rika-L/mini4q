@@ -114,6 +114,12 @@ describe("follow camera heading", () => {
     expect(followPositionTimeConstant(0.18, Number.NaN)).toBeCloseTo(0.18, 6);
   });
 
+  it("非有限或非正基础时间常数回退为 0，不污染位置平滑", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, 0, -0.1]) {
+      expect(followPositionTimeConstant(bad, 2)).toBe(0);
+    }
+  });
+
   it("takes the shortest path across the -PI/+PI seam", () => {
     expect(angleDelta(Math.PI - 0.1, -Math.PI + 0.1)).toBeCloseTo(0.2, 6);
     const state = { yaw: Math.PI - 0.1, ready: true };
