@@ -1,3 +1,4 @@
+- [x] S596. 零件目录核心 API 回归：catalog/index 的 getCatalog 副本语义、getPieceDef、isKnownPiece、isStartPiece、getQuickPieces 均无测试，新建测试文件锁定「返回副本不改目录、起点判定、快捷栏只含 quick」，3 项测试与 tsc 通过。
 - [x] S595. 模块补丁忽略原型链属性：updatePiece 用 for...in 遍历 patch，Object.create 构造的补丁会带上原型属性并被写进模块；加 hasOwnProperty 过滤并补回归，35 项编辑测试与 tsc 通过。
 - [x] S594. README 同步迭代流程与导出能力：页面表仍写 /progress 读取 development-plan.md 勾选（实际读 iterations 日志）、导出段未提速度 CSV、贡献段仍写只更新 plan 勾选；三处文案按实际流程更新，纯文档改动。
 - [x] S593. 当前迭代号忽略非法 id：latestIterationId 用编号解析，非 S 数字 id 会得 -1 被跳过，补回归锁定「无合法编号返回 null」的边界，13 项计划测试与 tsc 通过。
