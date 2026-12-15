@@ -64,6 +64,7 @@ export class CorridorGuide {
    */
   syncHeight(position: Vec3): void {
     if (this.waypoints.length === 0) return;
+    if (!Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z)) return;
     let bestIndex = this.cursor;
     let bestDistance = Infinity;
     // 只比较相对远近，用平方距离避免每个候选点做三次分量平方再开方。
@@ -226,6 +227,9 @@ export class CorridorGuide {
   /** Steering target a short distance ahead of the nearest corridor point. */
   targetAhead(position: Vec3, lookahead = 1.1, heading?: Vec3, carY?: number): Vec3 | null {
     if (this.waypoints.length < 2) return null;
+    // 位姿可能来自数值发散的物理步；非有限坐标会让所有候选距离变成 NaN、
+    // 选中过期的 cursor 点并把车往错误方向带。整次调用直接放弃引导。
+    if (!Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z)) return null;
     // Score candidates by 3D distance: a multi-layer changer has upper and
     // lower roads sharing the same x/z footprint. Using only x/z let the car
     // on the upper deck latch onto a waypoint on the lower deck, steering
