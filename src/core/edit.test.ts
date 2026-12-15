@@ -284,6 +284,17 @@ describe("updatePieces", () => {
       expect(updatePieces(track, [[uid, patch]], context)).toBe(updatePiece(track, uid, patch, context));
     }
   });
+
+  it("损坏补丁自带的 uid 不改写模块身份，其他字段照常生效", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[0]!.uid;
+    const patch = { uid: "hacked", turn: 30 } as PiecePatch;
+    expect(updatePiece(track, uid, patch, context)).toStrictEqual(updatePieces(track, [[uid, patch]], context));
+    const result = updatePiece(track, uid, patch, context);
+    expect(result.pieces[0]!.uid).toBe(uid);
+    expect(result.pieces[0]!.turn).toBe(30);
+    expect(updatePiece(track, uid, { uid: "hacked" } as PiecePatch, context)).toBe(track);
+  });
 });
 
 describe("clearTrack", () => {

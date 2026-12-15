@@ -39,6 +39,20 @@ function mapPiece(track: Track, uid: string, map: (piece: Piece) => Piece): Piec
   return found ? pieces : null;
 }
 
+/**
+ * 模块身份只能由编辑流程分配；损坏的状态或导入补丁里即使带了 uid 也不能改写它，
+ * 否则选择、撤销与赛道校验都会错位。这里去掉自带的 uid，其余字段原样保留。
+ */
+function sanitizePatch(patch: PiecePatch): PiecePatch {
+  if (!Object.prototype.hasOwnProperty.call(patch, "uid")) return patch;
+  const clean: PiecePatch = {};
+  for (const key in patch) {
+    if (key === "uid" || !Object.prototype.hasOwnProperty.call(patch, key)) continue;
+    (clean as Record<string, unknown>)[key] = (patch as Record<string, unknown>)[key];
+  }
+  return clean;
+}
+
 /** 补丁是否包含至少一个与当前模块不同的自有属性；两类补丁共用，避免判重口径漂移。 */
 function patchChangesPiece(patch: PiecePatch, piece: Piece): boolean {
   for (const key in patch) {
@@ -147,8 +161,9 @@ export function updatePiece(
 ): Track {
   const piece = findPiece(track, uid);
   if (!piece) return track;
-  if (!patchChangesPiece(patch, piece)) return track;
-  const pieces = mapPiece(track, uid, (target) => ({ ...target, ...patch }));
+  const safePatch = sanitizePatch(patch);
+  if (!patchChangesPiece(safePatch, piece)) return track;
+  const pieces = mapPiece(track, uid, (target) => ({ ...target, ...safePatch }));
   return pieces ? commit(track, pieces, context.now) : track;
 }
 
@@ -163,8 +178,9 @@ export function updatePieces(
 ): Track {
   const byUid = new Map<string, PiecePatch>();
   for (const [uid, patch] of patches) {
+    const safePatch = sanitizePatch(patch);
     const prev = byUid.get(uid);
-    byUid.set(uid, prev ? { ...prev, ...patch } : patch);
+    byUid.set(uid, prev ? { ...prev, ...safePatch } : safePatch);
   }
   if (byUid.size === 0) return track;
   let changed = false;
