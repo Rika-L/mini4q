@@ -150,7 +150,10 @@ export function layoutLabels(
       const center = candidateCenterScratch;
       center.x = target.x + baseX * reach;
       center.y = target.y + baseY * reach;
-      const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
+      // 可用区域比标签本身还窄时，先收缩到区域内；否则 clampRect 会让标签越出右/下边界。
+      const fallbackW = bounds ? Math.min(w, bounds.w) : w;
+      const fallbackH = bounds ? Math.min(height, bounds.h) : height;
+      const rect = { x: center.x - fallbackW / 2, y: center.y - fallbackH / 2, w: fallbackW, h: fallbackH };
       if (bounds) clampRect(rect, bounds);
       chosen = {
         text,

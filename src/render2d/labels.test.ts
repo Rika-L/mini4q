@@ -136,6 +136,22 @@ describe("难点说明标签布局", () => {
     expect(box.anchor.x).toBeGreaterThanOrEqual(box.rect.x - 1e-6);
     expect(box.anchor.x).toBeLessThanOrEqual(box.rect.x + box.rect.w + 1e-6);
   });
+
+  it("兜底标签比可用区域还宽时收缩到区域内", () => {
+    const bounds = { x: 0, y: 0, w: 100, h: 100 };
+    const everywhere = { x: -5000, y: -5000, w: 10000, h: 10000 };
+    const [box] = layoutLabels(
+      [{ text: "这是一个很长的难点标签名称", target: { x: 50, y: 50 }, outward: { x: 0, y: -1 } }],
+      measure,
+      [everywhere],
+      { bounds },
+    );
+    expect(box.rect.x).toBeGreaterThanOrEqual(bounds.x);
+    expect(box.rect.x + box.rect.w).toBeLessThanOrEqual(bounds.x + bounds.w);
+    expect(box.rect.y).toBeGreaterThanOrEqual(bounds.y);
+    expect(box.rect.y + box.rect.h).toBeLessThanOrEqual(bounds.y + bounds.h);
+  });
+
   it("同名标签只测量一次", () => {
     const measured: string[] = [];
     const countingMeasure = (text: string) => {
