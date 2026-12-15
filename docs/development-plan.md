@@ -1,3 +1,4 @@
+- [x] S655. 等轴测预览防御非法画布参数：drawPieceIsometric 信任 width/height/dpr，NaN/Infinity/零负值会让 setTransform 与 fillRect 写入 NaN、画布渲染异常；入口校验有限正值并在非法时返回 false，与视觉预览口径一致，补 21 项 3D 测试与 tsc 通过。
 - [x] S654. 路面字形跳过非法矩形：glyphBounds 与 roadPrintFaces 信任静态字形表，混入 NaN/Infinity 或残缺矩形会把 UV 坐标污染成 NaN 并生成坏几何；两处统一跳过非法矩形，补 mock 字形回归，3 项路印测试与 tsc 通过。
 - [x] S653. 江门 2D 变换防御非法尺寸与缩放：createCanvasTransform 信任画布宽高/缩放/视口偏移，NaN、Infinity 或负数会让 scale 与屏幕坐标变 NaN、赛道无法绘制；逐项做有限性与正值校验并回退安全值，补 9 项变换测试与 tsc 通过。
 - [x] S652. 反向选区端点与 store 口径一致：extraSelectedUids 按 anchor→head 有向遍历，anchor>head 时一个都不选，而 editor-store 的 selectedIndices 按 min/max 无向处理，导致高亮与批量编辑集合不一致；统一取两端点 min/max，补 9 项选择测试与 tsc 通过。
