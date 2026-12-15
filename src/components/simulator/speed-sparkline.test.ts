@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX } from "./speed-sparkline";
+import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX, windowAverage } from "./speed-sparkline";
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
@@ -67,5 +67,17 @@ describe("formatMetric", () => {
       expect(formatMetric(value, 1)).toBe("—");
       expect(formatMetric(value, 1, "0.0")).toBe("0.0");
     }
+  });
+});
+
+describe("windowAverage", () => {
+  it("计算有限采样的算术平均", () => {
+    expect(windowAverage([10, 20, 30])).toBe(20);
+    expect(windowAverage([])).toBe(0);
+  });
+
+  it("忽略非有限采样", () => {
+    expect(windowAverage([10, Number.NaN, 30, Number.POSITIVE_INFINITY])).toBe(20);
+    expect(windowAverage([Number.NaN])).toBe(0);
   });
 });

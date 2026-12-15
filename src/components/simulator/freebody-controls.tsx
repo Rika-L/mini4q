@@ -12,7 +12,7 @@ import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/st
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { isParamsModified, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { resolveSimulatorAction } from "./simulator-shortcuts";
-import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
+import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, windowAverage } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
@@ -205,6 +205,7 @@ export function FreeBodyControls() {
       {speedHistory.length > 0 && (
         <div className="mt-0.5 flex justify-end gap-3 text-[10px] tabular-nums text-muted-foreground">
           <span>均速 {formatMetric(averageSpeedKmh(telemetry?.distance ?? 0, time), 1)} km/h</span>
+          <span>窗口均速 {formatMetric(windowAverage(speedHistory), 1)} km/h</span>
           <span>窗口峰值 {formatMetric(peakSpeed(speedHistory), 1)} km/h</span>
           <span>本次峰值 {formatMetric(sessionPeak, 1)} km/h</span>
         </div>

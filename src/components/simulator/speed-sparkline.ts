@@ -46,3 +46,15 @@ export function averageSpeedKmh(distanceMeters: number, seconds: number): number
 export function formatMetric(value: number, digits: number, fallback = "—"): string {
   return Number.isFinite(value) ? value.toFixed(digits) : fallback;
 }
+
+/** 速度曲线窗口内的算术平均；只计入有限采样，空窗口返回 0。 */
+export function windowAverage(samples: number[]): number {
+  let sum = 0;
+  let count = 0;
+  for (const value of samples) {
+    if (!Number.isFinite(value)) continue;
+    sum += value;
+    count++;
+  }
+  return count > 0 ? sum / count : 0;
+}

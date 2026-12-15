@@ -531,3 +531,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S472. 相机角度差防御非有限值：angleDelta 对 NaN/Infinity 输入会返回 NaN 并污染跟随相机朝向，导致视角卡死；现在非有限角度回退为 0，新增回归，21 项相机跟随测试通过。
 - [x] S473. 相机跟随防御非法帧间隔：stepFollowCameraYaw 对 NaN/Infinity/负 delta 会通过 smoothFactor 与 clamp 算出 NaN 朝向；现在非法帧间隔保持当前朝向不变，新增回归，22 项相机跟随测试通过。
 - [x] S474. 平滑系数防御非有限时间常数：smoothFactor 对 NaN/Infinity 时间常数会算出 NaN 平滑系数并污染相机跟随；现在非有限或非正时间常数统一返回 1（立即跟随），新增回归，23 项相机跟随测试通过。
+- [x] S475. 速度曲线新增窗口均速：面板已有累计均速与窗口峰值，缺少对最近滑窗内速度水平直接读数；新增 windowAverage 纯函数（忽略非有限采样、空窗口回 0）并在面板显示「窗口均速」，12 项 sparkline 测试与 tsc 通过。
