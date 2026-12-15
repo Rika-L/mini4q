@@ -141,7 +141,7 @@ export function FreeBodyControls() {
         <ButtonGroup>
           {[0, 1, 2, 3, 4].map((index) => (
             <Button key={index} size="xs" variant={lane === index ? "secondary" : "ghost"}
-              aria-pressed={lane === index} title={`第 ${index + 1} 车道`} onClick={() => setLane(index)}>
+              aria-pressed={lane === index} aria-label={`第 ${index + 1} 车道`} title={`第 ${index + 1} 车道`} onClick={() => setLane(index)}>
               {index + 1}
             </Button>
           ))}
@@ -222,7 +222,7 @@ export function FreeBodyControls() {
             <span className="w-8 text-right tabular-nums">{params.brakeForce.toFixed(1)}</span>
           </label>
           <div className="flex items-center gap-3 pt-0.5">
-            <button className="text-muted-foreground underline" aria-live="polite" onClick={copyParams}>
+            <button className="text-muted-foreground underline" aria-label={copied ? "参数已复制到剪贴板" : "复制当前调参到剪贴板"} onClick={copyParams}>
               {copied ? "已复制" : "复制调参"}
             </button>
             <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
