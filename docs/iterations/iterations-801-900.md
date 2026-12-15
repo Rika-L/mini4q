@@ -49,3 +49,6 @@
 - [x] S849. 忽略损坏的模块转角补丁：updatePiece/updatePieces 接受非有限 turn 会使 buildLayout 朝向变成 NaN；sanitizePatch 丢弃非数字/非有限转角，补 2 项测试、core 2159 项测试与 tsc 通过。
 - [x] S850. 网格构建跳过损坏面集合：buildTrackMesh 遇非数组 faces 或空/损坏面与顶点会抛错并生成坏网格；统一校验面集合、archUids、颜色与四个有限顶点后安全跳过，补 2 项测试、render3d geometry 26 项测试与 tsc 通过。
 - [x] S851. 缺失路径定义的布局安全降级：solveTrackLayoutTS 只校验 laneCounts，自定义定义缺 localPath/elevation 时 resolvePath 抛错；新增数组长度校验按不支持模块返回 broken 布局，补 1 项测试、geometry 6 项测试与 tsc 通过。
+- [x] S852. 视觉拾取容忍损坏边界与中心线：visual-pick 假定 boundaries/centerline 恒为数组，损坏数据使 hover 命中检测抛 TypeError；非数组容器按空轮廓/空中心线降级，补 1 项测试、render2d 91 项测试与 tsc 通过。
+- [x] S853. 防护损坏的模块模板标志：createPiece 模板中非有限 turn 与损坏 flip/reverse/autoTurn 会进入赛道污染后续编辑，schema 也未拒绝非有限转角；工厂逐字段校验回退默认并强化 turn.finite()，补 1 项测试、core 2160 项测试与 tsc 通过。
+- [x] S854. 重生入口容忍畸形位姿：VehicleSimulation.reset 遇 null 位姿或字符串航向时在解引用/有限性判断处抛错中断仿真；先校验输入形状并逐分量回退上一有效重生点，补 1 项测试、sim3d vehicle 20 项测试与 tsc 通过。
