@@ -187,6 +187,15 @@ function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
       return;
     }
     case "s": {
+      // 导入数据里的非有限长度/横移会让采样坐标与切线变成 NaN/Infinity，
+      // 污染整条赛道的几何；无法计算时按零长度路径处理。
+      if (!Number.isFinite(path.length) || !Number.isFinite(path.shift)) {
+        out.x = 0;
+        out.y = 0;
+        out.angle = 0;
+        out.angleRad = 0;
+        return;
+      }
       // 三次平滑过渡：起点和终点的切线都沿行进方向
       const y = path.shift * t * t * (3 - 2 * t);
       const dy = path.shift * 6 * t * (1 - t);

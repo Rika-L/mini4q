@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, heightAt, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, entryZFromExit, originPose, splitLaneSurfaces } from "./sample";
+import { advance, heightAt, pathPoint, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, entryZFromExit, originPose, splitLaneSurfaces } from "./sample";
 import type { HeightSpec } from "../model/types";
 import { getPieceDef } from "../catalog";
 
@@ -28,6 +28,17 @@ describe("几何采样边界", () => {
     expect(pathTurn({ kind: "arc", radius: 10, angle: 45 })).toBe(45);
     expect(pathTurn({ kind: "s", length: 10, shift: 5 })).toBe(0);
     expect(pathTurn({ kind: "bezier", out: { x: 10, y: 5 }, turn: 30 })).toBe(30);
+  });
+
+  it("S 形路径非有限长度或横移按零长度处理", () => {
+    for (const path of [
+      { kind: "s" as const, length: Number.POSITIVE_INFINITY, shift: 5 },
+      { kind: "s" as const, length: Number.NaN, shift: 5 },
+      { kind: "s" as const, length: 10, shift: Number.NaN },
+      { kind: "s" as const, length: 10, shift: Number.NEGATIVE_INFINITY },
+    ]) {
+      expect(pathPoint(path, 0.5)).toEqual({ x: 0, y: 0, angle: 0, angleRad: 0 });
+    }
   });
 
   it("rollDelta 正反向对称", () => {
