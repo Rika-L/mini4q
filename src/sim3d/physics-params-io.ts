@@ -1,5 +1,12 @@
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, type PhysicsParams } from "./freebody-types";
 
+/** 把单个物理参数钳制到安全范围；非有限值返回 null（不更新）。 */
+export function clampPhysicsParam(key: keyof PhysicsParams, value: number): number | null {
+  if (!Number.isFinite(value)) return null;
+  const [min, max] = PHYSICS_PARAM_LIMITS[key];
+  return Math.max(min, Math.min(max, value));
+}
+
 /**
  * 把剪贴板里的调参 JSON 解析成安全的补丁。
  * 只接受已知键、有限数字，并钳制到安全范围；未知键与非法值直接忽略，
@@ -19,8 +26,9 @@ export function parsePhysicsParams(text: string): Partial<PhysicsParams> {
   for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>) {
     const value = source[key];
     if (typeof value !== "number" || !Number.isFinite(value)) continue;
-    const [min, max] = PHYSICS_PARAM_LIMITS[key];
-    patch[key] = Math.max(min, Math.min(max, value));
+    const safe = clampPhysicsParam(key, value);
+    if (safe === null) continue;
+    patch[key] = safe;
     count++;
   }
   return count > 0 ? patch : {};

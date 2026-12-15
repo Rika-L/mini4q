@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, SIM_PLAYBACK_RATES, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleEventType, type VehicleTelemetry } from "@/sim3d/freebody-types";
+import { clampPhysicsParam } from "@/sim3d/physics-params-io";
 
 /** 本次重置以来需要统计的事件类型。 */
 export const TRACKED_EVENT_TYPES = ["wall", "airborne", "landing", "offtrack"] as const;
@@ -118,11 +119,9 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       const paramKey = key as keyof PhysicsParams;
       const value = patch[paramKey];
       if (typeof value !== "number" || !Number.isFinite(value)) continue;
-      const limits = Object.prototype.hasOwnProperty.call(PHYSICS_PARAM_LIMITS, paramKey)
-        ? PHYSICS_PARAM_LIMITS[paramKey]
-        : undefined;
-      if (!limits) continue;
-      const clamped = Math.max(limits[0], Math.min(limits[1], value));
+      if (!Object.prototype.hasOwnProperty.call(PHYSICS_PARAM_LIMITS, paramKey)) continue;
+      const clamped = clampPhysicsParam(paramKey, value);
+      if (clamped === null) continue;
       if (clamped === state.params[paramKey]) continue;
       if (!params) params = { ...state.params };
       params[paramKey] = clamped;

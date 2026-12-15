@@ -1,3 +1,4 @@
+- [x] S551. 物理参数钳制逻辑合一：setParams 与 parsePhysicsParams 各写一份「有限值检查 + 按上下限钳制」，改范围时易漏一处；抽出 clampPhysicsParam 供两处复用并补边界测试，33 项参数测试与 tsc 通过。
 - [x] S550. 选区面板防御非法选区端点：selection-info 用 Math.min/max 直接算区间长度，持久化数据里 NaN 会让 Array.from({length: NaN}) 抛 RangeError 使属性面板白屏；把 clampPieceIndex 提到 state/selection 供 store 与面板共用并钳制端点，34 项选区/多选测试与 tsc 通过。
 - [x] S549. 图片图注清洗赛道名：imageCaption 直接拼接原始名称，旧数据里的换行/零宽字符会破坏导出的单行图注；复用 sanitizeTrackName 清洗并给空名回退「未命名赛道」，5 项图注测试与 tsc 通过。
 - [x] S548. 选择下标钳制共享化并防御非有限值：selectRelative/selectRangeByIndex 直接 round 持久化选区下标，NaN 会让 selectedUid 取到 undefined.uid 抛错；抽出 clampPieceIndex 统一钳制并把 head 先钳制再加步长，33 项多选测试与 tsc 通过。

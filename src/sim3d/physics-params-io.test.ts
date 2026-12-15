@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PHYSICS_PARAMS } from "./freebody-types";
-import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "./physics-params-io";
+import { clampPhysicsParam, isParamsModified, modifiedParamKeys, parsePhysicsParams } from "./physics-params-io";
+
+describe("clampPhysicsParam", () => {
+  it("非有限值返回 null，供调用方跳过更新", () => {
+    expect(clampPhysicsParam("maxSpeed", Number.NaN)).toBeNull();
+    expect(clampPhysicsParam("engineForce", Number.POSITIVE_INFINITY)).toBeNull();
+  });
+
+  it("钳制到该参数的安全范围", () => {
+    expect(clampPhysicsParam("maxSpeed", 999)).toBe(50);
+    expect(clampPhysicsParam("maxSpeed", -5)).toBe(0.1);
+    expect(clampPhysicsParam("lateralGripMu", 3)).toBe(3);
+  });
+});
 
 describe("parsePhysicsParams", () => {
   it("解析有效参数并忽略未知键", () => {
