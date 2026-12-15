@@ -208,9 +208,9 @@ export function startPoseFromScene(scene: KLVisualScene): { position: Vec3; yaw:
 
 /** Orientation quaternion from yaw/pitch/roll (YXZ order). */
 export function stateQuaternion(state: VehicleState): [number, number, number, number] {
-  const halfYaw = state.yaw / 2;
-  const halfPitch = state.pitch / 2;
-  const halfRoll = state.roll / 2;
+  const halfYaw = (Number.isFinite(state.yaw) ? state.yaw : 0) / 2;
+  const halfPitch = (Number.isFinite(state.pitch) ? state.pitch : 0) / 2;
+  const halfRoll = (Number.isFinite(state.roll) ? state.roll : 0) / 2;
   return orientationQuaternion(halfYaw, halfPitch, halfRoll);
 }
 
