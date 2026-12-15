@@ -59,6 +59,12 @@ describe("零件文字格式化", () => {
     expect(rollLabel({ roll: Number.NEGATIVE_INFINITY } as never)).toBeNull();
   });
 
+  it("损坏的横坡容器返回 null 而不是抛错", () => {
+    for (const roll of [null, "bank", [], true] as never[]) {
+      expect(rollLabel({ roll } as never)).toBeNull();
+    }
+  });
+
   it("高度特征里的非有限数值不产生 NaN 文案", () => {
     for (const height of [
       { kind: "slope", rise: Number.NaN },

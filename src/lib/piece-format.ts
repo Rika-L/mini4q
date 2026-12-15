@@ -58,6 +58,7 @@ export function rollLabel(def: PieceDef): string | null {
     if (!Number.isFinite(def.roll)) return null;
     return `横坡 ${def.roll}°`;
   }
+  if (!def.roll || typeof def.roll !== "object") return null;
   const { from, to } = def.roll;
   if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
   return `横坡 ${from}° → ${to}°`;
