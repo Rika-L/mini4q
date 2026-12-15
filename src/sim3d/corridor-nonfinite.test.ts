@@ -33,6 +33,34 @@ describe("targetAhead non-finite heading fallback", () => {
   });
 });
 
+describe("build non-finite road geometry", () => {
+  it("skips road faces with non-finite vertices so waypoints stay finite", () => {
+    const face = (x0: number, x1: number) => ({
+      type: "road", drivable: true, laneIndex: 0, moduleId: "m", color: "#fff",
+      points: [
+        { x: x0, y: -20, z: 0 }, { x: x1, y: -20, z: 0 },
+        { x: x1, y: 20, z: 0 }, { x: x0, y: 20, z: 0 },
+      ],
+    });
+    const badFace = face(Number.NaN, 20);
+    const goodFace = face(0, 20);
+    const scene = {
+      faces: [badFace, goodFace], lines: [], ground: [], supports: [], labels: [],
+      difficultyLabels: [], roadPrints: [], bounds: { minX: 0, maxX: 20, minY: -20, maxY: 20 },
+      extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+    } as never;
+    const guide = CorridorGuide.build(scene);
+    expect(guide.waypoints.length).toBeGreaterThan(0);
+    for (const waypoint of guide.waypoints) {
+      expect(Number.isFinite(waypoint.x)).toBe(true);
+      expect(Number.isFinite(waypoint.y)).toBe(true);
+      expect(Number.isFinite(waypoint.z)).toBe(true);
+    }
+    guide.targetAhead({ x: 0, y: 0, z: 0 }, 1.1, { x: 1, y: 0, z: 0 }, 0);
+    expect(Number.isFinite(guide.targetY)).toBe(true);
+  });
+});
+
 describe("走廊引导非有限位姿", () => {
   it("targetAhead 对非有限坐标返回 null 且不推进游标", () => {
     const guide = guideWithWaypoints();

@@ -132,6 +132,15 @@ export class CorridorGuide {
       if (face.drivable === false) continue;
       if (lane !== undefined && face.laneIndex !== lane) continue;
       const raw = face.points!;
+      let hasFiniteVertices = true;
+      for (let vertexIndex = 0; vertexIndex < 4; vertexIndex++) {
+        const point = raw[vertexIndex]!;
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) {
+          hasFiniteVertices = false;
+          break;
+        }
+      }
+      if (!hasFiniteVertices) continue;
       let centerX = 0;
       let centerY = 0;
       let centerZ = 0;
