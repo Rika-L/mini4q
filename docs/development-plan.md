@@ -1,3 +1,4 @@
+- [x] S579. 高度文案防御非有限数值：heightLabel 对 slope/hump/wave/drop 直接拼接数值，损坏数据会在零件详情显示「NaN mm」「±NaN」；非有限数值回退到中性文案并补回归，11 项格式化测试与 tsc 通过。
 - [x] S578. 横坡文案防御非有限角度：rollLabel 对 {from,to} 形式直接拼接数值，损坏数据里 NaN 会在零件详情显示「横坡 NaN°」；非有限角度回退为无横坡描述，10 项格式化测试与 tsc 通过。
 - [x] S577. 进度页显示当前迭代号：历史日志含重复 S 编号，进度页只显示「完成 N/总 M」看不出迭代到哪一轮；抽出 latestIterationId 取最大 S 编号并在页头展示「当前迭代 S577」，12 项计划测试与 tsc 通过。
 - [x] S576. 新建赛道名称预清理：createTrack 把 options.name 直接交给 schema.parse，调用方传入控制字符或纯空白会抛错中断新建；创建时用 sanitizeTrackName 清理并给空名回退「新建赛道」，7 项工厂测试与 tsc 通过。

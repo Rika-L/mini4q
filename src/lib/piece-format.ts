@@ -33,14 +33,18 @@ export function heightLabel(def: PieceDef): string {
     case "flat":
       return "平";
     case "slope":
+      if (!Number.isFinite(h.rise)) return "平";
       if (h.rise > 0) return `上坡 ${h.rise} mm`;
       if (h.rise < 0) return `下坡 ${-h.rise} mm`;
       return "平";
     case "hump":
+      if (!Number.isFinite(h.height)) return "自定义起伏";
       return `${h.peaks === 1 ? "单峰" : "双峰"} ${h.height} mm`;
     case "wave":
+      if (!Number.isFinite(h.amplitude) || !Number.isFinite(h.cycles)) return "自定义起伏";
       return `波浪 ±${h.amplitude} mm × ${h.cycles}`;
     case "drop":
+      if (!Number.isFinite(h.height)) return "落到地面";
       return h.height === 0 ? "落到地面" : `落差 ${h.height} mm`;
     case "profile":
       return "自定义起伏";

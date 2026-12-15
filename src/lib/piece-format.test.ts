@@ -36,6 +36,17 @@ describe("零件文字格式化", () => {
     expect(rollLabel({ roll: { from: Number.NaN, to: 30 } } as never)).toBeNull();
   });
 
+  it("高度特征里的非有限数值不产生 NaN 文案", () => {
+    for (const height of [
+      { kind: "slope", rise: Number.NaN },
+      { kind: "hump", height: Number.NaN, peaks: 1 },
+      { kind: "wave", amplitude: Number.NaN, cycles: 1 },
+      { kind: "drop", height: Number.NaN },
+    ] as never[]) {
+      expect(heightLabel({ height } as never)).not.toContain("NaN");
+    }
+  });
+
   it("高度与横坡合并按分隔符拼接，横坡缺失时只保留高度", () => {
     const withRoll = getPieceDef("bank-straight-30")!;
     expect(heightRollLabel(withRoll, " · ")).toBe(`${heightLabel(withRoll)} · 横坡 30°`);
