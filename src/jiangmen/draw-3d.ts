@@ -429,15 +429,16 @@ function drawFace(
 ): void {
   if (!points || !points.length) return;
   ctx.beginPath();
-  while (faceScreenPoints.length < points.length) faceScreenPoints.push({ x: 0, y: 0 });
+  const pointCount = points.length;
+  while (faceScreenPoints.length < pointCount) faceScreenPoints.push({ x: 0, y: 0 });
   const screen = faceScreenPoints;
-  for (let index = 0; index < points.length; index++) {
+  for (let index = 0; index < pointCount; index++) {
     const target = screen[index]!;
     writeProject(points[index]!, target);
     if (index) ctx.lineTo(target.x, target.y);
     else ctx.moveTo(target.x, target.y);
   }
-  if (points.length > 2) {
+  if (pointCount > 2) {
     ctx.closePath();
     if (fill) {
       ctx.fillStyle = fill;
@@ -458,8 +459,8 @@ function drawFace(
     ctx.lineCap = "round";
     if (strokeEdges) {
       ctx.beginPath();
-      const last = points.length - 1;
-      for (let index = 0; index < points.length; index++) {
+      const last = pointCount - 1;
+      for (let index = 0; index < pointCount; index++) {
         if (!strokeEdges[index]) continue;
         const from = screen[index]!;
         const to = screen[index === last ? 0 : index + 1]!;
