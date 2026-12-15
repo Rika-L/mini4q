@@ -1,3 +1,4 @@
+- [x] S788. 布局清理非有限自由航向：buildLayout 已把非有限 piece.turn 视为 0 却原样复制 free.heading，损坏导入数据的 NaN/±Infinity 航向会污染出入口位姿与采样；非有限时回退继承位姿航向，补 3 项测试、core 2139 项测试与 tsc 通过。
 - [x] S787. 非有限采样不生成损坏面：导入赛道的采样坐标为 NaN/±Infinity 时仍生成含非有限顶点的 3D 面，包围盒保护因可能保持有限而拦截失败；构建面前校验中心线/边缘/自定义车道面有限性、异常则跳过模块，补 3 项测试、render3d/sim3d 334 项测试与 tsc 通过。
 - [x] S786. 速度曲线导出忽略损坏容器：speedHistoryCsv 能跳过坏标记，但 samples/markers 容器本身为数字/null 时读 length 抛错使导出失败；导出前校验容器、samples 非数组返回仅表头、markers 非数组按空列表，补 2 项测试、simulator 63 项测试与 tsc 通过。
 - [x] S785. uid 编辑仅作用于解析到的零件：导入状态存在重复 uid 时 findPiece 只取首个，但 mapPiece 把补丁应用到所有重复项，单次编辑静默改动多个零件；改为仅映射首个匹配，补 3 项测试、core 2138 项测试与 tsc 通过。
