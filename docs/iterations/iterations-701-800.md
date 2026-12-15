@@ -1,3 +1,4 @@
+- [x] S780. 赛道搜索忽略损坏空记录：filterSavedTracks 假定数组每项为对象，本地数据库残留 null/undefined 项时读 item.name 抛错使已保存列表不可用；searchText 对非对象返回空串、过滤时跳过空项，补 2 项测试、editor 96 项测试与 tsc 通过。
 - [x] S779. createTrack 忽略非字符串名称：createTrack 把非字符串 options.name 直接传给仅接受字符串的 sanitizeTrackName，在 schema 校验前抛 TypeError；仅对字符串名清洗、其余回退默认名，补 4 项测试、core 2136 项测试与 tsc 通过。
 - [x] S778. 损坏模板 uid 不覆盖新建零件身份：createPiece 先生成 uid 再展开模板，损坏模板携带 undefined/null/空串/非字符串 uid 会替换唯一 id、破坏选择与撤销；仅保留显式非空字符串 uid、否则重新生成，补 2 项测试、core 2135 项测试与 tsc 通过。
 - [x] S777. 事件日志容器损坏时安全降级：formatRecentEvents 能跳过坏事件项但未校验数组容器，持久化状态写成 null/数字时读 events.length 会抛错使控制面板渲染失败；格式化前加 Array.isArray 校验，补 1 项测试、simulator 62 项测试与 tsc 通过。
