@@ -57,6 +57,17 @@ export function FreeBodyControls() {
   const setParams = useFreeBodySimStore((state) => state.setParams);
   const resetParams = useFreeBodySimStore((state) => state.resetParams);
   const [showTuning, setShowTuning] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const copyParams = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(params, null, 2));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   const modes: Array<{ value: SimCameraMode; label: string }> = [
     { value: "orbit", label: "环绕" },
@@ -200,7 +211,12 @@ export function FreeBodyControls() {
               onChange={(event) => setParams({ brakeForce: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.brakeForce.toFixed(1)}</span>
           </label>
-          <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
+          <div className="flex items-center gap-3 pt-0.5">
+            <button className="text-muted-foreground underline" aria-live="polite" onClick={copyParams}>
+              {copied ? "已复制" : "复制调参"}
+            </button>
+            <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
+          </div>
         </div>
       )}
 
