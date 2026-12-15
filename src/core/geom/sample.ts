@@ -219,10 +219,10 @@ function bezierControls(path: BezierPath): BezierControls {
   const p3 = path.out;
   const turn = path.turn;
   const chord = Math.hypot(p3.x, p3.y);
-  const radians = Math.abs(degToRad(turn));
+  const a = degToRad(turn);
+  const radians = Math.abs(a);
   const radius = radians < 1e-9 ? chord : chord / (2 * Math.sin(radians / 2));
   const handle = (4 / 3) * Math.tan(radians / 4) * radius;
-  const a = degToRad(turn);
   const controls = {
     p1: { x: handle, y: 0 },
     p2: { x: p3.x - handle * Math.cos(a), y: p3.y - handle * Math.sin(a) },
