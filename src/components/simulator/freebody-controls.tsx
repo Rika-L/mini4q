@@ -17,9 +17,10 @@ function SpeedSparkline({ samples }: { samples: number[] }) {
   const width = 320;
   const height = 32;
   if (samples.length < 2) {
-    return <div className="mt-1.5 h-8 rounded bg-secondary/40" aria-hidden />;
+    return <div className="mt-1.5 h-8 rounded bg-secondary/40" role="img" aria-label="速度曲线采样中" />;
   }
-  let max = 1;
+  // 量程设下限，避免低速时把少量采样放大成剧烈波动，误导对车速的判断。
+  let max = 20;
   for (const value of samples) if (value > max) max = value;
   const step = width / (samples.length - 1);
   let path = "";
