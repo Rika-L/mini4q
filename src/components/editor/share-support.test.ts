@@ -4,6 +4,13 @@ import { canShareFiles, shouldDownloadAfterShareError } from "./share-support";
 const file = new File(["x"], "track.png", { type: "image/png" });
 
 describe("canShareFiles", () => {
+  it("能力探测容器缺失或非法时返回 false，不让保存流程抛错", () => {
+    for (const bad of [null, undefined, 42, "navigator"]) {
+      expect(() => canShareFiles(bad as never, file)).not.toThrow();
+      expect(canShareFiles(bad as never, file)).toBe(false);
+    }
+  });
+
   const share = () => undefined;
 
   it("缺少 share 或 canShare 时返回 false", () => {
