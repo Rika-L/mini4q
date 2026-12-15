@@ -26,4 +26,8 @@
 - [x] S1027. 江门 2D 绘制容忍损坏的模块容器：layout.pieces 为 null/非数组时接缝混合、家族配色与标注几何读 length/迭代抛 TypeError 中断整张画布；三处统一校验为数组并按空模块退化，补 1 项测试、组件与 render2d 334 项测试及 tsc 通过。
 - [x] S1028. 反接落地断崖反推入口高度保持一致：entryZFromExit 无条件把落地断崖入口归零，与 heightDelta 反接高差为 0 的语义互逆不一致；仅正接保留归零、反接走正常反推，补 1 项测试、core+state 2373 项测试与 tsc 通过。
 - [x] S1029. 颜色解析支持三位十六进制：hexToRgb 只认 #rrggbb 把 #rgb 解析为黑色使混色错误；#rgb 按位展开为重复字节并保留非法回退，补 2 项测试、render3d 与 sim3d 430 项测试及 tsc 通过。
+- [x] S1030. 载入当前赛道不再误提示丢弃修改：已保存赛道里点击自己时 load 实为空操作却仍按脏状态弹出丢弃确认；needsDiscardConfirmation 增加 sameTrack 判定，补 1 项测试、组件 221 项测试与 tsc 通过。
+- [x] S1031. 平移自动转向弯道时固定解析镜像：translatePieces 把 autoTurn 弯道转自由模块只清标记不写回解析 flip，弯道形状翻转且出口偏离预览；写死 laidOut.flip 再退出 autoTurn，补 1 项测试、core+state 2374 项测试与 tsc 通过。
+- [x] S1032. 透明面始终最后绘制：排序先比 renderOrder 再比透明度使透明断崖面被后画的高层不透明接缝面覆盖；改为先按 transparentRank 分组再比层级与深度，补 1 项测试、render3d 与 sim3d 431 项测试及 tsc 通过。
+- [x] S1033. 20 度坡道分类与家族识别保持一致：angleFamilyFromCatalogId 认 slope-20 为 20 度家族，但 isAngleSlopeCatalogId 漏掉该 id 使坡面渐变与坡道衔接失效；坡度分类正则补 20，补 2 项测试、jiangmen 1543 项测试与 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。
