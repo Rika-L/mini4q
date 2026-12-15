@@ -267,4 +267,24 @@ describe("free body sim store", () => {
     store.getState().reset();
     expect(store.getState().eventCounts).toEqual({ wall: 0, airborne: 0, landing: 0, offtrack: 0 });
   });
+
+  it("clearStats 只清统计，保留车辆位姿与时长", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.getState().setLane(3);
+    store.getState().advance(12);
+    store.getState().pushSpeedSample(42, [{ type: "wall", t: 1, speed: 42, position: { x: 0, y: 0, z: 0 }, uid: "" }]);
+    const before = store.getState();
+    store.getState().clearStats();
+    const after = store.getState();
+    expect(after.peakSpeed).toBe(0);
+    expect(after.eventCounts).toEqual({ wall: 0, airborne: 0, landing: 0, offtrack: 0 });
+    expect(after.events).toEqual([]);
+    expect(after.speedHistory).toEqual([]);
+    expect(after.speedMarkers).toEqual([]);
+    expect(after.time).toBe(before.time);
+    expect(after.lane).toBe(before.lane);
+    expect(after.telemetry).toBe(before.telemetry);
+    expect(after.resetKey).toBe(before.resetKey);
+  });
 });

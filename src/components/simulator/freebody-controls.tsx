@@ -78,6 +78,7 @@ export function FreeBodyControls() {
   const toggle = useFreeBodySimStore((state) => state.toggle);
   const setBraking = useFreeBodySimStore((state) => state.setBraking);
   const reset = useFreeBodySimStore((state) => state.reset);
+  const clearStats = useFreeBodySimStore((state) => state.clearStats);
   const setRate = useFreeBodySimStore((state) => state.setRate);
   const setCameraMode = useFreeBodySimStore((state) => state.setCameraMode);
   const setLane = useFreeBodySimStore((state) => state.setLane);
@@ -127,6 +128,9 @@ export function FreeBodyControls() {
         </Button>
         <Button size="icon-sm" className="max-sm:size-8" variant="ghost" aria-label="重置" title="重置车辆" onClick={reset}>
           <RotateCcw className="size-3.5" />
+        </Button>
+        <Button size="xs" variant="ghost" aria-label="清除统计" title="清除峰值与事件统计（不复位车辆）" onClick={clearStats}>
+          清统计
         </Button>
         <Button size="icon-xs" variant={braking ? "secondary" : "ghost"} aria-label="刹车" title="刹车"
           onPointerDown={() => setBraking(true)}

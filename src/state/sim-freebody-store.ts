@@ -51,6 +51,7 @@ export interface FreeBodySimState {
   setPlaying: (playing: boolean) => void;
   setBraking: (braking: boolean) => void;
   reset: () => void;
+  clearStats: () => void;
   setRate: (rate: number) => void;
   setCameraMode: (mode: SimCameraMode) => void;
   setLane: (lane: number) => void;
@@ -94,6 +95,14 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   setPlaying: (playing) => set((state) => state.playing === playing ? state : { playing }),
   setBraking: (braking) => set((state) => state.braking === braking ? state : { braking }),
   reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], peakSpeed: 0, eventCounts: emptyEventCounts(), resetKey: state.resetKey + 1 })),
+  // 只清空统计（峰值/事件/曲线），不复位车辆位姿或行驶时长，便于分段比较调参。
+  clearStats: () => set((state) => ({
+    peakSpeed: 0,
+    eventCounts: emptyEventCounts(),
+    events: [],
+    speedHistory: [],
+    speedMarkers: [],
+  })),
   setRate: (rate) => set((state) => FREE_BODY_SIM_RATES.includes(rate as typeof FREE_BODY_SIM_RATES[number]) && state.rate !== rate ? { rate } : state),
   setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
   setLane: (lane) => set((state) => {
