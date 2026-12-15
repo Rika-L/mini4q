@@ -110,6 +110,12 @@ describe("导出画布尺寸上限", () => {
     expect(image.contentHeight).toBeGreaterThanOrEqual(1);
     expect(image.height).toBeGreaterThanOrEqual(image.captionHeight + 1);
   });
+
+  it("大留白下总高度仍遵守画布上限", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    const image = imageLayout(bounds, 4000, 1999.5, true);
+    expect(image.height).toBeLessThanOrEqual(4000);
+  });
 });
 
 describe("导出图片底部说明文字的位置", () => {
