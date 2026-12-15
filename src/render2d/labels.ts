@@ -87,7 +87,8 @@ export function layoutLabels(
   const validObstacles: Rect[] = [];
   for (let index = 0; index < obstacles.length; index++) {
     const rect = obstacles[index]!;
-    if (Number.isFinite(rect.x) && Number.isFinite(rect.y) && Number.isFinite(rect.w) && Number.isFinite(rect.h)) {
+    if (rect && typeof rect === "object"
+      && Number.isFinite(rect.x) && Number.isFinite(rect.y) && Number.isFinite(rect.w) && Number.isFinite(rect.h)) {
       validObstacles.push(rect);
     }
   }
@@ -98,10 +99,13 @@ export function layoutLabels(
 
   for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
     const item = items[itemIndex]!;
+    // 标签项来自布局/持久化数据；空项或基本类型不能进入坐标计算，否则整块标注渲染失败。
+    if (!item || typeof item !== "object") continue;
     const target = item.target;
     const text = item.text;
     // 非法坐标会让标签矩形与引线变成 NaN，进而在 SVG/Canvas 上画出不可见或异常图形。
-    if (!Number.isFinite(target.x) || !Number.isFinite(target.y)
+    if (!target || typeof target !== "object" || !item.outward || typeof item.outward !== "object"
+      || !Number.isFinite(target.x) || !Number.isFinite(target.y)
       || !Number.isFinite(item.outward.x) || !Number.isFinite(item.outward.y)) continue;
     let textWidth = measuredWidths.get(text);
     if (textWidth === undefined) {

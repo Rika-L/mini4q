@@ -75,6 +75,20 @@ describe("难点说明标签布局", () => {
     expect(intersects(box.rect, obstacle)).toBe(false);
   });
 
+  it("损坏的标签项与障碍物不会让标注布局抛错", () => {
+    const valid = { text: "坡道", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } };
+    const badItems = [null, undefined, 42, { ...valid, target: null }, { ...valid, outward: null }];
+    let boxes: ReturnType<typeof layoutLabels> = [];
+    expect(() => { boxes = layoutLabels(badItems as never, measure, []); }).not.toThrow();
+    expect(boxes).toHaveLength(0);
+
+    expect(() => layoutLabels(
+      [valid],
+      measure,
+      [null, undefined, 42, { x: 0, y: 0, w: 10, h: 10 }] as never,
+    )).not.toThrow();
+  });
+
   it("标签不超出可用区域", () => {
     const bounds = { x: 0, y: 0, w: 300, h: 200 };
     const boxes = layoutLabels(
