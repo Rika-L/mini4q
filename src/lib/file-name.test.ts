@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, safeFileName, sanitizeTrackName } from "./file-name";
+import { formatDateTime, localDateTimeParts, safeFileName, sanitizeTrackName } from "./file-name";
 
 describe("safeFileName", () => {
   it("替换操作系统不允许的字符", () => {
@@ -37,6 +37,12 @@ describe("formatDateTime", () => {
 
   it("无效日期返回空字符串", () => {
     expect(formatDateTime("not a date")).toBe("");
+  });
+
+  it("本地时间分量与显示口径一致", () => {
+    const parts = localDateTimeParts("2026-12-08T18:30:00");
+    expect(parts).toEqual({ year: 2026, month: 12, day: 8, hours: 18, minutes: 30 });
+    expect(localDateTimeParts("not a date")).toBeNull();
   });
 });
 

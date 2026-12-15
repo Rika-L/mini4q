@@ -59,8 +59,8 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索零件名称"
-          aria-label="搜索零件名称"
+          placeholder="搜索名称 / 编号 / 类别 / 特征"
+          aria-label="搜索零件"
           className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring sm:w-56"
         />
       </div>

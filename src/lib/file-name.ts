@@ -27,10 +27,37 @@ export function safeFileName(name: string): string {
   return WINDOWS_RESERVED.test(reservedBase) ? `_${cleaned}` : cleaned;
 }
 
+/** 本地时间口径的日期时间分量，供显示与搜索共用，避免 UTC/本地口径漂移。 */
+export interface DateTimeParts {
+  year: number;
+  /** 1～12 */
+  month: number;
+  day: number;
+  hours: number;
+  minutes: number;
+}
+
+/** 解析 ISO 时间的本地分量；非法日期返回 null。 */
+export function localDateTimeParts(iso: string): DateTimeParts | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hours: date.getHours(),
+    minutes: date.getMinutes(),
+  };
+}
+
+/** 两位补零，供日期时间格式化与搜索索引共用。 */
+export function pad2(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
 /** 日期时间的简短显示，如「12-08 18:30」 */
 export function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const parts = localDateTimeParts(iso);
+  if (!parts) return "";
+  return `${pad2(parts.month)}-${pad2(parts.day)} ${pad2(parts.hours)}:${pad2(parts.minutes)}`;
 }

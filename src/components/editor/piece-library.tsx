@@ -81,7 +81,7 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
             if (event.key === "Escape") setQuery("");
             else if (event.key === "Enter" && firstMatch) onPick(firstMatch);
           }}
-          placeholder="搜索零件名称，回车添加"
+          placeholder="搜索名称 / 编号 / 类别，回车添加"
           aria-label="搜索零件"
           className="h-8 w-full rounded-md border bg-background pl-7 pr-2 text-xs outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/40"
         />
