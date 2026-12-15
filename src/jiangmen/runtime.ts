@@ -30,7 +30,7 @@ function idFlags(id: string): [boolean, boolean, boolean] {
   const cached = idFlagCache.get(key);
   if (cached) return cached;
   const flags: [boolean, boolean, boolean] = [
-    key === "jcjc-bank-approach" || key === "ramp-half" || /^(?:slope)-(30|45|60)$/.test(key),
+    key === "jcjc-bank-approach" || key === "ramp-half" || /^(?:slope)-(20|30|45|60)$/.test(key),
     /^bank-(?:straight|curve)-(20|30|45|60)$/.test(key),
     /^bank-curve-(20|30|45|60)$/.test(key),
   ];
