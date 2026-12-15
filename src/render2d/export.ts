@@ -115,10 +115,11 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
  * 用 28px 实测字符宽度估算，倍数与实际渲染接近；最小降到 14px 再截断。
  */
 export function fitCaptionFont(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, fontFamily: string): { font: string; size: number } {
+  const safeWidth = Number.isFinite(maxWidth) ? Math.max(0, maxWidth) : 0;
   let size = 28;
   while (size > 14) {
     ctx.font = `600 ${size}px ${fontFamily}`;
-    if (ctx.measureText(text).width <= maxWidth) break;
+    if (ctx.measureText(text).width <= safeWidth) break;
     size -= 2;
   }
   ctx.font = `600 ${size}px ${fontFamily}`;

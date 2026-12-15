@@ -37,6 +37,14 @@ describe("导出图片底部说明字号", () => {
     const result = fitCaptionFont(ctx, "x".repeat(500), 140, font);
     expect(result.size).toBe(14);
   });
+
+  it("非有限可用宽度降到最小字号而不抛错", () => {
+    const ctx = fakeCtx();
+    for (const width of [Number.NaN, Number.POSITIVE_INFINITY, -10]) {
+      expect(() => fitCaptionFont(ctx, "说明", width, font)).not.toThrow();
+      expect(fitCaptionFont(ctx, "说明", width, font).size).toBeGreaterThanOrEqual(14);
+    }
+  });
 });
 
 describe("导出画布的内容区与说明区分段", () => {
