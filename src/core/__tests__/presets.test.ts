@@ -73,4 +73,16 @@ describe("内置测试赛道", () => {
     expect(copy.name.length).toBeLessThanOrEqual(40);
     expect(copy.name).toContain("副本");
   });
+
+  it("长名称在 emoji 代理对中间截断时复制仍不抛错且名称合法", () => {
+    const template = {
+      ...BUILTIN_TRACKS[0]!,
+      name: "长".repeat(35) + "😀" + "测试",
+    };
+    expect(() => copyBuiltinTrack(template)).not.toThrow();
+    const copy = copyBuiltinTrack(template);
+    expect(copy.name.length).toBeLessThanOrEqual(40);
+    expect(copy.name).toContain("副本");
+    expect(copy.name).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
+  });
 });

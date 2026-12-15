@@ -368,6 +368,14 @@ const demoTrack: Track = trackSchema.parse({
 
 export const BUILTIN_TRACKS: readonly Track[] = Object.freeze([demoTrack]);
 
+/** 按 UTF-16 码元上限截断，但不切断 emoji 的代理对，避免留下非法孤立代理。 */
+function truncateName(text: string, limit: number): string {
+  let cut = text.slice(0, limit);
+  const last = cut.charCodeAt(cut.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
+  return cut;
+}
+
 export function copyBuiltinTrack(track: Track): Track {
   const now = new Date().toISOString();
   const pieces: Piece[] = new Array(track.pieces.length);
@@ -381,7 +389,7 @@ export function copyBuiltinTrack(track: Track): Track {
   }
   // 赛道名上限 40 字符；副本后缀必须完整保留，超长模板先截断基名。
   const suffix = "（副本）";
-  const baseName = track.name.slice(0, Math.max(1, 40 - suffix.length));
+  const baseName = truncateName(track.name, Math.max(1, 40 - suffix.length));
   return trackSchema.parse({
     ...track,
     id: createId(),
