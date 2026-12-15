@@ -83,7 +83,9 @@ const e2eSnapshot: Record<string, unknown> & {
 
 /** Convert a real frame delta into simulated time, with a stall guard. */
 export function simulationDeltaFor(rawDelta: number, rate: number): number {
-  return Math.min(rawDelta, 0.05) * rate;
+  const safeDelta = Number.isFinite(rawDelta) ? Math.max(0, Math.min(rawDelta, 0.05)) : 0;
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
+  return safeDelta * safeRate;
 }
 
 const livePose = {

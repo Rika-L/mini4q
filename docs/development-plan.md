@@ -462,3 +462,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S405. 等轴测缩略图无效尺寸不碰画布：drawVisualIsometric 原先在校验尺寸前已填充背景，几何为空或投影越界时会留下误导性的空白/脏画布；把 setTransform/fillRect 推迟到确定存在可画三角面之后。新增零尺寸不触碰画布回归，3 项等轴测测试与 tsc 通过。
 - [x] S406. 速度曲线纯函数化与窗口峰值：把 SpeedSparkline 的量程、坐标、路径计算抽到 speed-sparkline.ts，事件圆点与折线共用同一缩放，并新增 3 项数学回归；控制面板显示最近窗口的峰值速度（km/h），便于调参时比较最高速度与实测峰值。3 项新测试与 tsc 通过。
 - [x] S407. 限制 3D 颜色解析缓存：visual-geometry 的 parseColor 以原始颜色字符串为键的全局 Map 没有上限，动态颜色或异常输入会让它无限增长；按 2048 条目做最旧优先淘汰，与内层 fallback 上限一致。6 项相关测试与 tsc 通过。
+- [x] S408. 模拟步长防御非法输入：simulationDeltaFor 此前不检查 rawDelta/rate，负值、NaN 或非法倍率会进入物理更新；现在把帧间隔钳到 0..0.05 且非有限归零，非法速率回退 1×，并补 4 项边界断言。5 项速率测试与 tsc 通过。
