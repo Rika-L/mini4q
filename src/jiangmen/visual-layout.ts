@@ -603,9 +603,11 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const labels = roadPrintLabelsFor(module.catalogId);
   if (!labels?.length) return defs[module.catalogId]?.label;
   const moduleMap = new Map<string, Module>();
-  const layoutModules = layout.modules || [];
+  // 标注布局数据可能损坏；非数组容器按空处理，空项跳过，避免读 .id/.connected 抛错。
+  const layoutModules = Array.isArray(layout.modules) ? layout.modules : [];
   for (let index = 0; index < layoutModules.length; index++) {
     const item = layoutModules[index]!;
+    if (!item || typeof item !== "object") continue;
     moduleMap.set(item.id, item);
   }
   const startLetter = labels.some(([text]: [string, number]) => text === "A") ? "A" : "B";
@@ -613,12 +615,13 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const adjacency = new Map<string, any[]>();
   for (let index = 0; index < layoutModules.length; index++) {
     const item = layoutModules[index]!;
+    if (!item || typeof item !== "object") continue;
     adjacency.set(item.id, []);
   }
-  const layoutConnections = layout.connections || [];
+  const layoutConnections = Array.isArray(layout.connections) ? layout.connections : [];
   for (let index = 0; index < layoutConnections.length; index++) {
     const connection = layoutConnections[index]!;
-    if (!connection.connected) continue;
+    if (!connection || typeof connection !== "object" || !connection.connected) continue;
     adjacency.get(connection.from)?.push(connection.to);
     adjacency.get(connection.to)?.push(connection.from);
   }
@@ -638,6 +641,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const componentStarts: Module[] = [];
   for (let startIndex = 0; startIndex < layoutModules.length; startIndex++) {
     const item = layoutModules[startIndex]!;
+    if (!item || typeof item !== "object") continue;
     if (connectedIds.has(item.id) && (item.catalogId === "start" || item.catalogId === "start-120")) componentStarts.push(item);
   }
   const anchor = componentStarts.length === 1
@@ -652,6 +656,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const sameKindSet = new Set<string>();
   for (let index = 0; index < layoutModules.length; index++) {
     const item = layoutModules[index]!;
+    if (!item || typeof item !== "object") continue;
     if (item.catalogId !== module.catalogId) continue;
     sameKindIds.push(item.id);
     sameKindSet.add(item.id);
