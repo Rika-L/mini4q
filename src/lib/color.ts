@@ -8,6 +8,25 @@ export function byteToHex(value: number): string {
 
 /** 解析 #rrggbb 十六进制颜色为 RGB 三元组。 */
 export function hexToRgb(hex: string): [number, number, number] {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+  if (hex.length !== 7 || hex.charCodeAt(0) !== 35) return [0, 0, 0];
+  const red = hexDigit(hex.charCodeAt(1));
+  const green = hexDigit(hex.charCodeAt(3));
+  const blue = hexDigit(hex.charCodeAt(5));
+  if (red < 0 || green < 0 || blue < 0) return [0, 0, 0];
+  const lowerNibble = hexDigit(hex.charCodeAt(2));
+  const greenNibble = hexDigit(hex.charCodeAt(4));
+  const blueNibble = hexDigit(hex.charCodeAt(6));
+  if (lowerNibble < 0 || greenNibble < 0 || blueNibble < 0) return [0, 0, 0];
+  return [
+    (red << 4) | lowerNibble,
+    (green << 4) | greenNibble,
+    (blue << 4) | blueNibble,
+  ];
+}
+
+function hexDigit(code: number): number {
+  if (code >= 48 && code <= 57) return code - 48;
+  if (code >= 97 && code <= 102) return code - 87;
+  if (code >= 65 && code <= 70) return code - 55;
+  return -1;
 }

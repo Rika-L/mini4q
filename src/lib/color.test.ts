@@ -11,5 +11,12 @@ describe("颜色工具", () => {
 
   it("hexToRgb 解析 #rrggbb", () => {
     expect(hexToRgb("#1e293b")).toEqual([30, 41, 59]);
+    expect(hexToRgb("#1E293B")).toEqual([30, 41, 59]);
+  });
+
+  it("hexToRgb 对格式错误的输入回退黑色", () => {
+    for (const hex of ["1e293b", "#1e29", "#1e293b8", "#gg0000", "#1e-93b", "# 00000"]) {
+      expect(hexToRgb(hex)).toEqual([0, 0, 0]);
+    }
   });
 });
