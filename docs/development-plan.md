@@ -1,3 +1,4 @@
+- [x] S814. 固定视角跳过缺失锚点标注：drawFixedView 的 drawLabels 直接把 label.anchor 传给 project，损坏数据含缺失锚点标注时 dot 读 a[0] 抛 TypeError 中断绘制；投影前校验锚点存在且有限、否则跳过，补 1 项测试、render3d/sim3d 347 项测试与 tsc 通过。
 - [x] S813. 采样数值极大时保持定点格式：formatSample 直接 toFixed，极大有限值输出科学计数法污染 CSV/HUD 文案；格式化前钳到 ±1e15、非有限仍按占位回退，补 1 项测试、simulator 65 项测试与 tsc 通过。
 - [x] S812. 非法轨数回退默认五轨：buildLayout 直接用 TRACK_WIDTH[track.rails]，绕过 schema 的损坏 rails 使宽度为 undefined、包围盒 NaN、几何不可用；非显式 3 的 rails 归一为默认五轨，补 1 项测试、core 2147 项测试与 tsc 通过。
 - [x] S811. 布局位姿防御非有限自由坐标：buildLayout 已清理 free.heading 却直接使用 free.x/y，损坏赛道坐标产出非有限入口位姿、采样与包围盒；非有限坐标回退当前链式位姿或原点，补 2 项测试、core 2146 项测试与 tsc 通过。
