@@ -109,19 +109,21 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
   const candidates: Module[] = [];
   const byId = new Map<string, Module>();
   const adjacency = new Map<string, string[]>();
-  const modules = (layout.modules || []) as Module[];
+  // 场景模块与连接可能来自损坏的导入数据；非数组按空处理，空项直接跳过。
+  const modules = (Array.isArray(layout.modules) ? layout.modules : []) as Module[];
   for (let moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
     const module = modules[moduleIndex]!;
+    if (!module || typeof module !== "object") continue;
     const def = defs[module.catalogId];
     if (def?.category !== "难点" || !def.label) continue;
     candidates.push(module);
     byId.set(module.id, module);
     adjacency.set(module.id, []);
   }
-  const connections = layout.connections || [];
+  const connections = Array.isArray(layout.connections) ? layout.connections : [];
   for (let connectionIndex = 0; connectionIndex < connections.length; connectionIndex++) {
     const connection = connections[connectionIndex]!;
-    if (!connection.connected) continue;
+    if (!connection || typeof connection !== "object" || !connection.connected) continue;
     const first = byId.get(connection.from);
     const second = byId.get(connection.to);
     if (!first || !second || first.catalogId !== second.catalogId || !isAngleCurveCatalogId(first.catalogId)) continue;
