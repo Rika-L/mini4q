@@ -120,6 +120,15 @@ describe("2D 相机", () => {
       expect(Number.isFinite(screen.y)).toBe(true);
     }
   });
+
+  it("零或非有限缩放的相机在屏幕/世界互转时仍产生有限坐标", () => {
+    for (const scale of [0, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const camera = { scale, x: 10, y: -20 };
+      const screen = worldToScreen(camera, { x: 33, y: 77 }, size);
+      const world = screenToWorld(camera, { x: 400, y: 300 }, size);
+      for (const value of [screen.x, screen.y, world.x, world.y]) expect(Number.isFinite(value)).toBe(true);
+    }
+  });
 });
 
 describe("相机非法包围盒", () => {

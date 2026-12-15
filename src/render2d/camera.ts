@@ -61,25 +61,27 @@ export interface ScreenSize {
 
 export function worldToScreen(camera: Camera, p: Point, size: ScreenSize, out?: Point): Point {
   const center = safeCameraCenter(camera);
+  const scale = clampScale(camera.scale);
   const target = out ?? { x: 0, y: 0 };
   const x = Number.isFinite(p.x) ? p.x : center.x;
   const y = Number.isFinite(p.y) ? p.y : center.y;
   const width = Number.isFinite(size.width) ? size.width : 0;
   const height = Number.isFinite(size.height) ? size.height : 0;
-  target.x = width / 2 + (x - center.x) * camera.scale;
-  target.y = height / 2 + (y - center.y) * camera.scale;
+  target.x = width / 2 + (x - center.x) * scale;
+  target.y = height / 2 + (y - center.y) * scale;
   return target;
 }
 
 export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point {
   const center = safeCameraCenter(camera);
+  const scale = clampScale(camera.scale);
   const width = Number.isFinite(size.width) ? size.width : 0;
   const height = Number.isFinite(size.height) ? size.height : 0;
   const x = Number.isFinite(p.x) ? p.x : width / 2;
   const y = Number.isFinite(p.y) ? p.y : height / 2;
   return {
-    x: center.x + (x - width / 2) / camera.scale,
-    y: center.y + (y - height / 2) / camera.scale,
+    x: center.x + (x - width / 2) / scale,
+    y: center.y + (y - height / 2) / scale,
   };
 }
 
