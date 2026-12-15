@@ -2119,6 +2119,9 @@ export function clampPreviewViewport(
 ): ScreenPoint {
   const clampedZoom = Math.max(VIEWPORT_MIN_ZOOM, Math.min(VIEWPORT_MAX_ZOOM, Number(zoom) || VIEWPORT_MIN_ZOOM));
   if (clampedZoom === VIEWPORT_MIN_ZOOM) return { x: 0, y: 0 };
+  // 视口尺寸可能来自损坏的画布状态；非有限尺寸会让 maxX/maxY 变成 NaN/Infinity，
+  // 使平移坐标污染后续绘制。按无可视区域处理，钳为原点。
+  if (!Number.isFinite(width) || !Number.isFinite(height)) return { x: 0, y: 0 };
   const maxX = (width * (clampedZoom - 1)) / 2;
   const maxY = (height * (clampedZoom - 1)) / 2;
   return {
