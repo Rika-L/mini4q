@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
+import { averageSpeedKmh, formatAverageSpeed, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
@@ -75,6 +75,18 @@ describe("formatMetric", () => {
       expect(formatMetric(value, 1)).toBe("—");
       expect(formatMetric(value, 1, "0.0")).toBe("0.0");
     }
+  });
+});
+
+describe("formatAverageSpeed", () => {
+  it("有效里程与时长按一位小数显示", () => {
+    expect(formatAverageSpeed(100, 10)).toBe("36.0");
+  });
+
+  it("未开始行驶时显示 0.0 而非破折号", () => {
+    expect(formatAverageSpeed(0, 0)).toBe("0.0");
+    expect(formatAverageSpeed(0, 12)).toBe("0.0");
+    expect(formatAverageSpeed(Number.NaN, 5)).toBe("0.0");
   });
 });
 

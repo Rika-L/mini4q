@@ -14,7 +14,7 @@ import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-ty
 import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { cycleCameraMode, resolveSimulatorAction } from "./simulator-shortcuts";
 import { speedHistoryCsv } from "./speed-export";
-import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
+import { formatAverageSpeed, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
@@ -221,7 +221,7 @@ export function FreeBodyControls() {
           <button className="mr-auto text-muted-foreground underline" aria-label="导出速度曲线采样为 CSV" onClick={exportSpeed}>
             导出曲线
           </button>
-          <span>均速 {formatMetric(averageSpeedKmh(telemetry?.distance ?? 0, time), 1)} km/h</span>
+          <span>均速 {formatAverageSpeed(telemetry?.distance ?? 0, time)} km/h</span>
           <span>窗口均速 {formatMetric(windowAverage(speedHistory), 1)} km/h</span>
           <span>窗口峰值 {formatMetric(peakSpeed(speedHistory), 1)} km/h</span>
           <span>本次峰值 {formatMetric(sessionPeak, 1)} km/h</span>
