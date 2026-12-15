@@ -72,9 +72,12 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   const kept = pickedFaces.slice();
 
   const lines: typeof visual.lines = [];
-  for (let lineIndex = 0; lineIndex < visual.lines.length; lineIndex++) {
-    const line = visual.lines[lineIndex]!;
-    const points = line.points;
+  const sourceLines: typeof visual.lines = visual.lines ?? [];
+  for (let lineIndex = 0; lineIndex < sourceLines.length; lineIndex++) {
+    const line = sourceLines[lineIndex]!;
+    const points = line?.points;
+    // 线条数据可能来自导入/损坏场景；缺失点集直接跳过，与其它渲染路径一致。
+    if (!points || points.length < 2) continue;
     const sampled: typeof points = new Array(
       Math.min(points.length, Math.ceil(points.length / lineStep) + (lineStep > 1 ? 1 : 0)),
     );

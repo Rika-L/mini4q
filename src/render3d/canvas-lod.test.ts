@@ -77,4 +77,14 @@ describe("createInteractiveLod", () => {
     expect(lod.faces.length).toBeLessThanOrEqual(CANVAS_INTERACTIVE_LOD.maxFaces);
     expect(lod.lines[0]!.points.map((point) => point.x)).toEqual(expected.lines[0]!.points.map((point) => point.x));
   });
+
+  it("线条缺失点集时跳过该线而不是抛错", () => {
+    const base = scene(Array.from({ length: 600 }, (_, index) => face("seam-cover", index)));
+    for (const bad of [undefined, null] as const) {
+      const original = { ...base, lines: [{ color: "#fff", points: bad }] } as unknown as KLVisualScene;
+      const lod = createInteractiveLod(original, { maxFaces: 10, lineStep: 2 });
+      expect(lod.lines).toHaveLength(0);
+      expect(lod.faces.length).toBeLessThanOrEqual(10);
+    }
+  });
 });
