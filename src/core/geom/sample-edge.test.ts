@@ -86,6 +86,29 @@ describe("几何采样边界", () => {
     expect(heightAt(profile, Number.NaN, 0)).toBe(0);
   });
 
+  it("高度剖面参数非有限时按平坦路面处理", () => {
+    const invalid = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    for (const rise of invalid) {
+      expect(heightAt({ kind: "slope", rise }, 0.5, 0)).toBe(0);
+    }
+    for (const height of invalid) {
+      expect(heightAt({ kind: "hump", height, peaks: 1 }, 0.5, 0)).toBe(0);
+      expect(heightAt({ kind: "drop", height }, 1, 0)).toBeCloseTo(0);
+    }
+    for (const peaks of invalid) {
+      expect(heightAt({ kind: "hump", height: 50, peaks }, 0.5, 0)).toBe(0);
+    }
+    for (const amplitude of invalid) {
+      expect(heightAt({ kind: "wave", amplitude, cycles: 2 }, 0.5, 0)).toBe(0);
+    }
+    for (const cycles of invalid) {
+      expect(heightAt({ kind: "wave", amplitude: 10, cycles }, 0.5, 0)).toBe(0);
+    }
+    expect(heightAt({ kind: "drop", height: 0 }, 1, Number.POSITIVE_INFINITY)).toBe(0);
+    expect(heightAt({ kind: "profile", samples: [0, Number.NaN] }, 0.5, 0)).toBe(0);
+    expect(heightAt({ kind: "profile", samples: [Number.POSITIVE_INFINITY, 10] }, 0.5, 0)).toBe(0);
+  });
+
   it("reverseHeightAt 正反向", () => {
     const slope: HeightSpec = { kind: "slope", rise: 100 };
     // reverseHeightAt(slope,t) = heightAt(1-t) - heightAt(1) = -100*t

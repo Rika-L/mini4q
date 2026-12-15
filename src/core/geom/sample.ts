@@ -277,15 +277,19 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
     case "flat":
       return 0;
     case "slope":
+      if (!Number.isFinite(height.rise)) return 0;
       return height.rise * t;
     case "hump":
+      if (!Number.isFinite(height.height) || !Number.isFinite(height.peaks)) return 0;
       return height.height * Math.sin(Math.PI * height.peaks * t) ** 2;
     case "wave":
+      if (!Number.isFinite(height.amplitude) || !Number.isFinite(height.cycles)) return 0;
       return height.amplitude * Math.sin(TAU * height.cycles * t);
     case "drop":
       // 落差发生在模块末端；height 为 0 时表示直接落到地面
       if (t < 1) return 0;
-      return -(height.height > 0 ? height.height : entryZ);
+      const drop = height.height > 0 ? height.height : entryZ;
+      return Number.isFinite(drop) ? -drop : 0;
     case "profile": {
       const n = height.samples.length;
       if (n < 2) return 0;
@@ -295,7 +299,9 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
       const p = safeT * (n - 1);
       const i = Math.min(Math.floor(p), n - 2);
       const lower = height.samples[i]!;
-      return lower + (height.samples[i + 1]! - lower) * (p - i);
+      const upper = height.samples[i + 1]!;
+      if (!Number.isFinite(lower) || !Number.isFinite(upper)) return 0;
+      return lower + (upper - lower) * (p - i);
     }
   }
 }
