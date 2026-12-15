@@ -1,3 +1,4 @@
+- [x] S767. 复制粘贴清理损坏自由位姿：duplicatePieces/pastePieces 浅拷贝 free 位姿，损坏零件的 NaN/Infinity x/y/heading 会传播到副本；新增 sanitizeFree 有限化坐标并归一化航向、应用于两条克隆路径且保持原对象不变，补 1 项回归测试、core/state 2198 项测试与 tsc 通过。
 - [x] S766. 面排序忽略原型链面类型：isometric.sortFaces 用 LAYER_BIAS[type] 取偏移，损坏面类型若为 __proto__/constructor 会取到对象或函数使深度变 NaN、画家算法排序失效；新增 layerBias 仅接受自有属性、未知类型回退 0，补 3 项测试、render3d/sim3d 325 项测试与 tsc 通过。
 - [x] S765. 更新补丁忽略 uid 保持零件身份：updatePiece/updatePieces 虽类型排除 uid，但运行时带 uid 的损坏补丁会覆盖零件身份、破坏选择/撤销并产生重复 uid；新增 sanitizePatch 剥离自有 uid 并接入单/批量路径，补 1 项回归测试、core/state 2197 项测试与 tsc 通过。
 - [x] S764. 系统分享失败区分取消与兜底下载：保存图片时分享错误的内联判断把用户取消与真实失败混淆，且 AbortError 语意跨浏览器不一致、不可测；抽出纯函数 shouldDownloadAfterShareError 明确仅取消不下载，补 4 项测试、editor 92 项测试与 tsc 通过。
