@@ -62,6 +62,10 @@ const FACE_TYPE_ORDER: Record<string, number> = {
   "seam-cover": 7,
 };
 
+function faceTypeOrder(type: string): number {
+  return Object.prototype.hasOwnProperty.call(FACE_TYPE_ORDER, type) ? FACE_TYPE_ORDER[type]! : 3;
+}
+
 function toWorld(point: KLPoint | undefined): Vec3 | null {
   if (!point) return null;
   const x = Number(point.x);
@@ -438,7 +442,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     if (!byType) faceBuilders.set(layer, (byType = new Map()));
     let builder = byType.get(type);
     if (!builder) {
-      const order = layer * 10 + (FACE_TYPE_ORDER[type] ?? 3);
+      const order = layer * 10 + faceTypeOrder(type);
       builder = new VisualMeshBuilder(layer === 0 && type === "road" ? "faces" : `faces-${layer}-${type}`, {
         renderOrder: order,
         polygonOffsetFactor: -order,

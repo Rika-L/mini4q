@@ -202,6 +202,24 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     for (const value of Object.values(geometry.bounds)) expect(value).toBe(0);
   });
 
+  it("原型链同名面类型按未知类型回退到稳定层级", () => {
+    const points = [
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 10, z: 0 },
+    ];
+    for (const type of ["constructor", "__proto__", "toString"]) {
+      const geometry = buildVisualGeometry(makeScene({
+        faces: [{ type, color: "#ffffff", points }] as never,
+      }));
+      const mesh = geometry.meshes.find((item) => item.key === "faces-0-" + type);
+      expect(mesh, type).toBeDefined();
+      expect(mesh!.renderOrder).toBe(3);
+      expect(mesh!.polygonOffsetFactor).toBe(-3);
+      assertGeometry(geometry);
+    }
+  });
+
   it("跳过非有限点、退化面与零长度折线", () => {
     const scene = makeScene({
       ground: [{ x: NaN, y: 0, z: 0 }, { x: Infinity, y: 1, z: 0 }],
