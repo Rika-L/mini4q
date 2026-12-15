@@ -15,6 +15,7 @@ export interface PickOptions {
 const DEFAULT_TOLERANCE = 4;
 
 export function pickPiece(layout: TrackLayout, point: Point, options: PickOptions = {}): PieceLayout | null {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   const requested = options.tolerance ?? DEFAULT_TOLERANCE;
   const tolerance = Number.isFinite(requested) && requested >= 0 ? requested : 0;
   const half = layout.trackWidth / 2;
