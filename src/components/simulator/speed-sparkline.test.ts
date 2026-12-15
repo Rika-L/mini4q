@@ -47,6 +47,17 @@ describe("speed sparkline helpers", () => {
     expect(sparklinePoint(0, 100, 32, 20, 10).y).toBe(1);
     expect(sparklinePoint(0, Number.NaN, 32, 20, 10).y).toBe(31);
   });
+
+  it("非有限索引与量程不会产生 NaN 坐标", () => {
+    for (const index of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const point = sparklinePoint(index, 10, 32, 20, 10);
+      expect(Number.isFinite(point.x)).toBe(true);
+      expect(Number.isFinite(point.y)).toBe(true);
+    }
+    const badMax = sparklinePoint(1, 10, 32, Number.NaN, 10);
+    expect(Number.isFinite(badMax.x)).toBe(true);
+    expect(Number.isFinite(badMax.y)).toBe(true);
+  });
 });
 
 describe("averageSpeedKmh", () => {

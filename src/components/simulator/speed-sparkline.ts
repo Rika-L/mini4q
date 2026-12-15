@@ -15,8 +15,12 @@ export function sparklineScale(samples: number[], width: number): { max: number;
 
 /** 单个采样点在 viewBox 内的坐标。 */
 export function sparklinePoint(index: number, value: number, height: number, max: number, step: number): { x: number; y: number } {
-  const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value / max)) : 0;
-  return { x: index * step, y: height - ratio * (height - 2) - 1 };
+  // 索引可能来自事件标记（持久化/导入数据里可能是 NaN 或越界值）；非有限索引按 0 处理，
+  // 否则 cx 会变成 NaN，SVG 直接丢掉圆点还可能在控制台报错。
+  const safeIndex = Number.isFinite(index) ? index : 0;
+  const safeMax = Number.isFinite(max) && max > 0 ? max : 1;
+  const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value / safeMax)) : 0;
+  return { x: safeIndex * step, y: height - ratio * (height - 2) - 1 };
 }
 
 /** SVG 路径，按索引逐点生成，保留一位小数以缩小 DOM 字符串。 */

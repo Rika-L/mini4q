@@ -53,7 +53,7 @@ function SpeedSparkline({ samples, markers }: { samples: number[]; markers: Spee
       role="img" aria-label={sparklineSummary(samples)}>
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
       {markers.map((marker, index) => {
-        if (marker.index < 0 || marker.index > maxIndex) return null;
+        if (!Number.isInteger(marker.index) || marker.index < 0 || marker.index > maxIndex) return null;
         const color = MARKER_COLORS[marker.type];
         if (!color) return null;
         const value = samples[marker.index]!;
