@@ -42,4 +42,23 @@ describe("路面标注字形生成", () => {
       }
     }
   });
+
+  it("车道网格点数不足时跳过路印而不抛错", () => {
+    const meshes = [
+      {
+        left: [{ x: 0, y: 0, z: 0 }, { x: 100, y: 0, z: 0 }],
+        right: [{ x: 0, y: 50, z: 0 }, { x: 100, y: 50, z: 0 }],
+      },
+      {
+        left: [{ x: 0, y: 10, z: 0 }],
+        right: [{ x: 0, y: 60, z: 0 }],
+      },
+    ];
+    expect(() => roadPrintFaces("local-ab", meshes as never)).not.toThrow();
+    for (const face of roadPrintFaces("local-ab", meshes as never)) {
+      for (const point of face.points) {
+        expect(Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z)).toBe(true);
+      }
+    }
+  });
 });

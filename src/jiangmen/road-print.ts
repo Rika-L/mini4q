@@ -93,6 +93,18 @@ export function roadPrintFaces(
   const last = meshes[0]!.left.length - 1;
   if (last < 1) return [];
 
+  // 每条车道的 left/right 必须覆盖与主网格相同的采样段数，否则插值读到 undefined 抛错。
+  for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++) {
+    const mesh = meshes[meshIndex]!;
+    if (!mesh || !Array.isArray(mesh.left) || !Array.isArray(mesh.right)) return [];
+    if (mesh.left.length <= last || mesh.right.length <= last) return [];
+    for (let pointIndex = 0; pointIndex <= last; pointIndex++) {
+      const left = mesh.left[pointIndex]!;
+      const right = mesh.right[pointIndex]!;
+      if (!left || !right || !Number.isFinite(left.x) || !Number.isFinite(left.y) || !Number.isFinite(right.x) || !Number.isFinite(right.y)) return [];
+    }
+  }
+
   const origin = meshes[0]!.left[0]!;
   const end = meshes[0]!.left[last]!;
   const forwardLength = Math.hypot(end.x - origin.x, end.y - origin.y);
