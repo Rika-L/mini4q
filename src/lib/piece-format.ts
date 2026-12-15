@@ -69,11 +69,13 @@ export function heightRollLabel(def: PieceDef, separator: string): string {
 
 /** 占地尺寸的文字描述 */
 export function sizeLabel(def: PieceDef): string {
-  return `${def.size.w} × ${def.size.h} cm`;
+  const { w, h } = def.size;
+  if (!Number.isFinite(w) || !Number.isFinite(h)) return "—";
+  return `${w} × ${h} cm`;
 }
 
 export function lengthLabel(def: PieceDef): string {
-  return `${def.length} cm`;
+  return Number.isFinite(def.length) ? `${def.length} cm` : "—";
 }
 
 /**

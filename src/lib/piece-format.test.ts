@@ -47,6 +47,11 @@ describe("零件文字格式化", () => {
     }
   });
 
+  it("尺寸与长度里的非有限数值回退占位符", () => {
+    expect(sizeLabel({ size: { w: Number.NaN, h: 10 } } as never)).toBe("—");
+    expect(lengthLabel({ length: Number.POSITIVE_INFINITY } as never)).toBe("—");
+  });
+
   it("高度与横坡合并按分隔符拼接，横坡缺失时只保留高度", () => {
     const withRoll = getPieceDef("bank-straight-30")!;
     expect(heightRollLabel(withRoll, " · ")).toBe(`${heightLabel(withRoll)} · 横坡 30°`);
