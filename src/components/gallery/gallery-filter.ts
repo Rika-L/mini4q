@@ -44,3 +44,8 @@ export function countGalleryFilters(defs: PieceDef[], needle: string, searchInde
   }
   return counts;
 }
+
+/** 搜索词变化后保留仍可命中的分类；当前分类无结果时回到全部，避免徽标有数量却显示空列表。 */
+export function reconcileGalleryFilter(filter: GalleryFilter, counts: GalleryFilterCounts): GalleryFilter {
+  return filter === "all" || counts[filter] > 0 ? filter : "all";
+}

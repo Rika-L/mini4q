@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { getCatalog } from "@/core/catalog";
 import { heightLabel } from "@/lib/piece-format";
-import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex } from "./gallery-filter";
+import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex, reconcileGalleryFilter } from "./gallery-filter";
 
 const defs = getCatalog(5);
 const index = gallerySearchIndex(defs);
 
 describe("gallery filter", () => {
+  it("搜索结果不含当前分类时回到全部，避免徽标有数量但列表为空", () => {
+    const subset = defs.filter((def) => def.category === "straight");
+    const index = gallerySearchIndex(subset);
+    const counts = countGalleryFilters(subset, "", index);
+    expect(reconcileGalleryFilter("corner", counts)).toBe("all");
+    expect(reconcileGalleryFilter("straight", counts)).toBe("straight");
+    expect(reconcileGalleryFilter("all", counts)).toBe("all");
+  });
+
   it("空搜索词保留全部，类别筛选生效", () => {
     expect(filterGalleryDefs(defs, "all", "  ", index)).toHaveLength(defs.length);
     const corners = filterGalleryDefs(defs, "corner", "", index);
