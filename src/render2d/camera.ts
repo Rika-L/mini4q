@@ -79,11 +79,11 @@ export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point
  */
 export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: ScreenSize): Camera {
   const center = safeCameraCenter(camera);
-  const scale = clampScale(camera.scale * factor);
-  if (scale === camera.scale) return camera;
+  const oldScale = clampScale(camera.scale);
+  const scale = clampScale(oldScale * factor);
+  if (scale === oldScale) return camera;
   const halfWidth = size.width / 2;
   const halfHeight = size.height / 2;
-  const oldScale = camera.scale;
   const beforeX = center.x + (anchor.x - halfWidth) / oldScale;
   const beforeY = center.y + (anchor.y - halfHeight) / oldScale;
   const afterX = center.x + (anchor.x - halfWidth) / scale;

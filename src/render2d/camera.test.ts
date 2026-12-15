@@ -92,6 +92,16 @@ describe("2D 相机", () => {
       expect(next.scale).toBe(scale);
     }
   });
+
+  it("非法基准缩放的相机在缩放后仍保持有限中心", () => {
+    for (const scale of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      const camera = { scale, x: 10, y: -20 };
+      const next = zoomCamera(camera, 2, { x: 600, y: 300 }, size);
+      expect(Number.isFinite(next.x)).toBe(true);
+      expect(Number.isFinite(next.y)).toBe(true);
+      expect(Number.isFinite(next.scale)).toBe(true);
+    }
+  });
 });
 
 describe("相机非法包围盒", () => {
