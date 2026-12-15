@@ -1,3 +1,23 @@
+- [x] S800. 导出取景忽略损坏的核心包围盒：renderedBounds 把 layout.stats.bounds 与渲染足迹取并集时未校验核心值，NaN/Infinity 污染并集使 fitCamera 退化、导出取景失败；核心包围盒非有限时仅用有限足迹、两者皆坏回退零盒，补 1 项测试、render2d 87 项测试与 tsc 通过。
+- [x] S799. 非有限面不打断同色批量填充：固定视角/轴测预览合并连续同色面时，非有限面先切换 batchColor 再跳过，导致此前同色 path 未 fill 而整批消失；切换批次前校验投影点、坏面直接跳过不改批次，补 1 项测试、render3d/sim3d 339 项测试与 tsc 通过。
+- [x] S798. 吸附点数组损坏时回退单点：drawTrack 中 snapPoints 非空但全为非有限值时不再检查有效 snapPoint 兜底、吸附圆环完全不绘制；改为独立判断最终无可用点且单点有效时绘制，补 1 项测试、render2d 86 项测试与 tsc 通过。
+- [x] S797. 等价自由位姿不产生空提交：patchChangesPiece 按对象身份比较 free 位姿，拖拽结束/批量提交时新建但等价的位姿触发无意义赛道更新与撤销步；改为结构化比较 x/y/heading、其他字段仍按引用，补 1 项回归测试、core 2142 项测试与 tsc 通过。
+- [x] S796. 高度剖面极大值文案保持定点格式：图鉴高度剖面用原始 Math.round 格式化出入口高度，极大有限异常值输出科学计数法破坏 mm 文案；新增 formatProfileHeightMm 钳制定点范围、非有限按 0 处理，补 2 项测试、gallery 16 项测试与 tsc 通过。
+- [x] S795. 空 uid 也进入视觉场景高亮：VisualScene 汇总选中模块时用真值判断 selectedUid/Uids，丢弃合法空串 uid 使高亮缺失；抽出 collectHighlightUids 仅忽略 null/undefined/非字符串并去重，补 4 项测试、render3d/sim3d 338 项测试与 tsc 通过。
+- [x] S794. 闭合横滚校验定位真实接口：checkRoll 假定末元素是闭环收尾件，闭合环后追加游离模块会在错误接口评估、漏报真实不平整横滚；改为按 joinedPairs 找与首件入口相连的接口校验、旧末件行为作回退，补 1 项测试、core 2141 项测试与 tsc 通过。
+- [x] S793. 空字符串起点 uid 不再被忽略：模拟器出生面与车道引导起点用真值判断 startUid，把合法空串 uid 当成未指定而选错出生道路；仅 null/undefined 视为未指定、空串精确匹配，补 2 项测试、render3d/sim3d 336 项测试与 tsc 通过。
+- [x] S792. 车道面采样数量对齐：splitLaneSurfaces 按 centerline.length 迭代却索引 left/right，损坏采样数组长度不一会抛 TypeError 或生成不一致几何；改用三者公共可用数量，补 1 项边界测试、core 2140 项测试与 tsc 通过。
+- [x] S791. 闭合状态文案防御非有限数值：损坏坐标使 analyzeTrack 的 closure.offset 变 Infinity，工具栏与状态条直接 round 后显示 Infinitycm/NaNcm；新增 closure-display 统一把非有限值按 0 处理，补 2 项测试、editor 100 项测试与 tsc 通过。
+- [x] S790. 多选圈长合计避免科学计数法：多选卡 totalLap.toFixed(2) 在合计被钳到 Number.MAX_VALUE 时输出科学计数法破坏两位小数口径；新增 formatSelectionTotalLap 复用 formatLapLength 稳定文案，补 1 项测试、editor 98 项测试与 tsc 通过。
+- [x] S789. 空 uid 选中不复用无选中缓存：Canvas 固定视角静态缓存键用真值判断 selectedUid，空字符串合法 uid 被编码成与 null 相同的未选中键使高亮缺失；仅 null/undefined 视为未选中、空串用带长度前缀独立键，补 2 项测试、render3d/sim3d 335 项测试与 tsc 通过。
+- [x] S788. 布局清理非有限自由航向：buildLayout 已把非有限 piece.turn 视为 0 却原样复制 free.heading，损坏导入数据的 NaN/±Infinity 航向会污染出入口位姿与采样；非有限时回退继承位姿航向，补 3 项测试、core 2139 项测试与 tsc 通过。
+- [x] S787. 非有限采样不生成损坏面：导入赛道的采样坐标为 NaN/±Infinity 时仍生成含非有限顶点的 3D 面，包围盒保护因可能保持有限而拦截失败；构建面前校验中心线/边缘/自定义车道面有限性、异常则跳过模块，补 3 项测试、render3d/sim3d 334 项测试与 tsc 通过。
+- [x] S786. 速度曲线导出忽略损坏容器：speedHistoryCsv 能跳过坏标记，但 samples/markers 容器本身为数字/null 时读 length 抛错使导出失败；导出前校验容器、samples 非数组返回仅表头、markers 非数组按空列表，补 2 项测试、simulator 63 项测试与 tsc 通过。
+- [x] S785. uid 编辑仅作用于解析到的零件：导入状态存在重复 uid 时 findPiece 只取首个，但 mapPiece 把补丁应用到所有重复项，单次编辑静默改动多个零件；改为仅映射首个匹配，补 3 项测试、core 2138 项测试与 tsc 通过。
+- [x] S784. 命令面板鼠标高亮跳过禁用项：禁用命令仍响应移入成为高亮项，回车执行被 run 静默拒绝形成「高亮却无反应」；新增 hoverEnabledIndex 仅移入可用项更新高亮，补 5 项测试、editor 97 项测试与 tsc 通过。
+- [x] S783. 空字符串 moduleId 也生成选中高亮：buildVisualHighlight 用真值判断收集 uid 与匹配 moduleId，空字符串是合法 uid 使其选中后无法生成高亮；改用 typeof === "string" 判断保留空串，补 1 项测试、render3d/sim3d 331 项测试与 tsc 通过。
+- [x] S782. 内置赛道非字符串名称可安全复制：copyBuiltinTrack 把 track.name 直接传给 truncateName，损坏模板的非字符串名在 schema 校验前抛 text.slice TypeError；非字符串名回退空基名生成合法副本名，补 1 项测试、core 2137 项测试与 tsc 通过。
+- [x] S781. 桥形模块边缘采样缺失时跳过支柱：生成拱/起伏/龙背支柱时直接取 whole.left/right/centerline[mid]，导入数据中边缘采样短于中线会越界抛错使整条赛道几何构建失败；读取前校验三处采样均存在、缺失则跳过支柱，补 1 项测试、render3d/sim3d 330 项测试与 tsc 通过。
 - [x] S780. 赛道搜索忽略损坏空记录：filterSavedTracks 假定数组每项为对象，本地数据库残留 null/undefined 项时读 item.name 抛错使已保存列表不可用；searchText 对非对象返回空串、过滤时跳过空项，补 2 项测试、editor 96 项测试与 tsc 通过。
 - [x] S779. createTrack 忽略非字符串名称：createTrack 把非字符串 options.name 直接传给仅接受字符串的 sanitizeTrackName，在 schema 校验前抛 TypeError；仅对字符串名清洗、其余回退默认名，补 4 项测试、core 2136 项测试与 tsc 通过。
 - [x] S778. 损坏模板 uid 不覆盖新建零件身份：createPiece 先生成 uid 再展开模板，损坏模板携带 undefined/null/空串/非字符串 uid 会替换唯一 id、破坏选择与撤销；仅保留显式非空字符串 uid、否则重新生成，补 2 项测试、core 2135 项测试与 tsc 通过。
