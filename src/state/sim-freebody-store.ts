@@ -17,7 +17,9 @@ export function emptyEventCounts(): EventCounts {
 export function addEventCounts(current: EventCounts, events: VehicleEvent[]): EventCounts {
   let next: EventCounts | null = null;
   for (let index = 0; index < events.length; index++) {
-    const type = events[index]!.type;
+    const event = events[index];
+    if (!event || typeof event !== "object") continue;
+    const type = event.type;
     if (!TRACKED_EVENT_TYPES.includes(type)) continue;
     if (!next) next = { ...current };
     next[type]++;
@@ -178,7 +180,9 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       const sampleIndex = history.length - 1;
       if (sampleIndex >= 0) {
         for (let index = 0; index < incoming.length; index++) {
-          const type = incoming[index]!.type;
+          const event = incoming[index];
+          if (!event || typeof event !== "object") continue;
+          const type = event.type;
           if (!TRACKED_EVENT_TYPES.includes(type)) continue;
           markers.push({ index: sampleIndex, type });
         }

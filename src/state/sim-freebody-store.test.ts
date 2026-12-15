@@ -18,6 +18,13 @@ describe("free body sim store", () => {
     expect(addEventCounts(first, [])).toBe(first);
   });
 
+  it("事件批次含 null 或非对象项时安全跳过，不抛异常", () => {
+    const counts = emptyEventCounts();
+    const next = addEventCounts(counts, [null as never, undefined as never, "wall" as never, { type: "wall", t: 1 } as never]);
+    expect(next.wall).toBe(1);
+    expect(counts.wall).toBe(0);
+  });
+
   it("clears the braking state when the simulation is reset", () => {
     const store = useFreeBodySimStore;
     store.getState().setBraking(true);
