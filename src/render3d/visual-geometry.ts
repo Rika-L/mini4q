@@ -563,7 +563,8 @@ const HIGHLIGHT_OPACITY = 0.6;
 const HIGHLIGHT_RENDER_ORDER = 30;
 
 function matchesUid(entity: { moduleId?: string }, selected: ReadonlySet<string>): boolean {
-  if (entity.moduleId && selected.has(entity.moduleId)) return true;
+  // 空字符串是合法的 piece uid，不能用真值判断跳过。
+  if (typeof entity.moduleId === "string" && selected.has(entity.moduleId)) return true;
   const from = (entity as { fromModuleId?: unknown }).fromModuleId;
   return typeof from === "string" && selected.has(from);
 }
@@ -577,7 +578,7 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   const selected = new Set<string>();
   for (let uidIndex = 0; uidIndex < uids.length; uidIndex++) {
     const uid = uids[uidIndex]!;
-    if (uid) selected.add(uid);
+    if (typeof uid === "string") selected.add(uid);
   }
   if (selected.size === 0) return null;
   highlightKeyBuffer.length = 0;

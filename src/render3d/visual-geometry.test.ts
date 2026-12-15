@@ -5,7 +5,7 @@ import { createPiece, createTrack } from "@/core/model/factory";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
 import { buildVisualScene } from "@/jiangmen/adapter";
 import type { KLVisualScene } from "@/jiangmen/types";
-import { buildVisualGeometry, VISUAL_UNIT_SCALE, type VisualGeometry, type VisualMeshBuffer } from "./visual-geometry";
+import { buildVisualGeometry, buildVisualHighlight, VISUAL_UNIT_SCALE, type VisualGeometry, type VisualMeshBuffer } from "./visual-geometry";
 
 const PREVIEW_IDS = ["start", "bank-corner-20", "rainbow-changer", "bank-20", "cliff-15"];
 
@@ -322,3 +322,25 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(geometry.meshes.find((mesh) => mesh.key === "supports")).toBeDefined();
   });
 }, 30000);
+
+describe("选中高亮", () => {
+  it("空字符串 moduleId 作为合法 uid 时仍能生成高亮网格", () => {
+    const scene = makeScene({
+      faces: [{
+        type: "road",
+        color: "#ffffff",
+        moduleId: "",
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: 100, y: 0, z: 0 },
+          { x: 100, y: 100, z: 0 },
+          { x: 0, y: 100, z: 0 },
+        ],
+      }],
+    });
+    const highlight = buildVisualHighlight(scene, [""]);
+    expect(highlight).not.toBeNull();
+    expect(highlight!.positions.length).toBe(12);
+    expect(highlight!.key).toBe("selection-highlight");
+  });
+});
