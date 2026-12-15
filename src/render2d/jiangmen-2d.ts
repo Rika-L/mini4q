@@ -499,7 +499,9 @@ export function drawJiangmenTrack2D(
 
   const heightMode = input.colorMode !== "family";
   const gridStepCm = normalizeGridStep(input.gridStep ?? 10);
-  const gridStepPx = (gridStepCm / CM_TO_UNITS) * camera.scale;
+  // 网格步长是厘米、相机 scale 是 px/cm；这里直接乘即可。江门内部单位换算只用于
+  // 几何 transform，网格线是在屏幕像素里画的，再除以 CM_TO_UNITS 会把间距缩小 1.2 倍。
+  const gridStepPx = gridStepCm * camera.scale;
   // 江门绘制器按屏幕像素画装饰网格；这里把仓库的厘米步长换算成当前缩放下的像素间距。
   // 小于 10px 时直接隐藏，避免高密度网格把赛道淹掉。
   const customGrid = input.gridStep !== undefined;
