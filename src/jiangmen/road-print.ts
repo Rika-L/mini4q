@@ -84,7 +84,11 @@ export function roadPrintFaces(
   mode = "2d",
 ): Array<{ text: string; laneIndex: number; color: string; points: Point[] }> {
   const labels = roadPrintLabelsFor(key);
-  if (!labels || !meshes?.length) return [];
+  // 网格来自布局/导入数据；非数组容器或缺失车道点会让字符裁剪抛错中断场景构建。
+  if (!labels || !Array.isArray(meshes) || meshes.length === 0) return [];
+  const first = meshes[0];
+  const lastMesh = meshes[meshes.length - 1];
+  if (!first || !lastMesh || !Array.isArray(first.left) || first.left.length < 2 || !Array.isArray(lastMesh.right)) return [];
 
   const last = meshes[0]!.left.length - 1;
   if (last < 1) return [];

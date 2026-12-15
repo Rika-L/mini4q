@@ -15,6 +15,13 @@ describe("路面标注查找", () => {
 });
 
 describe("路面标注字形生成", () => {
+  it("损坏的网格容器按无路印处理而不抛错", () => {
+    for (const meshes of [null, undefined, 42, { length: 2 }, [null], [{ left: null, right: [] }]] as never[]) {
+      expect(() => roadPrintFaces("local-ab", meshes)).not.toThrow();
+      expect(roadPrintFaces("local-ab", meshes)).toEqual([]);
+    }
+  });
+
   it("跳过非法的静态字形矩形而不产生 NaN 几何", async () => {
     vi.resetModules();
     vi.doMock("./data/road-print-glyphs.json", () => ({
