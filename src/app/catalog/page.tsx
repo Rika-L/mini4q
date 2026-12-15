@@ -15,18 +15,19 @@ export const metadata = {
 
 export default function CatalogPage() {
   const catalog = getCatalog(5);
-  const specCount = catalog.filter((def) => def.source === "spec").length;
   const catalogCount = catalog.length;
-  const estimateCount = catalogCount - specCount;
 
   const categories = ["straight", "corner", "challenge"] as const;
   const piecesByCategory = new Map<(typeof categories)[number], ReturnType<typeof getCatalog>>();
   for (let categoryIndex = 0; categoryIndex < categories.length; categoryIndex++) piecesByCategory.set(categories[categoryIndex]!, []);
+  let specCount = 0;
   for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
     const def = catalog[defIndex]!;
+    if (def.source === "spec") specCount++;
     const pieces = piecesByCategory.get(def.category as (typeof categories)[number]);
     if (pieces) pieces.push(def);
   }
+  const estimateCount = catalogCount - specCount;
 
   return (
     <main className="mx-auto max-w-5xl px-4 pt-6 pb-8">
