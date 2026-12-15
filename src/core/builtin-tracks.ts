@@ -389,7 +389,8 @@ export function copyBuiltinTrack(track: Track): Track {
   }
   // 赛道名上限 40 字符；副本后缀必须完整保留，超长模板先截断基名。
   const suffix = "（副本）";
-  const baseName = truncateName(track.name, Math.max(1, 40 - suffix.length));
+  const name = typeof track.name === "string" ? track.name : "";
+  const baseName = truncateName(name, Math.max(1, 40 - suffix.length));
   return trackSchema.parse({
     ...track,
     id: createId(),

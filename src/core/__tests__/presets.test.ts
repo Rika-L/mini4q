@@ -74,6 +74,14 @@ describe("内置测试赛道", () => {
     expect(copy.name).toContain("副本");
   });
 
+  it("falls back to a safe copy name when the template name is not a string", () => {
+    const template = { ...BUILTIN_TRACKS[0]!, name: 123 as unknown as string };
+    expect(() => copyBuiltinTrack(template)).not.toThrow();
+    const copy = copyBuiltinTrack(template);
+    expect(copy.name).toBe("（副本）");
+    expect(copy.name.length).toBeLessThanOrEqual(40);
+  });
+
   it("长名称在 emoji 代理对中间截断时复制仍不抛错且名称合法", () => {
     const template = {
       ...BUILTIN_TRACKS[0]!,
