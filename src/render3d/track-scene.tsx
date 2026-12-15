@@ -13,11 +13,13 @@ export function shouldFlattenSelectionColor(
   selectedUid: string | null,
   selectedUids?: readonly string[],
 ): boolean {
-  if (selectedUid != null && archUids.has(selectedUid)) return false;
-  if (selectedUids) {
+  // 拱形集合与多选容器可能来自损坏的 props；非 Set 按空集合、非数组按空列表处理。
+  const arches: ReadonlySet<string> = archUids instanceof Set ? archUids : new Set<string>();
+  if (selectedUid != null && arches.has(selectedUid)) return false;
+  if (Array.isArray(selectedUids)) {
     for (let index = 0; index < selectedUids.length; index++) {
       const uid = selectedUids[index];
-      if (uid != null && archUids.has(uid)) return false;
+      if (uid != null && arches.has(uid)) return false;
     }
   }
   return true;

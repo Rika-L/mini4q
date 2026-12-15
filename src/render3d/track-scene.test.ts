@@ -15,4 +15,19 @@ describe("3D 选中高亮配色", () => {
     expect(shouldFlattenSelectionColor(archUids, null, [])).toBe(true);
     expect(shouldFlattenSelectionColor(archUids, null)).toBe(true);
   });
+
+  it("损坏的拱形集合按空集合处理，不让高亮判断抛错", () => {
+    for (const bad of [null, undefined, 42, "arch"]) {
+      expect(() => shouldFlattenSelectionColor(bad as never, "normal", ["arch"])).not.toThrow();
+      expect(shouldFlattenSelectionColor(bad as never, "normal", ["arch"])).toBe(true);
+    }
+  });
+
+  it("损坏的多选容器按空列表处理，不逐字符误判拱形模块", () => {
+    const archUids = new Set(["a"]);
+    for (const bad of [null, 42, {}, "arch"]) {
+      expect(() => shouldFlattenSelectionColor(archUids, "normal", bad as never)).not.toThrow();
+      expect(shouldFlattenSelectionColor(archUids, "normal", bad as never)).toBe(true);
+    }
+  });
 });
