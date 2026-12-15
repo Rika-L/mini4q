@@ -870,7 +870,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       nudgeSelection: (dx, dy) => {
-        if (dx === 0 && dy === 0) return;
+        if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) return;
         finishDragOfSelected(get);
         const indices = get().selectedIndices();
         if (indices.length === 0) return;

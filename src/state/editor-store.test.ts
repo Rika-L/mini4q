@@ -142,6 +142,15 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track.pieces[0]!.turn).toBe(90);
   });
 
+  it("非有限轻推被忽略，不污染模块坐标", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start")] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().select(track.pieces[0]!.uid);
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().nudgeSelection(Number.NaN, 10);
+    expect(useEditorStore.getState().track).toBe(before);
+  });
+
   it("重复选中同一模块不产生新状态", () => {
     const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
     useEditorStore.getState().setTrack(track);
