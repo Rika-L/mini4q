@@ -138,6 +138,13 @@ describe("横坡校验", () => {
     const lookup = override("straight-full", { roll: { from: 180, to: -180 } });
     expect(codes(rectangle(), lookup)).not.toContain("roll-not-level");
   });
+
+  it("非有限横坡不产生误导性的未回水平警告", () => {
+    for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const lookup = override("straight-full", { roll: invalid });
+      expect(codes(rectangle(), lookup)).not.toContain("roll-not-level");
+    }
+  });
 });
 
 

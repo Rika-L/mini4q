@@ -279,7 +279,11 @@ function polylineGap(a: Sample[], b: Sample[]): number | null {
 /** 渐变横坡在闭合处应当转回水平 */
 function checkRoll(pieces: PieceRow[], layout: TrackLayout): Issue[] {
   if (!layout.closure.closed || pieces.length < 2) return [];
-  const roll = Math.abs(pieces[pieces.length - 1].exit.roll) % 360;
+  const rawRoll = pieces[pieces.length - 1].exit.roll;
+  // 导入数据的横坡可能是 NaN/Infinity：取模后仍是 NaN，会被误判成「没转回水平」。
+  // 非法数值无从判断水平与否，跳过校验而不是给出误导性的警告。
+  if (!Number.isFinite(rawRoll)) return [];
+  const roll = Math.abs(rawRoll) % 360;
   const nearest = Math.min(roll, 360 - roll);
   if (nearest <= TURN_STEP) return [];
   return [{ code: "roll-not-level", level: "warning", message: "赛道回到起点时路面没有转回水平" }];
