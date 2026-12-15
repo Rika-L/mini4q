@@ -422,6 +422,9 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
       if (lane === laneCount - 1) spans.push({ r0: 1, r1: 1 + wallRatio, outer: true, outerSide: 1 });
 
       const segmentCount = centerline.length - 1;
+      const isLastLane = lane === laneCount - 1;
+      const isPenultimateLane = lane === laneCount - 2;
+      const paintLine = Math.min(0.06, 1.2 / laneWidthCm);
       for (let i = 0; i < segmentCount; i++) {
         const li = left[i]!;
         const ri = right[i]!;
@@ -446,22 +449,21 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
         }
         if (custom) {
           const edgeColor = mixColor(color, BASE_GRAY, 0.45);
-          if (lane === 0 || lane === laneCount - 1) {
+          if (lane === 0 || isLastLane) {
             pushFace(faces, "underside", [r0, lower(r0, ROAD_THICKNESS), lower(r1, ROAD_THICKNESS), r1], edgeColor, uid);
           }
-          if (lane >= laneCount - 2) {
+          if (isPenultimateLane || isLastLane) {
             pushFace(faces, "underside", [l0, l1, lower(l1, ROAD_THICKNESS), lower(l0, ROAD_THICKNESS)], edgeColor, uid);
           }
           if (i === 0) pushFace(faces, "underside", [l0, lower(l0, ROAD_THICKNESS), lower(r0, ROAD_THICKNESS), r0], edgeColor, uid);
-          if (i === centerline.length - 2) pushFace(faces, "underside", [r1, lower(r1, ROAD_THICKNESS), lower(l1, ROAD_THICKNESS), l1], edgeColor, uid);
+          if (i === segmentCount - 1) pushFace(faces, "underside", [r1, lower(r1, ROAD_THICKNESS), lower(l1, ROAD_THICKNESS), l1], edgeColor, uid);
         }
 
         // 墙与底座；分层零件（彩虹换道器）的拱面不砌墙，像参考图那样只画白色车道分隔线
         if (custom) {
-          const line = Math.min(0.06, 1.2 / laneWidthCm);
           for (let edge = 0; edge < (lane === 0 ? 2 : 1); edge++) {
-            const from = edge === 0 ? 1 - line : 0;
-            const to = edge === 0 ? 1 : line;
+            const from = edge === 0 ? 1 - paintLine : 0;
+            const to = edge === 0 ? 1 : paintLine;
             pushFace(
               faces,
               "paint",
