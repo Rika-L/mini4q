@@ -8,6 +8,12 @@ describe("truncateToWidth", () => {
     expect(truncateToWidth("赛道", 100, measure)).toBe("赛道");
   });
 
+  it("非法宽度或无法测量时原样返回，不把标签截成省略号", () => {
+    expect(truncateToWidth("赛道", Number.NaN, measure)).toBe("赛道");
+    expect(truncateToWidth("赛道", -10, measure)).toBe("赛道");
+    expect(truncateToWidth("赛道", 5, () => Number.NaN)).toBe("赛道");
+  });
+
   it("超宽时截断并加省略号", () => {
     expect(truncateToWidth("abcdefghij", 55, measure)).toBe("abcd…");
     expect(truncateToWidth("abcdefghij", 10, measure)).toBe("a…");

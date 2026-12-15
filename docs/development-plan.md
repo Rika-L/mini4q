@@ -1,3 +1,4 @@
+- [x] S556. 文本截断防御非法宽度：truncateToWidth 遇到 NaN/负宽度时 measure(text) <= maxWidth 恒为 false，会把所有标签截成省略号；改为非法宽度或无法测量时原样返回，6 项截断测试与 tsc 通过。
 - [x] S555. 事件统计标签复用图例文案：本次事件统计用 EVENT_LABEL[type] 取标签、图例用 MARKER_LEGEND.label，同一事件两套标签源改一处会漂移；统计处改用 item.label，tsc 与 31 项模拟器测试通过。
 - [x] S554. 事件标记不伪装零速点：标记渲染已有索引校验，但暂停期空采样（NaN）落入 sparklinePoint 会按比值 0 画在曲线底部，看起来像一次 0 km/h 事件；抽出 markerSparklinePoint 统一校验索引、采样值与颜色并返回可绘制坐标，26 项曲线测试与 tsc 通过。
 - [x] S553. 速度曲线摘要只数有效采样：sparklineSummary 用 samples.length 报「最近 N 个采样」，但暂停期写入的非有限值已被峰值/均值排除，无障碍摘要却把它们算进去误导用户；改为只统计有限采样、全无效时回退「暂无采样」，23 项曲线测试与 tsc 通过。

@@ -4,7 +4,10 @@
  * measure 必须接受任意子串并返回其像素宽度。
  */
 export function truncateToWidth(text: string, maxWidth: number, measure: (value: string) => number): string {
-  if (measure(text) <= maxWidth) return text;
+  // 非法宽度（NaN/负数）下任何文本都不可能"适配"，与其把标签全截成省略号，不如原样返回。
+  if (!Number.isFinite(maxWidth) || maxWidth < 0) return text;
+  const fullWidth = measure(text);
+  if (!Number.isFinite(fullWidth) || fullWidth <= maxWidth) return text;
   const ellipsis = "…";
   // 与原有逐字符截断一致：至少保留 1 个字符再拼省略号。
   let low = 1;
