@@ -22,7 +22,7 @@ describe("safeFileName", () => {
   });
 
   it("避开 Windows 保留设备名（含带扩展名与大小写）", () => {
-    for (const name of ["CON", "prn", "AUX", "nul", "COM1", "LPT9", "con.txt", "  CON  ", "CON .txt", "LPT9 .log"]) {
+    for (const name of ["CON", "prn", "AUX", "nul", "COM1", "LPT9", "con.txt", "  CON  ", "CON .txt", "CON  .txt", "LPT9 .log"]) {
       expect(safeFileName(name)).toMatch(/^_/);
     }
     expect(safeFileName("CONSOLE")).toBe("CONSOLE");

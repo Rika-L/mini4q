@@ -23,7 +23,7 @@ export function safeFileName(name: string): string {
   if (!cleaned) return "赛道";
   // 保留名前面加下划线，既不改变可读性也不会触发系统保留字解析
   // Windows 会忽略点号前的空格，"CON .txt" 仍指向保留设备 CON。
-  const reservedBase = cleaned.replace(/ +(?=\.)/, "");
+  const reservedBase = cleaned.replace(/ +(?=\.)/g, "");
   return WINDOWS_RESERVED.test(reservedBase) ? `_${cleaned}` : cleaned;
 }
 
