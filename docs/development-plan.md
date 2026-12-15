@@ -69,6 +69,9 @@
 - [x] S1050. 命令面板空查询不再显示禁用命令：filterPaletteCommands 在无常用可用命令时回退前 12 项，把禁用与 searchOnly 命令直接摆到用户面前；空查询只保留可用非搜索专用命令，补 1 项测试、组件 226 项测试与 tsc 通过。
 - [x] S1051. 方向切换从当前主选中模块出发：Ctrl/⌘ 离散多选后 selectRelative 从连续区间 head 起步，方向键跳到与高亮主项不符的模块；优先按 selectedUid 定位起点，补 1 项测试、core+state 2379 项测试与 tsc 通过。
 - [x] S1052. 线条按 paintLayer 分层绘制：buildVisualGeometry 把所有线放进 renderOrder=8 的单一 rail 网格，高层线条被面盖住；按 paintLayer 分组生成 rail 并同步 renderOrder/polygonOffset，补 2 项测试、render3d 与 sim3d 439 项测试及 tsc 通过。
+- [x] S1053. 命令面板重新打开时清空上次搜索：Ctrl/⌘+K 或工具栏再次打开由父组件直接改 open，不走 Dialog 回调，旧搜索词与高亮残留；监听 open 由 false 变 true 时重置 query/active，补 1 文件测试、组件 227 项测试与 tsc 通过。
+- [x] S1054. 撤销删除后恢复原有选中：removeSelected 删除时立即清空选区，撤销恢复模块后选择却永久丢失；删除前按 uid 快照选区，撤销回该 track 版本时重建、重做时再清空，补 1 项测试、core+state 2380 项测试与 tsc 通过。
+- [x] S1055. 指定起点模块不再回退到其他模块：startPoseForLane 在 startUid 模块出生面全无效时，nearest 回退忽略 startUid，把车生成到别处与引导起点不一致；回退同样遵守 startUid 且无面时返回 null，补 1 项测试、render3d 与 sim3d 441 项测试及 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
