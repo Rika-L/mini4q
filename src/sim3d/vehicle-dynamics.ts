@@ -123,7 +123,10 @@ export function motorForce(params: PhysicsParams, speed: number, powered: boolea
  * the car understeer wide instead of magically sticking to a path.
  */
 export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): DynamicsOutput {
-  const { dt } = input;
+  // 时间步可能来自外部调用方或反序列化的调试数据；非有限值会让制动上限、
+  // 速度积分与摩擦圆全部变成 NaN/Infinity 并污染整车状态。非有限步长按
+  // 零时长处理，与 smoothFactor 等相邻工具的防御语义一致。
+  const dt = Number.isFinite(input.dt) ? Math.max(0, input.dt) : 0;
   // 调参对象可能来自旧存档或 JSON/as 强转；非有限参数会让阻力、抓地力、
   // 制动限幅和速度包络变成 NaN 或无穷，污染整车状态。只替换非有限项，
   // 保留所有有限调参（含 0 重力、极低抓地力）的原有物理行为。
