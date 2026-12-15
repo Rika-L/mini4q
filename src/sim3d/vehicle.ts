@@ -1022,13 +1022,14 @@ export class VehicleSimulation {
     // Visual tilt: pitch follows the road slope; roll combines road banking
     // with the centrifugal lean from cornering so bends read visually.
     if (state.grounded) {
-      const bankRoll = Math.asin(clamp(-this.lastSurfaceNormal.x * right.x - this.lastSurfaceNormal.z * right.z, -0.6, 0.6));
+      const surfaceNormal = this.lastSurfaceNormal;
+      const bankRoll = Math.asin(clamp(-surfaceNormal.x * right.x - surfaceNormal.z * right.z, -0.6, 0.6));
       const tiltBlend = Math.min(1, dt * 5);
       // +yawRate turns right; the body leans outward (left), which is +roll
       // about the forward axis. Add it to the road banking, then clamp total.
       const centrifugalRoll = dot(state.velocity, forward) * state.yawRate * ROLL_PER_LATERAL_ACCEL;
       const targetRoll = clamp(bankRoll + centrifugalRoll, -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
-      const targetPitch = clamp(Math.asin(clamp(this.lastSurfaceNormal.x * forward.x + this.lastSurfaceNormal.z * forward.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
+      const targetPitch = clamp(Math.asin(clamp(surfaceNormal.x * forward.x + surfaceNormal.z * forward.z, -0.6, 0.6)), -MAX_VISUAL_TILT, MAX_VISUAL_TILT);
       state.roll += (targetRoll - state.roll) * tiltBlend;
       state.pitch += (targetPitch - state.pitch) * tiltBlend;
     } else {
