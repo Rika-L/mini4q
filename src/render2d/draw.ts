@@ -14,6 +14,7 @@ import { getRenderer, type RendererId } from "@/renderers";
 
 /** 网格间距（厘米）：1 格 = 1 米 */
 export const GRID_STEP = 100;
+const TAU = Math.PI * 2;
 
 export interface DrawOptions {
   /** 是否绘制网格，默认绘制 */
@@ -121,12 +122,12 @@ export function drawTrack(
     const point = snapPoints[snapIndex]!;
     const at = worldToScreen(camera, point, size, snapPointScratch);
     ctx.beginPath();
-    ctx.arc(at.x, at.y, 13, 0, Math.PI * 2);
+    ctx.arc(at.x, at.y, 13, 0, TAU);
     ctx.strokeStyle = COLORS.snap;
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(at.x, at.y, 4, 0, Math.PI * 2);
+    ctx.arc(at.x, at.y, 4, 0, TAU);
     ctx.fillStyle = COLORS.snap;
     ctx.fill();
   }
@@ -146,7 +147,7 @@ export function drawTrack(
     const at = worldToScreen(camera, point, size, snapPointScratch);
     ctx.beginPath();
     ctx.setLineDash(HINT_DASH);
-    ctx.arc(at.x, at.y, 11, 0, Math.PI * 2);
+    ctx.arc(at.x, at.y, 11, 0, TAU);
     ctx.strokeStyle = COLORS.snap;
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -233,7 +234,7 @@ function drawLabelBox(ctx: CanvasRenderingContext2D, box: LabelBox) {
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(target.x, target.y, 3, 0, Math.PI * 2);
+  ctx.arc(target.x, target.y, 3, 0, TAU);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.strokeStyle = COLORS.text;
