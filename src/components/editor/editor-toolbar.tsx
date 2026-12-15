@@ -64,8 +64,16 @@ export function EditorToolbar({ onRequestClearTrack }: EditorToolbarProps = {}) 
 
   const hasSelection = selectedUid !== null;
   const [moreOpen, setMoreOpen] = useState(false);
-  const selectedIndex = track.pieces.findIndex((piece) => piece.uid === selectedUid);
-  const selected = track.pieces.find((piece) => piece.uid === selectedUid) ?? null;
+  let selectedIndex = -1;
+  let selected: (typeof track.pieces)[number] | null = null;
+  for (let index = 0; index < track.pieces.length; index++) {
+    const piece = track.pieces[index]!;
+    if (piece.uid === selectedUid) {
+      selectedIndex = index;
+      selected = piece;
+      break;
+    }
+  }
   const layout = useMemo(() => buildLayout(track), [track]);
   const misalignmentCount = useMemo(() => findMisalignments(layout).length, [layout]);
   const closure = layout.closure;
