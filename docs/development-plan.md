@@ -1,3 +1,4 @@
+- [x] S818. 速度曲线标记容器损坏时安全渲染：SpeedSparkline 直接 markers.map，持久化数据把 speedMarkers 写成非数组时抛 TypeError 使控制面板崩溃；Array.isArray 归一化、损坏按空标记处理，补 1 项测试、simulator 66 项测试与 tsc 通过。
 - [x] S817. 预览采样位姿随抬升同步：负高度预览抬升时更新 piece.entry/exit 却漏改 samples.entry/exit，布局内部不一致；同步回写采样入口/出口位姿，补 1 项测试、core 2148 项测试与 tsc 通过。
 - [x] S816. 窄赛道墙厚比例保持有限：buildTrackFacesUncached 用 WALL_THICKNESS*100/(laneWidthCm-LANE_GAP_CM)，极端窄赛道净宽等于墙厚时除零得到 Infinity 污染顶点与包围盒；墙厚先按车道宽 20% 收紧、分母钳至少 1e-6，补 1 项测试、render3d/sim3d 348 项测试与 tsc 通过。
 - [x] S815. 空查询也剔除损坏赛道记录：filterSavedTracks 在空查询时直接返回原数组、绕过已有坏项过滤，本地存储残留 null/基本类型项时列表渲染读 name 抛错；空查询同样过滤非对象项且全有效时保留原引用，补 1 项测试、editor 103 项测试与 tsc 通过。
