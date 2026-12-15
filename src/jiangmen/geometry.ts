@@ -207,7 +207,15 @@ export function solveTrackLayoutTS(
     }
     // 自定义定义可能来自外部导入；缺路径或高度采样会在 resolvePath 中抛错，
     // 与其他缺字段定义一样按不支持模块处理，保证求解器始终返回布局对象。
-    if (!Array.isArray(def.localPath) || def.localPath.length < 2 || !Array.isArray(def.elevation) || def.elevation.length < 2) {
+    // 数组内的顶点/高度点也可能是 null 或非对象，resolvePath 的插值会直接读 .x/.z；
+    // 逐项校验，任一损坏都按不支持模块降级。
+    const localPathValid = Array.isArray(def.localPath) && def.localPath.length >= 2
+      && def.localPath.every((point) => point && typeof point === "object"
+        && Number.isFinite(point.x) && Number.isFinite(point.y));
+    const elevationValid = Array.isArray(def.elevation) && def.elevation.length >= 2
+      && def.elevation.every((point) => point && typeof point === "object"
+        && Number.isFinite(point.t) && Number.isFinite(point.z));
+    if (!localPathValid || !elevationValid) {
       layout.issues.push({ code: "unsupported-module", moduleIds: moduleInput.id ? [moduleInput.id] : [] });
       layout.status = "broken";
       return layout;

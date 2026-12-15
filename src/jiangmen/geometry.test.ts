@@ -39,6 +39,27 @@ describe("赛道几何求解", () => {
     }
   });
 
+  it("路径或高度数组内的损坏顶点按不支持模块处理", () => {
+    const [baseId, base] = Object.entries(catalog).find(([, def]) => (def.laneCounts as number[] | undefined)?.includes(5))!;
+    const patches = [
+      { localPath: [base.localPath[0], null, ...base.localPath.slice(2)] },
+      { localPath: [base.localPath[0], { x: Number.NaN, y: 0 }, ...base.localPath.slice(2)] },
+      { elevation: [base.elevation[0], null, ...base.elevation.slice(2)] },
+      { elevation: [base.elevation[0], { t: 1, z: Number.POSITIVE_INFINITY }, ...base.elevation.slice(2)] },
+    ];
+    for (const patch of patches) {
+      const def = { ...base, ...patch } as never;
+      const customDefinitions = { [baseId]: def };
+      const input = {
+        laneCount: 5,
+        modules: [{ id: "m1", catalogId: baseId, x: 0, y: 0, rotation: 0 }],
+        customDefinitions,
+      };
+      expect(() => solveTrackLayoutTS(input)).not.toThrow();
+      expect(solveTrackLayoutTS(input).status).toBe("broken");
+    }
+  });
+
   it("损坏的 laneMap 按恒等映射处理，不中断连接判断", () => {
     const [baseId, base] = Object.entries(catalog).find(([, def]) => (def.laneCounts as number[] | undefined)?.includes(5))!;
     for (const laneMap of [null, 42, "all", { length: 5 }, [9]]) {
