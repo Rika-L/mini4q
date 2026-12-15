@@ -63,6 +63,16 @@ describe("filterPaletteCommands", () => {
     expect(filterPaletteCommands(commands, "不存在")).toEqual([]);
   });
 
+  it("非法搜索文本被忽略，不会中断结果过滤", () => {
+    const broken = [
+      { id: "bad", searchText: 42 },
+      { id: "good", searchText: "保存 save" },
+      { id: "null", searchText: null },
+    ];
+    expect(() => filterPaletteCommands(broken as never, "save")).not.toThrow();
+    expect(filterPaletteCommands(broken as never, "save").map((command) => command.searchText)).toEqual(["保存 save"]);
+  });
+
   it("可用项排在 20 个禁用项之后时仍被提到首位，避免回车无效", () => {
     const many: Array<{ id: string; searchText: string; disabled?: boolean }> = [
       ...Array.from({ length: 20 }, (_, index) => ({ id: `disabled-${index}`, searchText: "保存", disabled: true })),
