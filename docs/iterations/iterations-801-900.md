@@ -29,3 +29,5 @@
 - [x] S809. 闭合状态极大数值保持定点格式：formatClosureOffset/HeightDiff 仅防非有限值，极大有限值经 Math.round 仍输出科学计数法；抽出 formatClosureNumber 先钳到 ±1e15 再取整，补 1 项测试、editor 102 项测试与 tsc 通过。
 - [x] S810. 跳过锚点非有限的视觉场景标注：collectSceneLabels 未校验标注锚点、LabelSprite 只检查 point 存在，损坏场景的 NaN/Infinity 坐标污染 Three.js 变换矩阵；新增 hasRenderablePoint 过滤并在 LabelSprite 防御，补 3 项测试、render3d/sim3d 346 项测试与 tsc 通过。
 - [x] S811. 布局位姿防御非有限自由坐标：buildLayout 已清理 free.heading 却直接使用 free.x/y，损坏赛道坐标产出非有限入口位姿、采样与包围盒；非有限坐标回退当前链式位姿或原点，补 2 项测试、core 2146 项测试与 tsc 通过。
+- [x] S812. 非法轨数回退默认五轨：buildLayout 直接用 TRACK_WIDTH[track.rails]，绕过 schema 的损坏 rails 使宽度为 undefined、包围盒 NaN、几何不可用；非显式 3 的 rails 归一为默认五轨，补 1 项测试、core 2147 项测试与 tsc 通过。
+- [x] S813. 采样数值极大时保持定点格式：formatSample 直接 toFixed，极大有限值输出科学计数法污染 CSV/HUD 文案；格式化前钳到 ±1e15、非有限仍按占位回退，补 1 项测试、simulator 65 项测试与 tsc 通过。
