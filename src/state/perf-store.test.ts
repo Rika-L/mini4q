@@ -87,11 +87,25 @@ describe("绘制耗时滑窗", () => {
   });
 
   it("上报数量非有限或负数时整批忽略，不抛异常", () => {
-    const before = usePerfStore.getState();
     expect(() => reportFrameIntervals([16, 17], Number.NaN)).not.toThrow();
     expect(() => reportFrameIntervals([16, 17], -1)).not.toThrow();
-    expect(() => reportFrameIntervals([16, 17], 2.7)).not.toThrow();
-    expect(usePerfStore.getState()).toBe(before);
+    expect(usePerfStore.getState().active).toBe(false);
+    // 小数数量向下取整，与 recentWindowStart 的口径一致
+    reportFrameIntervals([16, 17], 2.7);
+    expect(usePerfStore.getState().frameMs).toBe(17);
+  });
+
+  it("超过窗口时只校验最近的帧，旧区间的非法值不影响统计", () => {
+    const buffer = new Array<number>(120).fill(16);
+    buffer[0] = Number.NaN;
+    buffer[59] = -1;
+    const before = usePerfStore.getState();
+    reportFrameIntervals(buffer, 120);
+    const state = usePerfStore.getState();
+    expect(state).not.toBe(before);
+    expect(state.frameMs).toBe(16);
+    expect(state.avgFrameMs).toBeCloseTo(16);
+    expect(state.fps).toBeCloseTo(62.5);
   });
 
   it("单次绘制耗时非法时忽略，不污染滑窗", () => {
