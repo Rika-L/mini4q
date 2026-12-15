@@ -1,5 +1,5 @@
 import { mixColor, ROAD_THICKNESS, type Face, type FaceBounds, type FaceLabel, type TrackFaces } from "./geometry";
-import { project, SCENE_BACKGROUND, sortFaces, YAW, type Projected } from "./isometric";
+import { fitProjection, project, SCENE_BACKGROUND, sortFaces, YAW, type Projected } from "./isometric";
 
 /**
  * 固定视角预览（Canvas 2D 画法，与昆仑四驱赛道设计师一致）。
@@ -209,21 +209,20 @@ export function drawFixedView(
   viewport: Viewport,
   options: { selectedUid: string | null; showLabels: boolean },
 ): void {
-  const { width, height, dpr } = viewport;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 画布尺寸与 dpr 来自布局/设备；非法值会让 setTransform/fillRect 与后续所有坐标变成 NaN。
+  const width = Number.isFinite(viewport.width) ? Math.max(0, viewport.width) : 0;
+  const height = Number.isFinite(viewport.height) ? Math.max(0, viewport.height) : 0;
+  const safeDpr = Number.isFinite(viewport.dpr) && viewport.dpr > 0 ? viewport.dpr : 1;
+  ctx.setTransform(safeDpr, 0, 0, safeDpr, 0, 0);
   ctx.fillStyle = SCENE_BACKGROUND;
   ctx.fillRect(0, 0, width, height);
   if (track.faces.length === 0) return;
 
   // 地台先画：它在最低处，任何赛道面都在它上方，不会遮挡赛道
   const { plate, projected, order, minX, maxX, minY, maxY } = cachedFixedView(track);
-  const availableW = Math.max(1, width - VIEW_PADDING * 2);
-  const availableH = Math.max(1, height - VIEW_PADDING * 2);
-  const boundsW = Math.max(0.001, maxX - minX);
-  const boundsH = Math.max(0.001, maxY - minY);
-  const fitScale = Math.min(availableW / boundsW, availableH / boundsH);
-  const fitOffsetX = VIEW_PADDING + (availableW - boundsW * fitScale) / 2 - minX * fitScale;
-  const fitOffsetY = VIEW_PADDING + (availableH - boundsH * fitScale) / 2 - minY * fitScale;
+  // 与 drawPieceIsometric/drawVisualIsometric 共用同一套取景公式，避免两处漂移。
+  const fit = fitProjection(null, width, height, VIEW_PADDING, { minX, maxX, minY, maxY });
+  const { scale: fitScale, offsetX: fitOffsetX, offsetY: fitOffsetY } = fit;
   const fill = (index: number, color: string) => {
     const points = projected[index]!;
     ctx.beginPath();

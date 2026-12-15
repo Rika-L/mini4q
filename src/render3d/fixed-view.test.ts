@@ -62,4 +62,20 @@ describe("drawFixedView 缓存", () => {
     expect(wide.calls.length).toBe(tall.calls.length);
     expect(wide.calls).not.toEqual(tall.calls);
   });
+
+  it("非法画布尺寸与 dpr 不会产生 NaN 变换或坐标", () => {
+    const track = sampleTrack();
+    for (const badViewport of [
+      { ...viewport, width: Number.NaN },
+      { ...viewport, height: Number.POSITIVE_INFINITY },
+      { ...viewport, width: -100, dpr: Number.NaN },
+      { ...viewport, dpr: 0 },
+    ]) {
+      const result = recordingContext();
+      drawFixedView(result.ctx, track, badViewport, { selectedUid: null, showLabels: false });
+      expect(result.calls.length).toBeGreaterThan(0);
+      const numbers = result.calls.flatMap((call) => call.filter((arg): arg is number => typeof arg === "number"));
+      expect(numbers.every(Number.isFinite)).toBe(true);
+    }
+  });
 });
