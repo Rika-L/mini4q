@@ -59,11 +59,13 @@ function sanitizeFree(pose: FreePose | undefined): FreePose | undefined {
  * 否则选择、撤销与赛道校验都会错位。这里去掉自带的 uid，其余字段原样保留。
  */
 function sanitizePatch(patch: PiecePatch): PiecePatch {
-  if (!Object.prototype.hasOwnProperty.call(patch, "uid")) return patch;
   const clean: PiecePatch = {};
   for (const key in patch) {
     if (key === "uid" || !Object.prototype.hasOwnProperty.call(patch, key)) continue;
-    (clean as Record<string, unknown>)[key] = (patch as Record<string, unknown>)[key];
+    const value = (patch as Record<string, unknown>)[key];
+    // 损坏的转角会让 buildLayout 的入口朝向变成 NaN；与自由位姿一样直接丢弃非法补丁。
+    if (key === "turn" && (typeof value !== "number" || !Number.isFinite(value))) continue;
+    (clean as Record<string, unknown>)[key] = value;
   }
   return clean;
 }

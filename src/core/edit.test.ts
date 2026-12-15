@@ -242,6 +242,19 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(updatePiece(track, uid, patch, context)).toBe(track);
   });
 
+  it("updatePiece 忽略损坏的转角，避免布局朝向变成 NaN", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1]!.uid;
+    for (const turn of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(updatePiece(track, uid, { turn } as PiecePatch, context)).toBe(track);
+    }
+    const layout = buildLayout(track);
+    for (const piece of layout.pieces) {
+      expect(Number.isFinite(piece.entry.heading)).toBe(true);
+      expect(Number.isFinite(piece.exit.heading)).toBe(true);
+    }
+  });
+
   it("equivalent fresh free pose is treated as a no-op", () => {
     const track = {
       ...createTrack(),
@@ -313,6 +326,21 @@ describe("updatePieces", () => {
     const uid = track.pieces[0]!.uid;
     const inheritedPatch: PiecePatch = Object.create({ turn: 45 });
     expect(updatePieces(track, [[uid, inheritedPatch]], context)).toBe(track);
+  });
+
+  it("updatePieces 忽略损坏的转角，与 updatePiece 行为一致", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1]!.uid;
+    for (const turn of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const patch = { turn } as PiecePatch;
+      expect(updatePieces(track, [[uid, patch]], context)).toBe(track);
+      expect(updatePiece(track, uid, patch, context)).toBe(track);
+    }
+    const layout = buildLayout(track);
+    for (const piece of layout.pieces) {
+      expect(Number.isFinite(piece.entry.heading)).toBe(true);
+      expect(Number.isFinite(piece.exit.heading)).toBe(true);
+    }
   });
 
   it("与 updatePiece 共用判重口径：无变化与原型链补丁行为一致", () => {
