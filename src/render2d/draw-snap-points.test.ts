@@ -60,4 +60,21 @@ describe("drawTrack 吸附提示有限性", () => {
     expect(arcs).toHaveLength(1);
     expect(arcs[0]).toEqual([410, 320, 11]);
   });
+
+  it("吸附点数组全部损坏时仍使用单个有效吸附点兜底", () => {
+    const { ctx, arcs } = recordingContext();
+    drawTrack(ctx, layout, camera, size, 1, {
+      showGrid: false,
+      showLabels: false,
+      snapPoints: [
+        { x: Number.NaN, y: 0 },
+        { x: 0, y: Number.POSITIVE_INFINITY },
+      ],
+      snapPoint: { x: 10, y: 20 },
+    });
+    // 有效单点应画两个实心态，提示点为空；若兜底失效则一个圆都不会画。
+    expect(arcs).toHaveLength(2);
+    expect(arcs[0]).toEqual([410, 320, 13]);
+    expect(arcs[1]).toEqual([410, 320, 4]);
+  });
 });

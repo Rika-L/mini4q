@@ -119,7 +119,7 @@ if (options.snapPoints?.length) {
   const finiteSnapPoints = options.snapPoints.filter(finitePoint);
   if (finiteSnapPoints.length) snapPoints = finiteSnapPoints;
 }
-  else if (options.snapPoint && finitePoint(options.snapPoint)) {
+  if (snapPoints === EMPTY_POINTS && options.snapPoint && finitePoint(options.snapPoint)) {
     snapSinglePoint[0] = options.snapPoint;
     snapPoints = snapSinglePoint;
   }
