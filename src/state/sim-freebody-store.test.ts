@@ -321,6 +321,16 @@ describe("free body sim store", () => {
     expect(store.getState().peakSpeed).toBe(0);
   });
 
+  it("恢复的非有限峰值被下一次有效采样纠正", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -5]) {
+      store.setState({ peakSpeed: bad });
+      store.getState().pushSpeedSample(12);
+      expect(store.getState().peakSpeed).toBe(12);
+    }
+  });
+
   it("累计本次各事件类型次数并随重置清零", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();

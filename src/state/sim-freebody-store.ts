@@ -154,7 +154,10 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     const hasEvents = !!incomingEvents?.length;
     const finite = Number.isFinite(kmh);
     if (!finite && !hasEvents) return state;
-    const peakSpeed = finite && kmh > state.peakSpeed ? kmh : state.peakSpeed;
+    // 外部恢复的状态可能带着损坏的峰值：NaN 会让比较永远失败，负值则会让首个有效采样被漏掉。
+    // 把这样的峰值当作尚未采样，下一次有效速度即可恢复统计。
+    const validPeak = Number.isFinite(state.peakSpeed) && state.peakSpeed >= 0 ? state.peakSpeed : 0;
+    const peakSpeed = finite && kmh > validPeak ? kmh : validPeak;
     // 只有真正写入了有限采样才滚动历史；非有限采样只携带事件时历史不动，
     // 标记也不应位移，否则会指向错误的曲线采样点。
     const rolling = finite && state.speedHistory.length >= SPEED_HISTORY_LIMIT;
