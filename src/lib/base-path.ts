@@ -19,14 +19,13 @@ export function withBasePath(path: string): string {
   const pathnameEnd = path.search(/[?#]/);
   const pathname = pathnameEnd === -1 ? path : path.slice(0, pathnameEnd);
   const suffix = pathnameEnd === -1 ? "" : path.slice(pathnameEnd);
-  const withoutBase = BASE_PATH && (pathname === BASE_PATH || pathname.startsWith(`${BASE_PATH}/`))
-    ? path.slice(BASE_PATH.length) || "/"
-    : path;
-
   if (!BASE_PATH) return path;
-  const withoutBasePathname = withoutBase === path ? pathname : withoutBase;
-  const withoutBaseSuffix = withoutBase === path ? suffix : "";
-  return `${BASE_PATH}${withHtmlExtension(withoutBasePathname + withoutBaseSuffix)}`;
+  // 从 pathname 而非含查询串的原串上剥离 base："/mini4q?x=1" 也要按裸 base 归一到 "/mini4q/?x=1"，
+  // 否则同一入口带不带查询串会得到两种路径，后者在静态导出下指不到站点根。
+  const relative = (pathname === BASE_PATH || pathname.startsWith(`${BASE_PATH}/`))
+    ? pathname.slice(BASE_PATH.length) || "/"
+    : pathname;
+  return `${BASE_PATH}${withHtmlExtension(relative + suffix)}`;
 }
 
 function isPagePath(path: string): boolean {

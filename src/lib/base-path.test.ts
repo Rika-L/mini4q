@@ -58,5 +58,8 @@ describe("withBasePath", () => {
   it("normalizes a bare base path to the site root", async () => {
     const withBasePath = await loadWithBasePath();
     expect(withBasePath("/mini4q")).toBe("/mini4q/");
+    // 带查询串/锚点的裸 base 也要归一，否则同一入口会有两种路径写法
+    expect(withBasePath("/mini4q?x=1")).toBe("/mini4q/?x=1");
+    expect(withBasePath("/mini4q#top")).toBe("/mini4q/#top");
   });
 });
