@@ -49,4 +49,10 @@ describe("gallery filter", () => {
       }
     }
   });
+
+  it("损坏数据里的原型链类别不计入统计", () => {
+    const broken = [{ ...defs[0]!, id: "broken", category: "constructor" }] as never;
+    const counts = countGalleryFilters(broken, "", new Map([["broken", "broken"]]));
+    expect(counts.all).toBe(0);
+  });
 });

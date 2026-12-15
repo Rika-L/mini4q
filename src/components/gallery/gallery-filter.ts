@@ -27,7 +27,7 @@ export function countGalleryFilters(defs: PieceDef[], needle: string, searchInde
   for (let index = 0; index < defs.length; index++) {
     const def = defs[index]!;
     if (normalized && !(searchIndex.get(def.id) ?? "").includes(normalized)) continue;
-    if (def.category in counts) {
+    if (Object.prototype.hasOwnProperty.call(counts, def.category)) {
       counts[def.category]++;
       counts.all++;
     }

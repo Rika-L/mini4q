@@ -1,3 +1,4 @@
+- [x] S570. 图鉴分类计数防御原型链键：countGalleryFilters 用 def.category in counts 判断合法类别，损坏数据的 "constructor"/"toString" 会命中 Object.prototype 并污染计数；改用 hasOwnProperty 并补回归，7 项图鉴筛选测试与 tsc 通过。
 - [x] S569. 速度格式化防御非法小数位：formatMetric/formatAverageSpeed 把 digits 直接传给 toFixed，非整数或超范围会抛 RangeError 让 HUD 崩掉；非法位数回退到 1 位并补回归，28 项曲线测试与 tsc 通过。
 - [x] S568. 高度剖面防御非有限采样：heightProfileGeometry 直接把 heightAt 结果写入点串，自定义起伏含 NaN 时 toY 产出 "NaN" 污染整条 polyline 让剖面消失；非有限采样回退到地面并补回归，5 项剖面测试与 tsc 通过。
 - [x] S567. 系统分享能力探测防异常：saveTrackImage 直接在条件里调 navigator.canShare，部分 WebView 实现会抛异常而非返回 false，导致整张图片保存失败；抽出 canShareFiles 吞掉探测异常退化到下载路径，3 项分享测试与 tsc 通过。
