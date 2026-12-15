@@ -18,6 +18,18 @@ interface TrackRecord {
   track: Track;
 }
 
+/** 从存储行提取列表摘要；跳过损坏/缺字段的行，不让一条坏记录击垮整个赛道列表。 */
+export function toTrackMeta(rows: readonly unknown[]): SavedTrackMeta[] {
+  const result: SavedTrackMeta[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const { id, name, updatedAt, thumbnail } = row as Partial<TrackRecord>;
+    if (typeof id !== "string" || typeof name !== "string" || typeof updatedAt !== "string") continue;
+    result.push({ id, name, updatedAt, thumbnail });
+  }
+  return result;
+}
+
 class TrackDatabase extends Dexie {
   tracks!: EntityTable<TrackRecord, "id">;
   drafts!: EntityTable<{ id: "draft"; track: Track }, "id">;
@@ -46,7 +58,7 @@ export class LocalTrackRepository implements TrackRepository {
 
   async list(): Promise<SavedTrackMeta[]> {
     const rows = await this.requireDb().tracks.toArray();
-    return sortByNewest(rows.map(({ id, name, updatedAt, thumbnail }) => ({ id, name, updatedAt, thumbnail })));
+    return sortByNewest(toTrackMeta(rows));
   }
 
   async get(id: string): Promise<Track | undefined> {
