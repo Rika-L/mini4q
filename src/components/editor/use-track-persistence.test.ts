@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { createTrack } from "@/core/model/factory";
-import { hasDraftChanges, isDraftAlreadySaved } from "./use-track-persistence";
+import { hasDraftChanges, isDraftAlreadySaved, stripUtf8Bom } from "./use-track-persistence";
+
+describe("stripUtf8Bom", () => {
+  it("去掉开头的 BOM", () => {
+    expect(stripUtf8Bom("\uFEFF{\"a\":1}")).toBe('{"a":1}');
+  });
+
+  it("没有 BOM 时原样返回", () => {
+    expect(stripUtf8Bom('{"a":1}')).toBe('{"a":1}');
+  });
+
+  it("不处理正文中的零宽字符", () => {
+    expect(stripUtf8Bom('{"a":"\uFEFF值"}')).toBe('{"a":"\uFEFF值"}');
+  });
+
+  it("只去掉开头的一个 BOM", () => {
+    expect(stripUtf8Bom("\uFEFF\uFEFF{}")).toBe("\uFEFF{}");
+  });
+});
 
 describe("isDraftAlreadySaved", () => {
   const saved = createTrack({ name: "T" });
