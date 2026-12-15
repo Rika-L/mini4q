@@ -104,7 +104,22 @@ function snapPortBuckets(layout: TrackLayout, index: number): Map<number, Map<nu
 
 export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_GRID): SnapResult {
   const safeGrid = Number.isFinite(grid) && grid > 0 ? normalizeGridStep(grid) : 0;
-  const { index, turn, entry, exit } = input;
+  const { index, turn } = input;
+  // 拖动位姿来自指针换算；非有限坐标/朝向会让分桶键、距离比较和最终位姿变成 NaN。
+  // 无法可靠计算时按原点、水平朝向处理，保证吸附结果始终是有限、可用的位姿。
+  const finite = (value: number) => (Number.isFinite(value) ? value : 0);
+  const entry: Pose = {
+    ...input.entry,
+    x: finite(input.entry.x),
+    y: finite(input.entry.y),
+    heading: normalizeAngle(input.entry.heading),
+  };
+  const exit: Pose = {
+    ...input.exit,
+    x: finite(input.exit.x),
+    y: finite(input.exit.y),
+    heading: normalizeAngle(input.exit.heading),
+  };
   const candidates: SnapCandidate[] = [];
   const hints: SnapTarget[] = [];
 
