@@ -402,6 +402,9 @@ function addPillar(faces: Face[], center: Vec3, headingRad: number, pieceUid: st
 const facesCache = new WeakMap<TrackLayout, Map<MeshColorMode, TrackFaces>>();
 
 export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): TrackFaces {
+  // 布局可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键，
+  // 也不能读取 pieces。返回稳定的空面集合，避免预览构建中断。
+  if (!layout || typeof layout !== "object" || Array.isArray(layout)) return EMPTY_TRACK_FACES;
   let byMode = facesCache.get(layout);
   if (byMode) {
     const cached = byMode.get(mode);
@@ -415,6 +418,14 @@ export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): Track
   byMode.set(mode, built);
   return built;
 }
+
+/** 畸形布局的共享空面集合：无面、无标注、单位包围盒。 */
+const EMPTY_TRACK_FACES: TrackFaces = {
+  faces: [],
+  labels: [],
+  archUids: new Set<string>(),
+  bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 },
+};
 
 function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): TrackFaces {
   const faces: Face[] = [];
