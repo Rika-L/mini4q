@@ -129,13 +129,15 @@ const roadFacePoseScratch: RoadFacePose = {
 };
 
 function roadFacePose(face: KLVisualScene["faces"][number], out: RoadFacePose = roadFacePoseScratch): RoadFacePose | null {
-  if (face.type !== "road" || (face.points?.length ?? 0) < 4) return null;
-  const raw = face.points!;
+  if (!face || typeof face !== "object" || face.type !== "road") return null;
+  const raw: unknown = face.points;
+  if (!Array.isArray(raw) || raw.length < 4) return null;
   // 出生面可能来自导入/调试数据；非有限顶点会让中心与航向变成 NaN，
   // 进而把出生位姿永久写成 NaN。跳过这类面，让选面回退到有效候选。
   for (let index = 0; index < 4; index++) {
     const point = raw[index]!;
-    if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) return null;
+    if (!point || typeof point !== "object" ||
+        !Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) return null;
   }
   const p0x = raw[0]!.x * UNIT_SCALE, p0y = (raw[0]!.z ?? 0) * UNIT_SCALE, p0z = raw[0]!.y * UNIT_SCALE;
   const p1x = raw[1]!.x * UNIT_SCALE, p1y = (raw[1]!.z ?? 0) * UNIT_SCALE, p1z = raw[1]!.y * UNIT_SCALE;
@@ -202,9 +204,10 @@ export function startPoseForLane(
   };
   const selected =
     nearest((face) =>
+      face != null &&
       (face.laneIndex === lane || (face.laneIndex === undefined && lane === 2)) &&
       (startUid == null || face.moduleId === startUid),
-    ) ?? nearest((face) => face.laneIndex === lane);
+    ) ?? nearest((face) => face != null && face.laneIndex === lane);
   if (!selected) return null;
   return {
     position: { x: selected.center.x, y: selected.center.y + RIDE_HEIGHT, z: selected.center.z },

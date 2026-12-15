@@ -55,3 +55,32 @@ describe("空字符串起点 uid", () => {
     expect(guide.waypoints[0]!.x).toBeLessThan(1);
   });
 });
+
+describe("畸形出生面数据", () => {
+  it("跳过空面、空顶点与非数组点容器，仍从有效面出生", () => {
+    const validPoints = [
+      { x: 800, y: -20, z: 0 },
+      { x: 900, y: -20, z: 0 },
+      { x: 900, y: 20, z: 0 },
+      { x: 800, y: 20, z: 0 },
+    ];
+    const scene = {
+      faces: [
+        null,
+        { type: "road", laneIndex: 2, moduleId: "null-point", color: "#fff", points: [null, ...validPoints.slice(1)] },
+        { type: "road", laneIndex: 2, moduleId: "object-points", color: "#fff", points: { length: 4, 0: validPoints[0], 1: validPoints[1], 2: validPoints[2], 3: validPoints[3] } },
+        { type: "road", laneIndex: 2, moduleId: "valid", color: "#fff", points: validPoints },
+      ],
+      lines: [], ground: [], supports: [], labels: [], difficultyLabels: [], roadPrints: [],
+      bounds: { minX: 0, maxX: 900, minY: -20, maxY: 20 },
+      extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+    } as unknown as KLVisualScene;
+
+    expect(() => startPoseForLane(scene, 2)).not.toThrow();
+    expect(() => new VehicleSimulation(scene)).not.toThrow();
+    const pose = startPoseForLane(scene, 2);
+    expect(pose).not.toBeNull();
+    expect(pose!.position.x).toBeGreaterThan(7);
+    for (const value of [...Object.values(pose!.position), pose!.yaw]) expect(Number.isFinite(value)).toBe(true);
+  });
+});

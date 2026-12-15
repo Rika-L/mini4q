@@ -116,6 +116,7 @@ export class CollisionWorld {
     const sceneFaces = scene.faces ?? [];
     for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
       const face = sceneFaces[faceIndex]!;
+      if (!face || typeof face !== "object") continue;
       const kind: Triangle["kind"] | null =
         face.type === "road" ? "road" : face.type === "wall" ? "wall" : null;
       if (!kind) continue;
