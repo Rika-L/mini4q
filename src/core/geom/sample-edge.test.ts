@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { advance, heightAt, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, entryZFromExit, originPose } from "./sample";
+import { advance, heightAt, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, entryZFromExit, originPose, splitLaneSurfaces } from "./sample";
 import type { HeightSpec } from "../model/types";
 import { getPieceDef } from "../catalog";
 
 describe("几何采样边界", () => {
+  it("splitLaneSurfaces 对非法宽度/车道数返回空列表，非法间隙不污染比例", () => {
+    const samples = { centerline: [], left: [], right: [] } as never;
+    for (const width of [0, -10, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(splitLaneSurfaces(samples, width)).toEqual([]);
+    }
+    expect(splitLaneSurfaces(samples, 100, 0)).toEqual([]);
+    expect(splitLaneSurfaces(samples, 100, 5, Number.NaN)).toHaveLength(5);
+  });
+
   it("sampleCount 在极端长度下有限制", () => {
     expect(sampleCount(0)).toBe(8);
     expect(sampleCount(1)).toBe(8);

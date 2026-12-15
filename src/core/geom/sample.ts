@@ -461,8 +461,11 @@ export function splitLaneSurfaces(
   laneCount = 5,
   gapCm = LANE_GAP_CM,
 ): LaneSurface[] {
+  // 宽度或车道数非法（导入数据/默认参数缺失）会让车道比例变成 NaN、污染整块路面几何；
+  // 没有合法路面可生成时返回空列表，由调用方按「无车道面」处理。
+  if (!Number.isFinite(trackWidth) || trackWidth <= 0 || !Number.isFinite(laneCount) || laneCount < 1) return [];
   const laneWidth = trackWidth / laneCount;
-  const gap = Math.min(gapCm, laneWidth * 0.2);
+  const gap = Number.isFinite(gapCm) ? Math.min(Math.max(0, gapCm), laneWidth * 0.2) : 0;
   const surfaces: LaneSurface[] = [];
   const capacity = samples.centerline.length;
   for (let lane = 0; lane < laneCount; lane++) {
