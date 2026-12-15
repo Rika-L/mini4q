@@ -31,7 +31,15 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${Math.round(bytes)} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
+  // 超大数值直接呈现科学计数法会挤占界面，按 PB/EB 继续分档并在极端值处封顶。
+  const terabyte = 1024 ** 4;
+  const petabyte = 1024 ** 5;
+  const exabyte = 1024 ** 6;
+  if (bytes < terabyte) return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
+  if (bytes < petabyte) return `${(bytes / terabyte).toFixed(1)} TB`;
+  if (bytes < exabyte) return `${(bytes / petabyte).toFixed(1)} PB`;
+  // 超过 Number.MAX_SAFE_INTEGER 后除以 exabyte 仍可能得到科学计数法，统一封顶为 1e6 EB。
+  return `${Number.isFinite(bytes / exabyte) ? Math.min(bytes / exabyte, 1e6).toFixed(1) : "0.0"} EB`;
 }
 
 export function sortByNewest(items: SavedTrackMeta[]): SavedTrackMeta[] {

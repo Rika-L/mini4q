@@ -55,6 +55,13 @@ describe("文件大小格式化", () => {
     expect(formatBytes(1536 * 1024 * 1024)).toBe("1.5 GB");
   });
 
+  it("TB/PB/EB 级容量继续分档，极大值也不输出科学计数法", () => {
+    expect(formatBytes(1024 ** 4)).toBe("1.0 TB");
+    expect(formatBytes(1024 ** 5)).toBe("1.0 PB");
+    expect(formatBytes(1024 ** 6)).toBe("1.0 EB");
+    expect(formatBytes(Number.MAX_VALUE)).toMatch(/^\d+\.\d EB$/);
+  });
+
   it("非法或负数字节统一显示为 0 B", () => {
     expect(formatBytes(-1)).toBe("0 B");
     expect(formatBytes(Number.NaN)).toBe("0 B");
