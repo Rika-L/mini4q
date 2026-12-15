@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { imageCaption } from "./save-image-caption";
+
+const stats = { pieceCount: 5, totalLength: 12.345, footprint: { w: 800, h: 600 } };
+
+describe("imageCaption", () => {
+  it("包含名称、模块数、总长与场地尺寸", () => {
+    expect(imageCaption("测试赛道", stats)).toBe("测试赛道 · 5 个模块 · 总长 12.35 m · 场地 8.00 × 6.00 m");
+  });
+
+  it("非法统计值回退为 0 而不是 NaN", () => {
+    const caption = imageCaption("赛道", { ...stats, totalLength: Number.NaN, footprint: { w: Number.POSITIVE_INFINITY, h: 600 } });
+    expect(caption).not.toContain("NaN");
+    expect(caption).not.toContain("Infinity");
+    expect(caption).toContain("总长 0.00 m");
+    expect(caption).toContain("场地 0.00 × 6.00 m");
+  });
+});

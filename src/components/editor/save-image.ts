@@ -6,6 +6,7 @@ import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { safeFileName } from "@/lib/file-name";
 import { buildLayout } from "@/core/geom";
 import { downloadBlob } from "@/lib/download-data-url";
+import { imageCaption } from "./save-image-caption";
 
 /**
  * 保存图片：把当前 2D 画布导出为带水印的 PNG。
@@ -27,7 +28,7 @@ export interface SaveImageOptions {
 export async function saveTrackImage(track: Track, options: SaveImageOptions = {}): Promise<"shared" | "downloaded"> {
   const layout = options.layout ?? buildLayout(track);
   const { stats } = layout;
-  const caption = `${track.name} · ${stats.pieceCount} 个模块 · 总长 ${stats.totalLength.toFixed(2)} m · 场地 ${(stats.footprint.w / 100).toFixed(2)} × ${(stats.footprint.h / 100).toFixed(2)} m`;
+  const caption = imageCaption(track.name, stats);
   const canvas = renderTrackImage(track, {
     width: 1600,
     watermark: WATERMARK,
