@@ -28,4 +28,10 @@ describe("filterSavedTracks", () => {
     expect(filterSavedTracks(items, "2026/01/03").map((item) => item.id)).toEqual(["3"]);
     expect(filterSavedTracks(items, "01/03").map((item) => item.id)).toEqual(["3"]);
   });
+
+  it("日期按本地时间口径，与列表显示一致", () => {
+    const localTrack: SavedTrackMeta = { id: "4", name: "本地日期", updatedAt: "2026-01-04T00:30:00" };
+    expect(filterSavedTracks([localTrack], "2026-01-04").map((item) => item.id)).toEqual(["4"]);
+    expect(filterSavedTracks([localTrack], "01/04").map((item) => item.id)).toEqual(["4"]);
+  });
 });
