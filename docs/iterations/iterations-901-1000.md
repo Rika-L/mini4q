@@ -41,3 +41,5 @@
 - [x] S941. 动力学时间步忽略非有限值：stepDynamics 未校验 dt，NaN/±Infinity 让制动上限、速度积分与摩擦圆输出全部非有限；非有限步长按零时长处理，补 3 项测试、render3d 与 sim3d 392 项测试及 tsc 通过。
 - [x] S942. 采样时忽略非有限的固定横坡：samplePiece 把 NaN/Infinity 数值横坡当固定横坡写入采样点使 roll 非有限且与 exit 不一致；仅有限数值走固定路径、非法值交给 rollAt 降级，补 1 项测试、单文件 25 项、core+state 2347 项测试与 tsc 通过。
 - [x] S943. 尺寸文案容忍缺失的尺寸容器：sizeLabel 对 null/非对象的 def.size 直接解构抛 TypeError 中断零件库与详情面板渲染；统一按占位符降级，补 1 项测试、lib 83 项测试与 tsc 通过。
+- [x] S944. 视觉拾取忽略损坏的中心线点：pickGeometry 对 null/非有限点直接读 x/y 抛 TypeError 或产生 NaN 坐标；过滤损坏点并保留其余有效轮廓，补 1 项测试、组件与 render2d 309 项测试及 tsc 通过。
+- [x] S947. 赛道排序跳过损坏的列表条目：sortByNewest 对 null/基本类型条目读 updatedAt 抛 TypeError 中断整个赛道列表；先过滤非对象项再解析时间，补 1 项测试、storage 19 项测试与 tsc 通过。
