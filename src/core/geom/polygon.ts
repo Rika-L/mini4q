@@ -50,11 +50,13 @@ export function distanceToPolyline(p: Point, line: Point[]): number {
  */
 export function withinPolylineDistance(p: Point, line: Point[], range: number): boolean {
   if (range < 0) return false;
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(range)) return false;
   const rangeSq = range * range;
   const closest = { x: 0, y: 0 };
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i]!;
     const b = line[i + 1]!;
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
     projectOnSegment(p, a, b, closest);
     const offsetX = p.x - closest.x;
     const offsetY = p.y - closest.y;

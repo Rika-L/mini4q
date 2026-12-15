@@ -124,6 +124,16 @@ describe("withinPolylineDistance", () => {
     }
   });
 
+  it("折线含非有限坐标时返回 false 而不污染距离判定", () => {
+    const broken: Point[] = [
+      { x: 0, y: 0 },
+      { x: Number.NaN, y: 5 },
+      { x: 10, y: 10 },
+    ];
+    expect(withinPolylineDistance({ x: 0, y: 0 }, broken, 100)).toBe(false);
+    expect(withinPolylineDistance({ x: 10, y: 10 }, broken, 100)).toBe(false);
+  });
+
   it("multi-segment exact thresholds match distance comparison", () => {
     const ranges = [0.5, 2, 3, 5, 10];
     const points: Point[] = [
