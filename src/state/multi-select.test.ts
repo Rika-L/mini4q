@@ -38,6 +38,18 @@ describe("连续多选", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([2]);
   });
 
+  it("Ctrl/⌘ 点击取消连续区间中间项", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.selectRange(uids[3]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2, 3]);
+
+    store.toggleSelected(uids[2]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 3]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[1]);
+  });
+
   it("toggle off range drops out-of-range extra indices", () => {
     const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
     useEditorStore.getState().select(uids[2]!);

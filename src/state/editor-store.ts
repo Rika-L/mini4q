@@ -667,6 +667,19 @@ export const useEditorStore = create<EditorState>()(
             }
             return;
           }
+          if (index !== from && index !== to) {
+            const remaining = get().selectedIndices().filter((value) => value !== index);
+            if (remaining.length === 0) {
+              set({ selectedUid: null, selection: null });
+              return;
+            }
+            const nextSelection = selectionFromIndices(remaining);
+            set({
+              selectedUid: track.pieces[nextSelection.head]!.uid,
+              selection: nextSelection,
+            });
+            return;
+          }
           const nextFrom = index === from ? from + 1 : from;
           const nextTo = index === to ? to - 1 : to;
           const nextSelection = nextFrom <= nextTo
