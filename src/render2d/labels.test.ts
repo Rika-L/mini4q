@@ -69,6 +69,21 @@ describe("难点说明标签布局", () => {
     expect(boxes).toHaveLength(1);
     expect(boxes[0].text).toBe("断崖");
   });
+
+  it("兜底标签也留在可用区域内", () => {
+    const bounds = { x: 0, y: 0, w: 300, h: 200 };
+    const everywhere = { x: -5000, y: -5000, w: 10000, h: 10000 };
+    const [box] = layoutLabels(
+      [{ text: "断崖", target: { x: 10, y: 10 }, outward: { x: 1, y: 0 } }],
+      measure,
+      [everywhere],
+      { bounds },
+    );
+    expect(box.rect.x).toBeGreaterThanOrEqual(bounds.x);
+    expect(box.rect.x + box.rect.w).toBeLessThanOrEqual(bounds.x + bounds.w);
+    expect(box.anchor.x).toBeGreaterThanOrEqual(box.rect.x - 1e-6);
+    expect(box.anchor.x).toBeLessThanOrEqual(box.rect.x + box.rect.w + 1e-6);
+  });
   it("同名标签只测量一次", () => {
     const measured: string[] = [];
     const countingMeasure = (text: string) => {
