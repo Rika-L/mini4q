@@ -31,6 +31,7 @@ export interface RenderImageOptions {
 
 /** 底部说明区域的高度（像素） */
 const CAPTION_HEIGHT = 96;
+const UI_FONT_FAMILY = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
 /** 导出画布最大高度：极端高宽比的赛道按比例整体缩小，避免生成上亿像素导致浏览器内存溢出 */
 const MAX_IMAGE_HEIGHT = 4000;
 
@@ -142,11 +143,10 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   // caption 区紧接内容区与 padding 之后；中心留在说明区内，距底边至少 padding
   const captionCenterY = contentAreaHeight + padding + CAPTION_HEIGHT / 2;
   if (options.caption) {
-    const fontFamily = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
     // 说明区预留水印位置，避免长赛道说明与水印重叠
     const watermarkWidth = options.watermark ? 190 : 0;
     const captionMaxWidth = Math.max(120, imageWidth - padding * 2 - watermarkWidth);
-    fitCaptionFont(ctx, options.caption, captionMaxWidth, fontFamily);
+    fitCaptionFont(ctx, options.caption, captionMaxWidth, UI_FONT_FAMILY);
     ctx.fillStyle = "#0f172a";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -161,7 +161,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
 
   // 水印放在说明区右上角，与赛道本体和说明文字分离，避免贴边/重叠
   if (options.watermark) {
-    ctx.font = `13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+    ctx.font = `13px ${UI_FONT_FAMILY}`;
     ctx.fillStyle = "rgba(100, 116, 139, 0.7)";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
