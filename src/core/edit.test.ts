@@ -176,6 +176,13 @@ describe("updatePieces", () => {
     expect(updatePieces(track, [], context)).toBe(track);
     expect(updatePieces(track, [["no-such-uid", { turn: 30 }]], context)).toBe(track);
   });
+
+  it("补丁值与现状相同则不提交新赛道，避免产生空撤销步", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[0]!.uid;
+    const current = track.pieces[0]!;
+    expect(updatePieces(track, [[uid, { turn: current.turn, flip: current.flip }]], context)).toBe(track);
+  });
 });
 
 describe("clearTrack", () => {

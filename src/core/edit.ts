@@ -153,6 +153,17 @@ export function updatePieces(
       pieces[index] = piece;
       continue;
     }
+    let patchChanged = false;
+    for (const key in patch) {
+      if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
+        patchChanged = true;
+        break;
+      }
+    }
+    if (!patchChanged) {
+      pieces[index] = piece;
+      continue;
+    }
     changed = true;
     pieces[index] = { ...piece, ...patch };
   }
