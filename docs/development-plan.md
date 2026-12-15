@@ -1,3 +1,4 @@
+- [x] S606. 江门目录查找防御原型链键：getDefinition 直接索引 JSON 反序列化的 catalog 普通对象，id 为 __proto__/constructor 时会取到 Object.prototype 上的继承成员、伪装成有效定义；加 hasOwnProperty 限定自有键并补回归，9 项目录/取色测试与 tsc 通过。
 - [x] S605. setCamera 拒绝非正缩放：setCamera 只拦非有限数值，scale<=0 会进入 store，让 screenToWorld 除零、zoomCamera 算出无穷中心；补 scale<=0 拦截并扩展「忽略非法相机」测试，78 项编辑器/相机测试与 tsc 通过。
 - [x] S604. 画布视口防御非法尺寸与 -0：clampCanvasViewport 直接拿 getBoundingClientRect 的宽高参与运算，隐藏/未布局时 NaN 或负值会把视口写成 NaN、后续缩放平移全失效；尺寸改为有限非负值，并把夹紧到零边界的 -0 归一为 +0，补回归测试，11 项视口测试与 tsc 通过。
 - [x] S603. toFixed 小数位校验合一：speed-sparkline 的 formatMetric 与 formatAverageSpeed 各写一份「整数且 0～100 否则回退 1」的校验；抽成 safeToFixedDigits 共用，避免一处改了规则另一处仍抛 RangeError，40 项曲线/导出测试与 tsc 通过。
