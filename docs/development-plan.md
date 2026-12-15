@@ -1,3 +1,4 @@
+- [x] S755. 图鉴忽略损坏的搜索索引：filterGalleryDefs/countGalleryFilters 直接对搜索索引调用 includes，非字符串索引会抛 TypeError 中断图鉴列表与分类计数；两处加 typeof 守卫、非法值按不匹配处理，补 2 项回归测试、gallery 14 项测试与 tsc 通过。
 - [x] S754. 零重力动力学不产生 NaN：stepDynamics 的 bankLoad/loadTransfer 以 gravity 作除数，合法参数 gravity=0 配合横坡会 0/0 产生 NaN 并污染全部动力学输出；两处除数钳到至少 0.1 而抓地预算仍由原重力决定，补 1 项物理测试、render3d/sim3d 317 项测试与 tsc 通过。
 - [x] S753. 平移位姿保持有限坐标：translatePieces 直接把 dx/dy 加到 positioned.x/y，损坏自由坐标中的 NaN/Infinity 会传播到平移结果；加数前对基础坐标做有限化回退（与旋转操作一致），补 1 项编辑回归测试、core/state 2193 项测试与 tsc 通过。
 - [x] S752. 零件库忽略损坏的搜索索引：groupPiecesByCategory 直接对搜索索引调用 includes，索引混入数字/对象等非字符串时会抛 TypeError 使零件库渲染失败；匹配前加 typeof 守卫、非法值视为不匹配，补 1 项回归测试、editor 90 项测试与 tsc 通过。
