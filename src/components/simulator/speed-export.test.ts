@@ -73,4 +73,13 @@ describe("speedHistoryCsv", () => {
     const csv = speedHistoryCsv([5], [{ index: 0, type: 42 as never }]);
     expect(csv.split("\r\n")[1]).toBe("0,5.00,");
   });
+
+  it("持久化数据里的空标记项被忽略，不中断整张 CSV", () => {
+    const csv = speedHistoryCsv([5, 10], [null as never, { index: 1, type: "wall" }, undefined as never]);
+    expect(csv.split("\r\n")).toEqual([
+      "采样序号,车速(km/h),事件",
+      "0,5.00,",
+      "1,10.00,wall",
+    ]);
+  });
 });

@@ -25,6 +25,8 @@ export function speedHistoryCsv(samples: number[], markers: SpeedMarker[]): stri
   const eventsByIndex = new Map<number, string[]>();
   for (let index = 0; index < markers.length; index++) {
     const marker = markers[index]!;
+    // 标记来自持久化/导入数据，数组里可能混入 null/undefined；跳过而不是让整张 CSV 导出失败。
+    if (marker === null || typeof marker !== "object") continue;
     if (!Number.isInteger(marker.index) || marker.index < 0 || marker.index >= samples.length) continue;
     // 事件类型来自持久化数据，可能是非字符串或含连接符；归一化后再 join。
     if (typeof marker.type !== "string") continue;
