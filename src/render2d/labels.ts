@@ -61,13 +61,7 @@ const candidateDirScratch: Point = { x: 0, y: 0 };
 
 function blockedBy(rect: Rect, rects: Rect[], padding: number): boolean {
   for (let index = 0; index < rects.length; index++) {
-    const other = rects[index]!;
-    if (
-      rect.x <= other.x + other.w + padding &&
-      other.x <= rect.x + rect.w + padding &&
-      rect.y <= other.y + other.h + padding &&
-      other.y <= rect.y + rect.h + padding
-    ) return true;
+    if (intersects(rect, rects[index]!, padding)) return true;
   }
   return false;
 }
@@ -164,8 +158,8 @@ function edgePoint(center: Point, rect: Rect, target: Point): Point {
   return { x: center.x + dx * t, y: center.y + dy * t };
 }
 
-export function intersects(a: Rect, b: Rect): boolean {
-  return a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
+export function intersects(a: Rect, b: Rect, padding = 0): boolean {
+  return a.x <= b.x + b.w + padding && b.x <= a.x + a.w + padding && a.y <= b.y + b.h + padding && b.y <= a.y + a.h + padding;
 }
 
 function inside(inner: Rect, outer: Rect): boolean {

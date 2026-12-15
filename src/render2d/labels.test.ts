@@ -136,4 +136,13 @@ describe("难点说明标签布局", () => {
       }
     }
   });
+
+  it("intersects honors padding and stays symmetric", () => {
+    const a = { x: 0, y: 0, w: 10, h: 10 };
+    const gap = { x: 13, y: 0, w: 10, h: 10 };
+    expect(intersects(a, gap)).toBe(false);
+    expect(intersects(a, gap, 3)).toBe(true);
+    expect(intersects(gap, a, 3)).toBe(true);
+    expect(intersects(a, gap, 2)).toBe(false);
+  });
 });
