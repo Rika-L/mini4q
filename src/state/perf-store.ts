@@ -175,6 +175,11 @@ export const usePerfStore = create<PerfState>((set) => ({
   /** 批量上报 rAF 帧间隔，由采样器节流调用 */
   reportFrames: (intervals, count) =>
     set((state) => {
+      // intervals 可能来自外部上报；空值或缺失 length 会在下方求 safeCount 时抛 TypeError。
+      // 先校验容器可用、length 为有限非负数，异常整批忽略，等下一批干净数据。
+      if (!intervals || typeof intervals !== "object" || !Number.isFinite(intervals.length) || intervals.length < 0) {
+        return state;
+      }
       // count 可能来自外部上报（非 rAF 采样器），超过数组长度时 recentWindowStart
       // 会算出越界起点，summarize 绕回读到错误元素；先把 count 夹到实际元素数。
       const safeCount = Math.min(count, intervals.length);
@@ -224,8 +229,11 @@ export function recordPrepare(ms: number, faces: number, rendererId: string) {
 }
 
 /** 批量上报全局帧间隔 */
-export function reportFrameIntervals(intervals: ArrayLike<number>, count = intervals.length) {
-  usePerfStore.getState().reportFrames(intervals, count);
+export function reportFrameIntervals(intervals: ArrayLike<number>, count?: number) {
+  const safeCount = intervals && typeof intervals === "object" && Number.isFinite(intervals.length)
+    ? intervals.length
+    : 0;
+  usePerfStore.getState().reportFrames(intervals, count ?? safeCount);
 }
 
 /** 同步当前视图上下文 */

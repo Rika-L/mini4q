@@ -117,6 +117,14 @@ describe("绘制耗时滑窗", () => {
     expect(state.fps).toBeCloseTo(62.5);
   });
 
+  it("帧间隔容器非法时整批忽略，不抛 TypeError", () => {
+    for (const bad of [null, undefined, {}, { length: Number.NaN }]) {
+      expect(() => reportFrameIntervals(bad as never)).not.toThrow();
+      expect(() => usePerfStore.getState().reportFrames(bad as never, 3)).not.toThrow();
+    }
+    expect(usePerfStore.getState().active).toBe(false);
+  });
+
   it("单次绘制耗时非法时忽略，不污染滑窗", () => {
     recordDraw(10, "2d");
     const before = usePerfStore.getState();
