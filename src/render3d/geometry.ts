@@ -706,29 +706,41 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
     else extraSelected = new Set<string>().add(selectedUid);
   }
   const selectedSet = extraSelected;
-  const sourceFaces = faces.faces;
+  const sourceFaces = Array.isArray(faces.faces) ? faces.faces : [];
   for (let faceIndex = 0; faceIndex < sourceFaces.length; faceIndex++) {
     const face = sourceFaces[faceIndex]!;
+    if (!face || typeof face !== "object" || typeof face.color !== "string") continue;
+    const points = face.points;
+    if (!Array.isArray(points) || points.length < 4) continue;
+    let finitePoints = true;
+    for (let pointIndex = 0; pointIndex < 4; pointIndex++) {
+      const point = points[pointIndex]!;
+      if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || !Number.isFinite(point[2])) {
+        finitePoints = false;
+        break;
+      }
+    }
+    if (!finitePoints) continue;
     const isSelected = selectedSet?.has(face.pieceUid) ?? false;
     // Palette preservation is per piece: mixing an arch with a normal piece
     // must not apply the arch's gentle tint to the normal piece's highlight.
-    const preservePalette = isSelected && faces.archUids.has(face.pieceUid);
+  const preservePalette = isSelected && faces.archUids instanceof Set && faces.archUids.has(face.pieceUid);
     const color = colorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
     switch (face.type) {
       case "road":
       case "base":
       case "underside":
       case "pillar":
-        (isSelected && face.type === "road" ? selected : road).quadPoints(face.points, color);
+        (isSelected && face.type === "road" ? selected : road).quadPoints(points as [Vec3, Vec3, Vec3, Vec3], color);
         break;
       case "wall":
-        walls.quadPoints(face.points, color);
+        walls.quadPoints(points as [Vec3, Vec3, Vec3, Vec3], color);
         break;
       case "rail":
-        rails.quadPoints(face.points, color);
+        rails.quadPoints(points as [Vec3, Vec3, Vec3, Vec3], color);
         break;
       case "paint":
-        (isSelected ? selected : paint).quadPoints(face.points, color);
+        (isSelected ? selected : paint).quadPoints(points as [Vec3, Vec3, Vec3, Vec3], color);
         break;
     }
   }

@@ -422,3 +422,47 @@ describe("墙厚接近车道宽度的几何构建", () => {
     for (const value of Object.values(bounds)) expect(Number.isFinite(value)).toBe(true);
   });
 });
+
+describe("损坏面集合的网格构建", () => {
+  const point = (x: number): [number, number, number] => [x, 0, 0];
+
+  it("非数组面与高亮集合不会中断网格构建", () => {
+    const faces = {
+      faces: { length: 1, 0: null },
+      labels: [],
+      archUids: { has: () => false },
+      bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 },
+    } as unknown as ReturnType<typeof buildTrackFaces>;
+
+    expect(() => buildTrackMesh(faces, null)).not.toThrow();
+    expect(() => buildTrackMesh(faces, null, ["a"])).not.toThrow();
+    const mesh = buildTrackMesh(faces, null);
+    expect(mesh.road.indices).toHaveLength(0);
+    expect(mesh.selected).toBeNull();
+  });
+
+  it("面点或面类型损坏时安全跳过，不生成非有限顶点", () => {
+    const good: Face = {
+      type: "road", pieceUid: "good", color: "#ffffff",
+      points: [point(0), point(1), point(2), point(3)],
+    };
+    const faces = {
+      faces: [
+        null,
+        { ...good, points: null },
+        { ...good, points: [point(0), null, point(2), point(3)] },
+        { ...good, color: null },
+        { ...good, type: "unknown" },
+        good,
+      ],
+      labels: [],
+      archUids: new Set<string>(),
+      bounds: { minX: 0, maxX: 3, minZ: 0, maxZ: 0, maxY: 0 },
+    } as unknown as ReturnType<typeof buildTrackFaces>;
+
+    expect(() => buildTrackMesh(faces, null)).not.toThrow();
+    const mesh = buildTrackMesh(faces, null);
+    expect(mesh.road.indices).toHaveLength(6);
+    for (const value of mesh.road.positions) expect(Number.isFinite(value)).toBe(true);
+  });
+});
