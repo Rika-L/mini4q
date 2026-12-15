@@ -16,14 +16,23 @@ export function pointInPolygon(p: Point, polygon: Point[]): boolean {
 }
 
 /** 点到一条线段的最近距离 */
-export function distanceToSegment(p: Point, a: Point, b: Point): number {
+/**
+ * 点 p 在线段 ab 上的投影参数 t∈[0,1]，重合端点的退化线段取 t=0；投影点通过 out 写回，
+ * 避免热路径 withinPolylineDistance 为每段分配临时对象。
+ */
+function projectOnSegment(p: Point, a: Point, b: Point, out: { x: number; y: number }): void {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const lengthSq = dx * dx + dy * dy;
   const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq));
-  const closestX = a.x + dx * t;
-  const closestY = a.y + dy * t;
-  return Math.hypot(p.x - closestX, p.y - closestY);
+  out.x = a.x + dx * t;
+  out.y = a.y + dy * t;
+}
+
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const closest = { x: 0, y: 0 };
+  projectOnSegment(p, a, b, closest);
+  return Math.hypot(p.x - closest.x, p.y - closest.y);
 }
 
 /** 点到折线的最近距离 */
@@ -42,15 +51,13 @@ export function distanceToPolyline(p: Point, line: Point[]): number {
 export function withinPolylineDistance(p: Point, line: Point[], range: number): boolean {
   if (range < 0) return false;
   const rangeSq = range * range;
+  const closest = { x: 0, y: 0 };
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i]!;
     const b = line[i + 1]!;
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const lengthSq = dx * dx + dy * dy;
-    const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq));
-    const offsetX = p.x - (a.x + dx * t);
-    const offsetY = p.y - (a.y + dy * t);
+    projectOnSegment(p, a, b, closest);
+    const offsetX = p.x - closest.x;
+    const offsetY = p.y - closest.y;
     if (offsetX * offsetX + offsetY * offsetY <= rangeSq) return true;
   }
   return false;

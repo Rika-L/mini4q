@@ -113,4 +113,30 @@ describe("withinPolylineDistance", () => {
       }
     }
   });
+
+  it("degenerate segment threshold matches distance comparison", () => {
+    const degenerate: Point[] = [{ x: 3, y: 4 }, { x: 3, y: 4 }];
+    const p: Point = { x: 6, y: 8 };
+    const dist = distanceToPolyline(p, degenerate);
+    expect(dist).toBe(distanceToSegment(p, degenerate[0]!, degenerate[1]!));
+    for (const range of [dist - 0.01, dist, dist + 0.01]) {
+      expect(withinPolylineDistance(p, degenerate, range)).toBe(dist <= range);
+    }
+  });
+
+  it("multi-segment exact thresholds match distance comparison", () => {
+    const ranges = [0.5, 2, 3, 5, 10];
+    const points: Point[] = [
+      { x: -3, y: -4 },
+      { x: 5, y: 3 },
+      { x: 12, y: -1 },
+      { x: 13, y: 5 },
+    ];
+    for (const point of points) {
+      const dist = distanceToPolyline(point, polyline);
+      for (const range of ranges) {
+        expect(withinPolylineDistance(point, polyline, range)).toBe(dist <= range);
+      }
+    }
+  });
 });
