@@ -171,6 +171,14 @@ export function pathPoint(path: PathSpec, t: number): LocalPoint {
 
 /** 写入调用方提供的对象，供逐采样点循环复用，避免每点分配一个局部坐标对象。 */
 function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
+  // 自定义/导入定义可能把路径写成 null 或原始值；按零长度路径处理，避免铺满 NaN。
+  if (!path || typeof path !== "object") {
+    out.x = 0;
+    out.y = 0;
+    out.angle = 0;
+    out.angleRad = 0;
+    return;
+  }
   switch (path.kind) {
     case "line":
       // 非有限长度会把采样点与终点变成 Infinity/NaN，污染整条赛道几何；
@@ -293,6 +301,7 @@ function bezierTurn(path: BezierPath): number | null {
 
 /** 路径出口相对入口的转角（度，未镜像） */
 export function pathTurn(path: PathSpec): number {
+  if (!path || typeof path !== "object") return 0;
   if (path.kind === "arc") return Number.isFinite(path.angle) ? path.angle : 0;
   if (path.kind === "bezier") return bezierTurn(path) ?? 0;
   return 0;
@@ -301,6 +310,8 @@ export function pathTurn(path: PathSpec): number {
 /** 高度剖面在比例 t 处的相对高度（毫米） */
 export function heightAt(height: HeightSpec, t: number, entryZ: number): number {
   let value: number;
+  // 自定义/导入定义可能把高度剖面写成 null 或原始值；按平坦路面处理。
+  if (!height || typeof height !== "object") return 0;
   switch (height.kind) {
     case "flat":
       return 0;

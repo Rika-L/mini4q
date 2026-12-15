@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { advance, heightAt, pathPoint, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, samplePiece, entryZFromExit, originPose, splitLaneSurfaces } from "./sample";
 import type { HeightSpec, PieceDef } from "../model/types";
 import { getPieceDef } from "../catalog";
+import { createPiece, createTrack } from "../model/factory";
+import { buildLayout } from "./layout";
 
 describe("几何采样边界", () => {
   it("splitLaneSurfaces 对非法宽度/车道数返回空列表，非法间隙不污染比例", () => {
@@ -177,6 +179,23 @@ describe("几何采样边界", () => {
         expect(Number.isFinite(sample.roll)).toBe(true);
       }
       expect(Number.isFinite(samples.exit.roll)).toBe(true);
+    }
+  });
+
+  it("路径与高度定义损坏时采样和布局不抛异常", () => {
+    const base = getPieceDef("straight-full")!;
+    for (const bad of [null, undefined, 42, "bad"] as never[]) {
+      expect(pathPoint(bad, 0.5)).toEqual({ x: 0, y: 0, angle: 0, angleRad: 0 });
+      expect(pathTurn(bad)).toBe(0);
+      expect(heightAt(bad, 0.5, 0)).toBe(0);
+      const samples = samplePiece({ ...base, path: bad, height: bad }, originPose(), false, 59);
+      expect(samples.centerline.length).toBeGreaterThan(0);
+      for (const sample of samples.centerline) {
+        expect(Number.isFinite(sample.x)).toBe(true);
+        expect(Number.isFinite(sample.z)).toBe(true);
+      }
+      const track = { ...createTrack(), pieces: [createPiece("bad")] };
+      expect(() => buildLayout(track, (id) => (id === "bad" ? { ...base, path: bad, height: bad } : getPieceDef(id)))).not.toThrow();
     }
   });
 
