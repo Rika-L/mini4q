@@ -589,6 +589,9 @@ function matchesUid(entity: { moduleId?: string }, selected: ReadonlySet<string>
  * 不改动 buildVisualGeometry 的基础网格；接缝盖片通过 fromModuleId 一起高亮。
  */
 export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string[]): VisualMeshBuffer | null {
+  // 场景可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键，
+  // 也读不到 faces/lines。与 buildVisualGeometry 一致返回无高亮。
+  if (!scene || typeof scene !== "object" || Array.isArray(scene)) return null;
   // 选中列表可能来自损坏的 props；非数组容器不能参与索引遍历，
   // 否则读取下标会触发 Proxy getter 抛错，中断三维预览的高亮构建。
   const sourceUids: readonly unknown[] = Array.isArray(uids) ? uids : [];
