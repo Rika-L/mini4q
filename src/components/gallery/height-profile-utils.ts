@@ -1,0 +1,43 @@
+import { heightAt } from "@/core/geom";
+import type { PieceDef } from "@/core/model/types";
+
+/** 高度剖面图的固定画布尺寸。 */
+export const PROFILE_STEPS = 48;
+export const PROFILE_WIDTH = 300;
+export const PROFILE_HEIGHT = 92;
+export const PROFILE_BASELINE_Y = 70;
+export const PROFILE_AMPLITUDE = 56;
+
+export interface HeightProfileGeometry {
+  /** polyline 的 "x,y x,y …" 点串。 */
+  points: string;
+  /** z=0 地面对应的 y；可能为负/超出画布，调用方再决定是否画虚线。 */
+  groundY: number;
+  entryHeight: number;
+  exitHeight: number;
+}
+
+/** 按 heightAt 采样并映射到剖面图的屏幕坐标；地面参考线按 z=0 定位而非最低点。 */
+export function heightProfileGeometry(def: PieceDef): HeightProfileGeometry {
+  const values: number[] = new Array(PROFILE_STEPS + 1);
+  let min = 0;
+  let max = 0;
+  for (let index = 0; index <= PROFILE_STEPS; index++) {
+    const value = heightAt(def.height, index / PROFILE_STEPS, 0);
+    values[index] = value;
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
+  const range = Math.max(1, max - min);
+  const toY = (value: number) => PROFILE_BASELINE_Y - ((value - min) / range) * PROFILE_AMPLITUDE;
+  const parts: string[] = new Array(values.length);
+  for (let index = 0; index < values.length; index++) {
+    parts[index] = `${((index / PROFILE_STEPS) * PROFILE_WIDTH).toFixed(1)},${toY(values[index]!).toFixed(1)}`;
+  }
+  return {
+    points: parts.join(" "),
+    groundY: toY(0),
+    entryHeight: values[0]!,
+    exitHeight: values[values.length - 1]!,
+  };
+}
