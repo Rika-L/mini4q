@@ -58,6 +58,10 @@
 - [x] S1039. 多选切换支持取消区间中间项：Ctrl/⌘ 点击连续选区中间项原只收缩两端、无法取消中间；改为从剩余索引重建选区，补 1 项测试、core+state 2376 项测试与 tsc 通过。
 - [x] S1040. 静止刹车保持力遵守刹车上限：静止保持力只受轮胎抓地上限约束，弱刹车也能固定超过其能力的下坡；保持力上限改为 min(抓地上限, brakeForce×法向力)，补 1 项测试、render3d 与 sim3d 435 项测试及 tsc 通过。
 - [x] S1041. 缩放钳制时仍清理非有限相机中心：zoomCamera 在缩放被上下限钳制时原样返回损坏相机，NaN/Infinity 中心继续污染绘制；无缩放变化时也 sanitize 中心，补 1 项测试、render2d 115 项测试与 tsc 通过。
+- [x] S1042. 问题筛选方向键从失效状态继续循环：cycleIssueFilter 遇未知筛选值时左右键都停在“全部”无法切换；改为以“全部”为基准继续沿方向循环，补 1 项测试、组件 223 项测试与 tsc 通过。
+- [x] S1043. 撤销改动后保留主选中模块：dropMissingSelection 在撤销时把多选主选中项强制改成区间 head，静默切换最后点击项；仅当原选中模块已不存在时回退，补 1 项测试、core+state 2377 项测试与 tsc 通过。
+- [x] S1044. 走廊高度同步在分层换道器上跟随正确层：syncHeight 的 ±40 游标窗口内下层路点会压过车辆所在上层，且未超阈值不触发全扫；补层高失配全扫判定，补 1 项测试、render3d 与 sim3d 436 项测试及 tsc 通过。
+- [x] S1045. 解析开发文档时忽略开头 BOM：readFileSync('utf8') 保留 BOM 使 parsePlan/parseIterations 解析真实 docs 文件得 0 项；解析前剥离开头 BOM，补 1 项测试、lib 92 项测试与 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
