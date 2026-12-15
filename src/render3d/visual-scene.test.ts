@@ -86,3 +86,27 @@ describe("视觉场景取景边界", () => {
     }
   });
 });
+
+describe("视觉场景汇总容忍畸形容器", () => {
+  it("缺失或非对象的取景边界回退到单位盒而不抛错", () => {
+    const unit = safeVisualBounds({ minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5, minZ: -0.5, maxZ: 0.5 });
+    for (const bad of [null, undefined, 42, "bounds"]) {
+      expect(() => safeVisualBounds(bad as never)).not.toThrow();
+      expect(safeVisualBounds(bad as never)).toEqual(unit);
+    }
+  });
+
+  it("场景对象缺失时标注汇总返回空列表而不抛错", () => {
+    for (const bad of [null, undefined, 42]) {
+      expect(() => collectSceneLabels(bad as never, true)).not.toThrow();
+      expect(collectSceneLabels(bad as never, true)).toEqual([]);
+    }
+  });
+
+  it("多选容器损坏时按空列表处理而不抛错", () => {
+    for (const bad of [null, 42, {}, "ab"]) {
+      expect(() => collectHighlightUids("a", bad as never)).not.toThrow();
+      expect(collectHighlightUids("a", bad as never)).toEqual(["a"]);
+    }
+  });
+});

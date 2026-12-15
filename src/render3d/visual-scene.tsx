@@ -25,6 +25,7 @@ const FOV = 45;
 /** 世界单位 / 标签像素，沿用旧 3D 视图的固定像素比例 */
 const LABEL_PIXEL_SCALE = 0.0055;
 const EMPTY_LABELS: KLVisualLabel[] = [];
+const UNIT_BOUNDS: VisualBounds = { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5, minZ: -0.5, maxZ: 0.5 };
 
 type Vec3 = [number, number, number];
 
@@ -47,14 +48,16 @@ function boundsCenter(bounds: VisualBounds): Vec3 {
 
 /** 取景只用有限、有序的几何边界；损坏场景退化为单位盒，避免相机得到 NaN/Infinity。 */
 export function safeVisualBounds(bounds: VisualBounds): VisualBounds {
+  // 边界容器可能来自损坏的导入数据；读空对象的 minX 会抛 TypeError 中断场景渲染。
+  if (!bounds || typeof bounds !== "object") return UNIT_BOUNDS;
   const finite =
     Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX) &&
     Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY) &&
     Number.isFinite(bounds.minZ) && Number.isFinite(bounds.maxZ) &&
     bounds.minX <= bounds.maxX && bounds.minY <= bounds.maxY && bounds.minZ <= bounds.maxZ;
-  if (!finite) return { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5, minZ: -0.5, maxZ: 0.5 };
+  if (!finite) return UNIT_BOUNDS;
   const span = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, bounds.maxZ - bounds.minZ);
-  if (!Number.isFinite(span)) return { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5, minZ: -0.5, maxZ: 0.5 };
+  if (!Number.isFinite(span)) return UNIT_BOUNDS;
   return bounds;
 }
 
@@ -67,7 +70,8 @@ export function resolveSceneYaw(previewYaw: number | undefined): number {
 export function collectHighlightUids(selectedUid?: string | null, selectedUids?: readonly string[]): string[] {
   const ids = new Set<string>();
   if (typeof selectedUid === "string") ids.add(selectedUid);
-  const extraUids = selectedUids ?? [];
+  // 多选容器可能来自损坏的 props；字符串会被逐字符遍历成误判 uid，非数组按空处理。
+  const extraUids = Array.isArray(selectedUids) ? selectedUids : [];
   for (let uidIndex = 0; uidIndex < extraUids.length; uidIndex++) {
     const uid = extraUids[uidIndex];
     if (typeof uid === "string") ids.add(uid);
@@ -92,6 +96,8 @@ export function visualLabelText(label: KLVisualLabel): string {
 /** 标注数组可能来自导入/损坏场景；缺失时按空列表处理，避免展开 undefined。 */
 export function collectSceneLabels(scene: KLVisualScene, showLabels: boolean): readonly KLVisualLabel[] {
   if (!showLabels) return EMPTY_LABELS;
+  // 场景对象可能来自损坏的导入数据；空对象按无标注处理，不让渲染中断。
+  if (!scene || typeof scene !== "object") return EMPTY_LABELS;
   const labels = Array.isArray(scene.labels) ? scene.labels : [];
   const difficultyLabels = Array.isArray(scene.difficultyLabels) ? scene.difficultyLabels : [];
   return [...labels, ...difficultyLabels].filter(hasRenderablePoint);
