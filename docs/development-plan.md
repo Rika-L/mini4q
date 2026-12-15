@@ -1,4 +1,5 @@
-﻿- [x] S539. 子路径链接归一覆盖查询串与锚点：withBasePath 对裸 base path 的剥离用整串判断，"/mini4q?x=1" 不归一成 "/mini4q/?x=1"，静态导出下同一首页出现两种路径写法；改为只从 pathname 剥离 base，6 项 base-path 测试与 tsc 通过。
+﻿- [x] S540. 路面色板防御原型链键：surfaceColor 直接以数据里的 heightPalette 索引普通对象，导入数据填 __proto__/constructor 会取到 Object.prototype，mix 内 rgbOf.slice 抛错中断整张赛道渲染；改为 hasOwnProperty 限定自有键、非法色板回退普通高度色，7 项取色测试与 tsc 通过。
+- [x] S539. 子路径链接归一覆盖查询串与锚点：withBasePath 对裸 base path 的剥离用整串判断，"/mini4q?x=1" 不归一成 "/mini4q/?x=1"，静态导出下同一首页出现两种路径写法；改为只从 pathname 剥离 base，6 项 base-path 测试与 tsc 通过。
 - [x] S538. 赛道 JSON 导入兼容 UTF-8 BOM：Windows 记事本另存的 JSON 带 BOM，JSON.parse 会把它当成非法字符并提示「不是有效的 JSON」，本可正常导入的文件被拒；新增 stripUtf8Bom 只在开头剥掉单个 BOM（不动正文零宽字符）并接入导入，13 项持久化测试与 tsc 通过。
 - [x] S537. 本地日期口径统一到单一工具：formatDateTime 与赛道日期搜索各自解析本地时间分量，S531 修过的 UTC/本地漂移以后可能只改一处复发；抽出 localDateTimeParts/pad2 共用并让输入提示反映已支持的编号/类别/特征搜索，17 项日期与筛选测试、tsc 通过。
 - [x] S536. 图鉴分类计数跟随搜索词：类别徽标固定显示全目录数量，搜索后点「弯道」只出现 2 个却标着 20，用户误以为筛选丢数据；抽出 countGalleryFilters 按同一搜索索引统计，徽标与点击结果数始终一致，6 项筛选测试与 tsc 通过。

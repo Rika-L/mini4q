@@ -56,4 +56,13 @@ describe("赛道数据层与取色", () => {
     expect(new Set(colors).size).toBe(colors.length);
     expect(colors.map((color) => surfaceColor(shape, 0, 0.75))).toEqual(colors.map(() => colors[3]));
   });
+
+  it("未知或原型链色板名回退到普通高度取色而不抛错", () => {
+    for (const palette of ["__proto__", "constructor", "toString", "unknown"]) {
+      const shape: SurfaceShape = { heightPalette: palette, peak: 100 };
+      for (const z of [0, 50, 100]) {
+        expect(surfaceColor(shape, z, 0.5)).toMatch(/^#[0-9a-f]{6}$/i);
+      }
+    }
+  });
 });
