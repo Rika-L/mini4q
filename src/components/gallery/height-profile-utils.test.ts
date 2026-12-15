@@ -46,4 +46,13 @@ describe("heightProfileGeometry", () => {
     expect(result.points).not.toContain("NaN");
     expect(Number.isFinite(result.groundY)).toBe(true);
   });
+
+  it("极端高度差即使传播到坐标计算，也回退到基准线而不是污染整条折线", () => {
+    const result = heightProfileGeometry(def({ kind: "slope", rise: Number.MAX_VALUE }));
+    for (const coordinate of result.points.split(" ")) {
+      const y = Number(coordinate.split(",")[1]);
+      expect(Number.isFinite(y)).toBe(true);
+    }
+    expect(result.groundY).toBe(PROFILE_BASELINE_Y);
+  });
 });

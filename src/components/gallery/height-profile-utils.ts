@@ -31,7 +31,11 @@ export function heightProfileGeometry(def: PieceDef): HeightProfileGeometry {
     if (safeValue > max) max = safeValue;
   }
   const range = Math.max(1, max - min);
-  const toY = (value: number) => PROFILE_BASELINE_Y - ((value - min) / range) * PROFILE_AMPLITUDE;
+  // 消费方按有限 y 坐标裁剪地面参考线；单次非有限运算会把 NaN/Infinity 传播到所有点。
+  const toY = (value: number) => {
+    const y = PROFILE_BASELINE_Y - ((value - min) / range) * PROFILE_AMPLITUDE;
+    return Number.isFinite(y) ? y : PROFILE_BASELINE_Y;
+  };
   const parts: string[] = new Array(values.length);
   for (let index = 0; index < values.length; index++) {
     parts[index] = `${((index / PROFILE_STEPS) * PROFILE_WIDTH).toFixed(1)},${toY(values[index]!).toFixed(1)}`;
