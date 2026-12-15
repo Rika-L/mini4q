@@ -23,8 +23,11 @@ function searchText(item: SavedTrackMeta): string {
 
 /** 按名称或保存日期筛选已保存赛道；空查询返回全部，大小写/空格不敏感。 */
 export function filterSavedTracks(items: SavedTrackMeta[], query: string): SavedTrackMeta[] {
-  const normalized = query.trim().toLocaleLowerCase();
+  // 列表/查询来自持久化状态或外部输入；非数组列表按空结果、非字符串查询按空查询处理，
+  // 避免读取 trim/filter/every 时抛 TypeError 让整个已保存赛道面板崩溃。
+  const safeItems = Array.isArray(items) ? items : [];
+  const normalized = typeof query === "string" ? query.trim().toLocaleLowerCase() : "";
   // 空查询也要剔除损坏项：列表会直接渲染返回的数组，null/基本类型项会让后续读取字段抛错。
-  if (!normalized) return items.every((item) => !!item && typeof item === "object") ? items : items.filter((item) => !!item && typeof item === "object");
-  return items.filter((item) => !!item && searchText(item).includes(normalized));
+  if (!normalized) return safeItems.every((item) => !!item && typeof item === "object") ? safeItems : safeItems.filter((item) => !!item && typeof item === "object");
+  return safeItems.filter((item) => !!item && searchText(item).includes(normalized));
 }

@@ -57,4 +57,16 @@ describe("filterSavedTracks", () => {
     expect(() => filterSavedTracks(damaged, "")).not.toThrow();
     expect(filterSavedTracks(damaged, "  ").map((item) => item.id)).toEqual(["ok"]);
   });
+
+  it("赛道列表或查询容器损坏时按空结果与空查询处理，不让搜索抛错", () => {
+    for (const bad of [null, undefined, 42, "items"]) {
+      let result: SavedTrackMeta[] | undefined;
+      expect(() => { result = filterSavedTracks(bad as never, "赛道"); }).not.toThrow();
+      expect(result).toEqual([]);
+    }
+    for (const bad of [null, undefined, 42, {}]) {
+      expect(() => filterSavedTracks(items, bad as never)).not.toThrow();
+      expect(filterSavedTracks(items, bad as never)).toBe(items);
+    }
+  });
 });
