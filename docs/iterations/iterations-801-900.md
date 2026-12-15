@@ -56,3 +56,7 @@
 - [x] S856. 防护高度剖面计算溢出：heightAt 的 slope/wave/profile 在极大有限参数下经乘法/三角运算溢出为 Infinity/NaN；结果非有限时统一按平坦路面降级，补 1 项测试、core 2161 项测试与 tsc 通过。
 - [x] S857. 超大视角归一化保持投影稳定：createProjector 对超大有限 yaw/pitch 的三角函数参数归约漂移会产生退化甚至 NaN 投影；按周期归一到 (-π, π] 后再算基向量，补 1 项测试、render3d isometric 12 项测试与 tsc 通过。
 - [x] S858. 零件分类容忍非字符串标识：angleFamilyFromCatalogId 与 idFlags 直接对 catalogId 调 match/test，导入/调试数据的非字符串标识抛 TypeError；统一 safeId 归一化后按普通零件处理并新建测试文件，补 2 项测试、jiangmen 1514 项测试与 tsc 通过。
+- [x] S859. 平面足迹回退容忍损坏的中心线容器：getPlanPieceGeometry 核心布局回退分支读 centerline.length/下标，损坏数据抛 TypeError 使难点标注渲染中断；非数组按无采样处理并回退包围盒中心，补 1 项测试、render2d 92 项测试与 tsc 通过。
+- [x] S860. 防护损坏的几何顶点：pointInPolygon/distanceToPolyline/withinPolylineDistance 遇 null/原始值顶点直接读 x/y 抛 TypeError；新增 isValidPoint 统一按无效点安全降级，补 1 项测试、core 2162 项测试与 tsc 通过。
+- [x] S861. 碰撞世界跳过畸形点容器：CollisionWorld 遇到 null 顶点或非数组 points 容器在构建时抛 TypeError 中断仿真初始化；统一校验点容器与顶点形状并跳过损坏面，补 1 项测试、sim3d 360 项测试与 tsc 通过。
+- [x] S862. 非有限模块高度回退为 0：jiangmen solveTrackLayoutTS 用 Number(z)||0 使 Infinity 高度穿过，污染中心线/墙面 z 坐标；改为 Number.isFinite 校验后回退 0，补 1 项测试、geometry 7 项测试与 tsc 通过。
