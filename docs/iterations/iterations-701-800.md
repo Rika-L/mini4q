@@ -1,3 +1,4 @@
+- [x] S717. 导出留白钳制遵守画布高度上限：imageLayout 留白只按宽度限制，接近半宽的上下留白叠加后总高达 4096、突破 4000px 内存安全上限；按高度预算同步钳制每侧留白，补 15 项导出测试与 tsc 通过。
 - [x] S716. 吸附拖动位姿防御非有限坐标：snapFreePose 只校验 grid，拖动 entry/exit 含 NaN/±Infinity 会污染分桶、距离比较与返回位姿；对坐标与朝向有限化 sanitize，补 19 项几何测试与 tsc 通过。
 - [x] S715. 绘制耗时均值防御求和溢出：perf-store.summarize 直接累加绘制耗时，极大有限值会溢出成 Infinity 让均值失真；改用增量均值口径保持有限，补 15 项状态测试与 tsc 通过。
 - [x] S714. 可视化几何忽略非有限图层：buildVisualGeometry 把 face.paintLayer 直接 Number()||0 当图层，NaN/±Infinity 会生成非有限 mesh key 和 renderOrder/polygonOffset 破坏渲染；非有限回退 0，补 14 项 render3d 测试与 tsc 通过。
