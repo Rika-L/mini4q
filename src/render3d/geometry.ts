@@ -2,7 +2,8 @@ import { isStartPiece } from "@/core/catalog";
 import { LANE_GAP_CM, splitLaneSurfaces, type Sample, type TrackLayout } from "@/core/geom";
 import type { PieceDef, PieceTone } from "@/core/model/types";
 import { TONE_FILL } from "@/render2d/draw";
-import { byteToHex, clamp01, hexToRgb } from "@/lib/color";
+import { byteToHex, hexToRgb } from "@/lib/color";
+import { clamp01 } from "@/lib/math";
 
 /**
  * 3D 建模：把几何内核的采样点拆成一组「面」，再交给渲染器。

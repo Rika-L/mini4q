@@ -1,3 +1,4 @@
+- [x] S599. clamp 工具函数合一：sim3d/vehicle、vehicle-dynamics、camera-follow、render3d/visual-geometry、jiangmen/colors、road-print 等 6+ 处各写一份 clamp/clamp01；抽出 lib/math 共享 clamp/clamp01，color 的 clamp01 并入并补工具测试，142 项相关测试与 tsc 通过。
 - [x] S598. 颜色工具函数合一：render3d/geometry 与 render2d/height-color 各写一份 byteToHex/hexToRgb，改取色实现时易漂移；抽出 lib/color 共享 clamp01/byteToHex/hexToRgb 并补工具测试，29 项相关测试与 tsc 通过。
 - [x] S597. 调校滑块范围完整性回归：freebody-controls 用 PHYSICS_PARAM_UI_RANGES[key]! 非空断言，新增滑块参数却漏配范围时会静默失去 min/max；补测试锁定面板用到的 8 个参数都有滑块范围，25 项状态测试与 tsc 通过。
 - [x] S596. 零件目录核心 API 回归：catalog/index 的 getCatalog 副本语义、getPieceDef、isKnownPiece、isStartPiece、getQuickPieces 均无测试，新建测试文件锁定「返回副本不改目录、起点判定、快捷栏只含 quick」，3 项测试与 tsc 通过。

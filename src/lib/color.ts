@@ -1,8 +1,3 @@
-/** 把数值钳制到 0～1，供颜色插值共用。 */
-export function clamp01(value: number): number {
-  return Math.max(0, Math.min(1, value));
-}
-
 const HEX_DIGITS = "0123456789abcdef";
 
 /** 把 0～255 的分量转成两位十六进制，避免 Math.round + padStart 的分配。 */

@@ -4,6 +4,7 @@
  */
 import type { KLPoint } from "./types";
 import glyphs from "./data/road-print-glyphs.json";
+import { clamp01 } from "@/lib/math";
 
 type Point = KLPoint & { x: number; y: number };
 type UV = { t: number; v: number };
@@ -28,7 +29,6 @@ export const ROAD_PRINT_LABELS: Record<string, Array<[string, number]>> = {
   ],
 };
 
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const GLYPHS = glyphs as unknown as Record<string, Glyph[]>;
 
 /** 字形边界只依赖静态字形表；路印面生成时避免每次对数百个矩形重复 reduce。 */

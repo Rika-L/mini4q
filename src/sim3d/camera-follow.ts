@@ -1,3 +1,5 @@
+import { clamp } from "@/lib/math";
+
 const TWO_PI = Math.PI * 2;
 
 export function angleDelta(from: number, to: number): number {
@@ -164,8 +166,4 @@ export function stepFollowCameraYaw(
   const capped = clamp(smoothed, -maxYawRate * delta, maxYawRate * delta);
   state.yaw = angleDelta(0, normalizedYaw + capped);
   return state.yaw;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
 }

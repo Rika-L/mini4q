@@ -1,4 +1,5 @@
 import type { PhysicsParams } from "./freebody-types";
+import { clamp } from "@/lib/math";
 
 export interface SurfaceFrame {
   /** Unit vector along travel projected onto the surface. */
@@ -41,7 +42,6 @@ export interface DynamicsOutput {
   slipping: boolean;
 }
 
-const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 /** Mini 4WD tyres briefly exceed steady-state grip during launches and stops. */
 const PEAK_GRIP_FACTOR = 1.4;
 /** Keep a little steering authority even when the friction circle is fully

@@ -2,6 +2,7 @@
  * 路面取色表与插值实现。
  * 取色分支、色表和插值顺序保持稳定，行为差异由对比测试约束。
  */
+import { clamp01 } from "@/lib/math";
 
 export interface SurfaceShape {
   key?: string;
@@ -29,8 +30,6 @@ const HEIGHT_TABLE: Array<[number, string]> = [
 ];
 const LAST_HEIGHT_COLOR = HEIGHT_TABLE[HEIGHT_TABLE.length - 1]![1];
 const HEIGHT_TABLE_COUNT = HEIGHT_TABLE.length;
-
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
 /** 十六进制颜色的 RGB 三元组缓存：色板是有限常量集，避免每次插值重复 parseInt */
 const rgbCache = new Map<string, [number, number, number]>();

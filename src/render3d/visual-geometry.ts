@@ -1,5 +1,6 @@
 import type { KLPoint, KLVisualScene } from "@/jiangmen/types";
 import { colorChannels } from "./geometry";
+import { clamp } from "@/lib/math";
 
 /** 江门内部单位 → three.js 世界单位（米） */
 export const VISUAL_UNIT_SCALE = 0.01;
@@ -60,8 +61,6 @@ const FACE_TYPE_ORDER: Record<string, number> = {
   "road-paint": 6,
   "seam-cover": 7,
 };
-
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 function toWorld(point: KLPoint | undefined): Vec3 | null {
   if (!point) return null;

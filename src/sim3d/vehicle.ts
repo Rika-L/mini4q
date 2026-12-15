@@ -9,6 +9,7 @@ import {
   type Vec3,
 } from "./freebody-types";
 import { stepDynamics, surfaceFrame, type DynamicsInput, type DynamicsOutput, type SurfaceFrame } from "./vehicle-dynamics";
+import { clamp } from "@/lib/math";
 
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
@@ -111,9 +112,6 @@ export function surfaceFollowRate(forwardSpeed: number, surface: { slope: number
   return clamp(verticalRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
 
 interface RoadFacePose {
   center: Vec3;
