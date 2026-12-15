@@ -3,6 +3,7 @@ import { KUNLUN_PIECES } from "../catalog/kunlun-map";
 import { degToRad, radToDeg } from "./math";
 
 const TAU = 2 * Math.PI;
+const HALF_PI = Math.PI / 2;
 
 /**
  * 几何采样：把一个模块的平面路径、高度剖面和横坡展开成一组等间距的点。
@@ -76,10 +77,16 @@ export const RAINBOW_RISE = KUNLUN_PIECES["rainbow-changer"]!.peak;
 const RAINBOW_TRACE_COUNT = 60;
 const rainbowTraceSin: number[] = new Array(RAINBOW_TRACE_COUNT + 1);
 const rainbowTraceCos: number[] = new Array(RAINBOW_TRACE_COUNT + 1);
+const rainbowTraceInvSin6: number[] = new Array(RAINBOW_TRACE_COUNT + 1);
+const rainbowTraceInvSin10: number[] = new Array(RAINBOW_TRACE_COUNT + 1);
 for (let i = 0; i <= RAINBOW_TRACE_COUNT; i++) {
   const angle = Math.PI * (i / RAINBOW_TRACE_COUNT);
-  rainbowTraceSin[i] = i === 0 || i === RAINBOW_TRACE_COUNT ? 0 : Math.sin(angle);
+  const sine = i === 0 || i === RAINBOW_TRACE_COUNT ? 0 : Math.sin(angle);
+  const invSin = 1 - sine;
+  rainbowTraceSin[i] = sine;
   rainbowTraceCos[i] = Math.cos(angle);
+  rainbowTraceInvSin6[i] = invSin ** 6;
+  rainbowTraceInvSin10[i] = invSin ** 10;
 }
 /** 拱面在两端保留向前的水平切线，并在跨越方向形成连续圆拱。 */
 function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, radius: number): LaneSurface[] {
@@ -102,12 +109,12 @@ function sampleRainbowSurfaces(entry: Pose, flip: boolean, trackWidth: number, r
       const sine = rainbowTraceSin[i]!;
       // 短拱脚沿端口方向接地，随后让主拱尽量在竖直平面内升起。
       const depth = elevated
-        ? (radius * (0.05 + 0.38 * (1 - sine) ** 6) + distanceFromArchCenter * 0.2) * sine
+        ? (radius * (0.05 + 0.38 * rainbowTraceInvSin6[i]!) + distanceFromArchCenter * 0.2) * sine
         : (laneWidth / 2 + (radius - laneWidth) * (1 - sine) ** 2 + (entryOffset - 2 * laneWidth) * sign) * sine;
       const span = spanCenter - spanRadius * rainbowTraceCos[i]!;
       const x = depth * headingCos - span * headingSin;
       const y = depth * headingSin + span * headingCos;
-      const rise = elevated ? archHeight * sine * (1 - (1 - sine) ** 10) : 0;
+      const rise = elevated ? archHeight * sine * (1 - rainbowTraceInvSin10[i]!) : 0;
       result[i] = {
         x: entry.x + x,
         y: entry.y + y,
@@ -150,13 +157,14 @@ export function originPose(): Pose {
 interface LocalPoint {
   x: number;
   y: number;
+  angleRad: number;
   /** 切线方向（度） */
   angle: number;
 }
 
 /** 平面路径在比例 t 处的局部坐标。未镜像时 arc 向左弯，s 向 shift 的方向横移 */
 export function pathPoint(path: PathSpec, t: number): LocalPoint {
-  const out: LocalPoint = { x: 0, y: 0, angle: 0 };
+  const out: LocalPoint = { x: 0, y: 0, angle: 0, angleRad: 0 };
   writePathPoint(path, t, out);
   return out;
 }
@@ -168,21 +176,25 @@ function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
       out.x = path.length * t;
       out.y = 0;
       out.angle = 0;
+      out.angleRad = 0;
       return;
     case "arc": {
       const a = degToRad(path.angle * t);
       out.x = path.radius * Math.sin(a);
       out.y = path.radius * (1 - Math.cos(a));
       out.angle = path.angle * t;
+      out.angleRad = a;
       return;
     }
     case "s": {
       // 三次平滑过渡：起点和终点的切线都沿行进方向
       const y = path.shift * t * t * (3 - 2 * t);
       const dy = path.shift * 6 * t * (1 - t);
+      const angleRad = Math.atan2(dy, path.length);
       out.x = path.length * t;
       out.y = y;
-      out.angle = radToDeg(Math.atan2(dy, path.length));
+      out.angle = radToDeg(angleRad);
+      out.angleRad = angleRad;
       return;
     }
     case "bezier": {
@@ -192,9 +204,11 @@ function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
       const y = 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y;
       const dx = 3 * u * u * p1.x + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x);
       const dy = 3 * u * u * p1.y + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y);
+      const angleRad = Math.atan2(dy, dx);
       out.x = x;
       out.y = y;
-      out.angle = radToDeg(Math.atan2(dy, dx));
+      out.angle = radToDeg(angleRad);
+      out.angleRad = angleRad;
       return;
     }
   }
@@ -311,7 +325,7 @@ export function sampleCount(length: number): number {
 
 /** 把模块的局部路径推进到底，返回出口位姿 */
 // writePathPoint 同步写入、无重入；advance 每帧调用，复用同一个终点对象省去逐次分配。
-const advanceEnd: LocalPoint = { x: 0, y: 0, angle: 0 };
+const advanceEnd: LocalPoint = { x: 0, y: 0, angle: 0, angleRad: 0 };
 export function advance(entry: Pose, def: PieceDef, flip: boolean, reverse = false): Pose {
   writePathPoint(def.path, 1, advanceEnd);
   const end = advanceEnd;
@@ -343,7 +357,7 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   const centerline: Sample[] = new Array(capacity);
   const left: Sample[] = new Array(capacity);
   const right: Sample[] = new Array(capacity);
-  const point: LocalPoint = { x: 0, y: 0, angle: 0 };
+  const point: LocalPoint = { x: 0, y: 0, angle: 0, angleRad: 0 };
   // 反接高度 = heightAt(1-t) - heightAt(1)，后者与 t 无关，循环外算一次即可。
   const reverseEndHeight = reverse ? heightAt(def.height, 1, entry.z) : 0;
   // 反接到地面断崖时高度恒为 0；判据与 t 无关，循环外解析一次。
@@ -358,7 +372,7 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const ly = p.y * sign;
     const wx = p.x * headingCos - ly * headingSin;
     const wy = p.x * headingSin + ly * headingCos;
-    const normalRad = degToRad(p.angle + 90);
+    const normalRad = p.angleRad + HALF_PI;
     const normalCos = Math.cos(normalRad);
     const normalSin = Math.sin(normalRad);
     const z = entry.z + (reverse
