@@ -51,6 +51,10 @@ const ANGLE_VECTORS = ANGLES.map((degrees) => {
 });
 
 const defaults = { height: 22, gap: 14, padding: 6 };
+/** 选项来自调用方数据；非有限值会让矩形与引线坐标变成 NaN，退化为默认值。 */
+function finiteOption(value: number | undefined, fallback: number): number {
+  return value !== undefined && Number.isFinite(value) ? value : fallback;
+}
 const candidateRectScratch: Rect = { x: 0, y: 0, w: 0, h: 0 };
 const candidateCenterScratch: Point = { x: 0, y: 0 };
 const candidateDirScratch: Point = { x: 0, y: 0 };
@@ -74,9 +78,9 @@ export function layoutLabels(
   obstacles: Rect[],
   options: LabelOptions = {},
 ): LabelBox[] {
-  const height = options.height ?? defaults.height;
-  const gap = options.gap ?? defaults.gap;
-  const padding = options.padding ?? defaults.padding;
+  const height = finiteOption(options.height, defaults.height);
+  const gap = finiteOption(options.gap, defaults.gap);
+  const padding = finiteOption(options.padding, defaults.padding);
   // bounds 来自视口尺寸，异常值会让 inside 全 false、clampRect 产出 NaN 坐标；
   // 此时忽略约束，保证标签仍以有限坐标可见。
   const bounds = options.bounds && Number.isFinite(options.bounds.x) && Number.isFinite(options.bounds.y)

@@ -120,4 +120,20 @@ describe("难点说明标签布局", () => {
       expect(Number.isFinite(box.rect.y)).toBe(true);
     }
   });
+
+  it("non-finite size options fall back to defaults without NaN geometry", () => {
+    const items = [{ text: "坡道", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } }];
+    const normal = layoutLabels(items, measure, [])[0];
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      for (const key of ["height", "gap", "padding"] as const) {
+        const [box] = layoutLabels(items, measure, [], { [key]: bad });
+        expect(box.rect).toEqual(normal.rect);
+        expect(box.anchor).toEqual(normal.anchor);
+        expect(Number.isFinite(box.rect.x)).toBe(true);
+        expect(Number.isFinite(box.rect.y)).toBe(true);
+        expect(Number.isFinite(box.anchor.x)).toBe(true);
+        expect(Number.isFinite(box.anchor.y)).toBe(true);
+      }
+    }
+  });
 });
