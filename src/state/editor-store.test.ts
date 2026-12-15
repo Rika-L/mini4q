@@ -38,6 +38,8 @@ describe("编辑动作", () => {
     const before = useEditorStore.getState().camera;
     for (const camera of [
       { scale: Number.NaN, x: 0, y: 0 },
+      { scale: 0, x: 0, y: 0 },
+      { scale: -2, x: 0, y: 0 },
       { scale: 1, x: Number.POSITIVE_INFINITY, y: 0 },
       { scale: 1, x: 0, y: Number.NEGATIVE_INFINITY },
     ]) {

@@ -954,7 +954,8 @@ export const useEditorStore = create<EditorState>()(
       },
 
       setCamera: (camera) => {
-        if (!Number.isFinite(camera.scale) || !Number.isFinite(camera.x) || !Number.isFinite(camera.y)) return;
+        // scale<=0 会让 screenToWorld 除零/反号、zoomCamera 算出无穷中心；与 NaN 一样拒绝。
+        if (!Number.isFinite(camera.scale) || camera.scale <= 0 || !Number.isFinite(camera.x) || !Number.isFinite(camera.y)) return;
         if (get().camera !== camera) set({ camera });
       },
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
