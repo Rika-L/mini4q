@@ -18,12 +18,12 @@ const TONE_LABELS: Record<PieceTone, string> = {
 
 /** 模块的类别名称 */
 export function categoryLabel(category: PieceDef["category"]): string {
-  return CATEGORY_LABELS[category];
+  return Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, category) ? CATEGORY_LABELS[category] : "";
 }
 
 /** 模块的家族名称 */
 export function toneLabel(tone: PieceTone): string {
-  return TONE_LABELS[tone];
+  return Object.prototype.hasOwnProperty.call(TONE_LABELS, tone) ? TONE_LABELS[tone] : "";
 }
 
 /** 高度特征的文字描述，如「上坡 75 mm」「落差 150 mm」 */

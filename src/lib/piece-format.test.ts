@@ -10,6 +10,13 @@ describe("零件文字格式化", () => {
     expect(toneLabel("bank")).toBe("横坡");
   });
 
+  it("原型链键不会误命中继承成员", () => {
+    for (const key of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
+      expect(categoryLabel(key as never), key).toBe("");
+      expect(toneLabel(key as never), key).toBe("");
+    }
+  });
+
   it("尺寸与长度", () => {
     const def = getPieceDef("straight-full")!;
     expect(sizeLabel(def)).toContain("cm");
