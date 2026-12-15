@@ -1,4 +1,8 @@
-﻿- [x] S915. 交叉区检测容忍损坏网格点容器：findCrossingZones 对缺 left/right 数组的网格读 length 抛 TypeError；逐网格校验点容器并跳过坏项，补 1 项测试、jiangmen 1528 项测试与 tsc 通过。
+﻿- [x] S919. 难点标注去重容忍损坏模块与连接：difficultyLabelModules 对 null 连接项读 connected 抛 TypeError；非数组模块/连接按空、空项跳过，补 1 项测试、jiangmen 1530 项测试与 tsc 通过。
+- [x] S918. 跟随相机容忍损坏的调参容器：stepFollowCameraYaw 显式传入 null/非对象 options 时读字段抛 TypeError；非对象按空对象处理并保留逐字段默认值守卫，补 1 项测试、render3d 与 sim3d 383 项测试及 tsc 通过。
+- [x] S917. 下载链接容忍畸形地址与文件名：downloadDataUrl/downloadBlob 把非字符串地址/文件名写入 DOM 属性污染链接状态；统一降级为空字符串，补 1 项测试、lib 78 项测试与 tsc 通过。
+- [x] S916. 速度曲线导出文件名容忍损坏赛道名：speedCsvFileName 把非字符串赛道名交给 safeFileName 的 replace 抛 TypeError 中断 CSV 导出；非字符串回退空名，补 1 项测试、组件 203 项与 render2d 99 项测试及 tsc 通过。
+- [x] S915. 交叉区检测容忍损坏网格点容器：findCrossingZones 对缺 left/right 数组的网格读 length 抛 TypeError；逐网格校验点容器并跳过坏项，补 1 项测试、jiangmen 1528 项测试与 tsc 通过。
 - [x] S914. 路面取色容忍损坏的模块定义：roadColor 遇 null 或缺 id/height 的 def 读字段抛 TypeError 中断赛道几何构建；非字符串 id 按普通模块、缺 height 按平路取色，补 1 项测试、render3d 与 sim3d 382 项测试及 tsc 通过。
 - [x] S913. 仿真标量设置器忽略畸形值：setPlaying/setBraking/setCameraMode 接受畸形外部值污染状态；严格校验布尔与合法相机模式后忽略非法输入，补 1 项测试、state 174 项测试与 tsc 通过。
 - [x] S912. 赛道搜索容忍损坏的列表与查询容器：filterSavedTracks 对非数组列表/非字符串查询读 filter/trim 抛 TypeError 崩溃面板；按空结果/空查询处理，补 1 项测试、组件 202 项与 render2d 99 项测试及 tsc 通过。
