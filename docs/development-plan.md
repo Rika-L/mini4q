@@ -1,3 +1,4 @@
+- [x] S749. 速度 CSV 导出跳过空标记项：speedHistoryCsv 直接读取 marker.index，持久化/导入数据混入 null/undefined 标记会抛 TypeError 使整张 CSV 导出失败；遍历前跳过空值及非对象项，补 1 项回归测试、simulator 58 项测试与 tsc 通过。
 - [x] S748. 视觉场景忽略非法预览视角：visual-scene 把 previewYaw 直接传给 initialCamera 做 sin/cos，导入数据的 NaN/±Infinity 会让相机坐标变 NaN 并破坏 3D 视图；新增 resolveSceneYaw 仅保留有限角度、其余回退默认视角，补 2 项测试、render3d/sim3d 315 项测试与 tsc 通过。
 - [x] S747. 非连续批量删除保持保留零件原位：removePieces 只固定最后一个删除项后的零件，非连续多选（如删 1、3）会让中间保留零件重新吸附前驱而左移；改为固定每个前驱被删除的保留零件，补 4 项编辑测试、core 2124 项测试与 tsc 通过。
 - [x] S746. 零件剖面越界比例钳制到端点：fallbackProfileHeight 只做非有限归零，越界 t 会沿折线外推出 -8.4 等畸形高度并让图标出现尖刺；对 t 统一 clamp 到 [0,1]，补 2 项组件测试、editor 89 项测试与 tsc 通过。
