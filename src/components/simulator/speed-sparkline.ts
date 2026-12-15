@@ -93,6 +93,13 @@ export function windowAverage(samples: number[]): number {
   return count > 0 ? sum / count : 0;
 }
 
+/** 窗口内有限采样的数量，供绘制前判断是否足够连成曲线。 */
+export function countFiniteSamples(samples: number[]): number {
+  let count = 0;
+  for (const value of samples) if (Number.isFinite(value)) count++;
+  return count;
+}
+
 /** 速度曲线整体趋势：比较窗口前后各一半的均值，差在 1 km/h 内视为持平。 */
 export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
   if (samples.length < MIN_SPARKLINE_SAMPLES) return "持平";
@@ -124,8 +131,7 @@ export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
 
 /** 速度曲线的无障碍摘要文本，供 svg 的 aria-label 使用。 */
 export function sparklineSummary(samples: number[]): string {
-  let validCount = 0;
-  for (const value of samples) if (Number.isFinite(value)) validCount++;
+  const validCount = countFiniteSamples(samples);
   if (validCount === 0) return "速度曲线，暂无采样";
   return `速度曲线，最近 ${validCount} 个采样，最高 ${peakSpeed(samples).toFixed(0)} 公里每小时，平均 ${windowAverage(samples).toFixed(0)} 公里每小时，整体${speedTrend(samples)}`;
 }

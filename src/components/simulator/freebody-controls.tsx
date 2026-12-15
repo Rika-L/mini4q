@@ -14,7 +14,7 @@ import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-ty
 import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
-import { formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
+import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "orbit", label: "环绕" },
@@ -44,7 +44,7 @@ const EVENT_LABEL: Partial<Record<SpeedMarker["type"], string>> = Object.fromEnt
 function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
   const height = 32;
-  if (samples.length < MIN_SPARKLINE_SAMPLES) {
+  if (countFiniteSamples(samples) < MIN_SPARKLINE_SAMPLES) {
     return <div className="mt-1.5 h-8 rounded bg-secondary/40" role="img" aria-label="速度曲线采样中" />;
   }
   const scale = sparklineScale(samples, width);
