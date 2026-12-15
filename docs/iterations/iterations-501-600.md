@@ -1,3 +1,4 @@
+- [x] S594. README 同步迭代流程与导出能力：页面表仍写 /progress 读取 development-plan.md 勾选（实际读 iterations 日志）、导出段未提速度 CSV、贡献段仍写只更新 plan 勾选；三处文案按实际流程更新，纯文档改动。
 - [x] S593. 当前迭代号忽略非法 id：latestIterationId 用编号解析，非 S 数字 id 会得 -1 被跳过，补回归锁定「无合法编号返回 null」的边界，13 项计划测试与 tsc 通过。
 - [x] S592. 速度曲线按有效采样绘制：SpeedSparkline 用 samples.length 判断是否够两点连线，暂停期插入 NaN 后会画出一个假低谷；抽出 countFiniteSamples 按有效采样判断并让摘要复用，29 项曲线测试与 tsc 通过。
 - [x] S591. 事件上限常量共享：EVENT_LIMIT 是模块私有常量但测试用硬编码 100 断言，改上限时实现与测试会失配；导出常量与 SPEED_HISTORY_LIMIT 口径一致并让测试引用，24 项模拟器状态测试与 tsc 通过。
