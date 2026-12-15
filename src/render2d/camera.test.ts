@@ -129,6 +129,24 @@ describe("2D 相机", () => {
       for (const value of [screen.x, screen.y, world.x, world.y]) expect(Number.isFinite(value)).toBe(true);
     }
   });
+
+  it("缺失或非对象的点/画布容器不抛错，坐标保持有限", () => {
+    const camera = { scale: 1, x: 10, y: -20 };
+    for (const bad of [null, undefined, 42, "point"]) {
+      for (const screen of [worldToScreen(camera, bad as never, size), screenToWorld(camera, bad as never, size)]) {
+        expect(Number.isFinite(screen.x)).toBe(true);
+        expect(Number.isFinite(screen.y)).toBe(true);
+      }
+      for (const badSize of [null, undefined, 42, "size"]) {
+        const screen = worldToScreen(camera, { x: 100, y: 50 }, badSize as never);
+        const world = screenToWorld(camera, { x: 400, y: 300 }, badSize as never);
+        for (const value of [screen.x, screen.y, world.x, world.y]) expect(Number.isFinite(value)).toBe(true);
+      }
+      const zoomed = zoomCamera(camera, 2, bad as never, size);
+      expect(Number.isFinite(zoomed.x)).toBe(true);
+      expect(Number.isFinite(zoomed.y)).toBe(true);
+    }
+  });
 });
 
 describe("相机非法包围盒", () => {

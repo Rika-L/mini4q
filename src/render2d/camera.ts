@@ -65,10 +65,12 @@ export function worldToScreen(camera: Camera, p: Point, size: ScreenSize, out?: 
   const center = safeCameraCenter(camera);
   const scale = clampScale(camera.scale);
   const target = out ?? { x: 0, y: 0 };
-  const x = Number.isFinite(p.x) ? p.x : center.x;
-  const y = Number.isFinite(p.y) ? p.y : center.y;
-  const width = Number.isFinite(size.width) ? size.width : 0;
-  const height = Number.isFinite(size.height) ? size.height : 0;
+  const point = p && typeof p === "object" ? p : undefined;
+  const viewport = size && typeof size === "object" ? size : undefined;
+  const x = point && Number.isFinite(point.x) ? point.x : center.x;
+  const y = point && Number.isFinite(point.y) ? point.y : center.y;
+  const width = viewport && Number.isFinite(viewport.width) ? viewport.width : 0;
+  const height = viewport && Number.isFinite(viewport.height) ? viewport.height : 0;
   target.x = width / 2 + (x - center.x) * scale;
   target.y = height / 2 + (y - center.y) * scale;
   return target;
@@ -77,10 +79,12 @@ export function worldToScreen(camera: Camera, p: Point, size: ScreenSize, out?: 
 export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point {
   const center = safeCameraCenter(camera);
   const scale = clampScale(camera.scale);
-  const width = Number.isFinite(size.width) ? size.width : 0;
-  const height = Number.isFinite(size.height) ? size.height : 0;
-  const x = Number.isFinite(p.x) ? p.x : width / 2;
-  const y = Number.isFinite(p.y) ? p.y : height / 2;
+  const point = p && typeof p === "object" ? p : undefined;
+  const viewport = size && typeof size === "object" ? size : undefined;
+  const width = viewport && Number.isFinite(viewport.width) ? viewport.width : 0;
+  const height = viewport && Number.isFinite(viewport.height) ? viewport.height : 0;
+  const x = point && Number.isFinite(point.x) ? point.x : width / 2;
+  const y = point && Number.isFinite(point.y) ? point.y : height / 2;
   return {
     x: center.x + (x - width / 2) / scale,
     y: center.y + (y - height / 2) / scale,
@@ -96,12 +100,14 @@ export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: 
   const oldScale = clampScale(camera.scale);
   const scale = clampScale(oldScale * factor);
   if (scale === oldScale) return camera;
-  const width = Number.isFinite(size.width) ? size.width : 0;
-  const height = Number.isFinite(size.height) ? size.height : 0;
+  const viewport = size && typeof size === "object" ? size : undefined;
+  const width = viewport && Number.isFinite(viewport.width) ? viewport.width : 0;
+  const height = viewport && Number.isFinite(viewport.height) ? viewport.height : 0;
   const halfWidth = width / 2;
   const halfHeight = height / 2;
-  const anchorX = Number.isFinite(anchor.x) ? anchor.x : halfWidth;
-  const anchorY = Number.isFinite(anchor.y) ? anchor.y : halfHeight;
+  const point = anchor && typeof anchor === "object" ? anchor : undefined;
+  const anchorX = point && Number.isFinite(point.x) ? point.x : halfWidth;
+  const anchorY = point && Number.isFinite(point.y) ? point.y : halfHeight;
   const beforeX = center.x + (anchorX - halfWidth) / oldScale;
   const beforeY = center.y + (anchorY - halfHeight) / oldScale;
   const afterX = center.x + (anchorX - halfWidth) / scale;
