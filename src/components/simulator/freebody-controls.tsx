@@ -14,7 +14,7 @@ import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-ty
 import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
-import { formatAverageSpeed, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
+import { formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
@@ -46,19 +46,16 @@ function SpeedSparkline({ samples, markers }: { samples: number[]; markers: Spee
   if (samples.length < MIN_SPARKLINE_SAMPLES) {
     return <div className="mt-1.5 h-8 rounded bg-secondary/40" role="img" aria-label="速度曲线采样中" />;
   }
-  const { max, step, maxIndex } = sparklineScale(samples, width);
-  const path = sparklinePath(samples, width, height, { max, step });
+  const scale = sparklineScale(samples, width);
+  const path = sparklinePath(samples, width, height, scale);
   return (
     <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
       role="img" aria-label={sparklineSummary(samples)}>
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
       {markers.map((marker, index) => {
-        if (!Number.isInteger(marker.index) || marker.index < 0 || marker.index > maxIndex) return null;
-        const color = MARKER_COLORS[marker.type];
-        if (!color) return null;
-        const value = samples[marker.index]!;
-        const { x, y } = sparklinePoint(marker.index, value, height, max, step);
-        return <circle key={`${marker.index}-${marker.type}-${index}`} cx={x} cy={y} r={2} fill={color} vectorEffect="non-scaling-stroke" />;
+        const point = markerSparklinePoint(marker.index, samples, height, scale, (type) => MARKER_COLORS[type as SpeedMarker["type"]], marker.type);
+        if (!point) return null;
+        return <circle key={`${marker.index}-${marker.type}-${index}`} cx={point.x} cy={point.y} r={2} fill={point.color} vectorEffect="non-scaling-stroke" />;
       })}
     </svg>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageSpeedKmh, formatAverageSpeed, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
+import { averageSpeedKmh, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
@@ -110,6 +110,27 @@ describe("windowAverage", () => {
   it("忽略非有限采样", () => {
     expect(windowAverage([10, Number.NaN, 30, Number.POSITIVE_INFINITY])).toBe(20);
     expect(windowAverage([Number.NaN])).toBe(0);
+  });
+});
+
+describe("markerSparklinePoint", () => {
+  const scale = sparklineScale([10, 20, 30], 320);
+  const colorOf = (type: string) => ({ wall: "#2563eb" } as Record<string, string>)[type];
+
+  it("有效索引与采样返回坐标和颜色", () => {
+    expect(markerSparklinePoint(1, [10, 20, 30], 32, scale, colorOf, "wall")).toMatchObject({ x: 160, color: "#2563eb" });
+  });
+
+  it("索引越界、非整数或非有限时返回 null", () => {
+    expect(markerSparklinePoint(-1, [10, 20], 32, scale, colorOf, "wall")).toBeNull();
+    expect(markerSparklinePoint(2, [10, 20], 32, scale, colorOf, "wall")).toBeNull();
+    expect(markerSparklinePoint(0.5, [10, 20], 32, scale, colorOf, "wall")).toBeNull();
+    expect(markerSparklinePoint(Number.NaN, [10, 20], 32, scale, colorOf, "wall")).toBeNull();
+  });
+
+  it("采样值为空或颜色未知时不绘制，避免伪装成 0 速度事件", () => {
+    expect(markerSparklinePoint(1, [10, Number.NaN], 32, scale, colorOf, "wall")).toBeNull();
+    expect(markerSparklinePoint(1, [10, 20], 32, scale, colorOf, "unknown")).toBeNull();
   });
 });
 

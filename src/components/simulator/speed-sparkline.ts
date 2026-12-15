@@ -23,6 +23,26 @@ export function sparklinePoint(index: number, value: number, height: number, max
   return { x: safeIndex * step, y: height - ratio * (height - 2) - 1 };
 }
 
+/**
+ * 事件标记的可绘制坐标：索引越界、值非有限或颜色缺失时返回 null。
+ * 暂停期写入的空采样若照常绘制，会被画在曲线底部伪装成「0 速度事件」。
+ */
+export function markerSparklinePoint(
+  index: number,
+  samples: number[],
+  height: number,
+  scale: { max: number; step: number },
+  colorOf: (type: string) => string | undefined,
+  type: string,
+): { x: number; y: number; color: string } | null {
+  if (!Number.isInteger(index) || index < 0 || index >= samples.length) return null;
+  const value = samples[index]!;
+  if (!Number.isFinite(value)) return null;
+  const color = colorOf(type);
+  if (!color) return null;
+  return { ...sparklinePoint(index, value, height, scale.max, scale.step), color };
+}
+
 /** SVG 路径，按索引逐点生成，保留一位小数以缩小 DOM 字符串。 */
 export function sparklinePath(samples: number[], width: number, height: number, scale: { max: number; step: number }): string {
   const segments = new Array<string>(samples.length);
