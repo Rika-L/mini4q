@@ -260,6 +260,20 @@ describe("多选与撤销", () => {
     expect(indices.length).toBeLessThan(3);
     expect(Math.max(...indices)).toBeLessThan(useEditorStore.getState().track.pieces.length);
   });
+
+  it("撤销模块改动后保留仍存在的多选模块", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.toggleSelected(uids[3]!);
+    expect(store.selectedIndices()).toEqual([1, 3]);
+
+    useEditorStore.getState().rotateSelected(15);
+    useEditorStore.getState().undo();
+
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 3]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[3]);
+  });
 });
 
 describe("框选", () => {

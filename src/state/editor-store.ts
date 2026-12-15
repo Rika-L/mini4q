@@ -1398,7 +1398,9 @@ function dropMissingSelection() {
       const rawExtra = Array.isArray(selection.extra) ? selection.extra : [];
       useEditorStore.setState({
         selection: { anchor, head, extra: rawExtra.filter((index) => index >= 0 && index <= last) },
-        selectedUid: track.pieces[head]?.uid ?? null,
+        // 选区本身未变且主选中模块仍存在时保留它：撤销只改赛道内容，
+        // 不应把多选的「最后点击项」静默改成区间 head。
+        selectedUid: selectedUid && exists(selectedUid) ? selectedUid : track.pieces[head]?.uid ?? null,
       });
     }
   } else if (selectedUid && !exists(selectedUid)) {
