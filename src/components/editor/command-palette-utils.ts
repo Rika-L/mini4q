@@ -6,10 +6,13 @@ import { categoryLabel, pieceSearchText } from "@/lib/piece-format";
  * 若不钳制，Enter 会从越界下标取到 undefined，看起来像失灵。
  */
 export function clampActiveIndex(active: number, length: number): number {
-  if (length <= 0) return 0;
+  // 结果数来自动态列表；非有限/小数长度先归整，否则末位会算出小数下标（如 length=2.7 → 1.7）。
+  if (!Number.isFinite(length) || length <= 0) return 0;
+  const safeLength = Math.floor(length);
+  if (safeLength <= 0) return 0;
   if (!Number.isFinite(active) || active < 0) return 0;
   const index = Math.floor(active);
-  return index >= length ? length - 1 : index;
+  return index >= safeLength ? safeLength - 1 : index;
 }
 
 /**

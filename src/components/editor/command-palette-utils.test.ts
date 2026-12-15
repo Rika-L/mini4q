@@ -37,6 +37,15 @@ describe("clampActiveIndex", () => {
     expect(clampActiveIndex(Number.NEGATIVE_INFINITY, 5)).toBe(0);
     expect(clampActiveIndex(2.7, 5)).toBe(2);
   });
+
+  it("非有限或小数长度按整数钳制，避免返回小数下标", () => {
+    for (const length of [Number.NaN, Number.POSITIVE_INFINITY, -5, 2.7]) {
+      const result = clampActiveIndex(99, length);
+      expect(Number.isInteger(result)).toBe(true);
+      expect(result).toBeGreaterThanOrEqual(0);
+    }
+    expect(clampActiveIndex(99, 2.7)).toBe(1);
+  });
 });
 
 describe("filterPaletteCommands", () => {
