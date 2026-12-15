@@ -179,12 +179,13 @@ function drawChallengeLabels(
   if (scale < LABEL_MIN_SCALE) return;
   // 统计包围盒来自导入/估算数据；非有限分量会让中心与外方向变成 NaN/Infinity，
   // layoutLabels 随后丢弃所有标签。取有限分量的中心，缺失时退回相机中心。
-  const trackBounds = layout.stats.bounds;
-  const finiteCenterX = Number.isFinite(trackBounds.minX) && Number.isFinite(trackBounds.maxX)
-    ? (trackBounds.minX + trackBounds.maxX) / 2
+  const trackBounds = layout?.stats?.bounds;
+  const safeBounds = trackBounds && typeof trackBounds === "object" ? trackBounds : null;
+  const finiteCenterX = safeBounds && Number.isFinite(safeBounds.minX) && Number.isFinite(safeBounds.maxX)
+    ? (safeBounds.minX + safeBounds.maxX) / 2
     : camera.x;
-  const finiteCenterY = Number.isFinite(trackBounds.minY) && Number.isFinite(trackBounds.maxY)
-    ? (trackBounds.minY + trackBounds.maxY) / 2
+  const finiteCenterY = safeBounds && Number.isFinite(safeBounds.minY) && Number.isFinite(safeBounds.maxY)
+    ? (safeBounds.minY + safeBounds.maxY) / 2
     : camera.y;
   const halfW = size.width / 2;
   const halfH = size.height / 2;
