@@ -80,11 +80,12 @@ const MATCHES: Record<string, KunlunMatch> = {
 
 /** 取零件对应的昆仑模块；没有对应模块时返回 undefined */
 export function kunlunMatch(defId: string): KunlunMatch | undefined {
-  const match = MATCHES[defId];
+  const hasMatch = Object.prototype.hasOwnProperty.call(MATCHES, defId);
+  const match = hasMatch ? MATCHES[defId] : undefined;
   if (match) return match;
   // 程序化自定义零件（日本杯自制赛段）在江门内核里注册为同名模块
   if (CUSTOM_PIECE_IDS.has(defId)) return { id: defId };
-  return KUNLUN_PIECES[defId] ? { id: defId } : undefined;
+  return Object.prototype.hasOwnProperty.call(KUNLUN_PIECES, defId) ? { id: defId } : undefined;
 }
 
 /** 不在昆仑零售数据库、由江门内核程序化生成的零件 id */

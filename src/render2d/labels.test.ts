@@ -8,6 +8,15 @@ const center = (box: { rect: { x: number; y: number; w: number; h: number } }) =
 });
 
 describe("难点说明标签布局", () => {
+  it("跳过非有限目标或方向的标签", () => {
+    const boxes = layoutLabels([
+      { text: "合法", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } },
+      { text: "坏坐标", target: { x: Number.NaN, y: 100 }, outward: { x: 0, y: -1 } },
+      { text: "坏方向", target: { x: 100, y: 100 }, outward: { x: Number.POSITIVE_INFINITY, y: 0 } },
+    ], measure, []);
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0].text).toBe("合法");
+  });
   it("标签放在赛道外侧，引线起点在标签边上", () => {
     const [box] = layoutLabels([{ text: "坡头", target: { x: 300, y: 100 }, outward: { x: 0, y: -1 } }], measure, []);
     const c = center(box);
@@ -59,6 +68,21 @@ describe("难点说明标签布局", () => {
     const boxes = layoutLabels([{ text: "断崖", target: { x: 10, y: 10 }, outward: { x: 1, y: 0 } }], measure, [everywhere]);
     expect(boxes).toHaveLength(1);
     expect(boxes[0].text).toBe("断崖");
+  });
+
+  it("兜底标签也留在可用区域内", () => {
+    const bounds = { x: 0, y: 0, w: 300, h: 200 };
+    const everywhere = { x: -5000, y: -5000, w: 10000, h: 10000 };
+    const [box] = layoutLabels(
+      [{ text: "断崖", target: { x: 10, y: 10 }, outward: { x: 1, y: 0 } }],
+      measure,
+      [everywhere],
+      { bounds },
+    );
+    expect(box.rect.x).toBeGreaterThanOrEqual(bounds.x);
+    expect(box.rect.x + box.rect.w).toBeLessThanOrEqual(bounds.x + bounds.w);
+    expect(box.anchor.x).toBeGreaterThanOrEqual(box.rect.x - 1e-6);
+    expect(box.anchor.x).toBeLessThanOrEqual(box.rect.x + box.rect.w + 1e-6);
   });
   it("同名标签只测量一次", () => {
     const measured: string[] = [];

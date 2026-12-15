@@ -102,6 +102,7 @@ function snapPortBuckets(layout: TrackLayout, index: number): Map<number, Map<nu
 }
 
 export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_GRID): SnapResult {
+  const safeGrid = Number.isFinite(grid) && grid > 0 ? grid : 0;
   const { index, turn, entry, exit } = input;
   const candidates: SnapCandidate[] = [];
   const hints: SnapTarget[] = [];
@@ -187,6 +188,6 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     };
   }
 
-  const snap = (value: number) => (grid > 0 ? Math.round(value / grid) * grid : value);
+  const snap = (value: number) => (safeGrid > 0 ? Math.round(value / safeGrid) * safeGrid : value);
   return { pose: { x: snap(entry.x), y: snap(entry.y), heading: normalizeAngle(entry.heading - turn) }, targets: [], hints };
 }

@@ -49,4 +49,17 @@ describe("内置测试赛道", () => {
     expect(copy.pieces.map((piece) => piece.uid)).not.toEqual(template.pieces.map((piece) => piece.uid));
     expect(template.pieces[0]!.uid).toBe(`${template.id}-0`);
   });
+
+  it("复制后自由位姿与模板不共享引用", () => {
+    const template = BUILTIN_TRACKS[0]!;
+    const copy = copyBuiltinTrack(template);
+    for (let index = 0; index < copy.pieces.length; index++) {
+      const original = template.pieces[index]!.free;
+      const cloned = copy.pieces[index]!.free;
+      if (!original || !cloned) continue;
+      expect(cloned).not.toBe(original);
+      cloned.x += 1;
+      expect(template.pieces[index]!.free).toEqual(original);
+    }
+  });
 });

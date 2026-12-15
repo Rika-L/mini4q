@@ -86,6 +86,9 @@ export function layoutLabels(
     const item = items[itemIndex]!;
     const target = item.target;
     const text = item.text;
+    // 非法坐标会让标签矩形与引线变成 NaN，进而在 SVG/Canvas 上画出不可见或异常图形。
+    if (!Number.isFinite(target.x) || !Number.isFinite(target.y)
+      || !Number.isFinite(item.outward.x) || !Number.isFinite(item.outward.y)) continue;
     let textWidth = measuredWidths.get(text);
     if (textWidth === undefined) {
       textWidth = measure(text);
@@ -126,7 +129,13 @@ export function layoutLabels(
       center.x = target.x + baseX * reach;
       center.y = target.y + baseY * reach;
       const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
-      chosen = { text, rect, anchor: edgePoint(center, rect, target), target };
+      if (options.bounds) clampRect(rect, options.bounds);
+      chosen = {
+        text,
+        rect,
+        anchor: edgePoint({ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }, rect, target),
+        target,
+      };
     }
     placed.push(chosen);
     placedRects.push(chosen.rect);
@@ -150,4 +159,10 @@ export function intersects(a: Rect, b: Rect): boolean {
 
 function inside(inner: Rect, outer: Rect): boolean {
   return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
+}
+
+/** 把矩形整体移入可用区域；比区域还宽时靠左上角对齐，仍保持尺寸不变。 */
+function clampRect(rect: Rect, bounds: Rect): void {
+  rect.x = Math.max(bounds.x, Math.min(rect.x, bounds.x + bounds.w - rect.w));
+  rect.y = Math.max(bounds.y, Math.min(rect.y, bounds.y + bounds.h - rect.h));
 }

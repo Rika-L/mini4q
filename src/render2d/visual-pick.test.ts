@@ -44,6 +44,22 @@ describe("visual-pick", () => {
     expect(pickVisualPiece(buildLayout(createTrack()), { x: 0, y: 0 })).toBeNull();
   });
 
+  it("非有限指针坐标不会命中任何模块", () => {
+    const layout = buildLayout({ ...createTrack(), pieces: [createPiece("straight-full")] });
+    for (const x of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(pickVisualPiece(layout, { x, y: 0 })).toBeNull();
+    }
+    expect(pickVisualPiece(layout, { x: 0, y: Number.NEGATIVE_INFINITY })).toBeNull();
+  });
+
+  it("非有限容差按零处理，不会让远处坐标误命中", () => {
+    const layout = buildLayout({ ...createTrack(), pieces: [createPiece("straight-full")] });
+    const far = { x: 5000, y: 5000 };
+    for (const tolerance of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      expect(pickVisualPiece(layout, far, tolerance)).toBeNull();
+    }
+  });
+
   it("repeated picks on the same layout stay stable", () => {
     const layout = buildLayout({ ...createTrack(), pieces: [createPiece("rainbow-changer")] });
     // 命中几何按 layout 缓存；重复拾取必须给出与首次一致的结果。

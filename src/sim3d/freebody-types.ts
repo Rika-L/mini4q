@@ -1,5 +1,8 @@
 ﻿/** Units are three.js world units: 1 unit = 1 m, +Y is up. */
 
+/** 可选车道总数（索引 0～LANE_COUNT-1），场景与状态共用。 */
+export const LANE_COUNT = 5;
+
 export interface Vec3 {
   x: number;
   y: number;
@@ -138,5 +141,8 @@ export interface VehicleTelemetry {
 }
 
 export type SimCameraMode = "orbit" | "follow" | "onboard";
+
+/** 可选播放倍率，工具栏按钮、快捷键与运行时共用同一组值。 */
+export const SIM_PLAYBACK_RATES = [0.5, 1, 2] as const;
 
 

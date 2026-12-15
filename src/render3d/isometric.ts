@@ -106,11 +106,19 @@ export function fitProjection(
   padding: number,
   bounds?: { minX: number; maxX: number; minY: number; maxY: number },
 ): Fit {
+  // 画布尺寸与边距可能来自异常布局或导入数据；非有限值会让 availableW/H 变 NaN，
+  // 进而把 scale/offset 全污染成 NaN，画布整片空白。统一钳到有限非负值。
+  const safeWidth = Number.isFinite(width) ? Math.max(0, width) : 0;
+  const safeHeight = Number.isFinite(height) ? Math.max(0, height) : 0;
+  const safePadding = Number.isFinite(padding) ? Math.max(0, padding) : 0;
+  const finiteBounds = bounds
+    && Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
+    && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
   let minX: number;
   let maxX: number;
   let minY: number;
   let maxY: number;
-  if (bounds) {
+  if (finiteBounds && bounds) {
     ({ minX, maxX, minY, maxY } = bounds);
   } else {
     minX = Infinity;
@@ -126,15 +134,18 @@ export function fitProjection(
       if (point.y > maxY) maxY = point.y;
     }
   }
-  const availableW = Math.max(1, width - padding * 2);
-  const availableH = Math.max(1, height - padding * 2);
+  // 没有可用点（空数组或显式 null）时 min/max 仍是 ±Infinity，按 0 处理，避免 NaN 比例。
+  if (!Number.isFinite(minX) || !Number.isFinite(maxX)) { minX = 0; maxX = 0; }
+  if (!Number.isFinite(minY) || !Number.isFinite(maxY)) { minY = 0; maxY = 0; }
+  const availableW = Math.max(1, safeWidth - safePadding * 2);
+  const availableH = Math.max(1, safeHeight - safePadding * 2);
   const boundsW = Math.max(0.001, maxX - minX);
   const boundsH = Math.max(0.001, maxY - minY);
   const scale = Math.min(availableW / boundsW, availableH / boundsH);
   return {
     scale,
-    offsetX: padding + (availableW - boundsW * scale) / 2 - minX * scale,
-    offsetY: padding + (availableH - boundsH * scale) / 2 - minY * scale,
+    offsetX: safePadding + (availableW - boundsW * scale) / 2 - minX * scale,
+    offsetY: safePadding + (availableH - boundsH * scale) / 2 - minY * scale,
   };
 }
 
@@ -179,13 +190,10 @@ export function drawPieceIsometric(
   }
   const { projected, order } = cached;
   const padding = 12;
-  const availableW = Math.max(1, width - padding * 2);
-  const availableH = Math.max(1, height - padding * 2);
-  const boundsW = Math.max(0.001, cached.maxX - cached.minX);
-  const boundsH = Math.max(0.001, cached.maxY - cached.minY);
-  const scale = Math.min(availableW / boundsW, availableH / boundsH);
-  const offsetX = padding + (availableW - boundsW * scale) / 2 - cached.minX * scale;
-  const offsetY = padding + (availableH - boundsH * scale) / 2 - cached.minY * scale;
+  // 与 visual-isometric 共用同一套取景口径，避免两处公式漂移。
+  const { scale, offsetX, offsetY } = fitProjection(null, width, height, padding, {
+    minX: cached.minX, maxX: cached.maxX, minY: cached.minY, maxY: cached.maxY,
+  });
 
   // 连续同色面合并到单个 path，减少画布调用；面颜色均为不透明 hex，叠加结果一致。
   let batchColor: string | null = null;

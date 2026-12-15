@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { truncateToWidth } from "./truncate-text";
+
+const measure = (text: string) => text.length * 10;
+
+describe("truncateToWidth", () => {
+  it("放得下时原样返回", () => {
+    expect(truncateToWidth("赛道", 100, measure)).toBe("赛道");
+  });
+
+  it("超宽时截断并加省略号", () => {
+    expect(truncateToWidth("abcdefghij", 55, measure)).toBe("abcd…");
+    expect(truncateToWidth("abcdefghij", 10, measure)).toBe("a…");
+  });
+
+  it("与逐字符暴力截断结果一致", () => {
+    const text = "星轨杯霓虹回廊赛道导出说明文字";
+    const brute = (limit: number) => {
+      if (measure(text) <= limit) return text;
+      let result = text;
+      while (result.length > 1 && measure(`${result}…`) > limit) result = result.slice(0, -1);
+      return result + "…";
+    };
+    for (const width of [5, 15, 40, 100, 200, 400]) {
+      expect(truncateToWidth(text, width, measure)).toBe(brute(width));
+    }
+  });
+
+  it("不把 emoji 的代理对截成半个", () => {
+    const text = "赛道😀😀😀测试";
+    for (const width of [25, 35, 45, 55, 65]) {
+      const result = truncateToWidth(text, width, measure);
+      expect(result).toMatch(/^[\s\S]*…$/);
+      expect(result).not.toMatch(/[\uD800-\uDBFF]$/);
+    }
+  });
+
+  it("切口正好在高代理之后时保留完整 emoji", () => {
+    const text = "😀abcdefghij";
+    const result = truncateToWidth(text, 20, measure);
+    expect(result).toBe("😀…");
+    expect(result).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
+});

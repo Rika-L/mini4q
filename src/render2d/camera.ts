@@ -25,6 +25,14 @@ export function clampScale(scale: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 }
 
+/** 相机中心可能是导入数据中的非有限值；无效时回退到原点，避免画布整片空白。 */
+function safeCameraCenter(camera: Camera): Pick<Camera, "x" | "y"> {
+  return {
+    x: Number.isFinite(camera.x) ? camera.x : 0,
+    y: Number.isFinite(camera.y) ? camera.y : 0,
+  };
+}
+
 /**
  * 让给定的世界范围完整地落在画布内，四周留出边距（像素）。
  * maxScale 限制放大上限，避免只有一个模块时把它放到铺满屏幕。
@@ -35,8 +43,9 @@ export function fitCamera(bounds: Bounds, width: number, height: number, padding
     && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
   const w = finite ? Math.max(1, bounds.maxX - bounds.minX) : 1;
   const h = finite ? Math.max(1, bounds.maxY - bounds.minY) : 1;
-  const availableW = Math.max(1, width - padding * 2);
-  const availableH = Math.max(1, height - padding * 2);
+  const safePadding = Number.isFinite(padding) ? Math.max(0, padding) : 0;
+  const availableW = Math.max(1, width - safePadding * 2);
+  const availableH = Math.max(1, height - safePadding * 2);
   const limit = Number.isFinite(maxScale) ? maxScale : MAX_SCALE;
   return {
     scale: clampScale(Math.min(availableW / w, availableH / h, limit)),
@@ -69,23 +78,22 @@ export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point
  * 缩放前后，这个屏幕点对应的世界坐标保持不变（滚轮和双指捏合都用它）。
  */
 export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: ScreenSize): Camera {
+  const center = safeCameraCenter(camera);
   const scale = clampScale(camera.scale * factor);
   if (scale === camera.scale) return camera;
   const halfWidth = size.width / 2;
   const halfHeight = size.height / 2;
   const oldScale = camera.scale;
-  const beforeX = camera.x + (anchor.x - halfWidth) / oldScale;
-  const beforeY = camera.y + (anchor.y - halfHeight) / oldScale;
-  const next: Camera = { ...camera, scale };
-  const afterX = camera.x + (anchor.x - halfWidth) / scale;
-  const afterY = camera.y + (anchor.y - halfHeight) / scale;
-  next.x += beforeX - afterX;
-  next.y += beforeY - afterY;
-  return next;
+  const beforeX = center.x + (anchor.x - halfWidth) / oldScale;
+  const beforeY = center.y + (anchor.y - halfHeight) / oldScale;
+  const afterX = center.x + (anchor.x - halfWidth) / scale;
+  const afterY = center.y + (anchor.y - halfHeight) / scale;
+  return { ...camera, scale, x: center.x + beforeX - afterX, y: center.y + beforeY - afterY };
 }
 
 /** 拖动画布：内容跟随手指移动 dx、dy 个像素 */
 export function panCamera(camera: Camera, dx: number, dy: number): Camera {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return camera;
-  return { ...camera, x: camera.x - dx / camera.scale, y: camera.y - dy / camera.scale };
+  const center = safeCameraCenter(camera);
+  return { ...camera, x: center.x - dx / camera.scale, y: center.y - dy / camera.scale };
 }

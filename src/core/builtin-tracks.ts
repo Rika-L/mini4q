@@ -372,7 +372,12 @@ export function copyBuiltinTrack(track: Track): Track {
   const now = new Date().toISOString();
   const pieces: Piece[] = new Array(track.pieces.length);
   for (let index = 0; index < track.pieces.length; index++) {
-    pieces[index] = { ...track.pieces[index]!, uid: createId() };
+    const source = track.pieces[index]!;
+    pieces[index] = {
+      ...source,
+      uid: createId(),
+      free: source.free ? { ...source.free } : undefined,
+    };
   }
   return trackSchema.parse({
     ...track,

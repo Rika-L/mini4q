@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPiece, createTrack } from "@/core/model/factory";
+import { trackSchema } from "@/core/model/schema";
 import { buildLayout } from "@/core/geom/layout";
 import { GRID_STEPS, HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
 
@@ -48,6 +49,15 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().camera).toBe(valid);
   });
 
+  it("zoomBy 忽略非有限或负倍率", () => {
+    useEditorStore.setState({ viewport: { width: 800, height: 600 }, camera: { scale: 1, x: 0, y: 0 } });
+    const before = useEditorStore.getState().camera;
+    for (const factor of [Number.NaN, Number.POSITIVE_INFINITY, 0, -2]) useEditorStore.getState().zoomBy(factor);
+    expect(useEditorStore.getState().camera).toBe(before);
+    useEditorStore.getState().zoomBy(2);
+    expect(useEditorStore.getState().camera.scale).toBe(2);
+  });
+
   it("切换赛道或清空后重置粘贴计数，避免沿用旧偏移", () => {
     const store = useEditorStore.getState();
     useEditorStore.setState({ clipboardPastes: 5 });
@@ -73,6 +83,31 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().gridStep).toBe(GRID_STEPS[GRID_STEPS.length - 1]);
     store.cycleGridStep(1);
     expect(useEditorStore.getState().gridStep).toBe(GRID_STEPS[0]);
+  });
+
+  it("网格步长循环防御非法方向", () => {
+    const store = useEditorStore.getState();
+    store.setGridStep(10);
+    const before = useEditorStore.getState();
+    for (const dir of [Number.NaN, Number.POSITIVE_INFINITY, 0, 2.7, -100]) {
+      store.cycleGridStep(dir as 1 | -1);
+      expect(Number.isFinite(useEditorStore.getState().gridStep)).toBe(true);
+    }
+    expect(useEditorStore.getState().gridStep).toBe(before.gridStep);
+  });
+
+  it("addPieceAt 忽略非有限落点，不写入 NaN 位姿", () => {
+    const store = useEditorStore.getState();
+    store.setTrack(createTrack({ startDefId: "start" }));
+    const before = useEditorStore.getState().track;
+    for (const point of [
+      { x: Number.NaN, y: 0 },
+      { x: 0, y: Number.POSITIVE_INFINITY },
+      { x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_INFINITY },
+    ]) {
+      store.addPieceAt("straight-full", point);
+    }
+    expect(useEditorStore.getState().track).toBe(before);
   });
 
   it("重复设置同一配色和视图不触发状态变化", () => {
@@ -575,6 +610,12 @@ describe("赛道名称与保存状态", () => {
     expect(useEditorStore.getState().track).not.toBe(useEditorStore.getState().savedSnapshot);
     // 改名推进 updatedAt：草稿恢复靠它区分已保存与改名未保存，不更新会让草稿被误丢弃
     expect(useEditorStore.getState().track.updatedAt).not.toBe(savedAt);
+  });
+
+  it("重命名超长名称被截断到 schema 上限，避免保存时校验失败", () => {
+    useEditorStore.getState().rename("长".repeat(50));
+    expect(useEditorStore.getState().track.name).toHaveLength(40);
+    expect(() => trackSchema.parse(useEditorStore.getState().track)).not.toThrow();
   });
 
   it("数据库重命名后同步快照名称，保持已保存状态", () => {

@@ -94,6 +94,17 @@ describe("非连续多选", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([1]);
   });
 
+  it("取消单选主项时保留离散选择，并以其为首项", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().toggleSelected(uids[2]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2, 3]);
+    useEditorStore.getState().toggleSelected(uids[1]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([2, 3]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[2]);
+  });
+
   it("离散选择参与整体旋转与镜像", () => {
     const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
     useEditorStore.getState().select(uids[1]!);
@@ -513,6 +524,18 @@ describe("全选、轻推与复制", () => {
     useEditorStore.getState().selectRelative(1);
     expect(useEditorStore.getState().selectedUid).toBe(uids[3]);
     useEditorStore.getState().selectRelative(-10);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[0]);
+  });
+
+  it("非有限的选区下标与步长被钳制，不会取到越界零件", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((p) => p.uid);
+    useEditorStore.setState({ selection: { anchor: Number.NaN, head: Number.NaN } });
+    expect(() => useEditorStore.getState().selectRelative(1)).not.toThrow();
+    expect(useEditorStore.getState().selectedUid).toBe(uids[1]);
+    expect(() => useEditorStore.getState().selectRangeByIndex(Number.POSITIVE_INFINITY, Number.NaN)).not.toThrow();
+    expect(useEditorStore.getState().selectedIndices()).toEqual([0]);
+    expect(() => useEditorStore.getState().selectRelative(Number.NaN)).not.toThrow();
     expect(useEditorStore.getState().selectedUid).toBe(uids[0]);
   });
 });

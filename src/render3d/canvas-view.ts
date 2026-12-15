@@ -28,6 +28,12 @@ export function clampCanvasZoom(zoom: number): number {
   return Math.min(CANVAS_MAX_ZOOM, Math.max(CANVAS_MIN_ZOOM, zoom));
 }
 
+/** 把滚轮 delta 转成缩放倍率；非法 delta 返回 1（不缩放），避免 NaN 让视角跳到最小。 */
+export function wheelZoomFactor(deltaY: number): number {
+  if (!Number.isFinite(deltaY)) return 1;
+  return Math.exp(-Math.max(-120, Math.min(120, deltaY)) * 0.0015);
+}
+
 export function normalizeCanvasYaw(yaw: number): number {
   if (!Number.isFinite(yaw)) return Math.PI / 5;
   const turn = Math.PI * 2;

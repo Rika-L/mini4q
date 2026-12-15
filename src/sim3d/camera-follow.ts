@@ -1,6 +1,7 @@
 const TWO_PI = Math.PI * 2;
 
 export function angleDelta(from: number, to: number): number {
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return 0;
   const raw = ((((to - from) % TWO_PI) + Math.PI * 3) % TWO_PI) - Math.PI;
   if (raw > Math.PI) return raw - TWO_PI;
   if (raw < -Math.PI) return raw + TWO_PI;
@@ -9,7 +10,8 @@ export function angleDelta(from: number, to: number): number {
 
 /** Exponential smoothing that is stable when the frame rate changes. */
 export function smoothFactor(delta: number, timeConstant: number): number {
-  if (timeConstant <= 0) return 1;
+  if (!Number.isFinite(delta)) return 0;
+  if (!Number.isFinite(timeConstant) || timeConstant <= 0) return 1;
   return 1 - Math.exp(-Math.max(0, delta) / timeConstant);
 }
 
@@ -55,17 +57,25 @@ export function onboardCameraOptions(rate: number, realigning: boolean): FollowC
 
 function optionsCacheKey(rate: number, realigning: boolean): number {
   const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
-  return safeRate * 2 + (realigning ? 1 : 0);
+  return safeRate;
 }
 
-const onboardOptionsCache = new Map<number, FollowCameraOptions>();
+/**
+ * 按 realigning 维度拆成两个缓存：原先 rate*2+flag 的编码会把
+ * 0.5× 正校准 (key 2) 与 1× 非校准 (key 2) 撞到同一项，让 0.5× 校准期间
+ * 拿到错误的跟随调参。分开存储后任意 rate 都不会因布尔维度串味。
+ */
+type OptionsCache = { normal: Map<number, FollowCameraOptions>; realigning: Map<number, FollowCameraOptions> };
+const newOptionsCache = (): OptionsCache => ({ normal: new Map(), realigning: new Map() });
+const onboardOptionsCache = newOptionsCache();
 /** 逐帧相机跟随复用调参对象；rate/realigning 取值有限，缓存命中即可免去每帧分配。 */
 export function cachedOnboardCameraOptions(rate: number, realigning: boolean): FollowCameraOptions {
   const key = optionsCacheKey(rate, realigning);
-  const cached = onboardOptionsCache.get(key);
+  const cache = realigning ? onboardOptionsCache.realigning : onboardOptionsCache.normal;
+  const cached = cache.get(key);
   if (cached) return cached;
   const built = onboardCameraOptions(rate, realigning);
-  onboardOptionsCache.set(key, built);
+  cache.set(key, built);
   return built;
 }
 
@@ -90,14 +100,15 @@ export function followCameraOptions(rate: number, realigning: boolean): FollowCa
   };
 }
 
-const teleportFollowOptionsCache = new Map<number, FollowCameraOptions>();
+const teleportFollowOptionsCache = newOptionsCache();
 /** 带 teleport 阈值的跟随调参，供每帧追尾相机复用。 */
 export function cachedTeleportFollowCameraOptions(rate: number, realigning: boolean): FollowCameraOptions {
   const key = optionsCacheKey(rate, realigning);
-  const cached = teleportFollowOptionsCache.get(key);
+  const cache = realigning ? teleportFollowOptionsCache.realigning : teleportFollowOptionsCache.normal;
+  const cached = cache.get(key);
   if (cached) return cached;
   const built: FollowCameraOptions = { teleportThreshold: Math.PI, ...followCameraOptions(rate, realigning) };
-  teleportFollowOptionsCache.set(key, built);
+  cache.set(key, built);
   return built;
 }
 
@@ -111,6 +122,7 @@ export function cachedTeleportFollowCameraOptions(rate: number, realigning: bool
  * simulated distance, consistent with the yaw response above.
  */
 export function followPositionTimeConstant(baseSeconds: number, rate: number): number {
+  if (!Number.isFinite(baseSeconds) || baseSeconds <= 0) return 0;
   const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
   return baseSeconds / safeRate;
 }
@@ -129,9 +141,12 @@ export function stepFollowCameraYaw(
   delta: number,
   options: FollowCameraOptions = {},
 ): number {
-  const teleportThreshold = options.teleportThreshold ?? Math.PI / 2;
+  if (!Number.isFinite(delta) || delta < 0) return angleDelta(0, state.yaw);
+  const requestedThreshold = options.teleportThreshold ?? Math.PI / 2;
+  const teleportThreshold = Number.isFinite(requestedThreshold) && requestedThreshold >= 0 ? requestedThreshold : Math.PI / 2;
   const yawTimeConstant = options.yawTimeConstant ?? 0.25;
-  const maxYawRate = options.maxYawRate ?? 8;
+  const requestedRate = options.maxYawRate ?? 8;
+  const maxYawRate = Number.isFinite(requestedRate) && requestedRate > 0 ? requestedRate : 8;
   const normalizedYaw = angleDelta(0, state.yaw);
   const rawDelta = angleDelta(normalizedYaw, sample.yaw);
   // A faster car rotates the chase offset more quickly for the same target

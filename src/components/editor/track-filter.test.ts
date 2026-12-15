@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import type { SavedTrackMeta } from "@/storage/repository";
+import { filterSavedTracks } from "./track-filter";
+
+const items: SavedTrackMeta[] = [
+  { id: "1", name: "霓虹回廊", updatedAt: "2026-01-01T00:00:00Z" },
+  { id: "2", name: "星轨 Speedway", updatedAt: "2026-01-02T00:00:00Z" },
+  { id: "3", name: "沙漠赛道", updatedAt: "2026-01-03T00:00:00Z" },
+];
+
+describe("filterSavedTracks", () => {
+  it("空查询返回原数组", () => {
+    expect(filterSavedTracks(items, "  ")).toBe(items);
+  });
+
+  it("按名称子串匹配且大小写不敏感", () => {
+    expect(filterSavedTracks(items, "speedway").map((item) => item.id)).toEqual(["2"]);
+    expect(filterSavedTracks(items, "SPEED").map((item) => item.id)).toEqual(["2"]);
+  });
+
+  it("中文名称匹配，无结果返回空数组", () => {
+    expect(filterSavedTracks(items, "赛道").map((item) => item.id)).toEqual(["3"]);
+    expect(filterSavedTracks(items, "不存在")).toEqual([]);
+  });
+
+  it("按保存日期匹配赛道", () => {
+    expect(filterSavedTracks(items, "2026-01-02").map((item) => item.id)).toEqual(["2"]);
+    expect(filterSavedTracks(items, "2026/01/03").map((item) => item.id)).toEqual(["3"]);
+    expect(filterSavedTracks(items, "01/03").map((item) => item.id)).toEqual(["3"]);
+  });
+
+  it("日期按本地时间口径，与列表显示一致", () => {
+    const localTrack: SavedTrackMeta = { id: "4", name: "本地日期", updatedAt: "2026-01-04T00:30:00" };
+    expect(filterSavedTracks([localTrack], "2026-01-04").map((item) => item.id)).toEqual(["4"]);
+    expect(filterSavedTracks([localTrack], "01/04").map((item) => item.id)).toEqual(["4"]);
+  });
+});

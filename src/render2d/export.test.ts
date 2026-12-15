@@ -37,6 +37,14 @@ describe("导出图片底部说明字号", () => {
     const result = fitCaptionFont(ctx, "x".repeat(500), 140, font);
     expect(result.size).toBe(14);
   });
+
+  it("非有限可用宽度降到最小字号而不抛错", () => {
+    const ctx = fakeCtx();
+    for (const width of [Number.NaN, Number.POSITIVE_INFINITY, -10]) {
+      expect(() => fitCaptionFont(ctx, "说明", width, font)).not.toThrow();
+      expect(fitCaptionFont(ctx, "说明", width, font).size).toBeGreaterThanOrEqual(14);
+    }
+  });
 });
 
 describe("导出画布的内容区与说明区分段", () => {
@@ -55,6 +63,15 @@ describe("导出画布的内容区与说明区分段", () => {
     const image = imageLayout(bounds, 1600, 60, false);
     expect(image.captionHeight).toBe(0);
     expect(image.contentHeight).toBe(image.height - 120);
+  });
+
+  it("非有限取景边界仍生成完整画布尺寸", () => {
+    const bad = { minX: Number.NaN, maxX: Number.NaN, minY: Number.POSITIVE_INFINITY, maxY: Number.NEGATIVE_INFINITY };
+    const image = imageLayout(bad, 1600, 60, true);
+    expect(Number.isFinite(image.width)).toBe(true);
+    expect(Number.isFinite(image.height)).toBe(true);
+    expect(Number.isFinite(image.contentHeight)).toBe(true);
+    expect(image.height).toBeGreaterThan(0);
   });
 });
 

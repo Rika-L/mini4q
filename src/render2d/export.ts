@@ -6,6 +6,7 @@ import { getPlanLayout } from "./jiangmen-2d";
 import { fitCamera } from "./camera";
 import { drawTrack } from "./draw";
 import { DEFAULT_COLOR_MODE } from "./height-color";
+import { truncateToWidth } from "./truncate-text";
 
 /**
  * 把整条赛道画到一张离屏画布上，用于导出图片和生成缩略图。
@@ -82,12 +83,14 @@ function renderedBounds(layout: TrackLayout) {
 
 /** 导出画布的尺寸分段：赛道内容区 + 底部说明区 */
 export function imageLayout(bounds: { minX: number; maxX: number; minY: number; maxY: number }, width: number, padding: number, hasCaption: boolean) {
-  const w = Math.max(1, bounds.maxX - bounds.minX);
-  const h = Math.max(1, bounds.maxY - bounds.minY);
+  const finiteBounds = Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
+    && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
+  const w = finiteBounds ? Math.max(1, bounds.maxX - bounds.minX) : 1;
+  const h = finiteBounds ? Math.max(1, bounds.maxY - bounds.minY) : 1;
   const captionHeight = hasCaption ? CAPTION_HEIGHT : 0;
   const { width: safeWidth, padding: safePadding } = safeImageSize(width, padding);
   let contentW = Math.max(1, safeWidth - safePadding * 2);
-  let contentH = contentW * (h / w);
+  let contentH = finiteBounds ? contentW * (h / w) : contentW;
   // 内容区过高时，按比例缩小内容区（宽度也缩），总高不超过上限
   const maxContentH = MAX_IMAGE_HEIGHT - captionHeight - safePadding * 2;
   if (contentH > maxContentH) {
@@ -112,10 +115,11 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
  * 用 28px 实测字符宽度估算，倍数与实际渲染接近；最小降到 14px 再截断。
  */
 export function fitCaptionFont(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, fontFamily: string): { font: string; size: number } {
+  const safeWidth = Number.isFinite(maxWidth) ? Math.max(0, maxWidth) : 0;
   let size = 28;
   while (size > 14) {
     ctx.font = `600 ${size}px ${fontFamily}`;
-    if (ctx.measureText(text).width <= maxWidth) break;
+    if (ctx.measureText(text).width <= safeWidth) break;
     size -= 2;
   }
   ctx.font = `600 ${size}px ${fontFamily}`;
@@ -159,13 +163,9 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
     ctx.fillStyle = "#0f172a";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    // 字号降到最小时仍放不下的极长文本，按像素宽度截断并加省略号
-    let text = options.caption;
-    if (ctx.measureText(text).width > captionMaxWidth) {
-      while (text.length > 1 && ctx.measureText(`${text}…`).width > captionMaxWidth) text = text.slice(0, -1);
-      text += "…";
-    }
-    ctx.fillText(text, safePadding, captionCenterY);
+      // 字号降到最小时仍放不下的极长文本，按像素宽度截断并加省略号（二分查找，避免逐字符测量）
+      const text = truncateToWidth(options.caption, captionMaxWidth, (value) => ctx.measureText(value).width);
+      ctx.fillText(text, safePadding, captionCenterY);
   }
 
   // 水印放在说明区右上角，与赛道本体和说明文字分离，避免贴边/重叠

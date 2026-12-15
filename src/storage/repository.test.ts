@@ -39,6 +39,11 @@ describe("文件大小格式化", () => {
     expect(formatBytes(1024 * 1024)).toBe("1.0 MB");
   });
 
+  it("GB 级容量显示为 GB，避免上千 MB 挤占界面", () => {
+    expect(formatBytes(1024 * 1024 * 1024)).toBe("1.0 GB");
+    expect(formatBytes(1536 * 1024 * 1024)).toBe("1.5 GB");
+  });
+
   it("非法或负数字节统一显示为 0 B", () => {
     expect(formatBytes(-1)).toBe("0 B");
     expect(formatBytes(Number.NaN)).toBe("0 B");

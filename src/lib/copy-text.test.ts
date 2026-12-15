@@ -44,4 +44,34 @@ describe("copyText", () => {
     });
     expect(await copyText("hello")).toBe(false);
   });
+
+  it("select 抛错时仍移除临时节点并恢复焦点", async () => {
+    vi.stubGlobal("navigator", {});
+    const remove = vi.fn();
+    const focus = vi.fn();
+    vi.stubGlobal("document", {
+      createElement: () => ({ setAttribute: vi.fn(), select: () => { throw new Error("blocked"); }, remove, style: {} }),
+      body: { appendChild: vi.fn() },
+      activeElement: { focus },
+      execCommand: vi.fn(),
+    });
+    expect(await copyText("hello")).toBe(false);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("appendChild 抛错时仍清理临时节点并恢复焦点", async () => {
+    vi.stubGlobal("navigator", {});
+    const remove = vi.fn();
+    const focus = vi.fn();
+    vi.stubGlobal("document", {
+      createElement: () => ({ setAttribute: vi.fn(), select: vi.fn(), remove, style: {} }),
+      body: { appendChild: () => { throw new Error("detached"); } },
+      activeElement: { focus },
+      execCommand: vi.fn(),
+    });
+    expect(await copyText("hello")).toBe(false);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
 });

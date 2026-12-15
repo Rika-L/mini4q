@@ -6,7 +6,14 @@ const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
 
 /** 清理用户输入名称中的控制字符（换行、制表、零宽字符），保持单行显示与文件名安全 */
 export function sanitizeTrackName(name: string): string {
-  return name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
+  // 赛道名在 trackSchema 中上限 40 字，统一在这里截断，避免程序化改名/粘贴
+  // 绕过输入框的 maxLength 后保存时校验失败。
+  const cleaned = name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
+  let cut = cleaned.slice(0, 40);
+  // 40 恰好落在 emoji 代理对中间时，回退一个码元，避免留下孤立的高代理。
+  const last = cut.charCodeAt(cut.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
+  return cut;
 }
 
 /** 从文件名里去掉操作系统不允许的字符，并避开 Windows 保留设备名 */
@@ -15,13 +22,42 @@ export function safeFileName(name: string): string {
   const cleaned = name.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/[\\/:*?"<>|]+/g, "_").trim().replace(/[. ]+$/g, "");
   if (!cleaned) return "赛道";
   // 保留名前面加下划线，既不改变可读性也不会触发系统保留字解析
-  return WINDOWS_RESERVED.test(cleaned) ? `_${cleaned}` : cleaned;
+  // Windows 会忽略点号前的空格，"CON .txt" 仍指向保留设备 CON。
+  const reservedBase = cleaned.replace(/ +(?=\.)/g, "");
+  return WINDOWS_RESERVED.test(reservedBase) ? `_${cleaned}` : cleaned;
+}
+
+/** 本地时间口径的日期时间分量，供显示与搜索共用，避免 UTC/本地口径漂移。 */
+export interface DateTimeParts {
+  year: number;
+  /** 1～12 */
+  month: number;
+  day: number;
+  hours: number;
+  minutes: number;
+}
+
+/** 解析 ISO 时间的本地分量；非法日期返回 null。 */
+export function localDateTimeParts(iso: string): DateTimeParts | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hours: date.getHours(),
+    minutes: date.getMinutes(),
+  };
+}
+
+/** 两位补零，供日期时间格式化与搜索索引共用。 */
+export function pad2(value: number): string {
+  return String(value).padStart(2, "0");
 }
 
 /** 日期时间的简短显示，如「12-08 18:30」 */
 export function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const parts = localDateTimeParts(iso);
+  if (!parts) return "";
+  return `${pad2(parts.month)}-${pad2(parts.day)} ${pad2(parts.hours)}:${pad2(parts.minutes)}`;
 }

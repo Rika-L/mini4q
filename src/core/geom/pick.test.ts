@@ -82,6 +82,17 @@ describe("pickPiece", () => {
     }
   });
 
+  it("非有限指针坐标不命中任何模块", () => {
+    const layout = layoutOf("start", "straight-full");
+    for (const point of [
+      { x: Number.NaN, y: 10 },
+      { x: 120, y: Number.POSITIVE_INFINITY },
+      { x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_INFINITY },
+    ]) {
+      expect(pickPiece(layout, point)).toBeNull();
+    }
+  });
+
   it("模块重叠时优先返回序列中靠后的模块", () => {
     const layout = layoutOf("start", "straight-full", "straight-full");
     // 第二条直道接在第一条后面，起点处只有第一条

@@ -1,7 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleEventType, type VehicleTelemetry } from "@/sim3d/freebody-types";
+import { DEFAULT_PHYSICS_PARAMS, LANE_COUNT, PHYSICS_PARAM_LIMITS, SIM_PLAYBACK_RATES, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleEventType, type VehicleTelemetry } from "@/sim3d/freebody-types";
+import { clampPhysicsParam } from "@/sim3d/physics-params-io";
 
 /** 本次重置以来需要统计的事件类型。 */
 export const TRACKED_EVENT_TYPES = ["wall", "airborne", "landing", "offtrack"] as const;
@@ -51,6 +52,7 @@ export interface FreeBodySimState {
   setPlaying: (playing: boolean) => void;
   setBraking: (braking: boolean) => void;
   reset: () => void;
+  clearStats: () => void;
   setRate: (rate: number) => void;
   setCameraMode: (mode: SimCameraMode) => void;
   setLane: (lane: number) => void;
@@ -61,7 +63,8 @@ export interface FreeBodySimState {
   pushSpeedSample: (kmh: number, events?: VehicleEvent[]) => void;
 }
 
-export const FREE_BODY_SIM_RATES = [0.5, 1, 2] as const;
+/** 保留旧导出名，值来自共享的 SIM_PLAYBACK_RATES，避免两处漂移。 */
+export const FREE_BODY_SIM_RATES = SIM_PLAYBACK_RATES;
 /** 速度曲线采样上限：约 12 秒 @100ms，足够观察一次换道或出弯过程。 */
 export const SPEED_HISTORY_LIMIT = 120;
 /** 事件列表上限：控制面板只展示最近几条，保留 100 条足够回溯一次出弯过程。 */
@@ -94,11 +97,19 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   setPlaying: (playing) => set((state) => state.playing === playing ? state : { playing }),
   setBraking: (braking) => set((state) => state.braking === braking ? state : { braking }),
   reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], peakSpeed: 0, eventCounts: emptyEventCounts(), resetKey: state.resetKey + 1 })),
+  // 只清空统计（峰值/事件/曲线），不复位车辆位姿或行驶时长，便于分段比较调参。
+  clearStats: () => set((state) => ({
+    peakSpeed: 0,
+    eventCounts: emptyEventCounts(),
+    events: [],
+    speedHistory: [],
+    speedMarkers: [],
+  })),
   setRate: (rate) => set((state) => FREE_BODY_SIM_RATES.includes(rate as typeof FREE_BODY_SIM_RATES[number]) && state.rate !== rate ? { rate } : state),
   setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
   setLane: (lane) => set((state) => {
     if (!Number.isFinite(lane)) return state;
-    const next = Math.max(0, Math.min(4, Math.round(lane)));
+    const next = Math.max(0, Math.min(LANE_COUNT - 1, Math.round(lane)));
     return state.lane === next ? state : { lane: next };
   }),
   setParams: (patch) => set((state) => {
@@ -108,8 +119,9 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       const paramKey = key as keyof PhysicsParams;
       const value = patch[paramKey];
       if (typeof value !== "number" || !Number.isFinite(value)) continue;
-      const limits = PHYSICS_PARAM_LIMITS[paramKey];
-      const clamped = Math.max(limits[0], Math.min(limits[1], value));
+      if (!Object.prototype.hasOwnProperty.call(PHYSICS_PARAM_LIMITS, paramKey)) continue;
+      const clamped = clampPhysicsParam(paramKey, value);
+      if (clamped === null) continue;
       if (clamped === state.params[paramKey]) continue;
       if (!params) params = { ...state.params };
       params[paramKey] = clamped;

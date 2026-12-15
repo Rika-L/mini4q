@@ -101,9 +101,11 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
 
 /** 命中时返回模块 uid（即江门 module.id），否则返回 null */
 export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm = 4): string | null {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   // 后画的模块优先命中，与内核 pickPiece 的顺序一致
   const geometry = pickGeometry(layout);
-  const slack = toleranceCm > 0 ? toleranceCm : 0;
+  // 非有限容差必须归零：NaN 会让包围盒不等式全部为 false，退化成「任何点都命中第一个模块」。
+  const slack = Number.isFinite(toleranceCm) && toleranceCm > 0 ? toleranceCm : 0;
   for (let i = geometry.length - 1; i >= 0; i--) {
     const entry = geometry[i]!;
     if (
@@ -114,7 +116,7 @@ export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm =
       const polygon = entry.polygons[polygonIndex]!;
       if (polygon.length > 2 && pointInPolygon(point, polygon)) return entry.id;
     }
-    if (toleranceCm > 0 && withinPolylineDistance(point, entry.centerline, toleranceCm)) return entry.id;
+    if (slack > 0 && withinPolylineDistance(point, entry.centerline, slack)) return entry.id;
   }
   return null;
 }

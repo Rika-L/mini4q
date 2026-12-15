@@ -17,6 +17,7 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useEditorStore } from "@/state/editor-store";
 import { SavedTracksSheet } from "./saved-tracks";
+import { needsDiscardConfirmation } from "./discard-confirmation";
 
 /**
  * 编辑器顶栏：返回、赛道名称、保存状态、保存按钮、已保存赛道和更多操作。
@@ -41,7 +42,7 @@ export function EditorHeader({ actions }: { actions: HeaderActions }) {
 
   const pickNewTrack = () => {
     setMenuOpen(false);
-    if (dirty && pieceCount > 1) setConfirmNew(true);
+    if (needsDiscardConfirmation(dirty, pieceCount)) setConfirmNew(true);
     else actions.newTrack();
   };
 

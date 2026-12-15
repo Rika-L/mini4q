@@ -1,4 +1,5 @@
 import { normalizeAngle, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
+import { normalizeGridStep } from "@/core/model/grid";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { drawTrack2D, type KLCatalogDef, type KLLayout } from "@/jiangmen";
 import type { KLPoint, KLTransform } from "@/jiangmen/types";
@@ -35,8 +36,6 @@ const familyCatalogCache = new WeakMap<TrackLayout, Record<string, KLCatalogDef>
 type JoinedSeam = { x: number; y: number; ax: number; ay: number; bx: number; by: number };
 const joinedSeamsCache = new WeakMap<TrackLayout, JoinedSeam[]>();
 const seamLuminance = (data: Uint8ClampedArray, o: number): number => (data[o]! * 299 + data[o + 1]! * 587 + data[o + 2]! * 114) / 1000;
-/** 可选网格步长（厘米），网格模式下每帧查找，提为模块常量免重复分配。 */
-const GRID_STEPS = [1, 5, 10, 20, 50, 100];
 /** 相邻模块接缝的四种端口组合，顺序与匹配优先级一致：0=exit 1=entry。 */
 const SEAM_PORT_PAIRS = [[0, 1], [1, 0], [0, 0], [1, 1]] as const;
 
@@ -460,7 +459,7 @@ export function drawJiangmenTrack2D(
   }
 
   const heightMode = input.colorMode !== "family";
-  const gridStepCm = GRID_STEPS.find((step) => step === input.gridStep) ?? 10;
+  const gridStepCm = normalizeGridStep(input.gridStep ?? 10);
   const gridStepPx = (gridStepCm / CM_TO_UNITS) * camera.scale;
   // 江门绘制器按屏幕像素画装饰网格；这里把仓库的厘米步长换算成当前缩放下的像素间距。
   // 小于 10px 时直接隐藏，避免高密度网格把赛道淹掉。

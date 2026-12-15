@@ -7,6 +7,7 @@ import type { PieceDef } from "@/core/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TURN_MODES, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
 import { categoryLabel } from "@/lib/piece-format";
+import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
 
 interface Command {
   id: string;
@@ -32,7 +33,7 @@ const ADD_PIECE_COMMANDS: Command[] = FIVE_LANE_PIECES.map((def: PieceDef) => {
     label,
     detail,
     keywords,
-    searchText: `${label} ${detail} ${keywords}`.toLocaleLowerCase(),
+    searchText: addPieceCommandSearchText(def),
     run: () => useEditorStore.getState().addPiece(def.id),
   };
 });
@@ -132,18 +133,12 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
     return [...actions, ...ADD_PIECE_COMMANDS];
   }, [selectedUid, clipboardCount, multiSelectMode, colorMode, gridStep, track, canUndo, canRedo, onClearTrack, onSave, onSaveImage, onExportFile, onImportFile, onToggleIssues, onNextIssue, onToggleHelp]);
 
-  const normalized = query.trim().toLocaleLowerCase();
   const results = useMemo(() => {
-    if (!normalized) {
-      const enabled = commands.filter((command) => !command.disabled && !command.searchOnly);
-      return enabled.length > 0 ? enabled.slice(0, 12) : commands.slice(0, 12);
-    }
-    const matches = commands
-      .filter((command) => command.searchText!.includes(normalized))
-      .slice(0, 20);
-    const firstEnabled = matches.findIndex((command) => !command.disabled);
-    return firstEnabled > 0 ? [matches[firstEnabled]!, ...matches.slice(0, firstEnabled), ...matches.slice(firstEnabled + 1)] : matches;
-  }, [commands, normalized]);
+    return filterPaletteCommands(commands, query);
+  }, [commands, query]);
+
+  // 命令数量随编辑状态变化；钳制高亮下标，避免 Enter 取到越界项
+  const safeActive = clampActiveIndex(active, results.length);
 
   useEffect(() => {
     if (open) requestAnimationFrame(() => inputRef.current?.focus());
@@ -155,7 +150,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest" });
-  }, [active, results]);
+  }, [safeActive, results]);
 
   const updateQuery = (value: string) => {
     setQuery(value);
@@ -164,13 +159,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
 
   const moveActive = (step: number) => {
     if (results.length === 0) return;
-    setActive((current) => {
-      for (let offset = 1; offset <= results.length; offset++) {
-        const next = (current + step * offset + results.length * Math.abs(step)) % results.length;
-        if (!results[next]?.disabled) return next;
-      }
-      return current;
-    });
+    setActive((current) => nextEnabledIndex(current, step, results));
   };
 
   const handleOpenChange = (next: boolean) => {
@@ -209,7 +198,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
                 moveActive(-1);
               } else if (event.key === "Enter") {
                 event.preventDefault();
-                run(results[active]);
+                run(results[safeActive]);
               }
             }}
             placeholder="输入命令或零件名称…"
@@ -224,21 +213,21 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
           ) : results.map((command, index) => (
             <button
               key={command.id}
-              ref={index === active ? activeRef : undefined}
+              ref={index === safeActive ? activeRef : undefined}
               type="button"
               role="option"
-              aria-selected={index === active}
+              aria-selected={index === safeActive}
               aria-disabled={command.disabled || undefined}
               disabled={command.disabled}
               onMouseEnter={() => setActive(index)}
               onClick={() => run(command)}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors ${index === active ? "bg-accent text-accent-foreground" : "hover:bg-muted"}`}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors ${index === safeActive ? "bg-accent text-accent-foreground" : "hover:bg-muted"}`}
             >
               <span className="min-w-0 flex-1 truncate">{command.label}</span>
               <span className="shrink-0 truncate text-[11px] text-muted-foreground">
                 {command.disabled && command.disabledHint ? `${command.disabledHint} · ${command.detail}` : command.detail}
               </span>
-              {index === active && <CornerDownLeft className="size-3 shrink-0 text-muted-foreground" aria-hidden />}
+              {index === safeActive && <CornerDownLeft className="size-3 shrink-0 text-muted-foreground" aria-hidden />}
             </button>
           ))}
         </div>

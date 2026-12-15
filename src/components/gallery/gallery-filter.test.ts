@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { getCatalog } from "@/core/catalog";
+import { heightLabel } from "@/lib/piece-format";
+import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex } from "./gallery-filter";
+
+const defs = getCatalog(5);
+const index = gallerySearchIndex(defs);
+
+describe("gallery filter", () => {
+  it("空搜索词保留全部，类别筛选生效", () => {
+    expect(filterGalleryDefs(defs, "all", "  ", index)).toHaveLength(defs.length);
+    const corners = filterGalleryDefs(defs, "corner", "", index);
+    expect(corners.length).toBeGreaterThan(0);
+    expect(corners.every((def) => def.category === "corner")).toBe(true);
+  });
+
+  it("按名称、id 与家族搜索", () => {
+    const sample = defs[0]!;
+    expect(filterGalleryDefs(defs, "all", sample.id, index).map((def) => def.id)).toContain(sample.id);
+    expect(filterGalleryDefs(defs, "all", sample.name, index).map((def) => def.id)).toContain(sample.id);
+  });
+
+  it("支持类别中文与英文关键词", () => {
+    expect(filterGalleryDefs(defs, "all", "弯道", index).length).toBeGreaterThan(0);
+    expect(filterGalleryDefs(defs, "all", "corner", index).length).toBeGreaterThan(0);
+  });
+
+  it("支持按高度特征搜索", () => {
+    const featured = defs.find((def) => def.height.kind !== "flat");
+    expect(featured).toBeDefined();
+    if (!featured) return;
+    const found = filterGalleryDefs(defs, "all", heightLabel(featured), index).map((def) => def.id);
+    expect(found).toContain(featured.id);
+  });
+
+  it("组合类别与搜索词，无结果返回空数组", () => {
+    const sample = defs.find((def) => def.category === "straight")!;
+    expect(filterGalleryDefs(defs, "straight", sample.name, index)).toContain(sample);
+    expect(filterGalleryDefs(defs, "corner", sample.name, index)).toEqual([]);
+  });
+
+  it("分类计数跟随搜索词，与筛选结果数一致", () => {
+    expect(countGalleryFilters(defs, "", index).all).toBe(defs.length);
+    for (const needle of ["弯道", "corner", "波浪", "不存在的零件"]) {
+      const counts = countGalleryFilters(defs, needle, index);
+      expect(counts.all).toBe(counts.straight + counts.corner + counts.challenge);
+      for (const category of ["all", "straight", "corner", "challenge"] as const) {
+        expect(filterGalleryDefs(defs, category, needle, index)).toHaveLength(counts[category]);
+      }
+    }
+  });
+});

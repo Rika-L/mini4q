@@ -1,0 +1,60 @@
+import type { PieceDef } from "@/core/model/types";
+import { categoryLabel, pieceSearchText } from "@/lib/piece-format";
+
+/**
+ * 把高亮下标钳制到当前结果范围。命令列表会随编辑状态变化（例如删除后动作变少），
+ * 若不钳制，Enter 会从越界下标取到 undefined，看起来像失灵。
+ */
+export function clampActiveIndex(active: number, length: number): number {
+  if (length <= 0) return 0;
+  if (!Number.isFinite(active) || active < 0) return 0;
+  const index = Math.floor(active);
+  return index >= length ? length - 1 : index;
+}
+
+/**
+ * 从当前高亮项沿方向找下一个可用项；跳过 disabled，到末尾回绕。
+ * current 可能是列表收缩前的旧下标，先钳到当前范围再从它出发，
+ * 否则取模会落到与用户预期无关的位置。全是禁用项时保持原位。
+ */
+export function nextEnabledIndex<T extends { disabled?: boolean }>(current: number, step: number, items: T[]): number {
+  const length = items.length;
+  if (length === 0) return 0;
+  const direction = step >= 0 ? 1 : -1;
+  const start = clampActiveIndex(current, length);
+  for (let offset = 1; offset <= length; offset++) {
+    const next = ((start + direction * offset) % length + length) % length;
+    if (!items[next]?.disabled) return next;
+  }
+  return start;
+}
+
+export interface PaletteCommand {
+  disabled?: boolean;
+  searchOnly?: boolean;
+  searchText?: string;
+}
+
+/** 添加零件命令的搜索文本：动作名 + 零件库统一关键词（名称/id/家族/类别/高度）。 */
+export function addPieceCommandSearchText(def: PieceDef): string {
+  const label = `添加 ${def.name}`;
+  const detail = `${categoryLabel(def.category)} · ${def.id}`;
+  return `${label} ${detail} ${pieceSearchText(def)}`.toLocaleLowerCase();
+}
+
+/**
+ * 命令面板的搜索结果：空查询只显示常用可用命令；有查询时按匹配顺序取前 20，
+ * 并把首个可用项提到最前，让回车在任何时候都能执行有效动作。
+ */
+export function filterPaletteCommands<T extends PaletteCommand>(commands: T[], query: string): T[] {
+  const normalized = query.trim().toLocaleLowerCase();
+  if (!normalized) {
+    const enabled = commands.filter((command) => !command.disabled && !command.searchOnly);
+    return enabled.length > 0 ? enabled.slice(0, 12) : commands.slice(0, 12);
+  }
+  const matches = commands.filter((command) => (command.searchText ?? "").includes(normalized)).slice(0, 20);
+  const firstEnabled = matches.findIndex((command) => !command.disabled);
+  return firstEnabled > 0
+    ? [matches[firstEnabled]!, ...matches.slice(0, firstEnabled), ...matches.slice(firstEnabled + 1)]
+    : matches;
+}

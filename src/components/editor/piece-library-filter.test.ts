@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { getCatalog } from "@/core/catalog";
+import { heightLabel } from "@/lib/piece-format";
+import { groupPiecesByCategory, pieceSearchIndex } from "./piece-library-filter";
+
+const defs = getCatalog(5);
+const index = pieceSearchIndex(defs);
+
+describe("piece library filter", () => {
+  it("空查询按固定分类顺序平铺全部零件", () => {
+    const groups = groupPiecesByCategory(defs, "  ", index);
+    expect(groups.map((group) => group.category)).toEqual(["straight", "corner", "challenge"]);
+    expect(groups.reduce((sum, group) => sum + group.pieces.length, 0)).toBe(defs.length);
+  });
+
+  it("名称与 id 搜索", () => {
+    const sample = defs[0]!;
+    const found = groupPiecesByCategory(defs, sample.id, index).flatMap((group) => group.pieces);
+    expect(found.map((def) => def.id)).toContain(sample.id);
+  });
+
+  it("类别与家族关键词搜索", () => {
+    const corners = groupPiecesByCategory(defs, "corner", index).flatMap((group) => group.pieces);
+    expect(corners.length).toBeGreaterThan(0);
+    expect(corners.some((def) => def.category === "corner")).toBe(true);
+    const straight = defs.find((def) => def.category === "straight" && !def.name.includes("弯"));
+    if (straight) expect(corners.every((def) => def.id !== straight.id)).toBe(true);
+    const featured = defs.find((def) => def.height.kind !== "flat");
+    expect(featured).toBeDefined();
+    if (!featured) return;
+    const found = groupPiecesByCategory(defs, heightLabel(featured), index).flatMap((group) => group.pieces);
+    expect(found.map((def) => def.id)).toContain(featured.id);
+  });
+});

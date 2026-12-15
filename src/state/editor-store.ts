@@ -9,6 +9,8 @@ import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { normalizeAngle, rotate } from "@/core/geom/math";
 import { sanitizeTrackName } from "@/lib/file-name";
+import { clampPieceIndex } from "@/state/selection";
+import { GRID_STEPS as SHARED_GRID_STEPS, normalizeGridStep } from "@/core/model/grid";
 import { create, useStore } from "zustand";
 import { temporal } from "zundo";
 
@@ -25,8 +27,8 @@ export const HISTORY_LIMIT = 50;
 /** 连续同向键盘编辑超过这个间隔后另起一次撤销记录 */
 const EDIT_GROUP_INTERVAL_MS = 600;
 
-/** 网格步长序列：快捷键、命令面板与工具栏共用同一组值。 */
-export const GRID_STEPS = [1, 5, 10, 20, 50, 100] as const;
+/** 网格步长序列：快捷键、命令面板与工具栏共用同一组值（定义于 core/model/grid）。 */
+export const GRID_STEPS = SHARED_GRID_STEPS;
 
 interface EditBatch {
   startedAt: number;
@@ -632,7 +634,12 @@ export const useEditorStore = create<EditorState>()(
         if (inRange) {
           // 点在连续区间内：只收缩连续区间时保留区间外的离散选择
           if (from === to) {
-            set({ selectedUid: null, selection: null });
+            // 取消单选主项时，离散选择仍是有效选区，不能一并清空
+            if (extra.length > 0) {
+              set({ selectedUid: track.pieces[extra[0]!]!.uid, selection: { anchor: extra[0]!, head: extra[0]!, extra: extra.slice(1) } });
+            } else {
+              set({ selectedUid: null, selection: null });
+            }
             return;
           }
           const nextFrom = index === from ? from + 1 : from;
@@ -759,15 +766,17 @@ export const useEditorStore = create<EditorState>()(
         const { track, selection } = get();
         if (track.pieces.length === 0) return;
         const head = selection?.head ?? track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
-        const next = Math.max(0, Math.min(track.pieces.length - 1, (head < 0 ? 0 : head) + delta));
+        const safeHead = clampPieceIndex(head, track.pieces.length);
+        const safeDelta = Number.isFinite(delta) ? Math.round(delta) : 0;
+        const next = clampPieceIndex(safeHead + safeDelta, track.pieces.length);
         set({ selectedUid: track.pieces[next]!.uid, selection: { anchor: next, head: next } });
       },
 
       selectRangeByIndex: (anchor, head) => {
         const { track } = get();
         if (track.pieces.length === 0) return;
-        const safeAnchor = Math.max(0, Math.min(track.pieces.length - 1, Math.round(anchor)));
-        const safeHead = Math.max(0, Math.min(track.pieces.length - 1, Math.round(head)));
+        const safeAnchor = clampPieceIndex(anchor, track.pieces.length);
+        const safeHead = clampPieceIndex(head, track.pieces.length);
         set({
           selectedUid: track.pieces[safeHead]!.uid,
           selection: { anchor: safeAnchor, head: safeHead },
@@ -949,10 +958,11 @@ export const useEditorStore = create<EditorState>()(
       },
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
       setGridStep: (step) => {
-        const next = GRID_STEPS.find((value) => value === step) ?? 10;
+        const next = normalizeGridStep(step);
         if (get().gridStep !== next) set({ gridStep: next });
       },
       cycleGridStep: (direction) => {
+        if (direction !== 1 && direction !== -1) return;
         const current = GRID_STEPS.findIndex((value) => value === get().gridStep);
         const from = current >= 0 ? current : GRID_STEPS.indexOf(10);
         const next = GRID_STEPS[(from + direction + GRID_STEPS.length) % GRID_STEPS.length]!;
@@ -976,6 +986,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       zoomBy: (factor) => {
+        if (!Number.isFinite(factor) || factor <= 0) return;
         const { camera, viewport } = get();
         if (viewport.width === 0 || viewport.height === 0) return;
         const center = { x: viewport.width / 2, y: viewport.height / 2 };
@@ -1034,6 +1045,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       addPieceAt: (defId, point, options = {}) => {
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
         const { track } = get();
         const def = getPieceDef(defId);
         if (!def) return;

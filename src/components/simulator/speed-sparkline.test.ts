@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageSpeedKmh, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX } from "./speed-sparkline";
+import { averageSpeedKmh, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
@@ -34,10 +34,29 @@ describe("speed sparkline helpers", () => {
     expect(sparklineScale([42], 320).step).toBe(0);
   });
 
+  it("非有限或负宽度不会产生 NaN/负的横向步进", () => {
+    for (const width of [Number.NaN, Number.POSITIVE_INFINITY, -100]) {
+      const scale = sparklineScale([10, 20], width);
+      expect(Number.isFinite(scale.step)).toBe(true);
+      expect(scale.step).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it("clamps plotted values inside the viewBox height", () => {
     expect(sparklinePoint(0, -10, 32, 20, 10).y).toBe(31);
     expect(sparklinePoint(0, 100, 32, 20, 10).y).toBe(1);
     expect(sparklinePoint(0, Number.NaN, 32, 20, 10).y).toBe(31);
+  });
+
+  it("非有限索引与量程不会产生 NaN 坐标", () => {
+    for (const index of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const point = sparklinePoint(index, 10, 32, 20, 10);
+      expect(Number.isFinite(point.x)).toBe(true);
+      expect(Number.isFinite(point.y)).toBe(true);
+    }
+    const badMax = sparklinePoint(1, 10, 32, Number.NaN, 10);
+    expect(Number.isFinite(badMax.x)).toBe(true);
+    expect(Number.isFinite(badMax.y)).toBe(true);
   });
 });
 
@@ -53,5 +72,111 @@ describe("averageSpeedKmh", () => {
     expect(averageSpeedKmh(-1, 10)).toBe(0);
     expect(averageSpeedKmh(Number.NaN, 10)).toBe(0);
     expect(averageSpeedKmh(10, Number.POSITIVE_INFINITY)).toBe(0);
+  });
+});
+
+describe("formatMetric", () => {
+  it("按小数位格式化有限值", () => {
+    expect(formatMetric(12.34, 1)).toBe("12.3");
+    expect(formatMetric(12, 2)).toBe("12.00");
+  });
+
+  it("非有限值回退到占位符", () => {
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(formatMetric(value, 1)).toBe("—");
+      expect(formatMetric(value, 1, "0.0")).toBe("0.0");
+    }
+  });
+});
+
+describe("formatAverageSpeed", () => {
+  it("有效里程与时长按一位小数显示", () => {
+    expect(formatAverageSpeed(100, 10)).toBe("36.0");
+  });
+
+  it("未开始行驶时显示 0.0 而非破折号", () => {
+    expect(formatAverageSpeed(0, 0)).toBe("0.0");
+    expect(formatAverageSpeed(0, 12)).toBe("0.0");
+    expect(formatAverageSpeed(Number.NaN, 5)).toBe("0.0");
+  });
+});
+
+describe("windowAverage", () => {
+  it("计算有限采样的算术平均", () => {
+    expect(windowAverage([10, 20, 30])).toBe(20);
+    expect(windowAverage([])).toBe(0);
+  });
+
+  it("忽略非有限采样", () => {
+    expect(windowAverage([10, Number.NaN, 30, Number.POSITIVE_INFINITY])).toBe(20);
+    expect(windowAverage([Number.NaN])).toBe(0);
+  });
+});
+
+describe("markerSparklinePoint", () => {
+  const scale = sparklineScale([10, 20, 30], 320);
+  const colorOf = (type: string) => ({ wall: "#2563eb" } as Record<string, string>)[type];
+
+  it("有效索引与采样返回坐标和颜色", () => {
+    expect(markerSparklinePoint(1, [10, 20, 30], 32, scale, colorOf, "wall")).toMatchObject({ x: 160, color: "#2563eb" });
+  });
+
+  it("索引越界、非整数或非有限时返回 null", () => {
+    expect(markerSparklinePoint(-1, [10, 20], 32, scale, colorOf, "wall")).toBeNull();
+    expect(markerSparklinePoint(2, [10, 20], 32, scale, colorOf, "wall")).toBeNull();
+    expect(markerSparklinePoint(0.5, [10, 20], 32, scale, colorOf, "wall")).toBeNull();
+    expect(markerSparklinePoint(Number.NaN, [10, 20], 32, scale, colorOf, "wall")).toBeNull();
+  });
+
+  it("采样值为空或颜色未知时不绘制，避免伪装成 0 速度事件", () => {
+    expect(markerSparklinePoint(1, [10, Number.NaN], 32, scale, colorOf, "wall")).toBeNull();
+    expect(markerSparklinePoint(1, [10, 20], 32, scale, colorOf, "unknown")).toBeNull();
+  });
+});
+
+describe("sparklineSummary", () => {
+  it("空采样给出占位摘要", () => {
+    expect(sparklineSummary([])).toContain("暂无采样");
+  });
+
+  it("摘要包含采样数、峰值与均值", () => {
+    const summary = sparklineSummary([10, 20, 30]);
+    expect(summary).toContain("3 个采样");
+    expect(summary).toContain("最高 30");
+    expect(summary).toContain("平均 20");
+  });
+
+  it("只统计有效采样，暂停期空值不计入采样数", () => {
+    expect(sparklineSummary([10, Number.NaN, 30])).toContain("2 个采样");
+    expect(sparklineSummary([Number.NaN, Number.POSITIVE_INFINITY])).toContain("暂无采样");
+  });
+
+  it("摘要包含整体趋势", () => {
+    expect(sparklineSummary([10, 20, 30])).toContain("整体上升");
+    expect(sparklineSummary([30, 20, 10])).toContain("整体下降");
+    expect(sparklineSummary([20, 21, 20])).toContain("整体持平");
+  });
+});
+
+describe("speedTrend", () => {
+  it("比较窗口前后两半的均值", () => {
+    expect(speedTrend([1, 2, 30, 40])).toBe("上升");
+    expect(speedTrend([40, 30, 2, 1])).toBe("下降");
+    expect(speedTrend([10, 10, 10, 10])).toBe("持平");
+  });
+
+  it("采样不足或非有限值不误报趋势", () => {
+    expect(speedTrend([])).toBe("持平");
+    expect(speedTrend([10])).toBe("持平");
+    expect(speedTrend([10, Number.NaN, 10, Number.POSITIVE_INFINITY])).toBe("持平");
+  });
+
+  it("奇数长度与半窗内非有限值沿用窗口均速口径", () => {
+    // 前窗三个有限采样均速 10，后窗两个有限采样均速 30；中值 NaN 被忽略
+    expect(speedTrend([10, 10, 10, Number.NaN, 30, 30])).toBe("上升");
+    // 反向：前窗高速、后窗低速
+    expect(speedTrend([30, 30, 30, Number.NaN, 10, 10])).toBe("下降");
+    // 前半全是非法值视为 0，后半接近 0 仍持平
+    expect(speedTrend([Number.NaN, Number.NaN, 0.5])).toBe("持平");
   });
 });

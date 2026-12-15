@@ -19,8 +19,8 @@ export interface Plan {
 }
 
 const SECTION_HEADING = "## 开发计划";
+/** 开发计划与迭代日志共用同一行格式，避免两处正则漂移。 */
 const ITEM_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
-const ITERATION_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
 
 export function parsePlan(markdown: string): Plan {
   const start = markdown.indexOf(SECTION_HEADING);
@@ -62,7 +62,7 @@ export function parseIterations(markdowns: string[]): Plan {
   let doneCount = 0;
   for (const markdown of markdowns) {
     for (const line of markdown.split(/\r?\n/)) {
-      const match = ITERATION_PATTERN.exec(line);
+    const match = ITEM_PATTERN.exec(line);
       if (!match) continue;
       const done = match[1] === "x";
       if (done) doneCount++;

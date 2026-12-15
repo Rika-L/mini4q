@@ -6,13 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import type { PieceDef } from "@/core/model/types";
 import { withBasePath } from "@/lib/base-path";
 import { categoryLabel, heightRollLabel, lengthLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
+import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex, type GalleryFilter } from "./gallery-filter";
 import { PieceJiangmenCanvas } from "./piece-jiangmen-canvas";
 import { PiecePreview } from "./piece-preview";
 import { PieceVisualThumbnail } from "./piece-visual-thumbnail";
 
-type Filter = "all" | PieceDef["category"];
-
-const FILTERS: Array<{ value: Filter; label: string }> = [
+const FILTERS: Array<{ value: GalleryFilter; label: string }> = [
   { value: "all", label: "全部" },
   { value: "straight", label: "直道" },
   { value: "corner", label: "弯道" },
@@ -21,33 +20,19 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
 
 /** 零件模型图鉴：每个零件同时平铺 2D 平面图和 3D 立体图，点击进入详情 */
 export function ModelGallery({ defs }: { defs: PieceDef[] }) {
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<GalleryFilter>("all");
   const [query, setQuery] = useState("");
 
   // 搜索文本只依赖目录，预生成一次；输入时只需对每项做一次 includes。
-  const searchIndex = useMemo(
-    () => new Map(defs.map((def) => [def.id, `${def.name} ${def.id} ${toneLabel(def.tone)}`.toLowerCase()])),
-    [defs],
-  );
+  const searchIndex = useMemo(() => gallerySearchIndex(defs), [defs]);
 
-  // 分类计数只依赖目录；搜索框每次按键都会重渲染，避免每项都重新 filter 整个列表。
+  // 分类计数跟随搜索词，徽标数字与点击该分类后实际显示的数量一致。
   const filterCounts = useMemo(() => {
-    const defCount = defs.length;
-    const counts: Record<Filter, number> = { all: defCount, straight: 0, corner: 0, challenge: 0 };
-    for (let defIndex = 0; defIndex < defCount; defIndex++) {
-      const def = defs[defIndex]!;
-      if (def.category in counts) counts[def.category]++;
-    }
-    return counts;
-  }, [defs]);
+    return countGalleryFilters(defs, query, searchIndex);
+  }, [defs, query, searchIndex]);
 
   const shown = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return defs.filter((def) => {
-      if (filter !== "all" && def.category !== filter) return false;
-      if (!needle) return true;
-      return searchIndex.get(def.id)!.includes(needle);
-    });
+    return filterGalleryDefs(defs, filter, query, searchIndex);
   }, [defs, filter, query, searchIndex]);
 
   return (
@@ -74,8 +59,8 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索零件名称"
-          aria-label="搜索零件名称"
+          placeholder="搜索名称 / 编号 / 类别 / 特征"
+          aria-label="搜索零件"
           className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring sm:w-56"
         />
       </div>

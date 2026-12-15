@@ -43,4 +43,11 @@ describe("download helpers", () => {
     expect(revoke).toHaveBeenCalledWith("blob:test");
     vi.useRealTimers();
   });
+
+  it("挂载失败时仍调用 remove 清理临时链接", () => {
+    const dom = stubDom();
+    dom.appendChild.mockImplementation(() => { throw new Error("detached"); });
+    expect(() => downloadDataUrl("data:image/png;base64,AAA", "shot.png")).toThrow("detached");
+    expect(dom.remove).toHaveBeenCalledTimes(1);
+  });
 });

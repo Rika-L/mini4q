@@ -113,6 +113,14 @@ describe("rotatePiece", () => {
     expect(result.pieces[1].turn).toBe(0);
     expect(result.pieces[2].turn).toBe(15);
   });
+
+  it("整圈旋转不产生新赛道，与批量旋转口径一致", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1].uid;
+    expect(rotatePiece(track, uid, 360)).toBe(track);
+    expect(rotatePiece(track, uid, -720)).toBe(track);
+    expect(rotatePiece(track, uid, 375).pieces[1].turn).toBe(15);
+  });
 });
 
 describe("toggleFlip 与 updatePiece", () => {
@@ -121,6 +129,11 @@ describe("toggleFlip 与 updatePiece", () => {
     const uid = track.pieces[1].uid;
     expect(toggleFlip(track, uid).pieces[1].flip).toBe(true);
     expect(toggleFlip(toggleFlip(track, uid), uid).pieces[1].flip).toBe(false);
+  });
+
+  it("镜像不存在的模块不产生新赛道", () => {
+    const track = build("straight-full");
+    expect(toggleFlip(track, "missing-uid")).toBe(track);
   });
 
   it("自动转向弯道镜像后形状真的改变，而不是被自动转向覆盖", () => {

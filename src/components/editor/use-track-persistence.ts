@@ -189,13 +189,22 @@ export function exportTrackFile(track: Track): void {
 /** 赛道 JSON 通常几十 KB；限制 5MB 避免误选大文件把浏览器读卡死 */
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 
+/**
+ * 去掉文本开头的 UTF-8 BOM。Windows 记事本等编辑器另存为 UTF-8 时会写入 BOM，
+ * JSON.parse 不接受它，导致本来合法的赛道文件被判成「不是有效的 JSON」。
+ * 只处理开头的单个 BOM，不碰正文里的零宽字符（那些是合法 JSON 内容）。
+ */
+export function stripUtf8Bom(text: string): string {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
 /** 从 JSON 文件导入，格式不正确时抛出错误 */
 export async function importTrackFile(file: File): Promise<Track> {
   if (file.size > MAX_IMPORT_BYTES) throw new Error("文件过大，请选择赛道 JSON 文件（小于 5 MB）");
   const text = await file.text();
   let json: unknown;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(stripUtf8Bom(text));
   } catch {
     throw new Error("文件不是有效的 JSON");
   }

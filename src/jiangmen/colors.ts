@@ -121,7 +121,11 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
     const ratio = peak > 0 ? clamp01(z / peak) : 0;
     const palette = shape.heightPalette;
     if (palette) {
-      const target = HEIGHT_PALETTE_TARGETS[palette] ?? null;
+      // 色板名来自赛道数据（可能是导入的 JSON）；直接索引普通对象会让
+      // __proto__/constructor 取到 Object.prototype，后续 rgbOf 对它 slice 抛错。
+      const target = Object.prototype.hasOwnProperty.call(HEIGHT_PALETTE_TARGETS, palette)
+        ? HEIGHT_PALETTE_TARGETS[palette]!
+        : null;
       if (target) cached = mix("#F6F5F0", target, ratio);
     }
     if (cached === undefined) cached = peak > 0 ? mix("#F6F5F0", paletteColor(peak), ratio) : "#E8E5DF";

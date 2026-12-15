@@ -1,7 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { angleDelta, cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw } from "./camera-follow";
+import { angleDelta, cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followCameraOptions, followPositionTimeConstant, onboardCameraOptions, smoothFactor, stepFollowCameraYaw } from "./camera-follow";
 
 describe("cached camera options", () => {
+  it("angleDelta 对非有限角度回退为 0", () => {
+    expect(angleDelta(Number.NaN, 1)).toBe(0);
+    expect(angleDelta(0, Number.POSITIVE_INFINITY)).toBe(0);
+    expect(angleDelta(Number.NEGATIVE_INFINITY, 1)).toBe(0);
+  });
+
+  it("stepFollowCameraYaw 对非法帧间隔保持朝向不变", () => {
+    const state = { yaw: 0.5, ready: true };
+    for (const delta of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      expect(stepFollowCameraYaw(state, { yaw: 1.2 }, delta)).toBeCloseTo(0.5, 6);
+      expect(state.yaw).toBeCloseTo(0.5, 6);
+    }
+  });
+
+  it("smoothFactor 对非有限时间常数返回 1（立即跟随）", () => {
+    for (const tc of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(smoothFactor(1 / 60, tc)).toBe(1);
+    }
+    expect(smoothFactor(1 / 60, 0)).toBe(1);
+  });
+
+  it("smoothFactor 对非有限帧间隔返回 0（本帧不推进）", () => {
+    for (const delta of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(smoothFactor(delta, 0.25)).toBe(0);
+    }
+  });
+
   it("returns the same object for repeated rate and realigning pairs", () => {
     for (const rate of [0.5, 1, 2]) {
       for (const realigning of [false, true]) {
@@ -19,6 +46,21 @@ describe("cached camera options", () => {
   it("keeps realigning variants separate", () => {
     expect(cachedOnboardCameraOptions(1, false)).not.toBe(cachedOnboardCameraOptions(1, true));
     expect(cachedTeleportFollowCameraOptions(1, false)).not.toBe(cachedTeleportFollowCameraOptions(1, true));
+  });
+
+  it("0.5× 正校准不与 1× 非校准串用同一份调参", () => {
+    // 旧编码 rate*2+flag 让这两组 key 都等于 2，导致 0.5× 校准拿到 1× 常态的 yaw 时间常数。
+    const slowRealign = cachedOnboardCameraOptions(0.5, true);
+    const normalCruise = cachedOnboardCameraOptions(1, false);
+    expect(slowRealign).not.toBe(normalCruise);
+    expect(slowRealign.yawTimeConstant).toBeCloseTo(0.04, 6);
+    expect(normalCruise.yawTimeConstant).toBeCloseTo(0.02, 6);
+
+    const teleportSlow = cachedTeleportFollowCameraOptions(0.5, true);
+    const teleportNormal = cachedTeleportFollowCameraOptions(1, false);
+    expect(teleportSlow).not.toBe(teleportNormal);
+    expect(teleportSlow.yawTimeConstant).toBeCloseTo(followCameraOptions(0.5, true).yawTimeConstant!, 6);
+    expect(teleportNormal.yawTimeConstant).toBeCloseTo(followCameraOptions(1, false).yawTimeConstant!, 6);
   });
 });
 
@@ -91,6 +133,32 @@ describe("follow camera heading", () => {
     expect(followPositionTimeConstant(0.18, 1)).toBeCloseTo(0.18, 6);
     expect(followPositionTimeConstant(0.18, 2)).toBeCloseTo(0.09, 6);
     expect(followPositionTimeConstant(0.18, Number.NaN)).toBeCloseTo(0.18, 6);
+  });
+
+  it("非有限或非正基础时间常数回退为 0，不污染位置平滑", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, 0, -0.1]) {
+      expect(followPositionTimeConstant(bad, 2)).toBe(0);
+    }
+  });
+
+  it("非法最大角速度回退为默认值，不反向翻转朝向", () => {
+    for (const badRate of [Number.NaN, Number.POSITIVE_INFINITY, 0, -4]) {
+      const state = { yaw: 0, ready: true };
+      const yaw = stepFollowCameraYaw(state, { yaw: 0.5 }, 1 / 60, { maxYawRate: badRate });
+      expect(Number.isFinite(yaw)).toBe(true);
+      expect(yaw).toBeGreaterThan(0);
+      expect(yaw).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it("非法传送阈值回退为默认值，不把正常转向误判为传送", () => {
+    for (const badThreshold of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      const state = { yaw: 0, ready: true };
+      const yaw = stepFollowCameraYaw(state, { yaw: 0.05 }, 1 / 60, { teleportThreshold: badThreshold });
+      // 默认阈值远大于 0.05，应平滑跟随而不是直接跳到 0.05。
+      expect(yaw).toBeGreaterThan(0);
+      expect(yaw).toBeLessThan(0.05);
+    }
   });
 
   it("takes the shortest path across the -PI/+PI seam", () => {

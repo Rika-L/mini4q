@@ -8,14 +8,39 @@ export function sparklineScale(samples: number[], width: number): { max: number;
   let max = SPARKLINE_MIN_MAX;
   for (const value of samples) if (Number.isFinite(value) && value > max) max = value;
   const divisor = samples.length - 1;
-  const step = divisor > 0 && Number.isFinite(width) ? width / divisor : 0;
+  const finiteWidth = Number.isFinite(width) ? Math.max(0, width) : 0;
+  const step = divisor > 0 ? finiteWidth / divisor : 0;
   return { max, step, maxIndex: samples.length - 1 };
 }
 
 /** 单个采样点在 viewBox 内的坐标。 */
 export function sparklinePoint(index: number, value: number, height: number, max: number, step: number): { x: number; y: number } {
-  const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value / max)) : 0;
-  return { x: index * step, y: height - ratio * (height - 2) - 1 };
+  // 索引可能来自事件标记（持久化/导入数据里可能是 NaN 或越界值）；非有限索引按 0 处理，
+  // 否则 cx 会变成 NaN，SVG 直接丢掉圆点还可能在控制台报错。
+  const safeIndex = Number.isFinite(index) ? index : 0;
+  const safeMax = Number.isFinite(max) && max > 0 ? max : 1;
+  const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value / safeMax)) : 0;
+  return { x: safeIndex * step, y: height - ratio * (height - 2) - 1 };
+}
+
+/**
+ * 事件标记的可绘制坐标：索引越界、值非有限或颜色缺失时返回 null。
+ * 暂停期写入的空采样若照常绘制，会被画在曲线底部伪装成「0 速度事件」。
+ */
+export function markerSparklinePoint(
+  index: number,
+  samples: number[],
+  height: number,
+  scale: { max: number; step: number },
+  colorOf: (type: string) => string | undefined,
+  type: string,
+): { x: number; y: number; color: string } | null {
+  if (!Number.isInteger(index) || index < 0 || index >= samples.length) return null;
+  const value = samples[index]!;
+  if (!Number.isFinite(value)) return null;
+  const color = colorOf(type);
+  if (!color) return null;
+  return { ...sparklinePoint(index, value, height, scale.max, scale.step), color };
 }
 
 /** SVG 路径，按索引逐点生成，保留一位小数以缩小 DOM 字符串。 */
@@ -40,4 +65,63 @@ export function averageSpeedKmh(distanceMeters: number, seconds: number): number
   if (!Number.isFinite(distanceMeters) || !Number.isFinite(seconds)) return 0;
   if (distanceMeters < 0 || seconds <= 0) return 0;
   return (distanceMeters / seconds) * 3.6;
+}
+
+/** HUD 均速显示：无有效里程/时长时按 0 显示，避免刚进入模拟器就出现破折号。 */
+export function formatAverageSpeed(distanceMeters: number, seconds: number, digits = 1): string {
+  return averageSpeedKmh(distanceMeters, seconds).toFixed(digits);
+}
+
+/** 固定小数位显示；非有限值回退到占位符，避免 HUD 上出现 NaN/Infinity 文本。 */
+export function formatMetric(value: number, digits: number, fallback = "—"): string {
+  return Number.isFinite(value) ? value.toFixed(digits) : fallback;
+}
+
+/** 速度曲线窗口内的算术平均；只计入有限采样，空窗口返回 0。 */
+export function windowAverage(samples: number[]): number {
+  let sum = 0;
+  let count = 0;
+  for (const value of samples) {
+    if (!Number.isFinite(value)) continue;
+    sum += value;
+    count++;
+  }
+  return count > 0 ? sum / count : 0;
+}
+
+/** 速度曲线整体趋势：比较窗口前后各一半的均值，差在 1 km/h 内视为持平。 */
+export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
+  if (samples.length < MIN_SPARKLINE_SAMPLES) return "持平";
+  const middle = Math.floor(samples.length / 2);
+  // sparklineSummary 在模拟器每次更新时都会调用，直接在原数组上分段累加，
+  // 避免 slice 出两个临时数组造成逐帧分配。口径与 windowAverage 一致：只计有限采样。
+  let firstSum = 0;
+  let firstCount = 0;
+  let secondSum = 0;
+  let secondCount = 0;
+  for (let index = 0; index < samples.length; index++) {
+    const value = samples[index]!;
+    if (!Number.isFinite(value)) continue;
+    if (index < middle) {
+      firstSum += value;
+      firstCount++;
+    } else {
+      secondSum += value;
+      secondCount++;
+    }
+  }
+  const firstAverage = firstCount > 0 ? firstSum / firstCount : 0;
+  const secondAverage = secondCount > 0 ? secondSum / secondCount : 0;
+  const delta = secondAverage - firstAverage;
+  if (delta > 1) return "上升";
+  if (delta < -1) return "下降";
+  return "持平";
+}
+
+/** 速度曲线的无障碍摘要文本，供 svg 的 aria-label 使用。 */
+export function sparklineSummary(samples: number[]): string {
+  let validCount = 0;
+  for (const value of samples) if (Number.isFinite(value)) validCount++;
+  if (validCount === 0) return "速度曲线，暂无采样";
+  return `速度曲线，最近 ${validCount} 个采样，最高 ${peakSpeed(samples).toFixed(0)} 公里每小时，平均 ${windowAverage(samples).toFixed(0)} 公里每小时，整体${speedTrend(samples)}`;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Pencil, Trash2 } from "lucide-react";
+import { Copy, Pencil, Search, Trash2 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -12,6 +12,8 @@ import { formatDateTime, sanitizeTrackName } from "@/lib/file-name";
 import { getRepository } from "@/storage/local-repository";
 import type { SavedTrackMeta } from "@/storage/repository";
 import { useEditorStore } from "@/state/editor-store";
+import { filterSavedTracks } from "./track-filter";
+import { needsDiscardConfirmation } from "./discard-confirmation";
 
 
 /**
@@ -22,6 +24,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   const [items, setItems] = useState<SavedTrackMeta[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [query, setQuery] = useState("");
   const [confirming, setConfirming] = useState<string | null>(null);
   // 有待载入操作且当前有未保存编辑时，先确认再执行，避免丢失用户修改
   const [pending, setPending] = useState<{ label: string; run: () => void } | null>(null);
@@ -31,11 +34,12 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   const dirty = track !== savedSnapshot;
 
   const guardLoad = (label: string, run: () => void) => {
-    if (dirty && track.pieces.length > 1) setPending({ label, run });
+    if (needsDiscardConfirmation(dirty, track.pieces.length)) setPending({ label, run });
     else run();
   };
 
   const repository = useMemo(() => getRepository(), []);
+  const filteredItems = useMemo(() => filterSavedTracks(items, query), [items, query]);
   const reload = useCallback(async () => {
     try {
       setItems(await repository.list());
@@ -164,10 +168,23 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
               </li>
             ))}
           </ul>
-          <h3 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-muted-foreground">已保存赛道</h3>
+          <div className="mb-2 mt-6 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">已保存赛道</h3>
+            <label className="relative flex-1 max-w-[10rem]">
+              <Search className="pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="搜索赛道"
+                aria-label="搜索已保存赛道"
+                className="h-7 w-full rounded-md border bg-background pl-7 pr-2 text-xs outline-none focus:border-ring"
+              />
+            </label>
+          </div>
           <ul className="list-none">
           {items.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">还没有保存过赛道</li>}
-          {items.map((item) => (
+          {items.length > 0 && filteredItems.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">没有匹配的赛道</li>}
+          {filteredItems.map((item) => (
             <li key={item.id} className="flex items-center gap-3 border-b py-3 last:border-b-0">
               {item.thumbnail ? (
                 // eslint-disable-next-line @next/next/no-img-element -- 缩略图是本地生成的 data URL，不需要图片优化
