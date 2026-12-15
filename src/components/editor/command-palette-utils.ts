@@ -1,3 +1,6 @@
+import type { PieceDef } from "@/core/model/types";
+import { categoryLabel, pieceSearchText } from "@/lib/piece-format";
+
 /**
  * 把高亮下标钳制到当前结果范围。命令列表会随编辑状态变化（例如删除后动作变少），
  * 若不钳制，Enter 会从越界下标取到 undefined，看起来像失灵。
@@ -30,6 +33,13 @@ export interface PaletteCommand {
   disabled?: boolean;
   searchOnly?: boolean;
   searchText?: string;
+}
+
+/** 添加零件命令的搜索文本：动作名 + 零件库统一关键词（名称/id/家族/类别/高度）。 */
+export function addPieceCommandSearchText(def: PieceDef): string {
+  const label = `添加 ${def.name}`;
+  const detail = `${categoryLabel(def.category)} · ${def.id}`;
+  return `${label} ${detail} ${pieceSearchText(def)}`.toLocaleLowerCase();
 }
 
 /**

@@ -7,7 +7,7 @@ import type { PieceDef } from "@/core/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TURN_MODES, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
 import { categoryLabel } from "@/lib/piece-format";
-import { clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
+import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
 
 interface Command {
   id: string;
@@ -33,7 +33,7 @@ const ADD_PIECE_COMMANDS: Command[] = FIVE_LANE_PIECES.map((def: PieceDef) => {
     label,
     detail,
     keywords,
-    searchText: `${label} ${detail} ${keywords}`.toLocaleLowerCase(),
+    searchText: addPieceCommandSearchText(def),
     run: () => useEditorStore.getState().addPiece(def.id),
   };
 });

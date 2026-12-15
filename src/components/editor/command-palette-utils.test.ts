@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
+import { getCatalog } from "@/core/catalog";
+import { categoryLabel, heightLabel, toneLabel } from "@/lib/piece-format";
+import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
+
+describe("addPieceCommandSearchText", () => {
+  it("覆盖动作名、类别、家族与高度特征关键词", () => {
+    const def = getCatalog(5)[0]!;
+    const text = addPieceCommandSearchText(def);
+    expect(text).toContain(`添加 ${def.name}`.toLocaleLowerCase());
+    expect(text).toContain(def.id.toLocaleLowerCase());
+    expect(text).toContain(toneLabel(def.tone));
+    expect(text).toContain(categoryLabel(def.category));
+    expect(text).toContain(heightLabel(def));
+    const command = { id: `add-${def.id}`, searchText: text };
+    expect(filterPaletteCommands([command], categoryLabel(def.category))).toEqual([command]);
+    expect(filterPaletteCommands([command], heightLabel(def))).toEqual([command]);
+  });
+});
 
 describe("clampActiveIndex", () => {
   it("范围内保持不变", () => {
