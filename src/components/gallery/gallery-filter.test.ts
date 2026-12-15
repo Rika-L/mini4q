@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getCatalog } from "@/core/catalog";
+import { heightLabel } from "@/lib/piece-format";
 import { filterGalleryDefs, gallerySearchIndex } from "./gallery-filter";
 
 const defs = getCatalog(5);
@@ -22,6 +23,14 @@ describe("gallery filter", () => {
   it("支持类别中文与英文关键词", () => {
     expect(filterGalleryDefs(defs, "all", "弯道", index).length).toBeGreaterThan(0);
     expect(filterGalleryDefs(defs, "all", "corner", index).length).toBeGreaterThan(0);
+  });
+
+  it("支持按高度特征搜索", () => {
+    const featured = defs.find((def) => def.height.kind !== "flat");
+    expect(featured).toBeDefined();
+    if (!featured) return;
+    const found = filterGalleryDefs(defs, "all", heightLabel(featured), index).map((def) => def.id);
+    expect(found).toContain(featured.id);
   });
 
   it("组合类别与搜索词，无结果返回空数组", () => {
