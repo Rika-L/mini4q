@@ -1,7 +1,7 @@
 "use client";
 
 import { Camera, Gauge, Pause, Play, RotateCcw, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -23,12 +23,13 @@ function SpeedSparkline({ samples }: { samples: number[] }) {
   let max = 20;
   for (const value of samples) if (value > max) max = value;
   const step = width / (samples.length - 1);
-  let path = "";
+  const segments = new Array<string>(samples.length);
   for (let index = 0; index < samples.length; index++) {
     const x = index * step;
     const y = height - (samples[index]! / max) * (height - 2) - 1;
-    path += `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)} `;
+    segments[index] = `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
   }
+  const path = segments.join(" ");
   return (
     <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
       role="img" aria-label="最近速度曲线">
@@ -58,12 +59,21 @@ export function FreeBodyControls() {
   const resetParams = useFreeBodySimStore((state) => state.resetParams);
   const [showTuning, setShowTuning] = useState(false);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+  }, []);
 
   const copyParams = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(params, null, 2));
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1500);
     } catch {
       setCopied(false);
     }
