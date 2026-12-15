@@ -89,6 +89,7 @@ export function layoutLabels(
     let textWidth = measuredWidths.get(text);
     if (textWidth === undefined) {
       textWidth = measure(text);
+      if (!Number.isFinite(textWidth) || textWidth < 0) textWidth = 0;
       measuredWidths.set(text, textWidth);
     }
     const w = textWidth + 16;

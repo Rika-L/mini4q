@@ -1,6 +1,8 @@
 > 本文件记录项目的分步开发计划，每完成一步勾选一项。步骤按「每一步都能独立运行、独立提交」划分，步内每个独立功能单独提交一次。
 > 开发进度页面（`/progress`）从本文件读取勾选状态。
 
+> 迭代明细日志已按每 100 条拆分到 `docs/iterations/`（`iterations-001-100.md` 等），`/progress` 现在从这些日志读取进度；本文件保留合并后的历史清单。后续新增迭代请写入 `docs/iterations/` 下当前最后一个文件，满 100 条再新建一个。
+
 ## 开发计划
 
 - [x] S0. 仓库与计划：初始化 Git，写入设计文档与本计划
@@ -475,3 +477,5 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S418. 导出相机同样使用安全留白：S416 只修了 imageLayout 的尺寸，renderTrackImage 仍把原始 padding 传给 fitCamera，NaN 会生成 NaN 变换；现在按同一规则钳制后传给相机，并抽取 canvas stub 增加 NaN 变换回归。10 项导出测试与 tsc 通过。
 - [x] S419. 导出尺寸口径统一：S418 的 renderTrackImage 用原始 width 计算安全 padding，width 本身为 NaN 时仍会与 imageLayout 不一致；抽出 safeImageSize 让两处共享同一钳制结果，并补 NaN width 的相机变换回归。10 项导出测试与 tsc 通过。
 - [x] S420. 下载临时资源可靠清理：download helpers 原先在 click 抛错时可能留下 DOM 链接或不释放 object URL；抽出 clickDownloadLink 用 try/finally 移除节点，并在 downloadBlob 的 finally 中安排 revoke。新增 2 项 DOM 契约测试，tsc 通过。
+- [x] S421. 标签测量非法值退化为最小宽度：layoutLabels 直接信任 measure(text) 的结果，NaN/Infinity/负值会生成无法放置的矩形；现在把非法宽度钳为 0（最小标签宽 16px），并新增三种异常测量回归。7 项标签测试与 tsc 通过。
+- [x] S422. 迭代日志分文件：把 development-plan.md 的逐次迭代记录拆分到 docs/iterations/（每 100 条一个文件），新增 parseIterations 让 /progress 从分文件日志读取进度，补充 DOM/解析回归并更新 README。相关 12 项测试、tsc 与生产构建通过。

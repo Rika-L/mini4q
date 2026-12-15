@@ -74,4 +74,17 @@ describe("难点说明标签布局", () => {
     layoutLabels(items, countingMeasure, []);
     expect(measured).toEqual(["重复标签"]);
   });
+
+  it("测量结果非法时退化为最小标签宽度", () => {
+    for (const badMeasure of [() => Number.NaN, () => Number.POSITIVE_INFINITY, () => -100]) {
+      const [box] = layoutLabels(
+        [{ text: "异常", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } }],
+        badMeasure,
+        [],
+      );
+      expect(box.rect.w).toBe(16);
+      expect(Number.isFinite(box.rect.x)).toBe(true);
+      expect(Number.isFinite(box.rect.y)).toBe(true);
+    }
+  });
 });

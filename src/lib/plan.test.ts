@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePlan } from "./plan";
+import { parseIterations, parsePlan } from "./plan";
 
 const markdown = `# 项目
 
@@ -34,5 +34,27 @@ describe("parsePlan", () => {
     const plan = parsePlan("## 开发计划\r\n\r\n- [x] S0. 第一步\r\n");
     expect(plan.items).toHaveLength(1);
     expect(plan.items[0].done).toBe(true);
+  });
+});
+
+describe("parseIterations", () => {
+  it("解析多份迭代日志，按文件顺序合并所有迭代记录", () => {
+    const first = "# 迭代记录\n\n- [x] S1. 第一步\n- [ ] S2. 第二步\n";
+    const second = "# 迭代记录\n\n- [x] S3. 第三步\n";
+    expect(parseIterations([first, second])).toEqual({
+      items: [
+        { id: "S1", title: "第一步", done: true },
+        { id: "S2", title: "第二步", done: false },
+        { id: "S3", title: "第三步", done: true },
+      ],
+      doneCount: 2,
+      totalCount: 3,
+    });
+  });
+
+  it("忽略标题、空行与说明文字，兼容 Windows 换行", () => {
+    const markdown = "# 迭代记录\r\n\r\n> 说明文字\r\n\r\n- [x] S9. 某次迭代\r\n";
+    const plan = parseIterations([markdown]);
+    expect(plan.items).toEqual([{ id: "S9", title: "某次迭代", done: true }]);
   });
 });
