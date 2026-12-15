@@ -474,56 +474,59 @@ function pointInTriangle2D(x: number, z: number, triangle: Triangle): boolean {
 function closestPointOnTriangle(point: Vec3, triangle: Triangle): Vec3 {
   const out = closestPointScratch;
   // 内联向量减法：该函数随墙面三角形逐次调用，避免每个调用分配 4~5 个临时向量。
-  const abx = triangle.b.x - triangle.a.x;
-  const aby = triangle.b.y - triangle.a.y;
-  const abz = triangle.b.z - triangle.a.z;
-  const acx = triangle.c.x - triangle.a.x;
-  const acy = triangle.c.y - triangle.a.y;
-  const acz = triangle.c.z - triangle.a.z;
-  const apx = point.x - triangle.a.x;
-  const apy = point.y - triangle.a.y;
-  const apz = point.z - triangle.a.z;
+  const vertexA = triangle.a;
+  const vertexB = triangle.b;
+  const vertexC = triangle.c;
+  const abx = vertexB.x - vertexA.x;
+  const aby = vertexB.y - vertexA.y;
+  const abz = vertexB.z - vertexA.z;
+  const acx = vertexC.x - vertexA.x;
+  const acy = vertexC.y - vertexA.y;
+  const acz = vertexC.z - vertexA.z;
+  const apx = point.x - vertexA.x;
+  const apy = point.y - vertexA.y;
+  const apz = point.z - vertexA.z;
   const d1 = abx * apx + aby * apy + abz * apz;
   const d2 = acx * apx + acy * apy + acz * apz;
-  if (d1 <= 0 && d2 <= 0) return copyInto(out, triangle.a);
-  const bpx = point.x - triangle.b.x;
-  const bpy = point.y - triangle.b.y;
-  const bpz = point.z - triangle.b.z;
+  if (d1 <= 0 && d2 <= 0) return copyInto(out, vertexA);
+  const bpx = point.x - vertexB.x;
+  const bpy = point.y - vertexB.y;
+  const bpz = point.z - vertexB.z;
   const d3 = abx * bpx + aby * bpy + abz * bpz;
   const d4 = acx * bpx + acy * bpy + acz * bpz;
-  if (d3 >= 0 && d4 <= d3) return copyInto(out, triangle.b);
+  if (d3 >= 0 && d4 <= d3) return copyInto(out, vertexB);
   const vc = d1 * d4 - d3 * d2;
   if (vc <= 0 && d1 >= 0 && d3 <= 0) {
     const v = d1 / (d1 - d3);
-    out.x = triangle.a.x + abx * v; out.y = triangle.a.y + aby * v; out.z = triangle.a.z + abz * v;
+    out.x = vertexA.x + abx * v; out.y = vertexA.y + aby * v; out.z = vertexA.z + abz * v;
     return out;
   }
-  const cpx = point.x - triangle.c.x;
-  const cpy = point.y - triangle.c.y;
-  const cpz = point.z - triangle.c.z;
+  const cpx = point.x - vertexC.x;
+  const cpy = point.y - vertexC.y;
+  const cpz = point.z - vertexC.z;
   const d5 = abx * cpx + aby * cpy + abz * cpz;
   const d6 = acx * cpx + acy * cpy + acz * cpz;
-  if (d6 >= 0 && d5 <= d6) return copyInto(out, triangle.c);
+  if (d6 >= 0 && d5 <= d6) return copyInto(out, vertexC);
   const vb = d5 * d2 - d1 * d6;
   if (vb <= 0 && d2 >= 0 && d6 <= 0) {
     const w = d2 / (d2 - d6);
-    out.x = triangle.a.x + acx * w; out.y = triangle.a.y + acy * w; out.z = triangle.a.z + acz * w;
+    out.x = vertexA.x + acx * w; out.y = vertexA.y + acy * w; out.z = vertexA.z + acz * w;
     return out;
   }
   const va = d3 * d6 - d5 * d4;
   if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
     const w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
-    out.x = triangle.b.x + (triangle.c.x - triangle.b.x) * w;
-    out.y = triangle.b.y + (triangle.c.y - triangle.b.y) * w;
-    out.z = triangle.b.z + (triangle.c.z - triangle.b.z) * w;
+    out.x = vertexB.x + (vertexC.x - vertexB.x) * w;
+    out.y = vertexB.y + (vertexC.y - vertexB.y) * w;
+    out.z = vertexB.z + (vertexC.z - vertexB.z) * w;
     return out;
   }
   const denom = 1 / (va + vb + vc);
   const v = vb * denom;
   const w = vc * denom;
-  out.x = triangle.a.x + abx * v + acx * w;
-  out.y = triangle.a.y + aby * v + acy * w;
-  out.z = triangle.a.z + abz * v + acz * w;
+  out.x = vertexA.x + abx * v + acx * w;
+  out.y = vertexA.y + aby * v + acy * w;
+  out.z = vertexA.z + abz * v + acz * w;
   return out;
 }
 
