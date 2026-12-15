@@ -35,6 +35,14 @@ describe("formatRecentEvents", () => {
     expect(formatRecentEvents(events)).toEqual(["unknown@3.0s", "落地@0.0s"]);
   });
 
+  it("极大有限时间保持定点格式，不输出科学计数法", () => {
+    const events = [{ t: Number.MAX_VALUE, type: "wall" }] as never;
+    const [line] = formatRecentEvents(events);
+    expect(line).toContain("@");
+    expect(line).not.toMatch(/e[+-]/i);
+    expect(line).toMatch(/@\d+\.0s$/);
+  });
+
   it("持久化数据中的数组本身损坏时不读取属性，也不渲染坏项", () => {
     expect(formatRecentEvents(42 as never, 3)).toEqual([]);
     expect(formatRecentEvents(null as never, 3)).toEqual([]);

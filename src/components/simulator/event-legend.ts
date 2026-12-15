@@ -1,6 +1,13 @@
 import type { SpeedMarker } from "@/state/sim-freebody-store";
 import type { VehicleEvent } from "@/sim3d/freebody-types";
 
+/** toFixed 对 |value| >= 1e21 返回科学计数法；事件日志先钳到定点格式可靠范围。 */
+const MAX_EVENT_TIME = 1e15;
+
+function formatEventTime(time: number): string {
+  return Math.min(Math.max(time, 0), MAX_EVENT_TIME).toFixed(1);
+}
+
 /** 速度曲线事件标记的图例：颜色、中文标签与展示顺序共用一份定义。 */
 export const EVENT_LEGEND: Array<{ type: SpeedMarker["type"]; label: string; color: string }> = [
   { type: "wall", label: "蹭墙", color: "#2563eb" },
@@ -33,7 +40,7 @@ export function formatRecentEvents(events: VehicleEvent[], limit = 3): string[] 
     const event = events[index];
     if (!event || typeof event !== "object" || typeof event.type !== "string") continue;
     const time = Number.isFinite(event.t) ? event.t : 0;
-    result.push(`${eventLabel(event.type) ?? event.type}@${time.toFixed(1)}s`);
+    result.push(`${eventLabel(event.type) ?? event.type}@${formatEventTime(time)}s`);
   }
   return result;
 }
