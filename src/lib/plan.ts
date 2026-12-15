@@ -31,12 +31,19 @@ const ITEM_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
  * 导致进度页在超过 1000 条后顺序错乱。
  */
 export function sortIterationFiles(names: string[]): string[] {
+  const startOf = (name: string) => {
+    const cached = startCache.get(name);
+    if (cached !== undefined) return cached;
+    const start = Number(/^iterations-(\d+)-/.exec(name)?.[1] ?? 0);
+    startCache.set(name, start);
+    return start;
+  };
   return [...names].sort((a, b) => {
-    const startA = Number(/^iterations-(\d+)-/.exec(a)?.[1] ?? 0);
-    const startB = Number(/^iterations-(\d+)-/.exec(b)?.[1] ?? 0);
-    return startA - startB || a.localeCompare(b);
+    return startOf(a) - startOf(b) || a.localeCompare(b);
   });
 }
+
+const startCache = new Map<string, number>();
 
 export function parsePlan(markdown: string): Plan {
   const lines = markdown.split(/\r?\n/);

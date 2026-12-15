@@ -115,6 +115,14 @@ describe("sortIterationFiles", () => {
     expect(sortIterationFiles(names)[0]).toBe("iterations-501-600.md");
     expect(names[0]).toBe("iterations-501-600.md");
   });
+
+  it("多份文件重复比较后仍按数值起点与名称稳定排序", () => {
+    const names = Array.from({ length: 32 }, (_, index) => `iterations-${index * 10 + 1}-${index * 10 + 10}.md`);
+    const shuffled = names.toReversed();
+    expect(sortIterationFiles(shuffled)).toEqual(names);
+    expect(sortIterationFiles(shuffled)).toEqual(names);
+    expect(shuffled).toEqual(names.toReversed());
+  });
 });
 
 describe("latestIterationId", () => {
