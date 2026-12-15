@@ -436,6 +436,9 @@ function addSupport(builder: VisualMeshBuilder, from: Vec3, to: Vec3, rgb: RGB):
  * three.js 用 y 轴向上，因此 (x, z, y) × VISUAL_UNIT_SCALE，与 Canvas 投影保持同向。
  */
 export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
+  // 场景可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键，
+  // 也读不到 ground/faces。返回稳定的空几何，避免三个渲染入口同时中断。
+  if (!scene || typeof scene !== "object" || Array.isArray(scene)) return EMPTY_GEOMETRY;
   const cached = geometryCache.get(scene);
   if (cached) return cached;
   const ground = new VisualMeshBuilder("ground", { renderOrder: -1 });
@@ -558,6 +561,12 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   geometryCache.set(scene, result);
   return result;
 }
+
+/** 畸形场景的共享空几何：无网格、零包围盒，渲染入口可直接消费。 */
+const EMPTY_GEOMETRY: VisualGeometry = {
+  meshes: [],
+  bounds: { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, maxZ: 0 },
+};
 
 /** 场景对象不可变；缩略图尺寸变化与多视图共用时无需重复构建三角网格。 */
 const geometryCache = new WeakMap<KLVisualScene, VisualGeometry>();
