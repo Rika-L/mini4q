@@ -42,7 +42,9 @@ const SEAM_PORT_PAIRS = [[0, 1], [1, 0], [0, 0], [1, 1]] as const;
 function joinedSeams(layout: TrackLayout): JoinedSeam[] {
   const cached = joinedSeamsCache.get(layout);
   if (cached) return cached;
-  const pieces = layout.pieces;
+  // 布局可能来自损坏的导入/持久化数据；模块容器不是数组时按没有接缝处理，
+  // 否则下面的 length/索引会抛 TypeError 中断整张画布重绘。
+  const pieces = Array.isArray(layout?.pieces) ? layout.pieces : [];
   const seams: JoinedSeam[] = [];
   for (let i = 0; i + 1 < pieces.length; i++) {
     const from = pieces[i]!;
@@ -124,7 +126,9 @@ export function getPlanPieceGeometry(layout: TrackLayout): Map<string, PlanPiece
   const moduleById = new Map(solved.modules.map((module) => [module.id, module]));
   const geometry = new Map<string, PlanPieceGeometry>();
 
-  for (const piece of layout.pieces) {
+  // 损坏的布局容器按没有模块处理，让标注绘制退化为空但不中断整张画布。
+  const pieces = Array.isArray(layout?.pieces) ? layout.pieces : [];
+  for (const piece of pieces) {
     const uid = piece.piece.uid;
     const module = moduleById.get(uid);
     // 求解结果可能来自损坏/旧版数据；中心线容器不是数组时按没有中点处理，避免 length/下标抛错。
@@ -319,8 +323,9 @@ function familyCatalog(layout: TrackLayout): Record<string, KLCatalogDef> {
   const cached = familyCatalogCache.get(layout);
   if (cached) return cached;
   const tones = new Map<string, string>();
-  for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
-    const piece = layout.pieces[pieceIndex]!;
+  const pieces = Array.isArray(layout?.pieces) ? layout.pieces : [];
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const piece = pieces[pieceIndex]!;
     const id = piece.def?.kunlunId ?? (piece.def && kunlunMatch(piece.def.id)?.id);
     if (id && piece.def?.tone) tones.set(id, piece.def.tone);
   }
