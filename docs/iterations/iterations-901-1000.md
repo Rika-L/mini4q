@@ -95,3 +95,4 @@
 - [x] S994. 拖拽起点容忍非有限指针坐标：beginDrag 未校验 world 的 x/y，NaN/Infinity 污染 drag.origin 与落盘 free 位姿；非法按下直接拒绝，补 1 项测试、core+state 2363 项测试与 tsc 通过。
 - [x] S996. 多选统计容忍损坏的选区容器：computeSelectionStats 对畸形 indices/pieces 遍历取下标抛 TypeError 中断统计卡片；非法容器返回零值统计，补 1 项测试、组件与 render2d 324 项测试及 tsc 通过。
 - [x] S999. 跨层排序容忍损坏交截面：orderCrossingFaces 对 null 面点容器或非有限坐标读 length/.x 抛错或混入 NaN 区域；跳过坏面与坏点，补 2 项测试、jiangmen 1538 项测试与 tsc 通过。
+- [x] S997. 吸附容忍缺失的拖动端口：snapFreePose 对 null/原始值 entry/exit 端口解引用 x 抛 TypeError；缺失端口按原点与水平朝向降级，补 1 项测试、core+state 2364 项测试与 tsc 通过。
