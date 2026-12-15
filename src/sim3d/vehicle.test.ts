@@ -120,6 +120,30 @@ describe("lane-free vehicle physics", () => {
     expect(internals.lastLandingEvent).toBe(-Infinity);
   });
 
+  it("reset 忽略非有限重生位姿，避免整车状态永久变成 NaN", () => {
+    const vehicle = new VehicleSimulation(boxScene());
+    const spawn = { x: 1, y: 0.045, z: 2 };
+    vehicle.reset(spawn, 0);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      vehicle.reset({ ...spawn, x: bad }, 0);
+      expect(vehicle.getState().position.x).toBe(spawn.x);
+      vehicle.reset({ ...spawn, y: bad }, 0);
+      expect(vehicle.getState().position.y).toBe(spawn.y);
+      vehicle.reset({ ...spawn, z: bad }, 0);
+      expect(vehicle.getState().position.z).toBe(spawn.z);
+      vehicle.reset(spawn, bad);
+      expect(vehicle.getState().yaw).toBe(0);
+    }
+    const state = vehicle.getState();
+    expect(Number.isFinite(state.position.x + state.position.y + state.position.z + state.yaw)).toBe(true);
+    vehicle.setPlaying(true);
+    for (let frame = 0; frame < 60; frame++) vehicle.update(1 / 60);
+    const after = vehicle.getState();
+    expect(Number.isFinite(after.distance)).toBe(true);
+    expect(Number.isFinite(after.position.x + after.position.y + after.position.z)).toBe(true);
+    expect(Number.isFinite(after.yaw + after.yawRate + after.speed)).toBe(true);
+  });
+
   it("reports the true impact speed in landing events", () => {
     const scene = boxScene();
     const vehicle = new VehicleSimulation(scene);

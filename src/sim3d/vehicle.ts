@@ -378,12 +378,21 @@ export class VehicleSimulation {
   }
 
   reset(position: Vec3, yaw: number): void {
-    this.spawn = { position: { ...position }, yaw };
+    // 重生位姿可能来自外部传入的调试数据/异常状态；非有限坐标会让整车状态
+    // 永久变成 NaN。非法分量回退到上一有效重生点，首次则回退到默认原点。
+    const fallback = this.spawn ?? { position: { x: 0, y: RIDE_HEIGHT, z: 0 }, yaw: 0 };
+    const safePosition: Vec3 = {
+      x: Number.isFinite(position.x) ? position.x : fallback.position.x,
+      y: Number.isFinite(position.y) ? position.y : fallback.position.y,
+      z: Number.isFinite(position.z) ? position.z : fallback.position.z,
+    };
+    const safeYaw = Number.isFinite(yaw) ? yaw : fallback.yaw;
+    this.spawn = { position: { ...safePosition }, yaw: safeYaw };
     this.braking = false;
     this.state = {
-      position: { ...position },
+      position: { ...safePosition },
       velocity: { x: 0, y: 0, z: 0 },
-      yaw,
+      yaw: safeYaw,
       yawRate: 0,
       pitch: 0,
       roll: 0,
@@ -394,7 +403,7 @@ export class VehicleSimulation {
       time: 0,
       uid: null,
       laneIndex: null,
-      surfaceY: position.y - RIDE_HEIGHT,
+      surfaceY: safePosition.y - RIDE_HEIGHT,
       guideYawDelta: 0,
       wallVelocityYawDelta: 0,
       wallTangentYawDelta: 0,
