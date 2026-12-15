@@ -42,16 +42,19 @@ export const SCENE_BACKGROUND = "#101b2b";
 type Vec3 = [number, number, number];
 
 /** 包围盒中心（地台与相机的注视点） */
-function boundsCenter(bounds: FaceBounds): Vec3 {
+export function boundsCenter(bounds: FaceBounds): Vec3 {
   return [(bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2];
 }
 
 /** 根据赛道占地计算相机初始位置：整条赛道完整进入画面 */
-function initialCamera(bounds: FaceBounds, target: Vec3, archHeading?: number): Vec3 {
+export function initialCamera(bounds: FaceBounds, target: Vec3, archHeading?: number): Vec3 {
   const width = Math.max(1.2, bounds.maxX - bounds.minX);
   const depth = Math.max(1.2, bounds.maxZ - bounds.minZ);
-  // 按占地对角线取景：45° FOV 下留出约 20% 边距，赛道不会被裁掉
-  const distance = (Math.hypot(width, depth) / 2 / Math.tan((45 * Math.PI) / 360)) * 1.2;
+  // 高度也计入取景半径：高坡/拱桥的顶点原本落在 45° FOV 之外。
+  // 水平占地仍决定主要距离；额外抬高相机后，沿同一视线后退相同高度，
+  // 保证垂直取景不会随赛道变高而收紧。
+  const height = Math.max(0, bounds.maxY);
+  const distance = (Math.hypot(width, depth, height) / 2 / Math.tan((45 * Math.PI) / 360)) * 1.2 + height;
   const [cx, cy, cz] = target;
   if (archHeading !== undefined) {
     // 圆拱朝向两个端口所在的一面。从拱脚外侧取景，能同时看见拱面和后方贴地车道。
