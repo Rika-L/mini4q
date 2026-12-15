@@ -14,7 +14,7 @@ import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d
 import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
 import { EVENT_LEGEND, eventColor, formatRecentEvents } from "./event-legend";
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
-import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
+import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, safeSpeedSamples, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "orbit", label: "环绕" },
@@ -25,21 +25,22 @@ const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
 export function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
   const height = 32;
+  const safeSamples = safeSpeedSamples(samples);
   // 标记来自持久化/导入数据；容器损坏时按空标记处理，避免整块控制面板渲染失败。
   const safeMarkers = Array.isArray(markers) ? markers : [];
-  if (countFiniteSamples(samples) < MIN_SPARKLINE_SAMPLES) {
+  if (countFiniteSamples(safeSamples) < MIN_SPARKLINE_SAMPLES) {
     return <div className="mt-1.5 h-8 rounded bg-secondary/40" role="img" aria-label="速度曲线采样中" />;
   }
-  const scale = sparklineScale(samples, width);
-  const path = sparklinePath(samples, width, height, scale);
+  const scale = sparklineScale(safeSamples, width);
+  const path = sparklinePath(safeSamples, width, height, scale);
   return (
     <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
-      role="img" aria-label={sparklineSummary(samples)}>
+      role="img" aria-label={sparklineSummary(safeSamples)}>
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
       {safeMarkers.map((marker, index) => {
         // 标记可能来自持久化/导入数据；空项或基本类型不能进入坐标计算，否则整块控制面板会渲染失败。
         if (!marker || typeof marker !== "object") return null;
-        const point = markerSparklinePoint(marker.index, samples, height, scale, eventColor, marker.type);
+        const point = markerSparklinePoint(marker.index, safeSamples, height, scale, eventColor, marker.type);
         if (!point) return null;
         return <circle key={`${marker.index}-${marker.type}-${index}`} cx={point.x} cy={point.y} r={2} fill={point.color} vectorEffect="non-scaling-stroke" />;
       })}

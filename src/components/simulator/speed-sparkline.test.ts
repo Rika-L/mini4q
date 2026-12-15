@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SpeedSparkline } from "./freebody-controls";
-import { averageSpeedKmh, countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
+import { averageSpeedKmh, countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, safeSpeedSamples, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
 
 describe("SpeedSparkline", () => {
   it("持久化数据里的空标记不会让曲线渲染抛错", () => {
@@ -18,6 +18,23 @@ describe("SpeedSparkline", () => {
     const html = renderToStaticMarkup(SpeedSparkline({ samples, markers: null as never }));
     expect(html).toContain("<path");
     expect(html).not.toContain("<circle");
+  });
+
+  it("采样容器损坏时降级为空曲线，不让控制面板渲染失败", () => {
+    expect(() => renderToStaticMarkup(SpeedSparkline({ samples: 42 as never, markers: [] }))).not.toThrow();
+    const html = renderToStaticMarkup(SpeedSparkline({ samples: null as never, markers: [] }));
+    expect(html).toContain("速度曲线采样中");
+    expect(html).not.toContain("<path");
+  });
+});
+
+describe("safeSpeedSamples", () => {
+  it("数组原样返回，非数组或缺失按空窗口处理", () => {
+    const samples = [1, Number.NaN, 2];
+    expect(safeSpeedSamples(samples)).toBe(samples);
+    expect(safeSpeedSamples(null)).toEqual([]);
+    expect(safeSpeedSamples(undefined)).toEqual([]);
+    expect(safeSpeedSamples({ length: 2 } as never)).toEqual([]);
   });
 });
 

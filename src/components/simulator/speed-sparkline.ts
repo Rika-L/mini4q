@@ -3,6 +3,11 @@ export const MIN_SPARKLINE_SAMPLES = 2;
 
 import { formatSample, safeToFixedDigits } from "./sample-format";
 
+/** 采样容器来自持久化/外部上报；非数组时按空窗口处理，避免迭代或索引取值时崩溃。 */
+export function safeSpeedSamples(samples: number[] | null | undefined): number[] {
+  return Array.isArray(samples) ? samples : [];
+}
+
 /** 量程下限，避免低速时把少量采样放大成剧烈波动。 */
 export const SPARKLINE_MIN_MAX = 20;
 
