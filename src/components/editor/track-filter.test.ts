@@ -45,4 +45,10 @@ describe("filterSavedTracks", () => {
     expect(filterSavedTracks(damaged, "2026-01-05").map((item) => item.id)).toEqual(["null-name"]);
     expect(filterSavedTracks(damaged, "数字时间").map((item) => item.id)).toEqual(["numeric-time"]);
   });
+
+  it("损坏记录里的空项不会让搜索抛错，也不会匹配出幽灵结果", () => {
+    const damaged = [null, undefined, { id: "ok", name: "正常", updatedAt: "2026-01-06T00:30:00" }] as unknown as SavedTrackMeta[];
+    expect(() => filterSavedTracks(damaged, "正常")).not.toThrow();
+    expect(filterSavedTracks(damaged, "正常").map((item) => item.id)).toEqual(["ok"]);
+  });
 });

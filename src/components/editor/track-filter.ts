@@ -3,6 +3,9 @@ import { localDateTimeParts, pad2 } from "@/lib/file-name";
 
 /** 搜索文本包含名称与本地化的更新时间，便于按日期找旧赛道。 */
 function searchText(item: SavedTrackMeta): string {
+  // 存储层可能残留 null/undefined 或基本类型项；先判定对象再读字段，
+  // 否则单个坏记录会让整个列表搜索抛错。
+  if (!item || typeof item !== "object") return "";
   // 本地数据库可能残留旧版本或损坏的记录，字段类型不一定仍是声明的 string；
   // 搜索时统一按字符串读取，避免模板拼接对 null/undefined 抛错而让整个列表崩溃。
   const name = typeof item.name === "string" ? item.name : "";
@@ -22,5 +25,5 @@ function searchText(item: SavedTrackMeta): string {
 export function filterSavedTracks(items: SavedTrackMeta[], query: string): SavedTrackMeta[] {
   const normalized = query.trim().toLocaleLowerCase();
   if (!normalized) return items;
-  return items.filter((item) => searchText(item).includes(normalized));
+  return items.filter((item) => !!item && searchText(item).includes(normalized));
 }
