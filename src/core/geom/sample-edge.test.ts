@@ -299,6 +299,14 @@ describe("几何采样边界", () => {
     expect(entryZFromExit(slope, 100, true)).toBe(200);
   });
 
+  it("反接落地断崖的入口高度等于出口高度", () => {
+    const groundDrop: HeightSpec = { kind: "drop", height: 0 };
+    // 正接永远落到地面 0
+    expect(entryZFromExit(groundDrop, 500)).toBe(0);
+    // 反接高差为 0（入口与出口同高），出口接在 500mm 的节点时入口应为 500
+    expect(entryZFromExit(groundDrop, 500, true)).toBe(500);
+  });
+
   it("高度剖面容器损坏时反接高度计算按平坦路面处理", () => {
     for (const bad of [null, undefined, 42, "bad"] as never[]) {
       expect(reverseHeightAt(bad, 0.5, 100)).toBe(0);

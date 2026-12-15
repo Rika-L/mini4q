@@ -400,7 +400,9 @@ export function heightDelta(height: HeightSpec, entryZ: number, reverse = false)
  * 落到地面的断崖出口恒为 0，无法反推，按地面处理。
  */
 export function entryZFromExit(height: HeightSpec, exitZ: number, reverse = false): number {
-  if (isGroundDrop(height)) return 0;
+  // 正接落地断崖出口恒为 0，无法反推，按地面处理；
+  // 反接落地断崖高度不变（见 heightDelta 的 reverse 分支），入口应与出口同高。
+  if (isGroundDrop(height) && !reverse) return 0;
   const delta = heightAt(height, 1, 0);
   return reverse ? exitZ + delta : exitZ - delta;
 }
