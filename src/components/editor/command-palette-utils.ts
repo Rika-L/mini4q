@@ -9,6 +9,23 @@ export function clampActiveIndex(active: number, length: number): number {
   return index >= length ? length - 1 : index;
 }
 
+/**
+ * 从当前高亮项沿方向找下一个可用项；跳过 disabled，到末尾回绕。
+ * current 可能是列表收缩前的旧下标，先钳到当前范围再从它出发，
+ * 否则取模会落到与用户预期无关的位置。全是禁用项时保持原位。
+ */
+export function nextEnabledIndex<T extends { disabled?: boolean }>(current: number, step: number, items: T[]): number {
+  const length = items.length;
+  if (length === 0) return 0;
+  const direction = step >= 0 ? 1 : -1;
+  const start = clampActiveIndex(current, length);
+  for (let offset = 1; offset <= length; offset++) {
+    const next = ((start + direction * offset) % length + length) % length;
+    if (!items[next]?.disabled) return next;
+  }
+  return start;
+}
+
 export interface PaletteCommand {
   disabled?: boolean;
   searchOnly?: boolean;

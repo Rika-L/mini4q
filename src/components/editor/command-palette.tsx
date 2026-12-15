@@ -7,7 +7,7 @@ import type { PieceDef } from "@/core/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TURN_MODES, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
 import { categoryLabel } from "@/lib/piece-format";
-import { clampActiveIndex, filterPaletteCommands } from "./command-palette-utils";
+import { clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
 
 interface Command {
   id: string;
@@ -159,13 +159,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
 
   const moveActive = (step: number) => {
     if (results.length === 0) return;
-    setActive((current) => {
-      for (let offset = 1; offset <= results.length; offset++) {
-        const next = (current + step * offset + results.length * Math.abs(step)) % results.length;
-        if (!results[next]?.disabled) return next;
-      }
-      return current;
-    });
+    setActive((current) => nextEnabledIndex(current, step, results));
   };
 
   const handleOpenChange = (next: boolean) => {

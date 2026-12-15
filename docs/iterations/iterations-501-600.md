@@ -1,3 +1,4 @@
+- [x] S526. 命令面板导航先钳制旧下标：结果列表随查询收缩后，方向键用旧的高亮下标取模会跳到无关位置；抽出 nextEnabledIndex 先钳到当前范围再跳过禁用项回绕，10 项工具测试与 tsc 通过。
 - [x] S525. 多选辅助 uid 防御非法选区端点：选区 anchor/head 为小数、越界或非有限值时，连续区间循环会读到 pieces 之外的 undefined 并在取 uid 时抛错；现在端点统一向下取整并钳到合法范围，4 项选区测试与 tsc 通过。
 - [x] S524. Canvas 滚轮非法 delta 防御：deltaY 为 NaN/无穷时缩放倍率变 NaN，clampCanvasZoom 回退到最小缩放导致视角突然跳远；新增 wheelZoomFactor 非法值返回 1（不缩放）并统一限幅，8 项视角测试与 tsc 通过。
 - [x] S523. 零件库筛选逻辑提取为纯函数：分组与搜索内联在组件中难以覆盖，且只匹配名称/id/高度；抽出 pieceSearchIndex 与 groupPiecesByCategory 并加入类别/家族关键词匹配，3 项筛选测试与 tsc 通过。

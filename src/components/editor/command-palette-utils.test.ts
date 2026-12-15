@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampActiveIndex, filterPaletteCommands } from "./command-palette-utils";
+import { clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
 
 describe("clampActiveIndex", () => {
   it("范围内保持不变", () => {
@@ -44,5 +44,32 @@ describe("filterPaletteCommands", () => {
 
   it("无匹配时返回空数组", () => {
     expect(filterPaletteCommands(commands, "不存在")).toEqual([]);
+  });
+});
+
+describe("nextEnabledIndex", () => {
+  const items = [
+    { id: "a" },
+    { id: "b", disabled: true },
+    { id: "c" },
+    { id: "d", disabled: true },
+  ];
+
+  it("跳过禁用项并在两端回绕", () => {
+    expect(nextEnabledIndex(0, 1, items)).toBe(2);
+    expect(nextEnabledIndex(2, 1, items)).toBe(0);
+    expect(nextEnabledIndex(2, -1, items)).toBe(0);
+    expect(nextEnabledIndex(0, -1, items)).toBe(2);
+  });
+
+  it("旧下标越界时先钳制再移动", () => {
+    expect(nextEnabledIndex(99, 1, items)).toBe(0);
+    expect(nextEnabledIndex(-1, 1, items)).toBe(2);
+  });
+
+  it("列表为空或全部禁用时返回安全下标", () => {
+    expect(nextEnabledIndex(3, 1, [])).toBe(0);
+    const allDisabled = items.map((item) => ({ ...item, disabled: true }));
+    expect(nextEnabledIndex(0, 1, allDisabled)).toBe(0);
   });
 });
