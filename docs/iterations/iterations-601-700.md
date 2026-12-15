@@ -1,3 +1,4 @@
+- [x] S641. 赛道列表按解析时间排序：sortByNewest 直接 localeCompare 原始 updatedAt 字符串，遇到非 ISO 或损坏时间会按字典序乱排且可能压在有效记录之前；改为 Date.parse 后按数值降序、非法时间沉底并保持原顺序，补 14 项存储测试与 tsc 通过。
 - [x] S640. 十六进制颜色严格解析：hexToRgb 用 parseInt("#1e-93b") 等残缺/混入符号的字符串会被宽松解析成错误颜色，地图配色静默偏色；改为校验 #rrggbb 全六位并逐位解析，非法输入回退黑色，补 3 项颜色与 12 项下游渲染测试，tsc 通过。
 - [x] S639. 混色缓存键忽略颜色大小写：mixColor 把原始十六进制字符串直接拼进缓存键，#FFFFFF 与 #ffffff 会占两个 4096 容量槽位并做重复解析；缓存键统一 toLowerCase，补等价颜色共享缓存回归，21 项几何/颜色测试与 tsc 通过。
 - [x] S638. 吸附提示绘制跳过非有限坐标：drawTrack 信任 snapPoints/snapPoint/snapHints，NaN/Infinity 进入 ctx.arc/fillText 会抛 IndexSizeError 并让编辑画布空白；绘制前过滤非有限点，补 mock context 回归，70 项 render2d 测试与 tsc 通过。
