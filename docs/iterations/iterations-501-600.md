@@ -37,3 +37,4 @@
 - [x] S487. 复制回退防御挂节点失败：copyText 在 try 之外调用 appendChild，DOM 异常时临时 textarea 不会进入 finally、也不会恢复原焦点；现在把节点配置与挂载一并纳入 try/finally，新增挂载失败回归，5 项复制测试与 tsc 通过。
 - [x] S488. 模拟器导出速度曲线 CSV：速度采样与事件只能在面板上查看，无法拿去做离线对比；新增 speedHistoryCsv 纯函数（表头/采样值/事件标记，忽略越界标记与非有限值留空）并在曲线统计栏加导出按钮，使用现有 downloadBlob 带 BOM 下载，4 项导出测试、21 项模拟器相关测试与 tsc 通过。
 - [x] S489. 导出画布防御非有限边界：imageLayout 对 NaN/Infinity 的 bounds 会算出 NaN 内容高度，赋值给 canvas.height 后导出 1px 坏图；现在边界非法时回退到 1×1 宽高比，画布尺寸与说明区均保持有限正整数，11 项导出测试与 tsc 通过。
+- [x] S490. 图鉴搜索支持类别关键词：模型图鉴只能按名称/id/家族搜索，输入「直道」「弯道」或 straight/corner 无结果；抽取出 gallerySearchIndex/filterGalleryDefs 纯函数并补充类别中文与英文关键词，接入图鉴后保留原筛选逻辑，4 项筛选测试与 tsc 通过。

@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { getCatalog } from "@/core/catalog";
+import { filterGalleryDefs, gallerySearchIndex } from "./gallery-filter";
+
+const defs = getCatalog(5);
+const index = gallerySearchIndex(defs);
+
+describe("gallery filter", () => {
+  it("空搜索词保留全部，类别筛选生效", () => {
+    expect(filterGalleryDefs(defs, "all", "  ", index)).toHaveLength(defs.length);
+    const corners = filterGalleryDefs(defs, "corner", "", index);
+    expect(corners.length).toBeGreaterThan(0);
+    expect(corners.every((def) => def.category === "corner")).toBe(true);
+  });
+
+  it("按名称、id 与家族搜索", () => {
+    const sample = defs[0]!;
+    expect(filterGalleryDefs(defs, "all", sample.id, index).map((def) => def.id)).toContain(sample.id);
+    expect(filterGalleryDefs(defs, "all", sample.name, index).map((def) => def.id)).toContain(sample.id);
+  });
+
+  it("支持类别中文与英文关键词", () => {
+    expect(filterGalleryDefs(defs, "all", "弯道", index).length).toBeGreaterThan(0);
+    expect(filterGalleryDefs(defs, "all", "corner", index).length).toBeGreaterThan(0);
+  });
+
+  it("组合类别与搜索词，无结果返回空数组", () => {
+    const sample = defs.find((def) => def.category === "straight")!;
+    expect(filterGalleryDefs(defs, "straight", sample.name, index)).toContain(sample);
+    expect(filterGalleryDefs(defs, "corner", sample.name, index)).toEqual([]);
+  });
+});
