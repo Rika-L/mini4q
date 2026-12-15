@@ -55,6 +55,12 @@ describe("withBasePath", () => {
     expect(withBasePath("https://example.com/simulator")).toBe("https://example.com/simulator");
   });
 
+  it("leaves protocol-relative URLs untouched", async () => {
+    const withBasePath = await loadWithBasePath();
+    expect(withBasePath("//cdn.example.com/image.png")).toBe("//cdn.example.com/image.png");
+    expect(withBasePath("//cdn.example.com/page")).toBe("//cdn.example.com/page");
+  });
+
   it("normalizes multiple trailing slashes", async () => {
     process.env.NEXT_PUBLIC_BASE_PATH = "/mini4q///";
     const withSlashes = await loadWithBasePath();
