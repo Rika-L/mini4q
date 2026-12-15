@@ -9,6 +9,12 @@ describe("颜色工具", () => {
     expect(byteToHex(18.6)).toBe("13");
   });
 
+  it("byteToHex 对非有限数值回退 00，不产生 NaN/Infinity 文案", () => {
+    expect(byteToHex(Number.NaN)).toBe("00");
+    expect(byteToHex(Number.POSITIVE_INFINITY)).toBe("00");
+    expect(byteToHex(Number.NEGATIVE_INFINITY)).toBe("00");
+  });
+
   it("hexToRgb 解析 #rrggbb", () => {
     expect(hexToRgb("#1e293b")).toEqual([30, 41, 59]);
     expect(hexToRgb("#1E293B")).toEqual([30, 41, 59]);

@@ -2,6 +2,9 @@ const HEX_DIGITS = "0123456789abcdef";
 
 /** 把 0～255 的分量转成两位十六进制，避免 Math.round + padStart 的分配。 */
 export function byteToHex(value: number): string {
+  // NaN/Infinity 经 Math.round 后仍是非法数值，位运算会变成 0 之外的怪值或拼出 "NaN"；
+  // 与 hexToRgb 的非法输入回退保持一致，统一作为 0 处理。
+  if (!Number.isFinite(value)) return "00";
   const byte = Math.max(0, Math.min(255, Math.round(value)));
   return HEX_DIGITS[byte >> 4]! + HEX_DIGITS[byte & 15]!;
 }
