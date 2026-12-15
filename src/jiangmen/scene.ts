@@ -842,8 +842,8 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         const laneMeshes = perLane || [];
         for (let meshIndex = 0; meshIndex < laneMeshes.length; meshIndex++) {
           const mesh = laneMeshes[meshIndex]!;
-          const left = mesh.left[mesh.left.length - 1]!;
-          const right = mesh.right[mesh.right.length - 1]!;
+          const left = mesh.left.at(-1)!;
+          const right = mesh.right.at(-1)!;
           const center = midpoint(left, right);
           const projection = (center.x - piece.outlet.x) * forward.x + (center.y - piece.outlet.y) * forward.y;
           if (Math.abs(projection) > 0.001) continue;
