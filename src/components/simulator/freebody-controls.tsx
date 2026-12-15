@@ -67,6 +67,7 @@ export function FreeBodyControls() {
   const telemetry = useFreeBodySimStore((state) => state.telemetry);
   const speedHistory = useFreeBodySimStore((state) => state.speedHistory);
   const speedMarkers = useFreeBodySimStore((state) => state.speedMarkers);
+  const sessionPeak = useFreeBodySimStore((state) => state.peakSpeed);
   const events = useFreeBodySimStore((state) => state.events);
   const params = useFreeBodySimStore((state) => state.params);
   const toggle = useFreeBodySimStore((state) => state.toggle);
@@ -149,8 +150,9 @@ export function FreeBodyControls() {
       </div>
       <SpeedSparkline samples={speedHistory} markers={speedMarkers} />
       {speedHistory.length > 0 && (
-        <div className="mt-0.5 text-right text-[10px] tabular-nums text-muted-foreground">
-          窗口峰值 {peakSpeed(speedHistory).toFixed(1)} km/h
+        <div className="mt-0.5 flex justify-end gap-3 text-[10px] tabular-nums text-muted-foreground">
+          <span>窗口峰值 {peakSpeed(speedHistory).toFixed(1)} km/h</span>
+          <span>本次峰值 {sessionPeak.toFixed(1)} km/h</span>
         </div>
       )}
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground" aria-label="速度曲线事件图例">

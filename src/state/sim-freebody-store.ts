@@ -21,6 +21,8 @@ export interface FreeBodySimState {
   events: VehicleEvent[];
   speedHistory: number[];
   speedMarkers: SpeedMarker[];
+  /** 本次重置以来的最高车速（km/h） */
+  peakSpeed: number;
   resetKey: number;
   toggle: () => void;
   setPlaying: (playing: boolean) => void;
@@ -62,11 +64,12 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   events: [],
   speedHistory: [],
   speedMarkers: [],
+  peakSpeed: 0,
   resetKey: 0,
   toggle: () => set((state) => ({ playing: !state.playing })),
   setPlaying: (playing) => set((state) => state.playing === playing ? state : { playing }),
   setBraking: (braking) => set((state) => state.braking === braking ? state : { braking }),
-  reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], resetKey: state.resetKey + 1 })),
+  reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], peakSpeed: 0, resetKey: state.resetKey + 1 })),
   setRate: (rate) => set((state) => state.rate === rate ? state : { rate }),
   setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
   setLane: (lane) => set((state) => {
@@ -106,6 +109,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     const hasEvents = !!newEvents?.length;
     const finite = Number.isFinite(kmh);
     if (!finite && !hasEvents) return state;
+    const peakSpeed = finite && kmh > state.peakSpeed ? kmh : state.peakSpeed;
     // 只有真正写入了有限采样才滚动历史；非有限采样只携带事件时历史不动，
     // 标记也不应位移，否则会指向错误的曲线采样点。
     const rolling = finite && state.speedHistory.length >= SPEED_HISTORY_LIMIT;
@@ -145,6 +149,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     return {
       speedHistory: finite ? history : state.speedHistory,
       speedMarkers: markersChanged ? markers : state.speedMarkers,
+      peakSpeed,
       events,
     };
   }),

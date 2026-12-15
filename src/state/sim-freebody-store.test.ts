@@ -196,4 +196,17 @@ describe("free body sim store", () => {
     expect(store.getState().speedMarkers.slice(0, markers.length)).toEqual(markers);
     expect(store.getState().speedMarkers.at(-1)).toEqual({ index: SPEED_HISTORY_LIMIT - 1, type: "wall" });
   });
+
+  it("记录本次重置以来的最高车速并随重置清零", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    expect(store.getState().peakSpeed).toBe(0);
+    store.getState().pushSpeedSample(42);
+    store.getState().pushSpeedSample(18);
+    expect(store.getState().peakSpeed).toBe(42);
+    store.getState().pushSpeedSample(Number.NaN);
+    expect(store.getState().peakSpeed).toBe(42);
+    store.getState().reset();
+    expect(store.getState().peakSpeed).toBe(0);
+  });
 });
