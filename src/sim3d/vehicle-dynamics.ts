@@ -139,8 +139,12 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // 路面帧可能由调用方复用/反序列化；非有限分量会让法向载荷、坡度力或
   // 侧倾载荷变成 NaN，污染每一个输出。按平地处理，保持求解器可恢复。
   // 只读取用到的三个分量，避免每个物理子步分配临时对象。
-  const sourceSurface = input.surface ?? FLAT_SURFACE;
-  const surfaceNormalY = Number.isFinite(sourceSurface.normal.y) && sourceSurface.normal.y > 0 ? sourceSurface.normal.y : 1;
+  // 路面帧可能来自损坏的反序列化数据；非对象或缺少法线容器的项按平地处理，
+  // 避免读取 normal.y 时抛错或把 NaN 注入法向载荷与坡度。
+  const candidateSurface = input.surface;
+  const sourceSurface = candidateSurface && typeof candidateSurface === "object" ? candidateSurface : FLAT_SURFACE;
+  const normal = sourceSurface.normal && typeof sourceSurface.normal === "object" ? sourceSurface.normal : null;
+  const surfaceNormalY = normal && Number.isFinite(normal.y) && normal.y > 0 ? normal.y : 1;
   const surfaceLateralNormal = Number.isFinite(sourceSurface.lateralNormal) ? sourceSurface.lateralNormal : 0;
   const surfaceSlope = Number.isFinite(sourceSurface.slope) ? sourceSurface.slope : 0;
   const mass = Math.max(0.01, params.massKg);
