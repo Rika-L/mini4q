@@ -1,3 +1,8 @@
+- [x] S834. 文件大小格式化支持超大容量：formatBytes 仅分档到 GB，TB 级以上及极大有限值经 toFixed 仍输出科学计数法挤占界面；新增 TB/PB/EB 分档并在极端值处封顶为 1e6 EB，补 1 项测试、storage 18 项测试与 tsc 通过。
+- [x] S833. 事件批次容忍非数组输入：addEvents/pushSpeedSample 直接读 events.length/slice，null 或类数组持久化数据会抛 TypeError 中断采样；统一按 Array.isArray 归一化为无事件处理，补 1 项测试、state 169 项测试与 tsc 通过。
+- [x] S832. LOD 容忍损坏的面容器：createInteractiveLod 直接把 visual.faces 断为数组，导入场景 faces 为 null/类数组时抛错；改为 Array.isArray 按空列表处理并规范化缓存对象，补 1 项测试、render3d 目录 353 项测试与 tsc 通过。
+- [x] S831. 自动对齐跳过损坏轮廓：usable() 未校验 samples.outline 为数组，损坏数据使 findMisalignments 抛异常；改为 Array.isArray 校验后跳过不可用模块，补 1 项测试、core 2154 项测试与 tsc 通过。
+- [x] S830. 速度曲线采样容器损坏时安全降级：SpeedSparkline 仅防护损坏 markers，samples 为 null/类数组时抛 TypeError 使控制面板崩溃；新增 safeSpeedSamples 降级为空窗口并统一用于曲线计算，补 2 项测试、组件目录 190 项、render2d 90 项测试与 tsc 通过。
 - [x] S829. 模块对编码避免下标冲突：encodePair 原以 65536 为步长，下标超过 65535 时 (65536,0) 与 (65535,65536) 编码相同，闭包 joinedPairs 会误判连接；步长改为 2^32 并新增高下标不冲突测试，补 2 项测试、core 2153 项测试与 tsc 通过。
 - [x] S828. 视觉场景标注文本容错：LabelSprite 直接使用 label.text?.trim()，损坏场景的非字符串文本在严格模式下抛错、空文本贴图键不可靠；新增 visualLabelText 统一回退为可读文本，补 1 项测试、visual-scene 10 项与 render3d/sim3d 352 项测试及 tsc 通过。
 - [x] S827. 吸附点容器损坏时安全降级：drawTrack 直接对 snapPoints/snapHints 调用 filter，持久化数据写成非数组时抛 TypeError 中断 2D 绘制；新增 finitePoints 校验数组并过滤损坏点，补 2 项测试、render2d 90 项测试与 tsc 通过。
