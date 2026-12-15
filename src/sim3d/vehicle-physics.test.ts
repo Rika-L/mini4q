@@ -274,6 +274,26 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("stepDynamics 对非有限横向速度按零滑移处理", () => {
+    const expected = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 0, yawRate: 0.2, wheelbase: 0.09,
+      powered: true, braking: false,
+      surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0), params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+    });
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const result = stepDynamics({
+        forwardSpeed: 2, lateralSpeed: bad, yawRate: 0.2, wheelbase: 0.09,
+        powered: true, braking: false,
+        surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0), params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+      });
+      for (const value of [
+        result.forwardSpeed, result.lateralSpeed, result.yawAcceleration,
+        result.longitudinalAcceleration, result.lateralAcceleration, result.lateralGripLimit,
+      ]) expect(Number.isFinite(value), `${bad}`).toBe(true);
+      expect(result.forwardSpeed).toBeCloseTo(expected.forwardSpeed, 6);
+    }
+  });
+
   it("matches the geometric slope of the ramp scene", () => {
     const world = new CollisionWorld(rampScene(0.05));
     const ground = world.sampleGround(0, 0, 0.5, 2);

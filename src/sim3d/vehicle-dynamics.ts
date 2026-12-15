@@ -112,7 +112,11 @@ export function motorForce(params: PhysicsParams, speed: number, powered: boolea
  */
 export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): DynamicsOutput {
   const { params, dt } = input;
-  const speed = input.forwardSpeed;
+  // 速度/横摆角速度可能来自上一子步的数值发散；非有限值会让摩擦圆、
+  // 侧滑衰减与 scrub 全部变成 NaN。按零输入处理，保持求解器可恢复。
+  const speed = Number.isFinite(input.forwardSpeed) ? input.forwardSpeed : 0;
+  const lateralSpeed = Number.isFinite(input.lateralSpeed) ? input.lateralSpeed : 0;
+  const yawRate = Number.isFinite(input.yawRate) ? input.yawRate : 0;
   const mass = Math.max(0.01, params.massKg);
   const gravityForce = mass * params.gravity;
   // Tyre load is the component of weight perpendicular to the road. On a
@@ -123,7 +127,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // (centripetal) acceleration adds load. Clamp it so a near-vertical wall can
   // never manufacture unlimited grip, and keep the existing model unchanged
   // on flat roads where lateralNormal is zero.
-  const corneringAcceleration = -input.lateralSpeed * params.wheelGrip + speed * input.yawRate;
+  const corneringAcceleration = -lateralSpeed * params.wheelGrip + speed * yawRate;
   const surfaceNormalY = input.surface?.normal.y ?? 1;
   const bankLoad = input.surface
     ? clamp(input.surface.lateralNormal * corneringAcceleration / params.gravity, 0, 1)
@@ -207,7 +211,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   const strength = clamp(params.frictionCircleStrength, 0, 1);
   const lateralShare = Math.max(MIN_LATERAL_SHARE, Math.sqrt(Math.max(1 - strength, 1 - strength * longUtil * longUtil)));
   const gripLimit = gripBudget * lateralShare;
-  const demand = -input.lateralSpeed * params.wheelGrip;
+  const demand = -lateralSpeed * params.wheelGrip;
   const lateralAcceleration = clamp(demand, -gripLimit, gripLimit);
 
   let forwardSpeed = speed + longitudinalAcceleration * dt;
@@ -234,11 +238,11 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   }
   forwardSpeed = clamp(forwardSpeed, -params.maxSpeed * 0.35, params.maxSpeed);
 
-  let lateralSpeed = input.lateralSpeed + lateralAcceleration * dt;
+  let integratedLateralSpeed = lateralSpeed + lateralAcceleration * dt;
   // Keep energy bounded when lateral grip saturates: excess slip is bled off
   // by scrub, but never converted into forward propulsion.
-  if (Math.abs(lateralSpeed) > gripLimit / Math.max(1, params.wheelGrip * 0.25)) {
-    lateralSpeed *= Math.exp(-0.8 * dt);
+  if (Math.abs(integratedLateralSpeed) > gripLimit / Math.max(1, params.wheelGrip * 0.25)) {
+    integratedLateralSpeed *= Math.exp(-0.8 * dt);
   }
 
   // Tyre scrub: the lateral friction that kills sideways slip dissipates
@@ -246,8 +250,8 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // corners cost speed, instead of the car carrying full throttle exit speed
   // through every bend. Only the energy actually removed from lateral motion
   // is deducted, so straight-line acceleration is unaffected.
-  const beforeLateralSpeedSquared = input.lateralSpeed ** 2;
-  const afterLateralSpeedSquared = lateralSpeed ** 2;
+  const beforeLateralSpeedSquared = lateralSpeed ** 2;
+  const afterLateralSpeedSquared = integratedLateralSpeed ** 2;
   if (afterLateralSpeedSquared < beforeLateralSpeedSquared && Math.abs(speed) > 0.1) {
     // Kinetic energy actually removed from the lateral motion. Using the
     // squared speed difference here would remove energy proportional to dt²,
@@ -283,11 +287,11 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
     slipping: false,
   };
   result.forwardSpeed = forwardSpeed;
-  result.lateralSpeed = lateralSpeed;
+  result.lateralSpeed = integratedLateralSpeed;
   result.yawAcceleration = yawAcceleration;
   result.longitudinalAcceleration = longitudinalAcceleration;
   result.lateralAcceleration = lateralAcceleration;
   result.lateralGripLimit = gripLimit;
-  result.slipping = Math.abs(input.lateralSpeed) > gripLimit / Math.max(1, params.wheelGrip);
+  result.slipping = Math.abs(lateralSpeed) > gripLimit / Math.max(1, params.wheelGrip);
   return result;
 }
