@@ -22,4 +22,11 @@ describe("formatSample", () => {
     expect(safeToFixedDigits(0)).toBe(0);
     expect(safeToFixedDigits(100)).toBe(100);
   });
+
+  it("极大有限值保持定点格式，不输出科学计数法", () => {
+    const value = Number.MAX_VALUE;
+    expect(formatSample(value, 2)).not.toMatch(/e[+-]/i);
+    expect(formatSample(value, 2)).toBe("1000000000000000.00");
+    expect(formatSample(-value, 0)).toBe("-1000000000000000");
+  });
 });
