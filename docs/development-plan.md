@@ -72,6 +72,9 @@
 - [x] S1053. 命令面板重新打开时清空上次搜索：Ctrl/⌘+K 或工具栏再次打开由父组件直接改 open，不走 Dialog 回调，旧搜索词与高亮残留；监听 open 由 false 变 true 时重置 query/active，补 1 文件测试、组件 227 项测试与 tsc 通过。
 - [x] S1054. 撤销删除后恢复原有选中：removeSelected 删除时立即清空选区，撤销恢复模块后选择却永久丢失；删除前按 uid 快照选区，撤销回该 track 版本时重建、重做时再清空，补 1 项测试、core+state 2380 项测试与 tsc 通过。
 - [x] S1055. 指定起点模块不再回退到其他模块：startPoseForLane 在 startUid 模块出生面全无效时，nearest 回退忽略 startUid，把车生成到别处与引导起点不一致；回退同样遵守 startUid 且无面时返回 null，补 1 项测试、render3d 与 sim3d 441 项测试及 tsc 通过。
+- [x] S1056. 单采样事件也显示在速度曲线：SpeedSparkline 要求至少两个有限采样才渲染 SVG，单个有效采样上的事件圆点也被隐藏；无有效采样才显示占位，有一个即可绘制路径和标记，补 1 项测试、组件 228 项测试与 tsc 通过。
+- [x] S1057. 自动对齐修复数量按最终赛道统计：autoAlignTrack 把中途尝试的写入累计进 count，UI 会报比实际更多的修复处数；改为比较输入与最终赛道逐模块统计，补 1 项测试、core+state 2381 项测试与 tsc 通过。
+- [x] S1058. 排序面时跳过非法顶点：sortFaces 计算平均深度跳过非有限顶点却仍除以总顶点数，使畸形面深度偏向相机、绘制顺序错误；改为除以实际参与求和的有限顶点数，补 1 项测试、render3d 与 sim3d 442 项测试及 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
