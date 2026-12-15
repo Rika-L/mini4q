@@ -69,4 +69,12 @@ describe("createInteractiveLod", () => {
     expect(lod.lines[0]!.points).toHaveLength(7);
     expect(lod.faces.length).toBeLessThanOrEqual(200);
   });
+
+  it("空 options 回退到默认配置而不是抛错", () => {
+    const original = scene(Array.from({ length: 600 }, (_, i) => face("seam-cover", i)));
+    const expected = createInteractiveLod(scene(original.faces.slice()), CANVAS_INTERACTIVE_LOD);
+    const lod = createInteractiveLod(original, null as never);
+    expect(lod.faces.length).toBeLessThanOrEqual(CANVAS_INTERACTIVE_LOD.maxFaces);
+    expect(lod.lines[0]!.points.map((point) => point.x)).toEqual(expected.lines[0]!.points.map((point) => point.x));
+  });
 });

@@ -29,8 +29,9 @@ const pickedFaces: KLVisualFace[] = [];
  * 不修改传入的 visual，避免影响固定视角的完整缓存。
  */
 export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOptions = CANVAS_INTERACTIVE_LOD): KLVisualScene {
-  const lineStep = Number.isFinite(options.lineStep) && options.lineStep > 0 ? Math.max(1, Math.floor(options.lineStep)) : 1;
-  const maxFaces = Number.isFinite(options.maxFaces) && options.maxFaces > 0 ? Math.max(1, Math.floor(options.maxFaces)) : CANVAS_INTERACTIVE_LOD.maxFaces;
+  const requested = options ?? CANVAS_INTERACTIVE_LOD;
+  const lineStep = Number.isFinite(requested.lineStep) && requested.lineStep > 0 ? Math.max(1, Math.floor(requested.lineStep)) : 1;
+  const maxFaces = Number.isFinite(requested.maxFaces) && requested.maxFaces > 0 ? Math.max(1, Math.floor(requested.maxFaces)) : CANVAS_INTERACTIVE_LOD.maxFaces;
   const cacheKey = `${maxFaces}:${lineStep}`;
   let byKey = lodCache.get(visual);
   if (byKey) {
