@@ -98,7 +98,7 @@ describe("2D 相机", () => {
       const next = panCamera(camera, 20, -10);
       expect(Number.isFinite(next.x)).toBe(true);
       expect(Number.isFinite(next.y)).toBe(true);
-      expect(next.scale).toBe(scale);
+      expect(next.scale).toBe(0.05);
     }
   });
 
@@ -109,6 +109,16 @@ describe("2D 相机", () => {
       expect(Number.isFinite(next.x)).toBe(true);
       expect(Number.isFinite(next.y)).toBe(true);
       expect(Number.isFinite(next.scale)).toBe(true);
+    }
+  });
+
+  it("非法缩放被钳制时平移仍以有限比例移动相机", () => {
+    for (const scale of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      const camera = { scale, x: 10, y: -20 };
+      const next = panCamera(camera, 20, -10);
+      expect(next.x).toBeCloseTo(-390);
+      expect(next.y).toBeCloseTo(180);
+      expect(next.scale).toBe(0.05);
     }
   });
 

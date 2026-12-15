@@ -125,6 +125,5 @@ export function panCamera(camera: Camera, dx: number, dy: number): Camera {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return camera;
   const center = safeCameraCenter(camera);
   const scale = clampScale(camera.scale);
-  if (scale !== camera.scale) return camera;
-  return { ...camera, x: center.x - dx / scale, y: center.y - dy / scale };
+  return { ...camera, scale, x: center.x - dx / scale, y: center.y - dy / scale };
 }
