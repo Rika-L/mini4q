@@ -28,6 +28,11 @@ export function formatLapLength(value: number): string {
   return Math.min(value, 1e15).toFixed(2);
 }
 
+/** 多选统计里的圈长合计复用统一文案，避免极大累计值用 toFixed 输出科学计数法。 */
+export function formatSelectionTotalLap(value: number): string {
+  return formatLapLength(value);
+}
+
 /** 多模块选区的统计：跳过非有限圈长/高度，避免导出说明出现 NaN 文案。 */
 export function computeSelectionStats(layout: TrackLayout, indices: readonly number[]): SelectionStats {
   const categories = new Map<string, number>();

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { turnModeOf, useEditorStore, TURN_MODES, TURN_MODE_LABELS, type TurnMode } from "@/state/editor-store";
 import { clampPieceIndex } from "@/state/selection";
-import { computeSelectionStats, formatHeightMm, formatLapLength, pieceMaxHeight } from "./selection-stats";
+import { computeSelectionStats, formatHeightMm, formatLapLength, formatSelectionTotalLap, pieceMaxHeight } from "./selection-stats";
 
 /**
  * 选中模块的信息卡片：名称、尺寸、高度、横坡、转角、摆放状态和数据来源。
@@ -77,7 +77,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
             <dt className="text-muted-foreground">分类</dt>
             <dd className="truncate">{[...categories].map(([name, count]) => `${name}×${count}`).join(" · ")}</dd>
             <dt className="text-muted-foreground">圈长合计</dt>
-            <dd className="tabular-nums">{totalLap.toFixed(2)} m</dd>
+            <dd className="tabular-nums">{formatSelectionTotalLap(totalLap)} m</dd>
             <dt className="text-muted-foreground">难点</dt>
             <dd className="tabular-nums">{challenges} 块</dd>
           </dl>

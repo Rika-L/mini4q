@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeTrack } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
-import { computeSelectionStats, formatHeightMm, formatLapLength, pieceMaxHeight } from "./selection-stats";
+import { computeSelectionStats, formatHeightMm, formatLapLength, formatSelectionTotalLap, pieceMaxHeight } from "./selection-stats";
 
 function layout() {
   return analyzeTrack({ ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] }).layout;
@@ -86,5 +86,15 @@ describe("formatLapLength", () => {
     }
     expect(formatLapLength(Number.MAX_VALUE)).not.toMatch(/e[+-]/i);
     expect(formatLapLength(Number.MAX_VALUE)).toBe("1000000000000000.00");
+  });
+
+  it("多选卡片的圈长合计使用稳定文案，不出现科学计数法", () => {
+    // computeSelectionStats 会把溢出累计钳到 MAX_VALUE；旧的多选文案直接 toFixed(2)，会显示科学计数法。
+    expect(formatSelectionTotalLap(Number.MAX_VALUE)).toBe("1000000000000000.00");
+    expect(formatSelectionTotalLap(Number.MAX_VALUE)).not.toMatch(/e[+-]/i);
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(formatSelectionTotalLap(value)).toBe("—");
+    }
+    expect(formatSelectionTotalLap(9)).toBe("9.00");
   });
 });
