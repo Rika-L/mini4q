@@ -60,3 +60,4 @@
 - [x] S510. 足迹查找防御原型链键：getFootprint 直接索引静态 JSON 反序列化的普通对象，导入数据里 defId 为 __proto__/constructor 时会取到继承成员而非 undefined，可能让渲染拿到错误足迹；现在用 hasOwnProperty 限定自有键，3 项足迹测试与 tsc 通过。
 - [x] S511. 昆仑映射防御原型链键：kunlunMatch 直接索引 MATCHES/KUNLUN_PIECES 普通对象，defId 为 __proto__/constructor 时会取到继承成员、误配成昆仑模块；现在两处查找都用 hasOwnProperty 限定自有键，2 项映射测试与 tsc 通过。
 - [x] S512. 物理参数更新防御原型链键：setParams 虽检查 patch 自有键，但 PHYSICS_PARAM_LIMITS[paramKey] 对 constructor/toString 会取到 Object.prototype 上的函数，解构出 NaN 边界并写入污染参数；现在限值查找也限定自有键，23 项 store 测试与 tsc 通过。
+- [x] S513. 调参面板高亮偏离默认项：面板只用一个「已调校」徽标提示参数被改过，但看不出具体是哪几项；新增 modifiedParamKeys 纯函数列出偏离默认值的键，并在对应滑块数值上加琥珀色加粗高亮，8 项解析测试与 tsc 通过。

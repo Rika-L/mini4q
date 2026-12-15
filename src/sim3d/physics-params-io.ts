@@ -33,3 +33,12 @@ export function isParamsModified(params: PhysicsParams): boolean {
   }
   return false;
 }
+
+/** 返回所有偏离默认值的参数键，供 UI 高亮具体调过的滑块。 */
+export function modifiedParamKeys(params: PhysicsParams): Array<keyof PhysicsParams> {
+  const keys: Array<keyof PhysicsParams> = [];
+  for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>) {
+    if (params[key] !== DEFAULT_PHYSICS_PARAMS[key]) keys.push(key);
+  }
+  return keys;
+}

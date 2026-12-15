@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PHYSICS_PARAMS } from "./freebody-types";
-import { isParamsModified, parsePhysicsParams } from "./physics-params-io";
+import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "./physics-params-io";
 
 describe("parsePhysicsParams", () => {
   it("解析有效参数并忽略未知键", () => {
@@ -36,5 +36,16 @@ describe("isParamsModified", () => {
   it("任一项不同即为已修改", () => {
     expect(isParamsModified({ ...DEFAULT_PHYSICS_PARAMS, maxSpeed: 2 })).toBe(true);
     expect(isParamsModified({ ...DEFAULT_PHYSICS_PARAMS, massKg: DEFAULT_PHYSICS_PARAMS.massKg + 0.01 })).toBe(true);
+  });
+});
+
+describe("modifiedParamKeys", () => {
+  it("默认参数返回空列表", () => {
+    expect(modifiedParamKeys(DEFAULT_PHYSICS_PARAMS)).toEqual([]);
+  });
+
+  it("列出所有偏离默认值的键", () => {
+    expect(modifiedParamKeys({ ...DEFAULT_PHYSICS_PARAMS, maxSpeed: 5, engineForce: 3 }))
+      .toEqual(["engineForce", "maxSpeed"]);
   });
 });
