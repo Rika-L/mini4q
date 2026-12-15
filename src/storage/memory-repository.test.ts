@@ -56,6 +56,15 @@ describe("内存存储", () => {
     await repo.save(track);
     expect(trackSchema.parse(await repo.get(track.id))).toEqual(track);
   });
+
+  it("保存损坏的赛道条目时忽略而不污染列表", async () => {
+    const good = await named("有效", 4);
+    await repo.save(good);
+    for (const bad of [null, undefined, 42, {}, { id: 5 }]) {
+      await expect(repo.save(bad as never)).resolves.toBeUndefined();
+    }
+    expect((await repo.list()).map((item) => item.id)).toEqual([good.id]);
+  });
 });
 
 describe("保存时保留缩略图", () => {
