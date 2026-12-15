@@ -38,6 +38,18 @@ describe("连续多选", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([2]);
   });
 
+  it("选区端点或额外下标非法时钳制到有效整数下标", () => {
+    const store = useEditorStore.getState();
+    useEditorStore.setState({
+      selection: {
+        anchor: Number.NaN,
+        head: Number.POSITIVE_INFINITY,
+        extra: [1.5, 3, -2, 99, Number.NaN],
+      },
+    });
+    expect(store.selectedIndices()).toEqual([0, 1, 2, 3]);
+  });
+
   it("选中同型号可跨区间选择所有相同 defId 的模块", () => {
     const store = useEditorStore.getState();
     const uids = store.track.pieces.map((p) => p.uid);

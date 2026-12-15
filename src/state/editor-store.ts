@@ -844,19 +844,30 @@ export const useEditorStore = create<EditorState>()(
           const index = track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
           return index >= 0 ? [index] : [];
         }
-        const from = Math.min(selection.anchor, selection.head);
-        const to = Math.max(selection.anchor, selection.head);
+        const last = track.pieces.length - 1;
+        if (last < 0) return [];
+        // 选区端点/额外下标可能来自未净化的持久化数据；非有限或小数下标会让整数循环落空，
+        // 或者在 selectedUids 中读到 undefined 后抛错。先钳制成合法整数。
+        const safeIndex = (value: number): number => Number.isFinite(value)
+          ? Math.max(0, Math.min(last, Math.round(value)))
+          : value === Number.POSITIVE_INFINITY ? last : 0;
+        const anchor = safeIndex(selection.anchor);
+        const head = safeIndex(selection.head);
+        const from = Math.min(anchor, head);
+        const to = Math.max(anchor, head);
         const lo = Math.max(0, from);
-        const hi = Math.min(track.pieces.length - 1, to);
+        const hi = Math.min(last, to);
         const indices: number[] = [];
         for (let index = lo; index <= hi; index++) indices.push(index);
         const seen = new Set<number>(indices);
         const extraIndices = selection.extra ?? [];
         for (let extraPosition = 0; extraPosition < extraIndices.length; extraPosition++) {
           const index = extraIndices[extraPosition]!;
-          if ((index < from || index > to) && index >= 0 && index < track.pieces.length && !seen.has(index)) {
-            seen.add(index);
-            indices.push(index);
+          if (!Number.isFinite(index)) continue;
+          const safe = safeIndex(index);
+          if (!seen.has(safe)) {
+            seen.add(safe);
+            indices.push(safe);
           }
         }
         return indices.sort((a, b) => a - b);
