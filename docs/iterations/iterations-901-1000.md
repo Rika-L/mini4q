@@ -28,3 +28,7 @@
 - [x] S928. 单块拖拽预览固定选区下游模块：trackWithDrag 单块分支遗漏 drag.followers 使预览与松手落盘不一致；预览同样固定下游位姿，补 1 项测试、state 175 项测试与 tsc 通过。
 - [x] S929. 马达动力忽略非有限调参：motorForce 遇 maxSpeed/engineForce/stallForce 非有限时算出 NaN 动力污染整车步进；非有限字段回退默认物理参数，补 1 项测试、render3d 与 sim3d 386 项测试及 tsc 通过。
 - [x] S930. 路面取色容忍畸形着色回调：surfaceColor 对 truthy 非函数 project 直接调用抛 TypeError 中断场景构建；非函数按未注入走默认取色，补 1 项测试、jiangmen 1532 项测试与 tsc 通过。
+- [x] S931. 分享能力探测容忍畸形 navigator：canShareFiles 对 null/非对象容器读 share/canShare 抛 TypeError 中断图片保存；非对象按不支持分享返回 false，补 1 项测试、组件 205 项与 render2d 101 项测试及 tsc 通过。
+- [x] S932. 框选容忍反向拖拽的负尺寸矩形：selectBoxWithMode 对右下往左上拖出的负宽高直接比较，命中不到任何模块；先归一化选区坐标，补 1 项测试、state 176 项测试与 tsc 通过。
+- [x] S933. 家族色取色防御损坏的 tone：roadColor 家族色模式直接索引 TONE_FILL，损坏 tone 返回 undefined 或原型链函数污染路面颜色；own-property 校验后非法值回退 base 色，补 1 项测试、render3d 与 sim3d 387 项测试及 tsc 通过。
+- [x] S934. 换道器视觉忽略畸形宽度与间距：crossoverLanePaths/crossoverSurfaces 对非有限或负数 width/spacing 生成 NaN 坐标；回退默认尺寸并保持缓存键稳定，补 1 项测试、jiangmen 1533 项测试与 tsc 通过。
