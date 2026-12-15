@@ -135,6 +135,9 @@ export function FreeBodyControls() {
       <div className="mt-2 flex items-center gap-1.5 text-xs">
         <Gauge className="size-3.5 text-muted-foreground" />
         <span className="tabular-nums">{telemetry ? (telemetry.speed * 3.6).toFixed(1) : "0.0"} km/h</span>
+        <span className="tabular-nums text-muted-foreground" data-distance>
+          {telemetry ? `${telemetry.distance.toFixed(1)} m` : "0.0 m"}
+        </span>
         <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 tabular-nums" data-lane-index>
           {telemetry?.laneIndex === null || telemetry?.laneIndex === undefined ? "道次 —" : `第 ${telemetry.laneIndex + 1} 道`}
         </span>
