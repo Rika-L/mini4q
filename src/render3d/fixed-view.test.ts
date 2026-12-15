@@ -139,4 +139,21 @@ describe("drawFixedView 缓存", () => {
     expect(numbers.every(Number.isFinite)).toBe(true);
     expect(result.calls.some((call) => call[0] === "fillText" && call[1] === "好标注")).toBe(true);
   });
+
+  it("缺失标注锚点会被跳过且不影响正常标注", () => {
+    const track = sampleTrack();
+    const withLabels: TrackFaces = {
+      ...track,
+      labels: [
+        { pieceUid: "bad", text: "缺锚点" } as TrackFaces["labels"][number],
+        { pieceUid: "good", text: "好标注", anchor: [0, 0, 0] },
+      ],
+    };
+    const result = recordingContext();
+    expect(() => drawFixedView(result.ctx, withLabels, viewport, { selectedUid: null, showLabels: true })).not.toThrow();
+    const numbers = result.calls.flatMap((call) => call.filter((arg): arg is number => typeof arg === "number"));
+    expect(numbers.length).toBeGreaterThan(0);
+    expect(numbers.every(Number.isFinite)).toBe(true);
+    expect(result.calls.some((call) => call[0] === "fillText" && call[1] === "好标注")).toBe(true);
+  });
 });
