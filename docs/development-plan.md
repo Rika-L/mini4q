@@ -1,3 +1,5 @@
+- [x] S657. 布局最高点统计跳过非有限采样：computeStats 的 maxHeight 遇到导入数据里 NaN/Infinity 的高度剖面会被污染成无效数字；跳过非法采样并保留其余合法最高值，补 3 项布局统计测试与 tsc 通过。
+- [x] S656. 单选信息最高高度防御非有限采样：selection-info 用未防御的 Math.max reduce 统计最高高度，单个 NaN 采样会让文案显示「NaN mm」并选错色带；抽出 pieceMaxHeight 只取有限高度、与多选口径合一，补 5 项选择统计测试与 tsc 通过。
 - [x] S655. 等轴测预览防御非法画布参数：drawPieceIsometric 信任 width/height/dpr，NaN/Infinity/零负值会让 setTransform 与 fillRect 写入 NaN、画布渲染异常；入口校验有限正值并在非法时返回 false，与视觉预览口径一致，补 21 项 3D 测试与 tsc 通过。
 - [x] S654. 路面字形跳过非法矩形：glyphBounds 与 roadPrintFaces 信任静态字形表，混入 NaN/Infinity 或残缺矩形会把 UV 坐标污染成 NaN 并生成坏几何；两处统一跳过非法矩形，补 mock 字形回归，3 项路印测试与 tsc 通过。
 - [x] S653. 江门 2D 变换防御非法尺寸与缩放：createCanvasTransform 信任画布宽高/缩放/视口偏移，NaN、Infinity 或负数会让 scale 与屏幕坐标变 NaN、赛道无法绘制；逐项做有限性与正值校验并回退安全值，补 9 项变换测试与 tsc 通过。
