@@ -1,6 +1,6 @@
 /**
- * 解析 README.md「开发计划」中的步骤列表。
- * README 是开发计划的唯一来源，进度页面在构建时读取它，避免两处维护。
+ * 解析 docs/development-plan.md「开发计划」章节中的步骤列表。
+ * 开发计划文档是唯一来源，进度页面在构建时读取它，避免两处维护。
  */
 
 export interface PlanItem {

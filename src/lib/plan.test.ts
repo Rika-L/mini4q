@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parsePlan } from "./plan";
 
-const readme = `# 项目
+const markdown = `# 项目
 
 ## 开发计划
 
@@ -16,7 +16,7 @@ const readme = `# 项目
 
 describe("parsePlan", () => {
   it("解析出开发计划中的步骤与勾选状态", () => {
-    const plan = parsePlan(readme);
+    const plan = parsePlan(markdown);
     expect(plan.items).toEqual([
       { id: "S0", title: "仓库与计划：初始化 Git", done: true },
       { id: "S1", title: "项目脚手架：创建 Next.js 工程", done: true },
