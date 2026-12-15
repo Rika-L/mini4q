@@ -2,6 +2,7 @@ import { isStartPiece } from "@/core/catalog";
 import { LANE_GAP_CM, splitLaneSurfaces, type Sample, type TrackLayout } from "@/core/geom";
 import type { PieceDef, PieceTone } from "@/core/model/types";
 import { TONE_FILL } from "@/render2d/draw";
+import { byteToHex, clamp01, hexToRgb } from "@/lib/color";
 
 /**
  * 3D 建模：把几何内核的采样点拆成一组「面」，再交给渲染器。
@@ -128,18 +129,6 @@ const PILLAR_GRAY = "#9AA5A8";
 const CLIFF_RED = "#E65459";
 const START_LINE = "#1e293b";
 const BASE_COLOR = HEIGHT_STOPS[0]![1].toLowerCase();
-
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
-const HEX_DIGITS = "0123456789abcdef";
-function byteToHex(value: number): string {
-  const byte = Math.max(0, Math.min(255, Math.round(value)));
-  return HEX_DIGITS[byte >> 4]! + HEX_DIGITS[byte & 15]!;
-}
-
-function hexToRgb(hex: string): RGB {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-}
 
 /** 常用调色板颜色反复参与混色，缓存解析结果避免每次 parseInt 与数组分配。 */
 const RGB_CACHE = new Map<string, RGB>();
