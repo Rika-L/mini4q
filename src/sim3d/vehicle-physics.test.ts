@@ -232,6 +232,21 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("非有限航向或投影向量回退到零前向，不污染坡度", () => {
+    const normal = { x: 0.1, y: 0.995, z: 0 };
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const fromHeading = surfaceFrame(normal, bad);
+      expect(fromHeading.forward.x).toBe(0);
+      expect(fromHeading.forward.z).toBe(0);
+      expect(fromHeading.slope).toBe(0);
+      expect(fromHeading.lateralNormal).toBe(0);
+      const fromVector = surfaceFrame(normal, 0, undefined, bad, 1);
+      expect(fromVector.forward.x).toBe(0);
+      expect(fromVector.forward.z).toBe(1);
+      expect(Number.isFinite(fromVector.slope)).toBe(true);
+    }
+  });
+
   it("motorForce 对非有限速度按静止处理，不产生 NaN 动力", () => {
     const params = { ...DEFAULT_PHYSICS_PARAMS };
     for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {

@@ -68,8 +68,9 @@ export function surfaceFrame(
     lateralNormal: 0,
     lateralSlope: 0,
   };
-  result.forward.x = forwardX;
-  result.forward.z = forwardZ;
+  // 航向/投影向量可能来自导入或遥测；非有限分量会让前向与坡度一起变成 NaN。
+  result.forward.x = Number.isFinite(forwardX) ? forwardX : 0;
+  result.forward.z = Number.isFinite(forwardZ) ? forwardZ : 0;
   // 法线可能来自导入/遥测数据；非有限分量会让 Math.max 返回 NaN，
   // 污染 slope/lateralSlope 并让整车动力学步进失效。
   const finiteNormal = Number.isFinite(normal.x) && Number.isFinite(normal.y) && Number.isFinite(normal.z);
