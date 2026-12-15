@@ -88,6 +88,14 @@ describe("hasDraftChanges", () => {
     const draft = { ...saved, updatedAt: "2026-12-11T00:00:00.000Z" };
     expect(hasDraftChanges(draft, saved)).toBe(false);
   });
+
+  it("草稿的模块容器损坏时不抛错，也不把坏草稿当成可恢复内容", () => {
+    for (const pieces of [null, undefined, 42, { length: 1 }]) {
+      const draft = { ...current, pieces } as never;
+      expect(() => hasDraftChanges(draft, current)).not.toThrow();
+      expect(hasDraftChanges(draft, current)).toBe(false);
+    }
+  });
 });
 
 describe("importTrackFile", () => {

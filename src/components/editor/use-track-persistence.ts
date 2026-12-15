@@ -69,6 +69,9 @@ function samePiece(left: Piece, right: Piece): boolean {
  * 空草稿（同一 id、同一名称、零模块）不恢复，避免自动保存的空壳覆盖当前赛道。
  */
 export function hasDraftChanges(draft: Track, current: Track): boolean {
+  // 草稿来自本地数据库/外部导入；模块容器损坏时没有可安全恢复的编辑，按无变化处理，
+  // 避免读取 length/some 时抛错让整个恢复流程静默中断。
+  if (!draft || !Array.isArray(draft.pieces)) return false;
   if (draft.pieces.length === 0 && draft.name === current.name && draft.id === current.id) return false;
   return draft.id !== current.id
     || draft.name !== current.name
