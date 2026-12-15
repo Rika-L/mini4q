@@ -1246,12 +1246,16 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   const sourceMeshes = meshes || [];
   for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
     const mesh = sourceMeshes[meshIndex]!;
+    // 网格可能来自损坏的导入数据；缺少完整点容器时跳过，避免读 .length/.x 抛错。
+    if (!mesh || !Array.isArray(mesh.left) || !Array.isArray(mesh.right) || mesh.left.length < 2 || mesh.right.length < 2) continue;
     const moduleIdx = indexOf(mesh.moduleId);
-    for (let index = 1; index < mesh.left.length; index++) {
+    const segmentCount = Math.min(mesh.left.length, mesh.right.length);
+    for (let index = 1; index < segmentCount; index++) {
       const p0 = mesh.left[index - 1]!;
       const p1 = mesh.left[index]!;
       const p2 = mesh.right[index]!;
       const p3 = mesh.right[index - 1]!;
+      if (!p0 || !p1 || !p2 || !p3) continue;
       const points = [p0, p1, p2, p3];
       const minX = Math.min(p0.x, p1.x, p2.x, p3.x);
       const maxX = Math.max(p0.x, p1.x, p2.x, p3.x);
