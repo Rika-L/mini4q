@@ -3,7 +3,7 @@
  * 取色分支、色表和插值顺序保持稳定，行为差异由对比测试约束。
  */
 import { clamp01 } from "@/lib/math";
-import { byteToHex } from "@/lib/color";
+import { byteToHex, hexToRgb } from "@/lib/color";
 
 export interface SurfaceShape {
   key?: string;
@@ -37,7 +37,7 @@ const rgbCache = new Map<string, [number, number, number]>();
 function rgbOf(hex: string): [number, number, number] {
   let cached = rgbCache.get(hex);
   if (!cached) {
-    cached = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+    cached = hexToRgb(hex);
     rgbCache.set(hex, cached);
   }
   return cached;

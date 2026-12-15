@@ -50,6 +50,13 @@ describe("赛道数据层与取色", () => {
     expect(mix("#aabb", "#ccddeeff", 0.25)).toBe(second);
   });
 
+  it("混色复用共享颜色解析器，异常颜色按黑色处理", () => {
+    expect(mix("#000000", "#123456", 1)).toBe("#123456");
+    expect(mix("#000000", "#abcdef", 1)).toBe("#abcdef");
+    expect(mix("#000000", "#gg0000", 1)).toBe("#000000");
+    expect(mix("#000000", "#12345", 1)).toBe("#000000");
+  });
+
   it("同一形状不同横向位置保留独立取色", () => {
     const shape: SurfaceShape = { key: "start" };
     const colors = [0, 0.25, 0.5, 0.75, 1].map((t) => surfaceColor(shape, 0, t));
