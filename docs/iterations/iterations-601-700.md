@@ -1,3 +1,6 @@
+- [x] S632. 采样显示口径合一：speedHistoryCsv 与 formatMetric 各写一份「非有限值回退占位符 + toFixed」，新增参数时易漂移；抽出 sample-format.formatSample 共用，42 项模拟器测试通过。
+- [x] S633. 模块对键编码合一：geom/layout 与 validate 各写一份模块对整数键编码（含魔数 65536），口径漂移会让两处对同一模块对算出不同键；抽出 geom/pair-key 的 encodePair/decodePair 共用并补往返测试，28 项几何测试通过。
+- [x] S634. 多边形路径拼接合一：jiangmen/draw-2d 与 crossover-visual 各写一份「正序 first + 逆序 second」拼接；抽出 polygon-path.appendReversed 泛型 helper 共用并补顺序/空输入/不改原数组测试，1504 项江门测试通过。
 - [x] S630. 部署 basePath 规范化尾斜杠：NEXT_PUBLIC_BASE_PATH 若配成 /mini4q/// 或 /，原实现只剥一个尾斜杠，会生成以 // 开头的协议相对链接、静态站点指向外部主机；剥掉全部尾斜杠并把裸 / 归一为空串，补 2 项测试，8 项 base path 测试与 tsc 通过。
 - [x] S627. 离散选中防御越界有限下标：extraSelectedUids 只检查 Number.isInteger，持久化的越界下标（如 999）会读到 pieces 之外的 undefined 并在 .uid 处抛错；补 0≤index<length 范围校验与回归，8 项选择测试通过。
 - [x] S628. 固定视角取景防御非法视口：drawFixedView 内联取景公式且与另两个预览重复，非法尺寸/dpr 会让 setTransform 与坐标变 NaN；复用 fitProjection 并钳制视口/dpr，13 文件 119 项 render3d 测试通过。
