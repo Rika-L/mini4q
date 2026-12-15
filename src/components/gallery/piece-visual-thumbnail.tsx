@@ -33,6 +33,8 @@ export function PieceVisualThumbnail({ defId, className }: { defId: string; clas
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
         canvas.width = pixelWidth;
         canvas.height = pixelHeight;
+      } else {
+        ctx.clearRect(0, 0, pixelWidth, pixelHeight);
       }
       drawVisualIsometric(ctx, visual, width, height, dpr);
     };
