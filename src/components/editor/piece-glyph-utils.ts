@@ -1,0 +1,62 @@
+import type { HeightSpec } from "@/core/model/types";
+
+const TAU = 2 * Math.PI;
+
+/** 兼容画法的小剖面固定采样数，与 polyline 的点数保持一致。 */
+export const FALLBACK_PROFILE_STEPS = 16;
+
+/** 非有限参数按地面 0 处理，避免 SVG 坐标出现 NaN/Infinity。 */
+function finiteOrZero(value: number): number {
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** 兼容画法在比例 t 处的相对高度，缩放到 -1～1.5 之间。 */
+export function fallbackProfileHeight(height: HeightSpec, t: number): number {
+  const ratio = finiteOrZero(t);
+  let result: number;
+  switch (height.kind) {
+    case "flat":
+      return 0;
+    case "slope":
+      result = (ratio - 0.5) * Math.sign(finiteOrZero(height.rise)) * 1.2;
+      break;
+    case "hump":
+      result = Math.sin(Math.PI * finiteOrZero(height.peaks) * ratio) ** 2 * 1.4;
+      break;
+    case "wave":
+      result = Math.sin(TAU * finiteOrZero(height.cycles) * ratio);
+      break;
+    case "drop":
+      result = ratio < 1 ? 1.2 : -0.8;
+      break;
+    case "profile": {
+      const samples = height.samples;
+      const maxIndex = samples.length - 2;
+      if (maxIndex < 0) return 0;
+      let max = 0.001;
+      for (let index = 0; index < samples.length; index++) {
+        const magnitude = Math.abs(finiteOrZero(samples[index]!));
+        if (magnitude > max) max = magnitude;
+      }
+      const position = ratio * (samples.length - 1);
+      const lower = Math.min(Math.max(Math.floor(position), 0), maxIndex);
+      const from = finiteOrZero(samples[lower]!);
+      const to = finiteOrZero(samples[lower + 1]!);
+      result = ((from + (to - from) * (position - lower)) / max) * 1.4;
+      break;
+    }
+  }
+  return Number.isFinite(result) ? result : 0;
+}
+
+/** 生成兼容画法的 polyline 点串；非有限高度数据只影响单个点，不污染整条折线。 */
+export function fallbackProfilePoints(height: HeightSpec, steps = FALLBACK_PROFILE_STEPS): string {
+  const count = Number.isFinite(steps) && steps > 0 ? Math.max(1, Math.floor(steps)) : FALLBACK_PROFILE_STEPS;
+  const points: string[] = new Array(count + 1);
+  for (let index = 0; index <= count; index++) {
+    const t = index / count;
+    const z = fallbackProfileHeight(height, t);
+    points[index] = `${(6 + t * 36).toFixed(1)},${(9 - z * 6).toFixed(1)}`;
+  }
+  return points.join(" ");
+}

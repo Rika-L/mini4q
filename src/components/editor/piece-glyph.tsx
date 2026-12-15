@@ -5,8 +5,7 @@ import type { PieceDef, RollSpec } from "@/core/model/types";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { TONE_FILL, TONE_LINE } from "@/render2d/draw";
 import { drawJiangmenPieceThumbnail } from "@/render2d/jiangmen-thumbnail";
-
-const TAU = 2 * Math.PI;
+import { fallbackProfilePoints } from "./piece-glyph-utils";
 
 /**
  * 模块缩略图：优先调用江门四驱联盟 2D 预览，让模块库里看到的形状和画布一致。
@@ -115,50 +114,13 @@ function Band({ d, fill, line }: { d: string; fill: string; line: string }) {
 
 /** 高度剖面的小曲线，画在赛道带上方 */
 function Profile({ def }: { def: PieceDef }) {
-  const points: string[] = [];
-  const n = 16;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const z = profileHeight(def, t);
-    points.push(`${(6 + (t * 36)).toFixed(1)},${(9 - z * 6).toFixed(1)}`);
-  }
+  const points = fallbackProfilePoints(def.height);
   return (
     <>
-      <polyline points={points.join(" ")} fill="none" stroke="rgba(15, 23, 42, 0.75)" strokeWidth={1.5} strokeLinejoin="round" />
+      <polyline points={points} fill="none" stroke="rgba(15, 23, 42, 0.75)" strokeWidth={1.5} strokeLinejoin="round" />
       <line x1={6} y1={9} x2={42} y2={9} stroke="rgba(15, 23, 42, 0.2)" strokeWidth={1} strokeDasharray="2 2" />
     </>
   );
-}
-
-/** 高度剖面在比例 t 处的相对高度，缩放到 -1～1.5 之间 */
-function profileHeight(def: PieceDef, t: number): number {
-  const h = def.height;
-  switch (h.kind) {
-    case "slope":
-      return (t - 0.5) * Math.sign(h.rise) * 1.2;
-    case "hump":
-      return Math.sin(Math.PI * h.peaks * t) ** 2 * 1.4;
-    case "wave":
-      return Math.sin(TAU * h.cycles * t);
-    case "drop":
-      return t < 1 ? 1.2 : -0.8;
-    case "profile": {
-      const samples = h.samples;
-      const sampleCount = samples.length;
-      let max = 0.001;
-      for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
-        const sample = samples[sampleIndex]!;
-        const magnitude = Math.abs(sample);
-        if (magnitude > max) max = magnitude;
-      }
-      const p = t * (sampleCount - 1);
-      const i = Math.min(Math.floor(p), sampleCount - 2);
-      const v = samples[i] + (samples[i + 1] - samples[i]) * (p - i);
-      return (v / max) * 1.4;
-    }
-    case "flat":
-      return 0;
-  }
 }
 
 /** 横坡：在赛道带两端画一粗一细的短横线，表示路面一侧抬高 */
