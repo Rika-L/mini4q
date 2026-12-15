@@ -46,4 +46,12 @@ describe("imageCaption", () => {
     expect(caption).not.toMatch(/[\r\n\t]/u);
     expect(imageCaption("   \u200b ", stats)).toContain("未命名赛道");
   });
+
+  it("损坏的占地容器按 0 处理，不让图片导出抛错", () => {
+    for (const footprint of [null, undefined, 42, "bad"]) {
+      const caption = imageCaption("赛道", { ...stats, footprint } as never);
+      expect(caption).toContain("场地 0.00 × 0.00 m");
+      expect(caption).not.toContain("NaN");
+    }
+  });
 });

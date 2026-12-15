@@ -8,8 +8,10 @@ const MAX_DISPLAY_VALUE = 1e15;
 export function imageCaption(name: string, stats: Pick<TrackStats, "pieceCount" | "totalLength" | "footprint">): string {
   const safe = (value: number) => Number.isFinite(value) && value > 0 ? Math.min(value, MAX_DISPLAY_VALUE) : 0;
   const length = safe(stats.totalLength);
-  const width = safe(stats.footprint.w);
-  const height = safe(stats.footprint.h);
+  // 场地包围盒可能来自导入/持久化数据；容器损坏时按 0 处理，避免整张图片导出失败。
+  const footprint = stats?.footprint;
+  const width = safe(footprint?.w);
+  const height = safe(footprint?.h);
   const pieceCount = Number.isFinite(stats.pieceCount) ? Math.max(0, Math.round(stats.pieceCount)) : 0;
   const safeName = sanitizeTrackName(name) || "未命名赛道";
   return `${safeName} · ${pieceCount} 个模块 · 总长 ${length.toFixed(2)} m · 场地 ${(width / 100).toFixed(2)} × ${(height / 100).toFixed(2)} m`;
