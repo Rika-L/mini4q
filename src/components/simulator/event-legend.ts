@@ -24,6 +24,9 @@ export function eventLabel(type: string): string | undefined {
  * 跳过无效项并对非法时间回退到 0，避免单个坏事件让整块控制面板渲染失败。
  */
 export function formatRecentEvents(events: VehicleEvent[], limit = 3): string[] {
+  // 持久化状态可能被旧版本或外部数据写坏：容器本身不是数组时直接忽略，
+  // 否则 events.length / events[index] 会让整块控制面板渲染失败。
+  if (!Array.isArray(events)) return [];
   const safeLimit = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 0;
   const result: string[] = [];
   for (let index = events.length - 1; index >= 0 && result.length < safeLimit; index--) {

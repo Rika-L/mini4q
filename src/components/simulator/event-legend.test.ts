@@ -34,4 +34,9 @@ describe("formatRecentEvents", () => {
     const events = [{ t: Number.NaN, type: "landing" }, { t: 3, type: "unknown" }] as never;
     expect(formatRecentEvents(events)).toEqual(["unknown@3.0s", "落地@0.0s"]);
   });
+
+  it("持久化数据中的数组本身损坏时不读取属性，也不渲染坏项", () => {
+    expect(formatRecentEvents(42 as never, 3)).toEqual([]);
+    expect(formatRecentEvents(null as never, 3)).toEqual([]);
+  });
 });
