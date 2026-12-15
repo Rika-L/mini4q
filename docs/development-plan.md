@@ -1,4 +1,5 @@
 ﻿- [x] S947. 赛道排序跳过损坏的列表条目：sortByNewest 对 null/基本类型条目读 updatedAt 抛 TypeError 中断整个赛道列表；先过滤非对象项再解析时间，补 1 项测试、storage 19 项测试与 tsc 通过。
+- [x] S946. 交互简化容忍空面项：createInteractiveLod 超限路径直接读 face.type，null/非对象项抛 TypeError；分类前过滤畸形项且全有效时保留原数组引用，补 1 项测试、render3d 与 sim3d 393 项测试及 tsc 通过。
 - [x] S945. 拾取容忍损坏的模块包围盒：pickPiece 对 null/非有限 bounds 读 minX 抛 TypeError；包围盒无效时跳过粗筛仍按轮廓精确拾取，补 1 项测试、单文件 12 项、core+state 2348 项测试与 tsc 通过。
 - [x] S944. 视觉拾取忽略损坏的中心线点：pickGeometry 对 null/非有限点直接读 x/y 抛 TypeError 或产生 NaN 坐标；过滤损坏点并保留其余有效轮廓，补 1 项测试、组件与 render2d 309 项测试及 tsc 通过。
 - [x] S943. 尺寸文案容忍缺失的尺寸容器：sizeLabel 对 null/非对象的 def.size 直接解构抛 TypeError 中断零件库与详情面板渲染；统一按占位符降级，补 1 项测试、lib 83 项测试与 tsc 通过。
