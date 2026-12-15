@@ -1,3 +1,4 @@
+- [x] S762. 事件日志忽略损坏事件项：模拟器日志直接读 event.t.toFixed/type，导入数据中空项或坏字段会让控制面板渲染失败；新增 formatRecentEvents 跳过非法事件、非法时间回退 0 并避免空白行，补 5 项测试、simulator 61 项测试与 tsc 通过。
 - [x] S761. 贝塞尔路径采样防御非有限端点：writePathPoint 的 bezier 分支是最后一个未守卫的路径类型，损坏 def 的 out.x/y 或 turn 为 NaN/±Infinity 会污染控制点、采样点与出口位姿；非有限端点按零长度处理，补 1 项边界测试、core 2129 项测试与 tsc 通过。
 - [x] S760. 出生面非有限顶点不污染出生位姿：roadFacePose 计算面中心/航向时未校验顶点，导入场景中的 NaN/±Infinity 顶点会让 startPoseForLane 返回 NaN 出生点并永久污染整车物理；读取顶点前校验有限性、非法面回退有效候选，补 3 项测试、render3d/sim3d 322 项测试与 tsc 通过。
 - [x] S759. 速度曲线忽略空事件标记：SpeedSparkline 直接读取 marker.index/type，导入数据混入 null/基本类型标记会在渲染时抛 TypeError 使控制面板崩溃（CSV 导出已有同类防御）；标记映射前跳过非对象项，补回归测试、simulator 59 项测试与 tsc 通过。
