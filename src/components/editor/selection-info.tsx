@@ -55,7 +55,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
       const index = selectedIndices[selectedIndex]!;
       const selectedPiece = layout.pieces[index];
       if (!selectedPiece?.def) continue;
-      const selectedDef = selectedPiece.def!;
+      const selectedDef = selectedPiece.def;
       const category = categoryLabel(selectedDef.category);
       categories.set(category, (categories.get(category) ?? 0) + 1);
       if (selectedDef.challenge) challenges += 1;

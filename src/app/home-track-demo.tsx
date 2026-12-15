@@ -72,8 +72,8 @@ export function HomeTrackDemo() {
   const total = track.pieces.length;
   const limit = grown === 0 ? total : Math.min(grown, total);
   const visibleTrack = useMemo(
-    () => (limit >= track.pieces.length ? track : { ...track, pieces: track.pieces.slice(0, limit) }),
-    [track, limit],
+    () => (limit >= total ? track : { ...track, pieces: track.pieces.slice(0, limit) }),
+    [track, total, limit],
   );
   const visibleLayout = useMemo(() => buildLayout(visibleTrack), [visibleTrack]);
 
