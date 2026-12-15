@@ -1,3 +1,6 @@
+- [x] S671. CSV 导出防御 Unicode 格式字符绕过公式防护：escapeCsvCell 的公式前缀只跳过空白 \s*，零宽空格/BOM/双向控制符等 Cf 字符会被表格软件忽略后执行公式；前缀判定扩展到 \p{Cf}，补 12 项导出测试与 tsc 通过。
+- [x] S670. 速度标记过滤未跟踪事件类型：pushSpeedSample 为所有事件生成曲线标记，未知类型会出现在标记里却不计入事件统计，与事件列表口径不一致；只接受 TRACKED_EVENT_TYPES，补 49 项状态测试与 tsc 通过。
+- [x] S669. 模块补丁判重逻辑合一：updatePiece 与 updatePieces 各写一份「补丁是否真正改变模块」遍历（含自有属性/原型链过滤），口径漂移会让两个 API 对同一补丁产生不同的撤销记录；抽出 patchChangesPiece 共用，补 37 项编辑测试与 tsc 通过。
 - [x] S668. 速度曲线路径跳过非有限采样：sparklinePath 把 NaN/Infinity 采样按回退画在曲线底部，伪装成 0 速度事件并制造假连续折线；跳过非有限点、缺口后重新起笔 M，补 30 项曲线测试与 tsc 通过。
 - [x] S667. 布局外接框忽略非有限边界：computeStats 合并模块 bounds 时信任边界值，几何非法模块的 NaN/Infinity 会污染整体 bounds 与占地尺寸；跳过非法边界并保留其余有效模块范围，补 4 项布局统计测试与 tsc 通过。
 - [x] S666. 面类型层级查找防御原型链键：visual-geometry 直接用面类型索引 FACE_TYPE_ORDER，导入场景里 constructor/__proto__/toString 会取到 Object.prototype 继承值、打乱层级与配色；改为自有属性查找并回退未知类型层级，补 60 项 3D 测试与 tsc 通过。
