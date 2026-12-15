@@ -41,3 +41,7 @@
 - [x] S841. 防护损坏的剖面采样点：heightAt 的 profile 分支直接取 samples.length，非数组/损坏采样抛 TypeError；非数组或不足两点按平坦路面处理，补 1 项测试、core 2156 项测试与 tsc 通过。
 - [x] S842. 视觉几何忽略非数组面线容器：buildVisualGeometry/buildVisualHighlight 用 scene.faces||[]、scene.lines||[]，畸形类数组容器在下标访问时抛错；统一 Array.isArray 校验后忽略，补 1 项测试、visual-geometry 18 项测试与 tsc 通过。
 - [x] S843. 角度差避免极大值相减溢出：angleDelta 先做 to-from，极大有限角相减溢出为 Infinity 使取模得 NaN 污染车身朝向与相机跟随；改为两端各自取模后再相减，补 1 项测试、sim3d 调用方 48 项测试与 tsc 通过。
+- [x] S844. HUD 均速极大值保持定点格式：formatAverageSpeed 直接 toFixed，极大有限里程换算后显示科学计数法；展示值钳到 1e15 定点可靠范围，补 1 项测试、speed-sparkline 39 项与组件目录 194 项测试及 tsc 通过。
+- [x] S845. 防护溢出坐标污染场地统计：computeStats 只校验 minX/maxY 两个边界，极大坐标溢出使 maxX/minY 非有限、footprint 出现 -Infinity；校验全部四边界后回退有效场地，补 1 项测试、layout-stats 8 项与 core 2157 项测试及 tsc 通过。
+- [x] S846. 动力学忽略非有限调参：stepDynamics 读取非有限 drag/grip/brake 等调参会输出 NaN 污染整车状态；新增 sanitizedParams 仅替换非有限项并 WeakMap 缓存复用，补 1 项测试、vehicle-physics 66 项测试与 tsc 通过。
+- [x] S847. 混色容忍非字符串颜色：jiangmen mix 用 from.length 作缓存键，外部注入着色回调返回非字符串颜色时抛 TypeError 中断场景构建；两端非字符串分别回退黑/白，补 1 项测试、colors 10 项与 scene 6 项测试及 tsc 通过。
