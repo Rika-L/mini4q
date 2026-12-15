@@ -46,4 +46,7 @@
 - [x] S1047. 自接模块不再误判成闭环：checkClosure 把单个模块入口与出口重合的零长度自接算作一条环，误报赛道闭合；闭合计数跳过自接边且保留顶点参与连通统计，补 1 项测试、core+state 2378 项测试与 tsc 通过。
 - [x] S1048. 自由车体场景尊重网格透明与深度偏移：freebody StaticMesh 固定用不透明材质，断崖半透明面变实心墙、护墙共面面可能闪烁；抽出 staticMeshMaterialProps 统一映射透明/深度/偏移属性，补 2 项测试、render3d 与 sim3d 438 项测试及 tsc 通过。
 - [x] S1049. 非法缩放下平移仍按钳制比例移动：panCamera 遇到 NaN/Infinity/非正缩放时原样返回相机，拖拽完全失效；改用 clampScale 后的有效比例平移并写回钳制值，补 1 项测试、render2d 116 项测试与 tsc 通过。
+- [x] S1050. 命令面板空查询不再显示禁用命令：filterPaletteCommands 在无常用可用命令时回退前 12 项，把禁用与 searchOnly 命令直接摆到用户面前；空查询只保留可用非搜索专用命令，补 1 项测试、组件 226 项测试与 tsc 通过。
+- [x] S1051. 方向切换从当前主选中模块出发：Ctrl/⌘ 离散多选后 selectRelative 从连续区间 head 起步，方向键跳到与高亮主项不符的模块；优先按 selectedUid 定位起点，补 1 项测试、core+state 2379 项测试与 tsc 通过。
+- [x] S1052. 线条按 paintLayer 分层绘制：buildVisualGeometry 把所有线放进 renderOrder=8 的单一 rail 网格，高层线条被面盖住；按 paintLayer 分组生成 rail 并同步 renderOrder/polygonOffset，补 2 项测试、render3d 与 sim3d 439 项测试及 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。
