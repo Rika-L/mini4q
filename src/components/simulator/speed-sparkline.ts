@@ -69,9 +69,26 @@ export function windowAverage(samples: number[]): number {
 export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
   if (samples.length < MIN_SPARKLINE_SAMPLES) return "持平";
   const middle = Math.floor(samples.length / 2);
-  const firstHalf = samples.slice(0, middle);
-  const secondHalf = samples.slice(middle);
-  const delta = windowAverage(secondHalf) - windowAverage(firstHalf);
+  // sparklineSummary 在模拟器每次更新时都会调用，直接在原数组上分段累加，
+  // 避免 slice 出两个临时数组造成逐帧分配。口径与 windowAverage 一致：只计有限采样。
+  let firstSum = 0;
+  let firstCount = 0;
+  let secondSum = 0;
+  let secondCount = 0;
+  for (let index = 0; index < samples.length; index++) {
+    const value = samples[index]!;
+    if (!Number.isFinite(value)) continue;
+    if (index < middle) {
+      firstSum += value;
+      firstCount++;
+    } else {
+      secondSum += value;
+      secondCount++;
+    }
+  }
+  const firstAverage = firstCount > 0 ? firstSum / firstCount : 0;
+  const secondAverage = secondCount > 0 ? secondSum / secondCount : 0;
+  const delta = secondAverage - firstAverage;
   if (delta > 1) return "上升";
   if (delta < -1) return "下降";
   return "持平";

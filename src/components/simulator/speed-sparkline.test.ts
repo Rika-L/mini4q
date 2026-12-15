@@ -133,4 +133,13 @@ describe("speedTrend", () => {
     expect(speedTrend([10])).toBe("持平");
     expect(speedTrend([10, Number.NaN, 10, Number.POSITIVE_INFINITY])).toBe("持平");
   });
+
+  it("奇数长度与半窗内非有限值沿用窗口均速口径", () => {
+    // 前窗三个有限采样均速 10，后窗两个有限采样均速 30；中值 NaN 被忽略
+    expect(speedTrend([10, 10, 10, Number.NaN, 30, 30])).toBe("上升");
+    // 反向：前窗高速、后窗低速
+    expect(speedTrend([30, 30, 30, Number.NaN, 10, 10])).toBe("下降");
+    // 前半全是非法值视为 0，后半接近 0 仍持平
+    expect(speedTrend([Number.NaN, Number.NaN, 0.5])).toBe("持平");
+  });
 });
