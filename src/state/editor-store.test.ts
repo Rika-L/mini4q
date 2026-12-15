@@ -53,6 +53,17 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState()).toBe(before);
   });
 
+  it("把转角设成当前值不产生新赛道", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start", { turn: 90 })] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().select(track.pieces[0]!.uid);
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().setSelectedTurn(90);
+    expect(useEditorStore.getState().track).toBe(before);
+    useEditorStore.getState().setSelectedTurn(45);
+    expect(useEditorStore.getState().track.pieces[0]!.turn).toBe(45);
+  });
+
   it("聚焦选区把相机缩放并居中到选中模块", () => {
     const far = createPiece("straight-full", { free: { x: 2000, y: 1500, heading: 0 } });
     useEditorStore.getState().setTrack({ ...createTrack(), pieces: [createPiece("start"), far] });

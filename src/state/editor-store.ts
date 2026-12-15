@@ -1099,7 +1099,9 @@ export const useEditorStore = create<EditorState>()(
         for (let indexPosition = 0; indexPosition < indices.length; indexPosition++) {
           const index = indices[indexPosition]!;
           const piece = track.pieces[index];
-          if (piece) patches.push([piece.uid, { turn: normalizeAngle(turn) }]);
+          if (!piece) continue;
+          const nextTurn = normalizeAngle(turn);
+          if (piece.turn !== nextTurn) patches.push([piece.uid, { turn: nextTurn }]);
         }
         const next = updatePieces(track, patches);
         if (next !== track) set({ track: next });
