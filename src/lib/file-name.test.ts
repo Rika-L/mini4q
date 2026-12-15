@@ -65,4 +65,11 @@ describe("赛道名称清理", () => {
     expect(result).toHaveLength(39);
     expect(result).toBe("长".repeat(39));
   });
+
+  it("移除孤立代理项但保留完整 emoji", () => {
+    expect(sanitizeTrackName("赛\uD800道")).toBe("赛道");
+    expect(sanitizeTrackName("赛\uDC00道")).toBe("赛道");
+    expect(sanitizeTrackName("赛道😀")).toBe("赛道😀");
+    expect(safeFileName("赛\uD800道")).toBe("赛道");
+  });
 });
