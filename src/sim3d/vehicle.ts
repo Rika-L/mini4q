@@ -181,6 +181,9 @@ export function startPoseForLane(
   lane: number,
   options: { startUid?: string; hint?: { x: number; z: number } } = {},
 ): { position: Vec3; yaw: number } | null {
+  // 场景容器可能来自损坏的导入/props；先校验对象类型再读取面列表，
+  // 畸形输入按无可用出生面处理，让调用方回退到默认出生点。
+  if (!scene || typeof scene !== "object" || Array.isArray(scene)) return null;
   // 场景面列表可能来自损坏的导入数据；非数组容器不能参与索引遍历，
   // 否则读取下标会触发 Proxy getter 抛错，令出生点选择中断。
   const allFaces = Array.isArray(scene.faces) ? scene.faces : [];
