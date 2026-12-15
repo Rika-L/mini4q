@@ -725,7 +725,9 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
     const sampleCount = centerline.length;
     for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
       const z = centerline[sampleIndex]!.z;
-      if (z > maxHeight) maxHeight = z;
+      // 导入数据里的高度剖面可能含 NaN/Infinity；非有限值不参与最高点，
+      // 否则 maxHeight 会被污染成 NaN，导出说明与性能面板都读到无效数字。
+      if (Number.isFinite(z) && z > maxHeight) maxHeight = z;
     }
     if (p.bounds.minX < bounds.minX) bounds.minX = p.bounds.minX;
     if (p.bounds.maxX > bounds.maxX) bounds.maxX = p.bounds.maxX;

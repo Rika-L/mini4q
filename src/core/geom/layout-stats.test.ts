@@ -18,4 +18,16 @@ describe("布局统计非法长度", () => {
     const layout = buildLayout(track);
     expect(layout.stats.totalLength).toBeCloseTo(getPieceDef("start")!.lapLength, 2);
   });
+
+  it("高度剖面含非有限采样点时最高点仍为有限值", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start")] };
+    const def = getPieceDef("start")!;
+    const badDef = {
+      ...def,
+      height: { kind: "profile" as const, samples: [0, Number.POSITIVE_INFINITY, 0, 120] },
+    };
+    const layout = buildLayout(track, (id) => (id === "start" ? badDef : getPieceDef(id)));
+    expect(Number.isFinite(layout.stats.maxHeight)).toBe(true);
+    expect(layout.stats.maxHeight).toBe(120);
+  });
 });
