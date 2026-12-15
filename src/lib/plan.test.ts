@@ -139,6 +139,16 @@ describe("sortIterationFiles", () => {
       "iterations-101-200.md",
     ]);
   });
+
+  it("编号前缀溢出为 Infinity 的文件按 0 处理，不扰乱正常顺序", () => {
+    const overflowName = `iterations-${"9".repeat(400)}-1000.md`;
+    const names = [overflowName, "iterations-101-200.md", "iterations-901-1000.md"];
+    expect(sortIterationFiles(names)).toEqual([
+      overflowName,
+      "iterations-101-200.md",
+      "iterations-901-1000.md",
+    ]);
+  });
 });
 
 describe("latestIterationId", () => {

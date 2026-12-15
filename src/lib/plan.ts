@@ -36,7 +36,10 @@ export function sortIterationFiles(names: string[]): string[] {
   const startOf = (name: string) => {
     const cached = startCache.get(name);
     if (cached !== undefined) return cached;
-    const start = Number(/^iterations-(\d+)-/.exec(name)?.[1] ?? 0);
+    const parsed = Number(/^iterations-(\d+)-/.exec(name)?.[1] ?? 0);
+    // 超长编号前缀会解析成 Infinity，排序时永远沉底并挤掉正常日志的顺序；
+    // 非法数值按起始编号 0 处理，保持与无编号文件一致的兜底口径。
+    const start = Number.isFinite(parsed) ? parsed : 0;
     startCache.set(name, start);
     return start;
   };
