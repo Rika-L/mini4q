@@ -228,6 +228,29 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     for (const value of Object.values(geometry.bounds)) expect(value).toBe(0);
   });
 
+  it("面中的空点不会中断场景构建", () => {
+    const geometry = buildVisualGeometry(makeScene({
+      faces: [
+        { type: "road", color: "#ffffff", points: [
+          { x: 0, y: 0, z: 0 },
+          null,
+          { x: 100, y: 100, z: 0 },
+          { x: 0, y: 100, z: 0 },
+        ] } as never,
+        { type: "road", color: "#ffffff", points: [
+          { x: 200, y: 0, z: 0 },
+          { x: 300, y: 0, z: 0 },
+          { x: 300, y: 100, z: 0 },
+        ] },
+      ],
+    }));
+    assertGeometry(geometry);
+    const faces = geometry.meshes.find((mesh) => mesh.key === "faces");
+    expect(faces, "损坏点被跳过后仍生成有效网格").toBeDefined();
+    // 损坏面的 3 个有效点组成一个三角形，后续有效面再贡献一个三角形。
+    expect(faces!.positions.length).toBe(18);
+  });
+
   it("非有限 paintLayer 回退为 0 层，不产生无限 renderOrder", () => {
     const points = [
       { x: 0, y: 0, z: 0 },

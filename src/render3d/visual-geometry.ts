@@ -312,6 +312,9 @@ class VisualMeshBuilder {
     const color2 = rgb[2];
     for (let index = 0; index < points.length; index++) {
       const point = points[index]!;
+      // 面的点可能来自导入/损坏数据，缺失的点对象会让整个场景构建抛错；
+      // 与紧随其后的有限坐标守卫一致，跳过该点而不中断其它几何。
+      if (!point) continue;
       const x = Number(point.x);
       const y = Number(point.y);
       const z = point.z == null ? 0 : Number(point.z);
