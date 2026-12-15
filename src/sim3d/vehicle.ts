@@ -181,6 +181,7 @@ export function startPoseForLane(
 ): { position: Vec3; yaw: number } | null {
   const allFaces = scene.faces ?? [];
   const target = options.hint ?? { x: 0, z: 0 };
+  const startUid = options.startUid;
   const nearest = (accept: (face: KLVisualScene["faces"][number]) => boolean): RoadFacePose | null => {
     // 单趟扫描取最近的出生面，省去 filter/map/filter 中间数组与整表排序。
     let bestScore = Infinity;
@@ -201,7 +202,7 @@ export function startPoseForLane(
   const selected =
     nearest((face) =>
       (face.laneIndex === lane || (face.laneIndex === undefined && lane === 2)) &&
-      (!options.startUid || face.moduleId === options.startUid),
+      (!startUid || face.moduleId === startUid),
     ) ?? nearest((face) => face.laneIndex === lane);
   if (!selected) return null;
   return {
