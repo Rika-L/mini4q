@@ -7,6 +7,22 @@ import * as THREE from "three";
 import type { TrackLayout } from "@/core/geom";
 import { buildTrackFaces, buildTrackMesh, HEIGHT_SCALE, ROAD_THICKNESS, type FaceBounds, type FaceLabel, type MeshBuffers, type MeshColorMode } from "./geometry";
 
+/** 仅当所有选中模块都不是拱形时才覆盖为蓝色；多选中的拱形模块要保留自身柔和配色。 */
+export function shouldFlattenSelectionColor(
+  archUids: ReadonlySet<string>,
+  selectedUid: string | null,
+  selectedUids?: readonly string[],
+): boolean {
+  if (selectedUid != null && archUids.has(selectedUid)) return false;
+  if (selectedUids) {
+    for (let index = 0; index < selectedUids.length; index++) {
+      const uid = selectedUids[index];
+      if (uid != null && archUids.has(uid)) return false;
+    }
+  }
+  return true;
+}
+
 /**
  * 3D 预览场景（three.js + React Three Fiber）。
  *
@@ -90,16 +106,16 @@ function TrackModel({
   selectedUids?: readonly string[];
 }) {
   const mesh = useMemo(() => buildTrackMesh(faces, selectedUid, selectedUids), [faces, selectedUid, selectedUids]);
-  const selectedHasArch = selectedUid !== null && faces.archUids.has(selectedUid);
+  const flattenColor = shouldFlattenSelectionColor(faces.archUids, selectedUid, selectedUids);
   return (
     <group>
       <Mesh buffers={mesh.road} />
       <Mesh buffers={mesh.walls} />
       <Mesh buffers={mesh.rails} />
       <Mesh buffers={mesh.paint} />
-      {mesh.selected && (selectedHasArch
-        ? <Mesh buffers={mesh.selected} />
-        : <Mesh buffers={mesh.selected} color="#38bdf8" opacity={0.6} />)}
+      {mesh.selected && (flattenColor
+        ? <Mesh buffers={mesh.selected} color="#38bdf8" opacity={0.6} />
+        : <Mesh buffers={mesh.selected} />)}
     </group>
   );
 }
