@@ -20,6 +20,12 @@ describe("SpeedSparkline", () => {
     expect(html).not.toContain("<circle");
   });
 
+  it("单个有效采样也绘制事件标记，不因曲线不足以连线而隐藏事件", () => {
+    const html = renderToStaticMarkup(SpeedSparkline({ samples: [30], markers: [{ index: 0, type: "wall" }] }));
+    expect(html).toContain("<circle");
+    expect(html).toContain("#2563eb");
+  });
+
   it("采样容器损坏时降级为空曲线，不让控制面板渲染失败", () => {
     expect(() => renderToStaticMarkup(SpeedSparkline({ samples: 42 as never, markers: [] }))).not.toThrow();
     const html = renderToStaticMarkup(SpeedSparkline({ samples: null as never, markers: [] }));
