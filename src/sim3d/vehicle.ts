@@ -181,7 +181,9 @@ export function startPoseForLane(
   lane: number,
   options: { startUid?: string; hint?: { x: number; z: number } } = {},
 ): { position: Vec3; yaw: number } | null {
-  const allFaces = scene.faces ?? [];
+  // 场景面列表可能来自损坏的导入数据；非数组容器不能参与索引遍历，
+  // 否则读取下标会触发 Proxy getter 抛错，令出生点选择中断。
+  const allFaces = Array.isArray(scene.faces) ? scene.faces : [];
   const target = options.hint ?? { x: 0, z: 0 };
   // hint 可能来自导入/调试面板；非有限坐标会让所有候选距离变成 NaN，
   // 使第一个出生面被误选为最近面。回退到默认原点保持确定性。
