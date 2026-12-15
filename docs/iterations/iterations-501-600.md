@@ -14,3 +14,4 @@
 - [x] S464. 绘制耗时滑窗防御非法值：pushDraw 收到 NaN/Infinity/负耗时会写进循环缓冲，均值与 P95 变成 NaN 且长期无法恢复；现在非法单次耗时直接忽略，8 项性能 store 测试通过。
 - [x] S465. 模拟器新增键盘快捷键：加入纯函数 resolveSimulatorAction 解析 P 播放/暂停、R 重置、C 清统计，避开与刹车按钮冲突的空格键，并在控制面板挂载监听、显示快捷键提示；输入框聚焦、keyup、长按重复与修饰键均不触发，3 项解析测试与 tsc 通过。
 - [x] S466. 命令面板高亮越界钳制：命令列表随编辑状态变化（如删除后动作减少），active 下标可能超出 results 范围，回车取到 undefined 看似失灵；新增 clampActiveIndex 纯函数并统一钳制高亮、ARIA 与滚动，2 项测试与 tsc 通过。
+- [x] S467. 统一网格步长口径：GRID_STEPS 在 editor-store 与 jiangmen-2d 各定义一份，改一处会静默漂移；提取到 core/model/grid 并新增 normalizeGridStep（非法值回退 10cm），editor-store 继续重导出保持兼容，63 项相关测试与 tsc 通过。

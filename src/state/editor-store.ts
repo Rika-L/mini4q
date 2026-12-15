@@ -9,6 +9,7 @@ import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { normalizeAngle, rotate } from "@/core/geom/math";
 import { sanitizeTrackName } from "@/lib/file-name";
+import { GRID_STEPS as SHARED_GRID_STEPS, normalizeGridStep } from "@/core/model/grid";
 import { create, useStore } from "zustand";
 import { temporal } from "zundo";
 
@@ -25,8 +26,8 @@ export const HISTORY_LIMIT = 50;
 /** 连续同向键盘编辑超过这个间隔后另起一次撤销记录 */
 const EDIT_GROUP_INTERVAL_MS = 600;
 
-/** 网格步长序列：快捷键、命令面板与工具栏共用同一组值。 */
-export const GRID_STEPS = [1, 5, 10, 20, 50, 100] as const;
+/** 网格步长序列：快捷键、命令面板与工具栏共用同一组值（定义于 core/model/grid）。 */
+export const GRID_STEPS = SHARED_GRID_STEPS;
 
 interface EditBatch {
   startedAt: number;
@@ -949,7 +950,7 @@ export const useEditorStore = create<EditorState>()(
       },
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
       setGridStep: (step) => {
-        const next = GRID_STEPS.find((value) => value === step) ?? 10;
+        const next = normalizeGridStep(step);
         if (get().gridStep !== next) set({ gridStep: next });
       },
       cycleGridStep: (direction) => {
