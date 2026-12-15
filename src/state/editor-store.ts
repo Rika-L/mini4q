@@ -1085,7 +1085,11 @@ export const useEditorStore = create<EditorState>()(
       },
 
       addPieceAt: (defId, point, options = {}) => {
+        // 落点与选项来自外部拖放回调；缺失容器时读字段会抛 TypeError。
+        // 落点非法时取消落件，选项非法时回退默认，与字段非有限/缺省口径一致。
+        if (!point || typeof point !== "object") return;
         if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+        const safeOptions = options && typeof options === "object" ? options : {};
         const { track } = get();
         const def = getPieceDef(defId);
         if (!def) return;
@@ -1093,12 +1097,12 @@ export const useEditorStore = create<EditorState>()(
         const free = {
           x: point.x,
           y: point.y,
-          heading: normalizeAngle(options.heading ?? 0),
+          heading: normalizeAngle(safeOptions.heading ?? 0),
         };
         const partial: Partial<Piece> = { ...auto, free };
-        const afterUid = options.afterUid ?? null;
-        const result = options.beforeUid
-          ? insertPiece(track, defId, options.beforeUid, partial, {}, "before")
+        const afterUid = safeOptions.afterUid ?? null;
+        const result = safeOptions.beforeUid
+          ? insertPiece(track, defId, safeOptions.beforeUid, partial, {}, "before")
           : insertPiece(track, defId, afterUid, partial);
         if (!result) return;
         const addedIndex = result.track.pieces.findIndex((piece) => piece.uid === result.piece.uid);
