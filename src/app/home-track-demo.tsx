@@ -7,6 +7,7 @@ import { buildLayout } from "@/core/geom";
 import { drawTrack } from "@/render2d/draw";
 import { fitCamera, type Camera } from "@/render2d/camera";
 import type { Track } from "@/core/model/types";
+import { prefersReducedMotion } from "./reduced-motion";
 
 /** 首页的赛道片段：真实调用编辑器的几何内核与 2D 绘制器，点击按钮往赛道追加一段 */
 const PIECES = [
@@ -134,7 +135,7 @@ export function HomeTrackDemo() {
 
   // 首屏赛道逐段生长：只在用户没有要求减少动态时播放
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion(window)) return;
     if (total < 2) return;
     let frame = 0;
     const timer = window.setInterval(() => {

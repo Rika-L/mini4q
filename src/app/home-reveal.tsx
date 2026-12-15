@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { prefersReducedMotion } from "./reduced-motion";
 
 /** 滚动进入视口时才播放入场动画，避免首屏之外的段落提前播完。 */
 export function HomeReveal({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -9,7 +10,7 @@ export function HomeReveal({ children, className = "" }: { children: ReactNode; 
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion(window)) {
       node.querySelectorAll("[data-reveal]").forEach((child) => child.classList.add("in-view"));
       return;
     }
