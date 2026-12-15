@@ -27,3 +27,4 @@
 - [x] S477. 帧间隔上报数量防御非法值：reportFrames 收到 NaN/Infinity/负数等非有限 count 时，Math.min 结果可能非整数，summarize 里 sortScratch.length = NaN 会抛异常并中断 rAF 上报；新增 recentWindowStart 纯函数统一钳制起点与长度，非有限/负数上报整批忽略，120 帧上报与边界测试通过，11 项性能 store 测试与 tsc 通过。
 - [x] S478. 帧间隔校验范围与统计窗口对齐：reportFrames 在批量上报超过 60 帧时把整批（最多 120）都做合法性校验，复用缓冲里已滚出窗口的非法旧值会误让整批被丢弃；现在只校验并读取 recentWindowStart 定位出的最近窗口，小数数量与起点口径统一，12 项性能 store 测试与 tsc 通过。
 - [x] S479. 单件旋转统一整圈口径：rotatePiece 直接累加原始 delta，旋转 360°/-720° 会写入无意义的新 turn（批处理 rotatePieces/rotateTrack 却会归一化为 0 并复用原赛道），造成撤销历史与口径不一致；现在先 normalizeAngle 再判断与累加，375° 仍得到 15°，33 项编辑测试与 tsc 通过。
+- [x] S480. 镜像不存在的模块不提交空变更：toggleFlip 直接 mapPiece 后无条件 commit，uid 已失效时仍生成新赛道与撤销记录；现在复用 updatePiece 的查找与差异判断，未知 uid 返回原引用，34 项编辑测试与 tsc 通过。

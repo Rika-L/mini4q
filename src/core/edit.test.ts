@@ -131,6 +131,11 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(toggleFlip(toggleFlip(track, uid), uid).pieces[1].flip).toBe(false);
   });
 
+  it("镜像不存在的模块不产生新赛道", () => {
+    const track = build("straight-full");
+    expect(toggleFlip(track, "missing-uid")).toBe(track);
+  });
+
   it("自动转向弯道镜像后形状真的改变，而不是被自动转向覆盖", () => {
     const base = build();
     const track = insertPiece(base, "corner-90", null, { autoTurn: true })!.track;

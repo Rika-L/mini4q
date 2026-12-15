@@ -228,8 +228,9 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
  * 所以手动镜像时一并退出自动转向，让这次操作立即生效。
  */
 export function toggleFlip(track: Track, uid: string, context: EditContext = {}): Track {
-  const pieces = mapPiece(track, uid, (piece) => ({ ...piece, flip: !piece.flip, autoTurn: false }));
-  return pieces ? commit(track, pieces, context.now) : track;
+  const piece = findPiece(track, uid);
+  if (!piece) return track;
+  return updatePiece(track, uid, { flip: !piece.flip, autoTurn: false }, context);
 }
 
 /** 清空赛道：删除全部模块，回到空画布 */
