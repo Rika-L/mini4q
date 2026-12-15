@@ -15,9 +15,15 @@ export function createPiece(defId: string, partial: Partial<Piece> = {}): Piece 
   const uid = typeof partial.uid === "string" && partial.uid ? partial.uid : createId();
   const turn = typeof partial.turn === "number" && Number.isFinite(partial.turn) ? Math.trunc(partial.turn) : 0;
   const flip = typeof partial.flip === "boolean" && !Number.isNaN(partial.flip) ? partial.flip : false;
-  const reverse = typeof partial.reverse === "boolean" && !Number.isNaN(partial.reverse) ? partial.reverse : false;
-  const autoTurn = typeof partial.autoTurn === "boolean" && !Number.isNaN(partial.autoTurn) ? partial.autoTurn : false;
-  const piece = { uid, defId, ...partial, turn, flip, reverse, autoTurn };
+  const piece: Piece = { uid, defId, ...partial, turn, flip };
+  // reverse/autoTurn 是可选字段：未提供时保持缺省，提供但损坏时回退 false，
+  // 避免给直道凭空写入转向数据破坏既有行为。
+  if (Object.prototype.hasOwnProperty.call(partial, "reverse")) {
+    piece.reverse = typeof partial.reverse === "boolean" && !Number.isNaN(partial.reverse) ? partial.reverse : false;
+  }
+  if (Object.prototype.hasOwnProperty.call(partial, "autoTurn")) {
+    piece.autoTurn = typeof partial.autoTurn === "boolean" && !Number.isNaN(partial.autoTurn) ? partial.autoTurn : false;
+  }
   piece.uid = uid;
   return piece;
 }
