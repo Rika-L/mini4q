@@ -42,6 +42,15 @@ describe("Canvas 自由视角", () => {
     expect(panCanvasViewport(800, 600, 2, { x: 0, y: 0 }, 100, -50)).toEqual({ x: 100, y: -50 });
   });
 
+  it("画布尺寸非法时视口归零而非产生 NaN", () => {
+    for (const size of [Number.NaN, Number.POSITIVE_INFINITY, -100]) {
+      expect(clampCanvasViewport(size, size, 2, { x: 100, y: -100 })).toEqual({ x: 0, y: 0 });
+      expect(clampCanvasViewport(size, 600, 2, { x: 100, y: -100 })).toEqual({ x: 0, y: -100 });
+      expect(clampCanvasViewport(800, size, 2, { x: 100, y: -100 })).toEqual({ x: 100, y: 0 });
+      expect(panCanvasViewport(size, size, 2, { x: 0, y: 0 }, 10, 10)).toEqual({ x: 0, y: 0 });
+    }
+  });
+
   it("旋转角度归一化，重置视角回到固定画法默认值", () => {
     expect(normalizeCanvasYaw(-Math.PI / 2)).toBeCloseTo((3 * Math.PI) / 2, 6);
     expect(createCanvasFreeView()).toEqual({ yaw: Math.PI / 5, zoom: 1, viewport: { x: 0, y: 0 } });

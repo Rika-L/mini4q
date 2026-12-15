@@ -48,10 +48,17 @@ export function clampCanvasViewport(width: number, height: number, zoom: number,
     out.y = 0;
     return out;
   }
-  const maxX = Math.max(0, (width * (scale - 1)) / 2);
-  const maxY = Math.max(0, (height * (scale - 1)) / 2);
-  out.x = Math.min(maxX, Math.max(-maxX, Number.isFinite(viewport.x) ? viewport.x : 0));
-  out.y = Math.min(maxY, Math.max(-maxY, Number.isFinite(viewport.y) ? viewport.y : 0));
+  // 画布尺寸来自 getBoundingClientRect，隐藏/未布局时可能是 0、NaN 或负值；
+  // 直接参与运算会把 NaN 写进视口，让后续所有缩放/平移都失效。
+  const safeWidth = Number.isFinite(width) ? Math.max(0, width) : 0;
+  const safeHeight = Number.isFinite(height) ? Math.max(0, height) : 0;
+  const maxX = (safeWidth * (scale - 1)) / 2;
+  const maxY = (safeHeight * (scale - 1)) / 2;
+  const clampedX = Math.min(maxX, Math.max(-maxX, Number.isFinite(viewport.x) ? viewport.x : 0));
+  const clampedY = Math.min(maxY, Math.max(-maxY, Number.isFinite(viewport.y) ? viewport.y : 0));
+  // 夹紧到零边界时 Math.min/max 会留下 -0；统一成 +0，避免序列化/比较时抖动。
+  out.x = clampedX === 0 ? 0 : clampedX;
+  out.y = clampedY === 0 ? 0 : clampedY;
   return out;
 }
 

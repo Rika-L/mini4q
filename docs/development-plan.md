@@ -1,3 +1,4 @@
+- [x] S604. 画布视口防御非法尺寸与 -0：clampCanvasViewport 直接拿 getBoundingClientRect 的宽高参与运算，隐藏/未布局时 NaN 或负值会把视口写成 NaN、后续缩放平移全失效；尺寸改为有限非负值，并把夹紧到零边界的 -0 归一为 +0，补回归测试，11 项视口测试与 tsc 通过。
 - [x] S603. toFixed 小数位校验合一：speed-sparkline 的 formatMetric 与 formatAverageSpeed 各写一份「整数且 0～100 否则回退 1」的校验；抽成 safeToFixedDigits 共用，避免一处改了规则另一处仍抛 RangeError，40 项曲线/导出测试与 tsc 通过。
 - [x] S602. 取色 toHex 合一：jiangmen/colors 私藏一份与 lib/color.byteToHex 逐字符相同的字节转十六进制实现；改用共享 byteToHex，避免以后两处格式漂移，13 项取色/渲染测试与 tsc 通过。
 - [x] S601. angleDelta 角度差合一：sim3d/vehicle 与 camera-follow 各写一份最短角差，vehicle 版未防非有限输入、跨多圈算法也不同；抽出 lib/angle 统一实现（非有限回退 0）并补边界测试，105 项相关测试与 tsc 通过。
