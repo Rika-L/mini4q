@@ -1,3 +1,4 @@
+- [x] S650. 渲染器查找防御原型链键：getRenderer 直接用 id 索引 RENDERERS 普通对象，持久化数据里 __proto__/constructor 会取到 Object.prototype 并在后续 .draw2D 调用时抛错；改为 hasOwnProperty 限定自有键、未知 id 回退默认，补 3 项注册表测试与 tsc 通过。
 - [x] S649. 采样格式化统一校验小数位：formatSample 直接把 digits 传给 toFixed，非法位数会抛 RangeError；safeToFixedDigits 上移到共享模块并在格式化入口校验，删除速度曲线里的重复实现，补 3 项组件测试，132 项组件测试与 tsc 通过。
 - [x] S648. 江门取色复用严格颜色解析：colors.rgbOf 自行 parseInt 切片，短颜色或混入符号会被解析成部分颜色，与共享 hexToRgb 的严格口径漂移；改为复用共享解析器并保留缓存，补 13 项取色/颜色测试与 tsc 通过。
 - [x] S647. 走廊高度同步跳过非有限路点：syncHeight 局部窗口与全量扫描都信任 waypoints，NaN/Infinity 会让距离变 NaN、游标停在旧位置并把 targetY 污染；跳过脏路点并对最终高度兜底，补 3 项走廊测试与 tsc 通过。
