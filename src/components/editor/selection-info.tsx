@@ -62,8 +62,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
       totalLap += selectedDef.lapLength;
       if (selectedPiece.entry.z > maxHeight) maxHeight = selectedPiece.entry.z;
       const centerline = selectedPiece.samples.centerline;
-      const sampleCount = centerline.length;
-      for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
+      for (let sampleIndex = 0, sampleCount = centerline.length; sampleIndex < sampleCount; sampleIndex++) {
         const z = centerline[sampleIndex]!.z;
         if (z > maxHeight) maxHeight = z;
       }
