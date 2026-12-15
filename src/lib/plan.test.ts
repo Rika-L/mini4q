@@ -65,12 +65,19 @@ describe("parseIterations", () => {
 
   it("重复归档的同一迭代只计一次，避免进度翻倍", () => {
     const first = "- [x] S7. 首次记录\n";
-    const duplicate = "- [x] S7. 重复归档\n- [x] S8. 另一条\n";
+    const duplicate = "- [x] S7. 首次记录\n- [x] S8. 另一条\n";
     const plan = parseIterations([first, duplicate]);
     expect(plan.items).toEqual([
       { id: "S7", title: "首次记录", done: true },
       { id: "S8", title: "另一条", done: true },
     ]);
+    expect(plan.totalCount).toBe(2);
+  });
+
+  it("同编号但内容不同的历史迭代都保留", () => {
+    const markdown = "- [x] S7. 第一次工作\n- [x] S7. 另一次工作\n";
+    const plan = parseIterations([markdown]);
+    expect(plan.items.map((item) => item.title)).toEqual(["第一次工作", "另一次工作"]);
     expect(plan.totalCount).toBe(2);
   });
 });

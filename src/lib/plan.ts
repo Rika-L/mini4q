@@ -78,12 +78,15 @@ export function parseIterations(markdowns: string[]): Plan {
     for (const line of markdown.split(/\r?\n/)) {
       const match = ITEM_PATTERN.exec(line);
       if (!match) continue;
-      // 同一迭代可能同时出现在多份日志里（合并冲突残留、重复归档）；只计首次出现，避免进度翻倍。
-      if (seen.has(match[2]!)) continue;
-      seen.add(match[2]!);
       const done = match[1] === "x";
+      const title = match[3].trim();
+      // 只去掉整条完全相同的重复归档；历史日志里同编号但内容不同的记录是真实迭代，
+      // 按编号去重会把它们误删，让进度页少显示几十条已完成工作。
+      const key = `${match[1]}\u0000${match[2]}\u0000${title}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       if (done) doneCount++;
-      items.push({ id: match[2], title: match[3].trim(), done });
+      items.push({ id: match[2]!, title, done });
     }
   }
   return { items, doneCount, totalCount: items.length };

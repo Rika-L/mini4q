@@ -1,3 +1,4 @@
+- [x] S571. 迭代去重口径修正：S561 按 S 编号去重，但历史日志有 45 个同编号不同内容的真实迭代会被误删、进度页少算几十条工作；改为按「勾选状态+编号+文案」整条去重，完全重复归档才忽略，10 项计划测试与 tsc 通过。
 - [x] S570. 图鉴分类计数防御原型链键：countGalleryFilters 用 def.category in counts 判断合法类别，损坏数据的 "constructor"/"toString" 会命中 Object.prototype 并污染计数；改用 hasOwnProperty 并补回归，7 项图鉴筛选测试与 tsc 通过。
 - [x] S569. 速度格式化防御非法小数位：formatMetric/formatAverageSpeed 把 digits 直接传给 toFixed，非整数或超范围会抛 RangeError 让 HUD 崩掉；非法位数回退到 1 位并补回归，28 项曲线测试与 tsc 通过。
 - [x] S568. 高度剖面防御非有限采样：heightProfileGeometry 直接把 heightAt 结果写入点串，自定义起伏含 NaN 时 toY 产出 "NaN" 污染整条 polyline 让剖面消失；非有限采样回退到地面并补回归，5 项剖面测试与 tsc 通过。
