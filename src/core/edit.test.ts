@@ -218,6 +218,17 @@ describe("updatePieces", () => {
     const inheritedPatch: PiecePatch = Object.create({ turn: 45 });
     expect(updatePieces(track, [[uid, inheritedPatch]], context)).toBe(track);
   });
+
+  it("与 updatePiece 共用判重口径：无变化与原型链补丁行为一致", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[0]!.uid;
+    const current = track.pieces[0]!;
+    const noOp: PiecePatch = { turn: current.turn, flip: current.flip };
+    const inherited: PiecePatch = Object.create({ turn: 45 });
+    for (const patch of [noOp, inherited]) {
+      expect(updatePieces(track, [[uid, patch]], context)).toBe(updatePiece(track, uid, patch, context));
+    }
+  });
 });
 
 describe("clearTrack", () => {

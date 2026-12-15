@@ -35,6 +35,15 @@ function mapPiece(track: Track, uid: string, map: (piece: Piece) => Piece): Piec
   return found ? pieces : null;
 }
 
+/** 补丁是否包含至少一个与当前模块不同的自有属性；两类补丁共用，避免判重口径漂移。 */
+function patchChangesPiece(patch: PiecePatch, piece: Piece): boolean {
+  for (const key in patch) {
+    if (!Object.prototype.hasOwnProperty.call(patch, key)) continue;
+    if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) return true;
+  }
+  return false;
+}
+
 /**
  * 插入模块：默认插在指定模块的后面（保持向后兼容）；`where` 为 "before" 时插在它前面。
  * 没有指定锚点时追加到末尾。返回新赛道和新模块的标识；找不到锚点时返回 null。
@@ -127,14 +136,9 @@ export function updatePiece(
 ): Track {
   const piece = findPiece(track, uid);
   if (!piece) return track;
-  for (const key in patch) {
-    if (!Object.prototype.hasOwnProperty.call(patch, key)) continue;
-    if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
-      const pieces = mapPiece(track, uid, (target) => ({ ...target, ...patch }));
-      return pieces ? commit(track, pieces, context.now) : track;
-    }
-  }
-  return track;
+  if (!patchChangesPiece(patch, piece)) return track;
+  const pieces = mapPiece(track, uid, (target) => ({ ...target, ...patch }));
+  return pieces ? commit(track, pieces, context.now) : track;
 }
 
 /**
@@ -161,15 +165,7 @@ export function updatePieces(
       pieces[index] = piece;
       continue;
     }
-    let patchChanged = false;
-    for (const key in patch) {
-      if (!Object.prototype.hasOwnProperty.call(patch, key)) continue;
-      if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
-        patchChanged = true;
-        break;
-      }
-    }
-    if (!patchChanged) {
+    if (!patchChangesPiece(patch, piece)) {
       pieces[index] = piece;
       continue;
     }
