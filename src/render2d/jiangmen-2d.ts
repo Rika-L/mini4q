@@ -453,9 +453,16 @@ const drawOptionsScratch: {
  * 原点偏移必须直接用 px/cm，否则非世界原点的零件会被整体平移并被画布裁掉。
  */
 export function jiangmenOrigin(camera: Camera, size: ScreenSize): { x: number; y: number } {
+  // 相机/视口可能来自异常持久化状态；非有限分量会让原点变成 NaN/Infinity，
+  // 进而把整条赛道平移到画布外。与相机模块保持一致：非法值按安全默认处理。
+  const scale = Number.isFinite(camera?.scale) ? camera.scale : 0;
+  const centerX = Number.isFinite(camera?.x) ? camera.x : 0;
+  const centerY = Number.isFinite(camera?.y) ? camera.y : 0;
+  const width = Number.isFinite(size?.width) ? size.width : 0;
+  const height = Number.isFinite(size?.height) ? size.height : 0;
   return {
-    x: size.width / 2 - camera.x * camera.scale,
-    y: size.height / 2 - camera.y * camera.scale,
+    x: width / 2 - centerX * scale,
+    y: height / 2 - centerY * scale,
   };
 }
 
