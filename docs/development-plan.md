@@ -502,3 +502,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S443. 零高差坡道描述：heightLabel 对 rise=0 的坡道会显示「下坡 0 mm」，语义矛盾；现在零高差统一显示「平」，正负坡保持原描述，新增回归，8 项零件文案测试通过。
 - [x] S444. 速度曲线单点窗口步进：sparklineScale 对 0/1 个采样会用 width/(n-1) 算出 -width 或 Infinity，若调用方绘制单点会得到无限/反向坐标；现在样本不足时步进固定为 0，新增回归，8 项 sparkline 测试通过。
 - [x] S445. 文件名清理对齐名称清理：safeFileName 只替换 \r\n，若调用方直接拿未 sanitize 的名称，制表符与零宽字符会进入下载文件名；现在统一先移除控制/格式字符再替换系统禁用字符，9 项文件名测试通过。
+- [x] S446. 多选额外点防御非法下标：extraSelectedUids 对 selection.extra 中的 NaN/小数/Infinity 会取到 undefined 并在读取 uid 时抛错；现在只接受整数下标，越界仍沿用原有过滤，新增回归，3 项选择测试通过。
