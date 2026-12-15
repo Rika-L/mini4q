@@ -633,7 +633,12 @@ export const useEditorStore = create<EditorState>()(
         if (inRange) {
           // 点在连续区间内：只收缩连续区间时保留区间外的离散选择
           if (from === to) {
-            set({ selectedUid: null, selection: null });
+            // 取消单选主项时，离散选择仍是有效选区，不能一并清空
+            if (extra.length > 0) {
+              set({ selectedUid: track.pieces[extra[0]!]!.uid, selection: { anchor: extra[0]!, head: extra[0]!, extra: extra.slice(1) } });
+            } else {
+              set({ selectedUid: null, selection: null });
+            }
             return;
           }
           const nextFrom = index === from ? from + 1 : from;

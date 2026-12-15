@@ -94,6 +94,17 @@ describe("非连续多选", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([1]);
   });
 
+  it("取消单选主项时保留离散选择，并以其为首项", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().toggleSelected(uids[2]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2, 3]);
+    useEditorStore.getState().toggleSelected(uids[1]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([2, 3]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[2]);
+  });
+
   it("离散选择参与整体旋转与镜像", () => {
     const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
     useEditorStore.getState().select(uids[1]!);
