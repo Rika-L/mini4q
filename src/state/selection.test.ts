@@ -51,4 +51,12 @@ describe("extraSelectedUids", () => {
     expect(extraSelectedUids({ anchor: 2, head: -5 }, pieces, "b")).toEqual(["a", "c"]);
     expect(extraSelectedUids({ anchor: 99, head: 1 }, pieces, null)).toEqual(["b", "c", "d"]);
   });
+
+  it("损坏的选区容器安全降级，不让编辑操作抛错", () => {
+    for (const selection of [42 as never, "all" as never, { anchor: 1, head: 2, extra: "bad" } as never]) {
+      expect(() => extraSelectedUids(selection, pieces, null)).not.toThrow();
+    }
+    expect(extraSelectedUids({ anchor: 1, head: 2, extra: "bad" } as never, pieces, null)).toEqual(["b", "c"]);
+    expect(extraSelectedUids({ anchor: 1, head: 2 }, null as never, null)).toEqual([]);
+  });
 });

@@ -10,6 +10,9 @@ export function clampPieceIndex(value: number, length: number): number {
 /** 多选时除主选中以外的 uid；连续区间与额外点一次性去重。 */
 export function extraSelectedUids(selection: Selection | null, pieces: Track["pieces"], selectedUid: string | null): string[] {
   if (!selection) return [];
+  // 选区来自持久化/导入状态；损坏的锚点或离散集合不能让编辑操作在读取 length/下标时抛错。
+  if (typeof selection !== "object") return [];
+  if (!Array.isArray(pieces)) return [];
   // 选区端点来自键盘/指针与持久化状态；非整数或越界时钳到合法范围，
   // 否则下面的闭区间循环会读取 pieces 之外的 undefined 并在 .uid 处抛错。
   const clamp = (value: number) => Number.isFinite(value)
@@ -23,7 +26,7 @@ export function extraSelectedUids(selection: Selection | null, pieces: Track["pi
   const to = Math.max(anchor, head);
   const seen = new Set<number>();
   for (let index = from; index <= to && index < pieces.length; index++) seen.add(index);
-  const extraIndices = selection.extra ?? [];
+  const extraIndices = Array.isArray(selection.extra) ? selection.extra : [];
   for (let indexPosition = 0; indexPosition < extraIndices.length; indexPosition++) {
     const index = extraIndices[indexPosition]!;
     // extra 也可能来自持久化状态；非整数或越界下标会在下面读取 pieces 之外的
