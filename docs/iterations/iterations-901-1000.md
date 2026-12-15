@@ -5,3 +5,7 @@
 - [x] S905. 新建赛道容忍畸形时间参数：createTrack 对非 Date 的 now 读 getTime 抛 TypeError；仅接受有效 Date 实例，其余回退当前时间，补 1 项测试、core 2169 项测试与 tsc 通过。
 - [x] S906. 选中配色容忍损坏的拱形与多选容器：shouldFlattenSelectionColor 遇 null 拱形集合抛 TypeError、字符串多选逐字符误判选中；非 Set 按空集合、非数组按空列表处理，补 2 项测试、render3d 与 sim3d 380 项测试及 tsc 通过。
 - [x] S907. 路印生成校验车道网格采样长度：roadPrintFaces 遇到点数不足的车道网格时插值读 undefined 抛 TypeError 中断场景构建；逐车道校验 left/right 长度与有限坐标后安全跳过，补 1 项测试、jiangmen 1525 项测试与 tsc 通过。
+- [x] S908. 取景容忍缺失或非对象包围盒：fitCamera 读空 bounds 的 minX 抛 TypeError 中断画布取景；非对象包围盒回退原点与钳制比例，补 1 项测试、render2d 99 项与组件 201 项测试及 tsc 通过。
+- [x] S909. 刷新布局清除非有限自由坐标：rebuildLayout 把 NaN/Infinity 自由坐标继续写回赛道，现归零后再做精度规整，补 1 项测试、state 173 项测试与 tsc 通过。
+- [x] S910. 缩略图绘制容忍畸形场景对象：drawVisualIsometric 遇 null/基本类型 scene 作为 WeakMap 键或几何构建抛 TypeError；非对象直接返回 false 且不触碰画布，补 1 项测试、render3d 与 sim3d 381 项测试及 tsc 通过。
+- [x] S911. 包围盒相交判断忽略损坏多边形点：boxIntersectsPolygon 对 null/非对象/非有限顶点读 x/y 抛 TypeError 或污染相交判断；过滤无效点后不足三点按不相交处理，补 1 项测试、jiangmen 1526 项测试与 tsc 通过。
