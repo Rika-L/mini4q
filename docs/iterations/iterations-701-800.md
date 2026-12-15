@@ -1,3 +1,4 @@
+- [x] S772. 缺失面点不中断几何构建：VisualMeshBuilder.addKlPolygon 直接读 point.x/y/z，导入数据中 null 点会让 buildVisualGeometry 抛错使 3D 预览完全失败；跳过缺失点并与非有限守卫衔接，补 1 项测试、render3d/sim3d 327 项测试与 tsc 通过。
 - [x] S771. 非法模块转角统一按零处理：buildLayout/edit/auto-align 三处直接使用 piece.turn，损坏数据的 undefined/NaN/±Infinity 会让航向变 NaN 污染采样与布局；非有限转角回退 0，补布局与编辑回归测试、core 2133 项测试与 tsc 通过。
 - [x] S770. 按实际内容判断赛道草稿差异：hasDraftChanges 仅比 id/名称/时间戳/模块数，模块形状变化但字段一致时未保存草稿被误判无变化而丢弃；改为逐块比较全部编辑字段并纳入轨数，补 2 项回归测试、editor 94 项测试与 tsc 通过。
 - [x] S769. 多选高亮按模块单独保留拱形配色：buildTrackMeshUncached 用「选中集合是否含拱形模块」统一决定保留调色，普通模块与拱形同选时丢失蓝色高亮；改为逐面按所属模块判断，补 1 项测试、render3d/sim3d 326 项测试与 tsc 通过。
