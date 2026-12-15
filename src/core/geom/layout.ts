@@ -201,7 +201,7 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
   const layout: TrackLayout = {
     pieces,
     closure: checkClosure(pieces, portGraph),
-    stats: computeStats(track, pieces),
+    stats: computeStats(track, pieces, width),
     trackWidth: width,
   };
   if (lookup === getPieceDef) layoutCache.set(track, layout);
@@ -716,7 +716,7 @@ class DisjointSet {
   }
 }
 
-function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
+function computeStats(track: Track, pieces: PieceLayout[], width: number): TrackStats {
   let totalLength = 0;
   let centerlineLength = 0;
   let estimatedPieces = 0;
@@ -749,8 +749,6 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
     if (Number.isFinite(p.bounds.maxY) && p.bounds.maxY > bounds.maxY) bounds.maxY = p.bounds.maxY;
   }
 
-  // 没有可识别的模块时，至少给出一个赛道宽度的场地
-  const width = TRACK_WIDTH[track.rails];
   const final = Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
     && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY)
     ? bounds

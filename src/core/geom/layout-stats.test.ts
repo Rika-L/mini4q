@@ -117,4 +117,19 @@ describe("布局统计非法长度", () => {
       expect(Number.isFinite(layout.stats.footprint.h)).toBe(true);
     }
   });
+
+  it("空赛道配合非法轨数仍回退到默认场地", () => {
+    for (const rails of [0, 4, Number.NaN, "5"] as unknown as number[]) {
+      const track = { ...createTrack(), rails, pieces: [] };
+      const layout = buildLayout(track as Parameters<typeof buildLayout>[0]);
+      expect(layout.trackWidth).toBe(TRACK_WIDTH[5]);
+      expect(layout.stats.bounds).toEqual({
+        minX: -TRACK_WIDTH[5] / 2,
+        maxX: TRACK_WIDTH[5] / 2,
+        minY: -TRACK_WIDTH[5] / 2,
+        maxY: TRACK_WIDTH[5] / 2,
+      });
+      expect(layout.stats.footprint).toEqual({ w: TRACK_WIDTH[5], h: TRACK_WIDTH[5] });
+    }
+  });
 });
