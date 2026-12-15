@@ -51,4 +51,10 @@ describe("filterSavedTracks", () => {
     expect(() => filterSavedTracks(damaged, "正常")).not.toThrow();
     expect(filterSavedTracks(damaged, "正常").map((item) => item.id)).toEqual(["ok"]);
   });
+
+  it("空查询也过滤掉损坏记录，避免列表渲染到空项", () => {
+    const damaged = [null, undefined, { id: "ok", name: "正常", updatedAt: "2026-01-06T00:30:00" }] as unknown as SavedTrackMeta[];
+    expect(() => filterSavedTracks(damaged, "")).not.toThrow();
+    expect(filterSavedTracks(damaged, "  ").map((item) => item.id)).toEqual(["ok"]);
+  });
 });

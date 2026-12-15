@@ -24,6 +24,7 @@ function searchText(item: SavedTrackMeta): string {
 /** 按名称或保存日期筛选已保存赛道；空查询返回全部，大小写/空格不敏感。 */
 export function filterSavedTracks(items: SavedTrackMeta[], query: string): SavedTrackMeta[] {
   const normalized = query.trim().toLocaleLowerCase();
-  if (!normalized) return items;
+  // 空查询也要剔除损坏项：列表会直接渲染返回的数组，null/基本类型项会让后续读取字段抛错。
+  if (!normalized) return items.every((item) => !!item && typeof item === "object") ? items : items.filter((item) => !!item && typeof item === "object");
   return items.filter((item) => !!item && searchText(item).includes(normalized));
 }
