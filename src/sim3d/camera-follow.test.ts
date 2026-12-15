@@ -8,6 +8,14 @@ describe("cached camera options", () => {
     expect(angleDelta(Number.NEGATIVE_INFINITY, 1)).toBe(0);
   });
 
+  it("stepFollowCameraYaw 对非法帧间隔保持朝向不变", () => {
+    const state = { yaw: 0.5, ready: true };
+    for (const delta of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      expect(stepFollowCameraYaw(state, { yaw: 1.2 }, delta)).toBeCloseTo(0.5, 6);
+      expect(state.yaw).toBeCloseTo(0.5, 6);
+    }
+  });
+
   it("returns the same object for repeated rate and realigning pairs", () => {
     for (const rate of [0.5, 1, 2]) {
       for (const realigning of [false, true]) {

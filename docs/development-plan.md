@@ -529,3 +529,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S470. 图片说明截断改二分查找：renderTrackImage 对放不下的长说明逐字符调用 measureText，极长文本会做 O(n²) 次画布测量；新增 truncateToWidth 纯函数用二分查找最大可容纳长度，保持原有『至少留一字符+省略号』语义，14 项导出相关测试与 tsc 通过。
 - [x] S471. 模拟器标记已调校状态：调参面板打开前无法看出参数是否偏离默认值；新增 isParamsModified 纯函数逐项比较默认参数，控制面板在调校按钮旁显示「已调校」徽标，6 项解析测试与 tsc 通过。
 - [x] S472. 相机角度差防御非有限值：angleDelta 对 NaN/Infinity 输入会返回 NaN 并污染跟随相机朝向，导致视角卡死；现在非有限角度回退为 0，新增回归，21 项相机跟随测试通过。
+- [x] S473. 相机跟随防御非法帧间隔：stepFollowCameraYaw 对 NaN/Infinity/负 delta 会通过 smoothFactor 与 clamp 算出 NaN 朝向；现在非法帧间隔保持当前朝向不变，新增回归，22 项相机跟随测试通过。
