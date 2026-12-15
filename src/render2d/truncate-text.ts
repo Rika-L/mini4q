@@ -7,7 +7,8 @@ import { stripLoneSurrogates } from "@/lib/file-name";
  */
 export function truncateToWidth(text: string, maxWidth: number, measure: (value: string) => number): string {
   // 导入数据可能含孤立代理项；先清洗，避免未截断时把无效 UTF-16 写进导出文案。
-  const source = stripLoneSurrogates(text);
+  // 文案来自持久化/外部输入；非字符串会让 stripLoneSurrogates 的 replace 抛 TypeError 中断导出。
+  const source = stripLoneSurrogates(typeof text === "string" ? text : "");
   // 非法宽度（NaN/负数）下任何文本都不可能"适配"，与其把标签全截成省略号，不如原样返回。
   if (!Number.isFinite(maxWidth) || maxWidth < 0) return source;
   const fullWidth = measure(source);

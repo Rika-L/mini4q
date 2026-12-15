@@ -14,6 +14,12 @@ describe("truncateToWidth", () => {
     expect(truncateToWidth("赛道", 5, () => Number.NaN)).toBe("赛道");
   });
 
+  it("文本类型损坏时回退为空串，不让截断抛 TypeError", () => {
+    for (const bad of [null, undefined, 42, { text: "赛道" }]) {
+      expect(truncateToWidth(bad as never, 100, measure)).toBe("");
+    }
+  });
+
   it("超宽时截断并加省略号", () => {
     expect(truncateToWidth("abcdefghij", 55, measure)).toBe("abcd…");
     expect(truncateToWidth("abcdefghij", 10, measure)).toBe("a…");
