@@ -170,6 +170,8 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
   const index = indices.get(drag.uid) ?? -1;
   if (index < 0) return track;
   const pieces = [...track.pieces];
+  const groupFlips = drag.groupFlips;
+  const followers = drag.followers ?? [];
   // 多选整组：预览时把所有选中模块都换成当前位姿
   if (drag.groupPoses) {
     for (const [uid, pose] of drag.groupPoses) {
@@ -177,7 +179,7 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
       const current = pieces[at];
       if (current) {
         // 预览也固定各模块自己的解析镜像，避免 autoTurn 在拖动中重新翻面
-        const flip = drag.groupFlips?.get(uid);
+        const flip = groupFlips?.get(uid);
         pieces[at] = { ...current, free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) };
       }
     }
@@ -185,7 +187,6 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
       const at = indices.get(drag.following.uid) ?? -1;
       if (at >= 0) pieces[at] = { ...pieces[at]!, free: drag.following.pose };
     }
-    const followers = drag.followers ?? [];
     for (let followerIndex = 0; followerIndex < followers.length; followerIndex++) {
       const follower = followers[followerIndex]!;
       const at = indices.get(follower.uid) ?? -1;
@@ -205,9 +206,10 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
 /** 把已缓存的拖动位姿一次性写回赛道：一次遍历、一次提交，避免多块拖动时反复全量 map。 */
 function committedDragTrack(track: Track, drag: DragState): Track {
   const patches: Array<[string, PiecePatch]> = [];
+  const groupFlips = drag.groupFlips;
   if (drag.groupPoses) {
     for (const [uid, pose] of drag.groupPoses) {
-      const flip = drag.groupFlips?.get(uid);
+      const flip = groupFlips?.get(uid);
       patches.push([uid, { free: pose, autoTurn: false, ...(flip === undefined ? {} : { flip }) }]);
     }
   } else {
