@@ -337,3 +337,36 @@ describe("损坏采样数据的几何构建", () => {
     },
   );
 });
+
+describe("墙厚接近车道宽度的几何构建", () => {
+  it("车道宽度等于墙厚时不会生成非有限顶点", () => {
+    const sample = (y: number, offsetCm: number) => ({
+      x: 0, y, z: 0, roll: 0, lateralOffsetCm: offsetCm,
+      heading: 0, bank: 0, distance: y, lateralOffset: 0,
+    });
+    const centerline = [sample(0, 0), sample(100, 0), sample(200, 0)];
+    const left = [sample(0, 1), sample(100, 1), sample(200, 1)];
+    const right = [sample(0, -1), sample(100, -1), sample(200, -1)];
+    const def = {
+      id: "straight-full", tone: "flat", name: "窄直道", challenge: false,
+      height: { kind: "flat" },
+    };
+    const piece = {
+      piece: { uid: "narrow-track" }, def,
+      samples: { centerline, left, right },
+      entry: { x: 0, y: 0, z: 0, heading: 0 },
+    };
+    // 5 车道、2.5 cm 赛道宽度：每车道 0.5 cm，正好等于墙厚。
+    const layout = { pieces: [piece], trackWidth: 2.5 } as unknown as TrackLayout;
+
+    const { faces, bounds } = buildTrackFaces(layout, "height");
+
+    expect(faces.length).toBeGreaterThan(0);
+    for (const face of faces) {
+      for (const point of face.points) {
+        for (const coordinate of point) expect(Number.isFinite(coordinate)).toBe(true);
+      }
+    }
+    for (const value of Object.values(bounds)) expect(Number.isFinite(value)).toBe(true);
+  });
+});

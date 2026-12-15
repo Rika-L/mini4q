@@ -429,8 +429,11 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
     const laneCount = surfaceCount;
     const laneWidthCm = layout.trackWidth / laneCount;
     const halfWidthCm = laneWidthCm / 2;
-    // 墙厚换算成车道带内的横向比例
-    const wallRatio = WALL_THICKNESS * 100 / (laneWidthCm - LANE_GAP_CM);
+    // 墙厚换算成车道带内的横向比例；车道过窄时固定墙厚会超过车道净宽，
+    // 除数为零会把墙顶点变成 Infinity/NaN。按车道净宽上限收紧墙厚，
+    // 保证比例有限且有界（常规赛道取值不变）。
+    const wallThicknessCm = Math.min(WALL_THICKNESS * 100, laneWidthCm * 0.2);
+    const wallRatio = wallThicknessCm / Math.max(1e-6, laneWidthCm - wallThicknessCm);
 
     // 本模块相对入口的最高抬升（含横坡），决定渐变的终点
     let peakMm = 0;
