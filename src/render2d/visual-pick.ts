@@ -111,7 +111,9 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
 
 /** 命中时返回模块 uid（即江门 module.id），否则返回 null */
 export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm = 4): string | null {
-  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+  // 指针事件可能来自损坏的交互状态；空点或非对象读 .x 会抛 TypeError 中断 hover。
+  if (!point || typeof point !== "object"
+    || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   // 后画的模块优先命中，与内核 pickPiece 的顺序一致
   const geometry = pickGeometry(layout);
   // 非有限容差必须归零：NaN 会让包围盒不等式全部为 false，退化成「任何点都命中第一个模块」。

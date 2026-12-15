@@ -14,6 +14,14 @@ import { pickVisualPiece } from "./visual-pick";
  * 彩虹换道器曾因内核轮廓只到 x=90cm、绘制拱形到 x=150cm，导致右半边点不到。
  */
 describe("visual-pick", () => {
+  it("损坏的拾取点返回未命中而不抛错", () => {
+    const layout = { pieces: [], modules: [] } as never;
+    for (const bad of [null, undefined, 42, "bad", {}, { x: Number.NaN, y: 0 }]) {
+      expect(() => pickVisualPiece(layout, bad as never)).not.toThrow();
+      expect(pickVisualPiece(layout, bad as never)).toBeNull();
+    }
+  });
+
   it("every piece is pickable along its drawn centerline", () => {
     for (const def of getCatalog(5)) {
       const layout = buildLayout({ ...createTrack(), pieces: [createPiece(def.id)] });
