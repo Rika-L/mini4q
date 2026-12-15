@@ -89,6 +89,15 @@ describe("难点说明标签布局", () => {
     )).not.toThrow();
   });
 
+  it("文本字段损坏的标签项被跳过，不会把非字符串交给标注布局", () => {
+    const valid = { text: "坡道", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } };
+    const bad = [null, undefined, 42, {}, { toString: 1 }].map((text) => ({ ...valid, text }));
+    const boxes = layoutLabels([...bad, valid] as never, measure, []);
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0].text).toBe("坡道");
+    expect(typeof boxes[0].text).toBe("string");
+  });
+
   it("标签不超出可用区域", () => {
     const bounds = { x: 0, y: 0, w: 300, h: 200 };
     const boxes = layoutLabels(

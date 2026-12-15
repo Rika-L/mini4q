@@ -103,6 +103,8 @@ export function layoutLabels(
     if (!item || typeof item !== "object") continue;
     const target = item.target;
     const text = item.text;
+    // 标签文本来自布局/持久化数据；非字符串会让 measure 抛错，或把非法值传给 fillText。
+    if (typeof text !== "string") continue;
     // 非法坐标会让标签矩形与引线变成 NaN，进而在 SVG/Canvas 上画出不可见或异常图形。
     if (!target || typeof target !== "object" || !item.outward || typeof item.outward !== "object"
       || !Number.isFinite(target.x) || !Number.isFinite(target.y)
