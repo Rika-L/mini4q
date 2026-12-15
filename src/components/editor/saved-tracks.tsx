@@ -91,9 +91,13 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   const rename = async (id: string) => {
     // 与编辑器内改名共用同一清理规则：控制字符会破坏列表单行显示和导出文件名
     const trimmed = sanitizeTrackName(name);
+    if (!trimmed) {
+      toast.error("赛道名称不能为空");
+      return;
+    }
     try {
       const track = await repository.get(id);
-      if (track && trimmed) {
+      if (track) {
         await repository.save({ ...track, name: trimmed });
         if (id === currentId) {
           // 数据库已写入新名称，同步当前赛道与快照的名称，保留其他编辑的「未保存」状态
