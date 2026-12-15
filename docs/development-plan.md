@@ -1,3 +1,4 @@
+- [x] S765. 更新补丁忽略 uid 保持零件身份：updatePiece/updatePieces 虽类型排除 uid，但运行时带 uid 的损坏补丁会覆盖零件身份、破坏选择/撤销并产生重复 uid；新增 sanitizePatch 剥离自有 uid 并接入单/批量路径，补 1 项回归测试、core/state 2197 项测试与 tsc 通过。
 - [x] S764. 系统分享失败区分取消与兜底下载：保存图片时分享错误的内联判断把用户取消与真实失败混淆，且 AbortError 语意跨浏览器不一致、不可测；抽出纯函数 shouldDownloadAfterShareError 明确仅取消不下载，补 4 项测试、editor 92 项测试与 tsc 通过。
 - [x] S763. 退化墙面三角形不污染碰撞求解：makeTriangle 对重复顶点/共线的零面积三角形仍生成碰撞面，墙面投影除以 0 会把 NaN 写入车辆位置与速度；叉积长度 ≤1e-12 时丢弃该三角形，补 2 项测试、render3d/sim3d 324 项测试与 tsc 通过。
 - [x] S762. 事件日志忽略损坏事件项：模拟器日志直接读 event.t.toFixed/type，导入数据中空项或坏字段会让控制面板渲染失败；新增 formatRecentEvents 跳过非法事件、非法时间回退 0 并避免空白行，补 5 项测试、simulator 61 项测试与 tsc 通过。
