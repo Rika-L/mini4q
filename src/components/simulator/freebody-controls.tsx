@@ -14,6 +14,12 @@ const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
 };
 
+const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
+  { value: "orbit", label: "环绕" },
+  { value: "follow", label: "跟随" },
+  { value: "onboard", label: "小车视角" },
+];
+
 function SpeedSparkline({ samples }: { samples: number[] }) {
   const width = 320;
   const height = 32;
@@ -75,12 +81,6 @@ export function FreeBodyControls() {
       copyTimerRef.current = null;
     }, 1500);
   };
-
-  const modes: Array<{ value: SimCameraMode; label: string }> = [
-    { value: "orbit", label: "环绕" },
-    { value: "follow", label: "跟随" },
-    { value: "onboard", label: "小车视角" },
-  ];
 
   return (
     <div className="pointer-events-auto absolute right-3 top-3 z-10 w-[min(360px,calc(100%-24px))] rounded-lg border bg-card/95 p-2.5 shadow-sm backdrop-blur-sm max-sm:max-h-[calc(100dvh-7rem)] max-sm:overflow-y-auto">
@@ -149,7 +149,7 @@ export function FreeBodyControls() {
         <Camera className="size-3.5 text-muted-foreground" />
         <span className="text-xs text-muted-foreground">视角</span>
         <ButtonGroup>
-          {modes.map((mode) => (
+          {CAMERA_MODES.map((mode) => (
             <Button key={mode.value} size="xs" variant={cameraMode === mode.value ? "secondary" : "ghost"}
               aria-pressed={cameraMode === mode.value} onClick={() => setCameraMode(mode.value)}>
               {mode.label}
