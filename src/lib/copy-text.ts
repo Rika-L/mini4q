@@ -3,9 +3,10 @@
  * 里该 API 可能缺失，退回到临时 textarea + execCommand("copy")。
  */
 export async function copyText(text: string): Promise<boolean> {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+  const nav = typeof navigator === "undefined" ? undefined : navigator;
+  if (nav && typeof nav === "object" && nav.clipboard?.writeText) {
     try {
-      await navigator.clipboard.writeText(text);
+      await nav.clipboard.writeText(text);
       return true;
     } catch {
       // 权限被拒时继续尝试兼容路径

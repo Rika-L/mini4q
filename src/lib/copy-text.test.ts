@@ -47,6 +47,20 @@ describe("copyText", () => {
     expect(await copyText("hello")).toBe(false);
   });
 
+  it("navigator 为 null 或非对象时降级到回退路径而不抛错", async () => {
+    const execCommand = vi.fn().mockReturnValue(true);
+    vi.stubGlobal("document", {
+      createElement: () => ({ setAttribute: vi.fn(), select: vi.fn(), setSelectionRange: vi.fn(), remove: vi.fn(), style: {} }),
+      body: { appendChild: vi.fn() },
+      execCommand,
+    });
+    for (const bad of [null, 42, "navigator"]) {
+      vi.stubGlobal("navigator", bad);
+      await expect(copyText("hello")).resolves.toBe(true);
+      expect(execCommand).toHaveBeenCalledWith("copy");
+    }
+  });
+
   it("select 抛错时仍移除临时节点并恢复焦点", async () => {
     vi.stubGlobal("navigator", {});
     const remove = vi.fn();
