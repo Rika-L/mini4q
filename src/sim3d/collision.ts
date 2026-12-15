@@ -159,6 +159,7 @@ export class CollisionWorld {
     const result = this.nearScratch;
     result.length = 0;
     const seen = this.nearSeen;
+    const triangles = this.triangles;
     seen.clear();
     const minX = Math.floor((x - radius) / CELL_SIZE);
     const maxX = Math.floor((x + radius) / CELL_SIZE);
@@ -174,7 +175,7 @@ export class CollisionWorld {
           const index = bucket[bucketIndex]!;
           if (seen.has(index)) continue;
           seen.add(index);
-          result.push(this.triangles[index]!);
+          result.push(triangles[index]!);
         }
       }
     }
