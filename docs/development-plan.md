@@ -1,3 +1,4 @@
+- [x] S736. 动力学忽略非有限路面参数：stepDynamics 信任传入的 SurfaceFrame，normal.y/slope/lateralNormal 非有限会让法向载荷、坡度力、侧倾载荷全变 NaN 且求解器无法恢复；入口校验并回退平地帧，补 64 项物理测试与 tsc 通过。
 - [x] S735. 命令面板忽略非字符串搜索文本：filterPaletteCommands 直接用 searchText.includes，非字符串值会抛 TypeError 使面板搜索崩溃；加 typeof 守卫、非法值不匹配，补 14 项组件测试与 tsc 通过。
 - [x] S734. 平移空选区不产生空撤销步：translatePieces 在选区 uid 均不在赛道中时仍提交新赛道并改写 updatedAt，制造内容无变化的空撤销步；提交前确认选区命中实际模块，补 39 项编辑测试与 tsc 通过。
 - [x] S733. 重置时忽略非有限重生位姿：VehicleSimulation.reset 直接复制重生坐标/航向，NaN/±Infinity 会污染整车状态并让 sampleGround 失效永久卡死；逐分量校验、非法回退上一有效点或默认原点，补 18 项 sim3d 测试与 tsc 通过。
