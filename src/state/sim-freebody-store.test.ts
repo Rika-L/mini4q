@@ -28,6 +28,17 @@ describe("free body sim store", () => {
     expect(store.getState().params).toBe(before);
   });
 
+  it("已经是默认调参时 resetParams 不产生新状态", () => {
+    const store = useFreeBodySimStore;
+    store.getState().resetParams();
+    const before = store.getState();
+    store.getState().resetParams();
+    expect(store.getState()).toBe(before);
+    store.getState().setParams({ engineForce: before.params.engineForce + 0.1 });
+    store.getState().resetParams();
+    expect(store.getState().params).toEqual(DEFAULT_PHYSICS_PARAMS);
+  });
+
   it("重复设置同一标量不触发状态变化", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();
