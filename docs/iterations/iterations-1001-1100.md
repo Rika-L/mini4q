@@ -42,4 +42,8 @@
 - [x] S1043. 撤销改动后保留主选中模块：dropMissingSelection 在撤销时把多选主选中项强制改成区间 head，静默切换最后点击项；仅当原选中模块已不存在时回退，补 1 项测试、core+state 2377 项测试与 tsc 通过。
 - [x] S1044. 走廊高度同步在分层换道器上跟随正确层：syncHeight 的 ±40 游标窗口内下层路点会压过车辆所在上层，且未超阈值不触发全扫；补层高失配全扫判定，补 1 项测试、render3d 与 sim3d 436 项测试及 tsc 通过。
 - [x] S1045. 解析开发文档时忽略开头 BOM：readFileSync('utf8') 保留 BOM 使 parsePlan/parseIterations 解析真实 docs 文件得 0 项；解析前剥离开头 BOM，补 1 项测试、lib 92 项测试与 tsc 通过。
+- [x] S1046. 转角输入空白值不再提交为零度：单选/批量转角框回车或失焦时直接 Number(value)，空白字符串变成 0°，静默改写选中模块；新增 parseTurnDraft 只提交有效有限数字，补 1 项测试、组件 225 项测试与 tsc 通过。
+- [x] S1047. 自接模块不再误判成闭环：checkClosure 把单个模块入口与出口重合的零长度自接算作一条环，误报赛道闭合；闭合计数跳过自接边且保留顶点参与连通统计，补 1 项测试、core+state 2378 项测试与 tsc 通过。
+- [x] S1048. 自由车体场景尊重网格透明与深度偏移：freebody StaticMesh 固定用不透明材质，断崖半透明面变实心墙、护墙共面面可能闪烁；抽出 staticMeshMaterialProps 统一映射透明/深度/偏移属性，补 2 项测试、render3d 与 sim3d 438 项测试及 tsc 通过。
+- [x] S1049. 非法缩放下平移仍按钳制比例移动：panCamera 遇到 NaN/Infinity/非正缩放时原样返回相机，拖拽完全失效；改用 clampScale 后的有效比例平移并写回钳制值，补 1 项测试、render2d 116 项测试与 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。
