@@ -115,7 +115,10 @@ export class CollisionWorld {
   constructor(scene: KLVisualScene) {
     // 场景面列表可能来自损坏的导入数据；非数组容器不能参与索引遍历，
     // 否则读取下标会触发 Proxy getter 抛错，令整个物理世界无法构建。
-    const sceneFaces = Array.isArray(scene.faces) ? scene.faces : [];
+    // 顶层场景同样可能为空或损坏；先校验容器再读取面列表，按空世界处理。
+    const sceneFaces = scene && typeof scene === "object" && !Array.isArray(scene) && Array.isArray(scene.faces)
+      ? scene.faces
+      : [];
     for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
       const face = sceneFaces[faceIndex]!;
       if (!face || typeof face !== "object") continue;
