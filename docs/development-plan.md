@@ -16,6 +16,7 @@
 - [x] S999. 跨层排序容忍损坏交截面：orderCrossingFaces 对 null 面点容器或非有限坐标读 length/.x 抛错或混入 NaN 区域；跳过坏面与坏点，补 2 项测试、jiangmen 1538 项测试与 tsc 通过。
 - [x] S996. 多选统计容忍损坏的选区容器：computeSelectionStats 对畸形 indices/pieces 遍历取下标抛 TypeError 中断统计卡片；非法容器返回零值统计，补 1 项测试、组件与 render2d 324 项测试及 tsc 通过。
 - [x] S997. 吸附容忍缺失的拖动端口：snapFreePose 对 null/原始值 entry/exit 端口解引用 x 抛 TypeError；缺失端口按原点与水平朝向降级，补 1 项测试、core+state 2364 项测试与 tsc 通过。
+- [x] S998. 碰撞世界容忍畸形场景容器：CollisionWorld 构造对 null/基本类型场景读 faces 抛 TypeError 使物理世界无法构建；非对象按空世界处理，补 1 项测试、render3d 与 sim3d 418 项测试及 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
