@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FIVE_LANE_PIECES } from "./five-lane";
 import { getCatalog, getPieceDef, getQuickPieces, isKnownPiece, isStartPiece } from ".";
+import type { RailCount } from "../model/types";
 
 describe("零件目录", () => {
   it("getCatalog 返回副本，修改不影响目录", () => {
@@ -28,6 +29,14 @@ describe("零件目录", () => {
     expect(quick.every((def) => def.quick)).toBe(true);
     quick.pop();
     expect(getQuickPieces(5).length).toBeGreaterThan(quick.length);
+  });
+
+  it("returns empty arrays for unsupported rail counts", () => {
+    const invalidRails = [4, 0, Number.NaN, "__proto__", "constructor"] as unknown as RailCount[];
+    for (const rails of invalidRails) {
+      expect(getCatalog(rails)).toEqual([]);
+      expect(getQuickPieces(rails)).toEqual([]);
+    }
   });
 
   it("目录与快捷栏的嵌套字段也是副本，修改不污染全局定义", () => {

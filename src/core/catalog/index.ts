@@ -11,6 +11,11 @@ const CATALOGS: Record<RailCount, PieceDef[]> = {
 
 export type Catalog = ReturnType<typeof getCatalog>;
 
+function getCatalogForRails(rails: RailCount): PieceDef[] | undefined {
+  if (!Object.prototype.hasOwnProperty.call(CATALOGS, rails)) return undefined;
+  return CATALOGS[rails];
+}
+
 function clonePath(path: PathSpec): PathSpec {
   switch (path.kind) {
     case "line":
@@ -59,7 +64,8 @@ function clonePieceDef(def: PieceDef): PieceDef {
 
 /** 取某个轨数的零件目录（返回深拷贝，防止被意外修改） */
 export function getCatalog(rails: RailCount): PieceDef[] {
-  return CATALOGS[rails].map(clonePieceDef);
+  const defs = getCatalogForRails(rails);
+  return defs ? defs.map(clonePieceDef) : [];
 }
 
 const DEFS_BY_ID = new Map(CATALOGS[5].map((def) => [def.id, def]));
@@ -74,7 +80,9 @@ export function getPieceDef(id: string): PieceDef | undefined {
 export function getQuickPieces(rails: RailCount): PieceDef[] {
   let cached = QUICK_BY_RAILS.get(rails);
   if (!cached) {
-    cached = CATALOGS[rails].filter((def) => def.quick);
+    const defs = getCatalogForRails(rails);
+    if (!defs) return [];
+    cached = defs.filter((def) => def.quick);
     QUICK_BY_RAILS.set(rails, cached);
   }
   return cached.map(clonePieceDef);
