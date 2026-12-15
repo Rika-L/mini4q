@@ -530,3 +530,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S471. 模拟器标记已调校状态：调参面板打开前无法看出参数是否偏离默认值；新增 isParamsModified 纯函数逐项比较默认参数，控制面板在调校按钮旁显示「已调校」徽标，6 项解析测试与 tsc 通过。
 - [x] S472. 相机角度差防御非有限值：angleDelta 对 NaN/Infinity 输入会返回 NaN 并污染跟随相机朝向，导致视角卡死；现在非有限角度回退为 0，新增回归，21 项相机跟随测试通过。
 - [x] S473. 相机跟随防御非法帧间隔：stepFollowCameraYaw 对 NaN/Infinity/负 delta 会通过 smoothFactor 与 clamp 算出 NaN 朝向；现在非法帧间隔保持当前朝向不变，新增回归，22 项相机跟随测试通过。
+- [x] S474. 平滑系数防御非有限时间常数：smoothFactor 对 NaN/Infinity 时间常数会算出 NaN 平滑系数并污染相机跟随；现在非有限或非正时间常数统一返回 1（立即跟随），新增回归，23 项相机跟随测试通过。

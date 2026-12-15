@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { angleDelta, cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw } from "./camera-follow";
+import { angleDelta, cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followCameraOptions, followPositionTimeConstant, onboardCameraOptions, smoothFactor, stepFollowCameraYaw } from "./camera-follow";
 
 describe("cached camera options", () => {
   it("angleDelta 对非有限角度回退为 0", () => {
@@ -14,6 +14,13 @@ describe("cached camera options", () => {
       expect(stepFollowCameraYaw(state, { yaw: 1.2 }, delta)).toBeCloseTo(0.5, 6);
       expect(state.yaw).toBeCloseTo(0.5, 6);
     }
+  });
+
+  it("smoothFactor 对非有限时间常数返回 1（立即跟随）", () => {
+    for (const tc of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(smoothFactor(1 / 60, tc)).toBe(1);
+    }
+    expect(smoothFactor(1 / 60, 0)).toBe(1);
   });
 
   it("returns the same object for repeated rate and realigning pairs", () => {
