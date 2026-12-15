@@ -92,3 +92,4 @@
 - [x] S992. 命中检测忽略边界里的空顶点：pickVisualPiece 的 toCm 对 null/非对象边界点读 x 抛 TypeError 中断 hover 命中；过滤空点后再做有限判断，补 1 项测试、组件与 render2d 323 项测试及 tsc 通过。
 - [x] S993. 可视几何容忍畸形场景：buildVisualGeometry 对 null/基本类型场景读 ground 或作 WeakMap 键抛 TypeError，中断三个渲染入口；非对象回退共享空几何，补 1 项测试、render3d 与 sim3d 417 项测试及 tsc 通过。
 - [x] S995. 难点标注忽略非有限路面点：layoutDifficultyLabels 累计 NaN 路面坐标污染标注中心与候选代价，标签被丢到画布角落；过滤非有限点并按有效点数跳过坏多边形，补 1 项测试、jiangmen 1537 项测试与 tsc 通过。
+- [x] S994. 拖拽起点容忍非有限指针坐标：beginDrag 未校验 world 的 x/y，NaN/Infinity 污染 drag.origin 与落盘 free 位姿；非法按下直接拒绝，补 1 项测试、core+state 2363 项测试与 tsc 通过。
