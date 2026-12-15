@@ -16,6 +16,15 @@ describe("cached camera options", () => {
     }
   });
 
+  it("stepFollowCameraYaw 对损坏的调参容器回退默认值，不抛错", () => {
+    const expected = stepFollowCameraYaw({ yaw: 0, ready: true }, { yaw: 0.5 }, 1 / 60, {});
+    for (const bad of [null, undefined, 42, "bad"]) {
+      const state = { yaw: 0, ready: true };
+      expect(() => stepFollowCameraYaw(state, { yaw: 0.5 }, 1 / 60, bad as never)).not.toThrow();
+      expect(stepFollowCameraYaw({ yaw: 0, ready: true }, { yaw: 0.5 }, 1 / 60, bad as never)).toBeCloseTo(expected, 6);
+    }
+  });
+
   it("smoothFactor 对非有限时间常数返回 1（立即跟随）", () => {
     for (const tc of [Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(smoothFactor(1 / 60, tc)).toBe(1);
