@@ -461,3 +461,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S404. 3D 混色同样防御非有限比例：render3d/geometry 的 mixColor 虽已钳制越界值，但 NaN/Infinity 仍会进入通道计算；统一改成非有限值回退 0，并补 NaN/+Infinity 缓存键回归。9 项取色测试与 tsc 通过。
 - [x] S405. 等轴测缩略图无效尺寸不碰画布：drawVisualIsometric 原先在校验尺寸前已填充背景，几何为空或投影越界时会留下误导性的空白/脏画布；把 setTransform/fillRect 推迟到确定存在可画三角面之后。新增零尺寸不触碰画布回归，3 项等轴测测试与 tsc 通过。
 - [x] S406. 速度曲线纯函数化与窗口峰值：把 SpeedSparkline 的量程、坐标、路径计算抽到 speed-sparkline.ts，事件圆点与折线共用同一缩放，并新增 3 项数学回归；控制面板显示最近窗口的峰值速度（km/h），便于调参时比较最高速度与实测峰值。3 项新测试与 tsc 通过。
+- [x] S407. 限制 3D 颜色解析缓存：visual-geometry 的 parseColor 以原始颜色字符串为键的全局 Map 没有上限，动态颜色或异常输入会让它无限增长；按 2048 条目做最旧优先淘汰，与内层 fallback 上限一致。6 项相关测试与 tsc 通过。

@@ -98,7 +98,10 @@ function expandHex(color: string): string | null {
 function parseColor(raw: string | undefined, fallback: string): { rgb: RGB; alpha: number } {
   const rawKey = raw ?? "";
   let byFallback = colorCache.get(rawKey);
-  if (!byFallback) colorCache.set(rawKey, (byFallback = new Map()));
+  if (!byFallback) {
+    if (colorCache.size >= COLOR_CACHE_LIMIT) colorCache.delete(colorCache.keys().next().value!);
+    colorCache.set(rawKey, (byFallback = new Map()));
+  }
   const cached = byFallback.get(fallback);
   if (cached) return cached;
   const parsed = parseColorUncached(raw, fallback);
@@ -106,6 +109,7 @@ function parseColor(raw: string | undefined, fallback: string): { rgb: RGB; alph
   return parsed;
 }
 
+const COLOR_CACHE_LIMIT = 2048;
 const colorCache = new Map<string, Map<string, { rgb: RGB; alpha: number }>>();
 
 function parseColorUncached(raw: string | undefined, fallback: string): { rgb: RGB; alpha: number } {
