@@ -12,17 +12,18 @@ export function createId(): string {
 }
 
 export function createPiece(defId: string, partial: Partial<Piece> = {}): Piece {
-  const uid = typeof partial.uid === "string" && partial.uid ? partial.uid : createId();
-  const turn = typeof partial.turn === "number" && Number.isFinite(partial.turn) ? Math.trunc(partial.turn) : 0;
-  const flip = typeof partial.flip === "boolean" && !Number.isNaN(partial.flip) ? partial.flip : false;
-  const piece: Piece = { uid, defId, ...partial, turn, flip };
+  const template: Partial<Piece> = partial && typeof partial === "object" ? partial : {};
+  const uid = typeof template.uid === "string" && template.uid ? template.uid : createId();
+  const turn = typeof template.turn === "number" && Number.isFinite(template.turn) ? Math.trunc(template.turn) : 0;
+  const flip = typeof template.flip === "boolean" && !Number.isNaN(template.flip) ? template.flip : false;
+  const piece: Piece = { uid, defId, ...template, turn, flip };
   // reverse/autoTurn 是可选字段：未提供时保持缺省，提供但损坏时回退 false，
   // 避免给直道凭空写入转向数据破坏既有行为。
-  if (Object.prototype.hasOwnProperty.call(partial, "reverse")) {
-    piece.reverse = typeof partial.reverse === "boolean" && !Number.isNaN(partial.reverse) ? partial.reverse : false;
+  if (Object.prototype.hasOwnProperty.call(template, "reverse")) {
+    piece.reverse = typeof template.reverse === "boolean" && !Number.isNaN(template.reverse) ? template.reverse : false;
   }
-  if (Object.prototype.hasOwnProperty.call(partial, "autoTurn")) {
-    piece.autoTurn = typeof partial.autoTurn === "boolean" && !Number.isNaN(partial.autoTurn) ? partial.autoTurn : false;
+  if (Object.prototype.hasOwnProperty.call(template, "autoTurn")) {
+    piece.autoTurn = typeof template.autoTurn === "boolean" && !Number.isNaN(template.autoTurn) ? template.autoTurn : false;
   }
   piece.uid = uid;
   return piece;
@@ -37,17 +38,18 @@ export interface CreateTrackOptions {
 
 /** 新建赛道：默认空画布；显式指定 startDefId 时才预置起点（供测试与特殊入口使用） */
 export function createTrack(options: CreateTrackOptions = {}): Track {
+  const config: CreateTrackOptions = options && typeof options === "object" ? options : {};
   // 调用方传入 Invalid Date 时 toISOString 会抛 RangeError，连空赛道都建不出来；
   // 与缺省参数一致回退到当前时间，保证工厂函数始终返回合法赛道。
-  const timestamp = options.now ?? new Date();
+  const timestamp = config.now ?? new Date();
   const now = (Number.isNaN(timestamp.getTime()) ? new Date() : timestamp).toISOString();
-  const pieces = options.startDefId ? [createPiece(options.startDefId)] : [];
-  const name = typeof options.name === "string" ? sanitizeTrackName(options.name) : "";
+  const pieces = config.startDefId ? [createPiece(config.startDefId)] : [];
+  const name = typeof config.name === "string" ? sanitizeTrackName(config.name) : "";
   return trackSchema.parse({
     version: 1,
     id: createId(),
     name: name || "新建赛道",
-    rails: options.rails ?? 5,
+    rails: config.rails ?? 5,
     createdAt: now,
     updatedAt: now,
     pieces,

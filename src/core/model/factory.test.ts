@@ -41,6 +41,20 @@ describe("赛道数据校验", () => {
     expect(track.createdAt).toBe(track.updatedAt);
   });
 
+  it("非对象参数按缺省配置处理", () => {
+    for (const options of [null, undefined, 42, "track"] as unknown as Parameters<typeof createTrack>[0][]) {
+      const track = createTrack(options);
+      expect(trackSchema.safeParse(track).success).toBe(true);
+      expect(track.name).toBe("新建赛道");
+      expect(track.pieces).toEqual([]);
+    }
+    for (const template of [null, undefined, 42, "piece"] as unknown as Partial<Piece>[]) {
+      const piece = createPiece("straight-full", template);
+      expect(trackSchema.safeParse({ ...createTrack(), pieces: [piece] }).success).toBe(true);
+      expect(piece).toMatchObject({ defId: "straight-full", turn: 0, flip: false });
+    }
+  });
+
   it("轨数只能是 3 或 5", () => {
     const track = createTrack();
     expect(trackSchema.safeParse({ ...track, rails: 4 }).success).toBe(false);
