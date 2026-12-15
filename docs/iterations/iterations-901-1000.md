@@ -81,3 +81,4 @@
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S981. 画布卸载时释放已捕获指针：多指切换未触发 pointerup/cancel 时，浏览器隐式捕获把后续事件错误投递给已卸载画布；卸载清理遍历释放全部捕获指针并清空指针表，补 1 项测试、组件与 render2d 320 项测试及 tsc 通过。
+- [x] S982. 转向路径判定容忍损坏的定义：isTurningPath 对 null/原始值路径读 kind 抛 TypeError 中断布局求解；非对象路径按非转向处理，补 2 项测试、core+state 2360 项测试与 tsc 通过。
