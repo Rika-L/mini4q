@@ -1,1 +1,2 @@
 - [x] S781. 桥形模块边缘采样缺失时跳过支柱：生成拱/起伏/龙背支柱时直接取 whole.left/right/centerline[mid]，导入数据中边缘采样短于中线会越界抛错使整条赛道几何构建失败；读取前校验三处采样均存在、缺失则跳过支柱，补 1 项测试、render3d/sim3d 330 项测试与 tsc 通过。
+- [x] S782. 内置赛道非字符串名称可安全复制：copyBuiltinTrack 把 track.name 直接传给 truncateName，损坏模板的非字符串名在 schema 校验前抛 text.slice TypeError；非字符串名回退空基名生成合法副本名，补 1 项测试、core 2137 项测试与 tsc 通过。
