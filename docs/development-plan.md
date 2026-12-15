@@ -1,3 +1,5 @@
+- [x] S802. 视觉场景容忍缺失标注数组：VisualScene 直接展开 scene.labels/difficultyLabels，损坏场景缺数组时渲染期抛错使 3D 预览失败；新增 collectSceneLabels 校验两数组、缺失按空列表，补 2 项测试、render3d/sim3d 341 项测试与 tsc 通过。
+- [x] S801. 入口高度溢出时跳过落差校验：checkDrops 已拒绝非有限落差，但极大有限落差累加会把 entry.z 溢出为 Infinity、产生「-Infinity mm」误导文案；当前零件入口高度非有限时跳过落差校验，补 1 项测试、core 2143 项测试与 tsc 通过。
 - [x] S800. 导出取景忽略损坏的核心包围盒：renderedBounds 把 layout.stats.bounds 与渲染足迹取并集时未校验核心值，NaN/Infinity 污染并集使 fitCamera 退化、导出取景失败；核心包围盒非有限时仅用有限足迹、两者皆坏回退零盒，补 1 项测试、render2d 87 项测试与 tsc 通过。
 - [x] S799. 非有限面不打断同色批量填充：固定视角/轴测预览合并连续同色面时，非有限面先切换 batchColor 再跳过，导致此前同色 path 未 fill 而整批消失；切换批次前校验投影点、坏面直接跳过不改批次，补 1 项测试、render3d/sim3d 339 项测试与 tsc 通过。
 - [x] S798. 吸附点数组损坏时回退单点：drawTrack 中 snapPoints 非空但全为非有限值时不再检查有效 snapPoint 兜底、吸附圆环完全不绘制；改为独立判断最终无可用点且单点有效时绘制，补 1 项测试、render2d 86 项测试与 tsc 通过。
