@@ -1,3 +1,8 @@
+- [x] S867. 保留可选模板字段的缺省语义：S853 的 createPiece 给所有模块强制写入 reverse/autoTurn:false，使直道凭空多出转向字段并破坏既有测试；改为仅在模板显式提供时写入并净化损坏值，补 core 2162 项与 state 170 项测试及 tsc 通过。
+- [x] S866. 选区容器损坏时安全降级：extraSelectedUids 的 selection.extra 非数组或 selection 非对象时读 length/锚点抛 TypeError 中断编辑；统一 Array.isArray 与对象校验，补 1 项测试、state 170 项测试与 tsc 通过。
+- [x] S865. 走廊引导跳过畸形面点：CorridorGuide.buildNodes 遇非数组 faces/points 或空顶点抛错中断路点构建；统一校验容器与顶点后跳过损坏面，补 1 项测试、sim3d 361 项测试与 tsc 通过。
+- [x] S864. 拾取容忍损坏的采样容器：pickPiece 直接读 samples.outline/centerline.length，null/非数组数据抛 TypeError；缺失轮廓安全跳过并以数组校验中心线，补 1 项测试、core 2163 项测试与 tsc 通过。
+- [x] S863. 标注布局跳过损坏标签项与障碍物：layoutLabels 假定标签项/障碍物均为有效对象，null 或 target:null 在读 .target/.x 时抛 TypeError 中断渲染；跳过坏项并校验对象形状，补 1 项测试、render2d 93 项测试与 tsc 通过。
 - [x] S862. 非有限模块高度回退为 0：jiangmen solveTrackLayoutTS 用 Number(z)||0 使 Infinity 高度穿过，污染中心线/墙面 z 坐标；改为 Number.isFinite 校验后回退 0，补 1 项测试、geometry 7 项测试与 tsc 通过。
 - [x] S861. 碰撞世界跳过畸形点容器：CollisionWorld 遇到 null 顶点或非数组 points 容器在构建时抛 TypeError 中断仿真初始化；统一校验点容器与顶点形状并跳过损坏面，补 1 项测试、sim3d 360 项测试与 tsc 通过。
 - [x] S860. 防护损坏的几何顶点：pointInPolygon/distanceToPolyline/withinPolylineDistance 遇 null/原始值顶点直接读 x/y 抛 TypeError；新增 isValidPoint 统一按无效点安全降级，补 1 项测试、core 2162 项测试与 tsc 通过。
