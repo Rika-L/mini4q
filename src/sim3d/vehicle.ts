@@ -390,14 +390,16 @@ export class VehicleSimulation {
 
   reset(position: Vec3, yaw: number): void {
     // 重生位姿可能来自外部传入的调试数据/异常状态；非有限坐标会让整车状态
-    // 永久变成 NaN。非法分量回退到上一有效重生点，首次则回退到默认原点。
+    // 永久变成 NaN。先校验输入形状，再逐个分量检查有限性；非法输入回退到
+    // 上一有效重生点，首次则回退到默认原点。
     const fallback = this.spawn ?? { position: { x: 0, y: RIDE_HEIGHT, z: 0 }, yaw: 0 };
+    const source = position ?? fallback.position;
     const safePosition: Vec3 = {
-      x: Number.isFinite(position.x) ? position.x : fallback.position.x,
-      y: Number.isFinite(position.y) ? position.y : fallback.position.y,
-      z: Number.isFinite(position.z) ? position.z : fallback.position.z,
+      x: Number.isFinite(source.x) ? source.x : fallback.position.x,
+      y: Number.isFinite(source.y) ? source.y : fallback.position.y,
+      z: Number.isFinite(source.z) ? source.z : fallback.position.z,
     };
-    const safeYaw = Number.isFinite(yaw) ? yaw : fallback.yaw;
+    const safeYaw = Number.isFinite(yaw as number) ? (yaw as number) : fallback.yaw;
     this.spawn = { position: { ...safePosition }, yaw: safeYaw };
     this.braking = false;
     this.state = {

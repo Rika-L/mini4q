@@ -183,6 +183,27 @@ describe("lane-free vehicle physics", () => {
     expect(Number.isFinite(after.yaw + after.yawRate + after.speed)).toBe(true);
   });
 
+  it("reset 容忍畸形重生输入，不让仿真中断或写入非有限状态", () => {
+    const vehicle = new VehicleSimulation(boxScene());
+    const spawn = { x: 1, y: 0.045, z: 2 };
+    vehicle.reset(spawn, 0.4);
+
+    expect(() => vehicle.reset(null as never, "bad" as never)).not.toThrow();
+    expect(vehicle.getState().position).toEqual(spawn);
+    expect(vehicle.getState().yaw).toBeCloseTo(0.4, 6);
+
+    expect(() => vehicle.reset({ x: 9 } as never, 0.8)).not.toThrow();
+    expect(vehicle.getState().position).toEqual({ x: 9, y: spawn.y, z: spawn.z });
+    expect(vehicle.getState().yaw).toBeCloseTo(0.8, 6);
+
+    vehicle.setPlaying(true);
+    for (let frame = 0; frame < 60; frame++) vehicle.update(1 / 60);
+    const after = vehicle.getState();
+    for (const value of [after.position.x, after.position.y, after.position.z, after.yaw, after.distance]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+  });
+
   it("reports the true impact speed in landing events", () => {
     const scene = boxScene();
     const vehicle = new VehicleSimulation(scene);
