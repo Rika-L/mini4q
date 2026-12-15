@@ -14,6 +14,10 @@ export interface CrossoverSurface {
 
 const SAMPLE_COUNT = 41;
 
+/** 宽度/间距来自损坏的目录数据时回退默认值，避免生成 NaN 几何。 */
+const finiteOr = (value: number, fallback: number): number =>
+  Number.isFinite(value) && value > 0 ? value : fallback;
+
 /** Ease a lane from one vertical offset to another across the full width. */
 function laneCurve(startY: number, endY: number, width: number): CrossoverPoint[] {
   const deltaY = endY - startY;
@@ -31,11 +35,13 @@ function laneCurve(startY: number, endY: number, width: number): CrossoverPoint[
 /** The S-shaped lane paths of a 3- or 5-lane crossover. Other counts have none. */
 export function crossoverLanePaths(laneCount: number, width = 160, spacing = 14): CrossoverPoint[][] {
   if (laneCount !== 3 && laneCount !== 5) return [];
+  const safeWidth = finiteOr(width, 160);
+  const safeSpacing = finiteOr(spacing, 14);
   const paths = new Array<CrossoverPoint[]>(laneCount);
   for (let index = 0; index < laneCount; index++) {
-    const start = (index - (laneCount - 1) / 2) * spacing;
-    const end = index === laneCount - 1 ? -((laneCount - 1) / 2) * spacing : start + spacing;
-    paths[index] = laneCurve(start, end, width);
+    const start = (index - (laneCount - 1) / 2) * safeSpacing;
+    const end = index === laneCount - 1 ? -((laneCount - 1) / 2) * safeSpacing : start + safeSpacing;
+    paths[index] = laneCurve(start, end, safeWidth);
   }
   return paths;
 }
@@ -43,10 +49,12 @@ export function crossoverLanePaths(laneCount: number, width = 160, spacing = 14)
 /** Filled ribbon surfaces that sit between the crossover's lane boundaries. */
 const surfacesCache = new Map<string, CrossoverSurface[]>();
 export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14): CrossoverSurface[] {
-  const key = `${laneCount}:${width}:${spacing}`;
+  const safeWidth = finiteOr(width, 160);
+  const safeSpacing = finiteOr(spacing, 14);
+  const key = `${laneCount}:${safeWidth}:${safeSpacing}`;
   const cached = surfacesCache.get(key);
   if (cached) return cached;
-  const paths = crossoverLanePaths(laneCount, width, spacing);
+  const paths = crossoverLanePaths(laneCount, safeWidth, safeSpacing);
   if (paths.length === 0) {
     surfacesCache.set(key, []);
     return [];
@@ -54,13 +62,13 @@ export function crossoverSurfaces(laneCount: number, width = 160, spacing = 14):
 
   const parallel = new Array<CrossoverPoint[]>(laneCount);
   for (let index = 0; index < laneCount; index++) {
-    const offset = (-laneCount * spacing) / 2 + index * spacing;
-    parallel[index] = laneCurve(offset, offset + spacing, width);
+    const offset = (-laneCount * safeSpacing) / 2 + index * safeSpacing;
+    parallel[index] = laneCurve(offset, offset + safeSpacing, safeWidth);
   }
   const lastPath = paths[paths.length - 1]!;
   const ends = new Array<CrossoverPoint[]>(2);
   for (let side = 0; side < 2; side++) {
-    const offset = side === 0 ? -spacing / 2 : spacing / 2;
+    const offset = side === 0 ? -safeSpacing / 2 : safeSpacing / 2;
     const mapped = new Array<CrossoverPoint>(lastPath.length);
     for (let index = 0; index < lastPath.length; index++) {
       const point = lastPath[index]!;
