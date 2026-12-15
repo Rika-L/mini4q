@@ -959,6 +959,7 @@ export const useEditorStore = create<EditorState>()(
         if (get().gridStep !== next) set({ gridStep: next });
       },
       cycleGridStep: (direction) => {
+        if (direction !== 1 && direction !== -1) return;
         const current = GRID_STEPS.findIndex((value) => value === get().gridStep);
         const from = current >= 0 ? current : GRID_STEPS.indexOf(10);
         const next = GRID_STEPS[(from + direction + GRID_STEPS.length) % GRID_STEPS.length]!;

@@ -85,6 +85,17 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().gridStep).toBe(GRID_STEPS[0]);
   });
 
+  it("网格步长循环防御非法方向", () => {
+    const store = useEditorStore.getState();
+    store.setGridStep(10);
+    const before = useEditorStore.getState();
+    for (const dir of [Number.NaN, Number.POSITIVE_INFINITY, 0, 2.7, -100]) {
+      store.cycleGridStep(dir as 1 | -1);
+      expect(Number.isFinite(useEditorStore.getState().gridStep)).toBe(true);
+    }
+    expect(useEditorStore.getState().gridStep).toBe(before.gridStep);
+  });
+
   it("重复设置同一配色和视图不触发状态变化", () => {
     const before = useEditorStore.getState();
     before.setColorMode(before.colorMode);
