@@ -327,7 +327,11 @@ export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: num
       y: laidOut.entry.y,
       heading: normalizeAngle(laidOut.entry.heading - (piece.turn ?? 0)),
     };
-    pieces[pieceIndex] = { ...piece, autoTurn: false, free: { ...positioned, x: positioned.x + dx, y: positioned.y + dy } };
+    // 损坏的自由位姿（或上游模块的非有限布局入口）参与平移会把坐标污染成 NaN/Infinity；
+    // 与旋转操作一致，无法使用的坐标按原点处理，保证平移结果始终有限可用。
+    const baseX = Number.isFinite(positioned.x) ? positioned.x : 0;
+    const baseY = Number.isFinite(positioned.y) ? positioned.y : 0;
+    pieces[pieceIndex] = { ...piece, autoTurn: false, free: { ...positioned, x: baseX + dx, y: baseY + dy } };
   }
   return commit(track, pieces, context.now);
 }

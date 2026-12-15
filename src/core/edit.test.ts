@@ -398,6 +398,22 @@ describe("translatePieces", () => {
     const track = build("straight-full");
     expect(translatePieces(track, new Set(["no-such-uid"]), 10, 0, context)).toBe(track);
   });
+
+  it("自由位姿含非有限坐标时平移不产生 NaN 位置", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const track = {
+        ...createTrack(),
+        pieces: [createPiece("straight-full", { free: { x: bad, y: 10, heading: 30 } })],
+      };
+      const result = translatePieces(track, new Set([track.pieces[0]!.uid]), 5, 7, context);
+      const free = result.pieces[0]!.free!;
+      expect(Number.isFinite(free.x)).toBe(true);
+      expect(Number.isFinite(free.y)).toBe(true);
+      expect(free.x).toBe(5);
+      expect(free.y).toBe(17);
+      expect(free.heading).toBe(30);
+    }
+  });
 });
 
 describe("rotatePieces", () => {
