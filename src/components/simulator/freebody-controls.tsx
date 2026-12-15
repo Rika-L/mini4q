@@ -13,6 +13,29 @@ const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
 };
 
+function SpeedSparkline({ samples }: { samples: number[] }) {
+  const width = 320;
+  const height = 32;
+  if (samples.length < 2) {
+    return <div className="mt-1.5 h-8 rounded bg-secondary/40" aria-hidden />;
+  }
+  let max = 1;
+  for (const value of samples) if (value > max) max = value;
+  const step = width / (samples.length - 1);
+  let path = "";
+  for (let index = 0; index < samples.length; index++) {
+    const x = index * step;
+    const y = height - (samples[index]! / max) * (height - 2) - 1;
+    path += `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)} `;
+  }
+  return (
+    <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
+      role="img" aria-label="最近速度曲线">
+      <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
 export function FreeBodyControls() {
   const playing = useFreeBodySimStore((state) => state.playing);
   const braking = useFreeBodySimStore((state) => state.braking);
@@ -21,6 +44,7 @@ export function FreeBodyControls() {
   const cameraMode = useFreeBodySimStore((state) => state.cameraMode);
   const lane = useFreeBodySimStore((state) => state.lane);
   const telemetry = useFreeBodySimStore((state) => state.telemetry);
+  const speedHistory = useFreeBodySimStore((state) => state.speedHistory);
   const events = useFreeBodySimStore((state) => state.events);
   const params = useFreeBodySimStore((state) => state.params);
   const toggle = useFreeBodySimStore((state) => state.toggle);
@@ -88,6 +112,7 @@ export function FreeBodyControls() {
           {telemetry ? `${telemetry.position[0].toFixed(2)},${telemetry.position[1].toFixed(2)},${telemetry.position[2].toFixed(2)}` : "—"}
         </span>
       </div>
+      <SpeedSparkline samples={speedHistory} />
 
       <div className="mt-2 flex items-center gap-1.5">
         <span className="text-xs text-muted-foreground">起点车道</span>

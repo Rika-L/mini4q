@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useFreeBodySimStore } from "./sim-freebody-store";
+import { SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, PHYSICS_PARAM_UI_RANGES } from "@/sim3d/freebody-types";
 
 describe("free body sim store", () => {
@@ -65,5 +65,18 @@ describe("free body sim store", () => {
     expect(kept).toHaveLength(100);
     expect(kept[0]!.t).toBe(50);
     expect(kept[99]!.t).toBe(149);
+  });
+
+  it("speedHistory 按上限滚动并忽略非有限值", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (let index = 0; index < SPEED_HISTORY_LIMIT + 10; index++) store.getState().pushSpeedSample(index);
+    store.getState().pushSpeedSample(Number.NaN);
+    const history = store.getState().speedHistory;
+    expect(history).toHaveLength(SPEED_HISTORY_LIMIT);
+    expect(history[0]).toBe(10);
+    expect(history[history.length - 1]).toBe(SPEED_HISTORY_LIMIT + 9);
+    store.getState().reset();
+    expect(store.getState().speedHistory).toHaveLength(0);
   });
 });

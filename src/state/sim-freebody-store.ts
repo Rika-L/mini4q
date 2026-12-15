@@ -13,6 +13,7 @@ export interface FreeBodySimState {
   params: PhysicsParams;
   telemetry: VehicleTelemetry | null;
   events: VehicleEvent[];
+  speedHistory: number[];
   resetKey: number;
   toggle: () => void;
   setPlaying: (playing: boolean) => void;
@@ -25,9 +26,12 @@ export interface FreeBodySimState {
   resetParams: () => void;
   advance: (seconds: number) => void;
   addEvents: (events: VehicleEvent[]) => void;
+  pushSpeedSample: (kmh: number) => void;
 }
 
 export const FREE_BODY_SIM_RATES = [0.5, 1, 2] as const;
+/** 速度曲线采样上限：约 12 秒 @100ms，足够观察一次换道或出弯过程。 */
+export const SPEED_HISTORY_LIMIT = 120;
 
 export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   playing: false,
@@ -39,11 +43,12 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   params: { ...DEFAULT_PHYSICS_PARAMS },
   telemetry: null,
   events: [],
+  speedHistory: [],
   resetKey: 0,
   toggle: () => set((state) => ({ playing: !state.playing })),
   setPlaying: (playing) => set({ playing }),
   setBraking: (braking) => set({ braking }),
-  reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], resetKey: state.resetKey + 1 })),
+  reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], resetKey: state.resetKey + 1 })),
   setRate: (rate) => set({ rate }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
   setLane: (lane) => set({ lane: Math.max(0, Math.min(4, Math.round(lane))) }),
@@ -68,5 +73,13 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     const next = kept > 0 ? state.events.slice(-kept) : [];
     for (let index = Math.max(0, events.length - 100); index < events.length; index++) next.push(events[index]!);
     return { events: next };
+  }),
+  pushSpeedSample: (kmh) => set((state) => {
+    if (!Number.isFinite(kmh)) return state;
+    const history = state.speedHistory.length >= SPEED_HISTORY_LIMIT
+      ? state.speedHistory.slice(1)
+      : state.speedHistory.slice();
+    history.push(kmh);
+    return { speedHistory: history };
   }),
 }));

@@ -468,6 +468,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         slipping: state.slipping,
       };
       useFreeBodySimStore.setState({ telemetry });
+      store.pushSpeedSample(state.speed * 3.6);
       if (events.length) store.addEvents(events);
     }
   });
