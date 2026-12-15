@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, Pencil, Trash2 } from "lucide-react";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
     else run();
   };
 
-  const repository = getRepository();
+  const repository = useMemo(() => getRepository(), []);
   const reload = useCallback(async () => {
     try {
       setItems(await repository.list());
