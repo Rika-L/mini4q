@@ -34,3 +34,4 @@
 - [x] S484. 兜底标签留在可用区域内：layoutLabels 所有候选方向被遮挡时会把标签放到目标外侧固定距离，完全无视 bounds，目标靠近画布边缘时标签飞出可视区；现在兜底矩形按 bounds 钳制并据钳制后的中心重算引线锚点，9 项标签测试与 tsc 通过。
 - [x] S485. 视觉拾取防御非有限坐标：pickVisualPiece 遇到 NaN/Infinity 指针时包围盒比较全为 false，会穿过预筛进入多边形射线法并可能误命中；现在入口直接拒绝非法坐标，7 项拾取测试与 tsc 通过。
 - [x] S486. 计划与迭代日志共用行格式正则：plan.ts 中 ITEM_PATTERN 与 ITERATION_PATTERN 完全相同却各写一份，格式调整时极易只改一处导致进度页解析不一致；现在统一为单一常量并新增两种解析器格式一致性回归，6 项计划测试与 tsc 通过。
+- [x] S487. 复制回退防御挂节点失败：copyText 在 try 之外调用 appendChild，DOM 异常时临时 textarea 不会进入 finally、也不会恢复原焦点；现在把节点配置与挂载一并纳入 try/finally，新增挂载失败回归，5 项复制测试与 tsc 通过。
