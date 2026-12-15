@@ -97,6 +97,8 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
   const safeZ = Number.isFinite(z) ? z : 0;
   const safeT = Number.isFinite(t) ? t : 0;
   if (project) return project(safeZ, shape, safeZ, safeT);
+  // 形状容器可能来自损坏的场景数据；WeakMap 只接受对象，非对象先归一到共享空形状。
+  if (!shape || typeof shape !== "object") shape = EMPTY_SHAPE;
   if (shape.heightColor === false && shape.color) return shape.color;
 
   let bucket = surfaceColorCache.get(shape);
@@ -139,4 +141,5 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
 }
 
 const SURFACE_COLOR_KEY_LIMIT = 512;
+const EMPTY_SHAPE: SurfaceShape = {};
 const surfaceColorCache = new WeakMap<SurfaceShape, Map<string, string>>();

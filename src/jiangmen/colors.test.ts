@@ -73,6 +73,13 @@ describe("赛道数据层与取色", () => {
     expect(mix(42 as never, 7 as never, 0.5)).toBe("#808080");
   });
 
+  it("损坏的路面形状对象回退到默认颜色而不抛错", () => {
+    for (const shape of [null, undefined, 42, "road"] as never[]) {
+      expect(() => surfaceColor(shape, 100, 0.5)).not.toThrow();
+      expect(surfaceColor(shape, 100, 0.5)).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+
   it("同一形状不同横向位置保留独立取色", () => {
     const shape: SurfaceShape = { key: "start" };
     const colors = [0, 0.25, 0.5, 0.75, 1].map((t) => surfaceColor(shape, 0, t));
