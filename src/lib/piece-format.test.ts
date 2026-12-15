@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "@/core/catalog";
-import { categoryLabel, heightLabel, heightRollLabel, lengthLabel, pairingHint, rollLabel, sizeLabel, toneLabel } from "./piece-format";
+import { categoryLabel, heightLabel, heightRollLabel, lengthLabel, pairingHint, pieceSearchText, rollLabel, sizeLabel, toneLabel } from "./piece-format";
 
 describe("零件文字格式化", () => {
   it("类别与家族标签", () => {
@@ -51,5 +51,16 @@ describe("零件文字格式化", () => {
     const hint = pairingHint(getPieceDef("bank-30")!);
     expect(hint).toContain("反接");
     expect(hint).not.toContain("横坡引入");
+  });
+
+  it("统一搜索文本覆盖名称、id、家族、类别与高度特征", () => {
+    const def = getPieceDef("bank-30")!;
+    const text = pieceSearchText(def);
+    expect(text).toContain(def.name.toLocaleLowerCase());
+    expect(text).toContain(def.id.toLocaleLowerCase());
+    expect(text).toContain(toneLabel(def.tone));
+    expect(text).toContain(categoryLabel(def.category));
+    expect(text).toContain(def.category);
+    expect(text).toContain(heightLabel(def));
   });
 });

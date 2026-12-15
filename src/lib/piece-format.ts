@@ -71,6 +71,14 @@ export function lengthLabel(def: PieceDef): string {
 }
 
 /**
+ * 模块的统一搜索文本：名称、id、家族、类别（中文/英文）与高度特征。
+ * 图鉴与零件库共用，避免两处关键词集合漂移导致同一模块在一处能搜到、另一处搜不到。
+ */
+export function pieceSearchText(def: PieceDef): string {
+  return `${def.name} ${def.id} ${toneLabel(def.tone)} ${categoryLabel(def.category)} ${def.category} ${heightLabel(def)}`.toLocaleLowerCase();
+}
+
+/**
  * 给需要额外操作的模块提示，其他模块返回 null。
  * 昆仑目录不分坡头/坡尾，坡道用工具栏的「反接」切换上下坡。
  */

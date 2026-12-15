@@ -1,15 +1,12 @@
 import type { PieceDef } from "@/core/model/types";
-import { categoryLabel, heightLabel, toneLabel } from "@/lib/piece-format";
+import { categoryLabel, pieceSearchText } from "@/lib/piece-format";
 
 /** 零件库分类的固定展示顺序。 */
 export const CATEGORY_ORDER: PieceDef["category"][] = ["straight", "corner", "challenge"];
 
 /** 预生成零件搜索文本：名称、id、高度、家族与类别中文/英文都可匹配。 */
 export function pieceSearchIndex(catalog: PieceDef[]): Map<string, string> {
-  return new Map(catalog.map((def) => [
-    def.id,
-    `${def.name} ${def.id} ${heightLabel(def)} ${toneLabel(def.tone)} ${categoryLabel(def.category)} ${def.category}`.toLocaleLowerCase(),
-  ]));
+  return new Map(catalog.map((def) => [def.id, pieceSearchText(def)]));
 }
 
 export interface PieceGroup {
