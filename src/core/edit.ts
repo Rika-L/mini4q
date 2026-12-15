@@ -1,5 +1,5 @@
 import { createId, createPiece } from "./model/factory";
-import type { Piece, Track } from "./model/types";
+import type { FreePose, Piece, Track } from "./model/types";
 import { buildLayout } from "./geom/layout";
 import { normalizeAngle } from "./geom/math";
 
@@ -37,6 +37,17 @@ function mapPiece(track: Track, uid: string, map: (piece: Piece) => Piece): Piec
     pieces[index] = map(piece);
   }
   return found ? pieces : null;
+}
+
+/** 损坏的自由位姿不能进入新副本，否则复制/粘贴会把 NaN/Infinity 扩散到整条赛道。 */
+function sanitizeFree(pose: FreePose | undefined): FreePose | undefined {
+  if (!pose) return undefined;
+  return {
+    ...pose,
+    x: Number.isFinite(pose.x) ? pose.x : 0,
+    y: Number.isFinite(pose.y) ? pose.y : 0,
+    heading: normalizeAngle(pose.heading),
+  };
 }
 
 /**
@@ -374,7 +385,7 @@ export function duplicatePieces(
   for (let cloneIndex = 0; cloneIndex < indices.length; cloneIndex++) {
     const index = indices[cloneIndex]!;
     const source = track.pieces[index]!;
-    const clone: Piece = { ...source, uid: createId(), free: source.free ? { ...source.free } : undefined };
+    const clone: Piece = { ...source, uid: createId(), free: sanitizeFree(source.free) };
     clones[cloneIndex] = clone;
     newUids[cloneIndex] = clone.uid;
   }
@@ -403,7 +414,7 @@ export function pastePieces(
     clones[index] = {
       ...piece,
       uid: createId(),
-      free: piece.free ? { ...piece.free } : undefined,
+      free: sanitizeFree(piece.free),
     };
   }
   const pieces = [...track.pieces];

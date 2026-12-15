@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
 import { trackSchema } from "./model/schema";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, insertPiece, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
+import { clearTrack, duplicatePieces, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
@@ -294,6 +294,26 @@ describe("updatePieces", () => {
     expect(result.pieces[0]!.uid).toBe(uid);
     expect(result.pieces[0]!.turn).toBe(30);
     expect(updatePiece(track, uid, { uid: "hacked" } as PiecePatch, context)).toBe(track);
+  });
+});
+
+describe("duplicatePieces / pastePieces", () => {
+  it("损坏的自由位姿不会复制到新模块", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const piece = createPiece("straight-full", { free: { x: bad, y: 10, heading: bad } });
+      const track = { ...createTrack(), pieces: [piece] };
+      const duplicate = duplicatePieces(track, new Set([piece.uid]), context)!;
+      const pasted = pastePieces(track, [piece], null, context)!;
+      for (const clone of [duplicate.track.pieces[1]!, pasted.pieces[0]!]) {
+        expect(clone.uid).not.toBe(piece.uid);
+        expect(Number.isFinite(clone.free!.x)).toBe(true);
+        expect(Number.isFinite(clone.free!.y)).toBe(true);
+        expect(Number.isFinite(clone.free!.heading)).toBe(true);
+        expect(clone.free).toEqual({ x: 0, y: 10, heading: 0 });
+      }
+      // 原模块与传入的剪贴板对象不被就地修改
+      expect(piece.free).toEqual({ x: bad, y: 10, heading: bad });
+    }
   });
 });
 
