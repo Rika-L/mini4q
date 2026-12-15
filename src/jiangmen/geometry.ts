@@ -34,7 +34,12 @@ const rotate = (point: PointLike, deg: number): PathPoint => {
 };
 
 const headingDiff = (a: number, b: number) => Math.abs((a - b + 540) % 360 - 180);
-const normalizeRotation = (rotation: number | undefined) => (((Number(rotation) || 0) % 360) + 360) % 360;
+// 非有限角度（Infinity 等）取模后仍是 NaN，会把整块模块的坐标与包围盒污染成 NaN/±Infinity；
+// 与 normalizeAngle 的口径一致，非法值回退为 0。
+const normalizeRotation = (rotation: number | undefined) => {
+  const value = Number(rotation);
+  return Number.isFinite(value) ? ((value % 360) + 360) % 360 : 0;
+};
 
 /** 沿路径插值：把 localPath 与 elevation 合并到同一组 t 上并线性插值 */
 const pathCache = new WeakMap<KLCatalogDef, { path: PathPoint[]; heights: number[] }>();

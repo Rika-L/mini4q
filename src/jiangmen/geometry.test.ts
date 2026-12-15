@@ -42,4 +42,25 @@ describe("赛道几何求解", () => {
     expect(second.centerline).toEqual(first.centerline);
     expect(second.boundaries).toEqual(first.boundaries);
   });
+
+  it("非有限旋转角回退为 0，不污染坐标与包围盒", () => {
+    const valid = buildTrackModules(buildPiecePreviewLayout(getPieceDef("straight-full")!))[0]!;
+    for (const rotation of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const solved = solveTrackLayoutTS({
+        laneCount: 5,
+        modules: [{ ...valid, rotation }],
+      });
+      const module = solved.modules[0]!;
+      expect(module.pose.angle).toBe(0);
+      for (const point of module.centerline) {
+        expect(Number.isFinite(point.x)).toBe(true);
+        expect(Number.isFinite(point.y)).toBe(true);
+      }
+      expect(module.aabb).toEqual(expect.objectContaining({
+        minX: expect.any(Number), maxX: expect.any(Number),
+        minY: expect.any(Number), maxY: expect.any(Number),
+      }));
+      for (const value of Object.values(module.aabb!)) expect(Number.isFinite(value)).toBe(true);
+    }
+  });
 });
