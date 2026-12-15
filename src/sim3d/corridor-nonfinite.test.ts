@@ -31,4 +31,12 @@ describe("走廊引导非有限位姿", () => {
     guide.syncHeight({ x: Number.POSITIVE_INFINITY, y: 0, z: 0 });
     expect(guide.targetY).toBeCloseTo(0.7, 6);
   });
+
+  it("syncHeight 跳过非有限路点而不是卡在旧高度", () => {
+    const guide = guideWithWaypoints();
+    guide.waypoints[3] = { x: Number.NaN, y: 9, z: 0 };
+    guide.syncHeight({ x: 1.5, y: 0.7, z: 0 });
+    expect(Number.isFinite(guide.targetY)).toBe(true);
+    expect(guide.targetY).toBeCloseTo(0, 6);
+  });
 });

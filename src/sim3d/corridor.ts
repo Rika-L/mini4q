@@ -73,6 +73,7 @@ export class CorridorGuide {
     const to = Math.min(this.waypoints.length - 1, this.cursor + 40);
     for (let index = from; index <= to; index++) {
       const point = this.waypoints[index]!;
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) continue;
       const dx = point.x - position.x;
       const dy = (point.y - position.y) * 1.5;
       const dz = point.z - position.z;
@@ -86,6 +87,7 @@ export class CorridorGuide {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
         const point = this.waypoints[index]!;
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) continue;
         const dx = point.x - position.x;
         const dy = (point.y - position.y) * 1.5;
         const dz = point.z - position.z;
@@ -96,7 +98,8 @@ export class CorridorGuide {
         }
       }
     }
-    this.currentTargetY = this.waypoints[bestIndex]!.y;
+    const best = this.waypoints[bestIndex]!;
+    this.currentTargetY = Number.isFinite(best.y) ? best.y : 0;
   }
 
   private constructor(waypoints: Vec3[]) {
