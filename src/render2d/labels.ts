@@ -75,6 +75,9 @@ export function layoutLabels(
   const height = finiteOption(options.height, defaults.height);
   const gap = finiteOption(options.gap, defaults.gap);
   const padding = finiteOption(options.padding, defaults.padding);
+  // 标签项与障碍物来自布局/持久化数据；损坏的容器不能让整块标注渲染抛 TypeError。
+  const safeItems = Array.isArray(items) ? items : [];
+  const safeObstacles = Array.isArray(obstacles) ? obstacles : [];
   // bounds 来自视口尺寸，异常值会让 inside 全 false、clampRect 产出 NaN 坐标；
   // 此时忽略约束，保证标签仍以有限坐标可见。
   const bounds = options.bounds && Number.isFinite(options.bounds.x) && Number.isFinite(options.bounds.y)
@@ -85,8 +88,8 @@ export function layoutLabels(
   // 障碍物来自布局包围盒/导入数据；非有限矩形会让 intersects 全部返回 false，
   // 使标签穿过障碍。过滤后保持有效障碍的相对顺序不变。
   const validObstacles: Rect[] = [];
-  for (let index = 0; index < obstacles.length; index++) {
-    const rect = obstacles[index]!;
+  for (let index = 0; index < safeObstacles.length; index++) {
+    const rect = safeObstacles[index]!;
     if (rect && typeof rect === "object"
       && Number.isFinite(rect.x) && Number.isFinite(rect.y) && Number.isFinite(rect.w) && Number.isFinite(rect.h)) {
       validObstacles.push(rect);
@@ -97,8 +100,8 @@ export function layoutLabels(
   // 不复制 obstacles：调用方可能复用它，标签矩形单独收集，检查时一起遍历。
   const placedRects: Rect[] = [];
 
-  for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
-    const item = items[itemIndex]!;
+  for (let itemIndex = 0; itemIndex < safeItems.length; itemIndex++) {
+    const item = safeItems[itemIndex]!;
     // 标签项来自布局/持久化数据；空项或基本类型不能进入坐标计算，否则整块标注渲染失败。
     if (!item || typeof item !== "object") continue;
     const target = item.target;

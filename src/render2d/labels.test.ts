@@ -89,6 +89,17 @@ describe("难点说明标签布局", () => {
     )).not.toThrow();
   });
 
+  it("标签项或障碍物容器损坏时按空集合处理，不让标注布局抛 TypeError", () => {
+    const valid = { text: "坡道", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } };
+    for (const bad of [null, undefined, 42, { length: 1 }]) {
+      let boxes: ReturnType<typeof layoutLabels> | undefined;
+      expect(() => { boxes = layoutLabels(bad as never, measure, []); }).not.toThrow();
+      expect(boxes).toEqual([]);
+      expect(() => { boxes = layoutLabels([valid], measure, bad as never); }).not.toThrow();
+      expect(boxes).toHaveLength(1);
+    }
+  });
+
   it("文本字段损坏的标签项被跳过，不会把非字符串交给标注布局", () => {
     const valid = { text: "坡道", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } };
     const bad = [null, undefined, 42, {}, { toString: 1 }].map((text) => ({ ...valid, text }));
