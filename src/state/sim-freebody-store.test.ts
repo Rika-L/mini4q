@@ -223,6 +223,16 @@ describe("free body sim store", () => {
     expect(store.getState().speedMarkers.filter((marker) => marker.type === "wall")).toHaveLength(2);
   });
 
+  it("速度采样只为受跟踪的事件类型生成标记", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.getState().pushSpeedSample(12, [
+      { type: "wall", t: 1 } as never,
+      { type: "unknown", t: 2 } as never,
+    ]);
+    expect(store.getState().speedMarkers).toEqual([{ index: 0, type: "wall" }]);
+  });
+
   it("速度曲线滚动时事件标记跟随对应采样点", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();

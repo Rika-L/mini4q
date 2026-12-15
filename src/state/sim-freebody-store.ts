@@ -177,7 +177,11 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       // 同一节流窗口的事件都归到刚写入（或最后一个）采样点，与曲线位置一一对应
       const sampleIndex = history.length - 1;
       if (sampleIndex >= 0) {
-        for (let index = 0; index < incoming.length; index++) markers.push({ index: sampleIndex, type: incoming[index]!.type });
+        for (let index = 0; index < incoming.length; index++) {
+          const type = incoming[index]!.type;
+          if (!TRACKED_EVENT_TYPES.includes(type)) continue;
+          markers.push({ index: sampleIndex, type });
+        }
       }
       markersChanged = true;
     }
