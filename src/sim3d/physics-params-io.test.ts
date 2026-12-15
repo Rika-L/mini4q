@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PHYSICS_PARAMS } from "./freebody-types";
-import { parsePhysicsParams } from "./physics-params-io";
+import { isParamsModified, parsePhysicsParams } from "./physics-params-io";
 
 describe("parsePhysicsParams", () => {
   it("解析有效参数并忽略未知键", () => {
@@ -25,5 +25,16 @@ describe("parsePhysicsParams", () => {
 
   it("没有任何有效参数时返回空补丁", () => {
     expect(parsePhysicsParams(JSON.stringify({ wheelGrip: "fast" }))).toEqual({});
+  });
+});
+
+describe("isParamsModified", () => {
+  it("默认参数未修改", () => {
+    expect(isParamsModified(DEFAULT_PHYSICS_PARAMS)).toBe(false);
+  });
+
+  it("任一项不同即为已修改", () => {
+    expect(isParamsModified({ ...DEFAULT_PHYSICS_PARAMS, maxSpeed: 2 })).toBe(true);
+    expect(isParamsModified({ ...DEFAULT_PHYSICS_PARAMS, massKg: DEFAULT_PHYSICS_PARAMS.massKg + 0.01 })).toBe(true);
   });
 });

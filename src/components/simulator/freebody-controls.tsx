@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { copyText } from "@/lib/copy-text";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
-import { parsePhysicsParams } from "@/sim3d/physics-params-io";
+import { isParamsModified, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { resolveSimulatorAction } from "./simulator-shortcuts";
 import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
 
@@ -244,6 +244,7 @@ export function FreeBodyControls() {
         <Button size="icon-xs" variant="ghost" className="ml-auto" aria-label="调校参数" onClick={() => setShowTuning((value) => !value)}>
           <Settings2 className="size-3.5" />
         </Button>
+        {isParamsModified(params) && <span className="rounded bg-amber-100 px-1 text-[9px] text-amber-700" title="调参已偏离默认值">已调校</span>}
       </div>
 
       {showTuning && (

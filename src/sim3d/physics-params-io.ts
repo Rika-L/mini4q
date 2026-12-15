@@ -25,3 +25,11 @@ export function parsePhysicsParams(text: string): Partial<PhysicsParams> {
   }
   return count > 0 ? patch : {};
 }
+
+/** 调参是否与默认值不同（逐项比较，供 UI 标记「已调校」）。 */
+export function isParamsModified(params: PhysicsParams): boolean {
+  for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>) {
+    if (params[key] !== DEFAULT_PHYSICS_PARAMS[key]) return true;
+  }
+  return false;
+}
