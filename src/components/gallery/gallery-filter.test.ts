@@ -67,4 +67,15 @@ describe("gallery filter", () => {
     expect(filterGalleryDefs(subset, "all", "search", damaged).map((def) => def.id)).toEqual([subset[1]!.id]);
     expect(countGalleryFilters(subset, "search", damaged).all).toBe(1);
   });
+
+  it("损坏的空项被忽略，不中断图鉴筛选与计数", () => {
+    const valid = defs[0]!;
+    const damaged = [null, undefined, 42, valid] as never;
+    const index = gallerySearchIndex([valid]);
+    expect(() => filterGalleryDefs(damaged, "all", "", index)).not.toThrow();
+    expect(() => countGalleryFilters(damaged, "", index)).not.toThrow();
+    expect(() => filterGalleryDefs(damaged, "all", valid.name, index)).not.toThrow();
+    expect(filterGalleryDefs(damaged, "all", "", index)).toEqual([valid]);
+    expect(countGalleryFilters(damaged, "", index).all).toBe(1);
+  });
 });

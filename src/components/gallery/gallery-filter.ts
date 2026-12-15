@@ -14,6 +14,8 @@ export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
 export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needle: string, searchIndex: Map<string, string>): PieceDef[] {
   const normalized = needle.trim().toLocaleLowerCase();
   return defs.filter((def) => {
+    // 目录/导入数据可能混入空项或基本类型；跳过坏项，避免读取 id/category 中断整个图鉴列表。
+    if (!def || typeof def !== "object") return false;
     if (filter !== "all" && def.category !== filter) return false;
     if (!normalized) return true;
     const indexed = searchIndex.get(def.id);
@@ -27,6 +29,7 @@ export function countGalleryFilters(defs: PieceDef[], needle: string, searchInde
   const normalized = needle.trim().toLocaleLowerCase();
   for (let index = 0; index < defs.length; index++) {
     const def = defs[index]!;
+    if (!def || typeof def !== "object") continue;
     const indexed = searchIndex.get(def.id);
     if (normalized && !(typeof indexed === "string" && indexed.includes(normalized))) continue;
     if (Object.prototype.hasOwnProperty.call(counts, def.category)) {
