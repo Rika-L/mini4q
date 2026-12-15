@@ -1,4 +1,4 @@
-import type { PhysicsParams } from "./freebody-types";
+import { DEFAULT_PHYSICS_PARAMS, type PhysicsParams } from "./freebody-types";
 import { clamp } from "@/lib/math";
 
 export interface SurfaceFrame {
@@ -119,7 +119,11 @@ export function motorForce(params: PhysicsParams, speed: number, powered: boolea
  * the car understeer wide instead of magically sticking to a path.
  */
 export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): DynamicsOutput {
-  const { params, dt } = input;
+  const { dt } = input;
+  // 调参对象可能来自旧存档或 JSON/as 强转；非有限参数会让阻力、抓地力、
+  // 制动限幅和速度包络变成 NaN 或无穷，污染整车状态。只替换非有限项，
+  // 保留所有有限调参（含 0 重力、极低抓地力）的原有物理行为。
+  const params = sanitizedParams(input.params);
   // 速度/横摆角速度可能来自上一子步的数值发散；非有限值会让摩擦圆、
   // 侧滑衰减与 scrub 全部变成 NaN。按零输入处理，保持求解器可恢复。
   const speed = Number.isFinite(input.forwardSpeed) ? input.forwardSpeed : 0;
@@ -311,4 +315,22 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   result.lateralGripLimit = gripLimit;
   result.slipping = Math.abs(lateralSpeed) > gripLimit / Math.max(1, params.wheelGrip);
   return result;
+}
+
+const paramsSanitizeCache = new WeakMap<PhysicsParams, PhysicsParams>();
+
+function sanitizedParams(requested: PhysicsParams): PhysicsParams {
+  const cached = paramsSanitizeCache.get(requested);
+  if (cached) return cached;
+  const keys = Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>;
+  if (keys.every((key) => Number.isFinite(requested[key]))) {
+    paramsSanitizeCache.set(requested, requested);
+    return requested;
+  }
+  const safe = { ...requested };
+  for (const key of keys) {
+    if (!Number.isFinite(safe[key])) safe[key] = DEFAULT_PHYSICS_PARAMS[key];
+  }
+  paramsSanitizeCache.set(requested, safe);
+  return safe;
 }

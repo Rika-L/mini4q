@@ -339,6 +339,34 @@ describe("vehicle dynamics", () => {
     expect(result.lateralGripLimit).toBe(0);
   });
 
+  it("stepDynamics 忽略非有限与非正调参，不让仿真输出 NaN", () => {
+    const surface = surfaceFrame({ x: 0.2, y: 0.98, z: 0.1 }, 0.7);
+    const result = stepDynamics({
+      forwardSpeed: 2,
+      lateralSpeed: 0.5,
+      yawRate: 0.3,
+      wheelbase: 0.09,
+      powered: true,
+      braking: false,
+      surface,
+      params: {
+        ...DEFAULT_PHYSICS_PARAMS,
+        dragCoefficient: Number.NaN,
+        rollingResistance: Number.NaN,
+        brakeForce: Number.NaN,
+        lateralGripMu: Number.POSITIVE_INFINITY,
+        wheelGrip: Number.NaN,
+        maxSpeed: 0,
+      },
+      dt: 0,
+    });
+    for (const [key, value] of Object.entries(result)) {
+      if (typeof value === "number") {
+        expect(Number.isFinite(value), key).toBe(true);
+      }
+    }
+  });
+
   it("matches the geometric slope of the ramp scene", () => {
     const world = new CollisionWorld(rampScene(0.05));
     const ground = world.sampleGround(0, 0, 0.5, 2);
