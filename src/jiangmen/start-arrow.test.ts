@@ -9,6 +9,19 @@ const point = (x: number, y: number, z = 0): Point => ({ x, y, z });
 const square: Point[] = [point(0, 0), point(10, 0), point(10, 10), point(0, 10)];
 
 describe("起跑线箭头", () => {
+  it("入口边界缺失或退化时返回空箭头，不抛异常", () => {
+    expect(startArrow({ boundaries: [] })).toEqual({ outline: [], pieces: [] });
+    expect(startArrow({ boundaries: [[]] })).toEqual({ outline: [], pieces: [] });
+    expect(startArrow({ boundaries: [[point(0, 0)], [point(1, 1)]] })).toEqual({ outline: [], pieces: [] });
+  });
+
+  it("裁剪箭头顶点不足或非有限时返回空多边形", () => {
+    const road = [point(-5, -5), point(5, -5), point(5, 5), point(-5, 5)];
+    expect(clipRoadToArrow(road, [])).toEqual([]);
+    expect(clipRoadToArrow(road, [point(0, 0), point(10, 10)])).toEqual([]);
+    expect(clipRoadToArrow(road, [point(0, 0), point(10, 0), point(Number.NaN, 10)])).toEqual([]);
+  });
+
   it("按入口与出口边界线性映射箭头轮廓和分片，并插值高度", () => {
     const arrow = startArrow({
       boundaries: [
