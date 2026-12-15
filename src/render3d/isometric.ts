@@ -37,8 +37,11 @@ function dot(a: Vec3, b: Vec3): number {
 
 /** 建立一个正交投影：屏幕向右沿 right，屏幕向下为 up 的反方向，视线沿 view 指向观察者 */
 export function createProjector(yaw: number = YAW, pitch: number = PITCH): Projector {
-  const right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
-  const view: Vec3 = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+  // 视角可能来自导入配置或调试面板；非有限值会让基向量变成 NaN，绕过多边形守卫并污染取景缓存。
+  const safeYaw = Number.isFinite(yaw) ? yaw : YAW;
+  const safePitch = Number.isFinite(pitch) ? pitch : PITCH;
+  const right: Vec3 = [Math.cos(safeYaw), 0, -Math.sin(safeYaw)];
+  const view: Vec3 = [Math.sin(safeYaw) * Math.cos(safePitch), Math.sin(safePitch), Math.cos(safeYaw) * Math.cos(safePitch)];
   // 屏幕向上方向 = 视线方向 × 屏幕右方向
   const up: Vec3 = [
     view[1] * right[2] - view[2] * right[1],

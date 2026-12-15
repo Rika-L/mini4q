@@ -3,7 +3,7 @@ import { buildPiecePreviewLayout } from "@/core/piece-preview";
 import { getPieceDef } from "@/core/catalog";
 import { plateFaces } from "./fixed-view";
 import type { Face } from "./geometry";
-import { drawPieceIsometric, fitProjection, sortFaces } from "./isometric";
+import { createProjector, drawPieceIsometric, fitProjection, sortFaces, YAW } from "./isometric";
 
 function face(type: Face["type"], x: number): Face {
   return {
@@ -20,6 +20,19 @@ function face(type: Face["type"], x: number): Face {
 }
 
 describe("固定视角投影", () => {
+  it("非有限视角回退默认角度，不产生 NaN 投影", () => {
+    const expected = createProjector(YAW, Math.PI / 6)([1, 2, 3]);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      for (const projector of [createProjector(bad, Math.PI / 6), createProjector(YAW, bad)]) {
+        const projected = projector([1, 2, 3]);
+        expect(Number.isFinite(projected.x)).toBe(true);
+        expect(Number.isFinite(projected.y)).toBe(true);
+        expect(Number.isFinite(projected.depth)).toBe(true);
+        expect(projected).toEqual(expected);
+      }
+    }
+  });
+
   it("离相机近的面后画，与输入顺序无关", () => {
     const far = face("road", 0);
     const near = face("road", 1);
