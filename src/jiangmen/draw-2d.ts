@@ -910,9 +910,18 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
         y: centerY / roadPointCount,
       }
     : { x: width / 2, y: height / 2 };
-  const entries = new Array<{ label: (typeof labels)[number]; index: number; width: number; height: number }>(labels.length);
+  // 标注锚点可能来自损坏的场景数据；非对象或非有限坐标无法定位，
+  // 直接跳过这类标注，避免候选布局读取 anchor.x/.y 抛错并污染整帧。
+  const validLabels: typeof labels = [];
   for (let index = 0; index < labels.length; index++) {
     const label = labels[index]!;
+    const anchor = label?.point;
+    if (!anchor || !isFiniteNumber(anchor.x) || !isFiniteNumber(anchor.y)) continue;
+    validLabels.push(label);
+  }
+  const entries = new Array<{ label: (typeof labels)[number]; index: number; width: number; height: number }>(validLabels.length);
+  for (let index = 0; index < validLabels.length; index++) {
+    const label = validLabels[index]!;
     entries[index] = {
       label,
       index,
