@@ -1,3 +1,4 @@
+- [x] S742. 起点车道配色忽略非法索引：startLaneColor 对 NaN/±Infinity/负数车道或非有限 laneCount 会算出非法索引、mixColor(undefined) 抛 TypeError 使 3D 赛道构建失败；position 有限化并钳到合法区间，补 17 项 render3d 测试与 tsc 通过。
 - [x] S741. 图片图注极大统计值保持定点格式：imageCaption 只防 NaN/Infinity，极大有限值经 toFixed(2) 会变科学计数法「e+308」破坏两位小数口径；展示值额外钳到 1e15，补 6 项组件测试与 tsc 通过。
 - [x] S740. 断崖校验跳过非有限落差：checkDrops 对 Infinity 落差仍报 drop-too-high 并显示「落差 Infinity mm」，NaN 比较也不稳定；非有限落差直接跳过，补 27 项校验测试与 tsc 通过。
 - [x] S739. 渲染位姿快照忽略非有限姿态：writeRenderPose 首帧/传送快照分支直接写原始 yaw/pitch/roll，非有限值让四元数与姿态全变 NaN（此前只修了插值分支）；快照分支同步有限化回退，补 19 项 sim3d 测试与 tsc 通过。
