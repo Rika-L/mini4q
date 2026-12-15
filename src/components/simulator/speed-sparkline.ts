@@ -102,7 +102,16 @@ export function windowAverage(samples: number[]): number {
     sum += value;
     count++;
   }
-  return count > 0 ? sum / count : 0;
+  if (Number.isFinite(sum)) return count > 0 ? sum / count : 0;
+  // 单项有限但求和溢出时，改用按数量缩放的增量均值，保持结果有限且口径一致。
+  let average = 0;
+  let seen = 0;
+  for (const value of samples) {
+    if (!Number.isFinite(value)) continue;
+    seen++;
+    average = average * ((seen - 1) / seen) + value / seen;
+  }
+  return average;
 }
 
 /** 窗口内有限采样的数量，供绘制前判断是否足够连成曲线。 */

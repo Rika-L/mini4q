@@ -148,6 +148,10 @@ describe("windowAverage", () => {
     expect(windowAverage([10, Number.NaN, 30, Number.POSITIVE_INFINITY])).toBe(20);
     expect(windowAverage([Number.NaN])).toBe(0);
   });
+
+  it("有限但极大的采样求和不溢出为无穷均值", () => {
+    expect(windowAverage([Number.MAX_VALUE, Number.MAX_VALUE])).toBe(Number.MAX_VALUE);
+  });
 });
 
 describe("countFiniteSamples", () => {
