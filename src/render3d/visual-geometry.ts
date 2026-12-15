@@ -487,7 +487,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   }
   ground.addPolygon(groundPoints, parseColor("#263440", "#263440").rgb);
 
-  const sceneFaces = scene.faces || [];
+  const sceneFaces = Array.isArray(scene.faces) ? scene.faces : [];
   for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
     const face = sceneFaces[faceIndex]!;
     const points = face.points;
@@ -501,7 +501,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     }
   }
 
-  const sceneLines = scene.lines || [];
+  const sceneLines = Array.isArray(scene.lines) ? scene.lines : [];
   for (let lineIndex = 0; lineIndex < sceneLines.length; lineIndex++) {
     const line = sceneLines[lineIndex]!;
     const { rgb } = parseColor(line.color, "#ffffff");
@@ -604,14 +604,14 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   });
   const rgb = parseColor(HIGHLIGHT_COLOR, HIGHLIGHT_COLOR).rgb;
 
-  const highlightFaces = scene.faces || [];
+  const highlightFaces = Array.isArray(scene.faces) ? scene.faces : [];
   for (let faceIndex = 0; faceIndex < highlightFaces.length; faceIndex++) {
     const face = highlightFaces[faceIndex]!;
     if (!matchesUid(face, selected)) continue;
     builder.addKlPolygon(face.points || [], rgb);
   }
 
-  const highlightLines = scene.lines || [];
+  const highlightLines = Array.isArray(scene.lines) ? scene.lines : [];
   for (let lineIndex = 0; lineIndex < highlightLines.length; lineIndex++) {
     const line = highlightLines[lineIndex]!;
     if (!matchesUid(line, selected)) continue;

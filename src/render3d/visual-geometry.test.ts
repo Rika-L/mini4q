@@ -321,6 +321,23 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(geometry.meshes.find((mesh) => mesh.key === "rail")).toBeDefined();
     expect(geometry.meshes.find((mesh) => mesh.key === "supports")).toBeDefined();
   });
+  it("非数组面与线容器不会中断三维网格构建", () => {
+    const brokenContainer = new Proxy({}, {
+      get: (_target, property) => {
+        if (property === "length") return 1;
+        throw new TypeError(`unexpected access: ${String(property)}`);
+      },
+    });
+    const scene = makeScene({
+      faces: brokenContainer as unknown as KLVisualScene["faces"],
+      lines: brokenContainer as unknown as KLVisualScene["lines"],
+    });
+
+    expect(() => buildVisualGeometry(scene)).not.toThrow();
+    expect(() => buildVisualHighlight(scene, ["piece-1"])).not.toThrow();
+    expect(buildVisualGeometry(scene).meshes).toHaveLength(0);
+    expect(buildVisualHighlight(scene, ["piece-1"])).toBeNull();
+  });
 }, 30000);
 
 describe("选中高亮", () => {
