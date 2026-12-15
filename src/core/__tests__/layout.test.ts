@@ -42,6 +42,19 @@ describe("模块摆放", () => {
     }
   });
 
+  it("free heading is sanitized before layout", () => {
+    for (const heading of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const track: Track = {
+        ...createTrack(),
+        pieces: [createPiece("start"), createPiece("straight-full", { free: { x: 200, y: 100, heading } })],
+      };
+      const row = buildLayout(track).pieces[1]!;
+      expect(Number.isFinite(row.entry.heading)).toBe(true);
+      expect(Number.isFinite(row.exit.heading)).toBe(true);
+      expect(row.samples.centerline.every((sample) => Number.isFinite(sample.heading))).toBe(true);
+    }
+  });
+
   it("矩形赛道可以闭合", () => {
     const layout = buildLayout(rectangle());
     expect(layout.closure.closed).toBe(true);
