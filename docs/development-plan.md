@@ -1,4 +1,5 @@
-﻿- [x] S962. 碰撞世界容忍畸形面容器：CollisionWorld 构造用 scene.faces ?? []，非数组容器索引访问抛 TypeError；改用 Array.isArray 按空列表处理，补 1 项测试、render3d 与 sim3d 401 项测试及 tsc 通过。
+﻿- [x] S963. 迭代文件排序容忍溢出编号：sortIterationFiles 的超长编号前缀解析成 Infinity 使该文件永远沉底；非法数值回退起始编号 0，补 1 项测试、lib 85 项测试与 tsc 通过。
+- [x] S962. 碰撞世界容忍畸形面容器：CollisionWorld 构造用 scene.faces ?? []，非数组容器索引访问抛 TypeError；改用 Array.isArray 按空列表处理，补 1 项测试、render3d 与 sim3d 401 项测试及 tsc 通过。
 - [x] S961. 自动对齐容忍损坏的自由位姿：autoAlignTrack 的 pieceSignature 直接对 free.x/y/heading 调 toFixed，畸形自由位姿抛 TypeError；校验容器与非有限坐标后再量化，补 1 项测试、单文件 21 项、core+state 2353 项测试与 tsc 通过。
 - [x] S960. 零件缩略图容忍损坏的横坡定义：BankMark 直接读 roll.from/to，null 或畸形值抛 TypeError 或产生 NaN SVG 坐标；非对象按水平路面降级并过滤非有限角度，补 1 项测试、组件与 render2d 314 项测试及 tsc 通过。
 - [x] S959. 容量格式化进位到 1024 时提升单位：formatBytes 对 1048575 B 显示「1024.0 KB」、1073741823 B 显示「1024.0 MB」等进位边界文案；按一位小数舍入后的值选单位，进位到 1024 时提升一级，补 1 项测试、storage 21 项测试与 tsc 通过。
