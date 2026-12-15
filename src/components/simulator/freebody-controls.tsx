@@ -8,10 +8,12 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { cn } from "@/lib/utils";
 import { copyText } from "@/lib/copy-text";
+import { downloadBlob } from "@/lib/download-data-url";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { isParamsModified, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { resolveSimulatorAction } from "./simulator-shortcuts";
+import { speedHistoryCsv } from "./speed-export";
 import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
@@ -139,6 +141,16 @@ export function FreeBodyControls() {
     }
   };
 
+  const exportSpeed = () => {
+    if (speedHistory.length === 0) {
+      toast.error("当前没有速度采样可导出");
+      return;
+    }
+    const csv = speedHistoryCsv(speedHistory, speedMarkers);
+    downloadBlob(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }), "速度曲线.csv");
+    toast.success("已导出速度曲线");
+  };
+
   return (
     <div className="pointer-events-auto absolute right-3 top-3 z-10 w-[min(360px,calc(100%-24px))] rounded-lg border bg-card/95 p-2.5 shadow-sm backdrop-blur-sm max-sm:max-h-[calc(100dvh-7rem)] max-sm:overflow-y-auto">
       <div className="flex items-center gap-1.5">
@@ -203,7 +215,10 @@ export function FreeBodyControls() {
         </div>
       )}
       {speedHistory.length > 0 && (
-        <div className="mt-0.5 flex justify-end gap-3 text-[10px] tabular-nums text-muted-foreground">
+        <div className="mt-0.5 flex items-center justify-end gap-3 text-[10px] tabular-nums text-muted-foreground">
+          <button className="mr-auto text-muted-foreground underline" aria-label="导出速度曲线采样为 CSV" onClick={exportSpeed}>
+            导出曲线
+          </button>
           <span>均速 {formatMetric(averageSpeedKmh(telemetry?.distance ?? 0, time), 1)} km/h</span>
           <span>窗口均速 {formatMetric(windowAverage(speedHistory), 1)} km/h</span>
           <span>窗口峰值 {formatMetric(peakSpeed(speedHistory), 1)} km/h</span>

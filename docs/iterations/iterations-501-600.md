@@ -35,3 +35,4 @@
 - [x] S485. 视觉拾取防御非有限坐标：pickVisualPiece 遇到 NaN/Infinity 指针时包围盒比较全为 false，会穿过预筛进入多边形射线法并可能误命中；现在入口直接拒绝非法坐标，7 项拾取测试与 tsc 通过。
 - [x] S486. 计划与迭代日志共用行格式正则：plan.ts 中 ITEM_PATTERN 与 ITERATION_PATTERN 完全相同却各写一份，格式调整时极易只改一处导致进度页解析不一致；现在统一为单一常量并新增两种解析器格式一致性回归，6 项计划测试与 tsc 通过。
 - [x] S487. 复制回退防御挂节点失败：copyText 在 try 之外调用 appendChild，DOM 异常时临时 textarea 不会进入 finally、也不会恢复原焦点；现在把节点配置与挂载一并纳入 try/finally，新增挂载失败回归，5 项复制测试与 tsc 通过。
+- [x] S488. 模拟器导出速度曲线 CSV：速度采样与事件只能在面板上查看，无法拿去做离线对比；新增 speedHistoryCsv 纯函数（表头/采样值/事件标记，忽略越界标记与非有限值留空）并在曲线统计栏加导出按钮，使用现有 downloadBlob 带 BOM 下载，4 项导出测试、21 项模拟器相关测试与 tsc 通过。
