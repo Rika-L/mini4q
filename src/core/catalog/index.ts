@@ -17,6 +17,7 @@ export function getCatalog(rails: RailCount): PieceDef[] {
 }
 
 const DEFS_BY_ID = new Map(CATALOGS[5].map((def) => [def.id, def]));
+const QUICK_BY_RAILS = new Map<RailCount, PieceDef[]>();
 
 /** 按 defId 查找模块定义 */
 export function getPieceDef(id: string): PieceDef | undefined {
@@ -25,7 +26,12 @@ export function getPieceDef(id: string): PieceDef | undefined {
 
 /** 快捷栏模块 */
 export function getQuickPieces(rails: RailCount): PieceDef[] {
-  return CATALOGS[rails].filter((def) => def.quick);
+  let cached = QUICK_BY_RAILS.get(rails);
+  if (!cached) {
+    cached = CATALOGS[rails].filter((def) => def.quick);
+    QUICK_BY_RAILS.set(rails, cached);
+  }
+  return [...cached];
 }
 
 export function isKnownPiece(id: string): boolean {
