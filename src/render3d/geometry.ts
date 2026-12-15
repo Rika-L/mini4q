@@ -417,14 +417,15 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
   for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
     const piece = layout.pieces[pieceIndex]!;
     const def = piece.def;
-    if (!def || piece.samples.centerline.length < 2 || !hasFinitePieceSamples(piece.samples)) continue;
+    const samples = piece.samples;
+    if (!def || !Array.isArray(samples?.centerline) || samples.centerline.length < 2 || !hasFinitePieceSamples(samples)) continue;
     const uid = piece.piece.uid;
     const tone = def.tone;
     // 特殊零件（彩虹换道器）带自己的分层车道面，不砌墙、不生成落到地面的底座（否则会把拱洞填实）；
     // 其余模块把整块路面按车道拆开并砌墙
-    const custom = piece.samples.surfaces !== undefined;
+    const custom = samples.surfaces !== undefined;
     if (custom) archUids.add(uid);
-    const surfaces = piece.samples.surfaces ?? splitLaneSurfaces(piece.samples, layout.trackWidth);
+    const surfaces = samples.surfaces ?? splitLaneSurfaces(samples, layout.trackWidth);
     const surfaceCount = surfaces.length;
     const laneCount = surfaceCount;
     const laneWidthCm = layout.trackWidth / laneCount;
@@ -538,7 +539,7 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
 
     // 桥形模块（拱、起伏、龙背）在两侧外侧边缘的中点各立一根支柱，从地面撑到桥面
     if (isBridge) {
-      const whole = piece.samples;
+      const whole = samples;
       const mid = Math.floor((whole.centerline.length - 1) / 2);
       const centerSample = whole.centerline[mid];
       const leftSample = whole.left?.[mid];
@@ -560,7 +561,7 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
     }
 
     if (def.challenge && Number.isFinite(pieceMaxY)) {
-      const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
+      const middle = samples.centerline[Math.floor(samples.centerline.length / 2)];
       if (middle) {
         labels.push({ pieceUid: uid, text: def.name, anchor: [middle.x / 100, pieceMaxY + WALL_HEIGHT + 0.06, -middle.y / 100] });
       }

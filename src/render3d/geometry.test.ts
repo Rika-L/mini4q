@@ -338,6 +338,26 @@ describe("损坏采样数据的几何构建", () => {
   );
 });
 
+describe("损坏布局数据的几何构建", () => {
+  it("模块缺少采样数据时安全跳过，不让整条赛道构建抛错", () => {
+    const def = {
+      id: "straight-full", tone: "flat", name: "损坏直道", challenge: false,
+      height: { kind: "flat" },
+    };
+    const broken = {
+      piece: { uid: "broken" }, def,
+      samples: {}, entry: { x: 0, y: 0, z: 0, heading: 0 },
+    };
+    const layout = { pieces: [broken], trackWidth: 50 } as unknown as TrackLayout;
+
+    expect(() => buildTrackFaces(layout, "height")).not.toThrow();
+    const result = buildTrackFaces(layout, "height");
+    expect(result.faces).toEqual([]);
+    expect(result.labels).toEqual([]);
+    expect(result.bounds).toEqual({ minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
+  });
+});
+
 describe("墙厚接近车道宽度的几何构建", () => {
   it("车道宽度等于墙厚时不会生成非有限顶点", () => {
     const sample = (y: number, offsetCm: number) => ({
