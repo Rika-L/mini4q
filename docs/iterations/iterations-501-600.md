@@ -1,3 +1,4 @@
+- [x] S572. 速度 CSV 事件连接符防混淆：事件类型来自持久化数据可能含竖线，多个事件用 "|" join 后无法区分分隔符与内容；导出前把类型里的 "|" 替换为 "/"，10 项导出测试与 tsc 通过。
 - [x] S571. 迭代去重口径修正：S561 按 S 编号去重，但历史日志有 45 个同编号不同内容的真实迭代会被误删、进度页少算几十条工作；改为按「勾选状态+编号+文案」整条去重，完全重复归档才忽略，10 项计划测试与 tsc 通过。
 - [x] S570. 图鉴分类计数防御原型链键：countGalleryFilters 用 def.category in counts 判断合法类别，损坏数据的 "constructor"/"toString" 会命中 Object.prototype 并污染计数；改用 hasOwnProperty 并补回归，7 项图鉴筛选测试与 tsc 通过。
 - [x] S569. 速度格式化防御非法小数位：formatMetric/formatAverageSpeed 把 digits 直接传给 toFixed，非整数或超范围会抛 RangeError 让 HUD 崩掉；非法位数回退到 1 位并补回归，28 项曲线测试与 tsc 通过。

@@ -24,9 +24,11 @@ export function speedHistoryCsv(samples: number[], markers: SpeedMarker[]): stri
   for (let index = 0; index < markers.length; index++) {
     const marker = markers[index]!;
     if (!Number.isInteger(marker.index) || marker.index < 0 || marker.index >= samples.length) continue;
+    // 事件类型来自持久化数据，可能含连接符；替换后再 join，避免和 "|" 分隔混淆。
+    const type = marker.type.replace(/\|/g, "/");
     const list = eventsByIndex.get(marker.index);
-    if (list) list.push(marker.type);
-    else eventsByIndex.set(marker.index, [marker.type]);
+    if (list) list.push(type);
+    else eventsByIndex.set(marker.index, [type]);
   }
   const lines = ["采样序号,车速(km/h),事件"];
   for (let index = 0; index < samples.length; index++) {

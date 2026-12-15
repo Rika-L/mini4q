@@ -55,4 +55,9 @@ describe("speedHistoryCsv", () => {
     const csv = speedHistoryCsv([5], [{ index: 0, type: "wall,landing" as never }]);
     expect(csv.split("\r\n")[1]).toBe('0,5.00,"wall,landing"');
   });
+
+  it("事件类型里的竖线被替换，不与事件连接符混淆", () => {
+    const csv = speedHistoryCsv([5], [{ index: 0, type: "wall|landing" as never }]);
+    expect(csv.split("\r\n")[1]).toBe("0,5.00,wall/landing");
+  });
 });
