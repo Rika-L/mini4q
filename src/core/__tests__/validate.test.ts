@@ -57,6 +57,23 @@ describe("结构校验", () => {
     expect(issues[0]).toMatchObject({ code: "not-closed", level: "info" });
   });
 
+  it("非有限坐标不产生 NaN/Infinity 的闭合描述", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const base = createTrack();
+      const track = {
+        ...base,
+        pieces: [
+          createPiece("start"),
+          createPiece("straight-full", { free: { x: bad, y: 0, heading: 0 } }),
+        ],
+      };
+      const issues = analyzeTrack(track).issues;
+      const notClosed = issues.find((issue) => issue.code === "not-closed");
+      expect(notClosed).toBeDefined();
+      expect(notClosed!.message).not.toMatch(/NaN|Infinity/);
+    }
+  });
+
   it("矩形赛道没有问题", () => {
     expect(codes(rectangle())).toEqual([]);
   });

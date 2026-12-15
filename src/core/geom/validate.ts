@@ -84,9 +84,14 @@ export function validateLayout(layout: TrackLayout): Issue[] {
 
 function describeClosure(closure: TrackLayout["closure"]): string {
   if (closure.loops > 1) return `赛道有 ${closure.loops} 个环，请调整为有且仅有一个环`;
-  const parts = [`末端距离起点 ${closure.offset.toFixed(1)} cm`];
-  if (Math.abs(closure.headingDiff) > 1) parts.push(`朝向相差 ${closure.headingDiff.toFixed(1)}°`);
-  if (Math.abs(closure.heightDiff) > 2) parts.push(`高度相差 ${closure.heightDiff.toFixed(0)} mm`);
+  // 导入数据或自由摆放坐标可能是 NaN/Infinity；格式化前先过滤，避免给用户展示无意义的「NaN cm」。
+  const finite = (value: number) => (Number.isFinite(value) ? value : 0);
+  const offset = finite(closure.offset);
+  const headingDiff = finite(closure.headingDiff);
+  const heightDiff = finite(closure.heightDiff);
+  const parts = [`末端距离起点 ${offset.toFixed(1)} cm`];
+  if (Math.abs(headingDiff) > 1) parts.push(`朝向相差 ${headingDiff.toFixed(1)}°`);
+  if (Math.abs(heightDiff) > 2) parts.push(`高度相差 ${heightDiff.toFixed(0)} mm`);
   return `赛道尚未成环：${parts.join("，")}`;
 }
 
