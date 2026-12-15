@@ -42,6 +42,14 @@ export const SPEED_HISTORY_LIMIT = 120;
 /** 事件列表上限：控制面板只展示最近几条，保留 100 条足够回溯一次出弯过程。 */
 const EVENT_LIMIT = 100;
 
+/** 事件列表滚动裁剪：addEvents 与速度采样携带事件时共用，保证上限逻辑一致。 */
+function appendEvents(current: VehicleEvent[], incoming: VehicleEvent[]): VehicleEvent[] {
+  const kept = Math.max(0, EVENT_LIMIT - incoming.length);
+  const next = kept > 0 ? current.slice(-kept) : [];
+  for (let index = Math.max(0, incoming.length - EVENT_LIMIT); index < incoming.length; index++) next.push(incoming[index]!);
+  return next;
+}
+
 export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   playing: false,
   braking: false,
@@ -85,10 +93,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   advance: (seconds) => set((state) => ({ time: state.time + seconds })),
   addEvents: (events) => set((state) => {
     if (!events.length) return state;
-    const kept = Math.max(0, EVENT_LIMIT - events.length);
-    const next = kept > 0 ? state.events.slice(-kept) : [];
-    for (let index = Math.max(0, events.length - EVENT_LIMIT); index < events.length; index++) next.push(events[index]!);
-    return { events: next };
+    return { events: appendEvents(state.events, events) };
   }),
   pushSpeedSample: (kmh, newEvents) => set((state) => {
     const hasEvents = !!newEvents?.length;
@@ -104,9 +109,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       : state.speedMarkers.slice();
     if (hasEvents) {
       const incoming = newEvents!;
-      const kept = Math.max(0, EVENT_LIMIT - incoming.length);
-      events = kept > 0 ? state.events.slice(-kept) : [];
-      for (let index = Math.max(0, incoming.length - EVENT_LIMIT); index < incoming.length; index++) events.push(incoming[index]!);
+      events = appendEvents(state.events, incoming);
       // 同一节流窗口的事件都归到刚写入（或最后一个）采样点，与曲线位置一一对应
       const sampleIndex = history.length - 1;
       if (sampleIndex >= 0) {

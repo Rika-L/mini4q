@@ -452,3 +452,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S395. 速度曲线与事件同批上报：freebody-scene 每 100ms 上报一次遥测，此前速度样本走 pushSpeedSample、事件走 addEvents，事件时刻与曲线采样可能错帧；pushSpeedSample 增加可选事件参数，由同一次节流窗口一起写入并共享 100 条上限逻辑，保留非有限速度但携带事件时仍记录事件。新增 1 项回归，11 项 store 测试与 tsc 通过。
 - [x] S396. 速度曲线叠加事件位置标记（S16 部分）：freebody store 新增与 speedHistory 同步滚动的 speedMarkers，pushSpeedSample 把同批事件归到对应采样点并共享上限；控制面板速度曲线用圆点标出飞出（红）/腾空（橙）/落地（绿），避免按模拟时间匹配在 0.5x/2x 下错位。修复遥测 quaternion 直接引用跨帧复用 scratch 数组的问题，改为写入时快照。新增 2 项标记滚动/同批回归，12 项 store 与相关 23 项测试、tsc 通过。
 - [x] S397. 模拟遥测增加行驶里程：控制面板速度行显示 telemetry.distance（米），与速度、道次、位置并列，方便观察逐段速度（S16）。相关 13 项测试与 tsc 通过。
+- [x] S398. 模拟器代码清理：移除未被调用的 cachedFollowCameraOptions 死代码及其常驻 Map；把 addEvents 与 pushSpeedSample 中重复的事件列表裁剪逻辑抽成共享 appendEvents，上限行为不变。29 项相关测试与 tsc 通过。
