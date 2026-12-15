@@ -38,6 +38,7 @@ import { CommandPalette } from "./command-palette";
 import { PieceDropLayer } from "./piece-drop-layer";
 import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
+import { formatClosureOffset } from "./closure-display";
 
 /** 3D 场景依赖 WebGL，只在浏览器端加载；与闸门 Canvas 同源，不再使用旧的简化建模 */
 const EditorVisualScene = dynamic(() => import("./editor-visual-scene").then((module) => module.EditorVisualScene), {
@@ -196,7 +197,7 @@ export function EditorShell() {
     : closure.loops > 1
       ? `未闭合 · ${closure.loops} 环`
       : stats.pieceCount > 1
-        ? `未成环 · ${Math.round(closure.offset)}cm`
+        ? `未成环 · ${formatClosureOffset(closure.offset)}cm`
         : stats.pieceCount === 1
           ? `仅 1 个模块`
           : "空画布";
