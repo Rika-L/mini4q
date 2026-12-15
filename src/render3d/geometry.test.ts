@@ -9,6 +9,7 @@ import {
   mixColor,
   ROAD_THICKNESS,
   ROLL_SCALE,
+  roadColor,
   startLaneColor,
   WALL_HEIGHT,
   type Face,
@@ -203,6 +204,15 @@ describe("3D 面模型", () => {
 });
 
 describe("3D 配色", () => {
+  it("损坏的模块定义按普通平路取色，不让路面构建抛错", () => {
+    for (const bad of [null, undefined, 42, {}, { id: "straight-full" }]) {
+      expect(() => roadColor(bad as never, "flat" as never, "height", 0, 1, 0, 5)).not.toThrow();
+      const color = roadColor(bad as never, "flat" as never, "height", 0, 1, 0, 5);
+      expect(typeof color).toBe("string");
+      expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+
   it("平路始终米白，坡道从米白渐变到黄色", () => {
     const flat = facesOfTrack("start", "straight-full");
     const straight = facesOf("road", flat.faces).filter((face) => face.pieceUid === flat.layout.pieces[1]!.piece.uid);

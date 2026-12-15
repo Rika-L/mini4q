@@ -220,12 +220,15 @@ export function roadColor(
   lane: number,
   laneCount: number,
 ): string {
+  // 模块定义可能来自损坏的导入数据；缺 id/height 时按普通平路取色，不让整条赛道构建中断。
+  const id: string = typeof def?.id === "string" ? def.id : "";
+  const heightKind: unknown = def?.height?.kind;
   // 起点彩虹是语义标识，与 Canvas 一致：家族色模式也不覆盖
-  if (isStartPiece(def.id)) return startLaneColor(lane, laneCount);
+  if (isStartPiece(id)) return startLaneColor(lane, laneCount);
   if (mode === "family") return TONE_FILL[tone];
-  if (def.height.kind === "drop") return CLIFF_RED;
+  if (heightKind === "drop") return CLIFF_RED;
   if (peakMm <= 0) return BASE_COLOR;
-  const family = tone === "slope" || tone === "bank" ? "yellow" : def.id === "rainbow-changer" ? "purple" : null;
+  const family = tone === "slope" || tone === "bank" ? "yellow" : id === "rainbow-changer" ? "purple" : null;
   const target = family ? FAMILY_PALETTE[family] : paletteAt(peakMm);
   return mixColor(BASE_COLOR, target, clamp01(heightMm / peakMm));
 }
