@@ -23,7 +23,9 @@ export function sparklinePoint(index: number, value: number, height: number, max
   const safeIndex = Number.isFinite(index) ? index : 0;
   const safeMax = Number.isFinite(max) && max > 0 ? max : 1;
   const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value / safeMax)) : 0;
-  return { x: safeIndex * step, y: height - ratio * (height - 2) - 1 };
+  // step 来自取景/持久化数据，非有限值会让 SVG 坐标变成 NaN；按零步进退化到左边缘。
+  const safeStep = Number.isFinite(step) ? step : 0;
+  return { x: safeIndex * safeStep, y: height - ratio * (height - 2) - 1 };
 }
 
 /**
