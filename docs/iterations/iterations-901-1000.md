@@ -1,3 +1,7 @@
 - [x] S901. 仿真时间容忍损坏的恢复状态：恢复状态中的 NaN/Infinity/负仿真时间永久污染计时器，下一次有效步进以 0 为基准恢复；补 1 项测试、state 172 项测试与 tsc 通过。
 - [x] S902. 等轴测取景与多边形跳过损坏点：fitProjection/appendProjectedPolygon 遇 null 点数组或空点项抛 TypeError 中断绘制；非数组按空、损坏项跳过并过滤非有限坐标，补 2 项测试、render3d 与 sim3d 378 项测试及 tsc 通过。
 - [x] S903. 路面取色容忍损坏的形状容器：surfaceColor 对 null/基本类型形状读 heightColor 或用其作 WeakMap 键抛 TypeError 中断场景构建；非对象归一到共享空形状并按默认色降级，补 1 项测试、jiangmen 1524 项测试与 tsc 通过。
+- [x] S904. 导出图注字号容忍非有限测量宽度：fitCaptionFont 遇 measureText 返回 NaN 时比较恒为 false 把字号误压到 14px；非有限测量按无需缩放处理，补 1 项测试、render2d 98 项与组件 201 项测试及 tsc 通过。
+- [x] S905. 新建赛道容忍畸形时间参数：createTrack 对非 Date 的 now 读 getTime 抛 TypeError；仅接受有效 Date 实例，其余回退当前时间，补 1 项测试、core 2169 项测试与 tsc 通过。
+- [x] S906. 选中配色容忍损坏的拱形与多选容器：shouldFlattenSelectionColor 遇 null 拱形集合抛 TypeError、字符串多选逐字符误判选中；非 Set 按空集合、非数组按空列表处理，补 2 项测试、render3d 与 sim3d 380 项测试及 tsc 通过。
+- [x] S907. 路印生成校验车道网格采样长度：roadPrintFaces 遇到点数不足的车道网格时插值读 undefined 抛 TypeError 中断场景构建；逐车道校验 left/right 长度与有限坐标后安全跳过，补 1 项测试、jiangmen 1525 项测试与 tsc 通过。
