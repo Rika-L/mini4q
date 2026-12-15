@@ -91,3 +91,17 @@ export function parseIterations(markdowns: string[]): Plan {
   }
   return { items, doneCount, totalCount: items.length };
 }
+
+/** 从迭代记录里取最大的 S 编号，作为"当前迭代号"展示（历史可能有重复编号）。 */
+export function latestIterationId(items: readonly PlanItem[]): string | null {
+  let latest: number | null = null;
+  let id = "";
+  for (const item of items) {
+    const value = Number(/^S(\d+)$/.exec(item.id)?.[1] ?? -1);
+    if (value >= 0 && (latest === null || value > latest)) {
+      latest = value;
+      id = item.id;
+    }
+  }
+  return latest === null ? null : id;
+}

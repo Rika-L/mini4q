@@ -1,3 +1,4 @@
+- [x] S577. 进度页显示当前迭代号：历史日志含重复 S 编号，进度页只显示「完成 N/总 M」看不出迭代到哪一轮；抽出 latestIterationId 取最大 S 编号并在页头展示「当前迭代 S577」，12 项计划测试与 tsc 通过。
 - [x] S576. 新建赛道名称预清理：createTrack 把 options.name 直接交给 schema.parse，调用方传入控制字符或纯空白会抛错中断新建；创建时用 sanitizeTrackName 清理并给空名回退「新建赛道」，7 项工厂测试与 tsc 通过。
 - [x] S575. schema 拒绝孤立代理项：SAFE_TEXT 只排除 Cc/Cf，导入数据里不成对的 UTF-16 代理能通过校验后在界面乱码，S574 只在展示层清理但非法数据仍入库；给正则加 \p{Cs} 排除并确保合法 emoji（成对码点）不受影响，22 项 schema/文件名测试与 tsc 通过。
 - [x] S574. 名称清理移除孤立代理项：sanitizeTrackName/safeFileName 的控制字符正则只排除 Cc/Cf，导入数据里不成对的 UTF-16 代理（emoji 半字符）会残留进文件名与图注产生无效 Unicode；抽出 stripLoneSurrogates 只删孤立代理、保留完整 emoji，13 项文件名测试与 tsc 通过。

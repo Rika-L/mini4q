@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseIterations, parsePlan, sortIterationFiles } from "./plan";
+import { latestIterationId, parseIterations, parsePlan, sortIterationFiles } from "./plan";
 
 const markdown = `# 项目
 
@@ -97,5 +97,21 @@ describe("sortIterationFiles", () => {
     const names = ["iterations-501-600.md", "iterations-501-extra.md"];
     expect(sortIterationFiles(names)[0]).toBe("iterations-501-600.md");
     expect(names[0]).toBe("iterations-501-600.md");
+  });
+});
+
+describe("latestIterationId", () => {
+  it("返回最大的 S 编号，忽略记录顺序与重复", () => {
+    const items = [
+      { id: "S9", title: "a", done: true },
+      { id: "S577", title: "b", done: true },
+      { id: "S100", title: "c", done: true },
+      { id: "S577", title: "d", done: true },
+    ];
+    expect(latestIterationId(items)).toBe("S577");
+  });
+
+  it("空列表返回 null", () => {
+    expect(latestIterationId([])).toBeNull();
   });
 });
