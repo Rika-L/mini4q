@@ -85,6 +85,25 @@ export interface PlanPieceGeometry {
 
 const planPieceGeometryCache = new WeakMap<TrackLayout, Map<string, PlanPieceGeometry>>();
 
+function finitePlanPoint(point: { x: number; y: number } | undefined): boolean {
+  return !!point && Number.isFinite(point.x) && Number.isFinite(point.y);
+}
+
+function fallbackPieceGeometry(piece: TrackLayout["pieces"][number]): PlanPieceGeometry {
+  const bounds = { ...piece.bounds };
+  const finiteBounds = Number.isFinite(bounds.minX) && Number.isFinite(bounds.minY)
+    && Number.isFinite(bounds.maxX) && Number.isFinite(bounds.maxY);
+  const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
+  // 核心布局的中心线采样可能带 z/heading 等扩展字段；只接受几何分量均有限的点，
+  // 否则退回包围盒中心，保证锚点落在有效 bounds 内。
+  const center = finiteBounds && finitePlanPoint(middle)
+    ? { x: middle.x, y: middle.y }
+    : finiteBounds
+      ? { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 }
+      : { x: 0, y: 0 };
+  return { center, bounds };
+}
+
 /**
  * 与 2D 绘制和命中检测共用 plan footprint 几何：中心取中线中点，包围盒取边界与中线。
  * 没有数据库映射的模块回退到核心布局几何，避免标注找不到锚点。
@@ -101,12 +120,13 @@ export function getPlanPieceGeometry(layout: TrackLayout): Map<string, PlanPiece
     const uid = piece.piece.uid;
     const module = moduleById.get(uid);
     const planMiddle = module?.centerline[Math.floor(module.centerline.length / 2)];
-    if (module && planMiddle) {
+    if (module && planMiddle && finitePlanPoint(planMiddle)) {
       let minX = Infinity;
       let minY = Infinity;
       let maxX = -Infinity;
       let maxY = -Infinity;
       const include = (point: KLPoint) => {
+        if (!finitePlanPoint(point)) return;
         const x = point.x / CM_TO_UNITS;
         const y = point.y / CM_TO_UNITS;
         minX = Math.min(minX, x);
@@ -124,11 +144,7 @@ export function getPlanPieceGeometry(layout: TrackLayout): Map<string, PlanPiece
         continue;
       }
     }
-    const coreMiddle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
-    geometry.set(uid, {
-      center: coreMiddle ? { x: coreMiddle.x, y: coreMiddle.y } : { x: 0, y: 0 },
-      bounds: { ...piece.bounds },
-    });
+    geometry.set(uid, fallbackPieceGeometry(piece));
   }
 
   planPieceGeometryCache.set(layout, geometry);

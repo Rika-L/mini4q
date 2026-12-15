@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { buildLayout } from "@/core/geom";
+import { createPiece, createTrack } from "@/core/model/factory";
+import { CM_TO_UNITS } from "@/jiangmen/adapter";
+import { getPlanLayout, getPlanPieceGeometry } from "./jiangmen-2d";
+
+describe("plan footprint 几何防御非有限坐标", () => {
+  it("单个 NaN 采样点不会污染包围盒，保留其余有限几何", () => {
+    const piece = createPiece("rainbow-changer");
+    const layout = buildLayout({ ...createTrack(), pieces: [piece] });
+    const module = getPlanLayout(layout).modules[0]!;
+    expect(module.centerline.length).toBeGreaterThan(2);
+    const midpoint = Math.floor(module.centerline.length / 2);
+    const finiteMid = module.centerline[midpoint]!;
+    module.centerline[midpoint + 1] = { x: Number.NaN, y: Number.NaN };
+
+    const entry = getPlanPieceGeometry(layout).get(piece.uid)!;
+    expect(entry).toBeDefined();
+    for (const value of [entry.center.x, entry.center.y, entry.bounds.minX, entry.bounds.minY, entry.bounds.maxX, entry.bounds.maxY]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+    expect(entry.center.x).toBeCloseTo(finiteMid.x / CM_TO_UNITS, 6);
+    expect(entry.center.y).toBeCloseTo(finiteMid.y / CM_TO_UNITS, 6);
+
+    const points = [...module.centerline, ...module.boundaries.flat()].filter(
+      (point) => Number.isFinite(point.x) && Number.isFinite(point.y),
+    );
+    expect(entry.bounds.minX).toBeCloseTo(Math.min(...points.map((point) => point.x / CM_TO_UNITS)), 6);
+    expect(entry.bounds.maxX).toBeCloseTo(Math.max(...points.map((point) => point.x / CM_TO_UNITS)), 6);
+    expect(entry.bounds.minY).toBeCloseTo(Math.min(...points.map((point) => point.y / CM_TO_UNITS)), 6);
+    expect(entry.bounds.maxY).toBeCloseTo(Math.max(...points.map((point) => point.y / CM_TO_UNITS)), 6);
+  });
+
+  it("中线中点为非有限坐标时锚点回退到核心布局几何", () => {
+    const piece = createPiece("rainbow-changer", { uid: "nan-midpoint" });
+    const track = { ...createTrack(), pieces: [piece] };
+    const layout = buildLayout(track);
+    const module = getPlanLayout(layout).modules.find((candidate) => candidate.id === piece.uid)!;
+    expect(module).toBeDefined();
+    const midpoint = Math.floor(module.centerline.length / 2);
+    module.centerline[midpoint] = { x: Number.NaN, y: Number.NaN };
+
+    const entry = getPlanPieceGeometry(layout).get(piece.uid)!;
+    for (const value of [entry.center.x, entry.center.y, entry.bounds.minX, entry.bounds.minY, entry.bounds.maxX, entry.bounds.maxY]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+    expect(entry.center.x).toBeGreaterThanOrEqual(entry.bounds.minX - 1e-6);
+    expect(entry.center.x).toBeLessThanOrEqual(entry.bounds.maxX + 1e-6);
+    expect(entry.center.y).toBeGreaterThanOrEqual(entry.bounds.minY - 1e-6);
+    expect(entry.center.y).toBeLessThanOrEqual(entry.bounds.maxY + 1e-6);
+  });
+});
