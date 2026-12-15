@@ -85,6 +85,8 @@ const snapPointScratch: Point = { x: 0, y: 0 };
 const HINT_DASH: number[] = [4, 3];
 const NO_DASH: number[] = [];
 const finitePoint = (point: Point): boolean => Number.isFinite(point.x) && Number.isFinite(point.y);
+const finitePoints = (points: readonly Point[] | null | undefined): Point[] | null =>
+  Array.isArray(points) ? points.filter((point) => !!point && finitePoint(point)) : null;
 const labelObstacleScratch: Rect[] = [];
 /** 难点标签项与bounds跨帧复用：layoutLabels 只读入参、返回新盒子，不保留这些对象。 */
 const labelItemPool: LabelItem[] = [];
@@ -115,10 +117,8 @@ export function drawTrack(
   if (options.showLabels ?? true) drawChallengeLabels(ctx, layout, camera, camera.scale, size);
   // 两端同时吸附时画多个圆环，让用户看清接到了哪些端口
   let snapPoints: readonly Point[] = EMPTY_POINTS;
-if (options.snapPoints?.length) {
-  const finiteSnapPoints = options.snapPoints.filter(finitePoint);
-  if (finiteSnapPoints.length) snapPoints = finiteSnapPoints;
-}
+  const finiteSnapPoints = finitePoints(options.snapPoints);
+  if (finiteSnapPoints?.length) snapPoints = finiteSnapPoints;
   if (snapPoints === EMPTY_POINTS && options.snapPoint && finitePoint(options.snapPoint)) {
     snapSinglePoint[0] = options.snapPoint;
     snapPoints = snapSinglePoint;
@@ -137,7 +137,7 @@ if (options.snapPoints?.length) {
     ctx.fill();
   }
   // 提示范围内尚未精确吸附的端口：空心虚线环，告诉用户「这里能接，再靠近一点」
-  const hints = options.snapHints?.filter(finitePoint) ?? EMPTY_POINTS;
+  const hints = finitePoints(options.snapHints) ?? EMPTY_POINTS;
   for (let hintIndex = 0; hintIndex < hints.length; hintIndex++) {
     const point = hints[hintIndex]!;
     let alreadySnapped = false;

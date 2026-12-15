@@ -77,4 +77,32 @@ describe("drawTrack 吸附提示有限性", () => {
     expect(arcs[0]).toEqual([410, 320, 13]);
     expect(arcs[1]).toEqual([410, 320, 4]);
   });
+
+  it("吸附点与提示点容器损坏时安全降级，仍绘制有效单点", () => {
+    const { ctx, arcs } = recordingContext();
+    expect(() => drawTrack(ctx, layout, camera, size, 1, {
+      showGrid: false,
+      showLabels: false,
+      snapPoints: { length: 1 } as never,
+      snapHints: null as never,
+      snapPoint: { x: 10, y: 20 },
+    })).not.toThrow();
+    expect(arcs).toHaveLength(2);
+    expect(arcs[0]).toEqual([410, 320, 13]);
+    expect(arcs[1]).toEqual([410, 320, 4]);
+  });
+
+  it("数组中的损坏点对象被跳过，不与有效提示点冲突", () => {
+    const { ctx, arcs } = recordingContext();
+    drawTrack(ctx, layout, camera, size, 1, {
+      showGrid: false,
+      showLabels: false,
+      snapPoints: [null as never, { x: 10, y: 20 }, undefined as never],
+      snapHints: [{ x: 10, y: 20 }, { x: 30, y: 40 }],
+    });
+    expect(arcs).toHaveLength(3);
+    expect(arcs[0]).toEqual([410, 320, 13]);
+    expect(arcs[1]).toEqual([410, 320, 4]);
+    expect(arcs[2]).toEqual([430, 340, 11]);
+  });
 });
