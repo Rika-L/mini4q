@@ -53,12 +53,13 @@ const toHex = (value: number) => {
 const MIX_CACHE_LIMIT = 4096;
 const mixCache = new Map<string, string>();
 export function mix(from: string, to: string, ratio: number): string {
-  const key = `${ratio}\u0000${from}\u0000${to}`;
+  const safeRatio = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+  const key = `${from.length}\u0000${from}\u0000${to}\u0000${safeRatio}`;
   const cached = mixCache.get(key);
   if (cached !== undefined) return cached;
   const a = rgbOf(from);
   const b = rgbOf(to);
-  const result = `#${toHex(a[0] * (1 - ratio) + b[0] * ratio)}${toHex(a[1] * (1 - ratio) + b[1] * ratio)}${toHex(a[2] * (1 - ratio) + b[2] * ratio)}`;
+  const result = `#${toHex(a[0] * (1 - safeRatio) + b[0] * safeRatio)}${toHex(a[1] * (1 - safeRatio) + b[1] * safeRatio)}${toHex(a[2] * (1 - safeRatio) + b[2] * safeRatio)}`;
   if (mixCache.size >= MIX_CACHE_LIMIT) {
     const oldest = mixCache.keys().next().value;
     if (oldest !== undefined) mixCache.delete(oldest);
@@ -98,21 +99,40 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
   if (project) return project(z, shape, z, t);
   if (shape.heightColor === false && shape.color) return shape.color;
 
+  let bucket = surfaceColorCache.get(shape);
+  const key = `${z}\u0000${t}`;
+  let cached: string | undefined;
+  if (bucket) {
+    cached = bucket.get(key);
+    if (cached !== undefined) return cached;
+  } else {
+    bucket = new Map();
+    surfaceColorCache.set(shape, bucket);
+  }
+
   if (shape.key === "start") {
     const position = (START_COLORS.length - 1) * clamp01(t);
     const index = Math.min(START_COLORS.length - 2, Math.floor(position));
-    return mix(START_COLORS[index]!, START_COLORS[index + 1]!, position - index);
+    cached = mix(START_COLORS[index]!, START_COLORS[index + 1]!, position - index);
+  } else if (shape.kind === "cliff") {
+    cached = "#E65459";
+  } else {
+    const peak = shape.peak ?? 0;
+    const ratio = peak > 0 ? clamp01(z / peak) : 0;
+    const palette = shape.heightPalette;
+    if (palette) {
+      const target = HEIGHT_PALETTE_TARGETS[palette] ?? null;
+      if (target) cached = mix("#F6F5F0", target, ratio);
+    }
+    if (cached === undefined) cached = peak > 0 ? mix("#F6F5F0", paletteColor(peak), ratio) : "#E8E5DF";
   }
 
-  if (shape.kind === "cliff") return "#E65459";
-
-  const peak = shape.peak ?? 0;
-  const ratio = peak > 0 ? clamp01(z / peak) : 0;
-  const palette = shape.heightPalette;
-  if (palette) {
-    const target = HEIGHT_PALETTE_TARGETS[palette] ?? null;
-    if (target) return mix("#F6F5F0", target, ratio);
+  if (bucket.size >= SURFACE_COLOR_KEY_LIMIT) {
+    bucket.delete(bucket.keys().next().value!);
   }
-
-  return peak > 0 ? mix("#F6F5F0", paletteColor(peak), ratio) : "#E8E5DF";
+  bucket.set(key, cached);
+  return cached;
 }
+
+const SURFACE_COLOR_KEY_LIMIT = 512;
+const surfaceColorCache = new WeakMap<SurfaceShape, Map<string, string>>();

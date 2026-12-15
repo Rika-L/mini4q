@@ -47,6 +47,17 @@ describe("2D 相机", () => {
     expect(zoomCamera(camera, 1e-6, anchor, size).scale).toBe(0.05);
   });
 
+  it("非有限缩放因子回退到最小比例且不产生 NaN 中心", () => {
+    const camera = { scale: 1, x: 10, y: -20 };
+    const anchor = { x: 400, y: 300 };
+    for (const factor of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const next = zoomCamera(camera, factor, anchor, size);
+      expect(next.scale).toBe(0.05);
+      expect(Number.isFinite(next.x)).toBe(true);
+      expect(Number.isFinite(next.y)).toBe(true);
+    }
+  });
+
   it("向右拖动时画面内容向右移动", () => {
     const camera = { scale: 2, x: 0, y: 0 };
     const next = panCamera(camera, 20, -10);
@@ -54,6 +65,14 @@ describe("2D 相机", () => {
     expect(next.x).toBe(-10);
     expect(next.y).toBe(5);
     expect(worldToScreen(next, { x: 0, y: 0 }, size).x).toBeGreaterThan(size.width / 2);
+  });
+
+  it("非有限拖动量保持相机不变", () => {
+    const camera = { scale: 2, x: 10, y: -20 };
+    for (const delta of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(panCamera(camera, delta, 0)).toBe(camera);
+      expect(panCamera(camera, 0, delta)).toBe(camera);
+    }
   });
 });
 
@@ -65,5 +84,13 @@ describe("相机非法包围盒", () => {
     expect(Number.isFinite(camera.y)).toBe(true);
     expect(camera.x).toBe(0);
     expect(camera.y).toBe(0);
+  });
+
+  it("非有限 maxScale 回退到默认上限", () => {
+    for (const limit of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      const camera = fitCamera(square, size.width, size.height, 32, limit);
+      expect(Number.isFinite(camera.scale)).toBe(true);
+      expect(camera.scale).toBeLessThanOrEqual(20);
+    }
   });
 });

@@ -42,4 +42,12 @@ describe("3D 颜色缓存", () => {
       expect(mixColor(a, b, ratio)).toBe(expected);
     }
   });
+
+  it("越界比例按夹紧后的值共享缓存且结果一致", () => {
+    expect(mixColor("#000000", "#ffffff", -1)).toBe("#000000");
+    expect(mixColor("#000000", "#ffffff", 2)).toBe("#ffffff");
+    expect(mixColor("#000000", "#ffffff", Number.NaN)).toBe("#000000");
+    expect(mixColor("#000000", "#ffffff", Number.POSITIVE_INFINITY)).toBe("#000000");
+    expect(mixColor("#000000", "#ffffff", 0.5)).toBe(mixColor("#000000", "#ffffff", 0.5000001));
+  });
 });

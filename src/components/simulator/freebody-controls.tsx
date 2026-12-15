@@ -1,17 +1,63 @@
 "use client";
 
 import { Camera, Gauge, Pause, Play, RotateCcw, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { cn } from "@/lib/utils";
-import { FREE_BODY_SIM_RATES, useFreeBodySimStore } from "@/state/sim-freebody-store";
+import { copyText } from "@/lib/copy-text";
+import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
+import { averageSpeedKmh, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
 };
+
+const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
+  { value: "orbit", label: "环绕" },
+  { value: "follow", label: "跟随" },
+  { value: "onboard", label: "小车视角" },
+];
+
+const MARKER_COLORS: Partial<Record<SpeedMarker["type"], string>> = {
+  wall: "#2563eb",
+  offtrack: "#dc2626",
+  airborne: "#d97706",
+  landing: "#059669",
+};
+
+const MARKER_LEGEND: Array<{ type: keyof typeof MARKER_COLORS; label: string }> = [
+  { type: "wall", label: "蹭墙" },
+  { type: "offtrack", label: "飞出" },
+  { type: "airborne", label: "腾空" },
+  { type: "landing", label: "落地" },
+];
+
+function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
+  const width = 320;
+  const height = 32;
+  if (samples.length < MIN_SPARKLINE_SAMPLES) {
+    return <div className="mt-1.5 h-8 rounded bg-secondary/40" role="img" aria-label="速度曲线采样中" />;
+  }
+  const { max, step, maxIndex } = sparklineScale(samples, width);
+  const path = sparklinePath(samples, width, height, { max, step });
+  return (
+    <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
+      role="img" aria-label="最近速度曲线">
+      <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
+      {markers.map((marker, index) => {
+        if (marker.index < 0 || marker.index > maxIndex) return null;
+        const color = MARKER_COLORS[marker.type];
+        if (!color) return null;
+        const value = samples[marker.index]!;
+        const { x, y } = sparklinePoint(marker.index, value, height, max, step);
+        return <circle key={`${marker.index}-${marker.type}-${index}`} cx={x} cy={y} r={2} fill={color} vectorEffect="non-scaling-stroke" />;
+      })}
+    </svg>
+  );
+}
 
 export function FreeBodyControls() {
   const playing = useFreeBodySimStore((state) => state.playing);
@@ -21,6 +67,10 @@ export function FreeBodyControls() {
   const cameraMode = useFreeBodySimStore((state) => state.cameraMode);
   const lane = useFreeBodySimStore((state) => state.lane);
   const telemetry = useFreeBodySimStore((state) => state.telemetry);
+  const speedHistory = useFreeBodySimStore((state) => state.speedHistory);
+  const speedMarkers = useFreeBodySimStore((state) => state.speedMarkers);
+  const sessionPeak = useFreeBodySimStore((state) => state.peakSpeed);
+  const eventCounts = useFreeBodySimStore((state) => state.eventCounts);
   const events = useFreeBodySimStore((state) => state.events);
   const params = useFreeBodySimStore((state) => state.params);
   const toggle = useFreeBodySimStore((state) => state.toggle);
@@ -32,12 +82,22 @@ export function FreeBodyControls() {
   const setParams = useFreeBodySimStore((state) => state.setParams);
   const resetParams = useFreeBodySimStore((state) => state.resetParams);
   const [showTuning, setShowTuning] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
-  const modes: Array<{ value: SimCameraMode; label: string }> = [
-    { value: "orbit", label: "环绕" },
-    { value: "follow", label: "跟随" },
-    { value: "onboard", label: "小车视角" },
-  ];
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+  }, []);
+
+  const copyParams = async () => {
+    if (!(await copyText(JSON.stringify(params, null, 2)))) return;
+    setCopied(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 1500);
+  };
 
   return (
     <div className="pointer-events-auto absolute right-3 top-3 z-10 w-[min(360px,calc(100%-24px))] rounded-lg border bg-card/95 p-2.5 shadow-sm backdrop-blur-sm max-sm:max-h-[calc(100dvh-7rem)] max-sm:overflow-y-auto">
@@ -75,6 +135,9 @@ export function FreeBodyControls() {
       <div className="mt-2 flex items-center gap-1.5 text-xs">
         <Gauge className="size-3.5 text-muted-foreground" />
         <span className="tabular-nums">{telemetry ? (telemetry.speed * 3.6).toFixed(1) : "0.0"} km/h</span>
+        <span className="tabular-nums text-muted-foreground" data-distance>
+          {telemetry ? `${telemetry.distance.toFixed(1)} m` : "0.0 m"}
+        </span>
         <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 tabular-nums" data-lane-index>
           {telemetry?.laneIndex === null || telemetry?.laneIndex === undefined ? "道次 —" : `第 ${telemetry.laneIndex + 1} 道`}
         </span>
@@ -88,13 +151,36 @@ export function FreeBodyControls() {
           {telemetry ? `${telemetry.position[0].toFixed(2)},${telemetry.position[1].toFixed(2)},${telemetry.position[2].toFixed(2)}` : "—"}
         </span>
       </div>
+      <SpeedSparkline samples={speedHistory} markers={speedMarkers} />
+      {eventCounts.wall + eventCounts.airborne + eventCounts.landing + eventCounts.offtrack > 0 && (
+        <div className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] tabular-nums text-muted-foreground" aria-label="本次事件统计">
+          {MARKER_LEGEND.map((item) => (
+            <span key={item.type}>{EVENT_LABEL[item.type]} {eventCounts[item.type]}</span>
+          ))}
+        </div>
+      )}
+      {speedHistory.length > 0 && (
+        <div className="mt-0.5 flex justify-end gap-3 text-[10px] tabular-nums text-muted-foreground">
+          <span>均速 {averageSpeedKmh(telemetry?.distance ?? 0, time).toFixed(1)} km/h</span>
+          <span>窗口峰值 {peakSpeed(speedHistory).toFixed(1)} km/h</span>
+          <span>本次峰值 {sessionPeak.toFixed(1)} km/h</span>
+        </div>
+      )}
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground" aria-label="速度曲线事件图例">
+        {MARKER_LEGEND.map((item) => (
+          <span key={item.type} className="inline-flex items-center gap-1">
+            <span className="size-1.5 rounded-full" style={{ backgroundColor: MARKER_COLORS[item.type] }} aria-hidden="true" />
+            {item.label}
+          </span>
+        ))}
+      </div>
 
       <div className="mt-2 flex items-center gap-1.5">
         <span className="text-xs text-muted-foreground">起点车道</span>
         <ButtonGroup>
           {[0, 1, 2, 3, 4].map((index) => (
             <Button key={index} size="xs" variant={lane === index ? "secondary" : "ghost"}
-              aria-pressed={lane === index} title={`第 ${index + 1} 车道`} onClick={() => setLane(index)}>
+              aria-pressed={lane === index} aria-label={`第 ${index + 1} 车道`} title={`第 ${index + 1} 车道`} onClick={() => setLane(index)}>
               {index + 1}
             </Button>
           ))}
@@ -105,7 +191,7 @@ export function FreeBodyControls() {
         <Camera className="size-3.5 text-muted-foreground" />
         <span className="text-xs text-muted-foreground">视角</span>
         <ButtonGroup>
-          {modes.map((mode) => (
+          {CAMERA_MODES.map((mode) => (
             <Button key={mode.value} size="xs" variant={cameraMode === mode.value ? "secondary" : "ghost"}
               aria-pressed={cameraMode === mode.value} onClick={() => setCameraMode(mode.value)}>
               {mode.label}
@@ -128,30 +214,35 @@ export function FreeBodyControls() {
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">马达力</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.engineForce![0]} max={PHYSICS_PARAM_UI_RANGES.engineForce![1]} step={0.02} value={params.engineForce}
+              aria-label="电机力"
               onChange={(event) => setParams({ engineForce: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.engineForce.toFixed(2)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">轮胎抓地</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wheelGrip![0]} max={PHYSICS_PARAM_UI_RANGES.wheelGrip![1]} step={0.5} value={params.wheelGrip}
+              aria-label="轮胎抓地"
               onChange={(event) => setParams({ wheelGrip: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.wheelGrip.toFixed(1)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">横向极限</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.lateralGripMu![0]} max={PHYSICS_PARAM_UI_RANGES.lateralGripMu![1]} step={0.05} value={params.lateralGripMu}
+              aria-label="横向极限"
               onChange={(event) => setParams({ lateralGripMu: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.lateralGripMu.toFixed(2)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">摩擦圈强度</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.frictionCircleStrength![0]} max={PHYSICS_PARAM_UI_RANGES.frictionCircleStrength![1]} step={0.05} value={params.frictionCircleStrength}
+              aria-label="摩擦圈强度"
               onChange={(event) => setParams({ frictionCircleStrength: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.frictionCircleStrength.toFixed(2)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">导轮助力</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wallAssist![0]} max={PHYSICS_PARAM_UI_RANGES.wallAssist![1]} step={0.1} value={params.wallAssist}
+              aria-label="导轮助力"
               onChange={(event) => setParams({ wallAssist: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.wallAssist.toFixed(1)}</span>
           </label>
@@ -169,7 +260,12 @@ export function FreeBodyControls() {
               onChange={(event) => setParams({ brakeForce: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.brakeForce.toFixed(1)}</span>
           </label>
-          <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
+          <div className="flex items-center gap-3 pt-0.5">
+            <button className="text-muted-foreground underline" aria-label={copied ? "参数已复制到剪贴板" : "复制当前调参到剪贴板"} onClick={copyParams}>
+              {copied ? "已复制" : "复制调参"}
+            </button>
+            <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
+          </div>
         </div>
       )}
 

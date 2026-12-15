@@ -166,12 +166,12 @@ function mixToHex(a: RGB, b: RGB, ratio: number): string {
 const MIX_CACHE_LIMIT = 4096;
 const mixCache = new Map<string, string>();
 export function mixColor(a: string, b: string, ratio: number): string {
-  const key = `${ratio}\u0000${a}\u0000${b}`;
+  const t = Number.isFinite(ratio) ? clamp01(ratio) : 0;
+  const key = `${t}\u0000${a}\u0000${b}`;
   const cached = mixCache.get(key);
   if (cached !== undefined) return cached;
   const ca = cachedRgb(a);
   const cb = cachedRgb(b);
-  const t = clamp01(ratio);
   const mixed = mixToHex(ca, cb, t);
   if (mixCache.size >= MIX_CACHE_LIMIT) {
     const oldest = mixCache.keys().next().value;
@@ -273,7 +273,6 @@ function lower(p: Vec3, distance: number): Vec3 {
   return [p[0], p[1] - distance, p[2]];
 }
 
-/** 墙顶点与墙底点仅差一个 lift，直接抬高避免重复插值计算。 */
 /** 采样点处的横向高差（毫米，不放大） */
 function bankMmAt(sample: EdgeSample): number {
   return (sample.lateralOffsetCm ?? 0) * 10 * rollSin(sample.roll);
@@ -393,7 +392,8 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
     const custom = piece.samples.surfaces !== undefined;
     if (custom) archUids.add(uid);
     const surfaces = piece.samples.surfaces ?? splitLaneSurfaces(piece.samples, layout.trackWidth);
-    const laneCount = surfaces.length;
+    const surfaceCount = surfaces.length;
+    const laneCount = surfaceCount;
     const laneWidthCm = layout.trackWidth / laneCount;
     const halfWidthCm = laneWidthCm / 2;
     // 墙厚换算成车道带内的横向比例
@@ -401,9 +401,10 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
 
     // 本模块相对入口的最高抬升（含横坡），决定渐变的终点
     let peakMm = 0;
-    for (let surfaceIndex = 0; surfaceIndex < surfaces.length; surfaceIndex++) {
+    for (let surfaceIndex = 0; surfaceIndex < surfaceCount; surfaceIndex++) {
       const centerline = surfaces[surfaceIndex]!.centerline;
-      for (let sampleIndex = 0; sampleIndex < centerline.length; sampleIndex++) {
+      const sampleCount = centerline.length;
+      for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
         const sample = centerline[sampleIndex]!;
         peakMm = Math.max(peakMm, sample.z - piece.entry.z + Math.max(0, bankMmAt(sample)));
       }
@@ -412,14 +413,18 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
     const isBridge = def.height.kind === "hump" || def.height.kind === "wave" || def.height.kind === "profile";
     let pieceMaxY = -Infinity;
 
-    for (let lane = 0; lane < surfaces.length; lane++) {
+    for (let lane = 0; lane < surfaceCount; lane++) {
       const surface = surfaces[lane]!;
       const { centerline, left, right } = surface;
       // 右侧墙每条车道都有（外侧墙在车道 0 的右侧）；最左侧车道的左墙是赛道另一侧的外侧墙。
       const spans: WallSpan[] = [{ r0: -wallRatio, r1: 0, outer: lane === 0, outerSide: 0 }];
       if (lane === laneCount - 1) spans.push({ r0: 1, r1: 1 + wallRatio, outer: true, outerSide: 1 });
 
-      for (let i = 0; i < centerline.length - 1; i++) {
+      const segmentCount = centerline.length - 1;
+      const isLastLane = lane === laneCount - 1;
+      const isPenultimateLane = lane === laneCount - 2;
+      const paintLine = Math.min(0.06, 1.2 / laneWidthCm);
+      for (let i = 0; i < segmentCount; i++) {
         const li = left[i]!;
         const ri = right[i]!;
         const lj = left[i + 1]!;
@@ -443,22 +448,21 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
         }
         if (custom) {
           const edgeColor = mixColor(color, BASE_GRAY, 0.45);
-          if (lane === 0 || lane === laneCount - 1) {
+          if (lane === 0 || isLastLane) {
             pushFace(faces, "underside", [r0, lower(r0, ROAD_THICKNESS), lower(r1, ROAD_THICKNESS), r1], edgeColor, uid);
           }
-          if (lane >= laneCount - 2) {
+          if (isPenultimateLane || isLastLane) {
             pushFace(faces, "underside", [l0, l1, lower(l1, ROAD_THICKNESS), lower(l0, ROAD_THICKNESS)], edgeColor, uid);
           }
           if (i === 0) pushFace(faces, "underside", [l0, lower(l0, ROAD_THICKNESS), lower(r0, ROAD_THICKNESS), r0], edgeColor, uid);
-          if (i === centerline.length - 2) pushFace(faces, "underside", [r1, lower(r1, ROAD_THICKNESS), lower(l1, ROAD_THICKNESS), l1], edgeColor, uid);
+          if (i === segmentCount - 1) pushFace(faces, "underside", [r1, lower(r1, ROAD_THICKNESS), lower(l1, ROAD_THICKNESS), l1], edgeColor, uid);
         }
 
         // 墙与底座；分层零件（彩虹换道器）的拱面不砌墙，像参考图那样只画白色车道分隔线
         if (custom) {
-          const line = Math.min(0.06, 1.2 / laneWidthCm);
           for (let edge = 0; edge < (lane === 0 ? 2 : 1); edge++) {
-            const from = edge === 0 ? 1 - line : 0;
-            const to = edge === 0 ? 1 : line;
+            const from = edge === 0 ? 1 - paintLine : 0;
+            const to = edge === 0 ? 1 : paintLine;
             pushFace(
               faces,
               "paint",

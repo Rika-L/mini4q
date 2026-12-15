@@ -23,6 +23,13 @@ describe("free-body simulation rate", () => {
     expect(simulationDeltaFor(1, 2)).toBeCloseTo(0.1, 9);
   });
 
+  it("ignores negative or non-finite frame deltas and invalid rates", () => {
+    expect(simulationDeltaFor(-1, 2)).toBe(0);
+    expect(simulationDeltaFor(Number.NaN, 2)).toBe(0);
+    expect(simulationDeltaFor(1 / 60, 0)).toBeCloseTo(1 / 60, 9);
+    expect(simulationDeltaFor(1 / 60, Number.NaN)).toBeCloseTo(1 / 60, 9);
+  });
+
   it("advances HUD time by simulated seconds without rescaling twice", () => {
     useFreeBodySimStore.getState().reset();
     useFreeBodySimStore.setState({ rate: 2 });

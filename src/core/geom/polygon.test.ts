@@ -105,4 +105,12 @@ describe("withinPolylineDistance", () => {
     expect(withinPolylineDistance({ x: 3, y: 4 }, [{ x: 0, y: 0 }], 100)).toBe(false);
     expect(withinPolylineDistance({ x: 3, y: 4 }, [], 100)).toBe(false);
   });
+
+  it("负半径与距离判定保持一致", () => {
+    for (const range of [-1, -0.1]) {
+      for (const point of [{ x: 0, y: 0 }, { x: 5, y: 2 }]) {
+        expect(withinPolylineDistance(point, polyline, range)).toBe(distanceToPolyline(point, polyline) <= range);
+      }
+    }
+  });
 });

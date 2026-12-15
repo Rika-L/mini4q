@@ -1,6 +1,8 @@
 > 本文件记录项目的分步开发计划，每完成一步勾选一项。步骤按「每一步都能独立运行、独立提交」划分，步内每个独立功能单独提交一次。
 > 开发进度页面（`/progress`）从本文件读取勾选状态。
 
+> 迭代明细日志已按每 100 条拆分到 `docs/iterations/`（`iterations-001-100.md` 等），`/progress` 现在从这些日志读取进度；本文件保留合并后的历史清单。后续新增迭代请写入 `docs/iterations/` 下当前最后一个文件，满 100 条再新建一个。
+
 ## 开发计划
 
 - [x] S0. 仓库与计划：初始化 Git，写入设计文档与本计划
@@ -439,3 +441,74 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S382. 修复 111 主门禁的视角切换子门禁空跑问题：SIM_GATE_CAMERA_SWITCH=1 的 collectCameraSwitchStability 只切车道不按播放，模拟时间始终停在 0，analyzeCameraSwitchStability 把全部 244 帧都判为 reset，stable.count=0 使连续 yaw 门禁从未真正检查。改为每次切道后播放 400ms 再暂停、最终 reset 后也播放 400ms，并在 pass 条件加 stable.count>50 防止再次空跑。修复后门禁实测 399 个连续稳定帧（max 2.243 度、p95 1.174 度）、72 个切换/reset 帧（max 12.549 度 <30 度），pass=true；默认 111 五车道 5/5、SIM_SELF_TEST 6/6、node --check 通过。未改产品代码。
 - [x] S383. 新门禁加固「车必须真的在动」：审计发现本轮新增的 simulator-camera-follow-alignment.cjs 与 simulator-camera-onboard-reset-align.cjs 只检查 samples 数量，停车时 yaw 误差≈0 会假通过。两门禁加 progress 变化与最高速度下限（跟随 >30m 且 >6m/s、重置 >10m 且 >2m/s），onboard-reset 采样补 progress 字段并把实际里程/速度写入报告。加固后真实浏览器通过：跟随 0.5x/1x/2x 行驶 40.08/81.84/165.96m、最高速 9.69/9.69/10.28m/s；重置门禁行驶 16.71m、最高速 9.67m/s，对齐不受影响。node --check 通过，未改产品代码。
 - [x] S384. 高速持续上坡物理复核与回归：用户强调上坡稳定性，能否在高速度下贴地尚无覆盖。用 12 秒确定性探针扫坡度 0.1–0.5 × 最高速 3.2/8/15：初看 8/15 档出现 77–187 帧腾空、间隙最高 20m，但逐帧追踪发现首次腾空发生在探针有限坡道末端（x≈40，间隙仅 0.006m），是驶出坡道而非爬坡失败。把坡道延长到 300 段后所有坡度/速度组合 0 腾空、0 间隙、持续爬升，确认 surfaceFollowRate 的 0.55 m/s 限幅只防短坡起飞、长坡位置贴地正常，不改物理。把正确场景固化为 vehicle-physics.test.ts 新回归「keeps a fast car glued to a sustained uphill ramp」：坡度 0.1/0.3/0.5、最高速 15 下 8 秒全程贴地（0 腾空、间隙 <0.01m、速度 >5m/s、高度 >5m）。vehicle-physics 58/58 通过，临时探针已清理。
+- [x] S385. 渲染与状态热路径梳理：在独立工作树 continuous-improve 上完成一轮非物理优化（按每 10 次提交经本地 7897 代理推送的节奏），全程未触碰 sim3d 数值路径。几何与采样：面构建/布局统计/多选统计缓存数组长度，彩虹拱幂次表预计算，采样去度弧往返，标签同名测量去重，命令/图鉴/零件库/速度曲线预生成搜索与拼接文本并复用稳定目录，合并重复零件场景缓存与 Blob 下载逻辑，统一高度横坡标签并提取共用字体栈。状态：simulator/editor/perf 三个 store 的标量 setter 无变化跳过更新，事件上限提取常量并补批量回归，复制反馈计时器去重并回退兼容复制。可访问性：调参滑块、车道/复制按钮补全 aria 标签。验证：pnpm test 全量 4014 项通过、相关测试多轮通过，tsc/eslint/next build 通过。
+- [x] S386. 修复图鉴 3D 缩略图空白：collectTriangles 里 projected 用 new Array(n) 预分配后又 push，导致所有投影点落在 0..n-1 的空洞之后，三角面按索引取到的全是空槽而被跳过，图鉴「3D 同源」列实际画不出模型。改为按索引赋值 projected[index/3]，并对越界顶点索引加保护；新增 visual-isometric.test.ts 用真实零件场景断言绘制返回 true 且有 moveTo/fill 调用（修复前失败）。真实浏览器 /models 页确认所有缩略图正常显示，render2d/render3d 151 项与全量 4020 项测试通过。
+- [x] S387. 等轴测缩略图缓存按场景复用：visual-isometric 的投影三角列表原本以每次 buildVisualGeometry 返回的 meshes 数组为 WeakMap 键，同名场景被外部缓存时虽几何对象稳定，但派生三角与排序结果仍与场景缓存脱节；改为按 KLVisualScene 保存几何与三角列表，容器尺寸变化触发的重绘直接复用同一份投影/排序结果。新增重复绘制回归验证同名场景只在首次构建几何且缩放重绘仍输出三角，四组 render3d 测试 61 项通过。
+- [x] S388. 路面取色结果按形状缓存：surfaceColor 在场景构建和每帧绘制里被大量重复调用，此前每次都重新做色表插值；新增按形状对象与 (z,t) 键缓存的 WeakMap，重复取色直接命中，缓存上限避免长时间编辑增长。补充分辨 t（起跑线五车道颜色）的回归，取色/横坡/2D 绘制锁定四组 12 项测试与 tsc 通过。
+- [x] S389. 命令面板与取景缓存梳理：命令面板的 46 条「添加零件」命令和搜索文本提升到模块作用域，赛道编辑不再重复构建静态命令；draw-3d 自动选角缓存复用统一的有界淘汰逻辑，避免自由视角尺寸变化无限增长；jiangmen/geometry 的路径插值保持原有单调游标（复核确认游标定义在函数内，缓存未命中时必然重置，无需改动）。相关 29 项测试与 tsc 通过。
+- [x] S390. 命令面板零件命令去重：把命令面板中 46 条静态的「添加零件」命令及小写搜索文本提升到模块作用域，赛道或选中变化时只重建动态命令；静态命令的 run 仍从 store 取最新状态，行为不变。
+- [x] S391. 颜色缓存容量判断修正：visual-geometry 的 parseColor 把 fallback 映射的条目数误写成外层 rawKey 数量判断，导致颜色种类稍多时整个缓存停止写入；改为按当前 rawKey 的 fallback 子集计数。相关 render3d/取色 17 项测试、tsc 与生产构建通过。
+- [x] S392. 跨层交叉区排序回归：为 drawTrack3D 增加构造场景测试，验证上层模块的面即使初始排在下层之前也会保留并被重排到下层之后，锁定交叉处遮挡顺序；8 项 draw-3d 测试通过。
+- [x] S393. 编辑器快捷键回调稳定化：问题筛选循环、定位下一条与方向导航回调改为 useCallback，依赖随问题列表/筛选/选中变化才更新，避免编辑器其它状态变化时反复重绑 document 键盘监听；补充同一零件定义重复求解的几何一致性回归，25 项相关测试与 tsc 通过。
+- [x] S394. 复核回退路径插值改动：S389 中把 jiangmen/geometry 的单调游标改成二分查找属于误判——游标定义在 resolvePath 内，缓存命中直接返回、未命中则重新初始化，不存在跨调用污染；二分查找还把整段插值从 O(n) 变为 O(n log n)。已恢复原单调游标，并保留 S393 新增的重复求解一致性回归作为不变量保护。
+- [x] S395. 速度曲线与事件同批上报：freebody-scene 每 100ms 上报一次遥测，此前速度样本走 pushSpeedSample、事件走 addEvents，事件时刻与曲线采样可能错帧；pushSpeedSample 增加可选事件参数，由同一次节流窗口一起写入并共享 100 条上限逻辑，保留非有限速度但携带事件时仍记录事件。新增 1 项回归，11 项 store 测试与 tsc 通过。
+- [x] S396. 速度曲线叠加事件位置标记（S16 部分）：freebody store 新增与 speedHistory 同步滚动的 speedMarkers，pushSpeedSample 把同批事件归到对应采样点并共享上限；控制面板速度曲线用圆点标出飞出（红）/腾空（橙）/落地（绿），避免按模拟时间匹配在 0.5x/2x 下错位。修复遥测 quaternion 直接引用跨帧复用 scratch 数组的问题，改为写入时快照。新增 2 项标记滚动/同批回归，12 项 store 与相关 23 项测试、tsc 通过。
+- [x] S397. 模拟遥测增加行驶里程：控制面板速度行显示 telemetry.distance（米），与速度、道次、位置并列，方便观察逐段速度（S16）。相关 13 项测试与 tsc 通过。
+- [x] S398. 模拟器代码清理：移除未被调用的 cachedFollowCameraOptions 死代码及其常驻 Map；把 addEvents 与 pushSpeedSample 中重复的事件列表裁剪逻辑抽成共享 appendEvents，上限行为不变。29 项相关测试与 tsc 通过。
+- [x] S399. 混色缓存键归一化：mixColor 的缓存键此前使用原始 ratio，越界值（-1/2）与 0.5/0.5000001 等实际夹紧后相同的输入无法共享缓存；改为按 clamp01 后的比例做键，输出不变并增加边界/命中回归。20 项相关测试与 tsc 通过。
+- [x] S400. 速度标记无变化时保留引用：freebody store 的 pushSpeedSample 此前每次滚动都复制全部 speedMarkers，即使数组为空也产生新引用；现在仅在有标记越过窗口或有新事件时重建，空数组可稳定复用。新增无事件滚动引用回归，13 项 store 测试与 tsc 通过。
+- [x] S401. 相机调参缓存改用数值键：cachedOnboardCameraOptions/cachedTeleportFollowCameraOptions 每帧曾拼接 rate 与 realigning 组成的字符串作 Map 键；改为 safeRate 乘以 2 加标志位的数值键，非法速率同样归一化，新增 3 项引用一致性回归，20 项相机测试与 tsc 通过。
+- [x] S402. 速度曲线事件图例：在 S396 的速度曲线圆点下方补充飞出/腾空/落地三色图例，给圆点加 aria-hidden 的色块与文本标签，避免新标记无法解读；tsc 通过。
+- [x] S403. 取色插值边界修正：jiangmen/colors 的 mix 此前直接用原始 ratio（越界或 NaN 会算出非法颜色）并用无长度分隔的键拼接颜色，存在不同颜色组合串键风险；现在把比例归一化到 0..1、NaN 回退为 0，键加入 from 长度隔离。新增 2 项回归，6 项取色测试与 tsc 通过。
+- [x] S404. 3D 混色同样防御非有限比例：render3d/geometry 的 mixColor 虽已钳制越界值，但 NaN/Infinity 仍会进入通道计算；统一改成非有限值回退 0，并补 NaN/+Infinity 缓存键回归。9 项取色测试与 tsc 通过。
+- [x] S405. 等轴测缩略图无效尺寸不碰画布：drawVisualIsometric 原先在校验尺寸前已填充背景，几何为空或投影越界时会留下误导性的空白/脏画布；把 setTransform/fillRect 推迟到确定存在可画三角面之后。新增零尺寸不触碰画布回归，3 项等轴测测试与 tsc 通过。
+- [x] S406. 速度曲线纯函数化与窗口峰值：把 SpeedSparkline 的量程、坐标、路径计算抽到 speed-sparkline.ts，事件圆点与折线共用同一缩放，并新增 3 项数学回归；控制面板显示最近窗口的峰值速度（km/h），便于调参时比较最高速度与实测峰值。3 项新测试与 tsc 通过。
+- [x] S407. 限制 3D 颜色解析缓存：visual-geometry 的 parseColor 以原始颜色字符串为键的全局 Map 没有上限，动态颜色或异常输入会让它无限增长；按 2048 条目做最旧优先淘汰，与内层 fallback 上限一致。6 项相关测试与 tsc 通过。
+- [x] S408. 模拟步长防御非法输入：simulationDeltaFor 此前不检查 rawDelta/rate，负值、NaN 或非法倍率会进入物理更新；现在把帧间隔钳到 0..0.05 且非有限归零，非法速率回退 1×，并补 4 项边界断言。5 项速率测试与 tsc 通过。
+- [x] S409. 默认调参重置不触发更新：sim-freebody-store 的 resetParams 原先无论参数是否已是默认都写入新对象，唤醒所有订阅者；现在逐项比较，只有存在差异时才重建 params。新增状态引用回归，14 项 store 测试与 tsc 通过。
+- [x] S410. 保存状态同步去重：editor-store 的 markSaved/markUnsaved/markUnsavedButPersisted 原先在状态未变化时也写入新对象，异步保存循环会重复唤醒订阅者；现在先比较 savedSnapshot 与 persisted，仅在真正变化时 set。新增引用回归，54 项编辑器 store 测试与 tsc 通过。
+- [x] S411. 修正带查询参数的静态导出链接：withBasePath 的 isPagePath 此前把 `?`/`#` 之后的内容当作扩展名，导致 `/simulator?x=1` 不加 `.html`；现在只按路径部分判断页面并在查询/锚点前插入 `.html`，资源链接保持原样。新增 3 项断言，6 项路径测试与 tsc 通过。
+- [x] S412. 带查询参数的已前缀链接保持幂等：withBasePath 此前用包含查询串的完整路径判断 basePath 前缀，`/mini4q/simulator?rate=2` 会被误加第二次前缀；现在先拆分 pathname/suffix，判断幂等后再拼接并插入 `.html`。6 项路径测试与 tsc 通过。
+- [x] S413. 图鉴缩略图重绘前清理画布：PieceVisualThumbnail 的 ResizeObserver 复用同一 canvas，若场景临时无三角面则 drawVisualIsometric 会提前返回并留下旧像素；尺寸未变化时先 clearRect，缩放时仍由重设尺寸自动清屏。相关 6 项测试与 tsc 通过。
+- [x] S414. 非有限速度采样不滚动窗口：pushSpeedSample 原先按 history 已满就滚动，NaN 但携带事件时历史不写入却仍位移标记，导致圆点指向错误采样；现在仅有限采样触发滚动与 push，事件仍正常记录并落到最后采样点。新增边界回归，15 项 store 测试与 tsc 通过。
+- [x] S415. 命令面板不再改写静态命令：命令列表此前每次重算都对 actions 与 ADD_PIECE_COMMANDS 统一写入 searchText，后者是模块级共享数组；现在只给本次新建的动态命令补搜索文本，静态命令沿用定义时预生成的值。相关测试与 tsc 通过。
+- [x] S416. 图片导出尺寸防御非法输入：imageLayout 此前直接信任 width/padding，NaN、负值或超大留白会算出零/负画布尺寸；现在回退/钳制到安全范围，内容宽高至少为 1，并补 3 项边界断言。9 项导出测试与 tsc 通过。
+- [x] S417. 相同转角不产生撤销步骤：setSelectedTurn 此前总是写入 patches 并换赛道引用，即便归一化后的角度与当前值相同；现在跳过无变化模块，只有真正改动才 set。新增转角引用回归，55 项编辑器 store 测试与 tsc 通过。
+- [x] S418. 导出相机同样使用安全留白：S416 只修了 imageLayout 的尺寸，renderTrackImage 仍把原始 padding 传给 fitCamera，NaN 会生成 NaN 变换；现在按同一规则钳制后传给相机，并抽取 canvas stub 增加 NaN 变换回归。10 项导出测试与 tsc 通过。
+- [x] S419. 导出尺寸口径统一：S418 的 renderTrackImage 用原始 width 计算安全 padding，width 本身为 NaN 时仍会与 imageLayout 不一致；抽出 safeImageSize 让两处共享同一钳制结果，并补 NaN width 的相机变换回归。10 项导出测试与 tsc 通过。
+- [x] S420. 下载临时资源可靠清理：download helpers 原先在 click 抛错时可能留下 DOM 链接或不释放 object URL；抽出 clickDownloadLink 用 try/finally 移除节点，并在 downloadBlob 的 finally 中安排 revoke。新增 2 项 DOM 契约测试，tsc 通过。
+- [x] S421. 标签测量非法值退化为最小宽度：layoutLabels 直接信任 measure(text) 的结果，NaN/Infinity/负值会生成无法放置的矩形；现在把非法宽度钳为 0（最小标签宽 16px），并新增三种异常测量回归。7 项标签测试与 tsc 通过。
+- [x] S422. 迭代日志分文件：把 development-plan.md 的逐次迭代记录拆分到 docs/iterations/（每 100 条一个文件），新增 parseIterations 让 /progress 从分文件日志读取进度，补充 DOM/解析回归并更新 README。相关 12 项测试、tsc 与生产构建通过。
+- [x] S423. 进度页容忍重复编号：历史迭代日志里 S193–S236、S309 等编号有重复（早期并行工作树合并遗留），`/progress` 直接以 S 编号作 React key 会碰撞；改为按「序号-S 编号」组合键，保持显示不变。生产构建通过。
+- [x] S424. 相机缩放防御非有限因子：clampScale 此前对 NaN/Infinity 会返回 NaN，zoomCamera 再据此算出 NaN 中心；现在非有限比例回退到 MIN_SCALE，并补三种非法因子的回归。8 项相机测试与 tsc 通过。
+- [x] S425. 角度归一化防御非有限输入：normalizeAngle 对 NaN/±Infinity 原样返回，会经旋转、吸附等路径污染赛道布局；现在非有限值回退为 0（正常角度语义的中性元素），并补三种非法值回归。11 项数学测试与 tsc 通过。
+- [x] S426. 重复选中同一模块不产生新状态：editor-store 的 select 每次都写入新的 selection 对象并清空/重设已相同的值，指针移动等路径会反复唤醒订阅者；现在比较 selectedUid 与 selection 的 anchor/head，无变化直接返回。新增引用回归，56 项编辑器 store 测试与 tsc 通过。
+- [x] S427. 已保存赛道空名重命名给出提示：saved-tracks 的重命名输入若只含空白/控制字符，此前 rename 会静默拒绝并关闭编辑框，用户不知道发生了什么；现在先 sanitize 并在无效时 toast 报错、保持编辑态。tsc 通过。
+- [x] S428. updatePiece 无变化时不提交：此前哪怕 patch 与现有属性完全相同也会换赛道引用并推进 updatedAt，误占一次撤销步且写多余草稿；现在先逐项比较，无差异或 uid 不存在时返回原赛道，与 updatePieces 行为一致。新增引用回归，30 项编辑测试与 tsc 通过。
+- [x] S429. 模拟器新增本次峰值车速：滚动窗口峰值只看最近 12 秒，调参后想比较整段行驶的最高速缺少数据；store 新增 peakSpeed 随采样更新、reset 清零，控制面板并列显示窗口峰值与本次峰值。新增 1 项 store 回归，19 项相关测试与 tsc 通过。
+- [x] S430. 速度曲线防御非法采样：sparklineScale/peakSpeed 遇到 NaN、±Infinity 会污染纵轴量程或峰值，sparklinePoint 对超范围采样会画出 viewBox 外坐标；现在统一忽略非有限值并把绘图坐标钳制在高度内，新增 2 项回归，5 项 sparkline 测试通过。
+- [x] S431. 文件大小格式化防御非法数值：formatBytes 遇到负数、NaN、Infinity 会显示误导性的负大小或非有限文本；现在统一回退为 0 B，并新增一项回归，6 项存储测试通过。
+- [x] S432. 模拟器新增本次事件统计：事件列表只保留最近 100 条，无法比较整段调参的蹭墙/腾空/落地/飞出次数；store 新增 eventCounts 随采样与 addEvents 累计、reset 清零，控制面板展示四类次数并补墙体事件标记色。新增 1 项回归，22 项相关测试与 tsc 通过。
+- [x] S433. 折线距离判定对齐负半径语义：withinPolylineDistance 对负 range 会把平方后变正的阈值当成有效范围，与 distanceToPolyline ≤ range 的结果相反；现在负半径直接返回 false，新增一致性回归，13 项几何测试通过。
+- [x] S434. 模拟器计时防御非法时间步：advance 原样累加调用方传入的秒数，非有限或负值会让计时器变成 NaN 并永久污染显示；现在忽略非法步长并保持状态引用，新增回归，18 项 store 测试通过。
+- [x] S435. 整赛道旋转归一化：rotateTrack 对 ±360° 等整圈旋转仍复制所有模块并推进 updatedAt，误占撤销步；现在先归一化角度，恒等旋转直接返回原赛道，并用归一化后的角度运算避免精度漂移，30 项编辑测试通过。
+- [x] S436. 导出文件名去掉末尾点与空格：Windows 会静默裁掉文件名末尾的点和空格，导致下载名与赛道名不一致、.contrib 保留名绕过也可能失效；现在清理后统一去除末尾点空格并保留前导点，8 项文件名测试通过。
+- [x] S437. data URL 下载复用安全点击封装：downloadDataUrl 直接 click 后立即 remove，若浏览器拦截导致 click 抛错，临时 <a> 会永久留在 DOM；现在与 downloadBlob 共用 try/finally 封装，异常时也清理节点，新增回归，3 项下载测试通过。
+- [x] S438. 2D 相机防御非有限参数：fitCamera 传入非有限 maxScale 会算出 NaN 缩放，panCamera 传入非有限拖动量会把 NaN 写进相机中心；现在 maxScale 回退默认上限、非法拖动直接保留原相机，新增回归，10 项相机测试通过。
+- [x] S439. 高度着色防御非有限高度：heightBandIndex(NaN) 会落到封顶档、heightColor(NaN) 会算出黑色字符串，污染渲染与图例；现在非有限高度统一按地面处理并走现有边界短路，新增回归，8 项高度色测试通过。
+- [x] S440. 模拟器展示累计平均车速：已有窗口峰值与本次峰值，但缺少整段行驶的平均速度用于评估调参；新增纯函数 averageSpeedKmh（里程米/时长秒换算 km/h，非法输入回退 0）并在控制面板显示，新增 2 项回归，25 项相关测试与 tsc 通过。
+- [x] S441. 快捷栏目录缓存：getQuickPieces 每次调用都重新 filter 静态目录，工具栏与面板重复读取时产生多余分配；现在按轨数缓存筛选结果并返回副本，既省去重复计算又保持防误改语义，新增回归，15 项目录测试通过。
+- [x] S442. 帧间隔上报防御非法值：reportFrames 若收到 NaN/Infinity/负数帧间隔，均值与 P95 会被污染、fps 变成 NaN 或异常值且无法自愈；现在批次内出现非法值就整批忽略等待干净数据，新增回归，7 项性能 store 测试通过。
+- [x] S443. 零高差坡道描述：heightLabel 对 rise=0 的坡道会显示「下坡 0 mm」，语义矛盾；现在零高差统一显示「平」，正负坡保持原描述，新增回归，8 项零件文案测试通过。
+- [x] S444. 速度曲线单点窗口步进：sparklineScale 对 0/1 个采样会用 width/(n-1) 算出 -width 或 Infinity，若调用方绘制单点会得到无限/反向坐标；现在样本不足时步进固定为 0，新增回归，8 项 sparkline 测试通过。
+- [x] S445. 文件名清理对齐名称清理：safeFileName 只替换 \r\n，若调用方直接拿未 sanitize 的名称，制表符与零宽字符会进入下载文件名；现在统一先移除控制/格式字符再替换系统禁用字符，9 项文件名测试通过。
+- [x] S446. 多选额外点防御非法下标：extraSelectedUids 对 selection.extra 中的 NaN/小数/Infinity 会取到 undefined 并在读取 uid 时抛错；现在只接受整数下标，越界仍沿用原有过滤，新增回归，3 项选择测试通过。
+- [x] S447. 车道选择防御非有限值：setLane 对 NaN/Infinity 经 round+clamp 后仍存入 NaN，污染起点车道与 UI 高亮；现在非有限输入直接保留原状态，新增回归，19 项 store 测试通过。
+- [x] S448. 播放倍率校验：setRate 此前接受任意数值，程序化调用传入 NaN/0/负数会污染倍率按钮高亮与仿真时长；现在只接受 FREE_BODY_SIM_RATES 预设值且重复设置保留状态引用，新增回归，25 项相关测试通过。
+- [x] S449. 画布拾取防御非法容差：pickPiece 的 tolerance 为 NaN/Infinity/负数时，包围盒扩容变 NaN 导致所有模块都被跳过、点击永远拾取不到；现在非法容差按 0 处理仅关闭宽容匹配，9 项拾取测试通过。
+- [x] S450. 导出文字留白口径统一：renderTrackImage 用 imageLayout 钳制后的 padding 计算画布，却用原始 padding 定位说明文字与水印，传入超大/非法 padding 时文字会画到画布外；现在全部改用同一钳制值，11 项导出测试与 tsc 通过。
+- [x] S451. 批量平移防御非法位移：translatePieces 对 NaN/Infinity 的 dx/dy 会把选中模块的 free 位姿写成 NaN 并破坏布局，且误占一次撤销；现在非法位移直接返回原赛道，新增回归，31 项编辑测试通过。
+- [x] S452. 批量旋转整圈不产生新状态：rotatePieces 对 ±360° 倍数仍逐个复制模块并推进 updatedAt，误占撤销步；与 rotateTrack 一样先归一化角度，恒等旋转直接返回原赛道，新增回归，32 项编辑测试通过。
+- [x] S453. 视口尺寸防御非法值：setViewport 接受 NaN/Infinity/负宽高后会污染相机 fitToView/zoom 计算，出现空白画布；现在非有限或负尺寸直接忽略，新增回归，57 项编辑器 store 测试通过。
+- [x] S454. 框选防御非有限矩形：selectBoxWithMode 传入 NaN/Infinity 矩形时所有包围盒比较为 false，replace 模式会误清空当前选区；现在非有限坐标/尺寸直接忽略，58 项编辑器测试通过。
+- [x] S455. 相机状态防御非有限值：setCamera 接受 scale/x/y 为 NaN/Infinity 的相机后，worldToScreen/screenToWorld 全链路产生 NaN 导致画布空白；现在非有限相机直接忽略，59 项编辑器测试通过。

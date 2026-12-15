@@ -439,7 +439,9 @@ export const useEditorStore = create<EditorState>()(
       setHover: (uid) => {
         if (get().hoverUid !== uid) set({ hoverUid: uid });
       },
-      setColorMode: (colorMode) => set({ colorMode }),
+      setColorMode: (colorMode) => {
+        if (get().colorMode !== colorMode) set({ colorMode });
+      },
       setRendererId: (rendererId) => {
         if (typeof window !== "undefined") writeRendererId(rendererId);
         set({ rendererId });
@@ -448,7 +450,9 @@ export const useEditorStore = create<EditorState>()(
         const saved = readRendererId();
         if (get().rendererId !== saved) set({ rendererId: saved });
       },
-      setViewMode: (viewMode) => set({ viewMode }),
+      setViewMode: (viewMode) => {
+        if (get().viewMode !== viewMode) set({ viewMode });
+      },
       toggleCanvasFreeView: () => set((state) => ({ canvasFreeView: !state.canvasFreeView })),
       toggleMultiSelectMode: () => set((state) => ({ multiSelectMode: !state.multiSelectMode })),
       setSpacePan: (active) => {
@@ -592,17 +596,25 @@ export const useEditorStore = create<EditorState>()(
         const current = get().track;
         // 保存是异步的；期间用户可能继续编辑，此时不能把新内容标记为已保存
         if (savedTrack && current !== savedTrack) return;
+        if (get().savedSnapshot === current && get().persisted) return;
         set({ savedSnapshot: current, persisted: true });
       },
-      markUnsaved: () => set({ persisted: false }),
-      markUnsavedButPersisted: () => set({ persisted: true }),
+      markUnsaved: () => {
+        if (get().persisted) set({ persisted: false });
+      },
+      markUnsavedButPersisted: () => {
+        if (!get().persisted) set({ persisted: true });
+      },
       select: (uid) => {
+        const state = get();
         if (!uid) {
-          set({ selectedUid: null, selection: null });
+          if (state.selectedUid !== null || state.selection !== null) set({ selectedUid: null, selection: null });
           return;
         }
-        const index = trackPieceIndex(get().track).get(uid) ?? -1;
-        set({ selectedUid: uid, selection: index >= 0 ? { anchor: index, head: index } : null });
+        const index = trackPieceIndex(state.track).get(uid) ?? -1;
+        const selection = index >= 0 ? { anchor: index, head: index } : null;
+        if (state.selectedUid === uid && state.selection?.anchor === selection?.anchor && state.selection?.head === selection?.head) return;
+        set({ selectedUid: uid, selection });
       },
 
       toggleSelected: (uid) => {
@@ -661,6 +673,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       selectBoxWithMode: (rect, mode) => {
+        if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y) || !Number.isFinite(rect.w) || !Number.isFinite(rect.h)) return;
         const { track } = get();
         const layout = buildLayout(track);
         // layout.pieces 按下标升序构建，filter 保序，命中下标天然有序，无需再排序。
@@ -930,7 +943,10 @@ export const useEditorStore = create<EditorState>()(
         });
       },
 
-      setCamera: (camera) => set({ camera }),
+      setCamera: (camera) => {
+        if (!Number.isFinite(camera.scale) || !Number.isFinite(camera.x) || !Number.isFinite(camera.y)) return;
+        if (get().camera !== camera) set({ camera });
+      },
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
       setGridStep: (step) => {
         const next = GRID_STEPS.find((value) => value === step) ?? 10;
@@ -944,6 +960,7 @@ export const useEditorStore = create<EditorState>()(
       },
       toggleLabels: () => set((state) => ({ showLabels: !state.showLabels })),
       setViewport: (width, height) => {
+        if (!Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) return;
         const prev = get().viewport;
         if (prev.width === width && prev.height === height) return;
         set({ viewport: { width, height } });
@@ -1088,7 +1105,9 @@ export const useEditorStore = create<EditorState>()(
         for (let indexPosition = 0; indexPosition < indices.length; indexPosition++) {
           const index = indices[indexPosition]!;
           const piece = track.pieces[index];
-          if (piece) patches.push([piece.uid, { turn: normalizeAngle(turn) }]);
+          if (!piece) continue;
+          const nextTurn = normalizeAngle(turn);
+          if (piece.turn !== nextTurn) patches.push([piece.uid, { turn: nextTurn }]);
         }
         const next = updatePieces(track, patches);
         if (next !== track) set({ track: next });

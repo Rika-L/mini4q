@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { angleDelta, followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw } from "./camera-follow";
+import { angleDelta, cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw } from "./camera-follow";
+
+describe("cached camera options", () => {
+  it("returns the same object for repeated rate and realigning pairs", () => {
+    for (const rate of [0.5, 1, 2]) {
+      for (const realigning of [false, true]) {
+        expect(cachedOnboardCameraOptions(rate, realigning)).toBe(cachedOnboardCameraOptions(rate, realigning));
+        expect(cachedTeleportFollowCameraOptions(rate, realigning)).toBe(cachedTeleportFollowCameraOptions(rate, realigning));
+      }
+    }
+  });
+
+  it("normalizes invalid rates to the same cache entry as 1x", () => {
+    expect(cachedOnboardCameraOptions(Number.NaN, false)).toBe(cachedOnboardCameraOptions(1, false));
+    expect(cachedTeleportFollowCameraOptions(0, true)).toBe(cachedTeleportFollowCameraOptions(1, true));
+  });
+
+  it("keeps realigning variants separate", () => {
+    expect(cachedOnboardCameraOptions(1, false)).not.toBe(cachedOnboardCameraOptions(1, true));
+    expect(cachedTeleportFollowCameraOptions(1, false)).not.toBe(cachedTeleportFollowCameraOptions(1, true));
+  });
+});
 
 describe("onboard camera options", () => {
   it("scales response with playback rate", () => {

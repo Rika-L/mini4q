@@ -32,8 +32,6 @@ type TriangleCollection = {
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
 };
 function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollection {
-  const cached = triangleCache.get(meshes);
-  if (cached) return cached;
   const triangles: VisualTriangle[] = [];
   const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   const scratchPoint: [number, number, number] = [0, 0, 0];
@@ -41,13 +39,14 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
     const mesh = meshes[meshIndex]!;
     const { positions, colors, indices, transparent } = mesh;
     const opacity = mesh.opacity ?? 0.55;
-    const projected: Projected[] = new Array(positions.length / 3);
+    const vertexCount = positions.length / 3;
+    const projected: Projected[] = new Array(vertexCount);
     for (let index = 0; index < positions.length; index += 3) {
       scratchPoint[0] = positions[index]!;
       scratchPoint[1] = positions[index + 1]!;
       scratchPoint[2] = positions[index + 2]!;
-      projected[index / 3] = project(scratchPoint);
-      const point = projected[index / 3]!;
+      const point = project(scratchPoint);
+      projected[index / 3] = point;
       if (point.x < bounds.minX) bounds.minX = point.x;
       if (point.x > bounds.maxX) bounds.maxX = point.x;
       if (point.y < bounds.minY) bounds.minY = point.y;
@@ -57,6 +56,7 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
       const ia = indices[index]!;
       const ib = indices[index + 1]!;
       const ic = indices[index + 2]!;
+      if (ia >= vertexCount || ib >= vertexCount || ic >= vertexCount) continue;
       const a = projected[ia];
       const b = projected[ib];
       const c = projected[ic];
@@ -85,7 +85,6 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
     }
   }
   const result = { triangles, bounds };
-  triangleCache.set(meshes, result);
   return result;
 }
 
@@ -103,8 +102,10 @@ function sortedTriangles(triangles: VisualTriangle[]): VisualTriangle[] {
 
 const drawOrderCache = new WeakMap<VisualTriangle[], VisualTriangle[]>();
 
-/** 缩略图在容器尺寸变化时会重绘；投影几何只依赖网格内容，按场景缓存复用。 */
-const triangleCache = new WeakMap<readonly VisualMeshBuffer[], TriangleCollection>();
+const renderCacheByScene = new WeakMap<KLVisualScene, {
+  geometry: ReturnType<typeof buildVisualGeometry>;
+  triangles: TriangleCollection | null;
+}>();
 
 /**
  * 图鉴卡片用的静态 3D 缩略图：与江门 Canvas / 详情页 three.js 共用 buildVisualGeometry 的场景几何，
@@ -121,11 +122,12 @@ export function drawVisualIsometric(
   if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(dpr)) return false;
   if (width <= 0 || height <= 0 || dpr <= 0) return false;
 
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = SCENE_BACKGROUND;
-  ctx.fillRect(0, 0, width, height);
-
-  const { meshes, bounds } = buildVisualGeometry(scene);
+  let renderCache = renderCacheByScene.get(scene);
+  if (!renderCache) {
+    renderCache = { geometry: buildVisualGeometry(scene), triangles: null };
+    renderCacheByScene.set(scene, renderCache);
+  }
+  const { meshes, bounds } = renderCache.geometry;
   if (meshes.length === 0) return false;
   if (
     !Number.isFinite(bounds.minX) || !Number.isFinite(bounds.maxX) ||
@@ -138,8 +140,13 @@ export function drawVisualIsometric(
     return false;
   }
 
-  const { triangles, bounds: projectionBounds } = collectTriangles(meshes);
+  const trianglesResult = renderCache.triangles ?? (renderCache.triangles = collectTriangles(meshes));
+  const { triangles, bounds: projectionBounds } = trianglesResult;
   if (triangles.length === 0) return false;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = SCENE_BACKGROUND;
+  ctx.fillRect(0, 0, width, height);
 
   const fit = fitProjection(null, width, height, 10, projectionBounds);
   const fitScale = fit.scale;

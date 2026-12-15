@@ -10,6 +10,17 @@ describe("safeFileName", () => {
     expect(safeFileName("   ")).toBe("赛道");
   });
 
+  it("去掉 Windows 会静默裁掉的末尾点与空格", () => {
+    expect(safeFileName("赛道. ")).toBe("赛道");
+    expect(safeFileName("赛道...")).toBe("赛道");
+    expect(safeFileName("赛道 .")).toBe("赛道");
+    expect(safeFileName(".隐藏文件")).toBe(".隐藏文件");
+  });
+
+  it("移除控制与零宽字符", () => {
+    expect(safeFileName("赛道\n名\u200B称\t")).toBe("赛道名称");
+  });
+
   it("避开 Windows 保留设备名（含带扩展名与大小写）", () => {
     for (const name of ["CON", "prn", "AUX", "nul", "COM1", "LPT9", "con.txt", "  CON  "]) {
       expect(safeFileName(name)).toMatch(/^_/);

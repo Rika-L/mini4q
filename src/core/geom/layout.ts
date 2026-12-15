@@ -224,7 +224,8 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
   const ports: Port[] = [];
   const entryId = new Map<number, number>();
   const exitId = new Map<number, number>();
-  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+  const pieceCount = pieces.length;
+  for (let pieceIndex = 0; pieceIndex < pieceCount; pieceIndex++) {
     const piece = pieces[pieceIndex]!;
     if (!piece.def || piece.samples.outline.length === 0) continue;
     entryId.set(piece.index, ports.length);
@@ -719,7 +720,8 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
     if (def.source === "estimate") estimatedPieces += 1;
     if (def.challenge) challengeCount += 1;
     const centerline = p.samples.centerline;
-    for (let sampleIndex = 0; sampleIndex < centerline.length; sampleIndex++) {
+    const sampleCount = centerline.length;
+    for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
       const z = centerline[sampleIndex]!.z;
       if (z > maxHeight) maxHeight = z;
     }

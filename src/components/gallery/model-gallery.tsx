@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { PieceDef } from "@/core/model/types";
 import { withBasePath } from "@/lib/base-path";
-import { categoryLabel, heightLabel, lengthLabel, rollLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
+import { categoryLabel, heightRollLabel, lengthLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
 import { PieceJiangmenCanvas } from "./piece-jiangmen-canvas";
 import { PiecePreview } from "./piece-preview";
 import { PieceVisualThumbnail } from "./piece-visual-thumbnail";
@@ -24,6 +24,12 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
+  // 搜索文本只依赖目录，预生成一次；输入时只需对每项做一次 includes。
+  const searchIndex = useMemo(
+    () => new Map(defs.map((def) => [def.id, `${def.name} ${def.id} ${toneLabel(def.tone)}`.toLowerCase()])),
+    [defs],
+  );
+
   // 分类计数只依赖目录；搜索框每次按键都会重渲染，避免每项都重新 filter 整个列表。
   const filterCounts = useMemo(() => {
     const defCount = defs.length;
@@ -40,9 +46,9 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
     return defs.filter((def) => {
       if (filter !== "all" && def.category !== filter) return false;
       if (!needle) return true;
-      return `${def.name} ${def.id} ${toneLabel(def.tone)}`.toLowerCase().includes(needle);
+      return searchIndex.get(def.id)!.includes(needle);
     });
-  }, [defs, filter, query]);
+  }, [defs, filter, query, searchIndex]);
 
   return (
     <>
@@ -83,7 +89,7 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((def) => {
-            const features = [heightLabel(def), rollLabel(def)].filter(Boolean).join(" · ");
+            const features = heightRollLabel(def, " · ");
             return (
               <Link
                 key={def.id}

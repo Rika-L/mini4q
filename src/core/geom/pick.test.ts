@@ -74,6 +74,14 @@ describe("pickPiece", () => {
     expect(pickPiece(layout, { x: 30, y: 36 }, { tolerance: 8 })?.piece.defId).toBe("start");
   });
 
+  it("非法容差按零处理，不吞掉所有命中", () => {
+    const layout = layoutOf("start", "straight-full");
+    const point = { x: 120, y: 10 };
+    for (const tolerance of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      expect(pickPiece(layout, point, { tolerance })?.piece.defId).toBe("straight-full");
+    }
+  });
+
   it("模块重叠时优先返回序列中靠后的模块", () => {
     const layout = layoutOf("start", "straight-full", "straight-full");
     // 第二条直道接在第一条后面，起点处只有第一条

@@ -55,15 +55,14 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
       const index = selectedIndices[selectedIndex]!;
       const selectedPiece = layout.pieces[index];
       if (!selectedPiece?.def) continue;
-      const selectedDef = selectedPiece.def!;
+      const selectedDef = selectedPiece.def;
       const category = categoryLabel(selectedDef.category);
       categories.set(category, (categories.get(category) ?? 0) + 1);
       if (selectedDef.challenge) challenges += 1;
       totalLap += selectedDef.lapLength;
       if (selectedPiece.entry.z > maxHeight) maxHeight = selectedPiece.entry.z;
       const centerline = selectedPiece.samples.centerline;
-      const sampleCount = centerline.length;
-      for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
+      for (let sampleIndex = 0, sampleCount = centerline.length; sampleIndex < sampleCount; sampleIndex++) {
         const z = centerline[sampleIndex]!.z;
         if (z > maxHeight) maxHeight = z;
       }

@@ -31,8 +31,16 @@ export interface RenderImageOptions {
 
 /** 底部说明区域的高度（像素） */
 const CAPTION_HEIGHT = 96;
+const UI_FONT_FAMILY = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
 /** 导出画布最大高度：极端高宽比的赛道按比例整体缩小，避免生成上亿像素导致浏览器内存溢出 */
 const MAX_IMAGE_HEIGHT = 4000;
+
+/** width/padding 统一钳制：imageLayout 与 fitCamera 必须拿到完全一致的尺寸口径。 */
+function safeImageSize(width: number, padding: number): { width: number; padding: number } {
+  const safeWidth = Number.isFinite(width) ? Math.max(1, width) : 1600;
+  const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, safeWidth / 2 - 0.5)) : 0;
+  return { width: safeWidth, padding: safePadding };
+}
 
 /**
  * 导出取景边界：江门渲染器用标准平面足迹（PLAN_CATALOG）绘制，部分模块的
@@ -77,21 +85,22 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
   const w = Math.max(1, bounds.maxX - bounds.minX);
   const h = Math.max(1, bounds.maxY - bounds.minY);
   const captionHeight = hasCaption ? CAPTION_HEIGHT : 0;
-  let contentW = width - padding * 2;
+  const { width: safeWidth, padding: safePadding } = safeImageSize(width, padding);
+  let contentW = Math.max(1, safeWidth - safePadding * 2);
   let contentH = contentW * (h / w);
   // 内容区过高时，按比例缩小内容区（宽度也缩），总高不超过上限
-  const maxContentH = MAX_IMAGE_HEIGHT - captionHeight - padding * 2;
+  const maxContentH = MAX_IMAGE_HEIGHT - captionHeight - safePadding * 2;
   if (contentH > maxContentH) {
     const scale = maxContentH / contentH;
     contentH = maxContentH;
     contentW *= scale;
   }
-  const contentWidth = Math.round(contentW + padding * 2);
+  const contentWidth = Math.round(contentW + safePadding * 2);
   // 赛道内容区 + caption 区 + 四周留白；内容区高度明确不含 caption
   const contentHeight = Math.round(contentH);
-  const total = contentHeight + captionHeight + padding * 2;
+  const total = contentHeight + captionHeight + safePadding * 2;
   return {
-    width: contentWidth,
+    width: Math.max(1, contentWidth),
     height: total,
     contentHeight,
     captionHeight,
@@ -121,6 +130,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   const padding = options.padding ?? 60;
   const image = imageLayout(bounds, width, padding, !!options.caption);
   const { width: imageWidth, height, contentHeight: contentAreaHeight } = image;
+  const { padding: safePadding } = safeImageSize(width, padding);
   // 赛道只画在上方的内容区，caption 占底部一条。若把相机按完整高度居中，
   // 赛道底部会压到 caption 上，所以绘制用「扣掉 caption」的虚拟画布高度。
   const size = { width: imageWidth, height: contentAreaHeight };
@@ -131,7 +141,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  const camera = fitCamera(bounds, imageWidth, contentAreaHeight, padding);
+  const camera = fitCamera(bounds, imageWidth, contentAreaHeight, safePadding);
   drawTrack(ctx, layout, camera, size, 1, {
     showGrid: options.showGrid ?? false,
     showLabels: options.showLabels ?? true,
@@ -140,13 +150,12 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   });
 
   // caption 区紧接内容区与 padding 之后；中心留在说明区内，距底边至少 padding
-  const captionCenterY = contentAreaHeight + padding + CAPTION_HEIGHT / 2;
+  const captionCenterY = contentAreaHeight + safePadding + CAPTION_HEIGHT / 2;
   if (options.caption) {
-    const fontFamily = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
     // 说明区预留水印位置，避免长赛道说明与水印重叠
     const watermarkWidth = options.watermark ? 190 : 0;
-    const captionMaxWidth = Math.max(120, imageWidth - padding * 2 - watermarkWidth);
-    fitCaptionFont(ctx, options.caption, captionMaxWidth, fontFamily);
+    const captionMaxWidth = Math.max(120, imageWidth - safePadding * 2 - watermarkWidth);
+    fitCaptionFont(ctx, options.caption, captionMaxWidth, UI_FONT_FAMILY);
     ctx.fillStyle = "#0f172a";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -156,19 +165,19 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
       while (text.length > 1 && ctx.measureText(`${text}…`).width > captionMaxWidth) text = text.slice(0, -1);
       text += "…";
     }
-    ctx.fillText(text, padding, captionCenterY);
+    ctx.fillText(text, safePadding, captionCenterY);
   }
 
   // 水印放在说明区右上角，与赛道本体和说明文字分离，避免贴边/重叠
   if (options.watermark) {
-    ctx.font = `13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+    ctx.font = `13px ${UI_FONT_FAMILY}`;
     ctx.fillStyle = "rgba(100, 116, 139, 0.7)";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     const watermarkY = options.caption
       ? captionCenterY
       : height - 16;
-    ctx.fillText(options.watermark, imageWidth - padding, watermarkY);
+    ctx.fillText(options.watermark, imageWidth - safePadding, watermarkY);
   }
 
   return canvas;

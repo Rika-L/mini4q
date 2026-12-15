@@ -78,6 +78,7 @@ export function layoutLabels(
   const gap = options.gap ?? defaults.gap;
   const padding = options.padding ?? defaults.padding;
   const placed: LabelBox[] = [];
+  const measuredWidths = new Map<string, number>();
   // 不复制 obstacles：调用方可能复用它，标签矩形单独收集，检查时一起遍历。
   const placedRects: Rect[] = [];
 
@@ -85,7 +86,13 @@ export function layoutLabels(
     const item = items[itemIndex]!;
     const target = item.target;
     const text = item.text;
-    const w = measure(text) + 16;
+    let textWidth = measuredWidths.get(text);
+    if (textWidth === undefined) {
+      textWidth = measure(text);
+      if (!Number.isFinite(textWidth) || textWidth < 0) textWidth = 0;
+      measuredWidths.set(text, textWidth);
+    }
+    const w = textWidth + 16;
     const length = Math.hypot(item.outward.x, item.outward.y) || 1;
     const baseX = item.outward.x / length;
     const baseY = item.outward.y / length;

@@ -32,4 +32,28 @@ describe("赛道数据层与取色", () => {
     expect(surfaceColor({ kind: "cliff" }, 0, 0).toLowerCase()).toBe("#e65459");
     expect(surfaceColor({ color: "#123456", heightColor: false }, 0, 0).toLowerCase()).toBe("#123456");
   });
+
+  it("颜色插值把越界比例钳制到端点并共享缓存", () => {
+    expect(mix("#000000", "#ffffff", -1)).toBe("#000000");
+    expect(mix("#000000", "#ffffff", 2)).toBe("#ffffff");
+    expect(mix("#000000", "#ffffff", Number.NaN)).toBe("#000000");
+    expect(mix("#000000", "#ffffff", 0.5)).toBe(mix("#000000", "#ffffff", 0.5000001));
+  });
+
+  it("插值缓存键不会把不同颜色对串在一起", () => {
+    const first = mix("#aabbcc", "#ddeeff", 0.25);
+    const second = mix("#aabb", "#ccddeeff", 0.25);
+    expect(first).toMatch(/^#[0-9a-f]{6}$/);
+    expect(second).toMatch(/^#[0-9a-f]{6}$/);
+    expect(second).not.toBe(first);
+    expect(mix("#aabbcc", "#ddeeff", 0.25)).toBe(first);
+    expect(mix("#aabb", "#ccddeeff", 0.25)).toBe(second);
+  });
+
+  it("同一形状不同横向位置保留独立取色", () => {
+    const shape: SurfaceShape = { key: "start" };
+    const colors = [0, 0.25, 0.5, 0.75, 1].map((t) => surfaceColor(shape, 0, t));
+    expect(new Set(colors).size).toBe(colors.length);
+    expect(colors.map((color) => surfaceColor(shape, 0, 0.75))).toEqual(colors.map(() => colors[3]));
+  });
 });

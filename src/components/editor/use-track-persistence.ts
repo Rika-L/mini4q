@@ -8,6 +8,7 @@ import type { Track } from "@/core/model/types";
 import { renderTrackImage } from "@/render2d/export";
 import { getRepository } from "@/storage/local-repository";
 import { safeFileName } from "@/lib/file-name";
+import { downloadBlob } from "@/lib/download-data-url";
 import { useEditorStore } from "@/state/editor-store";
 
 /**
@@ -182,15 +183,7 @@ export function useTrackPersistence() {
 /** 导出为 JSON 文件 */
 export function exportTrackFile(track: Track): void {
   const blob = new Blob([JSON.stringify(track, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${safeFileName(track.name)}.mini4qu.json`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // 立刻 revoke 会让 Safari/Firefox 在读取 blob 前丢失 URL，导致下载失败
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  downloadBlob(blob, `${safeFileName(track.name)}.mini4qu.json`);
 }
 
 /** 赛道 JSON 通常几十 KB；限制 5MB 避免误选大文件把浏览器读卡死 */

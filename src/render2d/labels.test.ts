@@ -60,4 +60,31 @@ describe("难点说明标签布局", () => {
     expect(boxes).toHaveLength(1);
     expect(boxes[0].text).toBe("断崖");
   });
+  it("同名标签只测量一次", () => {
+    const measured: string[] = [];
+    const countingMeasure = (text: string) => {
+      measured.push(text);
+      return text.length * 12;
+    };
+    const items = Array.from({ length: 4 }, (_, index) => ({
+      text: "重复标签",
+      target: { x: 100 + index * 30, y: 100 },
+      outward: { x: 0, y: 1 },
+    }));
+    layoutLabels(items, countingMeasure, []);
+    expect(measured).toEqual(["重复标签"]);
+  });
+
+  it("测量结果非法时退化为最小标签宽度", () => {
+    for (const badMeasure of [() => Number.NaN, () => Number.POSITIVE_INFINITY, () => -100]) {
+      const [box] = layoutLabels(
+        [{ text: "异常", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } }],
+        badMeasure,
+        [],
+      );
+      expect(box.rect.w).toBe(16);
+      expect(Number.isFinite(box.rect.x)).toBe(true);
+      expect(Number.isFinite(box.rect.y)).toBe(true);
+    }
+  });
 });

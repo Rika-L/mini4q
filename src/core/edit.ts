@@ -125,8 +125,15 @@ export function updatePiece(
   patch: PiecePatch,
   context: EditContext = {},
 ): Track {
-  const pieces = mapPiece(track, uid, (piece) => ({ ...piece, ...patch }));
-  return pieces ? commit(track, pieces, context.now) : track;
+  const piece = findPiece(track, uid);
+  if (!piece) return track;
+  for (const key in patch) {
+    if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
+      const pieces = mapPiece(track, uid, (target) => ({ ...target, ...patch }));
+      return pieces ? commit(track, pieces, context.now) : track;
+    }
+  }
+  return track;
 }
 
 /**
@@ -153,6 +160,17 @@ export function updatePieces(
       pieces[index] = piece;
       continue;
     }
+    let patchChanged = false;
+    for (const key in patch) {
+      if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
+        patchChanged = true;
+        break;
+      }
+    }
+    if (!patchChanged) {
+      pieces[index] = piece;
+      continue;
+    }
     changed = true;
     pieces[index] = { ...piece, ...patch };
   }
@@ -173,15 +191,16 @@ export function rotatePiece(track: Track, uid: string, delta: number, context: E
  * 各模块之间的相对关系与高度保持不变。
  */
 export function rotateTrack(track: Track, delta: number, context: EditContext = {}): Track {
-  if (!delta || track.pieces.length === 0) return track;
-  const radians = (delta * Math.PI) / 180;
+  const angle = normalizeAngle(delta);
+  if (!angle || track.pieces.length === 0) return track;
+  const radians = (angle * Math.PI) / 180;
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
   const pieces: Piece[] = new Array(track.pieces.length);
   for (let index = 0; index < track.pieces.length; index++) {
     const piece = track.pieces[index]!;
     if (index === 0 && !piece.free) {
-      pieces[index] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+      pieces[index] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + angle) };
       continue;
     }
     if (!piece.free) {
@@ -195,7 +214,7 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
         ...piece.free,
         x: x * cosine - y * sine,
         y: x * sine + y * cosine,
-        heading: normalizeAngle(heading + delta),
+        heading: normalizeAngle(heading + angle),
       },
     };
   }
@@ -230,12 +249,13 @@ export function findPiece(track: Track, uid: string | null): Piece | undefined {
  * 枢轴取选区第一个模块的入口，整体绕它转动，选区外模块不受影响。
  */
 export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: number, context: EditContext = {}): Track {
-  if (!delta || uids.size === 0) return track;
+  const angle = normalizeAngle(delta);
+  if (!angle || uids.size === 0) return track;
   const layout = buildLayout(track);
   const selected = layout.pieces.filter((piece) => uids.has(piece.piece.uid) && piece.def);
   if (selected.length === 0) return track;
   const pivot = selected[0]!.entry;
-  const radians = (delta * Math.PI) / 180;
+  const radians = (angle * Math.PI) / 180;
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
   const pieces: Piece[] = new Array(track.pieces.length);
@@ -246,7 +266,7 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
       continue;
     }
     if (!piece.free) {
-      pieces[pieceIndex] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+      pieces[pieceIndex] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + angle) };
       continue;
     }
     const dx = piece.free.x - pivot.x;
@@ -257,7 +277,7 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
         ...piece.free,
         x: pivot.x + dx * cosine - dy * sine,
         y: pivot.y + dx * sine + dy * cosine,
-        heading: normalizeAngle(piece.free.heading + delta),
+        heading: normalizeAngle(piece.free.heading + angle),
       },
     };
   }
@@ -269,7 +289,7 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
  * 顺序拼接模块会被转成自由摆放（记录其当前入口），从而脱离上游、整组一起移动。
  */
 export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: number, dy: number, context: EditContext = {}): Track {
-  if ((dx === 0 && dy === 0) || uids.size === 0) return track;
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0) || uids.size === 0) return track;
   const layout = buildLayout(track);
   const byUid = new Map<string, (typeof layout.pieces)[number]>();
   for (let index = 0; index < layout.pieces.length; index++) {

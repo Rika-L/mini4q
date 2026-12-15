@@ -79,6 +79,13 @@ describe("五轨零件目录", () => {
     ]);
   });
 
+    it("快捷栏返回副本，调用方修改不影响后续读取", () => {
+      const first = getQuickPieces(5);
+      first.pop();
+      expect(getQuickPieces(5)).toHaveLength(6);
+      expect(getQuickPieces(3)).toEqual([]);
+    });
+
   it("120cm 起点由 60cm 起点延长一倍，并标注为编辑器扩展", () => {
     const def = getPieceDef("start-120")!;
     expect(def.name).toBe("起点 120 Start 120");

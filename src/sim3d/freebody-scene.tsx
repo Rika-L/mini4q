@@ -83,7 +83,9 @@ const e2eSnapshot: Record<string, unknown> & {
 
 /** Convert a real frame delta into simulated time, with a stall guard. */
 export function simulationDeltaFor(rawDelta: number, rate: number): number {
-  return Math.min(rawDelta, 0.05) * rate;
+  const safeDelta = Number.isFinite(rawDelta) ? Math.max(0, Math.min(rawDelta, 0.05)) : 0;
+  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
+  return safeDelta * safeRate;
 }
 
 const livePose = {
@@ -456,7 +458,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
       lastEmit.current = now;
       const telemetry: VehicleTelemetry = {
         position: [state.position.x, state.position.y, state.position.z],
-        quaternion: renderQuaternion,
+        quaternion: [...renderQuaternion] as [number, number, number, number],
         speed: state.speed,
         grounded: state.grounded,
         braking: state.braking,
@@ -468,7 +470,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
         slipping: state.slipping,
       };
       useFreeBodySimStore.setState({ telemetry });
-      if (events.length) store.addEvents(events);
+      store.pushSpeedSample(state.speed * 3.6, events);
     }
   });
 

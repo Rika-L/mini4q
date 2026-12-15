@@ -15,7 +15,8 @@ export interface PickOptions {
 const DEFAULT_TOLERANCE = 4;
 
 export function pickPiece(layout: TrackLayout, point: Point, options: PickOptions = {}): PieceLayout | null {
-  const tolerance = options.tolerance ?? DEFAULT_TOLERANCE;
+  const requested = options.tolerance ?? DEFAULT_TOLERANCE;
+  const tolerance = Number.isFinite(requested) && requested >= 0 ? requested : 0;
   const half = layout.trackWidth / 2;
   const slack = half + tolerance;
   const pieces = layout.pieces;

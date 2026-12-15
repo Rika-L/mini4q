@@ -1,6 +1,6 @@
 /**
- * 解析 README.md「开发计划」中的步骤列表。
- * README 是开发计划的唯一来源，进度页面在构建时读取它，避免两处维护。
+ * 解析 docs/development-plan.md「开发计划」章节中的步骤列表。
+ * 开发计划文档是唯一来源，进度页面在构建时读取它，避免两处维护。
  */
 
 export interface PlanItem {
@@ -20,6 +20,7 @@ export interface Plan {
 
 const SECTION_HEADING = "## 开发计划";
 const ITEM_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
+const ITERATION_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
 
 export function parsePlan(markdown: string): Plan {
   const start = markdown.indexOf(SECTION_HEADING);
@@ -50,4 +51,23 @@ export function parsePlan(markdown: string): Plan {
     doneCount,
     totalCount: items.length,
   };
+}
+
+/**
+ * 解析迭代日志文件中的记录。日志按每 100 条拆分到 docs/iterations/，
+ * 每条仍是一行 `- [x] S<n>. ...`，格式与开发计划一致。
+ */
+export function parseIterations(markdowns: string[]): Plan {
+  const items: PlanItem[] = [];
+  let doneCount = 0;
+  for (const markdown of markdowns) {
+    for (const line of markdown.split(/\r?\n/)) {
+      const match = ITERATION_PATTERN.exec(line);
+      if (!match) continue;
+      const done = match[1] === "x";
+      if (done) doneCount++;
+      items.push({ id: match[2], title: match[3].trim(), done });
+    }
+  }
+  return { items, doneCount, totalCount: items.length };
 }

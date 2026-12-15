@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "@/core/catalog";
-import { categoryLabel, heightLabel, lengthLabel, pairingHint, rollLabel, sizeLabel, toneLabel } from "./piece-format";
+import { categoryLabel, heightLabel, heightRollLabel, lengthLabel, pairingHint, rollLabel, sizeLabel, toneLabel } from "./piece-format";
 
 describe("零件文字格式化", () => {
   it("类别与家族标签", () => {
@@ -23,10 +23,22 @@ describe("零件文字格式化", () => {
     expect(heightLabel(getPieceDef("straight-full")!)).toBe("平");
   });
 
+  it("零高差的坡道描述为平", () => {
+    expect(heightLabel({ height: { kind: "slope", rise: 0 } } as never)).toBe("平");
+    expect(heightLabel({ height: { kind: "slope", rise: 75 } } as never)).toBe("上坡 75 mm");
+    expect(heightLabel({ height: { kind: "slope", rise: -75 } } as never)).toBe("下坡 75 mm");
+  });
+
   it("横坡描述", () => {
     expect(rollLabel(getPieceDef("bank-straight-30")!)).toBe("横坡 30°");
     expect(rollLabel(getPieceDef("bank-30")!)).toContain("→");
     expect(rollLabel(getPieceDef("straight-full")!)).toBeNull();
+  });
+
+  it("高度与横坡合并按分隔符拼接，横坡缺失时只保留高度", () => {
+    const withRoll = getPieceDef("bank-straight-30")!;
+    expect(heightRollLabel(withRoll, " · ")).toBe(`${heightLabel(withRoll)} · 横坡 30°`);
+    expect(heightRollLabel(getPieceDef("straight-full")!, "，")).toBe("平");
   });
 
   it("坡道提示覆盖全部昆仑坡度模块", () => {

@@ -42,6 +42,7 @@ pnpm start          # 启动生产服务
 
 - [赛道编辑器设计](docs/track-editor-design.md)
 - [开发计划与进度](docs/development-plan.md)
+- [迭代日志](docs/iterations/)：每次迭代都有一条记录，每 100 条拆成一个文件（`iterations-001-100.md` 等）；`/progress` 页面从这些日志读取进度。
 - 调研资料：
   - [赛道规范来源](docs/research/track-spec-sources.md)
   - [Lane5 编辑器对标](docs/research/lane5-reference.md)

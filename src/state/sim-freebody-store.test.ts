@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useFreeBodySimStore } from "./sim-freebody-store";
+import { SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, PHYSICS_PARAM_UI_RANGES } from "@/sim3d/freebody-types";
 
 describe("free body sim store", () => {
@@ -18,6 +18,70 @@ describe("free body sim store", () => {
     store.getState().setParams({ engineForce: 2.5, wheelGrip: Number.NaN });
     expect(store.getState().params.engineForce).toBe(2.5);
     expect(store.getState().params.wheelGrip).toBe(DEFAULT_PHYSICS_PARAMS.wheelGrip);
+  });
+
+  it("setParams 无有效变化时保留参数引用，避免唤醒订阅者", () => {
+    const store = useFreeBodySimStore;
+    store.getState().resetParams();
+    const before = store.getState().params;
+    store.getState().setParams({ engineForce: before.engineForce, maxSpeed: Number.NaN });
+    expect(store.getState().params).toBe(before);
+  });
+
+  it("已经是默认调参时 resetParams 不产生新状态", () => {
+    const store = useFreeBodySimStore;
+    store.getState().resetParams();
+    const before = store.getState();
+    store.getState().resetParams();
+    expect(store.getState()).toBe(before);
+    store.getState().setParams({ engineForce: before.params.engineForce + 0.1 });
+    store.getState().resetParams();
+    expect(store.getState().params).toEqual(DEFAULT_PHYSICS_PARAMS);
+  });
+
+  it("重复设置同一标量不触发状态变化", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const before = store.getState();
+    store.getState().setRate(before.rate);
+    store.getState().setCameraMode(before.cameraMode);
+    store.getState().setLane(before.lane);
+    store.getState().setBraking(before.braking);
+    expect(store.getState()).toBe(before);
+  });
+
+  it("setLane 忽略非有限车道", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.getState().setLane(2);
+    const before = store.getState();
+    for (const lane of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      store.getState().setLane(lane);
+    }
+    expect(store.getState()).toBe(before);
+    expect(store.getState().lane).toBe(2);
+  });
+
+  it("setRate 只接受预设倍率", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const before = store.getState();
+    for (const rate of [Number.NaN, 0, 1.5, -2]) store.getState().setRate(rate);
+    expect(store.getState()).toBe(before);
+    store.getState().setRate(2);
+    expect(store.getState().rate).toBe(2);
+  });
+
+  it("advance 忽略非有限与负时间步", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.getState().advance(1.5);
+    expect(store.getState().time).toBe(1.5);
+    const before = store.getState();
+    store.getState().advance(Number.NaN);
+    store.getState().advance(Number.POSITIVE_INFINITY);
+    store.getState().advance(-1);
+    expect(store.getState()).toBe(before);
   });
 
   it("clamps physics parameter updates to their supported range", () => {
@@ -65,5 +129,134 @@ describe("free body sim store", () => {
     expect(kept).toHaveLength(100);
     expect(kept[0]!.t).toBe(50);
     expect(kept[99]!.t).toBe(149);
+  });
+
+  it("addEvents 单批超过上限时只保留最后 100 条", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const events = Array.from({ length: 250 }, (_, index) => ({
+      type: "wall" as const,
+      t: index,
+      speed: 0,
+      position: { x: 0, y: 0, z: 0 },
+      uid: "",
+      magnitude: 0,
+    }));
+    store.getState().addEvents(events);
+    expect(store.getState().events).toHaveLength(100);
+    expect(store.getState().events[0]!.t).toBe(150);
+    expect(store.getState().events[99]!.t).toBe(249);
+  });
+
+  it("speedHistory 按上限滚动并忽略非有限值", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (let index = 0; index < SPEED_HISTORY_LIMIT + 10; index++) store.getState().pushSpeedSample(index);
+    store.getState().pushSpeedSample(Number.NaN);
+    const history = store.getState().speedHistory;
+    expect(history).toHaveLength(SPEED_HISTORY_LIMIT);
+    expect(history[0]).toBe(10);
+    expect(history[history.length - 1]).toBe(SPEED_HISTORY_LIMIT + 9);
+    store.getState().reset();
+    expect(store.getState().speedHistory).toHaveLength(0);
+  });
+
+  it("速度采样携带事件时同批更新，避免事件与曲线错帧", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const event = {
+      type: "wall" as const,
+      t: 1,
+      speed: 12,
+      position: { x: 0, y: 0, z: 0 },
+      uid: "piece-1",
+      magnitude: 0,
+    };
+    store.getState().pushSpeedSample(43.2, [event]);
+    expect(store.getState().speedHistory).toEqual([43.2]);
+    expect(store.getState().events).toEqual([event]);
+    expect(store.getState().speedMarkers).toEqual([{ index: 0, type: "wall" }]);
+
+    store.getState().pushSpeedSample(Number.NaN, [event]);
+    expect(store.getState().speedHistory).toEqual([43.2]);
+    expect(store.getState().events).toHaveLength(2);
+    expect(store.getState().speedMarkers.filter((marker) => marker.type === "wall")).toHaveLength(2);
+  });
+
+  it("速度曲线滚动时事件标记跟随对应采样点", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (let index = 0; index < SPEED_HISTORY_LIMIT; index++) store.getState().pushSpeedSample(index);
+    const offtrack = {
+      type: "offtrack" as const,
+      t: 12,
+      speed: 20,
+      position: { x: 0, y: 0, z: 0 },
+      uid: "piece-9",
+    };
+    store.getState().pushSpeedSample(21, [offtrack]);
+    expect(store.getState().speedMarkers).toEqual([{ index: SPEED_HISTORY_LIMIT - 1, type: "offtrack" }]);
+    store.getState().pushSpeedSample(22);
+    expect(store.getState().speedMarkers).toEqual([{ index: SPEED_HISTORY_LIMIT - 2, type: "offtrack" }]);
+  });
+
+  it("滚动且无事件时复用空的速度标记数组", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (let index = 0; index < SPEED_HISTORY_LIMIT; index++) store.getState().pushSpeedSample(index);
+    const markers = store.getState().speedMarkers;
+    expect(markers).toHaveLength(0);
+    store.getState().pushSpeedSample(22);
+    expect(store.getState().speedMarkers).toBe(markers);
+  });
+
+  it("非有限采样携带事件时不滚动历史或移动已有标记", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (let index = 0; index < SPEED_HISTORY_LIMIT; index++) store.getState().pushSpeedSample(index);
+    const first = {
+      type: "wall" as const,
+      t: 1,
+      speed: 10,
+      position: { x: 0, y: 0, z: 0 },
+      uid: "piece-1",
+    };
+    store.getState().pushSpeedSample(21, [first]);
+    const history = store.getState().speedHistory;
+    const markers = store.getState().speedMarkers;
+    const second = { ...first, t: 2 };
+    store.getState().pushSpeedSample(Number.NaN, [second]);
+    expect(store.getState().speedHistory).toBe(history);
+    expect(store.getState().speedMarkers.slice(0, markers.length)).toEqual(markers);
+    expect(store.getState().speedMarkers.at(-1)).toEqual({ index: SPEED_HISTORY_LIMIT - 1, type: "wall" });
+  });
+
+  it("记录本次重置以来的最高车速并随重置清零", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    expect(store.getState().peakSpeed).toBe(0);
+    store.getState().pushSpeedSample(42);
+    store.getState().pushSpeedSample(18);
+    expect(store.getState().peakSpeed).toBe(42);
+    store.getState().pushSpeedSample(Number.NaN);
+    expect(store.getState().peakSpeed).toBe(42);
+    store.getState().reset();
+    expect(store.getState().peakSpeed).toBe(0);
+  });
+
+  it("累计本次各事件类型次数并随重置清零", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const event = (type: "wall" | "airborne" | "landing" | "offtrack", t: number) => ({
+      type, t, speed: 0, position: { x: 0, y: 0, z: 0 }, uid: "",
+    });
+    const before = store.getState().eventCounts;
+    store.getState().addEvents([event("wall", 1), event("wall", 2), event("airborne", 3)]);
+    expect(store.getState().eventCounts).toEqual({ wall: 2, airborne: 1, landing: 0, offtrack: 0 });
+    expect(before).toEqual({ wall: 0, airborne: 0, landing: 0, offtrack: 0 });
+    store.getState().pushSpeedSample(20, [event("offtrack", 4), event("landing", 5)]);
+    expect(store.getState().eventCounts).toEqual({ wall: 2, airborne: 1, landing: 1, offtrack: 1 });
+    store.getState().reset();
+    expect(store.getState().eventCounts).toEqual({ wall: 0, airborne: 0, landing: 0, offtrack: 0 });
   });
 });

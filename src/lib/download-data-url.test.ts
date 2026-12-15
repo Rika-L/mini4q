@@ -1,0 +1,46 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { downloadBlob, downloadDataUrl } from "./download-data-url";
+
+afterEach(() => vi.unstubAllGlobals());
+
+function stubDom() {
+  const click = vi.fn();
+  const remove = vi.fn();
+  const appendChild = vi.fn();
+  const link = { click, remove, href: "", download: "" } as unknown as HTMLAnchorElement;
+  vi.stubGlobal("document", {
+    createElement: () => link,
+    body: { appendChild },
+  });
+  return { click, remove, appendChild, link };
+}
+
+describe("download helpers", () => {
+  it("data URL 下载会挂载、点击并移除临时链接", () => {
+    const dom = stubDom();
+    downloadDataUrl("data:image/png;base64,AAA", "shot.png");
+    expect(dom.appendChild).toHaveBeenCalledWith(dom.link);
+    expect(dom.click).toHaveBeenCalledTimes(1);
+    expect(dom.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("data URL 下载即使 click 抛错也会移除临时链接", () => {
+    const dom = stubDom();
+    dom.click.mockImplementation(() => { throw new Error("blocked"); });
+    expect(() => downloadDataUrl("data:image/png;base64,AAA", "shot.png")).toThrow("blocked");
+    expect(dom.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("blob 下载即使 click 抛错也会移除链接", () => {
+    const dom = stubDom();
+    const revoke = vi.fn();
+    vi.useFakeTimers();
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:test", revokeObjectURL: revoke });
+    dom.click.mockImplementation(() => { throw new Error("blocked"); });
+    expect(() => downloadBlob(new Blob(["x"]), "track.json")).toThrow("blocked");
+    expect(dom.remove).toHaveBeenCalledTimes(1);
+    vi.runAllTimers();
+    expect(revoke).toHaveBeenCalledWith("blob:test");
+    vi.useRealTimers();
+  });
+});

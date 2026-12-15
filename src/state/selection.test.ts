@@ -11,4 +11,9 @@ describe("extraSelectedUids", () => {
   it("连续区间与额外点去重，并排除主选中", () => {
     expect(extraSelectedUids({ anchor: 0, head: 2, extra: [1, 3, 99] }, pieces, "b")).toEqual(["a", "c", "d"]);
   });
+
+  it("忽略非整数的额外点，避免读取越界模块", () => {
+    const selection = { anchor: 0, head: 0, extra: [2, Number.NaN, 1.5, Number.POSITIVE_INFINITY] };
+    expect(extraSelectedUids(selection as never, pieces, "a")).toEqual(["c"]);
+  });
 });

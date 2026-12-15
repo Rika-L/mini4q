@@ -4,6 +4,13 @@ import { measurePrepare, recordDraw, reportFrameIntervals, usePerfStore } from "
 describe("绘制耗时滑窗", () => {
   beforeEach(() => usePerfStore.getState().reset());
 
+  it("重复设置同一视图和渲染器不触发状态变化", () => {
+    const before = usePerfStore.getState();
+    before.setViewMode(before.viewMode);
+    before.setRendererId(before.rendererId);
+    expect(usePerfStore.getState()).toBe(before);
+  });
+
   it("按最近 60 次绘制统计均值与 P95，滑窗滚动后淘汰旧值", () => {
     for (let index = 1; index <= 100; index++) recordDraw(index, "2d");
     const state = usePerfStore.getState();
@@ -51,6 +58,14 @@ describe("绘制耗时滑窗", () => {
     expect(state.frameMs).toBe(30);
     expect(state.avgFrameMs).toBeCloseTo(window.reduce((sum, value) => sum + value, 0) / window.length);
     expect(state.p95FrameMs).toBe(sorted[Math.floor(sorted.length * 0.95)]!);
+  });
+
+  it("帧间隔含非有限值时整批忽略，不污染 fps", () => {
+    recordDraw(10, "2d");
+    const before = usePerfStore.getState();
+    reportFrameIntervals([16, 17, Number.NaN]);
+    reportFrameIntervals([16, -1, 17]);
+    expect(usePerfStore.getState()).toBe(before);
   });
 });
 

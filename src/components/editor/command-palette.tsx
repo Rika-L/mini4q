@@ -2,7 +2,7 @@
 
 import { CornerDownLeft, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getCatalog } from "@/core/catalog";
+import { FIVE_LANE_PIECES } from "@/core/catalog/five-lane";
 import type { PieceDef } from "@/core/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TURN_MODES, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
@@ -13,6 +13,8 @@ interface Command {
   label: string;
   detail: string;
   keywords?: string;
+  /** 构建命令时一次性生成的小写搜索文本，输入时直接匹配。 */
+  searchText?: string;
   disabled?: boolean;
   /** 禁用时显示的原因，避免用户不知道为什么不能执行 */
   disabledHint?: string;
@@ -20,6 +22,20 @@ interface Command {
   searchOnly?: boolean;
   run: () => void;
 }
+
+const ADD_PIECE_COMMANDS: Command[] = FIVE_LANE_PIECES.map((def: PieceDef) => {
+  const label = `添加 ${def.name}`;
+  const detail = `${categoryLabel(def.category)} · ${def.id}`;
+  const keywords = `${def.id} ${def.name}`;
+  return {
+    id: `add-${def.id}`,
+    label,
+    detail,
+    keywords,
+    searchText: `${label} ${detail} ${keywords}`.toLocaleLowerCase(),
+    run: () => useEditorStore.getState().addPiece(def.id),
+  };
+});
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -110,14 +126,10 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
         { id: "rotate-ccw-90", label: "逆时针 90°", detail: "Shift+E", keywords: "rotate ccw 90", run: () => store.rotateSelected(90) },
       );
     }
-    const pieces: Command[] = getCatalog(5).map((def: PieceDef) => ({
-      id: `add-${def.id}`,
-      label: `添加 ${def.name}`,
-      detail: `${categoryLabel(def.category)} · ${def.id}`,
-      keywords: `${def.id} ${def.name}`,
-      run: () => useEditorStore.getState().addPiece(def.id),
-    }));
-    return [...actions, ...pieces];
+    for (const command of actions) {
+      command.searchText = `${command.label} ${command.detail} ${command.keywords ?? ""}`.toLocaleLowerCase();
+    }
+    return [...actions, ...ADD_PIECE_COMMANDS];
   }, [selectedUid, clipboardCount, multiSelectMode, colorMode, gridStep, track, canUndo, canRedo, onClearTrack, onSave, onSaveImage, onExportFile, onImportFile, onToggleIssues, onNextIssue, onToggleHelp]);
 
   const normalized = query.trim().toLocaleLowerCase();
@@ -127,7 +139,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
       return enabled.length > 0 ? enabled.slice(0, 12) : commands.slice(0, 12);
     }
     const matches = commands
-      .filter((command) => `${command.label} ${command.detail} ${command.keywords ?? ""}`.toLocaleLowerCase().includes(normalized))
+      .filter((command) => command.searchText!.includes(normalized))
       .slice(0, 20);
     const firstEnabled = matches.findIndex((command) => !command.disabled);
     return firstEnabled > 0 ? [matches[firstEnabled]!, ...matches.slice(0, firstEnabled), ...matches.slice(firstEnabled + 1)] : matches;

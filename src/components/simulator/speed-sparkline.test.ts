@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { averageSpeedKmh, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX } from "./speed-sparkline";
+
+describe("speed sparkline helpers", () => {
+  it("keeps a minimum axis range at low speed and grows for fast samples", () => {
+    expect(sparklineScale([1, 2], 320).max).toBe(SPARKLINE_MIN_MAX);
+    expect(sparklineScale([1, 42], 320).max).toBe(42);
+  });
+
+  it("shares one scale between the path and event markers", () => {
+    const samples = [10, 30, 20];
+    const scale = sparklineScale(samples, 320);
+    const path = sparklinePath(samples, 320, 32, scale);
+    const point = sparklinePoint(2, samples[2]!, 32, scale.max, scale.step);
+    expect(path).toBe("M0.0 21.0 L160.0 1.0 L320.0 11.0");
+    expect(point.x).toBe(320);
+    expect(point.y).toBeCloseTo(11, 6);
+  });
+
+  it("ignores negative samples when reporting the window peak", () => {
+    expect(peakSpeed([])).toBe(0);
+    expect(peakSpeed([-5, 12, 7])).toBe(12);
+    expect(MIN_SPARKLINE_SAMPLES).toBe(2);
+  });
+
+  it("ignores non-finite samples when computing the scale and peak", () => {
+    const scale = sparklineScale([Number.NaN, 42, Number.POSITIVE_INFINITY], 320);
+    expect(scale.max).toBe(42);
+    expect(peakSpeed([Number.NaN, 12, Number.POSITIVE_INFINITY])).toBe(12);
+  });
+
+  it("uses a finite zero step for empty or single-sample windows", () => {
+    expect(sparklineScale([], 320).step).toBe(0);
+    expect(sparklineScale([42], 320).step).toBe(0);
+  });
+
+  it("clamps plotted values inside the viewBox height", () => {
+    expect(sparklinePoint(0, -10, 32, 20, 10).y).toBe(31);
+    expect(sparklinePoint(0, 100, 32, 20, 10).y).toBe(1);
+    expect(sparklinePoint(0, Number.NaN, 32, 20, 10).y).toBe(31);
+  });
+});
+
+describe("averageSpeedKmh", () => {
+  it("把米每秒换算为千米每小时", () => {
+    expect(averageSpeedKmh(100, 10)).toBe(36);
+    expect(averageSpeedKmh(50, 20)).toBe(9);
+  });
+
+  it("里程或时长非法时返回 0", () => {
+    expect(averageSpeedKmh(10, 0)).toBe(0);
+    expect(averageSpeedKmh(10, -1)).toBe(0);
+    expect(averageSpeedKmh(-1, 10)).toBe(0);
+    expect(averageSpeedKmh(Number.NaN, 10)).toBe(0);
+    expect(averageSpeedKmh(10, Number.POSITIVE_INFINITY)).toBe(0);
+  });
+});

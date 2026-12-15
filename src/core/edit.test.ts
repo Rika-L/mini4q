@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, insertPiece, removePiece, rotatePiece, rotateTrack, toggleFlip, updatePiece, updatePieces } from "./edit";
+import { clearTrack, insertPiece, removePiece, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
@@ -147,6 +147,14 @@ describe("toggleFlip 与 updatePiece", () => {
     const result = updatePiece(track, track.pieces[1].uid, { turn: 45 });
     expect(result.pieces[1]).toMatchObject({ turn: 45, flip: false });
   });
+
+  it("updatePiece 无实际变化时保留赛道引用", () => {
+    const track = build("corner-90");
+    const uid = track.pieces[1]!.uid;
+    expect(updatePiece(track, uid, { turn: track.pieces[1]!.turn }, context)).toBe(track);
+    expect(updatePiece(track, "missing-uid", { turn: 45 }, context)).toBe(track);
+    expect(updatePiece(track, uid, { turn: 45 }, context)).not.toBe(track);
+  });
 });
 
 describe("updatePieces", () => {
@@ -175,6 +183,13 @@ describe("updatePieces", () => {
     const track = build("straight-full");
     expect(updatePieces(track, [], context)).toBe(track);
     expect(updatePieces(track, [["no-such-uid", { turn: 30 }]], context)).toBe(track);
+  });
+
+  it("补丁值与现状相同则不提交新赛道，避免产生空撤销步", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[0]!.uid;
+    const current = track.pieces[0]!;
+    expect(updatePieces(track, [[uid, { turn: current.turn, flip: current.flip }]], context)).toBe(track);
   });
 });
 
@@ -244,6 +259,28 @@ describe("rotateTrack", () => {
   it("零度不产生新赛道", () => {
     const track = build("straight-full");
     expect(rotateTrack(track, 0)).toBe(track);
+    expect(rotateTrack(track, 360)).toBe(track);
+    expect(rotateTrack(track, -720)).toBe(track);
+  });
+});
+
+describe("translatePieces", () => {
+  it("非法位移不改变赛道，也不产生新引用", () => {
+    const track = build("straight-full");
+    const uids = new Set(track.pieces.map((piece) => piece.uid));
+    for (const [dx, dy] of [[Number.NaN, 1], [1, Number.POSITIVE_INFINITY], [Number.NEGATIVE_INFINITY, 0]]) {
+      expect(translatePieces(track, uids, dx, dy, context)).toBe(track);
+    }
+  });
+});
+
+describe("rotatePieces", () => {
+  it("整圈旋转不产生新赛道", () => {
+    const track = build("straight-full");
+    const uids = new Set(track.pieces.map((piece) => piece.uid));
+    for (const delta of [0, 360, -720]) {
+      expect(rotatePieces(track, uids, delta, context)).toBe(track);
+    }
   });
 });
 

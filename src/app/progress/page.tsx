@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { parsePlan } from "@/lib/plan";
+import { parseIterations } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 import { CircleCheck, CircleDashed } from "lucide-react";
 
@@ -11,8 +11,9 @@ export const metadata = {
 };
 
 function readPlan() {
-  const planFile = path.join(process.cwd(), "docs", "development-plan.md");
-  return parsePlan(readFileSync(planFile, "utf8"));
+  const dir = path.join(process.cwd(), "docs", "iterations");
+  const files = readdirSync(dir).filter((name) => /^iterations-\d+-\d+\.md$/.test(name)).sort();
+  return parseIterations(files.map((name) => readFileSync(path.join(dir, name), "utf8")));
 }
 
 export default function ProgressPage() {
@@ -24,7 +25,7 @@ export default function ProgressPage() {
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">开发进度</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          进度来自 docs/development-plan.md，每完成一步更新一次。
+          进度来自 docs/iterations/ 下的迭代日志，每完成一次迭代更新一次。
         </p>
       </header>
 
@@ -44,10 +45,11 @@ export default function ProgressPage() {
       </section>
 
       <ol className="flex flex-col gap-3">
-        {plan.items.map((item) => {
+        {plan.items.map((item, itemIndex) => {
           const Icon = item.done ? CircleCheck : CircleDashed;
           return (
-            <li key={item.id}>
+            // 历史日志存在重复 S 编号（早期并行工作树合并），用序号保证 React key 唯一。
+            <li key={`${itemIndex}-${item.id}`}>
               <Card>
                 <CardContent
                   className={cn(

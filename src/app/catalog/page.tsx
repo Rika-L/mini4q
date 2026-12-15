@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { withBasePath } from "@/lib/base-path";
-import { categoryLabel, heightLabel, lengthLabel, rollLabel, sizeLabel } from "@/lib/piece-format";
+import { categoryLabel, heightRollLabel, lengthLabel, sizeLabel } from "@/lib/piece-format";
 
 export const metadata = {
   title: "零件规范",
@@ -15,18 +15,19 @@ export const metadata = {
 
 export default function CatalogPage() {
   const catalog = getCatalog(5);
-  const specCount = catalog.filter((def) => def.source === "spec").length;
   const catalogCount = catalog.length;
-  const estimateCount = catalogCount - specCount;
 
   const categories = ["straight", "corner", "challenge"] as const;
   const piecesByCategory = new Map<(typeof categories)[number], ReturnType<typeof getCatalog>>();
   for (let categoryIndex = 0; categoryIndex < categories.length; categoryIndex++) piecesByCategory.set(categories[categoryIndex]!, []);
+  let specCount = 0;
   for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
     const def = catalog[defIndex]!;
+    if (def.source === "spec") specCount++;
     const pieces = piecesByCategory.get(def.category as (typeof categories)[number]);
     if (pieces) pieces.push(def);
   }
+  const estimateCount = catalogCount - specCount;
 
   return (
     <main className="mx-auto max-w-5xl px-4 pt-6 pb-8">
@@ -116,7 +117,7 @@ function PieceTable({ pieces }: { pieces: ReturnType<typeof getCatalog> }) {
           </TableHeader>
           <TableBody>
             {pieces.map((def) => {
-              const features = [heightLabel(def), rollLabel(def)].filter(Boolean).join("，");
+              const features = heightRollLabel(def, "，");
               return (
                 <TableRow key={def.id}>
                   <TableCell className="font-medium whitespace-nowrap">{def.name}</TableCell>

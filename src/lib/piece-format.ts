@@ -33,7 +33,9 @@ export function heightLabel(def: PieceDef): string {
     case "flat":
       return "平";
     case "slope":
-      return h.rise > 0 ? `上坡 ${h.rise} mm` : `下坡 ${-h.rise} mm`;
+      if (h.rise > 0) return `上坡 ${h.rise} mm`;
+      if (h.rise < 0) return `下坡 ${-h.rise} mm`;
+      return "平";
     case "hump":
       return `${h.peaks === 1 ? "单峰" : "双峰"} ${h.height} mm`;
     case "wave":
@@ -50,6 +52,13 @@ export function rollLabel(def: PieceDef): string | null {
   if (def.roll === undefined) return null;
   if (typeof def.roll === "number") return `横坡 ${def.roll}°`;
   return `横坡 ${def.roll.from}° → ${def.roll.to}°`;
+}
+
+/** 高度与横坡的合并描述；横坡缺失时只返回高度。 */
+export function heightRollLabel(def: PieceDef, separator: string): string {
+  const height = heightLabel(def);
+  const roll = rollLabel(def);
+  return roll ? `${height}${separator}${roll}` : height;
 }
 
 /** 占地尺寸的文字描述 */

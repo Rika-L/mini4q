@@ -64,8 +64,16 @@ export function EditorToolbar({ onRequestClearTrack }: EditorToolbarProps = {}) 
 
   const hasSelection = selectedUid !== null;
   const [moreOpen, setMoreOpen] = useState(false);
-  const selectedIndex = track.pieces.findIndex((piece) => piece.uid === selectedUid);
-  const selected = track.pieces.find((piece) => piece.uid === selectedUid) ?? null;
+  let selectedIndex = -1;
+  let selected: (typeof track.pieces)[number] | null = null;
+  for (let index = 0; index < track.pieces.length; index++) {
+    const piece = track.pieces[index]!;
+    if (piece.uid === selectedUid) {
+      selectedIndex = index;
+      selected = piece;
+      break;
+    }
+  }
   const layout = useMemo(() => buildLayout(track), [track]);
   const misalignmentCount = useMemo(() => findMisalignments(layout).length, [layout]);
   const closure = layout.closure;
@@ -79,6 +87,7 @@ export function EditorToolbar({ onRequestClearTrack }: EditorToolbarProps = {}) 
   const turnMode = selected ? turnModeOf(selected) : "auto";
   const nextTurnMode = TURN_MODES[(TURN_MODES.indexOf(turnMode) + 1) % TURN_MODES.length] as TurnMode;
   const hint = selectedDef ? pairingHint(selectedDef) ?? selectedDef.note ?? null : null;
+  const gridStepsText = GRID_STEPS.join(" / ");
 
   const runAutoAlign = () => {
     const count = autoAlign();
@@ -119,8 +128,8 @@ export function EditorToolbar({ onRequestClearTrack }: EditorToolbarProps = {}) 
     { label: "多选模式", detail: "点选跳选/取消、空白拖动框选；连续选区用 Shift+点击或右键「选到这里」", icon: MousePointer2, active: multiSelectMode, onClick: toggleMultiSelectMode },
     { label: "赛道逆时针 90°", detail: "整条赛道旋转", icon: RotateCcw, onClick: () => rotateTrack(90) },
     { label: "赛道顺时针 90°", detail: "整条赛道旋转", icon: RotateCw, onClick: () => rotateTrack(-90) },
-    { label: "增大网格步长", detail: `循环 ${GRID_STEPS.join(" / ")} cm (Alt+G)`, icon: Magnet, onClick: () => cycleGridStep(1) },
-    { label: "减小网格步长", detail: `循环 ${GRID_STEPS.join(" / ")} cm (Alt+Shift+G)`, icon: Magnet, onClick: () => cycleGridStep(-1) },
+    { label: "增大网格步长", detail: `循环 ${gridStepsText} cm (Alt+G)`, icon: Magnet, onClick: () => cycleGridStep(1) },
+    { label: "减小网格步长", detail: `循环 ${gridStepsText} cm (Alt+Shift+G)`, icon: Magnet, onClick: () => cycleGridStep(-1) },
   ];
 
   if (hasSelection) {

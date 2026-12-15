@@ -13,6 +13,41 @@ function reset() {
 describe("编辑动作", () => {
   beforeEach(reset);
 
+  it("setViewport 忽略非有限或负尺寸", () => {
+    useEditorStore.setState({ viewport: { width: 800, height: 600 } });
+    const before = useEditorStore.getState().viewport;
+    for (const [width, height] of [[Number.NaN, 600], [800, Number.POSITIVE_INFINITY], [-1, 600]]) {
+      useEditorStore.getState().setViewport(width, height);
+    }
+    expect(useEditorStore.getState().viewport).toBe(before);
+    useEditorStore.getState().setViewport(1024, 768);
+    expect(useEditorStore.getState().viewport).toEqual({ width: 1024, height: 768 });
+  });
+
+  it("框选忽略非有限矩形，不误清空选区", () => {
+    reset();
+    useEditorStore.getState().selectAll();
+    const before = useEditorStore.getState().selection;
+    useEditorStore.getState().selectBox({ x: Number.NaN, y: 0, w: 10, h: 10 });
+    useEditorStore.getState().selectBox({ x: 0, y: 0, w: Number.POSITIVE_INFINITY, h: 10 });
+    expect(useEditorStore.getState().selection).toBe(before);
+  });
+
+  it("setCamera 忽略非有限相机", () => {
+    const before = useEditorStore.getState().camera;
+    for (const camera of [
+      { scale: Number.NaN, x: 0, y: 0 },
+      { scale: 1, x: Number.POSITIVE_INFINITY, y: 0 },
+      { scale: 1, x: 0, y: Number.NEGATIVE_INFINITY },
+    ]) {
+      useEditorStore.getState().setCamera(camera);
+    }
+    expect(useEditorStore.getState().camera).toBe(before);
+    const valid = { scale: 2, x: 10, y: -20 };
+    useEditorStore.getState().setCamera(valid);
+    expect(useEditorStore.getState().camera).toBe(valid);
+  });
+
   it("切换赛道或清空后重置粘贴计数，避免沿用旧偏移", () => {
     const store = useEditorStore.getState();
     useEditorStore.setState({ clipboardPastes: 5 });
@@ -38,6 +73,43 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().gridStep).toBe(GRID_STEPS[GRID_STEPS.length - 1]);
     store.cycleGridStep(1);
     expect(useEditorStore.getState().gridStep).toBe(GRID_STEPS[0]);
+  });
+
+  it("重复设置同一配色和视图不触发状态变化", () => {
+    const before = useEditorStore.getState();
+    before.setColorMode(before.colorMode);
+    before.setViewMode(before.viewMode);
+    expect(useEditorStore.getState()).toBe(before);
+  });
+
+  it("重复设置同一相机引用不触发状态变化", () => {
+    const before = useEditorStore.getState();
+    before.setCamera(before.camera);
+    expect(useEditorStore.getState()).toBe(before);
+  });
+
+  it("把转角设成当前值不产生新赛道", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start", { turn: 90 })] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().select(track.pieces[0]!.uid);
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().setSelectedTurn(90);
+    expect(useEditorStore.getState().track).toBe(before);
+    useEditorStore.getState().setSelectedTurn(45);
+    expect(useEditorStore.getState().track.pieces[0]!.turn).toBe(45);
+  });
+
+  it("重复选中同一模块不产生新状态", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().select(track.pieces[1]!.uid);
+    const selected = useEditorStore.getState();
+    useEditorStore.getState().select(track.pieces[1]!.uid);
+    expect(useEditorStore.getState()).toBe(selected);
+    useEditorStore.getState().select(null);
+    const cleared = useEditorStore.getState();
+    useEditorStore.getState().select(null);
+    expect(useEditorStore.getState()).toBe(cleared);
   });
 
   it("聚焦选区把相机缩放并居中到选中模块", () => {
@@ -592,6 +664,19 @@ describe("异步保存的竞态防护", () => {
     useEditorStore.getState().markSaved(current);
     expect(useEditorStore.getState().savedSnapshot).toBe(current);
     expect(useEditorStore.getState().persisted).toBe(true);
+  });
+
+  it("重复的保存状态同步不再产生新状态", () => {
+    useEditorStore.getState().markSaved();
+    const saved = useEditorStore.getState();
+    useEditorStore.getState().markSaved();
+    useEditorStore.getState().markUnsavedButPersisted();
+    expect(useEditorStore.getState()).toBe(saved);
+    useEditorStore.getState().markUnsaved();
+    expect(useEditorStore.getState().persisted).toBe(false);
+    const unsaved = useEditorStore.getState();
+    useEditorStore.getState().markUnsaved();
+    expect(useEditorStore.getState()).toBe(unsaved);
   });
 });
 

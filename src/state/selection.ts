@@ -9,7 +9,10 @@ export function extraSelectedUids(selection: Selection | null, pieces: Track["pi
   const seen = new Set<number>();
   for (let index = from; index <= to; index++) seen.add(index);
   const extraIndices = selection.extra ?? [];
-  for (let indexPosition = 0; indexPosition < extraIndices.length; indexPosition++) seen.add(extraIndices[indexPosition]!);
+  for (let indexPosition = 0; indexPosition < extraIndices.length; indexPosition++) {
+    const index = extraIndices[indexPosition]!;
+    if (Number.isInteger(index)) seen.add(index);
+  }
   const result: string[] = [];
   for (const index of seen) {
     if (index < 0 || index >= pieces.length) continue;

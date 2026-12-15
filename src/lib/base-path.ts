@@ -16,22 +16,30 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/\/$/, "") ?? "";
 export function withBasePath(path: string): string {
   if (!path.startsWith("/")) return path;
 
-  const withoutBase = BASE_PATH && (path === BASE_PATH || path.startsWith(`${BASE_PATH}/`))
+  const pathnameEnd = path.search(/[?#]/);
+  const pathname = pathnameEnd === -1 ? path : path.slice(0, pathnameEnd);
+  const suffix = pathnameEnd === -1 ? "" : path.slice(pathnameEnd);
+  const withoutBase = BASE_PATH && (pathname === BASE_PATH || pathname.startsWith(`${BASE_PATH}/`))
     ? path.slice(BASE_PATH.length) || "/"
     : path;
 
   if (!BASE_PATH) return path;
-  return `${BASE_PATH}${withHtmlExtension(withoutBase)}`;
+  const withoutBasePathname = withoutBase === path ? pathname : withoutBase;
+  const withoutBaseSuffix = withoutBase === path ? suffix : "";
+  return `${BASE_PATH}${withHtmlExtension(withoutBasePathname + withoutBaseSuffix)}`;
 }
 
 function isPagePath(path: string): boolean {
   if (path === "/") return true;
-  const lastSegment = path.slice(path.lastIndexOf("/") + 1);
+  const pathname = path.split(/[?#]/, 1)[0]!;
+  const lastSegment = pathname.slice(pathname.lastIndexOf("/") + 1);
   if (!lastSegment || lastSegment.startsWith(".")) return false;
   return !lastSegment.includes(".");
 }
 
 function withHtmlExtension(path: string): string {
   if (path === "/" || !isPagePath(path)) return path;
-  return `${path}.html`;
+  const queryStart = path.search(/[?#]/);
+  if (queryStart === -1) return `${path}.html`;
+  return `${path.slice(0, queryStart)}.html${path.slice(queryStart)}`;
 }

@@ -1,0 +1,43 @@
+/** 速度曲线采样至少需要两个点才能连成线段。 */
+export const MIN_SPARKLINE_SAMPLES = 2;
+/** 量程下限，避免低速时把少量采样放大成剧烈波动。 */
+export const SPARKLINE_MIN_MAX = 20;
+
+/** 曲线的纵轴量程与横向步进，绘制路径与事件标记共用同一缩放。 */
+export function sparklineScale(samples: number[], width: number): { max: number; step: number; maxIndex: number } {
+  let max = SPARKLINE_MIN_MAX;
+  for (const value of samples) if (Number.isFinite(value) && value > max) max = value;
+  const divisor = samples.length - 1;
+  const step = divisor > 0 && Number.isFinite(width) ? width / divisor : 0;
+  return { max, step, maxIndex: samples.length - 1 };
+}
+
+/** 单个采样点在 viewBox 内的坐标。 */
+export function sparklinePoint(index: number, value: number, height: number, max: number, step: number): { x: number; y: number } {
+  const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value / max)) : 0;
+  return { x: index * step, y: height - ratio * (height - 2) - 1 };
+}
+
+/** SVG 路径，按索引逐点生成，保留一位小数以缩小 DOM 字符串。 */
+export function sparklinePath(samples: number[], width: number, height: number, scale: { max: number; step: number }): string {
+  const segments = new Array<string>(samples.length);
+  for (let index = 0; index < samples.length; index++) {
+    const { x, y } = sparklinePoint(index, samples[index]!, height, scale.max, scale.step);
+    segments[index] = `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return segments.join(" ");
+}
+
+/** 曲线窗口内的最高车速，供调参时观察峰值。 */
+export function peakSpeed(samples: number[]): number {
+  let peak = 0;
+  for (const value of samples) if (Number.isFinite(value) && value > peak) peak = value;
+  return peak;
+}
+
+/** 由累计里程（米）与行驶时长（秒）计算平均车速（km/h）；非法输入返回 0。 */
+export function averageSpeedKmh(distanceMeters: number, seconds: number): number {
+  if (!Number.isFinite(distanceMeters) || !Number.isFinite(seconds)) return 0;
+  if (distanceMeters < 0 || seconds <= 0) return 0;
+  return (distanceMeters / seconds) * 3.6;
+}

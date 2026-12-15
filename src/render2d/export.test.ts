@@ -72,6 +72,15 @@ describe("导出画布尺寸上限", () => {
     expect(square.width).toBe(1600);
     expect(square.height).toBeLessThanOrEqual(4000);
   });
+
+  it("非法尺寸与过大留白不会生成零或负画布", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    expect(imageLayout(bounds, Number.NaN, 60, true).width).toBeGreaterThan(0);
+    expect(imageLayout(bounds, -100, 60, true).width).toBeGreaterThan(0);
+    const hugePadding = imageLayout(bounds, 1600, 5000, true);
+    expect(hugePadding.width).toBeGreaterThan(0);
+    expect(hugePadding.height).toBeGreaterThan(0);
+  });
 });
 
 describe("导出图片底部说明文字的位置", () => {
@@ -86,6 +95,45 @@ describe("导出图片底部说明文字的位置", () => {
     updatedAt: "2026-01-01T00:00:00.000Z",
     pieces: [],
   };
+
+  function stubCanvas(): { canvas: HTMLCanvasElement; fillText: ReturnType<typeof vi.fn>; setTransform: ReturnType<typeof vi.fn> } {
+    const canvas = { width: 0, height: 0 } as HTMLCanvasElement;
+    const fillText = vi.fn();
+    const setTransform = vi.fn();
+    const noop = () => {};
+    const ctx = new Proxy(
+      { font: "", textAlign: "", textBaseline: "", fillStyle: "", strokeStyle: "", lineWidth: 1, globalAlpha: 1, canvas },
+      {
+        get(target, prop) {
+          if (prop in target) return (target as Record<string, unknown>)[prop as string];
+          if (prop === "measureText") return (text: string) => ({ width: text.length * 14 });
+          if (prop === "fillText") return fillText;
+          if (prop === "setTransform") return setTransform;
+          if (prop === "createLinearGradient" || prop === "createRadialGradient") return () => ({ addColorStop: noop });
+          if (prop === "getImageData" || prop === "createImageData") {
+            return (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h });
+          }
+          return noop;
+        },
+        set(target, prop, value) {
+          (target as Record<string, unknown>)[prop as string] = value;
+          return true;
+        },
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    canvas.getContext = (() => ctx) as unknown as HTMLCanvasElement["getContext"];
+    vi.stubGlobal("document", { createElement: () => canvas });
+    return { canvas, fillText, setTransform };
+  }
+
+  it("非法尺寸不会让导出相机产生 NaN 变换", () => {
+    const { setTransform } = stubCanvas();
+    expect(renderTrackImage(track, { caption: "说明", padding: Number.NaN })).not.toBeNull();
+    expect(renderTrackImage(track, { caption: "说明", width: Number.NaN, padding: 60 })).not.toBeNull();
+    for (const call of setTransform.mock.calls) {
+      for (const value of call) expect(Number.isFinite(value)).toBe(true);
+    }
+  });
 
   it("caption 画在预留说明带正中，而不是内容区留白里", () => {
     const canvas = { width: 0, height: 0 } as HTMLCanvasElement;

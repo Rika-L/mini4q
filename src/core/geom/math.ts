@@ -12,6 +12,7 @@ export function radToDeg(rad: number): number {
 
 /** 把角度归一到 (-180, 180] */
 export function normalizeAngle(deg: number): number {
+  if (!Number.isFinite(deg)) return 0;
   let a = deg % 360;
   if (a > 180) a -= 360;
   if (a <= -180) a += 360;

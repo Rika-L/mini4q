@@ -40,6 +40,7 @@ export function distanceToPolyline(p: Point, line: Point[]): number {
  * 因此用平方距离逐段提前返回，省去每段的开方与中间点计算。
  */
 export function withinPolylineDistance(p: Point, line: Point[], range: number): boolean {
+  if (range < 0) return false;
   const rangeSq = range * range;
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i]!;
