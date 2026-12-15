@@ -715,8 +715,10 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
     const p = pieces[pieceIndex]!;
     const def = p.def;
     if (!def) continue;
-    totalLength += def.lapLength;
-    centerlineLength += def.length;
+    // 目录/导入数据里的非法长度会让整场统计变成 NaN（导出说明、性能面板都读它）；
+    // 逐项跳过非有限值，保持其余模块统计可用。
+    if (Number.isFinite(def.lapLength) && def.lapLength > 0) totalLength += def.lapLength;
+    if (Number.isFinite(def.length) && def.length > 0) centerlineLength += def.length;
     if (def.source === "estimate") estimatedPieces += 1;
     if (def.challenge) challengeCount += 1;
     const centerline = p.samples.centerline;

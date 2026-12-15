@@ -1,3 +1,4 @@
+- [x] S621. 布局统计跳过非法长度：computeStats 直接累加 def.lapLength/length，导入目录里 NaN/Infinity 会让 totalLength/centerlineLength 变成 NaN、污染导出说明与性能面板；逐项跳过非有限/非正值并补回归，10 项布局/几何测试与 tsc 通过。
 - [x] S620. 车道面拆分防御非法宽度：splitLaneSurfaces 直接以 trackWidth/laneCount 相除，非法宽度或车道数会让车道比例变成 NaN 污染整块路面几何，非有限 gap 也会写进采样；非法宽度/车道数返回空列表、非法 gap 回退 0 并补回归，25 项几何测试与 tsc 通过。
 - [x] S619. 离散选中下标防御越界：toggleSelected 信任 selection.extra，越界或非整数下标会让区间收缩后读到不存在的模块 .uid 抛错或选错模块；过滤为合法整数下标并补回归，36 项多选测试与 tsc 通过。
 - [x] S618. 路面坐标系防御非有限法线：surfaceFrame 信任传入法线，y 为 NaN 时 Math.max(0.2, NaN) 仍为 NaN，污染 slope/lateralSlope 并让整车动力学步进失效；非有限分量回退平地法线并补回归，73 项物理测试与 tsc 通过。
