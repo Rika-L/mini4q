@@ -21,3 +21,4 @@
 - [x] S821. 问题筛选循环防御未知状态：ISSUE_FILTERS.indexOf(current) 遇未知/失效状态返回 -1，倒退循环错误落到 warning；提取独立工具函数、未知状态统一重置 all，补 3 项测试、editor 106 项测试与 tsc 通过。
 - [x] S822. 奇异贝塞尔转角安全回退：有限转角接近整圈（±360°倍数）使半径公式发散、路径坐标达 6.9e17；非有限或整圈转角按零长度路径处理、pathTurn 报 0、bezierControls 避开奇异计算，补 1 项测试、core 2150 项测试与 tsc 通过。
 - [x] S823. 固定视角跳过非数组标注锚点：drawLabels 在缺失锚点守卫后直接 anchor.every，非数组或长度不足 3 的锚点抛 TypeError 中断绘制；投影前校验 Array.isArray且长度与元素有限，补 1 项测试、render3d/sim3d 350 项测试与 tsc 通过。
+- [x] S824. 固定视角规范化非字符串标注文本：drawLabels 把 label.text 原样传给 measureText/fillText，非字符串文本在严格实现下抛错且缓存键不可靠；绘制前统一规范化为字符串，补 1 项测试、render3d/sim3d 351 项测试与 tsc 通过。
