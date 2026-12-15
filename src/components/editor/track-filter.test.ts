@@ -22,4 +22,10 @@ describe("filterSavedTracks", () => {
     expect(filterSavedTracks(items, "赛道").map((item) => item.id)).toEqual(["3"]);
     expect(filterSavedTracks(items, "不存在")).toEqual([]);
   });
+
+  it("按保存日期匹配赛道", () => {
+    expect(filterSavedTracks(items, "2026-01-02").map((item) => item.id)).toEqual(["2"]);
+    expect(filterSavedTracks(items, "2026/01/03").map((item) => item.id)).toEqual(["3"]);
+    expect(filterSavedTracks(items, "01/03").map((item) => item.id)).toEqual(["3"]);
+  });
 });
