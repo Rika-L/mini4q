@@ -37,7 +37,8 @@ export function wheelZoomFactor(deltaY: number): number {
 export function normalizeCanvasYaw(yaw: number): number {
   if (!Number.isFinite(yaw)) return Math.PI / 5;
   const turn = Math.PI * 2;
-  return ((yaw % turn) + turn) % turn;
+  const normalized = ((yaw % turn) + turn) % turn;
+  return normalized === 0 ? 0 : normalized;
 }
 
 /** 视口边界：缩放为 1 时不允许平移，放大后按画布尺寸夹紧。传入 out 可原地复用对象。 */

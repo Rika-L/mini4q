@@ -56,6 +56,14 @@ describe("Canvas 自由视角", () => {
     expect(createCanvasFreeView()).toEqual({ yaw: Math.PI / 5, zoom: 1, viewport: { x: 0, y: 0 } });
   });
 
+  it("旋转角度归一化为 +0，避免 -0 污染视角状态", () => {
+    for (const yaw of [0, -0, -Math.PI * 2, Math.PI * 2]) {
+      const normalized = normalizeCanvasYaw(yaw);
+      expect(Object.is(normalized, -0)).toBe(false);
+      expect(JSON.stringify({ yaw: normalized })).toBe('{"yaw":0}');
+    }
+  });
+
   it("拖动旋转灵敏度约为每像素 0.23 度", () => {
     expect((CANVAS_YAW_DRAG_SCALE * 180) / Math.PI).toBeCloseTo(0.229, 3);
   });
