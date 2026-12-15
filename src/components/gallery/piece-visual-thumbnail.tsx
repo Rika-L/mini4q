@@ -1,30 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { getPieceDef } from "@/core/catalog";
-import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { buildVisualScene, type KLVisualScene } from "@/jiangmen";
 import { drawVisualIsometric } from "@/render3d/visual-isometric";
+import { getPieceVisual } from "./piece-visual-cache";
 
 /**
  * 图鉴列表用的静态 3D 缩略图：场景与江门 Canvas、详情页 3D 同源，
  * 但只走 Canvas 2D 固定视角投影，不创建 WebGL 上下文。
- * 场景按 defId 缓存，避免每张卡片重复求解；尺寸只在 effect 内从容器读取。
+ * 场景按 defId 缓存（与江门 Canvas 缩略图共用），尺寸只在 effect 内从容器读取。
  */
-const visualCache = new Map<string, KLVisualScene | null>();
-
-function getVisual(defId: string): KLVisualScene | null {
-  if (visualCache.has(defId)) return visualCache.get(defId)!;
-  const def = getPieceDef(defId);
-  const visual = def ? buildVisualScene(buildPiecePreviewLayout(def)) : null;
-  visualCache.set(defId, visual);
-  return visual;
-}
 
 export function PieceVisualThumbnail({ defId, className }: { defId: string; className?: string }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const visual = useMemo(() => getVisual(defId), [defId]);
+  const visual = useMemo(() => getPieceVisual(defId), [defId]);
 
   useEffect(() => {
     const wrap = wrapRef.current;

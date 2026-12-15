@@ -1,28 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { getPieceDef } from "@/core/catalog";
-import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { buildVisualScene, drawTrack3D, type KLVisualScene } from "@/jiangmen";
+import { drawTrack3D } from "@/jiangmen";
+import { getPieceVisual } from "./piece-visual-cache";
 
-/**
- * 图鉴列表页的单模型预览：与详情页 Canvas 视图同源。
- * 静态绘制一次（无自由视角、无 rAF），场景按 defId 缓存，避免 45 张卡片重复求解。
- */
-const visualCache = new Map<string, KLVisualScene | null>();
-
-function getVisual(defId: string): KLVisualScene | null {
-  if (visualCache.has(defId)) return visualCache.get(defId)!;
-  const def = getPieceDef(defId);
-  const visual = def ? buildVisualScene(buildPiecePreviewLayout(def)) : null;
-  visualCache.set(defId, visual);
-  return visual;
-}
+/** 图鉴列表页的单模型预览：与详情页 Canvas 视图同源，静态绘制一次（无自由视角、无 rAF）。 */
 
 export function PieceJiangmenCanvas({ defId, className }: { defId: string; className?: string }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const visual = useMemo(() => getVisual(defId), [defId]);
+  const visual = useMemo(() => getPieceVisual(defId), [defId]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
