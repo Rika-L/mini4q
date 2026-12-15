@@ -114,4 +114,8 @@ describe("latestIterationId", () => {
   it("空列表返回 null", () => {
     expect(latestIterationId([])).toBeNull();
   });
+
+  it("没有合法 S 编号时返回 null", () => {
+    expect(latestIterationId([{ id: "draft", title: "x", done: false }])).toBeNull();
+  });
 });
