@@ -1,4 +1,6 @@
-﻿- [x] S973. 动力学容忍损坏的路面帧：stepDynamics 直接读 input.surface.normal.y，非对象 surface 或畸形 normal 抛 TypeError；校验容器后按平地帧处理，补 1 项测试、render3d 与 sim3d 406 项测试及 tsc 通过。
+﻿- [x] S975. 车道拆分容忍损坏的采样容器：splitLaneSurfaces 未校验 samples 与边线数组，损坏缓存/导入数据读 centerline.length 抛 TypeError；按无车道面降级，补 1 项测试、单文件 26 项、core+state 2357 项测试与 tsc 通过。
+- [x] S974. 兼容缩略图容忍损坏的弯道角度：bandPath 对非有限/越界 arc 角度生成 NaN SVG 坐标；角度钳制到 0～180，补 1 项测试、组件与 render2d 318 项测试及 tsc 通过。
+- [x] S973. 动力学容忍损坏的路面帧：stepDynamics 直接读 input.surface.normal.y，非对象 surface 或畸形 normal 抛 TypeError；校验容器后按平地帧处理，补 1 项测试、render3d 与 sim3d 406 项测试及 tsc 通过。
 - [x] S972. 布局容忍损坏的模块项：buildLayout 直接读 track.pieces[i].defId，草稿/导入的空项或原始值抛 TypeError 中断求解；非法项归一为最小合法模块走未知零件降级，补 1 项测试、单文件 25 项、core+state 2356 项测试与 tsc 通过。
 - [x] S971. 兜底标签收缩到可用区域内：难点标注在所有候选方向被挡且标签比可用区域宽时越出右/下边界；先按可用区域收缩兜底矩形再钳制，补 1 项测试、组件与 render2d 317 项测试及 tsc 通过。
 - [x] S970. 走廊引导忽略非有限前瞻距离：CorridorGuide.targetAhead 未校验 lookahead，NaN/±Infinity 让插值比例与外推距离变成非有限转向目标；非有限/负值回退默认 1.1，补 3 项测试、render3d 与 sim3d 405 项测试及 tsc 通过。
