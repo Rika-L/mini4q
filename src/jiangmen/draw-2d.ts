@@ -885,8 +885,12 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
+    let polygonPointCount = 0;
     for (let pointIndex = 0; pointIndex < polygon.length; pointIndex++) {
       const point = polygon[pointIndex]!;
+      // 路面轮廓可能来自损坏的场景数据；非有限坐标会污染标注中心、包围盒与
+      // 候选代价，使所有难点标签得到 NaN 排序值并丢到画布角落。
+      if (!point || !isFiniteNumber(point.x) || !isFiniteNumber(point.y)) continue;
       if (point.x < minX) minX = point.x;
       if (point.x > maxX) maxX = point.x;
       if (point.y < minY) minY = point.y;
@@ -894,7 +898,9 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
       centerX += point.x;
       centerY += point.y;
       roadPointCount++;
+      polygonPointCount++;
     }
+    if (polygonPointCount < 3) continue;
     roadPolygons.push(polygon);
     polygonBounds.push({ minX, minY, maxX, maxY });
   }
