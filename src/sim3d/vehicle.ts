@@ -241,7 +241,12 @@ function writeOrientationQuaternion(
 }
 
 function writeStateQuaternion(state: VehicleState, out: [number, number, number, number]): void {
-  writeOrientationQuaternion(state.yaw / 2, state.pitch / 2, state.roll / 2, out);
+  // 姿态可能来自数值发散的子步；非有限角度会让四元数全部变成 NaN，
+  // 渲染首帧与传送快照都经过这里。与 stateQuaternion 一致按 0 处理。
+  const halfYaw = (Number.isFinite(state.yaw) ? state.yaw : 0) / 2;
+  const halfPitch = (Number.isFinite(state.pitch) ? state.pitch : 0) / 2;
+  const halfRoll = (Number.isFinite(state.roll) ? state.roll : 0) / 2;
+  writeOrientationQuaternion(halfYaw, halfPitch, halfRoll, out);
 }
 
 export class VehicleSimulation {
@@ -521,8 +526,8 @@ export class VehicleSimulation {
       out.position.y = current.position.y;
       out.position.z = current.position.z;
       writeStateQuaternion(current, out.quaternion);
-      out.pitch = current.pitch;
-      out.roll = current.roll;
+      out.pitch = Number.isFinite(current.pitch) ? current.pitch : 0;
+      out.roll = Number.isFinite(current.roll) ? current.roll : 0;
       return;
     }
     const jump = Math.hypot(
@@ -535,8 +540,8 @@ export class VehicleSimulation {
       out.position.y = current.position.y;
       out.position.z = current.position.z;
       writeStateQuaternion(current, out.quaternion);
-      out.pitch = current.pitch;
-      out.roll = current.roll;
+      out.pitch = Number.isFinite(current.pitch) ? current.pitch : 0;
+      out.roll = Number.isFinite(current.roll) ? current.roll : 0;
       return;
     }
     const alpha = clamp(this.accumulator / FIXED_STEP, 0, 1);

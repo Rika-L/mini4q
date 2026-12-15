@@ -82,6 +82,45 @@ describe("lane-free vehicle physics", () => {
     internals.state.yaw = originalCurrentYaw;
   });
 
+  it("渲染位姿的首帧与传送快照忽略非有限姿态，不把 NaN 写进四元数", () => {
+    const badValues = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    const internalsOf = (vehicle: VehicleSimulation) => vehicle as unknown as {
+      state: { position: { x: number; y: number; z: number }; yaw: number; pitch: number; roll: number };
+      prevStepPose: { position: { x: number; y: number; z: number } } | null;
+    };
+    const expectFinite = (vehicle: VehicleSimulation) => {
+      const pose = vehicle.getRenderPose();
+      for (const component of pose.quaternion) expect(Number.isFinite(component)).toBe(true);
+      expect(Math.hypot(...pose.quaternion)).toBeCloseTo(1, 5);
+      expect(Number.isFinite(pose.pitch)).toBe(true);
+      expect(Number.isFinite(pose.roll)).toBe(true);
+    };
+
+    // 首帧（无上一子步位姿）走 writeStateQuaternion 直接快照分支
+    for (const bad of badValues) {
+      const fresh = new VehicleSimulation(boxScene());
+      const state = internalsOf(fresh).state;
+      state.yaw = bad;
+      state.pitch = bad;
+      state.roll = bad;
+      expectFinite(fresh);
+    }
+
+    // 传送跳变（位移超过 0.25m）走同一分支
+    const jumped = new VehicleSimulation(boxScene());
+    jumped.reset({ x: 0, y: 0.045, z: 0 }, 0);
+    jumped.update(1 / 240);
+    expect(internalsOf(jumped).prevStepPose).not.toBeNull();
+    for (const bad of badValues) {
+      const internals = internalsOf(jumped);
+      internals.state.position.x = 100;
+      internals.state.yaw = bad;
+      internals.state.pitch = bad;
+      internals.state.roll = bad;
+      expectFinite(jumped);
+    }
+  });
+
   it("非有限出生提示回退到原点最近面而不是第一个面", () => {
     const road = (id: string, x: number) => ({
       type: "road", moduleId: id, laneIndex: 2, color: "#fff",
