@@ -101,6 +101,8 @@ export function surfaceFollowRate(forwardSpeed: number, surface: { slope: number
   // gradient along travel is -slope. The cap lets a short crest release the
   // car into flight instead of injecting an unbounded vertical velocity.
   const verticalRate = -forwardSpeed * surface.slope + lateralSpeed * (surface.lateralSlope ?? 0);
+  // 速度或坡度可能来自发散的子步/导入数据；非有限值会让垂直速度变 NaN 并污染整车状态。
+  if (!Number.isFinite(verticalRate)) return 0;
   return clamp(verticalRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
 }
 
