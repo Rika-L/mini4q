@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { KLVisualScene } from "../jiangmen/types";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_UI_RANGES } from "./freebody-types";
-import { motorForce, stepDynamics, surfaceFrame } from "./vehicle-dynamics";
+import { motorForce, stepDynamics, surfaceFrame, type SurfaceFrame } from "./vehicle-dynamics";
 import { CollisionWorld } from "./collision";
 import { startPoseForLane, VehicleSimulation } from "./vehicle";
 import { CorridorGuide } from "./corridor";
@@ -291,6 +291,36 @@ describe("vehicle dynamics", () => {
         result.longitudinalAcceleration, result.lateralAcceleration, result.lateralGripLimit,
       ]) expect(Number.isFinite(value), `${bad}`).toBe(true);
       expect(result.forwardSpeed).toBeCloseTo(expected.forwardSpeed, 6);
+    }
+  });
+
+  it("stepDynamics 忽略非有限路面参数，不把 NaN 写进整车动力学", () => {
+    const input = {
+      forwardSpeed: 2, lateralSpeed: 0.5, yawRate: 0.3, wheelbase: 0.09,
+      powered: true, braking: false, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+    };
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const surface = surfaceFrame({ x: 0.2, y: 0.95, z: 0.1 }, 0.7);
+      surface.normal.y = bad;
+      surface.slope = bad;
+      surface.lateralNormal = bad;
+      const cases: SurfaceFrame[] = [surface];
+      for (const field of ["slope", "lateralNormal"] as const) {
+        const single = surfaceFrame({ x: 0.2, y: 0.95, z: 0.1 }, 0.7);
+        single[field] = bad;
+        cases.push(single);
+      }
+      const singleNormal = surfaceFrame({ x: 0.2, y: 0.95, z: 0.1 }, 0.7);
+      singleNormal.normal.y = bad;
+      cases.push(singleNormal);
+      for (const candidate of cases) {
+        const result = stepDynamics({ ...input, surface: candidate });
+        for (const [key, value] of Object.entries(result)) {
+          if (typeof value === "number") {
+            expect(Number.isFinite(value), `${bad} -> ${key}`).toBe(true);
+          }
+        }
+      }
     }
   });
 

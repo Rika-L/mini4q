@@ -47,6 +47,14 @@ const PEAK_GRIP_FACTOR = 1.4;
 /** Keep a little steering authority even when the friction circle is fully
  * spent on braking, so a hard stop never feels like driving on ice. */
 const MIN_LATERAL_SHARE = 0.08;
+/** Read-only flat fallback for a missing or corrupted surface frame. */
+const FLAT_SURFACE: SurfaceFrame = {
+  forward: { x: 0, z: 0 },
+  normal: { x: 0, y: 1, z: 0 },
+  slope: 0,
+  lateralNormal: 0,
+  lateralSlope: 0,
+};
 
 /**
  * Determine the slope and forward direction from a road surface normal.
@@ -117,6 +125,13 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   const speed = Number.isFinite(input.forwardSpeed) ? input.forwardSpeed : 0;
   const lateralSpeed = Number.isFinite(input.lateralSpeed) ? input.lateralSpeed : 0;
   const yawRate = Number.isFinite(input.yawRate) ? input.yawRate : 0;
+  // 路面帧可能由调用方复用/反序列化；非有限分量会让法向载荷、坡度力或
+  // 侧倾载荷变成 NaN，污染每一个输出。按平地处理，保持求解器可恢复。
+  // 只读取用到的三个分量，避免每个物理子步分配临时对象。
+  const sourceSurface = input.surface ?? FLAT_SURFACE;
+  const surfaceNormalY = Number.isFinite(sourceSurface.normal.y) && sourceSurface.normal.y > 0 ? sourceSurface.normal.y : 1;
+  const surfaceLateralNormal = Number.isFinite(sourceSurface.lateralNormal) ? sourceSurface.lateralNormal : 0;
+  const surfaceSlope = Number.isFinite(sourceSurface.slope) ? sourceSurface.slope : 0;
   const mass = Math.max(0.01, params.massKg);
   const gravityForce = mass * params.gravity;
   // Tyre load is the component of weight perpendicular to the road. On a
@@ -128,10 +143,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // never manufacture unlimited grip, and keep the existing model unchanged
   // on flat roads where lateralNormal is zero.
   const corneringAcceleration = -lateralSpeed * params.wheelGrip + speed * yawRate;
-  const surfaceNormalY = input.surface?.normal.y ?? 1;
-  const bankLoad = input.surface
-    ? clamp(input.surface.lateralNormal * corneringAcceleration / params.gravity, 0, 1)
-    : 0;
+  const bankLoad = clamp(surfaceLateralNormal * corneringAcceleration / params.gravity, 0, 1);
   const normalLoad = gravityForce * (surfaceNormalY + 0.3 * bankLoad);
   const peakGripForce = PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad;
 
@@ -157,7 +169,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
     peakGripForce,
   );
   const rolling = rollingForceLimit * Math.tanh(speed / 0.02);
-  const slopeForce = input.surface ? gravityForce * input.surface.slope / Math.sqrt(1 + input.surface.slope ** 2) : 0;
+  const slopeForce = gravityForce * surfaceSlope / Math.sqrt(1 + surfaceSlope ** 2);
   // The no-reverse cap must account for gravity pushing the car along its
   // direction of travel. Capping the brake at |speed|*mass/dt alone lets a
   // braked car creep down a slope: at low speed the cap shrinks below the
