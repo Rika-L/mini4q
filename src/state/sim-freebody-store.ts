@@ -55,16 +55,19 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   setCameraMode: (cameraMode) => set({ cameraMode }),
   setLane: (lane) => set({ lane: Math.max(0, Math.min(4, Math.round(lane))) }),
   setParams: (patch) => set((state) => {
-    const params = { ...state.params };
+    let params: PhysicsParams | null = null;
     for (const key in patch) {
       if (!Object.prototype.hasOwnProperty.call(patch, key)) continue;
       const paramKey = key as keyof PhysicsParams;
       const value = patch[paramKey];
       if (typeof value !== "number" || !Number.isFinite(value)) continue;
       const limits = PHYSICS_PARAM_LIMITS[paramKey];
-      params[paramKey] = Math.max(limits[0], Math.min(limits[1], value));
+      const clamped = Math.max(limits[0], Math.min(limits[1], value));
+      if (clamped === state.params[paramKey]) continue;
+      if (!params) params = { ...state.params };
+      params[paramKey] = clamped;
     }
-    return { params };
+    return params ? { params } : state;
   }),
   resetParams: () => set({ params: { ...DEFAULT_PHYSICS_PARAMS } }),
   // Callers pass simulated seconds, already scaled by the selected rate.

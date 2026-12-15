@@ -20,6 +20,14 @@ describe("free body sim store", () => {
     expect(store.getState().params.wheelGrip).toBe(DEFAULT_PHYSICS_PARAMS.wheelGrip);
   });
 
+  it("setParams 无有效变化时保留参数引用，避免唤醒订阅者", () => {
+    const store = useFreeBodySimStore;
+    store.getState().resetParams();
+    const before = store.getState().params;
+    store.getState().setParams({ engineForce: before.engineForce, maxSpeed: Number.NaN });
+    expect(store.getState().params).toBe(before);
+  });
+
   it("clamps physics parameter updates to their supported range", () => {
     const store = useFreeBodySimStore;
     store.getState().resetParams();
