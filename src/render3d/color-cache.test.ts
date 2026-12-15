@@ -56,4 +56,14 @@ describe("3D 颜色缓存", () => {
     expect(mixColor("#000000", "#FFFFFF", 0.5)).toBe(expected);
     expect(mixColor("#000000", "#FFFFFF", 0.5)).toBe(expected);
   });
+
+  it("非字符串颜色不会抛错，按无效色回退", () => {
+    const fallback = mixColor("", "#ffffff", 0.5);
+    for (const bad of [undefined, null, 42, {}, true]) {
+      const value = bad as unknown as string;
+      expect(colorChannels(value)).toEqual([0, 0, 0]);
+      expect(mixColor(value, "#ffffff", 0.5)).toBe(fallback);
+      expect(mixColor("#000000", value, 0.5)).toBe(mixColor("#000000", "", 0.5));
+    }
+  });
 });

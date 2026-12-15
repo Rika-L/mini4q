@@ -135,11 +135,17 @@ const BASE_COLOR = HEIGHT_STOPS[0]![1].toLowerCase();
 const RGB_CACHE = new Map<string, RGB>();
 const BASE_GRAY_SIDE = darken(BASE_GRAY, 0.86);
 
+/** 颜色来自导入/调试数据，类型可能不是字符串；与 visual-geometry 的 parseColor 一致回退到空串。 */
+function safeColorKey(hex: string): string {
+  return typeof hex === "string" ? hex : "";
+}
+
 function cachedRgb(hex: string): RGB {
-  let rgb = RGB_CACHE.get(hex);
+  const key = safeColorKey(hex);
+  let rgb = RGB_CACHE.get(key);
   if (!rgb) {
-    rgb = hexToRgb(hex);
-    RGB_CACHE.set(hex, rgb);
+    rgb = hexToRgb(key);
+    RGB_CACHE.set(key, rgb);
   }
   return rgb;
 }
@@ -157,7 +163,7 @@ const MIX_CACHE_LIMIT = 4096;
 const mixCache = new Map<string, string>();
 export function mixColor(a: string, b: string, ratio: number): string {
   const t = Number.isFinite(ratio) ? clamp01(ratio) : 0;
-  const key = `${t}\u0000${a.toLowerCase()}\u0000${b.toLowerCase()}`;
+  const key = `${t}\u0000${safeColorKey(a).toLowerCase()}\u0000${safeColorKey(b).toLowerCase()}`;
   const cached = mixCache.get(key);
   if (cached !== undefined) return cached;
   const ca = cachedRgb(a);
