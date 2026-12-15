@@ -501,7 +501,15 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const onLeave = () => onHover?.(null);
+    const onLeave = () => {
+      // 悬停检测按帧合并：离开时若还有未执行的帧，它随后会拿旧坐标把已清空的高亮设回来。
+      if (hoverFrame.current) {
+        cancelAnimationFrame(hoverFrame.current);
+        hoverFrame.current = 0;
+      }
+      pendingHoverPoint.current = null;
+      onHover?.(null);
+    };
     canvas.addEventListener("pointerleave", onLeave);
     return () => canvas.removeEventListener("pointerleave", onLeave);
   }, [canvasRef, onHover]);
