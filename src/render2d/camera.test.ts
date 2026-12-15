@@ -66,6 +66,14 @@ describe("2D 相机", () => {
     expect(next.y).toBe(5);
     expect(worldToScreen(next, { x: 0, y: 0 }, size).x).toBeGreaterThan(size.width / 2);
   });
+
+  it("非有限拖动量保持相机不变", () => {
+    const camera = { scale: 2, x: 10, y: -20 };
+    for (const delta of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(panCamera(camera, delta, 0)).toBe(camera);
+      expect(panCamera(camera, 0, delta)).toBe(camera);
+    }
+  });
 });
 
 describe("相机非法包围盒", () => {
@@ -76,5 +84,13 @@ describe("相机非法包围盒", () => {
     expect(Number.isFinite(camera.y)).toBe(true);
     expect(camera.x).toBe(0);
     expect(camera.y).toBe(0);
+  });
+
+  it("非有限 maxScale 回退到默认上限", () => {
+    for (const limit of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      const camera = fitCamera(square, size.width, size.height, 32, limit);
+      expect(Number.isFinite(camera.scale)).toBe(true);
+      expect(camera.scale).toBeLessThanOrEqual(20);
+    }
   });
 });

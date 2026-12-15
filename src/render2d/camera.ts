@@ -37,8 +37,9 @@ export function fitCamera(bounds: Bounds, width: number, height: number, padding
   const h = finite ? Math.max(1, bounds.maxY - bounds.minY) : 1;
   const availableW = Math.max(1, width - padding * 2);
   const availableH = Math.max(1, height - padding * 2);
+  const limit = Number.isFinite(maxScale) ? maxScale : MAX_SCALE;
   return {
-    scale: clampScale(Math.min(availableW / w, availableH / h, maxScale)),
+    scale: clampScale(Math.min(availableW / w, availableH / h, limit)),
     x: finite ? (bounds.minX + bounds.maxX) / 2 : 0,
     y: finite ? (bounds.minY + bounds.maxY) / 2 : 0,
   };
@@ -85,5 +86,6 @@ export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: 
 
 /** 拖动画布：内容跟随手指移动 dx、dy 个像素 */
 export function panCamera(camera: Camera, dx: number, dy: number): Camera {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return camera;
   return { ...camera, x: camera.x - dx / camera.scale, y: camera.y - dy / camera.scale };
 }

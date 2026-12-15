@@ -494,3 +494,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S435. 整赛道旋转归一化：rotateTrack 对 ±360° 等整圈旋转仍复制所有模块并推进 updatedAt，误占撤销步；现在先归一化角度，恒等旋转直接返回原赛道，并用归一化后的角度运算避免精度漂移，30 项编辑测试通过。
 - [x] S436. 导出文件名去掉末尾点与空格：Windows 会静默裁掉文件名末尾的点和空格，导致下载名与赛道名不一致、.contrib 保留名绕过也可能失效；现在清理后统一去除末尾点空格并保留前导点，8 项文件名测试通过。
 - [x] S437. data URL 下载复用安全点击封装：downloadDataUrl 直接 click 后立即 remove，若浏览器拦截导致 click 抛错，临时 <a> 会永久留在 DOM；现在与 downloadBlob 共用 try/finally 封装，异常时也清理节点，新增回归，3 项下载测试通过。
+- [x] S438. 2D 相机防御非有限参数：fitCamera 传入非有限 maxScale 会算出 NaN 缩放，panCamera 传入非有限拖动量会把 NaN 写进相机中心；现在 maxScale 回退默认上限、非法拖动直接保留原相机，新增回归，10 项相机测试通过。
