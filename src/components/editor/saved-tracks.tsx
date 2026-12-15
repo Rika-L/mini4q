@@ -13,6 +13,7 @@ import { getRepository } from "@/storage/local-repository";
 import type { SavedTrackMeta } from "@/storage/repository";
 import { useEditorStore } from "@/state/editor-store";
 import { filterSavedTracks } from "./track-filter";
+import { needsDiscardConfirmation } from "./discard-confirmation";
 
 
 /**
@@ -33,7 +34,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   const dirty = track !== savedSnapshot;
 
   const guardLoad = (label: string, run: () => void) => {
-    if (dirty && track.pieces.length > 1) setPending({ label, run });
+    if (needsDiscardConfirmation(dirty, track.pieces.length)) setPending({ label, run });
     else run();
   };
 

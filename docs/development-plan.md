@@ -1,4 +1,5 @@
-﻿- [x] S543. 相机调参缓存键碰撞：optionsCacheKey 用 rate*2+flag 编码，0.5× 正校准与 1× 常态同为 key 2，S 键新增 0.5× 后慢放校准会拿到错误的 1× 时间常数、跟随手感突变；改为按 realigning 拆分两个 Map 并把 rate 作键，28 项相机跟随测试与 tsc 通过。
+﻿- [x] S544. 丢弃确认判据提取为共享纯函数：顶栏「新建」与已保存列表「载入/复制」各写一份 dirty && pieceCount>1，改一处就会行为漂移；抽出 needsDiscardConfirmation 供两处复用并加边界回归，3 项测试与 tsc 通过。
+- [x] S543. 相机调参缓存键碰撞：optionsCacheKey 用 rate*2+flag 编码，0.5× 正校准与 1× 常态同为 key 2，S 键新增 0.5× 后慢放校准会拿到错误的 1× 时间常数、跟随手感突变；改为按 realigning 拆分两个 Map 并把 rate 作键，28 项相机跟随测试与 tsc 通过。
 - [x] S542. 3D 固定视角取景公式合一并防御非法尺寸：drawPieceIsometric 复制了 fitProjection 的缩放/居中公式，两处易漂移，且非有限宽高/边距/空点集会让 scale 变 NaN 画出空白；抽出安全钳制并让轴测缩略图复用 fitProjection，9 项投影测试与 tsc 通过。
 - [x] S541. 命令面板添加零件支持统一关键词：Ctrl+K 搜「弯道」「波浪」等类别/特征找不到零件，而图鉴与零件库已支持；抽出 addPieceCommandSearchText 复用 pieceSearchText 与类别标签，命令搜索与两处入口口径一致，11 项命令工具测试与 tsc 通过。
 - [x] S540. 路面色板防御原型链键：surfaceColor 直接以数据里的 heightPalette 索引普通对象，导入数据填 __proto__/constructor 会取到 Object.prototype，mix 内 rgbOf.slice 抛错中断整张赛道渲染；改为 hasOwnProperty 限定自有键、非法色板回退普通高度色，7 项取色测试与 tsc 通过。
