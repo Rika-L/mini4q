@@ -79,8 +79,10 @@ export function zoomCanvasViewport(
   const ratio = to / from;
   const centerX = width / 2;
   const centerY = height / 2;
-  viewportScratch.x = pointer.x - centerX - (pointer.x - centerX - viewport.x) * ratio;
-  viewportScratch.y = pointer.y - centerY - (pointer.y - centerY - viewport.y) * ratio;
+  const pointerX = Number.isFinite(pointer.x) ? pointer.x : centerX;
+  const pointerY = Number.isFinite(pointer.y) ? pointer.y : centerY;
+  viewportScratch.x = pointerX - centerX - (pointerX - centerX - viewport.x) * ratio;
+  viewportScratch.y = pointerY - centerY - (pointerY - centerY - viewport.y) * ratio;
   return clampCanvasViewport(width, height, to, viewportScratch, out);
 }
 

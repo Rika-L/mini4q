@@ -38,6 +38,13 @@ describe("Canvas 自由视角", () => {
     expect(viewport.y).toBe(150);
   });
 
+  it("非法指针坐标不会把 NaN 写进缩放视口", () => {
+    const out = { x: 0, y: 0 };
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(zoomCanvasViewport(800, 600, 1, 2, { x: 0, y: 0 }, { x: bad, y: bad }, out)).toEqual({ x: 0, y: 0 });
+    }
+  });
+
   it("拖动平移在夹紧边界内生效", () => {
     expect(panCanvasViewport(800, 600, 2, { x: 0, y: 0 }, 100, -50)).toEqual({ x: 100, y: -50 });
   });
