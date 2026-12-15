@@ -15,8 +15,12 @@ export function extraSelectedUids(selection: Selection | null, pieces: Track["pi
   const clamp = (value: number) => Number.isFinite(value)
     ? Math.min(pieces.length - 1, Math.max(0, Math.floor(value)))
     : -1;
-  const from = clamp(selection.anchor);
-  const to = clamp(selection.head);
+  // 选区端点没有方向语义：store 的 selectedIndices/selectedIndicesOf 都按 min/max 处理，
+  // 这里也必须一致，否则 anchor>head 的反向区间会一个都不选，导致高亮与编辑不同步。
+  const anchor = clamp(selection.anchor);
+  const head = clamp(selection.head);
+  const from = Math.min(anchor, head);
+  const to = Math.max(anchor, head);
   const seen = new Set<number>();
   for (let index = from; index <= to && index < pieces.length; index++) seen.add(index);
   const extraIndices = selection.extra ?? [];

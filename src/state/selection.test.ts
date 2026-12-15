@@ -45,4 +45,10 @@ describe("extraSelectedUids", () => {
     expect(extraSelectedUids({ anchor: 1.2, head: 99 }, pieces, null)).toEqual(["b", "c", "d"]);
     expect(extraSelectedUids({ anchor: Number.NaN, head: Number.POSITIVE_INFINITY, extra: [2] }, pieces, "a")).toEqual(["c"]);
   });
+
+  it("反向区间按端点顺序无关处理，与 store 的选中下标口径一致", () => {
+    expect(extraSelectedUids({ anchor: 3, head: 1 }, pieces, null)).toEqual(["b", "c", "d"]);
+    expect(extraSelectedUids({ anchor: 2, head: -5 }, pieces, "b")).toEqual(["a", "c"]);
+    expect(extraSelectedUids({ anchor: 99, head: 1 }, pieces, null)).toEqual(["b", "c", "d"]);
+  });
 });
