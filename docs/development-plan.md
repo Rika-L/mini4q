@@ -1,3 +1,4 @@
+- [x] S652. 反向选区端点与 store 口径一致：extraSelectedUids 按 anchor→head 有向遍历，anchor>head 时一个都不选，而 editor-store 的 selectedIndices 按 min/max 无向处理，导致高亮与批量编辑集合不一致；统一取两端点 min/max，补 9 项选择测试与 tsc 通过。
 - [x] S651. 首页减少动态检测防御缺失 matchMedia：两处 effect 直接调用 window.matchMedia，SSR 或内嵌 WebView 缺少该 API/调用抛异常会渲染报错；抽出 prefersReducedMotion 统一安全降级并去掉重复判断，补 3 项 app 测试与 tsc 通过。
 - [x] S650. 渲染器查找防御原型链键：getRenderer 直接用 id 索引 RENDERERS 普通对象，持久化数据里 __proto__/constructor 会取到 Object.prototype 并在后续 .draw2D 调用时抛错；改为 hasOwnProperty 限定自有键、未知 id 回退默认，补 3 项注册表测试与 tsc 通过。
 - [x] S649. 采样格式化统一校验小数位：formatSample 直接把 digits 传给 toFixed，非法位数会抛 RangeError；safeToFixedDigits 上移到共享模块并在格式化入口校验，删除速度曲线里的重复实现，补 3 项组件测试，132 项组件测试与 tsc 通过。
