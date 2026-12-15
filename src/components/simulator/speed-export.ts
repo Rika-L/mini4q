@@ -4,7 +4,8 @@ import { formatSample } from "./sample-format";
 
 /** 速度曲线导出文件名：带赛道名以避免多条赛道互相覆盖，统一走文件名安全清理。 */
 export function speedCsvFileName(trackName: string): string {
-  const safe = safeFileName(trackName);
+  // 赛道名来自持久化/外部输入；非字符串会让 safeFileName 的 replace 抛 TypeError 中断导出。
+  const safe = safeFileName(typeof trackName === "string" ? trackName : "");
   return `${safe} · 速度曲线.csv`;
 }
 

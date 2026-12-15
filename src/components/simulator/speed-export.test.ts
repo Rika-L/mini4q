@@ -10,6 +10,13 @@ describe("speedCsvFileName", () => {
   it("赛道名中的非法字符会按文件名规则清理", () => {
     expect(speedCsvFileName("A/B:C")).toBe("A_B_C · 速度曲线.csv");
   });
+
+  it("赛道名类型损坏时回退到默认文件名，不让导出抛 TypeError", () => {
+    for (const bad of [null, undefined, 42, { name: "赛道" }]) {
+      expect(() => speedCsvFileName(bad as never)).not.toThrow();
+      expect(speedCsvFileName(bad as never)).toBe("赛道 · 速度曲线.csv");
+    }
+  });
 });
 
 describe("speedHistoryCsv", () => {
