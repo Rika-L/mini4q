@@ -50,6 +50,18 @@ export function resolveSceneYaw(previewYaw: number | undefined): number {
   return previewYaw != null && Number.isFinite(previewYaw) ? previewYaw : DEFAULT_YAW;
 }
 
+/** 汇总当前选中模块；空字符串是合法 uid，null/undefined 才表示未选中。 */
+export function collectHighlightUids(selectedUid?: string | null, selectedUids?: readonly string[]): string[] {
+  const ids = new Set<string>();
+  if (typeof selectedUid === "string") ids.add(selectedUid);
+  const extraUids = selectedUids ?? [];
+  for (let uidIndex = 0; uidIndex < extraUids.length; uidIndex++) {
+    const uid = extraUids[uidIndex];
+    if (typeof uid === "string") ids.add(uid);
+  }
+  return [...ids];
+}
+
 /** 按包围盒对角线取景：整件模型完整进入画面并留出约 20% 边距 */
 function initialCamera(bounds: VisualBounds, target: Vec3, yaw: number): Vec3 {
   const width = Math.max(1e-3, bounds.maxX - bounds.minX);
@@ -268,16 +280,7 @@ export interface VisualSceneProps {
 export function VisualScene({ scene, trackId, showLabels = true, selectedUid, selectedUids, captureRef, glCapture = false }: VisualSceneProps) {
   const controls = useRef<OrbitControlsRef>(null);
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
-  const highlightUids = useMemo(() => {
-    const ids = new Set<string>();
-    if (selectedUid) ids.add(selectedUid);
-    const extraUids = selectedUids ?? [];
-    for (let uidIndex = 0; uidIndex < extraUids.length; uidIndex++) {
-      const uid = extraUids[uidIndex];
-      if (uid) ids.add(uid);
-    }
-    return [...ids];
-  }, [selectedUid, selectedUids]);
+  const highlightUids = useMemo(() => collectHighlightUids(selectedUid, selectedUids), [selectedUid, selectedUids]);
   const highlight = useMemo(() => buildVisualHighlight(scene, highlightUids), [scene, highlightUids]);
   const bounds = geometry.bounds;
   const [cx, cy, cz] = boundsCenter(bounds);
