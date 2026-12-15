@@ -125,6 +125,11 @@ describe("sparklineSummary", () => {
     expect(summary).toContain("平均 20");
   });
 
+  it("只统计有效采样，暂停期空值不计入采样数", () => {
+    expect(sparklineSummary([10, Number.NaN, 30])).toContain("2 个采样");
+    expect(sparklineSummary([Number.NaN, Number.POSITIVE_INFINITY])).toContain("暂无采样");
+  });
+
   it("摘要包含整体趋势", () => {
     expect(sparklineSummary([10, 20, 30])).toContain("整体上升");
     expect(sparklineSummary([30, 20, 10])).toContain("整体下降");

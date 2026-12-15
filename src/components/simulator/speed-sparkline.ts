@@ -100,6 +100,8 @@ export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
 
 /** 速度曲线的无障碍摘要文本，供 svg 的 aria-label 使用。 */
 export function sparklineSummary(samples: number[]): string {
-  if (samples.length === 0) return "速度曲线，暂无采样";
-  return `速度曲线，最近 ${samples.length} 个采样，最高 ${peakSpeed(samples).toFixed(0)} 公里每小时，平均 ${windowAverage(samples).toFixed(0)} 公里每小时，整体${speedTrend(samples)}`;
+  let validCount = 0;
+  for (const value of samples) if (Number.isFinite(value)) validCount++;
+  if (validCount === 0) return "速度曲线，暂无采样";
+  return `速度曲线，最近 ${validCount} 个采样，最高 ${peakSpeed(samples).toFixed(0)} 公里每小时，平均 ${windowAverage(samples).toFixed(0)} 公里每小时，整体${speedTrend(samples)}`;
 }

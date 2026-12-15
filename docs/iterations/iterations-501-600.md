@@ -1,3 +1,4 @@
+- [x] S553. 速度曲线摘要只数有效采样：sparklineSummary 用 samples.length 报「最近 N 个采样」，但暂停期写入的非有限值已被峰值/均值排除，无障碍摘要却把它们算进去误导用户；改为只统计有限采样、全无效时回退「暂无采样」，23 项曲线测试与 tsc 通过。
 - [x] S552. 车道数常量共享：setLane 硬编码上限 4、E2E 车道数组硬编码长度 5，改车道数要同步两处且易漏；抽出 LANE_COUNT 供状态与场景复用，33 项参数/状态测试与 tsc 通过。
 - [x] S551. 物理参数钳制逻辑合一：setParams 与 parsePhysicsParams 各写一份「有限值检查 + 按上下限钳制」，改范围时易漏一处；抽出 clampPhysicsParam 供两处复用并补边界测试，33 项参数测试与 tsc 通过。
 - [x] S550. 选区面板防御非法选区端点：selection-info 用 Math.min/max 直接算区间长度，持久化数据里 NaN 会让 Array.from({length: NaN}) 抛 RangeError 使属性面板白屏；把 clampPieceIndex 提到 state/selection 供 store 与面板共用并钳制端点，34 项选区/多选测试与 tsc 通过。
