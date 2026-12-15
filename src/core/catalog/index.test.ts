@@ -29,4 +29,33 @@ describe("零件目录", () => {
     quick.pop();
     expect(getQuickPieces(5).length).toBeGreaterThan(quick.length);
   });
+
+  it("目录与快捷栏的嵌套字段也是副本，修改不污染全局定义", () => {
+    const catalog = getCatalog(5);
+    const start = catalog.find((def) => def.id === "start")!;
+    start.name = "被改名";
+    start.size.w = -1;
+    expect(getPieceDef("start")!.name).not.toBe("被改名");
+    expect(getPieceDef("start")!.size.w).not.toBe(-1);
+
+    const profiled = catalog.find((def) => def.height.kind === "profile");
+    if (profiled && profiled.height.kind === "profile") {
+      profiled.height.samples[0] = 999;
+      const original = getPieceDef(profiled.id)!;
+      expect(original.height.kind === "profile" && original.height.samples[0]).not.toBe(999);
+    }
+
+    const bank = catalog.find((def) => typeof def.roll === "object" && def.roll !== undefined);
+    if (bank && bank.roll && typeof bank.roll === "object") {
+      bank.roll.from = 999;
+      const original = getPieceDef(bank.id)!;
+      expect(original.roll && typeof original.roll === "object" && original.roll.from).not.toBe(999);
+    }
+
+    const quick = getQuickPieces(5);
+    const quickStart = quick.find((def) => def.id === "start")!;
+    if (quickStart.path.kind === "line") quickStart.path.length = -1;
+    const originalPath = getPieceDef("start")!.path;
+    expect(originalPath.kind === "line" && originalPath.length).not.toBe(-1);
+  });
 });
