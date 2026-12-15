@@ -469,3 +469,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S412. 带查询参数的已前缀链接保持幂等：withBasePath 此前用包含查询串的完整路径判断 basePath 前缀，`/mini4q/simulator?rate=2` 会被误加第二次前缀；现在先拆分 pathname/suffix，判断幂等后再拼接并插入 `.html`。6 项路径测试与 tsc 通过。
 - [x] S413. 图鉴缩略图重绘前清理画布：PieceVisualThumbnail 的 ResizeObserver 复用同一 canvas，若场景临时无三角面则 drawVisualIsometric 会提前返回并留下旧像素；尺寸未变化时先 clearRect，缩放时仍由重设尺寸自动清屏。相关 6 项测试与 tsc 通过。
 - [x] S414. 非有限速度采样不滚动窗口：pushSpeedSample 原先按 history 已满就滚动，NaN 但携带事件时历史不写入却仍位移标记，导致圆点指向错误采样；现在仅有限采样触发滚动与 push，事件仍正常记录并落到最后采样点。新增边界回归，15 项 store 测试与 tsc 通过。
+- [x] S415. 命令面板不再改写静态命令：命令列表此前每次重算都对 actions 与 ADD_PIECE_COMMANDS 统一写入 searchText，后者是模块级共享数组；现在只给本次新建的动态命令补搜索文本，静态命令沿用定义时预生成的值。相关测试与 tsc 通过。

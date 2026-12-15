@@ -126,11 +126,10 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
         { id: "rotate-ccw-90", label: "逆时针 90°", detail: "Shift+E", keywords: "rotate ccw 90", run: () => store.rotateSelected(90) },
       );
     }
-    const all = [...actions, ...ADD_PIECE_COMMANDS];
-    for (const command of all) {
+    for (const command of actions) {
       command.searchText = `${command.label} ${command.detail} ${command.keywords ?? ""}`.toLocaleLowerCase();
     }
-    return all;
+    return [...actions, ...ADD_PIECE_COMMANDS];
   }, [selectedUid, clipboardCount, multiSelectMode, colorMode, gridStep, track, canUndo, canRedo, onClearTrack, onSave, onSaveImage, onExportFile, onImportFile, onToggleIssues, onNextIssue, onToggleHelp]);
 
   const normalized = query.trim().toLocaleLowerCase();
