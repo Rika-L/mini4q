@@ -74,7 +74,8 @@ function bandPath(def: PieceDef): string {
   if (path.kind === "arc") {
     // 用四分之一到半圆之间的弧表示弯道，角度越大弧越长
     const r = 18;
-    const sweep = Math.min(180, path.angle);
+    const rawSweep = Number.isFinite(path.angle) ? path.angle : 0;
+    const sweep = Math.min(180, Math.max(0, rawSweep));
     const start = { x: 4, y: mid + r * Math.cos((sweep * Math.PI) / 360) };
     const cx = 4 + r * Math.sin((sweep * Math.PI) / 360);
     const cy = start.y;

@@ -54,4 +54,14 @@ describe("PieceGlyph 兼容画法", () => {
       expect(html).not.toContain("NaN");
     }
   });
+
+  it("损坏的弯道角度不会让兼容缩略图产生 NaN 坐标", () => {
+    for (const angle of [Number.NaN, Number.POSITIVE_INFINITY, 400]) {
+      const def = fallbackDef({ kind: "arc", angle } as never);
+      let html = "";
+      expect(() => { html = renderToStaticMarkup(PieceGlyph({ def })); }).not.toThrow();
+      expect(html).toContain("<svg");
+      expect(html).not.toContain("NaN");
+    }
+  });
 });
