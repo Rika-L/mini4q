@@ -213,4 +213,15 @@ describe("赛道自动对齐", () => {
     );
     expect(findMisalignments(buildLayout(input))).toHaveLength(1);
   });
+
+  it("skips rows with a corrupted outline instead of throwing", () => {
+    const layout = buildLayout(track(
+      { id: "start" },
+      { id: "straight-full", free: { x: 64, y: 3, heading: 10 } },
+    ));
+    for (const row of layout.pieces) {
+      row.samples = { ...row.samples, outline: undefined as never };
+    }
+    expect(findMisalignments(layout)).toEqual([]);
+  });
 });

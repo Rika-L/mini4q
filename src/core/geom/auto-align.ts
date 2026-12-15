@@ -82,7 +82,7 @@ function portOf(piece: PieceLayout, end: End) {
 }
 
 function usable(piece: PieceLayout): boolean {
-  return Boolean(piece.def && piece.samples.outline.length > 0);
+  return Boolean(piece.def && Array.isArray(piece.samples?.outline) && piece.samples.outline.length > 0);
 }
 
 /**
