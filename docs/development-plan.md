@@ -504,3 +504,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S445. 文件名清理对齐名称清理：safeFileName 只替换 \r\n，若调用方直接拿未 sanitize 的名称，制表符与零宽字符会进入下载文件名；现在统一先移除控制/格式字符再替换系统禁用字符，9 项文件名测试通过。
 - [x] S446. 多选额外点防御非法下标：extraSelectedUids 对 selection.extra 中的 NaN/小数/Infinity 会取到 undefined 并在读取 uid 时抛错；现在只接受整数下标，越界仍沿用原有过滤，新增回归，3 项选择测试通过。
 - [x] S447. 车道选择防御非有限值：setLane 对 NaN/Infinity 经 round+clamp 后仍存入 NaN，污染起点车道与 UI 高亮；现在非有限输入直接保留原状态，新增回归，19 项 store 测试通过。
+- [x] S448. 播放倍率校验：setRate 此前接受任意数值，程序化调用传入 NaN/0/负数会污染倍率按钮高亮与仿真时长；现在只接受 FREE_BODY_SIM_RATES 预设值且重复设置保留状态引用，新增回归，25 项相关测试通过。

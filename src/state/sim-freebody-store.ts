@@ -94,7 +94,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   setPlaying: (playing) => set((state) => state.playing === playing ? state : { playing }),
   setBraking: (braking) => set((state) => state.braking === braking ? state : { braking }),
   reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], peakSpeed: 0, eventCounts: emptyEventCounts(), resetKey: state.resetKey + 1 })),
-  setRate: (rate) => set((state) => state.rate === rate ? state : { rate }),
+  setRate: (rate) => set((state) => FREE_BODY_SIM_RATES.includes(rate as typeof FREE_BODY_SIM_RATES[number]) && state.rate !== rate ? { rate } : state),
   setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
   setLane: (lane) => set((state) => {
     if (!Number.isFinite(lane)) return state;

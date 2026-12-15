@@ -62,6 +62,16 @@ describe("free body sim store", () => {
     expect(store.getState().lane).toBe(2);
   });
 
+  it("setRate 只接受预设倍率", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const before = store.getState();
+    for (const rate of [Number.NaN, 0, 1.5, -2]) store.getState().setRate(rate);
+    expect(store.getState()).toBe(before);
+    store.getState().setRate(2);
+    expect(store.getState().rate).toBe(2);
+  });
+
   it("advance 忽略非有限与负时间步", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();
