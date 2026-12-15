@@ -1,3 +1,6 @@
+- [x] S627. 离散选中防御越界有限下标：extraSelectedUids 只检查 Number.isInteger，持久化的越界下标（如 999）会读到 pieces 之外的 undefined 并在 .uid 处抛错；补 0≤index<length 范围校验与回归，8 项选择测试通过。
+- [x] S628. 固定视角取景防御非法视口：drawFixedView 内联取景公式且与另两个预览重复，非法尺寸/dpr 会让 setTransform 与坐标变 NaN；复用 fitProjection 并钳制视口/dpr，13 文件 119 项 render3d 测试通过。
+- [x] S629. 标签布局矩形相交判断合一：blockedBy 内联一份带 padding 的矩形相交逻辑，与导出的 intersects helper 重复且易漂移；intersects 增加可选 padding 参数并让 blockedBy 复用，12 项标签测试通过。
 - [x] S626. 动力曲线防御非有限速度：motorForce 用 Math.abs(speed) 计算倍率，上一子步数值发散出 NaN/Infinity 时会让动力变 NaN 并污染整车状态；非有限速度按静止处理并补回归，73 项物理测试与 tsc 通过。
 - [x] S624. 多边形距离投影合一：distanceToSegment 与 withinPolylineDistance 各写一份「投影参数 t + 重合端点处理」，热路径逐段重复且易漂移；抽出 projectOnSegment 共用并通过 out 参数保持零分配，2 项回归测试通过。
 - [x] S625. 高度剖面坐标防御非有限值：heightProfileGeometry 的 toY 遇到极大高度采样会算出 Infinity/NaN 并污染整条折线（地面参考线按有限坐标裁剪）；非有限 y 回退基线并补回归，6 项剖面测试与 tsc 通过。
