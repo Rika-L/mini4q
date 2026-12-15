@@ -22,3 +22,4 @@
 - [x] S802. 视觉场景容忍缺失标注数组：VisualScene 直接展开 scene.labels/difficultyLabels，损坏场景缺数组时渲染期抛错使 3D 预览失败；新增 collectSceneLabels 校验两数组、缺失按空列表，补 2 项测试、render3d/sim3d 341 项测试与 tsc 通过。
 - [x] S803. 事件日志极大时间保持定点格式：formatRecentEvents 用原始 toFixed(1)，极大有限时间输出科学计数法破坏日志文案；新增 formatEventTime 钳到定点可靠范围并规避负值，补 1 项测试、simulator 64 项测试与 tsc 通过。
 - [x] S804. 预览车道面随零件采样一起抬升：负高度预览抬升主采样时未同步 samples.surfaces，特殊零件渲染错位；抬升各 surface 的 centerline/left/right 与运行时 z 承载 outline，补 2 项测试、core 2144 项测试与 tsc 通过。
+- [x] S805. 多选中的拱形模块保留柔和配色：buildTrackMesh 已按模块保留拱形柔和顶点色，但 TrackModel 只看主 selectedUid 就覆盖扁平蓝，多选时拱形柔和色丢失；新增 shouldFlattenSelectionColor 兼顾多选列表，补 2 项测试、render3d/sim3d 343 项测试与 tsc 通过。
