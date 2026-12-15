@@ -143,9 +143,9 @@ export function stepFollowCameraYaw(
   // A faster car rotates the chase offset more quickly for the same target
   // error. Slow the heading follow very slightly at high speed so the wheel
   // does not translate every small guide correction into a visible whip.
-  const speed = Number.isFinite(sample.speed) ? Math.max(0, sample.speed!) : 0;
-  const speedLag = 1 + Math.min(0.3, Math.max(0, speed - 2) * 0.06);
-  const effectiveTimeConstant = yawTimeConstant * (options.ignoreSpeedLag ? 1 : speedLag);
+  const effectiveTimeConstant = options.ignoreSpeedLag
+    ? yawTimeConstant
+    : yawTimeConstant * (1 + Math.min(0.3, Math.max(0, (Number.isFinite(sample.speed) ? Math.max(0, sample.speed!) : 0) - 2) * 0.06));
   if (!state.ready || Math.abs(rawDelta) > teleportThreshold) {
     state.yaw = angleDelta(0, sample.yaw);
     state.ready = true;
