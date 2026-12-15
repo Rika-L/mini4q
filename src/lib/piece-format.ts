@@ -54,8 +54,9 @@ export function rollLabel(def: PieceDef): string | null {
 
 /** 高度与横坡的合并描述；横坡缺失时只返回高度。 */
 export function heightRollLabel(def: PieceDef, separator: string): string {
+  const height = heightLabel(def);
   const roll = rollLabel(def);
-  return roll ? `${heightLabel(def)}${separator}${roll}` : heightLabel(def);
+  return roll ? `${height}${separator}${roll}` : height;
 }
 
 /** 占地尺寸的文字描述 */
