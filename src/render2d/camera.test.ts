@@ -141,6 +141,15 @@ describe("相机非法包围盒", () => {
     expect(camera.y).toBe(0);
   });
 
+  it("缺失或非对象包围盒回退到原点，不让取景抛 TypeError", () => {
+    for (const bad of [null, undefined, 42, "bounds"]) {
+      let camera: ReturnType<typeof fitCamera> | undefined;
+      expect(() => { camera = fitCamera(bad as never, 800, 600); }).not.toThrow();
+      expect(camera).toMatchObject({ x: 0, y: 0 });
+      expect(Number.isFinite(camera!.scale)).toBe(true);
+    }
+  });
+
   it("非有限 maxScale 回退到默认上限", () => {
     for (const limit of [Number.NaN, Number.POSITIVE_INFINITY]) {
       const camera = fitCamera(square, size.width, size.height, 32, limit);

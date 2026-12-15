@@ -39,18 +39,20 @@ function safeCameraCenter(camera: Camera): Pick<Camera, "x" | "y"> {
  */
 export function fitCamera(bounds: Bounds, width: number, height: number, padding = 32, maxScale = MAX_SCALE): Camera {
   // 空/非法包围盒（例如所有模块都被过滤掉）会算出 NaN 中心，导致画布全白；回退到原点
-  const finite = Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
-    && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
-  const w = finite ? Math.max(1, bounds.maxX - bounds.minX) : 1;
-  const h = finite ? Math.max(1, bounds.maxY - bounds.minY) : 1;
+  // 包围盒来自导入/持久化数据；缺失或非对象时读取 minX 会抛 TypeError 中断取景。
+  const source = bounds && typeof bounds === "object" ? bounds : undefined;
+  const finite = !!source && Number.isFinite(source.minX) && Number.isFinite(source.maxX)
+    && Number.isFinite(source.minY) && Number.isFinite(source.maxY);
+  const w = source && finite ? Math.max(1, source.maxX - source.minX) : 1;
+  const h = source && finite ? Math.max(1, source.maxY - source.minY) : 1;
   const safePadding = Number.isFinite(padding) ? Math.max(0, padding) : 0;
   const availableW = Math.max(1, width - safePadding * 2);
   const availableH = Math.max(1, height - safePadding * 2);
   const limit = Number.isFinite(maxScale) ? maxScale : MAX_SCALE;
   return {
     scale: clampScale(Math.min(availableW / w, availableH / h, limit)),
-    x: finite ? (bounds.minX + bounds.maxX) / 2 : 0,
-    y: finite ? (bounds.minY + bounds.maxY) / 2 : 0,
+    x: source && finite ? (source.minX + source.maxX) / 2 : 0,
+    y: source && finite ? (source.minY + source.maxY) / 2 : 0,
   };
 }
 
