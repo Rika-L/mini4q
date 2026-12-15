@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseIterations, parsePlan } from "./plan";
+import { parseIterations, parsePlan, sortIterationFiles } from "./plan";
 
 const markdown = `# 项目
 
@@ -61,5 +61,23 @@ describe("parseIterations", () => {
   it("与开发计划共用同一行格式", () => {
     const line = "- [x] S42. 共用格式";
     expect(parsePlan(`## 开发计划\n${line}`).items).toEqual(parseIterations([line]).items);
+  });
+});
+
+describe("sortIterationFiles", () => {
+  it("按起始编号数值排序，跨千位也不会字典序错乱", () => {
+    const names = ["iterations-1001-1100.md", "iterations-001-100.md", "iterations-101-200.md", "iterations-901-1000.md"];
+    expect(sortIterationFiles(names)).toEqual([
+      "iterations-001-100.md",
+      "iterations-101-200.md",
+      "iterations-901-1000.md",
+      "iterations-1001-1100.md",
+    ]);
+  });
+
+  it("不修改原数组，编号相同按名称兜底排序", () => {
+    const names = ["iterations-501-600.md", "iterations-501-extra.md"];
+    expect(sortIterationFiles(names)[0]).toBe("iterations-501-600.md");
+    expect(names[0]).toBe("iterations-501-600.md");
   });
 });

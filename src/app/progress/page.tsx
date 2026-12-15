@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { parseIterations } from "@/lib/plan";
+import { parseIterations, sortIterationFiles } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 import { CircleCheck, CircleDashed } from "lucide-react";
 
@@ -12,7 +12,7 @@ export const metadata = {
 
 function readPlan() {
   const dir = path.join(process.cwd(), "docs", "iterations");
-  const files = readdirSync(dir).filter((name) => /^iterations-\d+-\d+\.md$/.test(name)).sort();
+  const files = sortIterationFiles(readdirSync(dir).filter((name) => /^iterations-\d+-\d+\.md$/.test(name)));
   return parseIterations(files.map((name) => readFileSync(path.join(dir, name), "utf8")));
 }
 

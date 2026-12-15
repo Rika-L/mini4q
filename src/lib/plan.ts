@@ -22,6 +22,19 @@ const SECTION_HEADING = "## 开发计划";
 /** 开发计划与迭代日志共用同一行格式，避免两处正则漂移。 */
 const ITEM_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
 
+/**
+ * 迭代日志文件名按起始编号数值排序。
+ * 直接字典序会把 iterations-1001-1100.md 排到 iterations-101-200.md 之前，
+ * 导致进度页在超过 1000 条后顺序错乱。
+ */
+export function sortIterationFiles(names: string[]): string[] {
+  return [...names].sort((a, b) => {
+    const startA = Number(/^iterations-(\d+)-/.exec(a)?.[1] ?? 0);
+    const startB = Number(/^iterations-(\d+)-/.exec(b)?.[1] ?? 0);
+    return startA - startB || a.localeCompare(b);
+  });
+}
+
 export function parsePlan(markdown: string): Plan {
   const start = markdown.indexOf(SECTION_HEADING);
   if (start === -1) {
