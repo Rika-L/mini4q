@@ -169,6 +169,10 @@ export class CollisionWorld {
   private near(x: number, z: number, radius: number): Triangle[] {
     const result = this.nearScratch;
     result.length = 0;
+    // 查询坐标或半径可能来自数值发散的物理步；Infinity 会让下面的网格区间
+    // 变成 [Infinity, Infinity] 并在 cz++ 时永不前进，直接卡死整个物理线程。
+    // 非有限查询不做任何空间哈希探测，按“附近没有三角形”处理。
+    if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(radius)) return result;
     const seen = this.nearSeen;
     const triangles = this.triangles;
     seen.clear();
@@ -204,6 +208,9 @@ export class CollisionWorld {
     // 目标高度可能来自数值发散的引导状态；非有限值会让每个候选分数变成 NaN，
     // 导致本可接触的路面被全部丢弃。退化为普通的“最近层”选择。
     if (preferredY !== undefined && !Number.isFinite(preferredY)) preferredY = undefined;
+    // 查询点同样可能发散；非有限坐标无法落到任何三角面上，直接返回未命中，
+    // 同时避免空间哈希区间退化成 Infinity 造成死循环。
+    if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(fromY)) return null;
     let best: { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null = null;
     let bestScore = Infinity;
     const nearbyRoad = this.near(x, z, CELL_SIZE);
