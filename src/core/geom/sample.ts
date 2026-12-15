@@ -173,7 +173,9 @@ export function pathPoint(path: PathSpec, t: number): LocalPoint {
 function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
   switch (path.kind) {
     case "line":
-      out.x = path.length * t;
+      // 非有限长度会把采样点与终点变成 Infinity/NaN，污染整条赛道几何；
+      // 与 arc/s 路径一致，无法计算时按零长度路径处理。
+      out.x = Number.isFinite(path.length) ? path.length * t : 0;
       out.y = 0;
       out.angle = 0;
       out.angleRad = 0;

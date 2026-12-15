@@ -62,6 +62,21 @@ describe("几何采样边界", () => {
     }
   });
 
+  it("直线路径非有限长度按零长度处理，不污染几何", () => {
+    for (const length of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const path = { kind: "line" as const, length };
+      expect(pathPoint(path, 0.5)).toEqual({ x: 0, y: 0, angle: 0, angleRad: 0 });
+    }
+    const base = getPieceDef("straight-full")!;
+    for (const length of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      const exit = advance(originPose(), { ...base, path: { kind: "line", length } }, false);
+      expect(Number.isFinite(exit.x)).toBe(true);
+      expect(Number.isFinite(exit.y)).toBe(true);
+      expect(exit.x).toBe(0);
+      expect(exit.y).toBe(0);
+    }
+  });
+
   it("圆弧路径非有限半径或角度按零长度处理", () => {
     for (const path of [
       { kind: "arc" as const, radius: Number.POSITIVE_INFINITY, angle: 45 },
