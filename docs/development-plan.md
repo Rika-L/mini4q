@@ -1,3 +1,4 @@
+- [x] S688. 正交投影防御非有限视角：createProjector 接受 NaN/±Infinity 的 yaw/pitch 时投影基向量变 NaN，污染取景缓存并绕过多边形守卫；非有限角度回退默认 YAW/PITCH，补 9 项 render3d 测试与 tsc 通过。
 - [x] S687. 均速换算防御有限输入溢出：averageSpeedKmh 距离与时长均有限但除法/单位换算溢出会返回 Infinity，HUD 显示无穷速度；换算后增加有限性检查、溢出按 0 处理，补 31 项组件测试与 tsc 通过。
 - [x] S686. 新建赛道防御非法时间参数：createTrack 传入 Invalid Date 时 toISOString 抛 RangeError，连空赛道都创建失败；非法时间回退当前时间，补 8 项工厂测试与 tsc 通过。
 - [x] S684. 缓存迭代文件名起始编号解析：sortIterationFiles 比较器反复对同一文件名跑正则提取起始编号，文件多时重复开销明显；按文件名缓存解析结果，排序与稳定性不变，补 15 项 lib 测试与 tsc 通过。
