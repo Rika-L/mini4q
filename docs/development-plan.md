@@ -1,4 +1,8 @@
-﻿- [x] S911. 包围盒相交判断忽略损坏多边形点：boxIntersectsPolygon 对 null/非对象/非有限顶点读 x/y 抛 TypeError 或污染相交判断；过滤无效点后不足三点按不相交处理，补 1 项测试、jiangmen 1526 项测试与 tsc 通过。
+﻿- [x] S915. 交叉区检测容忍损坏网格点容器：findCrossingZones 对缺 left/right 数组的网格读 length 抛 TypeError；逐网格校验点容器并跳过坏项，补 1 项测试、jiangmen 1528 项测试与 tsc 通过。
+- [x] S914. 路面取色容忍损坏的模块定义：roadColor 遇 null 或缺 id/height 的 def 读字段抛 TypeError 中断赛道几何构建；非字符串 id 按普通模块、缺 height 按平路取色，补 1 项测试、render3d 与 sim3d 382 项测试及 tsc 通过。
+- [x] S913. 仿真标量设置器忽略畸形值：setPlaying/setBraking/setCameraMode 接受畸形外部值污染状态；严格校验布尔与合法相机模式后忽略非法输入，补 1 项测试、state 174 项测试与 tsc 通过。
+- [x] S912. 赛道搜索容忍损坏的列表与查询容器：filterSavedTracks 对非数组列表/非字符串查询读 filter/trim 抛 TypeError 崩溃面板；按空结果/空查询处理，补 1 项测试、组件 202 项与 render2d 99 项测试及 tsc 通过。
+- [x] S911. 包围盒相交判断忽略损坏多边形点：boxIntersectsPolygon 对 null/非对象/非有限顶点读 x/y 抛 TypeError 或污染相交判断；过滤无效点后不足三点按不相交处理，补 1 项测试、jiangmen 1526 项测试与 tsc 通过。
 - [x] S910. 缩略图绘制容忍畸形场景对象：drawVisualIsometric 遇 null/基本类型 scene 作为 WeakMap 键或几何构建抛 TypeError；非对象直接返回 false 且不触碰画布，补 1 项测试、render3d 与 sim3d 381 项测试及 tsc 通过。
 - [x] S909. 刷新布局清除非有限自由坐标：rebuildLayout 把 NaN/Infinity 自由坐标继续写回赛道，现归零后再做精度规整，补 1 项测试、state 173 项测试与 tsc 通过。
 - [x] S908. 取景容忍缺失或非对象包围盒：fitCamera 读空 bounds 的 minX 抛 TypeError 中断画布取景；非对象包围盒回退原点与钳制比例，补 1 项测试、render2d 99 项与组件 201 项测试及 tsc 通过。
