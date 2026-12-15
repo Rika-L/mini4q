@@ -171,7 +171,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
   for (let index = 0; index < labels.length; index++) {
     const label = labels[index]!;
     const anchor = label.anchor;
-    if (!anchor || !anchor.every((coordinate) => Number.isFinite(coordinate))) continue;
+    if (!Array.isArray(anchor) || anchor.length < 3 || !anchor.every((coordinate) => Number.isFinite(coordinate))) continue;
     const base = toScreen(project(anchor));
     if (!Number.isFinite(base.x) || !Number.isFinite(base.y)) continue;
     const lift = LABEL_LIFT[index % LABEL_LIFT.length]!;
