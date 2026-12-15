@@ -809,7 +809,10 @@ export const useEditorStore = create<EditorState>()(
       selectRelative: (delta) => {
         const { track, selection } = get();
         if (track.pieces.length === 0) return;
-        const head = selection?.head ?? track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
+        // Ctrl/⌘ 多选时 selectedUid 才是当前主选中项；连续区间的 head 可能停在更早的模块上。
+        // 方向键必须从用户正在操作的模块出发，否则会跳到与高亮主项不符的位置。
+        const selectedIndex = track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
+        const head = selectedIndex >= 0 ? selectedIndex : selection?.head ?? -1;
         const safeHead = clampPieceIndex(head, track.pieces.length);
         const safeDelta = Number.isFinite(delta) ? Math.round(delta) : 0;
         const next = clampPieceIndex(safeHead + safeDelta, track.pieces.length);

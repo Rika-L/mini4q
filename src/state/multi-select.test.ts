@@ -662,6 +662,17 @@ describe("全选、轻推与复制", () => {
     expect(useEditorStore.getState().selectedUid).toBe(uids[0]);
   });
 
+  it("离散多选后方向切换从当前主选中模块开始", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.toggleSelected(uids[3]!);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[3]);
+
+    store.selectRelative(-1);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[2]);
+  });
+
   it("非有限的选区下标与步长被钳制，不会取到越界零件", () => {
     const store = useEditorStore.getState();
     const uids = store.track.pieces.map((p) => p.uid);
