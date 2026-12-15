@@ -2,6 +2,7 @@ import { getPieceDef } from "../catalog";
 import { FIVE_LANE_WIDTH } from "../catalog/five-lane";
 import { isTurningPath, type Piece, type PieceDef, type RailCount, type Track } from "../model/types";
 import { distance, normalizeAngle } from "./math";
+import { decodePair, encodePair } from "./pair-key";
 import { pointInPolygon } from "./polygon";
 import {
   entryZFromExit,
@@ -598,7 +599,6 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
 
   // 记录端口接上的模块对：闭合后首尾也许不是首尾相接，不能只跳过第 1 个和最后 1 个
   const joined = new Set<number>();
-  const pairKey = (a: number, b: number) => a * 65536 + b;
   // 同一接合点内的端口才可能接上；按根节点分组后组内比较，避免全局 O(n²) 扫描。
   // 分组只算一次，后面的成环高度差也复用。
   const groupsByRoot = new Map<number, number[]>();
@@ -616,7 +616,7 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
         const a = ports[indices[i]!]!.index;
         const b = ports[indices[j]!]!.index;
         if (a === b) continue;
-        joined.add(pairKey(Math.min(a, b), Math.max(a, b)));
+        joined.add(encodePair(Math.min(a, b), Math.max(a, b)));
       }
     }
   }
@@ -652,7 +652,7 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
   }
 
   const joinedPairs: Array<[number, number]> = [];
-  for (const key of joined) joinedPairs.push([Math.floor(key / 65536), key % 65536]);
+  for (const key of joined) joinedPairs.push(decodePair(key));
 
   return {
     closed: loops === 1,

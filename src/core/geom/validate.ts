@@ -1,6 +1,7 @@
 import { TURN_STEP, type Track } from "../model/types";
 import { isStartPiece } from "../catalog";
 import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, type PieceLookup, type TrackLayout } from "./layout";
+import { encodePair } from "./pair-key";
 import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";
 
@@ -136,11 +137,10 @@ function checkOverlaps(pieces: PieceRow[], joinedPairs: Array<[number, number]>,
   const issues: Issue[] = [];
   // 用数值编码代替 `${a}-${b}` 字符串：模块下标不会超过 65535，
   // 内层循环只有真正包围盒相交时才需要构造键，省去每对模块一次字符串分配。
-  const joinKey = (a: number, b: number) => a * 65536 + b;
   const joined = new Set<number>();
   for (let pairIndex = 0; pairIndex < joinedPairs.length; pairIndex++) {
     const [a, b] = joinedPairs[pairIndex]!;
-    joined.add(joinKey(Math.min(a, b), Math.max(a, b)));
+    joined.add(encodePair(Math.min(a, b), Math.max(a, b)));
   }
   for (let i = 0; i < pieces.length; i++) {
     const a = pieces[i];
@@ -152,7 +152,7 @@ function checkOverlaps(pieces: PieceRow[], joinedPairs: Array<[number, number]>,
       // 不能按数组距离跳过「相邻」模块：数组顺序只是添加顺序，自由拖动后相邻项可能
       // 完全分家却仍重叠；只有真正端口相连的才应豁免。
       if (!overlapsBounds(a.bounds, b.bounds)) continue;
-      if (joined.has(joinKey(i, j))) continue;
+      if (joined.has(encodePair(i, j))) continue;
       const gap = minHeightGap(a, b, trackWidth);
       if (gap === null) continue;
       const where = `${a.def.name}（第 ${a.index + 1} 个）与${b.def.name}（第 ${b.index + 1} 个）`;
