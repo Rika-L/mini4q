@@ -17,6 +17,15 @@ describe("难点说明标签布局", () => {
     expect(boxes).toHaveLength(1);
     expect(boxes[0].text).toBe("合法");
   });
+
+  it("非法 bounds 被忽略，标签仍以有限坐标可见", () => {
+    const item = [{ text: "坡头", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } }];
+    const boxes = layoutLabels(item, measure, [], { bounds: { x: Number.NaN, y: 0, w: 400, h: 400 } });
+    expect(boxes).toHaveLength(1);
+    expect(Number.isFinite(boxes[0].rect.x)).toBe(true);
+    expect(Number.isFinite(boxes[0].rect.y)).toBe(true);
+    expect(Number.isFinite(boxes[0].anchor.x)).toBe(true);
+  });
   it("标签放在赛道外侧，引线起点在标签边上", () => {
     const [box] = layoutLabels([{ text: "坡头", target: { x: 300, y: 100 }, outward: { x: 0, y: -1 } }], measure, []);
     const c = center(box);

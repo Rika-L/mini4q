@@ -77,6 +77,13 @@ export function layoutLabels(
   const height = options.height ?? defaults.height;
   const gap = options.gap ?? defaults.gap;
   const padding = options.padding ?? defaults.padding;
+  // bounds 来自视口尺寸，异常值会让 inside 全 false、clampRect 产出 NaN 坐标；
+  // 此时忽略约束，保证标签仍以有限坐标可见。
+  const bounds = options.bounds && Number.isFinite(options.bounds.x) && Number.isFinite(options.bounds.y)
+    && Number.isFinite(options.bounds.w) && Number.isFinite(options.bounds.h)
+    && options.bounds.w > 0 && options.bounds.h > 0
+    ? options.bounds
+    : undefined;
   const placed: LabelBox[] = [];
   const measuredWidths = new Map<string, number>();
   // 不复制 obstacles：调用方可能复用它，标签矩形单独收集，检查时一起遍历。
@@ -116,7 +123,7 @@ export function layoutLabels(
       rect.y = center.y - height / 2;
       rect.w = w;
       rect.h = height;
-      if (options.bounds && !inside(rect, options.bounds)) continue;
+      if (bounds && !inside(rect, bounds)) continue;
       if (blockedBy(rect, obstacles, padding) || blockedBy(rect, placedRects, padding)) continue;
       chosen = { text, rect: { ...rect }, anchor: edgePoint(center, rect, target), target };
       break;
@@ -129,7 +136,7 @@ export function layoutLabels(
       center.x = target.x + baseX * reach;
       center.y = target.y + baseY * reach;
       const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
-      if (options.bounds) clampRect(rect, options.bounds);
+      if (bounds) clampRect(rect, bounds);
       chosen = {
         text,
         rect,
