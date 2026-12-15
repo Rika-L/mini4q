@@ -98,6 +98,31 @@ const livePose = {
   ready: false,
 };
 
+export interface StaticMeshMaterialProps {
+  transparent: boolean;
+  opacity: number;
+  depthWrite: boolean;
+  polygonOffset: boolean;
+  polygonOffsetFactor: number;
+  polygonOffsetUnits: number;
+}
+
+/**
+ * Map a visual mesh's transparency/depth flags onto three.js material props.
+ * The editor preview applies these in its StaticMesh; the freebody scene must
+ * use the same mapping so drop-face cliff segments stay translucent and
+ * coplanar rails keep their depth bias instead of rendering fully opaque.
+ */
+export function staticMeshMaterialProps(buffer: VisualMeshBuffer): StaticMeshMaterialProps {
+  return {
+    transparent: buffer.transparent ?? false,
+    opacity: buffer.opacity ?? 1,
+    depthWrite: buffer.depthWrite ?? true,
+    polygonOffset: (buffer.polygonOffsetFactor ?? 0) !== 0 || (buffer.polygonOffsetUnits ?? 0) !== 0,
+    polygonOffsetFactor: buffer.polygonOffsetFactor ?? 0,
+    polygonOffsetUnits: buffer.polygonOffsetUnits ?? 0,
+  };
+}
 function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
   const geometry = useMemo(() => {
     if (buffer.indices.length === 0) return null;
@@ -109,9 +134,20 @@ function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
   }, [buffer]);
   useEffect(() => () => geometry?.dispose(), [geometry]);
   if (!geometry) return null;
+  const material = staticMeshMaterialProps(buffer);
   return (
     <mesh geometry={geometry} position={buffer.key === "ground" ? [0, -0.25, 0] : undefined} renderOrder={buffer.renderOrder ?? 0}>
-      <meshBasicMaterial vertexColors side={THREE.DoubleSide} toneMapped={false} />
+      <meshBasicMaterial
+        vertexColors
+        transparent={material.transparent}
+        opacity={material.opacity}
+        depthWrite={material.depthWrite}
+        polygonOffset={material.polygonOffset}
+        polygonOffsetFactor={material.polygonOffsetFactor}
+        polygonOffsetUnits={material.polygonOffsetUnits}
+        side={THREE.DoubleSide}
+        toneMapped={false}
+      />
     </mesh>
   );
 }
