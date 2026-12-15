@@ -32,3 +32,4 @@
 - [x] S932. 框选容忍反向拖拽的负尺寸矩形：selectBoxWithMode 对右下往左上拖出的负宽高直接比较，命中不到任何模块；先归一化选区坐标，补 1 项测试、state 176 项测试与 tsc 通过。
 - [x] S933. 家族色取色防御损坏的 tone：roadColor 家族色模式直接索引 TONE_FILL，损坏 tone 返回 undefined 或原型链函数污染路面颜色；own-property 校验后非法值回退 base 色，补 1 项测试、render3d 与 sim3d 387 项测试及 tsc 通过。
 - [x] S934. 换道器视觉忽略畸形宽度与间距：crossoverLanePaths/crossoverSurfaces 对非有限或负数 width/spacing 生成 NaN 坐标；回退默认尺寸并保持缓存键稳定，补 1 项测试、jiangmen 1533 项测试与 tsc 通过。
+- [x] S938. 高度文案容忍缺失的高度定义：heightLabel 对 null/非对象或未知 kind 的 def.height 直接读 h.kind 抛 TypeError 中断零件库与详情面板渲染；统一按「自定义起伏」降级，补 1 项测试、lib 82 项、storage 18 项测试与 tsc 通过。
