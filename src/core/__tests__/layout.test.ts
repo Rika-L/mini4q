@@ -42,6 +42,13 @@ describe("模块摆放", () => {
     }
   });
 
+  it("joinedPairs keeps high piece indices distinct", () => {
+    const pieces = Array.from({ length: 65537 }, (_, index) => createPiece("straight-full", { uid: `piece-${index}` }));
+    const layout = buildLayout({ ...createTrack(), pieces });
+    expect(layout.closure.joinedPairs).toContainEqual([65535, 65536]);
+    expect(layout.closure.joinedPairs).not.toContainEqual([65536, 0]);
+  });
+
   it("free heading is sanitized before layout", () => {
     for (const heading of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       const track: Track = {

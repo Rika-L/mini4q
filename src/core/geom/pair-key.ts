@@ -1,6 +1,6 @@
-const PAIR_STRIDE = 65536;
+const PAIR_STRIDE = 0x100000000;
 
-/** 把两个模块下标编码为一个整数键，供布局与校验共用；下标约定不超过 65535。 */
+/** 把两个模块下标编码为一个整数键，供布局与校验共用；32 位下标可直接无损编码。 */
 export function encodePair(a: number, b: number): number {
   return a * PAIR_STRIDE + b;
 }
