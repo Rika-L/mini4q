@@ -41,6 +41,16 @@ describe("赛道数据校验", () => {
     expect(track.createdAt).toBe(track.updatedAt);
   });
 
+  it("非法轨数回退到默认五轨，不抛 ZodError", () => {
+    for (const rails of [0, 4, 6, Number.NaN, "5", null] as unknown[]) {
+      expect(() => createTrack({ rails: rails as never })).not.toThrow();
+      const track = createTrack({ rails: rails as never });
+      expect(track.rails).toBe(5);
+      expect(trackSchema.safeParse(track).success).toBe(true);
+    }
+    expect(createTrack({ rails: 3 }).rails).toBe(3);
+  });
+
   it("非 Date 的时间参数回退到当前时间，不抛 TypeError", () => {
     for (const now of [null, 42, "2026-01-01", {}] as unknown as Date[]) {
       const fromOptions = createTrack({ now });

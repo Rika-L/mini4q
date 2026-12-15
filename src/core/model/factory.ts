@@ -46,11 +46,14 @@ export function createTrack(options: CreateTrackOptions = {}): Track {
   const now = timestamp.toISOString();
   const pieces = config.startDefId ? [createPiece(config.startDefId)] : [];
   const name = typeof config.name === "string" ? sanitizeTrackName(config.name) : "";
+  // rails 可能来自外部配置/持久化数据；与 buildLayout 的口径一致，只认 3/5，
+  // 其余（含非法原始值）回退默认五轨，避免严格 schema.parse 抛错导致连空赛道都建不出来。
+  const rails = config.rails === 3 || config.rails === 5 ? config.rails : 5;
   return trackSchema.parse({
     version: 1,
     id: createId(),
     name: name || "新建赛道",
-    rails: config.rails ?? 5,
+    rails,
     createdAt: now,
     updatedAt: now,
     pieces,
