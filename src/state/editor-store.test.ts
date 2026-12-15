@@ -47,6 +47,12 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState()).toBe(before);
   });
 
+  it("重复设置同一相机引用不触发状态变化", () => {
+    const before = useEditorStore.getState();
+    before.setCamera(before.camera);
+    expect(useEditorStore.getState()).toBe(before);
+  });
+
   it("聚焦选区把相机缩放并居中到选中模块", () => {
     const far = createPiece("straight-full", { free: { x: 2000, y: 1500, heading: 0 } });
     useEditorStore.getState().setTrack({ ...createTrack(), pieces: [createPiece("start"), far] });

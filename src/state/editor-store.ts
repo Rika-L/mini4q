@@ -934,7 +934,9 @@ export const useEditorStore = create<EditorState>()(
         });
       },
 
-      setCamera: (camera) => set({ camera }),
+      setCamera: (camera) => {
+        if (get().camera !== camera) set({ camera });
+      },
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
       setGridStep: (step) => {
         const next = GRID_STEPS.find((value) => value === step) ?? 10;
