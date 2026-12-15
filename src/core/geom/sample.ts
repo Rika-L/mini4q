@@ -179,6 +179,15 @@ function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
       out.angleRad = 0;
       return;
     case "arc": {
+      // 非有限半径/角度会把采样坐标与切线变成 Infinity/NaN，污染整条赛道几何；
+      // 与 S 形路径一致，无法计算时按零长度路径处理。
+      if (!Number.isFinite(path.radius) || !Number.isFinite(path.angle)) {
+        out.x = 0;
+        out.y = 0;
+        out.angle = 0;
+        out.angleRad = 0;
+        return;
+      }
       const a = degToRad(path.angle * t);
       out.x = path.radius * Math.sin(a);
       out.y = path.radius * (1 - Math.cos(a));

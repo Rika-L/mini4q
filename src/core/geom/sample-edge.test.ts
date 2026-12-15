@@ -41,6 +41,16 @@ describe("几何采样边界", () => {
     }
   });
 
+  it("圆弧路径非有限半径或角度按零长度处理", () => {
+    for (const path of [
+      { kind: "arc" as const, radius: Number.POSITIVE_INFINITY, angle: 45 },
+      { kind: "arc" as const, radius: 10, angle: Number.NaN },
+      { kind: "arc" as const, radius: Number.NEGATIVE_INFINITY, angle: 45 },
+    ]) {
+      expect(pathPoint(path, 0.5)).toEqual({ x: 0, y: 0, angle: 0, angleRad: 0 });
+    }
+  });
+
   it("rollDelta 正反向对称", () => {
     const roll = { from: 0, to: 30 };
     expect(rollDelta(roll)).toBe(30);
