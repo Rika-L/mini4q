@@ -112,6 +112,13 @@ describe("高度校验", () => {
     }
   });
 
+  it("overflowed entry height does not produce an Infinity drop message", () => {
+    const track = withPieces("start", "cliff-15", "cliff-15", "cliff-15");
+    const lookup = override("cliff-15", { height: { kind: "drop", height: Number.MAX_VALUE } });
+    const { issues } = analyzeTrack(track, lookup);
+    expect(issues.every((issue) => !/NaN|Infinity/.test(issue.message))).toBe(true);
+  });
+
 });
 
 describe("重叠检测", () => {
