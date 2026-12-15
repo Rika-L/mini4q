@@ -126,9 +126,10 @@ describe("导出图片底部说明文字的位置", () => {
     return { canvas, fillText, setTransform };
   }
 
-  it("非法 padding 不会让导出相机产生 NaN 变换", () => {
+  it("非法尺寸不会让导出相机产生 NaN 变换", () => {
     const { setTransform } = stubCanvas();
     expect(renderTrackImage(track, { caption: "说明", padding: Number.NaN })).not.toBeNull();
+    expect(renderTrackImage(track, { caption: "说明", width: Number.NaN, padding: 60 })).not.toBeNull();
     for (const call of setTransform.mock.calls) {
       for (const value of call) expect(Number.isFinite(value)).toBe(true);
     }

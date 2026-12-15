@@ -35,6 +35,13 @@ const UI_FONT_FAMILY = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Pi
 /** 导出画布最大高度：极端高宽比的赛道按比例整体缩小，避免生成上亿像素导致浏览器内存溢出 */
 const MAX_IMAGE_HEIGHT = 4000;
 
+/** width/padding 统一钳制：imageLayout 与 fitCamera 必须拿到完全一致的尺寸口径。 */
+function safeImageSize(width: number, padding: number): { width: number; padding: number } {
+  const safeWidth = Number.isFinite(width) ? Math.max(1, width) : 1600;
+  const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, safeWidth / 2 - 0.5)) : 0;
+  return { width: safeWidth, padding: safePadding };
+}
+
 /**
  * 导出取景边界：江门渲染器用标准平面足迹（PLAN_CATALOG）绘制，部分模块的
  * 实际占地大于核心几何 bounds。取两者并集，避免赛道底部/右侧被画布裁掉。
@@ -78,8 +85,7 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
   const w = Math.max(1, bounds.maxX - bounds.minX);
   const h = Math.max(1, bounds.maxY - bounds.minY);
   const captionHeight = hasCaption ? CAPTION_HEIGHT : 0;
-  const safeWidth = Number.isFinite(width) ? Math.max(1, width) : 1600;
-  const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, safeWidth / 2 - 0.5)) : 0;
+  const { width: safeWidth, padding: safePadding } = safeImageSize(width, padding);
   let contentW = Math.max(1, safeWidth - safePadding * 2);
   let contentH = contentW * (h / w);
   // 内容区过高时，按比例缩小内容区（宽度也缩），总高不超过上限
@@ -124,7 +130,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   const padding = options.padding ?? 60;
   const image = imageLayout(bounds, width, padding, !!options.caption);
   const { width: imageWidth, height, contentHeight: contentAreaHeight } = image;
-  const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, width / 2 - 0.5)) : 0;
+  const { padding: safePadding } = safeImageSize(width, padding);
   // 赛道只画在上方的内容区，caption 占底部一条。若把相机按完整高度居中，
   // 赛道底部会压到 caption 上，所以绘制用「扣掉 caption」的虚拟画布高度。
   const size = { width: imageWidth, height: contentAreaHeight };
