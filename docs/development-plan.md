@@ -495,3 +495,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S436. 导出文件名去掉末尾点与空格：Windows 会静默裁掉文件名末尾的点和空格，导致下载名与赛道名不一致、.contrib 保留名绕过也可能失效；现在清理后统一去除末尾点空格并保留前导点，8 项文件名测试通过。
 - [x] S437. data URL 下载复用安全点击封装：downloadDataUrl 直接 click 后立即 remove，若浏览器拦截导致 click 抛错，临时 <a> 会永久留在 DOM；现在与 downloadBlob 共用 try/finally 封装，异常时也清理节点，新增回归，3 项下载测试通过。
 - [x] S438. 2D 相机防御非有限参数：fitCamera 传入非有限 maxScale 会算出 NaN 缩放，panCamera 传入非有限拖动量会把 NaN 写进相机中心；现在 maxScale 回退默认上限、非法拖动直接保留原相机，新增回归，10 项相机测试通过。
+- [x] S439. 高度着色防御非有限高度：heightBandIndex(NaN) 会落到封顶档、heightColor(NaN) 会算出黑色字符串，污染渲染与图例；现在非有限高度统一按地面处理并走现有边界短路，新增回归，8 项高度色测试通过。

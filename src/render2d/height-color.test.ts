@@ -36,6 +36,13 @@ describe("高度着色", () => {
     expect(heightColor(-20)).toBe(heightColor(0));
   });
 
+  it("非有限高度按地面处理，不产生黑色或封顶色", () => {
+    for (const z of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(heightBandIndex(z)).toBe(0);
+      expect(heightColor(z)).toBe(heightColor(0));
+    }
+  });
+
   it("每档都有自己的颜色，图例与档位一一对应", () => {
     expect(new Set(HEIGHT_BANDS.map((band) => band.color)).size).toBe(HEIGHT_BANDS.length);
   });

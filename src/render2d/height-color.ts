@@ -64,6 +64,7 @@ function hexToRgb(hex: string): [number, number, number] {
 
 /** 高度所在档位的序号；低于地面的高度按地面处理 */
 export function heightBandIndex(z: number): number {
+  if (!Number.isFinite(z)) return 0;
   const count = HEIGHT_BANDS.length;
   for (let index = 0; index < count; index++) {
     if (z <= HEIGHT_BANDS[index]!.max) return Math.max(0, index);
@@ -78,6 +79,7 @@ export function heightBandIndex(z: number): number {
 const HEIGHT_COLOR_CACHE_LIMIT = 2048;
 const heightColorCache = new Map<number, string>();
 export function heightColor(z: number): string {
+  if (!Number.isFinite(z)) return FIRST_STOP.color;
   // 地面以下与色带顶端是两个常量区间，先于缓存判断直接返回，避免大量边界高度反复查缓存。
   if (z <= FIRST_STOP.z) return FIRST_STOP.color;
   if (z >= LAST_STOP.z) return LAST_STOP.color;
