@@ -41,7 +41,17 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
     byKey = new Map();
     lodCache.set(visual, byKey);
   }
-  const faces = Array.isArray(visual.faces) ? visual.faces as KLVisualFace[] : [];
+  const sourceFaces: unknown[] = Array.isArray(visual.faces) ? visual.faces : [];
+  // 面列表可能来自导入/损坏场景；空项与非对象项不能参与类型分类，
+  // 否则超限简化路径在读取 face.type 时会中断整个预览渲染。
+  // 全部有效时保留原数组引用，维持未超限场景直接复用原对象的语义。
+  let faces = sourceFaces as KLVisualFace[];
+  for (let index = 0; index < sourceFaces.length; index++) {
+    const face = sourceFaces[index];
+    if (face && typeof face === "object") continue;
+    faces = sourceFaces.filter((item) => item != null && typeof item === "object") as KLVisualFace[];
+    break;
+  }
   if (faces.length <= maxFaces) {
     const normalized = faces === visual.faces ? visual : { ...visual, faces };
     byKey.set(cacheKey, normalized);
