@@ -274,6 +274,17 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("motorForce 对损坏的动力参数按缺省值处理，不产生 NaN 动力", () => {
+    for (const field of ["maxSpeed", "engineForce", "stallForce"] as const) {
+      for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+        const params = { ...DEFAULT_PHYSICS_PARAMS, [field]: bad };
+        expect(() => motorForce(params, 1, true)).not.toThrow();
+        const force = motorForce(params, 1, true);
+        expect(Number.isFinite(force)).toBe(true);
+      }
+    }
+  });
+
   it("stepDynamics 对非有限横向速度按零滑移处理", () => {
     const expected = stepDynamics({
       forwardSpeed: 2, lateralSpeed: 0, yawRate: 0.2, wheelbase: 0.09,
