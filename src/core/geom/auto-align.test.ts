@@ -233,4 +233,12 @@ describe("赛道自动对齐", () => {
       expect(() => autoAlignTrack(input)).not.toThrow();
     }
   });
+
+  it("tolerates a malformed free container on pieces", () => {
+    for (const free of [42, "bad", true, {}, []]) {
+      const bad = { ...createPiece("straight-full", { free: { x: 64, y: 3, heading: 10 } }), free } as never;
+      const input = { ...createTrack(), pieces: [createPiece("start"), bad] };
+      expect(() => autoAlignTrack(input)).not.toThrow();
+    }
+  });
 });

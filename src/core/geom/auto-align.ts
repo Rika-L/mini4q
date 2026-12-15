@@ -340,8 +340,14 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
     a.length < bestItems.length ||
     (a.length === bestItems.length && gapSum(a) < bestGapSum - 1e-3);
   /** 用量化后的自由位姿标识状态，阻止两块模块互相追逐时陷入死循环 */
-  const pieceSignature = (piece: Track["pieces"][number]) =>
-    piece.free ? `${piece.free.x.toFixed(2)},${piece.free.y.toFixed(2)},${piece.free.heading.toFixed(2)}` : "-";
+  const pieceSignature = (piece: Track["pieces"][number]) => {
+    // 自由位姿可能来自未净化的持久化/导入状态；非对象或坐标损坏时按「无有效位姿」处理，
+    // 避免 toFixed 抛错中断自动对齐。
+    const free = piece.free;
+    if (!free || typeof free !== "object") return "-";
+    const coord = (value: number) => Number.isFinite(value) ? value.toFixed(2) : "-";
+    return `${coord(free.x)},${coord(free.y)},${coord(free.heading)}`;
+  };
   const signatureOf = (parts: string[]) => parts.join("|");
   // 每步只有一块模块被 updatePiece 改写，维护逐块签名缓存，候选判重不必重算整条赛道。
   const signatureParts: string[] = new Array(next.pieces.length);
