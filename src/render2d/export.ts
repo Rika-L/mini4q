@@ -53,8 +53,11 @@ function safeImageSize(width: number, padding: number): { width: number; padding
  * 导出取景边界：江门渲染器用标准平面足迹（PLAN_CATALOG）绘制，部分模块的
  * 实际占地大于核心几何 bounds。取两者并集，避免赛道底部/右侧被画布裁掉。
  */
-function renderedBounds(layout: TrackLayout) {
+export function renderedBounds(layout: TrackLayout) {
   const core = layout.stats.bounds;
+  const coreFinite = Number.isFinite(core.minX) && Number.isFinite(core.maxX)
+    && Number.isFinite(core.minY) && Number.isFinite(core.maxY);
+  const fallback = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
   try {
     const klLayout = getPlanLayout(layout);
     let minX = Infinity;
@@ -75,15 +78,15 @@ function renderedBounds(layout: TrackLayout) {
         maxY = Math.max(maxY, y);
       }
     }
-    if (!Number.isFinite(minX) || !Number.isFinite(minY)) return core;
+    if (!Number.isFinite(minX) || !Number.isFinite(minY)) return coreFinite ? core : fallback;
     return {
-      minX: Math.min(core.minX, minX),
-      maxX: Math.max(core.maxX, maxX),
-      minY: Math.min(core.minY, minY),
-      maxY: Math.max(core.maxY, maxY),
+      minX: coreFinite ? Math.min(core.minX, minX) : minX,
+      maxX: coreFinite ? Math.max(core.maxX, maxX) : maxX,
+      minY: coreFinite ? Math.min(core.minY, minY) : minY,
+      maxY: coreFinite ? Math.max(core.maxY, maxY) : maxY,
     };
   } catch {
-    return core;
+    return coreFinite ? core : fallback;
   }
 }
 
