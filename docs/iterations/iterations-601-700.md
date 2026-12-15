@@ -1,3 +1,4 @@
+- [x] S630. 部署 basePath 规范化尾斜杠：NEXT_PUBLIC_BASE_PATH 若配成 /mini4q/// 或 /，原实现只剥一个尾斜杠，会生成以 // 开头的协议相对链接、静态站点指向外部主机；剥掉全部尾斜杠并把裸 / 归一为空串，补 2 项测试，8 项 base path 测试与 tsc 通过。
 - [x] S627. 离散选中防御越界有限下标：extraSelectedUids 只检查 Number.isInteger，持久化的越界下标（如 999）会读到 pieces 之外的 undefined 并在 .uid 处抛错；补 0≤index<length 范围校验与回归，8 项选择测试通过。
 - [x] S628. 固定视角取景防御非法视口：drawFixedView 内联取景公式且与另两个预览重复，非法尺寸/dpr 会让 setTransform 与坐标变 NaN；复用 fitProjection 并钳制视口/dpr，13 文件 119 项 render3d 测试通过。
 - [x] S629. 标签布局矩形相交判断合一：blockedBy 内联一份带 padding 的矩形相交逻辑，与导出的 intersects helper 重复且易漂移；intersects 增加可选 padding 参数并让 blockedBy 复用，12 项标签测试通过。

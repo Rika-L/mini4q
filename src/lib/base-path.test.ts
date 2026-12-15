@@ -55,6 +55,18 @@ describe("withBasePath", () => {
     expect(withBasePath("https://example.com/simulator")).toBe("https://example.com/simulator");
   });
 
+  it("normalizes multiple trailing slashes", async () => {
+    process.env.NEXT_PUBLIC_BASE_PATH = "/mini4q///";
+    const withSlashes = await loadWithBasePath();
+    expect(withSlashes("/editor")).toBe("/mini4q/editor.html");
+  });
+
+  it("normalizes a bare slash base to no base path", async () => {
+    process.env.NEXT_PUBLIC_BASE_PATH = "/";
+    const bare = await loadWithBasePath();
+    expect(bare("/editor")).toBe("/editor");
+  });
+
   it("normalizes a bare base path to the site root", async () => {
     const withBasePath = await loadWithBasePath();
     expect(withBasePath("/mini4q")).toBe("/mini4q/");

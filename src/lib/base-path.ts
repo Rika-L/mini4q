@@ -3,7 +3,10 @@
  * next/link 会自动应用 basePath，但站内普通 <a> 和原生 <img src> 不会，
  * 因此统一用这个 helper 给根相对路径补前缀。
  */
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/\/$/, "") ?? "";
+// 部署配置可能带多个尾斜杠或只填 "/"，逐一剥到规范的 "/xxx" 或空串，
+// 否则会生成以 "//" 开头的协议相对链接，在静态站点里指向外部主机。
+const RAW_BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const BASE_PATH = RAW_BASE_PATH.replace(/\/+$/, "");
 
 /**
  * 给站内根相对路径补上部署子路径；外部链接和已经是子路径的地址原样返回。
