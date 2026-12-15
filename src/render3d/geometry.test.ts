@@ -213,6 +213,16 @@ describe("3D 配色", () => {
     }
   });
 
+  it("家族色模式对损坏的 tone 回退有效颜色，不返回 undefined 或原型链成员", () => {
+    const def = { id: "straight-full", height: { kind: "flat" } } as never;
+    for (const bad of [null, undefined, 42, "bad", {}, "constructor"]) {
+      const color = roadColor(def, bad as never, "family", 0, 1, 0, 5);
+      expect(typeof color).toBe("string");
+      expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+    expect(roadColor(def, "slope" as never, "family", 0, 1, 0, 5)).toBe("#fde68a");
+  });
+
   it("平路始终米白，坡道从米白渐变到黄色", () => {
     const flat = facesOfTrack("start", "straight-full");
     const straight = facesOf("road", flat.faces).filter((face) => face.pieceUid === flat.layout.pieces[1]!.piece.uid);

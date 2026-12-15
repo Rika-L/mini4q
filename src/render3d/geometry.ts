@@ -225,7 +225,10 @@ export function roadColor(
   const heightKind: unknown = def?.height?.kind;
   // 起点彩虹是语义标识，与 Canvas 一致：家族色模式也不覆盖
   if (isStartPiece(id)) return startLaneColor(lane, laneCount);
-  if (mode === "family") return TONE_FILL[tone];
+  // tone 可能来自损坏的导入数据；直接索引会返回 undefined，原型链键甚至取出函数。
+  if (mode === "family") {
+    return Object.prototype.hasOwnProperty.call(TONE_FILL, tone) ? TONE_FILL[tone as PieceTone]! : TONE_FILL.base;
+  }
   if (heightKind === "drop") return CLIFF_RED;
   if (peakMm <= 0) return BASE_COLOR;
   const family = tone === "slope" || tone === "bank" ? "yellow" : id === "rainbow-changer" ? "purple" : null;
