@@ -66,6 +66,13 @@ describe("isParamsModified", () => {
     expect(isParamsModified({ ...DEFAULT_PHYSICS_PARAMS, maxSpeed: 2 })).toBe(true);
     expect(isParamsModified({ ...DEFAULT_PHYSICS_PARAMS, massKg: DEFAULT_PHYSICS_PARAMS.massKg + 0.01 })).toBe(true);
   });
+
+  it("畸形 params 不抛错，按未修改处理", () => {
+    for (const bad of [null, undefined, 42, [], "bad"]) {
+      expect(() => isParamsModified(bad as never)).not.toThrow();
+      expect(isParamsModified(bad as never)).toBe(false);
+    }
+  });
 });
 
 describe("modifiedParamKeys", () => {
@@ -76,5 +83,12 @@ describe("modifiedParamKeys", () => {
   it("列出所有偏离默认值的键", () => {
     expect(modifiedParamKeys({ ...DEFAULT_PHYSICS_PARAMS, maxSpeed: 5, engineForce: 3 }))
       .toEqual(["engineForce", "maxSpeed"]);
+  });
+
+  it("畸形 params 不抛错，返回空列表", () => {
+    for (const bad of [null, undefined, 42, [], "bad"]) {
+      expect(() => modifiedParamKeys(bad as never)).not.toThrow();
+      expect(modifiedParamKeys(bad as never)).toEqual([]);
+    }
   });
 });

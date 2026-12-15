@@ -38,6 +38,7 @@ export function parsePhysicsParams(text: string): Partial<PhysicsParams> {
 
 /** 调参是否与默认值不同（逐项比较，供 UI 标记「已调校」）。 */
 export function isParamsModified(params: PhysicsParams): boolean {
+  if (!params || typeof params !== "object" || Array.isArray(params)) return false;
   for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>) {
     if (params[key] !== DEFAULT_PHYSICS_PARAMS[key]) return true;
   }
@@ -47,6 +48,7 @@ export function isParamsModified(params: PhysicsParams): boolean {
 /** 返回所有偏离默认值的参数键，供 UI 高亮具体调过的滑块。 */
 export function modifiedParamKeys(params: PhysicsParams): Array<keyof PhysicsParams> {
   const keys: Array<keyof PhysicsParams> = [];
+  if (!params || typeof params !== "object" || Array.isArray(params)) return keys;
   for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>) {
     if (params[key] !== DEFAULT_PHYSICS_PARAMS[key]) keys.push(key);
   }
