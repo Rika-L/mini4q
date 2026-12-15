@@ -45,6 +45,14 @@ describe("导出图片底部说明字号", () => {
       expect(fitCaptionFont(ctx, "说明", width, font).size).toBeGreaterThanOrEqual(14);
     }
   });
+
+  it("测量宽度为非有限值时保持默认字号，不因 NaN 比较误缩到最小字号", () => {
+    const ctx = {
+      font: "",
+      measureText: () => ({ width: Number.NaN }),
+    } as unknown as CanvasRenderingContext2D;
+    expect(fitCaptionFont(ctx, "说明", 800, font).size).toBe(28);
+  });
 });
 
 describe("导出画布的内容区与说明区分段", () => {

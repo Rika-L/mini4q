@@ -133,7 +133,10 @@ export function fitCaptionFont(ctx: CanvasRenderingContext2D, text: string, maxW
   let size = 28;
   while (size > 14) {
     ctx.font = `600 ${size}px ${fontFamily}`;
-    if (ctx.measureText(text).width <= safeWidth) break;
+    // 测量宽度可能来自损坏的 Canvas/外部 measureText；非有限值无法说明文本超宽，
+    // 不能让 NaN <= safeWidth 恒为 false 把字号误压到下限。
+    const measured = ctx.measureText(text).width;
+    if (!Number.isFinite(measured) || measured <= safeWidth) break;
     size -= 2;
   }
   ctx.font = `600 ${size}px ${fontFamily}`;
