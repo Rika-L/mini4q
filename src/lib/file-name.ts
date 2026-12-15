@@ -22,7 +22,9 @@ export function safeFileName(name: string): string {
   const cleaned = name.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/[\\/:*?"<>|]+/g, "_").trim().replace(/[. ]+$/g, "");
   if (!cleaned) return "赛道";
   // 保留名前面加下划线，既不改变可读性也不会触发系统保留字解析
-  return WINDOWS_RESERVED.test(cleaned) ? `_${cleaned}` : cleaned;
+  // Windows 会忽略点号前的空格，"CON .txt" 仍指向保留设备 CON。
+  const reservedBase = cleaned.replace(/ +(?=\.)/, "");
+  return WINDOWS_RESERVED.test(reservedBase) ? `_${cleaned}` : cleaned;
 }
 
 /** 日期时间的简短显示，如「12-08 18:30」 */
