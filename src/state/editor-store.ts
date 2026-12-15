@@ -1268,7 +1268,7 @@ export const useEditorStore = create<EditorState>()(
         const reversible = (uid: string) => {
           const piece = current.pieces.find((p) => p.uid === uid);
           const kind = piece ? getPieceDef(piece.defId)?.height.kind : undefined;
-          return kind === "profile" || kind === "slope";
+          return kind !== undefined && kind !== "flat";
         };
         const indices = get().selectedIndices();
         if (indices.length > 1) {
