@@ -171,5 +171,8 @@ export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
 export function sparklineSummary(samples: number[]): string {
   const validCount = countFiniteSamples(samples);
   if (validCount === 0) return "速度曲线，暂无采样";
-  return `速度曲线，最近 ${validCount} 个采样，最高 ${peakSpeed(samples).toFixed(0)} 公里每小时，平均 ${windowAverage(samples).toFixed(0)} 公里每小时，整体${speedTrend(samples)}`;
+  // 与 HUD 文案统一走定点格式化：极大有限值钳到可靠范围，避免无障碍文本出现科学计数法。
+  const peak = formatSample(peakSpeed(samples), 0, "0");
+  const average = formatSample(windowAverage(samples), 0, "0");
+  return `速度曲线，最近 ${validCount} 个采样，最高 ${peak} 公里每小时，平均 ${average} 公里每小时，整体${speedTrend(samples)}`;
 }

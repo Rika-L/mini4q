@@ -270,6 +270,13 @@ describe("sparklineSummary", () => {
     expect(sparklineSummary([30, 20, 10])).toContain("整体下降");
     expect(sparklineSummary([20, 21, 20])).toContain("整体持平");
   });
+
+  it("极大有限采样在无障碍摘要中保持定点格式，不出现科学计数法", () => {
+    const summary = sparklineSummary([Number.MAX_VALUE, Number.MAX_VALUE]);
+    expect(summary).not.toMatch(/e[+-]/i);
+    expect(summary).toMatch(/最高 \d+/);
+    expect(summary).toMatch(/平均 \d+/);
+  });
 });
 
 describe("speedTrend", () => {
