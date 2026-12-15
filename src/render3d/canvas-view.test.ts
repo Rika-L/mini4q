@@ -9,6 +9,7 @@ import {
   normalizeCanvasYaw,
   panCanvasViewport,
   updatePointerRecord,
+  wheelZoomFactor,
   zoomCanvasViewport,
 } from "./canvas-view";
 
@@ -48,6 +49,13 @@ describe("Canvas 自由视角", () => {
 
   it("拖动旋转灵敏度约为每像素 0.23 度", () => {
     expect((CANVAS_YAW_DRAG_SCALE * 180) / Math.PI).toBeCloseTo(0.229, 3);
+  });
+
+  it("滚轮非法 delta 不改变缩放，正常 delta 上滚放大下滚缩小", () => {
+    expect(wheelZoomFactor(Number.NaN)).toBe(1);
+    expect(wheelZoomFactor(Number.POSITIVE_INFINITY)).toBe(1);
+    expect(wheelZoomFactor(-120)).toBeGreaterThan(1);
+    expect(wheelZoomFactor(120)).toBeLessThan(1);
   });
 
   it("原地更新指针时仍返回相对上一帧的位移", () => {

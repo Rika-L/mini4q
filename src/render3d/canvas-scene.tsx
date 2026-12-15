@@ -13,6 +13,7 @@ import {
   normalizeCanvasYaw,
   panCanvasViewport,
   updatePointerRecord,
+  wheelZoomFactor,
   zoomCanvasViewport,
   type CanvasFreeView,
 } from "./canvas-view";
@@ -333,7 +334,7 @@ export function CanvasTrackScene({ layout, selectedUid, selectedUids, showLabels
       // 首帧渲染前缓存还是 0，此时才现场测量一次。
       const rect = rectRef.current.width > 0 ? rectRef.current : measure();
       const view = viewRef.current;
-      const nextZoom = clampCanvasZoom(view.zoom * Math.exp(-event.deltaY * 0.0015));
+      const nextZoom = clampCanvasZoom(view.zoom * wheelZoomFactor(event.deltaY));
       view.viewport = zoomCanvasViewport(
         rect.width,
         rect.height,
