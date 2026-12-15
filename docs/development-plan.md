@@ -1,3 +1,4 @@
+- [x] S588. 改名取消标志防残留：赛道名输入 Esc 后设取消标志依赖 blur 消费，若浏览器未触发 blur 标志会残留并吞掉下次正常提交；在 onChange 时清除标志，tsc 通过。
 - [x] S587. 快捷键说明同步 Esc 取消改名：S563 给赛道名输入加了 Esc 放弃修改，但快捷键帮助表与 use-editor-shortcuts 注释仍只写「取消选中」，用户看不到该能力；同步两处文案，tsc 与 22 项快捷键测试通过。
 - [x] S586. 图片保存防御缺失 matchMedia：saveTrackImage 直接调 window.matchMedia 判断触摸设备，内嵌 WebView 若不实现该 API 会抛错让整张图片保存失败；加 typeof 检查退化为下载路径，tsc 与 8 项图片/分享测试通过。
 - [x] S585. 剪贴板兼容 iOS Safari：execCommand 回退路径只调 textarea.select()，iOS Safari 部分版本不认隐式选区会复制空内容；补 setSelectionRange 显式选区（不支持时静默跳过），5 项剪贴板测试与 tsc 通过。

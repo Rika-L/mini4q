@@ -171,7 +171,11 @@ function TrackNameInput() {
       maxLength={40}
       aria-label="赛道名称"
       className="h-7 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-sm font-semibold outline-none hover:border-border focus:border-ring focus:ring-3 focus:ring-ring/50"
-      onChange={(event) => setName(event.target.value)}
+      onChange={(event) => {
+        // Esc 后若浏览器未触发 blur，残留的取消标志会吞掉下次提交；任何新输入都清除它
+        cancelled.current = false;
+        setName(event.target.value);
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
