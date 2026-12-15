@@ -67,6 +67,14 @@ describe("绘制耗时滑窗", () => {
     reportFrameIntervals([16, -1, 17]);
     expect(usePerfStore.getState()).toBe(before);
   });
+
+  it("单次绘制耗时非法时忽略，不污染滑窗", () => {
+    recordDraw(10, "2d");
+    const before = usePerfStore.getState();
+    for (const ms of [Number.NaN, Number.POSITIVE_INFINITY, -1]) recordDraw(ms, "2d");
+    expect(usePerfStore.getState()).toBe(before);
+    expect(Number.isFinite(usePerfStore.getState().avgDrawMs)).toBe(true);
+  });
 });
 
 describe("measurePrepare", () => {

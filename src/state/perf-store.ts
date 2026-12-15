@@ -135,6 +135,7 @@ export const usePerfStore = create<PerfState>((set) => ({
 
   pushDraw: (drawMs, viewMode) =>
     set((state) => {
+      if (!Number.isFinite(drawMs) || drawMs < 0) return state;
       if (drawRingCount < FRAME_WINDOW) {
         drawRing[drawRingStart + drawRingCount] = drawMs;
         drawRingCount++;

@@ -520,3 +520,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S461. 复制回退清理临时节点：copyText 的兼容路径在 try 之外调用 textarea.select()，若它抛错，临时节点会永久留在 DOM 且原焦点不恢复；现在 select 与 execCommand 一并放进 try/finally 清理，4 项复制测试通过。
 - [x] S462. 自由吸附防御非法网格间距：snapFreePose 对 NaN/Infinity/负数 grid 会用 Math.round(value/grid)*grid 算出 NaN 位姿并破坏布局；现在非法间距退化为不吸附网格（保留原始坐标），新增回归，17 项吸附测试通过。
 - [x] S463. 标签布局防御非有限坐标：layoutLabels 对 NaN/Infinity 的 target 或 outward 会算出 NaN 矩形并画出异常标签；现在跳过非法标签项、保留合法项，新增回归，8 项标签测试通过。
+- [x] S464. 绘制耗时滑窗防御非法值：pushDraw 收到 NaN/Infinity/负耗时会写进循环缓冲，均值与 P95 变成 NaN 且长期无法恢复；现在非法单次耗时直接忽略，8 项性能 store 测试通过。
