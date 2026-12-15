@@ -1,3 +1,4 @@
+- [x] S549. 图片图注清洗赛道名：imageCaption 直接拼接原始名称，旧数据里的换行/零宽字符会破坏导出的单行图注；复用 sanitizeTrackName 清洗并给空名回退「未命名赛道」，5 项图注测试与 tsc 通过。
 - [x] S548. 选择下标钳制共享化并防御非有限值：selectRelative/selectRangeByIndex 直接 round 持久化选区下标，NaN 会让 selectedUid 取到 undefined.uid 抛错；抽出 clampPieceIndex 统一钳制并把 head 先钳制再加步长，33 项多选测试与 tsc 通过。
 - [x] S547. 模拟器快捷键拒绝 Shift：文档声明「不带修饰键」但 mods 只校验 ctrl/meta/alt，Shift+P 仍触发播放切换且会改写大小写；把 shift 纳入修饰键校验并补回归，5 项快捷键测试与 tsc 通过。
 - [x] S546. 速度曲线导出文件名带赛道名：不同赛道导出的 CSV 都叫「速度曲线.csv」，下载目录里互相覆盖无法离线对比；新增 speedCsvFileName 复用 safeFileName 清理并带赛道名，控制栏传入当前赛道，9 项导出测试与 tsc 通过。

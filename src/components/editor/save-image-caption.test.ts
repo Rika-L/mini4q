@@ -31,4 +31,12 @@ describe("imageCaption", () => {
     expect(caption).toContain("场地 0.00 × 6.00 m");
     expect(caption).not.toContain("-");
   });
+
+  it("赛道名中的控制字符被清洗，空名称回退到占位文案", () => {
+    const dirty = "测试\n赛道\u200b\r\t";
+    const caption = imageCaption(dirty, stats);
+    expect(caption).toBe("测试赛道 · 5 个模块 · 总长 12.35 m · 场地 8.00 × 6.00 m");
+    expect(caption).not.toMatch(/[\r\n\t]/u);
+    expect(imageCaption("   \u200b ", stats)).toContain("未命名赛道");
+  });
 });
