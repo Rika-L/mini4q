@@ -1,3 +1,6 @@
+- [x] S680. 模块字形剖面防御非有限高度：piece-glyph 内联兼容字形剖面计算，非有限参数/采样或短采样数组会生成 NaN/Infinity 的 SVG 坐标；抽出共享 helper 统一回退 0、处理越界，补 148 项组件测试与 tsc 通过。
+- [x] S679. 路面坐标系防御非有限航向：surfaceFrame 的前向向量由 heading 计算，NaN/Infinity 航向会污染坡度、横向坡度与法线投影；非有限前向分量回退 0，补 65 项物理测试与 tsc 通过。
+- [x] S678. 多边形包含判定拒绝非有限坐标：pointInPolygon 遇到 NaN/Infinity 的点或顶点时射线法交点计算不稳定、可能误判命中；与折线距离防护口径一致直接返回 false，补 17 项几何测试与 tsc 通过。
 - [x] S677. 标签布局忽略非有限障碍物：layoutLabels 把含 NaN/Infinity 坐标或尺寸的障碍物参与相交判定，intersects 全返回 false 使标签穿过有效障碍；放置前过滤非法障碍、保留有效顺序，补 40 项 render2d 测试与 tsc 通过。
 - [x] S676. 协议相对链接不叠加站点子路径：withBasePath 把 //cdn.example.com 当作站内根相对路径，错误生成 /mini4q//cdn...；协议相对 URL 视为外链原样返回，补 9 项 base path 测试与 tsc 通过。
 - [x] S675. 赛道搜索防御损坏记录字段：track-filter 搜索索引直接拼接 name/updatedAt，损坏记录里的 null/undefined/数字会让搜索异常；非字符串字段回退空串，补 6 项筛选测试与 tsc 通过。
