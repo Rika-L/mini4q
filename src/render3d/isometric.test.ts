@@ -34,6 +34,15 @@ describe("固定视角投影", () => {
     expect(sortFaces([paint, road])).toEqual([1, 0]);
   });
 
+  it("unknown face type keeps depths finite and does not poison the sort", () => {
+    const far = face("road", 0);
+    const near = face("road", 1);
+    const unknown: Face = { ...face("road", 0.5), type: "???" as Face["type"] };
+    const order = sortFaces([near, unknown, far]);
+    expect(new Set(order)).toEqual(new Set([0, 1, 2]));
+    expect(order).toEqual([2, 1, 0]);
+  });
+
   it("取景：整组点落进画布并居中", () => {
     const fit = fitProjection([{ x: 0, y: 0 }, { x: 10, y: 20 }], 110, 140, 5);
     expect(fit.scale).toBeCloseTo(6.5);
