@@ -22,4 +22,16 @@ describe("speed sparkline helpers", () => {
     expect(peakSpeed([-5, 12, 7])).toBe(12);
     expect(MIN_SPARKLINE_SAMPLES).toBe(2);
   });
+
+  it("ignores non-finite samples when computing the scale and peak", () => {
+    const scale = sparklineScale([Number.NaN, 42, Number.POSITIVE_INFINITY], 320);
+    expect(scale.max).toBe(42);
+    expect(peakSpeed([Number.NaN, 12, Number.POSITIVE_INFINITY])).toBe(12);
+  });
+
+  it("clamps plotted values inside the viewBox height", () => {
+    expect(sparklinePoint(0, -10, 32, 20, 10).y).toBe(31);
+    expect(sparklinePoint(0, 100, 32, 20, 10).y).toBe(1);
+    expect(sparklinePoint(0, Number.NaN, 32, 20, 10).y).toBe(31);
+  });
 });
