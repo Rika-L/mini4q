@@ -60,6 +60,29 @@ describe("赛道几何求解", () => {
     }
   });
 
+  it("端口定义损坏的自定义定义按不支持模块处理", () => {
+    const [baseId, base] = Object.entries(catalog).find(([, def]) => (def.laneCounts as number[] | undefined)?.includes(5))!;
+    const patches = [
+      { inlet: null },
+      { outlet: null },
+      { inlet: { ...base.inlet, x: Number.NaN } },
+      { outlet: { ...base.outlet, heading: Number.POSITIVE_INFINITY } },
+      { inlet: { ...base.inlet, heading: undefined } },
+    ];
+    for (const patch of patches) {
+      const def = { ...base, ...patch } as never;
+      const customDefinitions = { [baseId]: def };
+      const input = {
+        laneCount: 5,
+        modules: [{ id: "m1", catalogId: baseId, x: 0, y: 0, rotation: 0 }],
+        customDefinitions,
+      };
+      expect(() => solveTrackLayoutTS(input)).not.toThrow();
+      expect(solveTrackLayoutTS(input).status).toBe("broken");
+      expect(solveTrackLayoutTS(input).issues).toContainEqual({ code: "unsupported-module", moduleIds: ["m1"] });
+    }
+  });
+
   it("损坏的 laneMap 按恒等映射处理，不中断连接判断", () => {
     const [baseId, base] = Object.entries(catalog).find(([, def]) => (def.laneCounts as number[] | undefined)?.includes(5))!;
     for (const laneMap of [null, 42, "all", { length: 5 }, [9]]) {

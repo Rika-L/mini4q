@@ -140,6 +140,11 @@ const pitchesMatch = (a: KLPoint, ownPort: PortName, b: KLPoint, otherPort: Port
 const connectionDirection = (from: KLModuleInput, port: PortName): PortName =>
   from.portsReversed ? (port === "inlet" ? "outlet" : "inlet") : port;
 
+/** 端口坐标与朝向必须有限：求解器直接用它们做变换、法线与连接判定。 */
+const validPort = (port: KLCatalogDef["inlet"] | undefined): boolean =>
+  Boolean(port) && typeof port === "object"
+  && Number.isFinite(port.x) && Number.isFinite(port.y) && Number.isFinite(port.heading);
+
 function boundsOf(module: KLLayout["modules"][number]) {
   let minX = Infinity;
   let minY = Infinity;
@@ -215,7 +220,7 @@ export function solveTrackLayoutTS(
     const elevationValid = Array.isArray(def.elevation) && def.elevation.length >= 2
       && def.elevation.every((point) => point && typeof point === "object"
         && Number.isFinite(point.t) && Number.isFinite(point.z));
-    if (!localPathValid || !elevationValid) {
+    if (!localPathValid || !elevationValid || !validPort(def.inlet) || !validPort(def.outlet)) {
       layout.issues.push({ code: "unsupported-module", moduleIds: moduleInput.id ? [moduleInput.id] : [] });
       layout.status = "broken";
       return layout;
