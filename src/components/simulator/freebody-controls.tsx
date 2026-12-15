@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { cn } from "@/lib/utils";
+import { copyText } from "@/lib/copy-text";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 
@@ -66,17 +67,13 @@ export function FreeBodyControls() {
   }, []);
 
   const copyParams = async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(params, null, 2));
-      setCopied(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopied(false);
-        copyTimerRef.current = null;
-      }, 1500);
-    } catch {
+    if (!(await copyText(JSON.stringify(params, null, 2)))) return;
+    setCopied(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
       setCopied(false);
-    }
+      copyTimerRef.current = null;
+    }, 1500);
   };
 
   const modes: Array<{ value: SimCameraMode; label: string }> = [
