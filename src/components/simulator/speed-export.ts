@@ -3,7 +3,8 @@ import type { SpeedMarker } from "@/state/sim-freebody-store";
 /** CSV 单元格转义：含逗号/引号/换行时加引号，并阻止表格软件把首字符当公式。 */
 export function escapeCsvCell(value: string): string {
   // 公式防护必须先于加引号：否则 "=cmd,x" 加引号后以 " 开头，绕过检测。
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  // 同时跳过前导空白：表格软件会忽略它们再解析公式。
+  const safe = /^\s*[=+\-@]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 

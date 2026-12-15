@@ -36,6 +36,8 @@ describe("speedHistoryCsv", () => {
     expect(escapeCsvCell("=SUM(1+1)")).toBe("'=SUM(1+1)");
     expect(escapeCsvCell("@外部链接")).toBe("'@外部链接");
     expect(escapeCsvCell("=cmd,x")).toBe('"\'=cmd,x"');
+    expect(escapeCsvCell("  =SUM(1+1)")).toBe("'  =SUM(1+1)");
+    expect(escapeCsvCell("\t@外部链接")).toBe("'\t@外部链接");
   });
 
   it("事件类型中的逗号不会破坏导出的列结构", () => {
