@@ -1,0 +1,1 @@
+- [x] S601. angleDelta 角度差合一：sim3d/vehicle 与 camera-follow 各写一份最短角差，vehicle 版未防非有限输入、跨多圈算法也不同；抽出 lib/angle 统一实现（非有限回退 0）并补边界测试，105 项相关测试与 tsc 通过。

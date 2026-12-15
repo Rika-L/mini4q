@@ -1,14 +1,7 @@
 import { clamp } from "@/lib/math";
+import { angleDelta } from "@/lib/angle";
 
-const TWO_PI = Math.PI * 2;
-
-export function angleDelta(from: number, to: number): number {
-  if (!Number.isFinite(from) || !Number.isFinite(to)) return 0;
-  const raw = ((((to - from) % TWO_PI) + Math.PI * 3) % TWO_PI) - Math.PI;
-  if (raw > Math.PI) return raw - TWO_PI;
-  if (raw < -Math.PI) return raw + TWO_PI;
-  return raw;
-}
+export { angleDelta };
 
 /** Exponential smoothing that is stable when the frame rate changes. */
 export function smoothFactor(delta: number, timeConstant: number): number {

@@ -10,6 +10,7 @@ import {
 } from "./freebody-types";
 import { stepDynamics, surfaceFrame, type DynamicsInput, type DynamicsOutput, type SurfaceFrame } from "./vehicle-dynamics";
 import { clamp } from "@/lib/math";
+import { angleDelta } from "@/lib/angle";
 
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
@@ -88,15 +89,6 @@ const dynamicsOutputScratch: DynamicsOutput = {
 
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
-
-const TAU = Math.PI * 2;
-
-function angleDelta(from: number, to: number): number {
-  let delta = (to - from) % TAU;
-  if (delta > Math.PI) delta -= TAU;
-  if (delta < -Math.PI) delta += TAU;
-  return delta;
-}
 
 /**
  * Vertical velocity needed to keep the wheels on a sloped road. Both the

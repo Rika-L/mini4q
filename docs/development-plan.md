@@ -1,3 +1,4 @@
+- [x] S601. angleDelta 角度差合一：sim3d/vehicle 与 camera-follow 各写一份最短角差，vehicle 版未防非有限输入、跨多圈算法也不同；抽出 lib/angle 统一实现（非有限回退 0）并补边界测试，105 项相关测试与 tsc 通过。
 - [x] S600. 起跑线箭头纯几何补回归：startArrow 的线性映射与高度插值、clipRoadToArrow 的内外裁剪/边界交点/反向顶点顺序均无测试，新建 start-arrow.test.ts 锁定 5 项行为，5 项测试与 tsc 通过。
 - [x] S599. clamp 工具函数合一：sim3d/vehicle、vehicle-dynamics、camera-follow、render3d/visual-geometry、jiangmen/colors、road-print 等 6+ 处各写一份 clamp/clamp01；抽出 lib/math 共享 clamp/clamp01，color 的 clamp01 并入并补工具测试，142 项相关测试与 tsc 通过。
 - [x] S598. 颜色工具函数合一：render3d/geometry 与 render2d/height-color 各写一份 byteToHex/hexToRgb，改取色实现时易漂移；抽出 lib/color 共享 clamp01/byteToHex/hexToRgb 并补工具测试，29 项相关测试与 tsc 通过。
