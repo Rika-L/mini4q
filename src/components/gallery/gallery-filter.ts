@@ -16,7 +16,8 @@ export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needl
   return defs.filter((def) => {
     if (filter !== "all" && def.category !== filter) return false;
     if (!normalized) return true;
-    return (searchIndex.get(def.id) ?? "").includes(normalized);
+    const indexed = searchIndex.get(def.id);
+    return typeof indexed === "string" && indexed.includes(normalized);
   });
 }
 
@@ -26,7 +27,8 @@ export function countGalleryFilters(defs: PieceDef[], needle: string, searchInde
   const normalized = needle.trim().toLocaleLowerCase();
   for (let index = 0; index < defs.length; index++) {
     const def = defs[index]!;
-    if (normalized && !(searchIndex.get(def.id) ?? "").includes(normalized)) continue;
+    const indexed = searchIndex.get(def.id);
+    if (normalized && !(typeof indexed === "string" && indexed.includes(normalized))) continue;
     if (Object.prototype.hasOwnProperty.call(counts, def.category)) {
       counts[def.category]++;
       counts.all++;

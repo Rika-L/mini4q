@@ -55,4 +55,16 @@ describe("gallery filter", () => {
     const counts = countGalleryFilters(broken, "", new Map([["broken", "broken"]]));
     expect(counts.all).toBe(0);
   });
+
+  it("非字符串搜索索引被忽略，不中断图鉴筛选与计数", () => {
+    const subset = defs.slice(0, 2);
+    const damaged = new Map<string, string>([
+      [subset[0]!.id, 42 as never],
+      [subset[1]!.id, "valid search text"],
+    ]);
+    expect(() => filterGalleryDefs(subset, "all", "search", damaged)).not.toThrow();
+    expect(() => countGalleryFilters(subset, "search", damaged)).not.toThrow();
+    expect(filterGalleryDefs(subset, "all", "search", damaged).map((def) => def.id)).toEqual([subset[1]!.id]);
+    expect(countGalleryFilters(subset, "search", damaged).all).toBe(1);
+  });
 });
