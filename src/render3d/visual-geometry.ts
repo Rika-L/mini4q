@@ -452,12 +452,26 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     }
     return builder;
   };
-  const dropFaces = new VisualMeshBuilder("drop-face", {
-    transparent: true,
-    opacity: DEFAULT_DROP_OPACITY,
-    depthWrite: false,
-    renderOrder: 20,
-  });
+  // 每个 alpha 单独一个网格：透明度属于材质而非顶点色，把不同 alpha 的
+  // drop-face 塞进同一个网格会让最后一个面的透明度覆盖所有面。第一个
+  // alpha 仍用 "drop-face" 键，保持单一断崖场景的网格键不变。
+  const dropFaceBuilders = new Map<string, VisualMeshBuilder>();
+  const dropFaceBuilderFor = (alpha: number): VisualMeshBuilder => {
+    const safeAlpha = Number.isFinite(alpha) ? alpha : DEFAULT_DROP_OPACITY;
+    const alphaKey = safeAlpha.toFixed(6);
+    let builder = dropFaceBuilders.get(alphaKey);
+    if (!builder) {
+      const isFirst = dropFaceBuilders.size === 0;
+      builder = new VisualMeshBuilder(isFirst ? "drop-face" : `drop-face-${alphaKey}`, {
+        transparent: true,
+        opacity: safeAlpha,
+        depthWrite: false,
+        renderOrder: 20,
+      });
+      dropFaceBuilders.set(alphaKey, builder);
+    }
+    return builder;
+  };
   const rails = new VisualMeshBuilder("rail", { renderOrder: 8, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
   const supports = new VisualMeshBuilder("supports", { renderOrder: 1 });
 
@@ -477,8 +491,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     if (!points || points.length < 3) continue;
     const { rgb, alpha } = parseColor(face.color, "#d7d9d7");
     if (face.type === "drop-face") {
-      if (Number.isFinite(alpha)) dropFaces.opacity = alpha;
-      dropFaces.addKlPolygon(points, rgb);
+      dropFaceBuilderFor(alpha).addKlPolygon(points, rgb);
     } else {
       const paintLayer = Number(face.paintLayer);
       faceBuilderFor(Number.isFinite(paintLayer) ? paintLayer : 0, String(face.type ?? "road")).addKlPolygon(points, rgb);
@@ -510,7 +523,8 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
 
   const builders: VisualMeshBuilder[] = [ground];
   for (const byType of faceBuilders.values()) for (const builder of byType.values()) builders.push(builder);
-  builders.push(dropFaces, rails, supports);
+  for (const dropBuilder of dropFaceBuilders.values()) builders.push(dropBuilder);
+  builders.push(rails, supports);
   const meshes: VisualMeshBuffer[] = [];
   for (let builderIndex = 0; builderIndex < builders.length; builderIndex++) {
     const builder = builders[builderIndex]!;

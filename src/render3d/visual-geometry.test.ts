@@ -196,6 +196,32 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(drop!.depthWrite).toBe(false);
   });
 
+  it("不同 alpha 的 drop-face 分为不同透明网格，不被最后一个面覆盖", () => {
+    const points = [
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 0, z: 10 },
+      { x: 0, y: 0, z: 10 },
+    ];
+    const geometry = buildVisualGeometry(makeScene({
+      faces: [
+        { type: "drop-face", color: "rgba(201,71,76,0.25)", points },
+        { type: "drop-face", color: "rgba(201,71,76,0.75)", points },
+      ],
+    }));
+    const drops = geometry.meshes.filter((mesh) => mesh.key.startsWith("drop-face"));
+    expect(drops).toHaveLength(2);
+    const opacities = drops.map((mesh) => mesh.opacity).sort((a, b) => a! - b!);
+    expect(opacities[0]).toBeCloseTo(0.25, 6);
+    expect(opacities[1]).toBeCloseTo(0.75, 6);
+    for (const drop of drops) {
+      expect(drop.transparent).toBe(true);
+      expect(drop.depthWrite).toBe(false);
+      expect(drop.indices.length).toBeGreaterThan(0);
+    }
+    assertGeometry(geometry);
+  });
+
   it("空场景返回空网格与有限 bounds", () => {
     const geometry = buildVisualGeometry(makeScene());
     expect(geometry.meshes).toHaveLength(0);
