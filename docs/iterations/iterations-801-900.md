@@ -89,3 +89,7 @@
 - [x] S889. 最高车速容忍损坏的恢复状态：恢复状态中 NaN/负 peakSpeed 永久污染统计，改为在下次有效速度采样时按无峰值恢复；补 1 项测试、state 171 项测试与 tsc 通过。
 - [x] S890. 固定视角预览容忍损坏面与标注数据：drawFixedView/plateFaces 遇 null 面、缺失点数组、null 顶点/标注与非有限包围盒抛 TypeError 或产生 NaN 坐标；统一校验容器并安全跳过，补 4 项测试、render3d 174 项与 sim3d 197 项测试及 tsc 通过。
 - [x] S891. 起跑线箭头容忍畸形边界与顶点：startArrow 对空/单点边界直接解引用抛 TypeError，clipRoadToArrow 顶点不足或非有限时产出无效多边形；新增有限性与退化校验并安全返回空箭头，补 2 项测试、jiangmen 1521 项测试与 tsc 通过。
+- [x] S892. 导出极扁赛道保留最小内容高度：imageLayout 对极宽极扁赛道按宽高比算出的内容高度不足半像素、四舍五入成 0 导出零高内容区；内容高度钳到至少 1 像素，补 1 项测试、render2d 96 项测试与 tsc 通过。
+- [x] S893. 站点路径容忍非字符串输入：withBasePath 遇 null/数字/对象路径调用 startsWith 抛 TypeError 中断整页渲染；非字符串统一降级为空路径，补 1 项测试、lib 76 项测试与 tsc 通过。
+- [x] S894. 视觉场景汇总容忍畸形容器：safeVisualBounds/collectSceneLabels/collectHighlightUids 遇 null 边界、空场景或字符串多选容器抛 TypeError 或误判 uid；非对象按缺省、非数组按空列表处理，补 3 项测试、render3d 与 sim3d 374 项测试及 tsc 通过。
+- [x] S895. 横坡文案容忍畸形容器：rollLabel 遇 null/字符串/数组等非对象横坡时解构抛 TypeError 中断零件库渲染；非对象按无横坡返回 null，补 1 项测试、lib 76 项测试与 tsc 通过。
