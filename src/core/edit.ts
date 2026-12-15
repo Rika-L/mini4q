@@ -68,10 +68,20 @@ function sanitizePatch(patch: PiecePatch): PiecePatch {
   return clean;
 }
 
+function freePoseEqual(a: FreePose | undefined, b: FreePose | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.x === b.x && a.y === b.y && a.heading === b.heading;
+}
+
 /** 补丁是否包含至少一个与当前模块不同的自有属性；两类补丁共用，避免判重口径漂移。 */
 function patchChangesPiece(patch: PiecePatch, piece: Piece): boolean {
   for (const key in patch) {
     if (!Object.prototype.hasOwnProperty.call(patch, key)) continue;
+    if (key === "free") {
+      if (!freePoseEqual(patch.free, piece.free)) return true;
+      continue;
+    }
     if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) return true;
   }
   return false;

@@ -242,6 +242,18 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(updatePiece(track, uid, patch, context)).toBe(track);
   });
 
+  it("equivalent fresh free pose is treated as a no-op", () => {
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("start", { free: { x: 10, y: 20, heading: 30 } })],
+    };
+    const uid = track.pieces[0]!.uid;
+    const patch = { free: { x: 10, y: 20, heading: 30 } };
+    expect(updatePiece(track, uid, patch, context)).toBe(track);
+    expect(updatePieces(track, [[uid, patch]], context)).toBe(track);
+    expect(updatePiece(track, uid, { free: { x: 10, y: 20, heading: 31 } }, context)).not.toBe(track);
+  });
+
   it("duplicate uid edits only affect the piece findPiece resolves", () => {
     const base = createTrack({ startDefId: "start" });
     const duplicateUid = "duplicate-uid";
