@@ -163,6 +163,7 @@ export function updatePieces(
     }
     let patchChanged = false;
     for (const key in patch) {
+      if (!Object.prototype.hasOwnProperty.call(patch, key)) continue;
       if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
         patchChanged = true;
         break;

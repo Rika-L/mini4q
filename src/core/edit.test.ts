@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, insertPiece, removePiece, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces } from "./edit";
+import { clearTrack, insertPiece, removePiece, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
@@ -210,6 +210,13 @@ describe("updatePieces", () => {
     const uid = track.pieces[0]!.uid;
     const current = track.pieces[0]!;
     expect(updatePieces(track, [[uid, { turn: current.turn, flip: current.flip }]], context)).toBe(track);
+  });
+
+  it("ignores patch properties inherited from the prototype", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[0]!.uid;
+    const inheritedPatch: PiecePatch = Object.create({ turn: 45 });
+    expect(updatePieces(track, [[uid, inheritedPatch]], context)).toBe(track);
   });
 });
 
