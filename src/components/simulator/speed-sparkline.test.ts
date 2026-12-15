@@ -49,6 +49,20 @@ describe("speed sparkline helpers", () => {
     expect(sparklinePoint(0, Number.NaN, 32, 20, 10).y).toBe(31);
   });
 
+  it("路径跳过非有限采样并在缺口后重新起笔，不画伪装成 0 速度的折线", () => {
+    const samples = [10, Number.NaN, 30, Number.POSITIVE_INFINITY, 20];
+    const path = sparklinePath(samples, 320, 32, sparklineScale(samples, 320));
+    // 只看结构：有限段各自独立起笔，NaN/Infinity 不产生任何坐标点。
+    const movetoCount = (path.match(/M/g) ?? []).length;
+    expect(movetoCount).toBe(3);
+    expect(path).not.toContain("NaN");
+    expect(path).not.toContain("Infinity");
+    // 连续的有限采样仍连成一条线（单点起笔 + 两个 L）。
+    const continuous = sparklinePath([10, 20, 30], 320, 32, sparklineScale([10, 20, 30], 320));
+    expect((continuous.match(/M/g) ?? []).length).toBe(1);
+    expect((continuous.match(/L/g) ?? []).length).toBe(2);
+  });
+
   it("非有限索引与量程不会产生 NaN 坐标", () => {
     for (const index of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       const point = sparklinePoint(index, 10, 32, 20, 10);

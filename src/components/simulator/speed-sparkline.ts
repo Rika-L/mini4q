@@ -46,12 +46,21 @@ export function markerSparklinePoint(
   return { ...sparklinePoint(index, value, height, scale.max, scale.step), color };
 }
 
-/** SVG 路径，按索引逐点生成，保留一位小数以缩小 DOM 字符串。 */
+/**
+ * SVG 路径，按索引逐点生成，保留一位小数以缩小 DOM 字符串。
+ * 非有限采样（暂停期的空值）不画在曲线底部伪装成 0 速度；出现缺口后重新起笔。
+ */
 export function sparklinePath(samples: number[], width: number, height: number, scale: { max: number; step: number }): string {
-  const segments = new Array<string>(samples.length);
+  const segments: string[] = [];
+  let penDown = false;
   for (let index = 0; index < samples.length; index++) {
+    if (!Number.isFinite(samples[index]!)) {
+      penDown = false;
+      continue;
+    }
     const { x, y } = sparklinePoint(index, samples[index]!, height, scale.max, scale.step);
-    segments[index] = `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    segments.push(`${penDown ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`);
+    penDown = true;
   }
   return segments.join(" ");
 }
