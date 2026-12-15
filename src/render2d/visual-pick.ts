@@ -59,6 +59,14 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
   const solved = planLayout(layout);
   const modules = solved.modules;
   const geometry: PickEntry[] = new Array(modules.length);
+  const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  const includePoint = (p: Point): void => {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+    bounds.minX = Math.min(bounds.minX, p.x);
+    bounds.minY = Math.min(bounds.minY, p.y);
+    bounds.maxX = Math.max(bounds.maxX, p.x);
+    bounds.maxY = Math.max(bounds.maxY, p.y);
+  };
   for (let moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
     const module = modules[moduleIndex]!;
     const polygons = hitPolygons(module);
@@ -68,32 +76,24 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
       const point = sourceCenterline[index]!;
       centerline[index] = { x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS };
     }
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
+    bounds.minX = Infinity;
+    bounds.minY = Infinity;
+    bounds.maxX = -Infinity;
+    bounds.maxY = -Infinity;
     for (let polyIndex = 0; polyIndex < polygons.length; polyIndex++) {
       const poly = polygons[polyIndex]!;
       for (let pointIndex = 0; pointIndex < poly.length; pointIndex++) {
-        const p = poly[pointIndex]!;
-        minX = Math.min(minX, p.x);
-        minY = Math.min(minY, p.y);
-        maxX = Math.max(maxX, p.x);
-        maxY = Math.max(maxY, p.y);
+        includePoint(poly[pointIndex]!);
       }
     }
     for (let pointIndex = 0; pointIndex < centerline.length; pointIndex++) {
-      const p = centerline[pointIndex]!;
-      minX = Math.min(minX, p.x);
-      minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x);
-      maxY = Math.max(maxY, p.y);
+      includePoint(centerline[pointIndex]!);
     }
-    if (!Number.isFinite(minX)) {
-      minX = maxX = 0;
-      minY = maxY = 0;
+    if (!Number.isFinite(bounds.minX)) {
+      bounds.minX = bounds.maxX = 0;
+      bounds.minY = bounds.maxY = 0;
     }
-    geometry[moduleIndex] = { id: module.id, polygons, centerline, minX, minY, maxX, maxY };
+    geometry[moduleIndex] = { id: module.id, polygons, centerline, ...bounds };
   }
   pickCache.set(layout, geometry);
   return geometry;
