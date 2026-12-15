@@ -1,3 +1,5 @@
+- [x] S615. 等轴测面排序防御未知类型：sortFaces 用 LAYER_BIAS[face.type] 累加深度，导入数据里未知面类型会得到 undefined、把深度污染成 NaN 并打乱画家算法顺序；缺失偏置回退 0 并补回归测试。
+- [x] S616. 标签布局防御非有限选项：layoutLabels 信任调用方的 height/gap/padding，NaN 或 ±Infinity 会让矩形与引线坐标变成 NaN、标签不可见；非有限值回退默认值并补回归测试。
 - [x] S614. 走廊引导防御非有限位姿：targetAhead/syncHeight 信任外部传入的 Vec3，物理步数值发散时 NaN 坐标让所有候选距离变 NaN、选中过期 cursor 点并把车往错误方向带；非有限坐标直接放弃本次引导并保持高度，补回归测试，6 项走廊测试与 tsc 通过。
 - [x] S611. updatePieces 补丁忽略原型链属性：updatePiece 已过滤 for...in 的继承键，但批量 updatePieces 仍会把 Object.create 构造的补丁里的原型属性写进模块；补 hasOwnProperty 过滤与回归，36 项编辑测试通过。
 - [x] S612. 零件标签查找防御原型链键：categoryLabel/toneLabel 直接索引静态标签对象，非法类别为 __proto__/constructor 时会取到 Object.prototype 上的函数并渲染成乱码；加 hasOwnProperty 限定自有键并补回归，13 项格式测试通过。
