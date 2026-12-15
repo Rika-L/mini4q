@@ -36,3 +36,4 @@
 - [x] S936. 反接高度计算容忍损坏的高度剖面容器：reverseHeightAt/heightDelta/entryZFromExit 与采样循环直接读 def.height.kind 抛 TypeError，且反接平坦剖面产生 -0；统一容器守卫并规范化正零，补 1 项测试、单文件 24 项、core+state 2346 项测试与 tsc 通过。
 - [x] S937. 视觉几何构建容忍空项与畸形数组条目：buildVisualGeometry/buildVisualHighlight 直接解引用 scene 中 null 面/线/支撑抛 TypeError；遍历时跳过非对象项并校验 points 数组，补 2 项测试、render3d 与 sim3d 389 项测试及 tsc 通过。
 - [x] S938. 高度文案容忍缺失的高度定义：heightLabel 对 null/非对象或未知 kind 的 def.height 直接读 h.kind 抛 TypeError 中断零件库与详情面板渲染；统一按「自定义起伏」降级，补 1 项测试、lib 82 项、storage 18 项测试与 tsc 通过。
+- [x] S939. 求解器容忍损坏的端口定义：solveTrackLayoutTS 未校验自定义定义的 inlet/outlet，空端口抛 TypeError、非有限坐标/朝向污染布局；端口校验失败按不支持模块降级，补 1 项测试、jiangmen 1534 项测试与 tsc 通过。
