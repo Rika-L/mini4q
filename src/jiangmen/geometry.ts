@@ -203,6 +203,13 @@ export function solveTrackLayoutTS(
       layout.status = "broken";
       return layout;
     }
+    // 自定义定义可能来自外部导入；缺路径或高度采样会在 resolvePath 中抛错，
+    // 与其他缺字段定义一样按不支持模块处理，保证求解器始终返回布局对象。
+    if (!Array.isArray(def.localPath) || def.localPath.length < 2 || !Array.isArray(def.elevation) || def.elevation.length < 2) {
+      layout.issues.push({ code: "unsupported-module", moduleIds: moduleInput.id ? [moduleInput.id] : [] });
+      layout.status = "broken";
+      return layout;
+    }
     if (moduleInput.mirrored) {
       const mirroredPath = new Array<PointLike>(def.localPath.length);
       for (let index = 0; index < def.localPath.length; index++) {

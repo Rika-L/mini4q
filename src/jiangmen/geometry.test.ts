@@ -4,8 +4,10 @@ import { getPieceDef } from "@/core/catalog";
 import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
+import { catalog } from "./catalog";
 import { buildTrackLayout, buildTrackModules } from "./adapter";
 import { solveTrackLayoutTS } from "./geometry";
+import type { KLCatalogDef } from "./types";
 
 describe("赛道几何求解", () => {
   it("非法车道数返回 broken 布局而不是抛 RangeError", () => {
@@ -14,6 +16,26 @@ describe("赛道几何求解", () => {
       const solved = solveTrackLayoutTS({ laneCount, modules: [] });
       expect(solved.status).toBe("broken");
       expect(solved.issues).toContainEqual({ code: "invalid-draft", moduleIds: [] });
+    }
+  });
+
+  it("缺失路径或高度采样的自定义定义按不支持模块处理", () => {
+    const [baseId, base] = Object.entries(catalog).find(([, def]) => (def.laneCounts as number[] | undefined)?.includes(5))!;
+    for (const patch of [{ localPath: null }, { elevation: null }, { localPath: [base.localPath[0]] }]) {
+      const def = { ...base, ...patch } as never;
+      const customDefinitions = { [baseId]: def };
+      expect(() => solveTrackLayoutTS({
+        laneCount: 5,
+        modules: [{ id: "m1", catalogId: baseId, x: 0, y: 0, rotation: 0 }],
+        customDefinitions,
+      })).not.toThrow();
+      const solved = solveTrackLayoutTS({
+        laneCount: 5,
+        modules: [{ id: "m1", catalogId: baseId, x: 0, y: 0, rotation: 0 }],
+        customDefinitions,
+      });
+      expect(solved.status).toBe("broken");
+      expect(solved.issues).toContainEqual({ code: "unsupported-module", moduleIds: ["m1"] });
     }
   });
 
