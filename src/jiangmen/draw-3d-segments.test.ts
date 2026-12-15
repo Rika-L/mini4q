@@ -4,6 +4,7 @@ import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildVisualScene } from "./adapter";
 import { drawTrack3D } from "./draw-3d";
+import type { KLVisualScene } from "./types";
 import type { KLDrawOptions } from "./types";
 
 function recordingContext() {
@@ -35,7 +36,45 @@ const options: KLDrawOptions = {
   showConnections: false,
 };
 
+function makeCrossingScene(): KLVisualScene {
+  const face = (moduleId: string, x: number, color: string) => ({
+    type: "road",
+    moduleId,
+    color,
+    points: [
+      { x: x - 1, y: -1, z: 0 },
+      { x: x + 1, y: -1, z: 0 },
+      { x: x + 1, y: 1, z: 0 },
+      { x: x - 1, y: 1, z: 0 },
+    ],
+  });
+  return {
+    faces: [face("upper", 0, "#ff0000"), face("lower", 0, "#00ff00")] as KLVisualScene["faces"],
+    lines: [],
+    ground: [],
+    supports: [],
+    labels: [],
+    difficultyLabels: [],
+    roadPrints: [],
+    bounds: { minX: -1, maxX: 1, minY: -1, maxY: 1 },
+    extents: {},
+    moduleCount: 2,
+    crossings: [{ lower: "lower", upper: "upper", minX: -1, maxX: 1, minY: -1, maxY: 1 }],
+    cliffCuts: [],
+  };
+}
+
 describe("drawTrack3D 线段缓存", () => {
+  it("交叉区排序保留出现在下层之前的上层面", () => {
+    const scene = makeCrossingScene();
+    const ctx = recordingContext();
+    drawTrack3D(ctx.ctx, 800, 600, scene, options);
+    const fills = ctx.calls.filter((call) => call[0] === "set:fillStyle").map((call) => call[1]);
+    expect(fills).toContain("#ff0000");
+    expect(fills).toContain("#00ff00");
+    expect(fills.indexOf("#00ff00")).toBeGreaterThan(fills.indexOf("#ff0000"));
+  });
+
   it("同一场景重复绘制（含尺寸变化）输出一致", () => {
     const track = {
       ...createTrack(),
