@@ -110,9 +110,11 @@ export function layoutLabels(
       measuredWidths.set(text, textWidth);
     }
     const w = textWidth + 16;
-    const length = Math.hypot(item.outward.x, item.outward.y) || 1;
-    const baseX = item.outward.x / length;
-    const baseY = item.outward.y / length;
+    const length = Math.hypot(item.outward.x, item.outward.y);
+    // 外方向为零向量（如难点模块恰在赛道包围盒中心）时，所有候选方向都会塌成 (0,0)，
+    // 标签直接盖在目标点上；给一个固定的向上方向，让候选角度仍能在四周展开避让。
+    const baseX = Number.isFinite(length) && length > 0 ? item.outward.x / length : 0;
+    const baseY = Number.isFinite(length) && length > 0 ? item.outward.y / length : -1;
     let chosen: LabelBox | null = null;
 
     for (let angleIndex = 0; angleIndex < ANGLE_VECTORS.length; angleIndex++) {

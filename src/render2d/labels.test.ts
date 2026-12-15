@@ -35,6 +35,15 @@ describe("难点说明标签布局", () => {
     expect(box.target).toEqual({ x: 300, y: 100 });
   });
 
+  it("零长度方向时标签仍偏离目标，不覆盖锚点", () => {
+    const target = { x: 200, y: 150 };
+    const [box] = layoutLabels([{ text: "居中难点", target, outward: { x: 0, y: 0 } }], measure, []);
+    const c = center(box);
+    expect(Math.hypot(c.x - target.x, c.y - target.y)).toBeGreaterThan(20);
+    expect(Number.isFinite(box.anchor.x)).toBe(true);
+    expect(Number.isFinite(box.anchor.y)).toBe(true);
+  });
+
   it("标签之间互不重叠", () => {
     const items = Array.from({ length: 8 }, (_, i) => ({
       text: `难点 ${i + 1}`,
