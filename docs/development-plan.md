@@ -511,3 +511,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S452. 批量旋转整圈不产生新状态：rotatePieces 对 ±360° 倍数仍逐个复制模块并推进 updatedAt，误占撤销步；与 rotateTrack 一样先归一化角度，恒等旋转直接返回原赛道，新增回归，32 项编辑测试通过。
 - [x] S453. 视口尺寸防御非法值：setViewport 接受 NaN/Infinity/负宽高后会污染相机 fitToView/zoom 计算，出现空白画布；现在非有限或负尺寸直接忽略，新增回归，57 项编辑器 store 测试通过。
 - [x] S454. 框选防御非有限矩形：selectBoxWithMode 传入 NaN/Infinity 矩形时所有包围盒比较为 false，replace 模式会误清空当前选区；现在非有限坐标/尺寸直接忽略，58 项编辑器测试通过。
+- [x] S455. 相机状态防御非有限值：setCamera 接受 scale/x/y 为 NaN/Infinity 的相机后，worldToScreen/screenToWorld 全链路产生 NaN 导致画布空白；现在非有限相机直接忽略，59 项编辑器测试通过。

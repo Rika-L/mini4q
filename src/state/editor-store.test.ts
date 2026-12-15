@@ -33,6 +33,21 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().selection).toBe(before);
   });
 
+  it("setCamera 忽略非有限相机", () => {
+    const before = useEditorStore.getState().camera;
+    for (const camera of [
+      { scale: Number.NaN, x: 0, y: 0 },
+      { scale: 1, x: Number.POSITIVE_INFINITY, y: 0 },
+      { scale: 1, x: 0, y: Number.NEGATIVE_INFINITY },
+    ]) {
+      useEditorStore.getState().setCamera(camera);
+    }
+    expect(useEditorStore.getState().camera).toBe(before);
+    const valid = { scale: 2, x: 10, y: -20 };
+    useEditorStore.getState().setCamera(valid);
+    expect(useEditorStore.getState().camera).toBe(valid);
+  });
+
   it("切换赛道或清空后重置粘贴计数，避免沿用旧偏移", () => {
     const store = useEditorStore.getState();
     useEditorStore.setState({ clipboardPastes: 5 });

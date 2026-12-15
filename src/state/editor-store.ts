@@ -944,6 +944,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       setCamera: (camera) => {
+        if (!Number.isFinite(camera.scale) || !Number.isFinite(camera.x) || !Number.isFinite(camera.y)) return;
         if (get().camera !== camera) set({ camera });
       },
       toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
