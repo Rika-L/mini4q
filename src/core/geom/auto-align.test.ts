@@ -224,4 +224,13 @@ describe("赛道自动对齐", () => {
     }
     expect(findMisalignments(layout)).toEqual([]);
   });
+
+  it("tolerates a corrupted non-string defId before a start piece", () => {
+    for (const defId of [null, undefined, 123, {}, []]) {
+      const bad = { ...createPiece("straight-full", { uid: "bad", free: { x: 3, y: 4, heading: 0 } }), defId } as never;
+      const input = { ...createTrack(), pieces: [bad, createPiece("start")] };
+      expect(() => findMisalignments(buildLayout(input))).not.toThrow();
+      expect(() => autoAlignTrack(input)).not.toThrow();
+    }
+  });
 });

@@ -29,6 +29,8 @@ export const AUTO_ALIGN_HEADING = TURN_STEP * 3;
 
 type End = "entry" | "exit";
 
+const isStartId = (defId: unknown): boolean => typeof defId === "string" && defId.startsWith("start");
+
 /** 把「模块下标 + 端口」压成一个数值键，避免热循环里反复拼 `${index}:${end}` 字符串。 */
 const endKey = (index: number, end: End) => index * 2 + (end === "exit" ? 1 : 0);
 
@@ -203,7 +205,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
 
   // 起点作锚点，但起点不一定是数组第 0 项（截图里弯道在前、Start 在后就是这种情况）。
   // 没有起点时不设锚点，否则第 0 项弯道永远修不了。
-  const anchorIndex = pieces.findIndex((piece) => piece.piece.defId.startsWith("start"));
+  const anchorIndex = pieces.findIndex((piece) => isStartId(piece.piece.defId));
   // 每个端口复用同一个候选集合，逐端口 clear 后重新填充，省去逐端口分配 Set。
   const candidates = new Set<number>();
   for (let ownIndex = 0; ownIndex < pieces.length; ownIndex++) {
@@ -323,8 +325,8 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
   // 下一步又去修入口，来回抵消，最终那段看上去永远修不好。
   const priority = (layout: ReturnType<typeof buildLayout>, item: Misalignment) => {
     const target = layout.pieces[item.targetIndex];
-    if (target?.piece.defId.startsWith("start") && item.targetEnd === "entry") return 0;
-    if (target?.piece.defId.startsWith("start")) return 1;
+    if (isStartId(target?.piece.defId) && item.targetEnd === "entry") return 0;
+    if (isStartId(target?.piece.defId)) return 1;
     return 2;
   };
 
