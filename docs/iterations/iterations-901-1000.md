@@ -47,4 +47,5 @@
 - [x] S947. 赛道排序跳过损坏的列表条目：sortByNewest 对 null/基本类型条目读 updatedAt 抛 TypeError 中断整个赛道列表；先过滤非对象项再解析时间，补 1 项测试、storage 19 项测试与 tsc 通过。
 - [x] S948. 平面几何忽略损坏的边界容器：getPlanPieceGeometry 遍历 centerline/boundaries 时未校验容器，损坏边界项抛 TypeError；跳过非数组项并保留其余有效几何，补 1 项测试、组件与 render2d 310 项测试及 tsc 通过。
 - [x] S949. 选区读取容忍损坏的非数组 extra：持久化选区里的非数组 extra 在 toggleSelected/selectedIndices/beginDrag/dropMissingSelection 调用 filter/includes 抛 TypeError；统一数组校验后降级为空，补 2 项测试、单文件 39 项、core+state 2350 项测试与 tsc 通过。
+- [x] S950. 碰撞查询忽略非有限坐标：CollisionWorld.near 用非有限 x/z 算网格区间使 cz++ 永不推进卡死物理线程，sampleGround 非有限查询点产出 NaN 分数；两者对非有限输入直接返回空集/null，补 4 项测试、render3d 与 sim3d 397 项测试及 tsc 通过。
 - [x] S951. 复制文本容忍畸形 navigator：copyText 仅判断 typeof navigator !== undefined，navigator 为 null/非对象时读 clipboard 抛 TypeError；先做对象守卫再探测 Clipboard API，补 1 项测试、lib 84 项测试与 tsc 通过。
