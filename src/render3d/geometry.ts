@@ -724,7 +724,7 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
     const isSelected = selectedSet?.has(face.pieceUid) ?? false;
     // Palette preservation is per piece: mixing an arch with a normal piece
     // must not apply the arch's gentle tint to the normal piece's highlight.
-  const preservePalette = isSelected && faces.archUids instanceof Set && faces.archUids.has(face.pieceUid);
+    const preservePalette = isSelected && faces.archUids instanceof Set && faces.archUids.has(face.pieceUid);
     const color = colorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
     switch (face.type) {
       case "road":
