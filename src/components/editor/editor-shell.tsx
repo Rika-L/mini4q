@@ -122,12 +122,12 @@ export function EditorShell() {
     setIssuesOpen(false);
     return true;
   }, [issuesOpen]);
-  const cycleIssueFilter = issuesOpen
-    ? (direction: -1 | 1) => setIssueFilter((current) => {
-        const index = ISSUE_FILTERS.indexOf(current);
-        return ISSUE_FILTERS[(index + direction + ISSUE_FILTERS.length) % ISSUE_FILTERS.length]!;
-      })
-    : undefined;
+  const cycleIssueFilter = useCallback((direction: -1 | 1) => {
+    setIssueFilter((current) => {
+      const index = ISSUE_FILTERS.indexOf(current);
+      return ISSUE_FILTERS[(index + direction + ISSUE_FILTERS.length) % ISSUE_FILTERS.length]!;
+    });
+  }, []);
   usePerfSampler();
   // 客户端挂载后再恢复渲染器选择，避免首屏 SSR/CSR 属性不一致触发 hydration mismatch
   useEffect(() => {
@@ -169,7 +169,7 @@ export function EditorShell() {
     }
     return locatable;
   };
-  const nextIssue = () => {
+  const nextIssue = useCallback(() => {
     const locatable = locatableIssues();
     if (locatable.length === 0) return;
     const current = useEditorStore.getState().selectedUid;
@@ -179,8 +179,8 @@ export function EditorShell() {
     });
     const next = locatable[(currentIndex + 1) % locatable.length]!;
     focusPiece(next.pieceIndex!);
-  };
-  const navigateIssue = (direction: -1 | 1) => {
+  }, [actionableIssues, issueFilter, focusPiece, track.pieces]);
+  const navigateIssue = useCallback((direction: -1 | 1) => {
     const locatable = locatableIssues();
     if (locatable.length === 0) return;
     const current = useEditorStore.getState().selectedUid;
@@ -188,8 +188,8 @@ export function EditorShell() {
     const base = currentIndex < 0 ? (direction > 0 ? -1 : 0) : currentIndex;
     const next = locatable[(base + direction + locatable.length) % locatable.length]!;
     focusPiece(next.pieceIndex!);
-  };
-  useEditorShortcuts({ onSave: handleSaveShortcut, onToggleHelp: toggleShortcuts, onCommandPalette: toggleCommandPalette, onClearTrack: requestClearTrack, onToggleIssues: toggleIssues, onNextIssue: nextIssue, onEscape: handleEscape, onCycleIssueFilter: cycleIssueFilter, onNavigateIssue: issuesOpen ? navigateIssue : undefined });
+  }, [actionableIssues, issueFilter, focusPiece, track.pieces]);
+  useEditorShortcuts({ onSave: handleSaveShortcut, onToggleHelp: toggleShortcuts, onCommandPalette: toggleCommandPalette, onClearTrack: requestClearTrack, onToggleIssues: toggleIssues, onNextIssue: nextIssue, onEscape: handleEscape, onCycleIssueFilter: issuesOpen ? cycleIssueFilter : undefined, onNavigateIssue: issuesOpen ? navigateIssue : undefined });
 
   const closureText = closure.closed
     ? `已闭合 · ${closure.loops} 环`
