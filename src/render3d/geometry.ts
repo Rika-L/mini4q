@@ -273,7 +273,6 @@ function lower(p: Vec3, distance: number): Vec3 {
   return [p[0], p[1] - distance, p[2]];
 }
 
-/** 墙顶点与墙底点仅差一个 lift，直接抬高避免重复插值计算。 */
 /** 采样点处的横向高差（毫米，不放大） */
 function bankMmAt(sample: EdgeSample): number {
   return (sample.lateralOffsetCm ?? 0) * 10 * rollSin(sample.roll);

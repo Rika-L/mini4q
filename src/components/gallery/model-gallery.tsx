@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { PieceDef } from "@/core/model/types";
 import { withBasePath } from "@/lib/base-path";
-import { categoryLabel, heightLabel, lengthLabel, rollLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
+import { categoryLabel, heightRollLabel, lengthLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
 import { PieceJiangmenCanvas } from "./piece-jiangmen-canvas";
 import { PiecePreview } from "./piece-preview";
 import { PieceVisualThumbnail } from "./piece-visual-thumbnail";
@@ -83,7 +83,7 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((def) => {
-            const features = [heightLabel(def), rollLabel(def)].filter(Boolean).join(" · ");
+            const features = heightRollLabel(def, " · ");
             return (
               <Link
                 key={def.id}

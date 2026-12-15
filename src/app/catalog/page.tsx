@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { withBasePath } from "@/lib/base-path";
-import { categoryLabel, heightLabel, lengthLabel, rollLabel, sizeLabel } from "@/lib/piece-format";
+import { categoryLabel, heightRollLabel, lengthLabel, sizeLabel } from "@/lib/piece-format";
 
 export const metadata = {
   title: "零件规范",
@@ -117,7 +117,7 @@ function PieceTable({ pieces }: { pieces: ReturnType<typeof getCatalog> }) {
           </TableHeader>
           <TableBody>
             {pieces.map((def) => {
-              const features = [heightLabel(def), rollLabel(def)].filter(Boolean).join("，");
+              const features = heightRollLabel(def, "，");
               return (
                 <TableRow key={def.id}>
                   <TableCell className="font-medium whitespace-nowrap">{def.name}</TableCell>
