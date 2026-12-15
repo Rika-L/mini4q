@@ -1,3 +1,6 @@
+- [x] S674. 投影路径跳过非有限面顶点：固定视角与等轴测预览直接把投影点写进 Canvas 路径，NaN/Infinity 顶点会产生非法坐标并让整块面渲染异常；抽出 appendProjectedPolygon 统一校验、整面跳过，保留同色面批量绘制，补 124 项 3D 测试与 tsc 通过。
+- [x] S673. 路面跟随速度防御非有限值：surfaceFollowRate 用前向/侧向速度与坡度计算垂直跟随速度，任一输入非有限都会把 NaN 注入车辆垂直速度；结果非有限时回退 0，补 7 项 sim3d 测试与 tsc 通过。
+- [x] S672. 江门非有限旋转角回退为 0：normalizeRotation 对 Infinity 取模得到 NaN，会污染模块位姿、中心线与包围盒；非有限输入统一回退 0，补 4 项几何测试与 tsc 通过。
 - [x] S671. CSV 导出防御 Unicode 格式字符绕过公式防护：escapeCsvCell 的公式前缀只跳过空白 \s*，零宽空格/BOM/双向控制符等 Cf 字符会被表格软件忽略后执行公式；前缀判定扩展到 \p{Cf}，补 12 项导出测试与 tsc 通过。
 - [x] S670. 速度标记过滤未跟踪事件类型：pushSpeedSample 为所有事件生成曲线标记，未知类型会出现在标记里却不计入事件统计，与事件列表口径不一致；只接受 TRACKED_EVENT_TYPES，补 49 项状态测试与 tsc 通过。
 - [x] S669. 模块补丁判重逻辑合一：updatePiece 与 updatePieces 各写一份「补丁是否真正改变模块」遍历（含自有属性/原型链过滤），口径漂移会让两个 API 对同一补丁产生不同的撤销记录；抽出 patchChangesPiece 共用，补 37 项编辑测试与 tsc 通过。
