@@ -144,6 +144,16 @@ describe("free body sim store", () => {
     expect(store.getState()).toBe(before);
   });
 
+  it("恢复的畸形时间被下一次有效步进修正", () => {
+    const store = useFreeBodySimStore;
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -3]) {
+      store.getState().reset();
+      store.setState({ time: bad });
+      store.getState().advance(2);
+      expect(store.getState().time).toBe(2);
+    }
+  });
+
   it("clamps physics parameter updates to their supported range", () => {
     const store = useFreeBodySimStore;
     store.getState().resetParams();

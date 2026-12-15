@@ -142,7 +142,13 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   }),
   // Callers pass simulated seconds, already scaled by the selected rate.
   // A non-finite or negative step would poison the timer and never recover.
-  advance: (seconds) => set((state) => Number.isFinite(seconds) && seconds >= 0 ? { time: state.time + seconds } : state),
+  // Restored/persisted time can itself be corrupt; treat it as a fresh clock so the next valid step recovers.
+  advance: (seconds) => set((state) => {
+    if (!Number.isFinite(seconds) || seconds < 0) return state;
+    const base = Number.isFinite(state.time) && state.time >= 0 ? state.time : 0;
+    const time = base + seconds;
+    return time === state.time ? state : { time };
+  }),
   addEvents: (events) => set((state) => {
     if (!Array.isArray(events) || !events.length) return state;
     return { events: appendEvents(state.events, events), eventCounts: addEventCounts(state.eventCounts, events) };
