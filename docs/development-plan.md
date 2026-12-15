@@ -1,3 +1,7 @@
+- [x] S858. 零件分类容忍非字符串标识：angleFamilyFromCatalogId 与 idFlags 直接对 catalogId 调 match/test，导入/调试数据的非字符串标识抛 TypeError；统一 safeId 归一化后按普通零件处理并新建测试文件，补 2 项测试、jiangmen 1514 项测试与 tsc 通过。
+- [x] S857. 超大视角归一化保持投影稳定：createProjector 对超大有限 yaw/pitch 的三角函数参数归约漂移会产生退化甚至 NaN 投影；按周期归一到 (-π, π] 后再算基向量，补 1 项测试、render3d isometric 12 项测试与 tsc 通过。
+- [x] S856. 防护高度剖面计算溢出：heightAt 的 slope/wave/profile 在极大有限参数下经乘法/三角运算溢出为 Infinity/NaN；结果非有限时统一按平坦路面降级，补 1 项测试、core 2161 项测试与 tsc 通过。
+- [x] S855. 草稿模块容器损坏时安全跳过恢复：hasDraftChanges 直接读 draft.pieces.length/some，损坏草稿抛 TypeError 使恢复流程静默中断；非数组容器按无可恢复编辑处理，补 1 项测试、use-track-persistence 18 项与组件目录 196 项测试及 tsc 通过。
 - [x] S854. 重生入口容忍畸形位姿：VehicleSimulation.reset 遇 null 位姿或字符串航向时在解引用/有限性判断处抛错中断仿真；先校验输入形状并逐分量回退上一有效重生点，补 1 项测试、sim3d vehicle 20 项测试与 tsc 通过。
 - [x] S853. 防护损坏的模块模板标志：createPiece 模板中非有限 turn 与损坏 flip/reverse/autoTurn 会进入赛道污染后续编辑，schema 也未拒绝非有限转角；工厂逐字段校验回退默认并强化 turn.finite()，补 1 项测试、core 2160 项测试与 tsc 通过。
 - [x] S852. 视觉拾取容忍损坏边界与中心线：visual-pick 假定 boundaries/centerline 恒为数组，损坏数据使 hover 命中检测抛 TypeError；非数组容器按空轮廓/空中心线降级，补 1 项测试、render2d 91 项测试与 tsc 通过。
