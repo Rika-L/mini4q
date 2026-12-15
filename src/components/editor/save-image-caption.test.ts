@@ -32,6 +32,13 @@ describe("imageCaption", () => {
     expect(caption).not.toContain("-");
   });
 
+  it("极大有限值格式化为可读的定点数字，不出现科学计数法", () => {
+    const caption = imageCaption("赛道", { ...stats, totalLength: Number.MAX_VALUE, footprint: { w: Number.MAX_VALUE, h: 600 } });
+    expect(caption).not.toMatch(/e[+-]/i);
+    expect(caption).toMatch(/总长 \d+\.00 m/);
+    expect(caption).toMatch(/场地 \d+\.00 × 6\.00 m/);
+  });
+
   it("赛道名中的控制字符被清洗，空名称回退到占位文案", () => {
     const dirty = "测试\n赛道\u200b\r\t";
     const caption = imageCaption(dirty, stats);
