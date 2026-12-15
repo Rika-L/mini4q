@@ -1,4 +1,8 @@
-﻿- [x] S926. A/B 标注文字容忍损坏模块与连接：difficultyLabelText 对 null 模块/连接读 id/connected 抛 TypeError；非数组容器按空、空项跳过，补 1 项测试、jiangmen 1531 项测试与 tsc 通过。
+﻿- [x] S930. 路面取色容忍畸形着色回调：surfaceColor 对 truthy 非函数 project 直接调用抛 TypeError 中断场景构建；非函数按未注入走默认取色，补 1 项测试、jiangmen 1532 项测试与 tsc 通过。
+- [x] S929. 马达动力忽略非有限调参：motorForce 遇 maxSpeed/engineForce/stallForce 非有限时算出 NaN 动力污染整车步进；非有限字段回退默认物理参数，补 1 项测试、render3d 与 sim3d 386 项测试及 tsc 通过。
+- [x] S928. 单块拖拽预览固定选区下游模块：trackWithDrag 单块分支遗漏 drag.followers 使预览与松手落盘不一致；预览同样固定下游位姿，补 1 项测试、state 175 项测试与 tsc 通过。
+- [x] S927. 模拟器快捷键容忍损坏的按键与修饰键：resolveSimulatorAction 对非字符串键调 toLowerCase 或读 null 修饰键抛 TypeError；非法键忽略、非对象修饰键按无修饰处理，补 1 项测试、组件 204 项与 render2d 101 项测试及 tsc 通过。
+- [x] S926. A/B 标注文字容忍损坏模块与连接：difficultyLabelText 对 null 模块/连接读 id/connected 抛 TypeError；非数组容器按空、空项跳过，补 1 项测试、jiangmen 1531 项测试与 tsc 通过。
 - [x] S925. 零件缩略图容忍畸形布局对象：drawPieceIsometric 遇 null/非对象或缺 pieces 的 layout 作 WeakMap 键或构建面抛 TypeError；先校验对象与 pieces 数组，非法输入返回 false 且不触碰画布，补 1 项测试、render3d 与 sim3d 385 项测试及 tsc 通过。
 - [x] S924. 迭代记录与文件列表容忍畸形输入：sortIterationFiles/latestIterationId 遇 null 或畸形元素读 id 抛 TypeError；过滤非法输入并返回安全结果，补 2 项测试、lib 81 项测试与 tsc 通过。
 - [x] S923. 坐标变换容忍缺失的点与画布容器：worldToScreen/screenToWorld/zoomCamera 对非对象点或画布读 x/y/width/height 抛 TypeError；按有限回退处理，补 1 项测试、render2d 101 项与组件 203 项测试及 tsc 通过。
