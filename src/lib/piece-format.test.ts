@@ -88,6 +88,13 @@ describe("零件文字格式化", () => {
     expect(lengthLabel({ length: Number.POSITIVE_INFINITY } as never)).toBe("—");
   });
 
+  it("尺寸容器缺失或非对象时降级为占位符而不抛错", () => {
+    for (const size of [null, undefined, 42, "big", []]) {
+      expect(() => sizeLabel({ size } as never)).not.toThrow();
+      expect(sizeLabel({ size } as never)).toBe("—");
+    }
+  });
+
   it("高度与横坡合并按分隔符拼接，横坡缺失时只保留高度", () => {
     const withRoll = getPieceDef("bank-straight-30")!;
     expect(heightRollLabel(withRoll, " · ")).toBe(`${heightLabel(withRoll)} · 横坡 30°`);

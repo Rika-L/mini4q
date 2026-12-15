@@ -78,7 +78,11 @@ export function heightRollLabel(def: PieceDef, separator: string): string {
 
 /** 占地尺寸的文字描述 */
 export function sizeLabel(def: PieceDef): string {
-  const { w, h } = def.size;
+  const size = def.size;
+  // 导入赛道或自定义零件可能携带缺失/非对象的 size；解构会抛 TypeError
+  // 中断零件库与详情面板渲染，统一按占位符降级。
+  if (!size || typeof size !== "object") return "—";
+  const { w, h } = size;
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return "—";
   return `${w} × ${h} cm`;
 }
