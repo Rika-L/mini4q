@@ -22,12 +22,14 @@ const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
 ];
 
 const MARKER_COLORS: Partial<Record<SpeedMarker["type"], string>> = {
+  wall: "#2563eb",
   offtrack: "#dc2626",
   airborne: "#d97706",
   landing: "#059669",
 };
 
 const MARKER_LEGEND: Array<{ type: keyof typeof MARKER_COLORS; label: string }> = [
+  { type: "wall", label: "蹭墙" },
   { type: "offtrack", label: "飞出" },
   { type: "airborne", label: "腾空" },
   { type: "landing", label: "落地" },
@@ -68,6 +70,7 @@ export function FreeBodyControls() {
   const speedHistory = useFreeBodySimStore((state) => state.speedHistory);
   const speedMarkers = useFreeBodySimStore((state) => state.speedMarkers);
   const sessionPeak = useFreeBodySimStore((state) => state.peakSpeed);
+  const eventCounts = useFreeBodySimStore((state) => state.eventCounts);
   const events = useFreeBodySimStore((state) => state.events);
   const params = useFreeBodySimStore((state) => state.params);
   const toggle = useFreeBodySimStore((state) => state.toggle);
@@ -149,6 +152,13 @@ export function FreeBodyControls() {
         </span>
       </div>
       <SpeedSparkline samples={speedHistory} markers={speedMarkers} />
+      {eventCounts.wall + eventCounts.airborne + eventCounts.landing + eventCounts.offtrack > 0 && (
+        <div className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] tabular-nums text-muted-foreground" aria-label="本次事件统计">
+          {MARKER_LEGEND.map((item) => (
+            <span key={item.type}>{EVENT_LABEL[item.type]} {eventCounts[item.type]}</span>
+          ))}
+        </div>
+      )}
       {speedHistory.length > 0 && (
         <div className="mt-0.5 flex justify-end gap-3 text-[10px] tabular-nums text-muted-foreground">
           <span>窗口峰值 {peakSpeed(speedHistory).toFixed(1)} km/h</span>

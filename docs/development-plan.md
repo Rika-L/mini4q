@@ -488,3 +488,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S429. 模拟器新增本次峰值车速：滚动窗口峰值只看最近 12 秒，调参后想比较整段行驶的最高速缺少数据；store 新增 peakSpeed 随采样更新、reset 清零，控制面板并列显示窗口峰值与本次峰值。新增 1 项 store 回归，19 项相关测试与 tsc 通过。
 - [x] S430. 速度曲线防御非法采样：sparklineScale/peakSpeed 遇到 NaN、±Infinity 会污染纵轴量程或峰值，sparklinePoint 对超范围采样会画出 viewBox 外坐标；现在统一忽略非有限值并把绘图坐标钳制在高度内，新增 2 项回归，5 项 sparkline 测试通过。
 - [x] S431. 文件大小格式化防御非法数值：formatBytes 遇到负数、NaN、Infinity 会显示误导性的负大小或非有限文本；现在统一回退为 0 B，并新增一项回归，6 项存储测试通过。
+- [x] S432. 模拟器新增本次事件统计：事件列表只保留最近 100 条，无法比较整段调参的蹭墙/腾空/落地/飞出次数；store 新增 eventCounts 随采样与 addEvents 累计、reset 清零，控制面板展示四类次数并补墙体事件标记色。新增 1 项回归，22 项相关测试与 tsc 通过。

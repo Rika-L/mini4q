@@ -3,6 +3,27 @@
 import { create } from "zustand";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleEventType, type VehicleTelemetry } from "@/sim3d/freebody-types";
 
+/** 本次重置以来需要统计的事件类型。 */
+export const TRACKED_EVENT_TYPES = ["wall", "airborne", "landing", "offtrack"] as const;
+export type EventCounts = Record<typeof TRACKED_EVENT_TYPES[number], number>;
+
+/** 新建全零事件计数。 */
+export function emptyEventCounts(): EventCounts {
+  return { wall: 0, airborne: 0, landing: 0, offtrack: 0 };
+}
+
+/** 在已有计数上累加一批事件，返回新对象；未知类型与空批次返回原对象。 */
+export function addEventCounts(current: EventCounts, events: VehicleEvent[]): EventCounts {
+  let next: EventCounts | null = null;
+  for (let index = 0; index < events.length; index++) {
+    const type = events[index]!.type;
+    if (!TRACKED_EVENT_TYPES.includes(type)) continue;
+    if (!next) next = { ...current };
+    next[type]++;
+  }
+  return next ?? current;
+}
+
 /** 速度曲线上的事件标记：index 为其在当前 speedHistory 窗口内的位置。 */
 export interface SpeedMarker {
   index: number;
@@ -23,6 +44,8 @@ export interface FreeBodySimState {
   speedMarkers: SpeedMarker[];
   /** 本次重置以来的最高车速（km/h） */
   peakSpeed: number;
+  /** 本次重置以来各事件类型的累计次数 */
+  eventCounts: EventCounts;
   resetKey: number;
   toggle: () => void;
   setPlaying: (playing: boolean) => void;
@@ -65,11 +88,12 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   speedHistory: [],
   speedMarkers: [],
   peakSpeed: 0,
+  eventCounts: emptyEventCounts(),
   resetKey: 0,
   toggle: () => set((state) => ({ playing: !state.playing })),
   setPlaying: (playing) => set((state) => state.playing === playing ? state : { playing }),
   setBraking: (braking) => set((state) => state.braking === braking ? state : { braking }),
-  reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], peakSpeed: 0, resetKey: state.resetKey + 1 })),
+  reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], peakSpeed: 0, eventCounts: emptyEventCounts(), resetKey: state.resetKey + 1 })),
   setRate: (rate) => set((state) => state.rate === rate ? state : { rate }),
   setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
   setLane: (lane) => set((state) => {
@@ -103,7 +127,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   advance: (seconds) => set((state) => ({ time: state.time + seconds })),
   addEvents: (events) => set((state) => {
     if (!events.length) return state;
-    return { events: appendEvents(state.events, events) };
+    return { events: appendEvents(state.events, events), eventCounts: addEventCounts(state.eventCounts, events) };
   }),
   pushSpeedSample: (kmh, newEvents) => set((state) => {
     const hasEvents = !!newEvents?.length;
@@ -151,6 +175,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       speedMarkers: markersChanged ? markers : state.speedMarkers,
       peakSpeed,
       events,
+      eventCounts: hasEvents ? addEventCounts(state.eventCounts, newEvents!) : state.eventCounts,
     };
   }),
 }));

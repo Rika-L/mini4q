@@ -209,4 +209,20 @@ describe("free body sim store", () => {
     store.getState().reset();
     expect(store.getState().peakSpeed).toBe(0);
   });
+
+  it("累计本次各事件类型次数并随重置清零", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const event = (type: "wall" | "airborne" | "landing" | "offtrack", t: number) => ({
+      type, t, speed: 0, position: { x: 0, y: 0, z: 0 }, uid: "",
+    });
+    const before = store.getState().eventCounts;
+    store.getState().addEvents([event("wall", 1), event("wall", 2), event("airborne", 3)]);
+    expect(store.getState().eventCounts).toEqual({ wall: 2, airborne: 1, landing: 0, offtrack: 0 });
+    expect(before).toEqual({ wall: 0, airborne: 0, landing: 0, offtrack: 0 });
+    store.getState().pushSpeedSample(20, [event("offtrack", 4), event("landing", 5)]);
+    expect(store.getState().eventCounts).toEqual({ wall: 2, airborne: 1, landing: 1, offtrack: 1 });
+    store.getState().reset();
+    expect(store.getState().eventCounts).toEqual({ wall: 0, airborne: 0, landing: 0, offtrack: 0 });
+  });
 });
