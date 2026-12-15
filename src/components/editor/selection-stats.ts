@@ -34,7 +34,11 @@ export function computeSelectionStats(layout: TrackLayout, indices: readonly num
     const category = categoryLabel(piece.def.category);
     categories.set(category, (categories.get(category) ?? 0) + 1);
     if (piece.def.challenge) challenges++;
-    if (Number.isFinite(piece.def.lapLength) && piece.def.lapLength > 0) totalLap += piece.def.lapLength;
+    if (Number.isFinite(piece.def.lapLength) && piece.def.lapLength > 0) {
+      const nextTotal = totalLap + piece.def.lapLength;
+      // 单项有限也可能在累加时溢出；保持统计值有限，避免文案出现 Infinity。
+      totalLap = Number.isFinite(nextTotal) ? nextTotal : Number.MAX_VALUE;
+    }
     maxHeight = Math.max(maxHeight, pieceMaxHeight(piece));
   }
   return { categories, challenges, maxHeight, totalLap };

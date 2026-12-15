@@ -25,6 +25,16 @@ describe("多选统计", () => {
     expect(Number.isFinite(result.totalLap)).toBe(true);
     expect(Number.isFinite(result.maxHeight)).toBe(true);
   });
+
+  it("有限但极大的圈长累加溢出时保持统计有限", () => {
+    const target = layout();
+    const def = target.pieces[1]!.def!;
+    target.pieces[0]!.def = { ...def, lapLength: Number.MAX_VALUE };
+    target.pieces[1]!.def = { ...def, lapLength: Number.MAX_VALUE };
+    const result = computeSelectionStats(target, [0, 1]);
+    expect(Number.isFinite(result.totalLap)).toBe(true);
+    expect(Number.isFinite(result.maxHeight)).toBe(true);
+  });
 });
 
 describe("pieceMaxHeight", () => {
