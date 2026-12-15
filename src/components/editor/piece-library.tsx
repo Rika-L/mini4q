@@ -67,6 +67,10 @@ function PieceButton({ def, onPick, className }: { def: PieceDef; onPick: (def: 
 export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
   const [query, setQuery] = useState("");
   const catalog = useMemo(() => getCatalog(5), []);
+  const searchIndex = useMemo(
+    () => new Map(catalog.map((def) => [def.id, `${def.name} ${def.id} ${heightLabel(def)}`.toLocaleLowerCase()])),
+    [catalog],
+  );
 
   const groups = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -74,7 +78,7 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
     const catalogCount = catalog.length;
     for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
       const def = catalog[defIndex]!;
-      if (!normalized || `${def.name} ${def.id} ${heightLabel(def)}`.toLocaleLowerCase().includes(normalized)) {
+      if (!normalized || searchIndex.get(def.id)!.includes(normalized)) {
         let bucket = byCategory.get(def.category);
         if (!bucket) byCategory.set(def.category, (bucket = []));
         bucket.push(def);
@@ -87,7 +91,7 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
       if (pieces?.length) result.push({ category, label: categoryLabel(category), pieces });
     }
     return result;
-  }, [catalog, query]);
+  }, [catalog, query, searchIndex]);
   const resultCount = groups.reduce((sum, group) => sum + group.pieces.length, 0);
   const firstMatch = groups[0]?.pieces[0];
 
