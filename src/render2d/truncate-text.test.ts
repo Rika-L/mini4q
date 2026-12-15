@@ -47,4 +47,14 @@ describe("truncateToWidth", () => {
     expect(result).toBe("😀…");
     expect(result).not.toMatch(/[\uD800-\uDBFF]$/);
   });
+
+  it("原文本末尾的孤立高代理不会留在导出文案里", () => {
+    const text = `abc${String.fromCharCode(0xd83d)}`;
+    for (const width of [20, 50, 100]) {
+      const result = truncateToWidth(text, width, measure);
+      expect(result).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
+    }
+    expect(truncateToWidth(text, 100, measure)).toBe("abc");
+    expect(truncateToWidth(text, 20, measure)).toBe("a…");
+  });
 });
