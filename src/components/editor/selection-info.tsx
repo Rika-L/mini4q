@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { turnModeOf, useEditorStore, TURN_MODES, TURN_MODE_LABELS, type TurnMode } from "@/state/editor-store";
 import { clampPieceIndex } from "@/state/selection";
 import { computeSelectionStats, formatHeightMm, formatLapLength, formatSelectionTotalLap, pieceMaxHeight } from "./selection-stats";
+import { parseTurnDraft } from "./turn-draft";
 
 /**
  * 选中模块的信息卡片：名称、尺寸、高度、横坡、转角、摆放状态和数据来源。
@@ -99,8 +100,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
               onChange={(event) => setBatchTurnDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
-                  const value = Number(batchTurnDraft);
-                  if (batchTurnDraft && Number.isFinite(value)) setSelectedTurn(value);
+                  const value = parseTurnDraft(batchTurnDraft);
+                  if (value !== null) setSelectedTurn(value);
                   setBatchTurnDraft(null);
                   event.currentTarget.blur();
                 }
@@ -224,8 +225,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
                   setTurnDraft(null);
                   return;
                 }
-                const value = Number(turnValue);
-                if (Number.isFinite(value)) setSelectedTurn(value);
+                const value = parseTurnDraft(turnValue);
+                if (value !== null) setSelectedTurn(value);
                 setTurnDraft(null);
               }}
               onKeyDown={(event) => {
