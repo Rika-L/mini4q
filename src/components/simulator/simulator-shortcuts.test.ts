@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cycleCameraMode, resolveSimulatorAction } from "./simulator-shortcuts";
+import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
 
 const noModifiers = { ctrl: false, meta: false, alt: false };
 
@@ -9,6 +9,7 @@ describe("resolveSimulatorAction", () => {
     expect(resolveSimulatorAction("R", "keydown", false, false, noModifiers)).toBe("reset");
     expect(resolveSimulatorAction("c", "keydown", false, false, noModifiers)).toBe("clearStats");
     expect(resolveSimulatorAction("v", "keydown", false, false, noModifiers)).toBe("cycleCamera");
+    expect(resolveSimulatorAction("S", "keydown", false, false, noModifiers)).toBe("cycleRate");
   });
 
   it("输入框、keyup、长按重复与修饰键不触发", () => {
@@ -30,5 +31,14 @@ describe("cycleCameraMode", () => {
     expect(cycleCameraMode("orbit")).toBe("follow");
     expect(cycleCameraMode("follow")).toBe("onboard");
     expect(cycleCameraMode("onboard")).toBe("orbit");
+  });
+});
+
+describe("cyclePlaybackRate", () => {
+  it("按 0.5× → 1× → 2× 顺序循环", () => {
+    expect(cyclePlaybackRate(0.5)).toBe(1);
+    expect(cyclePlaybackRate(1)).toBe(2);
+    expect(cyclePlaybackRate(2)).toBe(0.5);
+    expect(cyclePlaybackRate(999)).toBe(0.5);
   });
 });

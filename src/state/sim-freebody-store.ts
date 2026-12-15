@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleEventType, type VehicleTelemetry } from "@/sim3d/freebody-types";
+import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, SIM_PLAYBACK_RATES, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleEventType, type VehicleTelemetry } from "@/sim3d/freebody-types";
 
 /** 本次重置以来需要统计的事件类型。 */
 export const TRACKED_EVENT_TYPES = ["wall", "airborne", "landing", "offtrack"] as const;
@@ -62,7 +62,8 @@ export interface FreeBodySimState {
   pushSpeedSample: (kmh: number, events?: VehicleEvent[]) => void;
 }
 
-export const FREE_BODY_SIM_RATES = [0.5, 1, 2] as const;
+/** 保留旧导出名，值来自共享的 SIM_PLAYBACK_RATES，避免两处漂移。 */
+export const FREE_BODY_SIM_RATES = SIM_PLAYBACK_RATES;
 /** 速度曲线采样上限：约 12 秒 @100ms，足够观察一次换道或出弯过程。 */
 export const SPEED_HISTORY_LIMIT = 120;
 /** 事件列表上限：控制面板只展示最近几条，保留 100 条足够回溯一次出弯过程。 */

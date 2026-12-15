@@ -139,4 +139,7 @@ export interface VehicleTelemetry {
 
 export type SimCameraMode = "orbit" | "follow" | "onboard";
 
+/** 可选播放倍率，工具栏按钮、快捷键与运行时共用同一组值。 */
+export const SIM_PLAYBACK_RATES = [0.5, 1, 2] as const;
+
 
