@@ -36,6 +36,28 @@ function boxScene(): KLVisualScene {
 }
 
 describe("lane-free vehicle physics", () => {
+  it("非有限出生提示回退到原点最近面而不是第一个面", () => {
+    const road = (id: string, x: number) => ({
+      type: "road", moduleId: id, laneIndex: 2, color: "#fff",
+      // nearSide is at x/UNIT_SCALE in scene units; place one face far and one at the origin.
+      points: [
+        { x: x * 100, y: -20, z: 0 }, { x: (x + 1) * 100, y: -20, z: 0 },
+        { x: (x + 1) * 100, y: 20, z: 0 }, { x: x * 100, y: 20, z: 0 },
+      ],
+    });
+    const scene = {
+      faces: [road("far", 800), road("near", 0)],
+      lines: [], ground: [], supports: [], labels: [], difficultyLabels: [], roadPrints: [],
+      bounds: { minX: 0, maxX: 90000, minY: -20, maxY: 20 },
+      extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+    } as KLVisualScene;
+    const expected = startPoseForLane(scene, 2, { hint: { x: 0, z: 0 } });
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(startPoseForLane(scene, 2, { hint: { x: bad, z: 0 } })).toEqual(expected);
+      expect(startPoseForLane(scene, 2, { hint: { x: 0, z: bad } })).toEqual(expected);
+    }
+  });
+
   it("clears absolute event timers on reset", () => {
     const vehicle = new VehicleSimulation(boxScene());
     const internals = vehicle as unknown as {
