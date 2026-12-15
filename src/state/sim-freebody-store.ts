@@ -48,12 +48,15 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   speedHistory: [],
   resetKey: 0,
   toggle: () => set((state) => ({ playing: !state.playing })),
-  setPlaying: (playing) => set({ playing }),
-  setBraking: (braking) => set({ braking }),
+  setPlaying: (playing) => set((state) => state.playing === playing ? state : { playing }),
+  setBraking: (braking) => set((state) => state.braking === braking ? state : { braking }),
   reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], resetKey: state.resetKey + 1 })),
-  setRate: (rate) => set({ rate }),
-  setCameraMode: (cameraMode) => set({ cameraMode }),
-  setLane: (lane) => set({ lane: Math.max(0, Math.min(4, Math.round(lane))) }),
+  setRate: (rate) => set((state) => state.rate === rate ? state : { rate }),
+  setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
+  setLane: (lane) => set((state) => {
+    const next = Math.max(0, Math.min(4, Math.round(lane)));
+    return state.lane === next ? state : { lane: next };
+  }),
   setParams: (patch) => set((state) => {
     let params: PhysicsParams | null = null;
     for (const key in patch) {

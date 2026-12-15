@@ -28,6 +28,17 @@ describe("free body sim store", () => {
     expect(store.getState().params).toBe(before);
   });
 
+  it("重复设置同一标量不触发状态变化", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const before = store.getState();
+    store.getState().setRate(before.rate);
+    store.getState().setCameraMode(before.cameraMode);
+    store.getState().setLane(before.lane);
+    store.getState().setBraking(before.braking);
+    expect(store.getState()).toBe(before);
+  });
+
   it("clamps physics parameter updates to their supported range", () => {
     const store = useFreeBodySimStore;
     store.getState().resetParams();
