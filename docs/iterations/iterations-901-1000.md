@@ -51,4 +51,5 @@
 - [x] S951. 复制文本容忍畸形 navigator：copyText 仅判断 typeof navigator !== undefined，navigator 为 null/非对象时读 clipboard 抛 TypeError；先做对象守卫再探测 Clipboard API，补 1 项测试、lib 84 项测试与 tsc 通过。
 - [x] S952. 速度汇总容忍损坏的采样容器：HUD 把持久化的非数组 speedHistory 传给 peakSpeed/windowAverage 等抛 TypeError；四个汇总函数按空窗口处理，补 2 项测试、组件与 render2d 312 项测试及 tsc 通过。
 - [x] S953. 拖拽忽略非有限指针坐标：moveDrag 未校验 world.x/y，非有限值让整组拖拽位姿与落盘赛道变 NaN/Infinity；拖拽入口忽略非有限坐标帧，补 1 项测试、单文件 40 项、core+state 2351 项测试与 tsc 通过。
+- [x] S954. 视觉几何容忍畸形地面与支撑容器：buildVisualGeometry 对 ground/supports 只用 || []，非数组容器索引访问抛 TypeError；改用 Array.isArray 校验按空处理，补 2 项测试、render3d 与 sim3d 399 项测试及 tsc 通过。
 - [x] S955. 赛道记录转摘要跳过损坏行：LocalTrackRepository.list 直接解引用 IndexedDB 行，null/缺字段行抛 TypeError 击垮赛道列表；提取 toTrackMeta 校验字段并跳过坏行，补 1 项测试、storage 20 项测试与 tsc 通过。
