@@ -175,4 +175,25 @@ describe("free body sim store", () => {
     store.getState().pushSpeedSample(22);
     expect(store.getState().speedMarkers).toBe(markers);
   });
+
+  it("非有限采样携带事件时不滚动历史或移动已有标记", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (let index = 0; index < SPEED_HISTORY_LIMIT; index++) store.getState().pushSpeedSample(index);
+    const first = {
+      type: "wall" as const,
+      t: 1,
+      speed: 10,
+      position: { x: 0, y: 0, z: 0 },
+      uid: "piece-1",
+    };
+    store.getState().pushSpeedSample(21, [first]);
+    const history = store.getState().speedHistory;
+    const markers = store.getState().speedMarkers;
+    const second = { ...first, t: 2 };
+    store.getState().pushSpeedSample(Number.NaN, [second]);
+    expect(store.getState().speedHistory).toBe(history);
+    expect(store.getState().speedMarkers.slice(0, markers.length)).toEqual(markers);
+    expect(store.getState().speedMarkers.at(-1)).toEqual({ index: SPEED_HISTORY_LIMIT - 1, type: "wall" });
+  });
 });

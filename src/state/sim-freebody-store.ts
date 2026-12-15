@@ -104,12 +104,15 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   }),
   pushSpeedSample: (kmh, newEvents) => set((state) => {
     const hasEvents = !!newEvents?.length;
-    if (!Number.isFinite(kmh) && !hasEvents) return state;
-    const rolling = state.speedHistory.length >= SPEED_HISTORY_LIMIT;
+    const finite = Number.isFinite(kmh);
+    if (!finite && !hasEvents) return state;
+    // 只有真正写入了有限采样才滚动历史；非有限采样只携带事件时历史不动，
+    // 标记也不应位移，否则会指向错误的曲线采样点。
+    const rolling = finite && state.speedHistory.length >= SPEED_HISTORY_LIMIT;
     const history = rolling
       ? state.speedHistory.slice(1)
       : state.speedHistory.slice();
-    if (Number.isFinite(kmh)) history.push(kmh);
+    if (finite) history.push(kmh);
     let events = state.events;
     let markers = state.speedMarkers;
     let markersChanged = false;
@@ -140,7 +143,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       markersChanged = true;
     }
     return {
-      speedHistory: Number.isFinite(kmh) ? history : state.speedHistory,
+      speedHistory: finite ? history : state.speedHistory,
       speedMarkers: markersChanged ? markers : state.speedMarkers,
       events,
     };
