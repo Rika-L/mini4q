@@ -1,6 +1,7 @@
 ﻿import { createId } from "./model/factory";
 import { trackSchema } from "./model/schema";
 import type { Piece, Track } from "./model/types";
+import { normalizeAngle } from "./geom/math";
 
 /** 内置赛道：从用户提供的测试赛道 JSON 转换而来。 */
 
@@ -381,10 +382,21 @@ export function copyBuiltinTrack(track: Track): Track {
   const pieces: Piece[] = new Array(track.pieces.length);
   for (let index = 0; index < track.pieces.length; index++) {
     const source = track.pieces[index]!;
+    const free = source.free
+      ? {
+          x: Number.isFinite(source.free.x) ? source.free.x : 0,
+          y: Number.isFinite(source.free.y) ? source.free.y : 0,
+          heading: normalizeAngle(source.free.heading),
+        }
+      : undefined;
     pieces[index] = {
       ...source,
       uid: createId(),
-      free: source.free ? { ...source.free } : undefined,
+      turn: Number.isFinite(source.turn) ? source.turn : 0,
+      flip: source.flip === true,
+      reverse: source.reverse === true,
+      autoTurn: source.autoTurn === true,
+      free,
     };
   }
   // 赛道名上限 40 字符；副本后缀必须完整保留，超长模板先截断基名。
