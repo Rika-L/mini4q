@@ -17,4 +17,12 @@ describe("encodeCanvasStaticKey", () => {
     expect(encodeCanvasStaticKey("")).not.toBe(encodeCanvasStaticKey(null));
     expect(encodeCanvasStaticKey("", ["a"])).not.toBe(encodeCanvasStaticKey(null, ["a"]));
   });
+
+  it("畸形非字符串 uid 不会让缓存键编码抛错", () => {
+    expect(() => encodeCanvasStaticKey(null, [null, undefined, 42] as never)).not.toThrow();
+    expect(() => encodeCanvasStaticKey(42 as never, ["a"])).not.toThrow();
+    const key = encodeCanvasStaticKey(null, [null, undefined, 42] as never);
+    expect(typeof key).toBe("string");
+    expect(key).toBe(encodeCanvasStaticKey(null, [null, undefined, 42] as never));
+  });
 });
