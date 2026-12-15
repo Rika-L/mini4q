@@ -1,3 +1,6 @@
+- [x] S691. 指针记录防御非有限坐标：updatePointerRecord 未校验指针坐标，NaN/±Infinity 写入记录会让拖拽位移变 NaN 并污染旋转/平移视角；逐轴校验、非法帧保留上一帧坐标，补 3D 回归测试与 tsc 通过。
+- [x] S690. 标签布局拒绝负尺寸选项：layoutLabels 只检查 height/gap/padding 有限性，负值会生成倒置矩形、负间距削弱避让；统一拒绝负值回退默认，补 14 项 render2d 测试与 tsc 通过。
+- [x] S689. 剖面高度插值钳制越界比例：heightAt 对 profile 的 t 不钳制，t<0 因负数组索引产生 NaN、t>1 外推出剖面外高度；t 钳到 [0,1]、非有限按 0，补 9 项几何边界测试与 tsc 通过。
 - [x] S688. 正交投影防御非有限视角：createProjector 接受 NaN/±Infinity 的 yaw/pitch 时投影基向量变 NaN，污染取景缓存并绕过多边形守卫；非有限角度回退默认 YAW/PITCH，补 9 项 render3d 测试与 tsc 通过。
 - [x] S687. 均速换算防御有限输入溢出：averageSpeedKmh 距离与时长均有限但除法/单位换算溢出会返回 Infinity，HUD 显示无穷速度；换算后增加有限性检查、溢出按 0 处理，补 31 项组件测试与 tsc 通过。
 - [x] S686. 新建赛道防御非法时间参数：createTrack 传入 Invalid Date 时 toISOString 抛 RangeError，连空赛道都创建失败；非法时间回退当前时间，补 8 项工厂测试与 tsc 通过。
