@@ -18,11 +18,12 @@ describe("copyText", () => {
     const writeText = vi.fn().mockRejectedValue(new Error("denied"));
     const execCommand = vi.fn().mockReturnValue(true);
     const select = vi.fn();
+    const setSelectionRange = vi.fn();
     const remove = vi.fn();
     const focus = vi.fn();
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     vi.stubGlobal("document", {
-      createElement: () => ({ setAttribute: vi.fn(), select, remove, style: {} }),
+      createElement: () => ({ setAttribute: vi.fn(), select, setSelectionRange, remove, style: {} }),
       body: { appendChild: vi.fn() },
       activeElement: { focus },
       execCommand,
@@ -30,6 +31,7 @@ describe("copyText", () => {
     expect(await copyText("hello")).toBe(true);
     expect(execCommand).toHaveBeenCalledWith("copy");
     expect(select).toHaveBeenCalled();
+    expect(setSelectionRange).toHaveBeenCalledWith(0, 5);
     expect(remove).toHaveBeenCalled();
     expect(focus).toHaveBeenCalled();
   });
