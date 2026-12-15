@@ -46,7 +46,7 @@ export async function saveTrackImage(track: Track, options: SaveImageOptions = {
 
   // 只在以触摸为主要输入的设备（手机、平板）上调用系统分享；
   // 桌面浏览器和带触摸屏的电脑直接下载，它们的 share 会弹出系统面板而不是保存文件
-  const touchDevice = window.matchMedia("(pointer: coarse)").matches;
+  const touchDevice = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
   if (options.share !== false && touchDevice && canShareFiles(navigator, file)) {
     try {
       await navigator.share({ files: [file], title: track.name });

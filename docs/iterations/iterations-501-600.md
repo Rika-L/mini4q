@@ -1,3 +1,4 @@
+- [x] S586. 图片保存防御缺失 matchMedia：saveTrackImage 直接调 window.matchMedia 判断触摸设备，内嵌 WebView 若不实现该 API 会抛错让整张图片保存失败；加 typeof 检查退化为下载路径，tsc 与 8 项图片/分享测试通过。
 - [x] S585. 剪贴板兼容 iOS Safari：execCommand 回退路径只调 textarea.select()，iOS Safari 部分版本不认隐式选区会复制空内容；补 setSelectionRange 显式选区（不支持时静默跳过），5 项剪贴板测试与 tsc 通过。
 - [x] S584. 文件名纯点号边界回归：safeFileName 已有末尾点裁剪但缺纯点号测试，若未来改动裁剪顺序可能生成 "."/".." 指向目录的文件名；补回归锁定其回退到「赛道」，13 项文件名测试与 tsc 通过。
 - [x] S583. 视图模式防御非法值：setViewMode 不校验 mode，持久化或外部调用传入非法字符串会让渲染分支落到未知视图；对齐 setCamera 的模式只接受 2d/3d/canvas 并补回归，66 项编辑器状态测试与 tsc 通过。
