@@ -1,4 +1,8 @@
-﻿- [x] S899. 预览平移容忍非有限视口尺寸：clampPreviewViewport 对非有限 width/height 算出 NaN/Infinity 边界污染画布平移；非有限尺寸按零视口钳为原点，补 2 项测试、jiangmen 1523 项测试与 tsc 通过。
+﻿- [x] S903. 路面取色容忍损坏的形状容器：surfaceColor 对 null/基本类型形状读 heightColor 或用其作 WeakMap 键抛 TypeError 中断场景构建；非对象归一到共享空形状并按默认色降级，补 1 项测试、jiangmen 1524 项测试与 tsc 通过。
+- [x] S902. 等轴测取景与多边形跳过损坏点：fitProjection/appendProjectedPolygon 遇 null 点数组或空点项抛 TypeError 中断绘制；非数组按空、损坏项跳过并过滤非有限坐标，补 2 项测试、render3d 与 sim3d 378 项测试及 tsc 通过。
+- [x] S901. 仿真时间容忍损坏的恢复状态：恢复状态中的 NaN/Infinity/负仿真时间永久污染计时器，下一次有效步进以 0 为基准恢复；补 1 项测试、state 172 项测试与 tsc 通过。
+- [x] S900. 图片图注容忍损坏的统计容器：imageCaption 对 null/基本类型 stats 读 totalLength/pieceCount 抛 TypeError 中断图片导出；按零值统计生成图注，补 1 项测试、组件 201 项与 render2d 97 项测试及 tsc 通过。
+- [x] S899. 预览平移容忍非有限视口尺寸：clampPreviewViewport 对非有限 width/height 算出 NaN/Infinity 边界污染画布平移；非有限尺寸按零视口钳为原点，补 2 项测试、jiangmen 1523 项测试与 tsc 通过。
 - [x] S898. 自由视角视口与指针容忍损坏容器：clamp/pan/zoomCanvasViewport 与 updatePointerRecord 遇 null 视口/指针记录抛 TypeError 或产出 NaN 位移；统一 finiteCoordinate 按 0 降级，补 2 项测试、render3d 与 sim3d 376 项测试及 tsc 通过。
 - [x] S897. 数值钳制拒绝 NaN 输入：clamp/clamp01 遇 NaN 会原样传播污染下游计算，现回退到区间下界并保留 ±Infinity 既有端点语义，补 1 项测试、lib 77 项测试与 tsc 通过。
 - [x] S896. 江门 2D 接缝混合容忍缺失端口容器：joinedSeams 遇 null/缺失 exit/entry 直接读 x 抛 TypeError 中断整张赛道渲染；跳过损坏接缝，补 1 项测试、render2d 97 项与组件 200 项测试及 tsc 通过。

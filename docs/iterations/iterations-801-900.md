@@ -97,3 +97,4 @@
 - [x] S897. 数值钳制拒绝 NaN 输入：clamp/clamp01 遇 NaN 会原样传播污染下游计算，现回退到区间下界并保留 ±Infinity 既有端点语义，补 1 项测试、lib 77 项测试与 tsc 通过。
 - [x] S898. 自由视角视口与指针容忍损坏容器：clamp/pan/zoomCanvasViewport 与 updatePointerRecord 遇 null 视口/指针记录抛 TypeError 或产出 NaN 位移；统一 finiteCoordinate 按 0 降级，补 2 项测试、render3d 与 sim3d 376 项测试及 tsc 通过。
 - [x] S899. 预览平移容忍非有限视口尺寸：clampPreviewViewport 对非有限 width/height 算出 NaN/Infinity 边界污染画布平移；非有限尺寸按零视口钳为原点，补 2 项测试、jiangmen 1523 项测试与 tsc 通过。
+- [x] S900. 图片图注容忍损坏的统计容器：imageCaption 对 null/基本类型 stats 读 totalLength/pieceCount 抛 TypeError 中断图片导出；按零值统计生成图注，补 1 项测试、组件 201 项与 render2d 97 项测试及 tsc 通过。

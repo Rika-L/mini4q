@@ -1,0 +1,3 @@
+- [x] S901. 仿真时间容忍损坏的恢复状态：恢复状态中的 NaN/Infinity/负仿真时间永久污染计时器，下一次有效步进以 0 为基准恢复；补 1 项测试、state 172 项测试与 tsc 通过。
+- [x] S902. 等轴测取景与多边形跳过损坏点：fitProjection/appendProjectedPolygon 遇 null 点数组或空点项抛 TypeError 中断绘制；非数组按空、损坏项跳过并过滤非有限坐标，补 2 项测试、render3d 与 sim3d 378 项测试及 tsc 通过。
+- [x] S903. 路面取色容忍损坏的形状容器：surfaceColor 对 null/基本类型形状读 heightColor 或用其作 WeakMap 键抛 TypeError 中断场景构建；非对象归一到共享空形状并按默认色降级，补 1 项测试、jiangmen 1524 项测试与 tsc 通过。
