@@ -17,4 +17,5 @@
 - [x] S1018. 新建赛道容忍非法轨数配置：createTrack 把 0/4/6/NaN/字符串轨数原样交给严格 schema 抛 ZodError；仅接受 3/5 否则回退默认五轨，补 1 项测试、core+state 2369 项测试与 tsc 通过。
 - [x] S1017. 水平垂直框选仍提交选区：松手时要求框选宽高都大于 2px，纯水平/垂直拖动永远无法提交；改为任一边超过阈值即提交，补 1 项测试、组件与 render2d 331 项测试及 tsc 通过。
 - [x] S1019. 选中高亮容忍畸形场景：buildVisualHighlight 对 null/基本类型场景读 faces 或作 WeakMap 键抛 TypeError 中断整帧；非对象返回 null 无高亮，补 1 项测试、render3d 与 sim3d 427 项测试及 tsc 通过。
+- [x] S1021. 命令面板容忍损坏的模块容器：track.pieces 为 null/非数组时命令列表读 length/find 抛 TypeError 打不开面板；统一归一为数组并按空赛道处理，补 1 项测试、组件与 render2d 332 项测试及 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。
