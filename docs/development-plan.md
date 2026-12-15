@@ -472,3 +472,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S415. 命令面板不再改写静态命令：命令列表此前每次重算都对 actions 与 ADD_PIECE_COMMANDS 统一写入 searchText，后者是模块级共享数组；现在只给本次新建的动态命令补搜索文本，静态命令沿用定义时预生成的值。相关测试与 tsc 通过。
 - [x] S416. 图片导出尺寸防御非法输入：imageLayout 此前直接信任 width/padding，NaN、负值或超大留白会算出零/负画布尺寸；现在回退/钳制到安全范围，内容宽高至少为 1，并补 3 项边界断言。9 项导出测试与 tsc 通过。
 - [x] S417. 相同转角不产生撤销步骤：setSelectedTurn 此前总是写入 patches 并换赛道引用，即便归一化后的角度与当前值相同；现在跳过无变化模块，只有真正改动才 set。新增转角引用回归，55 项编辑器 store 测试与 tsc 通过。
+- [x] S418. 导出相机同样使用安全留白：S416 只修了 imageLayout 的尺寸，renderTrackImage 仍把原始 padding 传给 fitCamera，NaN 会生成 NaN 变换；现在按同一规则钳制后传给相机，并抽取 canvas stub 增加 NaN 变换回归。10 项导出测试与 tsc 通过。

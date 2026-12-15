@@ -124,6 +124,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   const padding = options.padding ?? 60;
   const image = imageLayout(bounds, width, padding, !!options.caption);
   const { width: imageWidth, height, contentHeight: contentAreaHeight } = image;
+  const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, width / 2 - 0.5)) : 0;
   // 赛道只画在上方的内容区，caption 占底部一条。若把相机按完整高度居中，
   // 赛道底部会压到 caption 上，所以绘制用「扣掉 caption」的虚拟画布高度。
   const size = { width: imageWidth, height: contentAreaHeight };
@@ -134,7 +135,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  const camera = fitCamera(bounds, imageWidth, contentAreaHeight, padding);
+  const camera = fitCamera(bounds, imageWidth, contentAreaHeight, safePadding);
   drawTrack(ctx, layout, camera, size, 1, {
     showGrid: options.showGrid ?? false,
     showLabels: options.showLabels ?? true,
