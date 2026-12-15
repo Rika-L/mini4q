@@ -220,7 +220,8 @@ function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
     case "bezier": {
       // 非有限终点坐标会让控制点、采样点与切线变成 NaN/Infinity，污染整条赛道几何；
       // 与其余路径类型一致，无法计算时按零长度路径处理。
-      if (!Number.isFinite(path.out.x) || !Number.isFinite(path.out.y) || !Number.isFinite(path.turn)) {
+      // 整圈转角的控制柄公式不收敛，会让采样点放大成天文数字，同样按零长度路径处理。
+      if (!Number.isFinite(path.out.x) || !Number.isFinite(path.out.y) || bezierTurn(path) === null) {
         out.x = 0;
         out.y = 0;
         out.angle = 0;
@@ -260,7 +261,12 @@ function bezierControls(path: BezierPath): BezierControls {
   const cached = bezierControlsCache.get(path);
   if (cached) return cached;
   const p3 = path.out;
-  const turn = path.turn;
+  const turn = bezierTurn(path);
+  if (turn === null) {
+    const controls = { p1: { x: 0, y: 0 }, p2: { x: 0, y: 0 }, p3 };
+    bezierControlsCache.set(path, controls);
+    return controls;
+  }
   const chord = Math.hypot(p3.x, p3.y);
   const a = degToRad(turn);
   const radians = Math.abs(a);
@@ -275,10 +281,20 @@ function bezierControls(path: BezierPath): BezierControls {
   return controls;
 }
 
+/** 整圈转角的控制柄公式不收敛；与不可计算路径一致返回 null。 */
+function bezierTurn(path: BezierPath): number | null {
+  const turn = path.turn;
+  if (!Number.isFinite(turn)) return null;
+  // 对 360° 的整数倍，端点弦长与转角不相容，无法构造有限控制柄。
+  const cycles = turn / 360;
+  if (Math.abs(cycles - Math.round(cycles)) < 1e-9) return null;
+  return turn;
+}
+
 /** 路径出口相对入口的转角（度，未镜像） */
 export function pathTurn(path: PathSpec): number {
   if (path.kind === "arc") return Number.isFinite(path.angle) ? path.angle : 0;
-  if (path.kind === "bezier") return Number.isFinite(path.turn) ? path.turn : 0;
+  if (path.kind === "bezier") return bezierTurn(path) ?? 0;
   return 0;
 }
 

@@ -125,6 +125,29 @@ describe("几何采样边界", () => {
     }
   });
 
+  it("bezier full-circle turns are treated as zero-length paths", () => {
+    const base = getPieceDef("corner-90")!;
+    for (const turn of [359.9999999, 360, -360, 720, -720]) {
+      const path = { kind: "bezier" as const, out: { x: 60, y: 60 }, turn };
+      expect(pathTurn(path)).toBe(0);
+      expect(pathPoint(path, 0.5)).toEqual({ x: 0, y: 0, angle: 0, angleRad: 0 });
+
+      const exit = advance(originPose(), { ...base, path }, false);
+      expect(exit.x).toBe(0);
+      expect(exit.y).toBe(0);
+      expect(exit.heading).toBe(0);
+
+      const samples = samplePiece({ ...base, path }, originPose(), false, 59);
+      expect(samples.centerline.length).toBeGreaterThan(0);
+      for (const sample of samples.centerline) {
+        expect(Number.isFinite(sample.x)).toBe(true);
+        expect(Number.isFinite(sample.y)).toBe(true);
+        expect(Number.isFinite(sample.heading)).toBe(true);
+        expect(Math.hypot(sample.x, sample.y)).toBeLessThan(1);
+      }
+    }
+  });
+
   it("rollDelta 正反向对称", () => {
     const roll = { from: 0, to: 30 };
     expect(rollDelta(roll)).toBe(30);
