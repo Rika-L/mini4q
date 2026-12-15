@@ -1,3 +1,5 @@
+- [x] S722. 面排序忽略空顶点深度：sortFaces 用 sum/face.points.length 算平均深度，空顶点面得 NaN 破坏比较器、路面远近顺序错乱；空面及非有限均值按 0，补 10 项 render3d 测试与 tsc 通过。
+- [x] S721. 零件目录返回深拷贝防止全局定义被污染：getCatalog/getQuickPieces 只做浅拷贝，嵌套 size/path/height/roll 与全局共享，改副本会污染 getPieceDef 定义并影响布局渲染校验；逐层深拷贝，补 4 项目录测试与 tsc 通过。
 - [x] S720. 相机坐标互转防御非法缩放：screenToWorld/worldToScreen 已防非有限中心却直用原始 scale，零/NaN/无穷会让 screenToWorld 除零产生无穷坐标；两处统一 clampScale，补 17 项 render2d 测试与 tsc 通过。
 - [x] S719. 事件批次容忍非对象项：sim-freebody-store 累加事件计数与生成速度标记时直接读 events[i].type，持久化数据含 null/字符串会抛 TypeError；先校验对象类型再取 type，补 27 项状态测试与 tsc 通过。
 - [x] S718. 交互 LOD 容忍空配置：createInteractiveLod 声明了默认 options 但传 null 时读取 lineStep 抛 TypeError、交互预览生成失败；读取前用默认配置兜底，补 7 项 render3d 测试与 tsc 通过。
