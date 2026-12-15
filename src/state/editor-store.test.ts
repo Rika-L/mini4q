@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPiece, createTrack } from "@/core/model/factory";
+import { trackSchema } from "@/core/model/schema";
 import { buildLayout } from "@/core/geom/layout";
 import { GRID_STEPS, HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
 
@@ -584,6 +585,12 @@ describe("赛道名称与保存状态", () => {
     expect(useEditorStore.getState().track).not.toBe(useEditorStore.getState().savedSnapshot);
     // 改名推进 updatedAt：草稿恢复靠它区分已保存与改名未保存，不更新会让草稿被误丢弃
     expect(useEditorStore.getState().track.updatedAt).not.toBe(savedAt);
+  });
+
+  it("重命名超长名称被截断到 schema 上限，避免保存时校验失败", () => {
+    useEditorStore.getState().rename("长".repeat(50));
+    expect(useEditorStore.getState().track.name).toHaveLength(40);
+    expect(() => trackSchema.parse(useEditorStore.getState().track)).not.toThrow();
   });
 
   it("数据库重命名后同步快照名称，保持已保存状态", () => {

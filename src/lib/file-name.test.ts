@@ -49,4 +49,8 @@ describe("赛道名称清理", () => {
   it("保留正常名称", () => {
     expect(sanitizeTrackName("  星轨杯 · 霓虹回廊  ")).toBe("星轨杯 · 霓虹回廊");
   });
+
+  it("超长名称截断到 schema 上限 40 字", () => {
+    expect(sanitizeTrackName("长".repeat(50))).toBe("长".repeat(40));
+  });
 });

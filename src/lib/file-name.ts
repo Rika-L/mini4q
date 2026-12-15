@@ -6,7 +6,9 @@ const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
 
 /** 清理用户输入名称中的控制字符（换行、制表、零宽字符），保持单行显示与文件名安全 */
 export function sanitizeTrackName(name: string): string {
-  return name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
+  // 赛道名在 trackSchema 中上限 40 字，统一在这里截断，避免程序化改名/粘贴
+  // 绕过输入框的 maxLength 后保存时校验失败。
+  return name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, 40);
 }
 
 /** 从文件名里去掉操作系统不允许的字符，并避开 Windows 保留设备名 */

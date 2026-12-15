@@ -560,3 +560,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S501. 下载链接挂载失败也清理：clickDownloadLink 在 try 之外 appendChild，DOM 异常时临时 <a> 不会 remove；现在挂载一并纳入 try/finally，与复制回退的清理口径一致，4 项下载测试与 tsc 通过。
 - [x] S502. 导出说明模块数防御非法值：imageCaption 对 length/footprint 已做非法回退，但 pieceCount 为 NaN/Infinity/负数时会把「NaN 个模块」写进导出图片；现在非法回退 0、小数四舍五入，3 项说明测试与 tsc 通过。
 - [x] S503. 平滑系数防御非有限帧间隔：smoothFactor 只校验 timeConstant，delta 为 NaN/Infinity 时会返回 NaN 污染跟随朝向；现在非有限帧间隔返回 0（本帧不推进），27 项相机跟随测试与 tsc 通过。
+- [x] S504. 赛道名称统一截断到 schema 上限：store.rename 走 sanitizeTrackName 但不限制长度，程序化改名超过 40 字会让赛道在保存时 schema 校验失败；现在清理函数统一截到 40 字（与输入框 maxLength 一致），71 项名称/编辑器测试与 tsc 通过。
