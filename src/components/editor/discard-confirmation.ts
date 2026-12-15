@@ -3,8 +3,9 @@
  *
  * 两处入口（顶栏「新建」、已保存赛道列表「载入/复制」）共用同一判据，避免
  * 一边加了确认另一边忘了改、行为漂移。空赛道（刚打开、还没加模块）即使
- * 与快照引用不同也没有可丢失的内容，不打扰用户。
+ * 与快照引用不同也没有可丢失的内容，不打扰用户。只要还有模块，改名或
+ * 修改单个模块都属于真实编辑，同样需要确认，不能按模块数量豁免。
  */
 export function needsDiscardConfirmation(dirty: boolean, pieceCount: number): boolean {
-  return dirty && pieceCount > 1;
+  return dirty && pieceCount > 0;
 }
