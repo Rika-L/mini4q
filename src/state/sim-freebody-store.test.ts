@@ -146,6 +146,13 @@ describe("free body sim store", () => {
     }
   });
 
+  it("调校面板用到的每个参数都有滑块范围", () => {
+    const tuned = ["maxSpeed", "engineForce", "wheelGrip", "lateralGripMu", "frictionCircleStrength", "wallAssist", "wallFriction", "brakeForce"] as const;
+    for (const key of tuned) {
+      expect(PHYSICS_PARAM_UI_RANGES[key], `${key} 缺少滑块范围`).toBeDefined();
+    }
+  });
+
   it("addEvents 只保留最近 100 条事件", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();
