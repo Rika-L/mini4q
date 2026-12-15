@@ -459,3 +459,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S402. 速度曲线事件图例：在 S396 的速度曲线圆点下方补充飞出/腾空/落地三色图例，给圆点加 aria-hidden 的色块与文本标签，避免新标记无法解读；tsc 通过。
 - [x] S403. 取色插值边界修正：jiangmen/colors 的 mix 此前直接用原始 ratio（越界或 NaN 会算出非法颜色）并用无长度分隔的键拼接颜色，存在不同颜色组合串键风险；现在把比例归一化到 0..1、NaN 回退为 0，键加入 from 长度隔离。新增 2 项回归，6 项取色测试与 tsc 通过。
 - [x] S404. 3D 混色同样防御非有限比例：render3d/geometry 的 mixColor 虽已钳制越界值，但 NaN/Infinity 仍会进入通道计算；统一改成非有限值回退 0，并补 NaN/+Infinity 缓存键回归。9 项取色测试与 tsc 通过。
+- [x] S405. 等轴测缩略图无效尺寸不碰画布：drawVisualIsometric 原先在校验尺寸前已填充背景，几何为空或投影越界时会留下误导性的空白/脏画布；把 setTransform/fillRect 推迟到确定存在可画三角面之后。新增零尺寸不触碰画布回归，3 项等轴测测试与 tsc 通过。

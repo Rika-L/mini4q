@@ -52,4 +52,24 @@ describe("drawVisualIsometric", () => {
     expect(buildSpy).toHaveBeenCalledTimes(1);
     buildSpy.mockRestore();
   });
+
+  it("空场景不会触碰画布", () => {
+    const def = getPieceDef("straight-full")!;
+    const scene = buildVisualScene(buildPiecePreviewLayout(def));
+    const ctx = {
+      setTransform: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      fillStyle: "",
+    } as unknown as CanvasRenderingContext2D;
+
+    expect(drawVisualIsometric(ctx, scene, 0, 160, 1)).toBe(false);
+    expect(ctx.setTransform).not.toHaveBeenCalled();
+    expect(ctx.fillRect).not.toHaveBeenCalled();
+    expect(ctx.moveTo).not.toHaveBeenCalled();
+  });
 });

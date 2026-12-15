@@ -122,10 +122,6 @@ export function drawVisualIsometric(
   if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(dpr)) return false;
   if (width <= 0 || height <= 0 || dpr <= 0) return false;
 
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = SCENE_BACKGROUND;
-  ctx.fillRect(0, 0, width, height);
-
   let renderCache = renderCacheByScene.get(scene);
   if (!renderCache) {
     renderCache = { geometry: buildVisualGeometry(scene), triangles: null };
@@ -147,6 +143,10 @@ export function drawVisualIsometric(
   const trianglesResult = renderCache.triangles ?? (renderCache.triangles = collectTriangles(meshes));
   const { triangles, bounds: projectionBounds } = trianglesResult;
   if (triangles.length === 0) return false;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = SCENE_BACKGROUND;
+  ctx.fillRect(0, 0, width, height);
 
   const fit = fitProjection(null, width, height, 10, projectionBounds);
   const fitScale = fit.scale;
