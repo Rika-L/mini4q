@@ -11,6 +11,7 @@ import { copyText } from "@/lib/copy-text";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { parsePhysicsParams } from "@/sim3d/physics-params-io";
+import { resolveSimulatorAction } from "./simulator-shortcuts";
 import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
@@ -90,6 +91,24 @@ export function FreeBodyControls() {
 
   useEffect(() => () => {
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const inTextField = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      const action = resolveSimulatorAction(event.key, "keydown", event.repeat, inTextField, {
+        ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey,
+      });
+      if (!action) return;
+      event.preventDefault();
+      const state = useFreeBodySimStore.getState();
+      if (action === "toggle") state.setPlaying(!state.playing);
+      else if (action === "reset") state.reset();
+      else if (action === "clearStats") state.clearStats();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   const copyParams = async () => {
@@ -310,6 +329,7 @@ export function FreeBodyControls() {
           })()}
         </div>
       )}
+      <p className="mt-1.5 text-[10px] text-muted-foreground max-sm:hidden">快捷键：P 播放/暂停 · R 重置 · C 清统计</p>
     </div>
   );
 }

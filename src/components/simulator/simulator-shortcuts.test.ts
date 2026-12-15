@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { resolveSimulatorAction } from "./simulator-shortcuts";
+
+const noModifiers = { ctrl: false, meta: false, alt: false };
+
+describe("resolveSimulatorAction", () => {
+  it("映射 P/R/C 到对应动作", () => {
+    expect(resolveSimulatorAction("p", "keydown", false, false, noModifiers)).toBe("toggle");
+    expect(resolveSimulatorAction("R", "keydown", false, false, noModifiers)).toBe("reset");
+    expect(resolveSimulatorAction("c", "keydown", false, false, noModifiers)).toBe("clearStats");
+  });
+
+  it("输入框、keyup、长按重复与修饰键不触发", () => {
+    expect(resolveSimulatorAction("p", "keydown", false, true, noModifiers)).toBeNull();
+    expect(resolveSimulatorAction("p", "keyup", false, false, noModifiers)).toBeNull();
+    expect(resolveSimulatorAction("p", "keydown", true, false, noModifiers)).toBeNull();
+    expect(resolveSimulatorAction("p", "keydown", false, false, { ctrl: true, meta: false, alt: false })).toBeNull();
+    expect(resolveSimulatorAction("p", "keydown", false, false, { ctrl: false, meta: true, alt: false })).toBeNull();
+  });
+
+  it("其它按键不触发", () => {
+    expect(resolveSimulatorAction("x", "keydown", false, false, noModifiers)).toBeNull();
+    expect(resolveSimulatorAction(" ", "keydown", false, false, noModifiers)).toBeNull();
+  });
+});
