@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KLVisualScene } from "@/jiangmen/types";
-import { collectHighlightUids, collectSceneLabels, DEFAULT_YAW, resolveSceneYaw } from "./visual-scene";
+import { collectHighlightUids, collectSceneLabels, DEFAULT_YAW, resolveSceneYaw, safeVisualBounds } from "./visual-scene";
 
 describe("视觉场景取景角", () => {
   it("保留有限的 previewYaw", () => {
@@ -43,5 +43,25 @@ describe("视觉场景标注汇总", () => {
     const scene = { labels: [label], difficultyLabels: [difficulty] } as KLVisualScene;
     expect(collectSceneLabels(scene, true)).toEqual([label, difficulty]);
     expect(collectSceneLabels(scene, false)).toEqual([]);
+  });
+});
+
+describe("视觉场景取景边界", () => {
+  it("有限边界保持不变", () => {
+    const bounds = { minX: -1, maxX: 2, minY: 0, maxY: 3, minZ: -4, maxZ: 5 };
+    expect(safeVisualBounds(bounds)).toBe(bounds);
+  });
+
+  it("非有限或倒置边界回退到单位盒，避免相机得到无限跨度", () => {
+    const invalid = [
+      { minX: Number.NaN, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 1 },
+      { minX: -Number.MAX_VALUE, maxX: Number.MAX_VALUE, minY: 0, maxY: 1, minZ: 0, maxZ: 1 },
+      { minX: 2, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 1 },
+    ];
+    for (const bounds of invalid) {
+      const safe = safeVisualBounds(bounds);
+      expect(Object.values(safe).every(Number.isFinite)).toBe(true);
+      expect(safe.maxX - safe.minX).toBe(1);
+    }
   });
 });

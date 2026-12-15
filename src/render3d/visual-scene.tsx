@@ -45,6 +45,19 @@ function boundsCenter(bounds: VisualBounds): Vec3 {
   ];
 }
 
+/** 取景只用有限、有序的几何边界；损坏场景退化为单位盒，避免相机得到 NaN/Infinity。 */
+export function safeVisualBounds(bounds: VisualBounds): VisualBounds {
+  const finite =
+    Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX) &&
+    Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY) &&
+    Number.isFinite(bounds.minZ) && Number.isFinite(bounds.maxZ) &&
+    bounds.minX <= bounds.maxX && bounds.minY <= bounds.maxY && bounds.minZ <= bounds.maxZ;
+  if (!finite) return { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5, minZ: -0.5, maxZ: 0.5 };
+  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, bounds.maxZ - bounds.minZ);
+  if (!Number.isFinite(span)) return { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5, minZ: -0.5, maxZ: 0.5 };
+  return bounds;
+}
+
 /** 非有限的 previewYaw 会让 initialCamera 的 sin/cos 产生 NaN，回退到默认方位角 */
 export function resolveSceneYaw(previewYaw: number | undefined): number {
   return previewYaw != null && Number.isFinite(previewYaw) ? previewYaw : DEFAULT_YAW;
@@ -290,7 +303,7 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
   const highlightUids = useMemo(() => collectHighlightUids(selectedUid, selectedUids), [selectedUid, selectedUids]);
   const highlight = useMemo(() => buildVisualHighlight(scene, highlightUids), [scene, highlightUids]);
-  const bounds = geometry.bounds;
+  const bounds = useMemo(() => safeVisualBounds(geometry.bounds), [geometry.bounds]);
   const [cx, cy, cz] = boundsCenter(bounds);
   const span = Math.max(
     1e-3,
