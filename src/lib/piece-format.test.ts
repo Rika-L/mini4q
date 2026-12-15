@@ -23,6 +23,16 @@ describe("零件文字格式化", () => {
     expect(lengthLabel(def)).toMatch(/cm$/);
   });
 
+  it("负数与非有限尺寸长度显示占位符，不出现负厘米文案", () => {
+    const make = (w: number, h: number, length: number) => ({ size: { w, h }, length }) as never;
+    for (const def of [make(-5, 10, 20), make(5, -10, 20), make(5, 10, -20)]) {
+      expect(sizeLabel(def)).not.toMatch(/-/);
+      expect(lengthLabel(def)).not.toMatch(/-/);
+    }
+    expect(sizeLabel(make(Number.NaN, 10, 20))).toBe("—");
+    expect(lengthLabel(make(5, 10, Number.POSITIVE_INFINITY))).toBe("—");
+  });
+
   it("高度描述各类型", () => {
     // 昆仑坡道带 97 点精确剖面，归为 profile 类型
     expect(heightLabel(getPieceDef("bank-30")!)).toBe("自定义起伏");
