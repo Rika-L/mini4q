@@ -530,9 +530,15 @@ export class VehicleSimulation {
       return;
     }
     const alpha = clamp(this.accumulator / FIXED_STEP, 0, 1);
-    const yaw = previous.yaw + angleDelta(previous.yaw, current.yaw) * alpha;
-    const pitch = previous.pitch + (current.pitch - previous.pitch) * alpha;
-    const roll = previous.roll + (current.roll - previous.roll) * alpha;
+    const previousYaw = Number.isFinite(previous.yaw) ? previous.yaw : Number.isFinite(current.yaw) ? current.yaw : 0;
+    const currentYaw = Number.isFinite(current.yaw) ? current.yaw : Number.isFinite(previousYaw) ? previousYaw : 0;
+    const previousPitch = Number.isFinite(previous.pitch) ? previous.pitch : Number.isFinite(current.pitch) ? current.pitch : 0;
+    const currentPitch = Number.isFinite(current.pitch) ? current.pitch : Number.isFinite(previousPitch) ? previousPitch : 0;
+    const previousRoll = Number.isFinite(previous.roll) ? previous.roll : Number.isFinite(current.roll) ? current.roll : 0;
+    const currentRoll = Number.isFinite(current.roll) ? current.roll : Number.isFinite(previousRoll) ? previousRoll : 0;
+    const yaw = previousYaw + angleDelta(previousYaw, currentYaw) * alpha;
+    const pitch = previousPitch + (currentPitch - previousPitch) * alpha;
+    const roll = previousRoll + (currentRoll - previousRoll) * alpha;
     out.position.x = previous.position.x + (current.position.x - previous.position.x) * alpha;
     out.position.y = previous.position.y + (current.position.y - previous.position.y) * alpha;
     out.position.z = previous.position.z + (current.position.z - previous.position.z) * alpha;

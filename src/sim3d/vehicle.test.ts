@@ -36,6 +36,36 @@ function boxScene(): KLVisualScene {
 }
 
 describe("lane-free vehicle physics", () => {
+  it("插值渲染姿态时非有限朝向不会污染四元数", () => {
+    const vehicle = new VehicleSimulation(boxScene());
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, 0);
+    vehicle.update(1 / 240);
+    const internals = vehicle as unknown as {
+      prevStepPose: { position: { x: number; y: number; z: number }; yaw: number; pitch: number; roll: number } | null;
+      state: { yaw: number; pitch: number; roll: number };
+      accumulator: number;
+    };
+    expect(internals.prevStepPose).not.toBeNull();
+    const previousPose = internals.prevStepPose!;
+    const originalPreviousYaw = previousPose.yaw;
+    const originalCurrentYaw = internals.state.yaw;
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      for (const [previousYaw, currentYaw] of [
+        [bad, originalCurrentYaw],
+        [originalPreviousYaw, bad],
+        [bad, bad],
+      ]) {
+        previousPose.yaw = previousYaw;
+        internals.state.yaw = currentYaw;
+        const pose = vehicle.getRenderPose();
+        for (const component of pose.quaternion) expect(Number.isFinite(component)).toBe(true);
+        expect(Math.hypot(...pose.quaternion)).toBeCloseTo(1, 5);
+      }
+    }
+    previousPose.yaw = originalPreviousYaw;
+    internals.state.yaw = originalCurrentYaw;
+  });
+
   it("非有限出生提示回退到原点最近面而不是第一个面", () => {
     const road = (id: string, x: number) => ({
       type: "road", moduleId: id, laneIndex: 2, color: "#fff",
