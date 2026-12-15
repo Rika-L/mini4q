@@ -489,3 +489,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S430. 速度曲线防御非法采样：sparklineScale/peakSpeed 遇到 NaN、±Infinity 会污染纵轴量程或峰值，sparklinePoint 对超范围采样会画出 viewBox 外坐标；现在统一忽略非有限值并把绘图坐标钳制在高度内，新增 2 项回归，5 项 sparkline 测试通过。
 - [x] S431. 文件大小格式化防御非法数值：formatBytes 遇到负数、NaN、Infinity 会显示误导性的负大小或非有限文本；现在统一回退为 0 B，并新增一项回归，6 项存储测试通过。
 - [x] S432. 模拟器新增本次事件统计：事件列表只保留最近 100 条，无法比较整段调参的蹭墙/腾空/落地/飞出次数；store 新增 eventCounts 随采样与 addEvents 累计、reset 清零，控制面板展示四类次数并补墙体事件标记色。新增 1 项回归，22 项相关测试与 tsc 通过。
+- [x] S433. 折线距离判定对齐负半径语义：withinPolylineDistance 对负 range 会把平方后变正的阈值当成有效范围，与 distanceToPolyline ≤ range 的结果相反；现在负半径直接返回 false，新增一致性回归，13 项几何测试通过。
