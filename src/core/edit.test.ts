@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, insertPiece, removePiece, rotatePiece, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces } from "./edit";
+import { clearTrack, insertPiece, removePiece, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
@@ -270,6 +270,16 @@ describe("translatePieces", () => {
     const uids = new Set(track.pieces.map((piece) => piece.uid));
     for (const [dx, dy] of [[Number.NaN, 1], [1, Number.POSITIVE_INFINITY], [Number.NEGATIVE_INFINITY, 0]]) {
       expect(translatePieces(track, uids, dx, dy, context)).toBe(track);
+    }
+  });
+});
+
+describe("rotatePieces", () => {
+  it("整圈旋转不产生新赛道", () => {
+    const track = build("straight-full");
+    const uids = new Set(track.pieces.map((piece) => piece.uid));
+    for (const delta of [0, 360, -720]) {
+      expect(rotatePieces(track, uids, delta, context)).toBe(track);
     }
   });
 });

@@ -249,12 +249,13 @@ export function findPiece(track: Track, uid: string | null): Piece | undefined {
  * 枢轴取选区第一个模块的入口，整体绕它转动，选区外模块不受影响。
  */
 export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: number, context: EditContext = {}): Track {
-  if (!delta || uids.size === 0) return track;
+  const angle = normalizeAngle(delta);
+  if (!angle || uids.size === 0) return track;
   const layout = buildLayout(track);
   const selected = layout.pieces.filter((piece) => uids.has(piece.piece.uid) && piece.def);
   if (selected.length === 0) return track;
   const pivot = selected[0]!.entry;
-  const radians = (delta * Math.PI) / 180;
+  const radians = (angle * Math.PI) / 180;
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
   const pieces: Piece[] = new Array(track.pieces.length);
@@ -265,7 +266,7 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
       continue;
     }
     if (!piece.free) {
-      pieces[pieceIndex] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+      pieces[pieceIndex] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + angle) };
       continue;
     }
     const dx = piece.free.x - pivot.x;
@@ -276,7 +277,7 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
         ...piece.free,
         x: pivot.x + dx * cosine - dy * sine,
         y: pivot.y + dx * sine + dy * cosine,
-        heading: normalizeAngle(piece.free.heading + delta),
+        heading: normalizeAngle(piece.free.heading + angle),
       },
     };
   }
