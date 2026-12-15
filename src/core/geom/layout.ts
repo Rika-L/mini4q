@@ -140,7 +140,13 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
   let pose = originPose();
 
   for (let index = 0; index < track.pieces.length; index++) {
-    const piece = track.pieces[index]!;
+    // 草稿/导入数据可能混入空项或原始值；直接读取 defId 会抛错中断整个布局求解。
+    // 归一成一个最小合法模块（空 defId），让它按「未知零件」走已有降级分支，
+    // 同时保证下游读取 piece.uid / piece.free 等字段时仍然是安全的。
+    const rawPiece = track.pieces[index];
+    const piece: Piece = rawPiece && typeof rawPiece === "object" && !Array.isArray(rawPiece)
+      ? rawPiece as Piece
+      : { uid: `__invalid-${index}`, defId: "", turn: 0, flip: false };
     const def = lookup(piece.defId);
     // 平面位姿：自由摆放的模块用保存的位置，否则接在数组前一个模块的出口上。
     // 这里的 z 只是初值，稍后 propagateHeights 会按实际连接重算。

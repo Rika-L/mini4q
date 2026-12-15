@@ -29,6 +29,20 @@ function rectangle(): Track {
 }
 
 describe("模块摆放", () => {
+  it("损坏的模块项按未知零件处理，不让摆放抛异常", () => {
+    for (const bad of [null, undefined, 42, "bad"]) {
+      const track: Track = {
+        ...createTrack(),
+        pieces: [createPiece("start"), bad as never],
+      };
+      expect(() => buildLayout(track)).not.toThrow();
+      const layout = buildLayout(track);
+      expect(layout.pieces).toHaveLength(2);
+      expect(layout.pieces[1]!.def).toBeUndefined();
+      expect(layout.pieces[1]!.samples.outline).toEqual([]);
+    }
+  });
+
   it("模块转角为 undefined/非有限值时按 0 处理，不污染布局朝向", () => {
     for (const turn of [undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       const track: Track = {
