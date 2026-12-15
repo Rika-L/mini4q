@@ -121,10 +121,16 @@ export class CollisionWorld {
       if (kind === "road" && face.drivable === false) continue;
       const sourcePoints = face.points ?? [];
       const points = new Array<Vec3>(sourcePoints.length);
+      let hasFinitePoints = true;
       for (let pointIndex = 0; pointIndex < sourcePoints.length; pointIndex++) {
-        points[pointIndex] = toWorld(sourcePoints[pointIndex]!);
+        const source = sourcePoints[pointIndex]!;
+        if (!Number.isFinite(source.x) || !Number.isFinite(source.y) || !Number.isFinite(source.z)) {
+          hasFinitePoints = false;
+          break;
+        }
+        points[pointIndex] = toWorld(source);
       }
-      if (points.length < 3) continue;
+      if (!hasFinitePoints || points.length < 3) continue;
       const uid = typeof face.moduleId === "string" ? face.moduleId : "";
       const laneIndex = typeof face.laneIndex === "number" ? face.laneIndex : null;
       const crossable = kind === "wall" && face.crossable === true;

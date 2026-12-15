@@ -319,4 +319,18 @@ describe("lane-free vehicle physics", () => {
     expect(world.triangles.length).toBe(14);
     expect(world.triangles.every((triangle) => triangle.kind === "road" || triangle.kind === "wall")).toBe(true);
   });
+
+  it("collision world skips faces with non-finite vertices", () => {
+    const scene = boxScene();
+    const valid = scene.faces[0]!;
+    const invalid = {
+      ...valid,
+      moduleId: "invalid",
+      points: valid.points.map((point, index) => index === 0 ? { ...point, x: Number.NaN } : point),
+    };
+    const world = new CollisionWorld({ ...scene, faces: [invalid, ...scene.faces.slice(1)] } as KLVisualScene);
+    expect(world.triangles.length).toBe(12);
+    expect(world.triangles.every((triangle) =>
+      Number.isFinite(triangle.minX + triangle.maxX + triangle.minY + triangle.maxY + triangle.minZ + triangle.maxZ))).toBe(true);
+  });
 });
