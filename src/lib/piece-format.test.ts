@@ -23,6 +23,12 @@ describe("零件文字格式化", () => {
     expect(heightLabel(getPieceDef("straight-full")!)).toBe("平");
   });
 
+  it("零高差的坡道描述为平", () => {
+    expect(heightLabel({ height: { kind: "slope", rise: 0 } } as never)).toBe("平");
+    expect(heightLabel({ height: { kind: "slope", rise: 75 } } as never)).toBe("上坡 75 mm");
+    expect(heightLabel({ height: { kind: "slope", rise: -75 } } as never)).toBe("下坡 75 mm");
+  });
+
   it("横坡描述", () => {
     expect(rollLabel(getPieceDef("bank-straight-30")!)).toBe("横坡 30°");
     expect(rollLabel(getPieceDef("bank-30")!)).toContain("→");

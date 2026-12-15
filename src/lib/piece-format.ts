@@ -33,7 +33,9 @@ export function heightLabel(def: PieceDef): string {
     case "flat":
       return "平";
     case "slope":
-      return h.rise > 0 ? `上坡 ${h.rise} mm` : `下坡 ${-h.rise} mm`;
+      if (h.rise > 0) return `上坡 ${h.rise} mm`;
+      if (h.rise < 0) return `下坡 ${-h.rise} mm`;
+      return "平";
     case "hump":
       return `${h.peaks === 1 ? "单峰" : "双峰"} ${h.height} mm`;
     case "wave":
