@@ -496,6 +496,7 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
   if (cached) return cached;
   const byModule = new Map<string, Mesh[]>();
   const sourceMeshes = layout.meshes || [];
+  const sourceModules = layout.modules || [];
   for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
     const mesh = sourceMeshes[meshIndex]!;
     const list = byModule.get(mesh.moduleId);
@@ -523,9 +524,9 @@ function orderedVisibleMeshes(layout: KLLayout, moduleById: Map<string, Module>)
     }
     return Number.isFinite(maxZ) ? maxZ : 0;
   };
-  const ordered = new Array<{ module: Module; index: number; top: number }>((layout.modules || []).length);
-  for (let index = 0; index < (layout.modules || []).length; index++) {
-    const module = layout.modules[index] as Module;
+  const ordered = new Array<{ module: Module; index: number; top: number }>(sourceModules.length);
+  for (let index = 0; index < sourceModules.length; index++) {
+    const module = sourceModules[index] as Module;
     ordered[index] = { module, index, top: topOf(module) };
   }
   ordered.sort((a, b) => a.top - b.top || b.index - a.index);
