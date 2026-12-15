@@ -25,5 +25,7 @@ export interface PieceFootprint {
 export const footprints = raw as unknown as Record<string, PieceFootprint>;
 
 export function getFootprint(defId: string): PieceFootprint | undefined {
-  return footprints[defId];
+  // 静态 JSON 反序列化为普通对象；直接索引 "__proto__"/"constructor" 等键
+  // 会取到 Object.prototype 上的继承成员，而非 undefined。
+  return Object.prototype.hasOwnProperty.call(footprints, defId) ? footprints[defId] : undefined;
 }

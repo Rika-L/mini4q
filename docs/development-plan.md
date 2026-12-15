@@ -566,3 +566,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S507. 网格步长循环防御非法方向：cycleGridStep 收到 NaN/小数/大负数时数组下标越界会把 gridStep 设为 undefined，污染吸附与渲染；现在只接受 ±1，其余方向忽略，62 项编辑器测试与 tsc 通过。
 - [x] S508. 拖放落点防御非有限坐标：addPieceAt 收到 NaN/Infinity 的落点会把模块 free 位姿写成 NaN、污染布局且无法再选中修复；现在入口直接忽略非法落点，63 项编辑器测试与 tsc 通过。
 - [x] S509. 说明字号防御非有限宽度：fitCaptionFont 对 NaN/负宽度会让 measureText.width <= maxWidth 恒为 false，每次都缩到最小 14px、字体尺寸不合理；现在宽度钳制为有限非负值，12 项导出测试与 tsc 通过。
+- [x] S510. 足迹查找防御原型链键：getFootprint 直接索引静态 JSON 反序列化的普通对象，导入数据里 defId 为 __proto__/constructor 时会取到继承成员而非 undefined，可能让渲染拿到错误足迹；现在用 hasOwnProperty 限定自有键，3 项足迹测试与 tsc 通过。

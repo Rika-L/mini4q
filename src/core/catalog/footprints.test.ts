@@ -21,4 +21,10 @@ describe("自有足迹数据", () => {
       }
     }
   });
+
+  it("原型链上的键不会被误当作零件足迹", () => {
+    for (const key of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
+      expect(getFootprint(key)).toBeUndefined();
+    }
+  });
 });
