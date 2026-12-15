@@ -1,3 +1,4 @@
+- [x] S619. 离散选中下标防御越界：toggleSelected 信任 selection.extra，越界或非整数下标会让区间收缩后读到不存在的模块 .uid 抛错或选错模块；过滤为合法整数下标并补回归，36 项多选测试与 tsc 通过。
 - [x] S618. 路面坐标系防御非有限法线：surfaceFrame 信任传入法线，y 为 NaN 时 Math.max(0.2, NaN) 仍为 NaN，污染 slope/lateralSlope 并让整车动力学步进失效；非有限分量回退平地法线并补回归，73 项物理测试与 tsc 通过。
 - [x] S617. 多选统计抽出纯函数并防御非法数值：selection-info 在多选卡片内联累加类别/难点/圈长/最高点，lapLength 或采样高度为 NaN/Infinity 时会渲染「NaN m」；抽出 computeSelectionStats 纯函数跳过非有限数值并补回归，2 项统计测试与 tsc 通过。
 - [x] S615. 等轴测面排序防御未知类型：sortFaces 用 LAYER_BIAS[face.type] 累加深度，导入数据里未知面类型会得到 undefined、把深度污染成 NaN 并打乱画家算法顺序；缺失偏置回退 0 并补回归测试。
