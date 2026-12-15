@@ -241,7 +241,8 @@ function sortedDrawables(scene: KLVisualScene, yaw: number, pitch: number): Draw
       const point = points[index]!;
       total += depthCoefX * point.x + depthCoefY * point.y + sinPitch * zOf(point);
     }
-    const value = total / points.length + (item.depthBias || 0);
+    const depthBias = item.depthBias || 0;
+    const value = total / points.length + depthBias;
     depths.set(item, value);
     return value;
   };
