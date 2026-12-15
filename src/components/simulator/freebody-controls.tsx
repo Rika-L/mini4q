@@ -11,7 +11,7 @@ import { copyText } from "@/lib/copy-text";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { parsePhysicsParams } from "@/sim3d/physics-params-io";
-import { averageSpeedKmh, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
+import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
@@ -146,7 +146,7 @@ export function FreeBodyControls() {
           onBlur={() => setBraking(false)}>
           ■
         </Button>
-        <span className="tabular-nums text-xs text-muted-foreground">{time.toFixed(1)}s</span>
+        <span className="tabular-nums text-xs text-muted-foreground">{formatMetric(time, 1, "0.0")}s</span>
         <ButtonGroup className="ml-auto">
           {FREE_BODY_SIM_RATES.map((item) => (
             <Button key={item} size="xs" variant={rate === item ? "secondary" : "ghost"} onClick={() => setRate(item)}>
@@ -158,9 +158,9 @@ export function FreeBodyControls() {
 
       <div className="mt-2 flex items-center gap-1.5 text-xs">
         <Gauge className="size-3.5 text-muted-foreground" />
-        <span className="tabular-nums">{telemetry ? (telemetry.speed * 3.6).toFixed(1) : "0.0"} km/h</span>
+        <span className="tabular-nums">{telemetry ? formatMetric(telemetry.speed * 3.6, 1, "0.0") : "0.0"} km/h</span>
         <span className="tabular-nums text-muted-foreground" data-distance>
-          {telemetry ? `${telemetry.distance.toFixed(1)} m` : "0.0 m"}
+          {telemetry ? `${formatMetric(telemetry.distance, 1, "0.0")} m` : "0.0 m"}
         </span>
         <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 tabular-nums" data-lane-index>
           {telemetry?.laneIndex === null || telemetry?.laneIndex === undefined ? "道次 —" : `第 ${telemetry.laneIndex + 1} 道`}
@@ -172,7 +172,7 @@ export function FreeBodyControls() {
         {telemetry?.braking && <span className="text-red-600">刹车</span>}
         {telemetry?.slipping && <span className="text-amber-600">打滑</span>}
         <span className="ml-auto tabular-nums text-muted-foreground" data-pos>
-          {telemetry ? `${telemetry.position[0].toFixed(2)},${telemetry.position[1].toFixed(2)},${telemetry.position[2].toFixed(2)}` : "—"}
+          {telemetry ? `${formatMetric(telemetry.position[0], 2)},${formatMetric(telemetry.position[1], 2)},${formatMetric(telemetry.position[2], 2)}` : "—"}
         </span>
       </div>
       <SpeedSparkline samples={speedHistory} markers={speedMarkers} />
@@ -185,9 +185,9 @@ export function FreeBodyControls() {
       )}
       {speedHistory.length > 0 && (
         <div className="mt-0.5 flex justify-end gap-3 text-[10px] tabular-nums text-muted-foreground">
-          <span>均速 {averageSpeedKmh(telemetry?.distance ?? 0, time).toFixed(1)} km/h</span>
-          <span>窗口峰值 {peakSpeed(speedHistory).toFixed(1)} km/h</span>
-          <span>本次峰值 {sessionPeak.toFixed(1)} km/h</span>
+          <span>均速 {formatMetric(averageSpeedKmh(telemetry?.distance ?? 0, time), 1)} km/h</span>
+          <span>窗口峰值 {formatMetric(peakSpeed(speedHistory), 1)} km/h</span>
+          <span>本次峰值 {formatMetric(sessionPeak, 1)} km/h</span>
         </div>
       )}
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground" aria-label="速度曲线事件图例">

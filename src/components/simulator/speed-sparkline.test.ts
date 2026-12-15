@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageSpeedKmh, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX } from "./speed-sparkline";
+import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX } from "./speed-sparkline";
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
@@ -53,5 +53,19 @@ describe("averageSpeedKmh", () => {
     expect(averageSpeedKmh(-1, 10)).toBe(0);
     expect(averageSpeedKmh(Number.NaN, 10)).toBe(0);
     expect(averageSpeedKmh(10, Number.POSITIVE_INFINITY)).toBe(0);
+  });
+});
+
+describe("formatMetric", () => {
+  it("按小数位格式化有限值", () => {
+    expect(formatMetric(12.34, 1)).toBe("12.3");
+    expect(formatMetric(12, 2)).toBe("12.00");
+  });
+
+  it("非有限值回退到占位符", () => {
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(formatMetric(value, 1)).toBe("—");
+      expect(formatMetric(value, 1, "0.0")).toBe("0.0");
+    }
   });
 });

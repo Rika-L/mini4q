@@ -41,3 +41,8 @@ export function averageSpeedKmh(distanceMeters: number, seconds: number): number
   if (distanceMeters < 0 || seconds <= 0) return 0;
   return (distanceMeters / seconds) * 3.6;
 }
+
+/** 固定小数位显示；非有限值回退到占位符，避免 HUD 上出现 NaN/Infinity 文本。 */
+export function formatMetric(value: number, digits: number, fallback = "—"): string {
+  return Number.isFinite(value) ? value.toFixed(digits) : fallback;
+}
