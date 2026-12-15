@@ -14,3 +14,4 @@
 - [x] S794. 闭合横滚校验定位真实接口：checkRoll 假定末元素是闭环收尾件，闭合环后追加游离模块会在错误接口评估、漏报真实不平整横滚；改为按 joinedPairs 找与首件入口相连的接口校验、旧末件行为作回退，补 1 项测试、core 2141 项测试与 tsc 通过。
 - [x] S795. 空 uid 也进入视觉场景高亮：VisualScene 汇总选中模块时用真值判断 selectedUid/Uids，丢弃合法空串 uid 使高亮缺失；抽出 collectHighlightUids 仅忽略 null/undefined/非字符串并去重，补 4 项测试、render3d/sim3d 338 项测试与 tsc 通过。
 - [x] S796. 高度剖面极大值文案保持定点格式：图鉴高度剖面用原始 Math.round 格式化出入口高度，极大有限异常值输出科学计数法破坏 mm 文案；新增 formatProfileHeightMm 钳制定点范围、非有限按 0 处理，补 2 项测试、gallery 16 项测试与 tsc 通过。
+- [x] S797. 等价自由位姿不产生空提交：patchChangesPiece 按对象身份比较 free 位姿，拖拽结束/批量提交时新建但等价的位姿触发无意义赛道更新与撤销步；改为结构化比较 x/y/heading、其他字段仍按引用，补 1 项回归测试、core 2142 项测试与 tsc 通过。
