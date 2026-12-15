@@ -482,6 +482,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   const groundSource = scene.ground || [];
   for (let pointIndex = 0; pointIndex < groundSource.length; pointIndex++) {
     const point = groundSource[pointIndex]!;
+    if (!point || typeof point !== "object") continue;
     const world = toWorld(point);
     if (world) groundPoints.push(world);
   }
@@ -490,8 +491,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   const sceneFaces = Array.isArray(scene.faces) ? scene.faces : [];
   for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
     const face = sceneFaces[faceIndex]!;
+    if (!face || typeof face !== "object") continue;
     const points = face.points;
-    if (!points || points.length < 3) continue;
+    if (!Array.isArray(points) || points.length < 3) continue;
     const { rgb, alpha } = parseColor(face.color, "#d7d9d7");
     if (face.type === "drop-face") {
       dropFaceBuilderFor(alpha).addKlPolygon(points, rgb);
@@ -504,8 +506,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   const sceneLines = Array.isArray(scene.lines) ? scene.lines : [];
   for (let lineIndex = 0; lineIndex < sceneLines.length; lineIndex++) {
     const line = sceneLines[lineIndex]!;
+    if (!line || typeof line !== "object") continue;
     const { rgb } = parseColor(line.color, "#ffffff");
-    const points = line.points || [];
+    const points = Array.isArray(line.points) ? line.points : [];
     const from = lineFromScratch;
     const to = lineToScratch;
     for (let index = 1; index < points.length; index++) {
@@ -519,6 +522,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   const sceneSupports = scene.supports || [];
   for (let supportIndex = 0; supportIndex < sceneSupports.length; supportIndex++) {
     const support = sceneSupports[supportIndex]!;
+    if (!support || typeof support !== "object") continue;
     if (writeWorld(support.from, supportFromScratch) && writeWorld(support.to, supportToScratch)) {
       addSupport(supports, supportFromScratch, supportToScratch, supportColor);
     }
@@ -607,15 +611,17 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   const highlightFaces = Array.isArray(scene.faces) ? scene.faces : [];
   for (let faceIndex = 0; faceIndex < highlightFaces.length; faceIndex++) {
     const face = highlightFaces[faceIndex]!;
+    if (!face || typeof face !== "object") continue;
     if (!matchesUid(face, selected)) continue;
-    builder.addKlPolygon(face.points || [], rgb);
+    builder.addKlPolygon(Array.isArray(face.points) ? face.points : [], rgb);
   }
 
   const highlightLines = Array.isArray(scene.lines) ? scene.lines : [];
   for (let lineIndex = 0; lineIndex < highlightLines.length; lineIndex++) {
     const line = highlightLines[lineIndex]!;
+    if (!line || typeof line !== "object") continue;
     if (!matchesUid(line, selected)) continue;
-    const points = line.points || [];
+    const points = Array.isArray(line.points) ? line.points : [];
     const from = lineFromScratch;
     const to = lineToScratch;
     for (let index = 1; index < points.length; index++) {
