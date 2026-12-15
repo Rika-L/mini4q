@@ -104,21 +104,31 @@ function snapPortBuckets(layout: TrackLayout, index: number): Map<number, Map<nu
 
 export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_GRID): SnapResult {
   const safeGrid = Number.isFinite(grid) && grid > 0 ? normalizeGridStep(grid) : 0;
-  const { index, turn } = input;
+  // 拖动输入可能来自外部回放或未净化的状态；端口对象缺失时直接读字段会抛 TypeError。
+  // 与坐标非有限一致，按原点、水平朝向处理，保证吸附结果有限可用。
+  const source = input && typeof input === "object" ? input : null;
+  const index = Number.isFinite(source?.index) ? source!.index : -1;
+  const turn = Number.isFinite(source?.turn) ? source!.turn : 0;
   // 拖动位姿来自指针换算；非有限坐标/朝向会让分桶键、距离比较和最终位姿变成 NaN。
   // 无法可靠计算时按原点、水平朝向处理，保证吸附结果始终是有限、可用的位姿。
   const finite = (value: number) => (Number.isFinite(value) ? value : 0);
+  const entryPose = source?.entry && typeof source.entry === "object" ? source.entry : null;
+  const exitPose = source?.exit && typeof source.exit === "object" ? source.exit : null;
   const entry: Pose = {
-    ...input.entry,
-    x: finite(input.entry.x),
-    y: finite(input.entry.y),
-    heading: normalizeAngle(input.entry.heading),
+    ...entryPose,
+    x: finite(entryPose?.x ?? 0),
+    y: finite(entryPose?.y ?? 0),
+    heading: normalizeAngle(entryPose?.heading ?? 0),
+    z: finite(entryPose?.z ?? 0),
+    roll: finite(entryPose?.roll ?? 0),
   };
   const exit: Pose = {
-    ...input.exit,
-    x: finite(input.exit.x),
-    y: finite(input.exit.y),
-    heading: normalizeAngle(input.exit.heading),
+    ...exitPose,
+    x: finite(exitPose?.x ?? 0),
+    y: finite(exitPose?.y ?? 0),
+    heading: normalizeAngle(exitPose?.heading ?? 0),
+    z: finite(exitPose?.z ?? 0),
+    roll: finite(exitPose?.roll ?? 0),
   };
   const candidates: SnapCandidate[] = [];
   const hints: SnapTarget[] = [];

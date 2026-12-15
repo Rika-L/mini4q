@@ -116,6 +116,22 @@ describe("吸附", () => {
     }
   });
 
+  it("拖动端口对象缺失时回退到原点姿态，不抛异常", () => {
+    const valid = { x: 357, y: 113, heading: 0, z: 0, roll: 0 };
+    for (const bad of [null, undefined, 42, "entry"]) {
+      for (const input of [
+        { index: 1, turn: 0, entry: bad, exit: valid },
+        { index: 1, turn: 0, entry: valid, exit: bad },
+      ]) {
+        expect(() => snapFreePose(layout, input as never)).not.toThrow();
+        const pose = snapFreePose(layout, input as never).pose;
+        expect(Number.isFinite(pose.x)).toBe(true);
+        expect(Number.isFinite(pose.y)).toBe(true);
+        expect(Number.isFinite(pose.heading)).toBe(true);
+      }
+    }
+  });
+
   it("非预设网格间距回退到默认预设步长，与全局口径一致", () => {
     const input = { index: 1, turn: 0, entry: { x: 237, y: 113, heading: 0, z: 0, roll: 0 }, exit: { x: 357, y: 113, heading: 0, z: 0, roll: 0 } };
     // normalizeGridStep 只认预设步长，非预设值（7/12）与显式传入默认值一致：10cm
