@@ -1,3 +1,4 @@
+- [x] S751. 断崖透明面按 alpha 分组：buildVisualGeometry 把不同 alpha 的 drop-face 合并到单材质网格，最后一个面的透明度覆盖全部面，使 WebGL 与 2D 预览渲染错误；按 alpha 分组并保留首组网格键兼容，补 1 项测试、render3d/sim3d 316 项测试与 tsc 通过。
 - [x] S750. 插入零件始终生成唯一 uid：insertPiece 用含 uid 的模板 partial 调 createPiece 会覆盖新生成 uid，造成重复 uid、schema 校验失败且选择/撤销影响多个零件；展开 partial 后强制写入新 uid，补 1 项编辑回归测试、core/state 2192 项测试与 tsc 通过。
 - [x] S749. 速度 CSV 导出跳过空标记项：speedHistoryCsv 直接读取 marker.index，持久化/导入数据混入 null/undefined 标记会抛 TypeError 使整张 CSV 导出失败；遍历前跳过空值及非对象项，补 1 项回归测试、simulator 58 项测试与 tsc 通过。
 - [x] S748. 视觉场景忽略非法预览视角：visual-scene 把 previewYaw 直接传给 initialCamera 做 sin/cos，导入数据的 NaN/±Infinity 会让相机坐标变 NaN 并破坏 3D 视图；新增 resolveSceneYaw 仅保留有限角度、其余回退默认视角，补 2 项测试、render3d/sim3d 315 项测试与 tsc 通过。
