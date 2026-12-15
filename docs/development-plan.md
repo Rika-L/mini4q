@@ -1,3 +1,5 @@
+- [x] S727. 固定视角跳过非有限标注锚点：drawFixedView 直接投影 label.anchor，NaN/±Infinity 会把非有限坐标写进 Canvas 路径破坏整张预览；投影后校验屏幕坐标、非法标注跳过，补 7 项 render3d 测试与 tsc 通过。
+- [x] S726. 内置赛道复制截断超长名称：copyBuiltinTrack 直接给名称加「（副本）」，接近 40 字上限时会超 schema 限制抛 ZodError、复制失败；追加前先截断基名保留完整后缀，补 7 项预设测试与 tsc 通过。
 - [x] S725. plan footprint 几何忽略非有限坐标：getPlanPieceGeometry 汇总中线/边界时单个 NaN/Infinity 会污染整块包围盒与标注锚点；包围盒只纳有限点、非法中点回退核心布局几何，补 2 项 render2d 测试与 tsc 通过。
 - [x] S724. 缩放视口忽略非有限锚点：zoomCanvasViewport 直接用指针坐标算缩放锚点，NaN/±Infinity 会让中间视口非有限、被钳到 0 致视口跳边界；非有限逐轴回退画布中心，补 12 项 render3d 测试与 tsc 通过。
 - [x] S723. 编辑操作容忍非法时间戳：core/edit 的 commit 直接对 now 调 toISOString，Invalid Date 会让插入/删除/更新/清空全部抛 RangeError；非法时间回退当前时间，补 38 项编辑测试与 tsc 通过。
