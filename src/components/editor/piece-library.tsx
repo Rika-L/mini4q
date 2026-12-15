@@ -71,7 +71,8 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
   const groups = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
     const byCategory = new Map<PieceDef["category"], PieceDef[]>();
-    for (let defIndex = 0; defIndex < catalog.length; defIndex++) {
+    const catalogCount = catalog.length;
+    for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
       const def = catalog[defIndex]!;
       if (!normalized || `${def.name} ${def.id} ${heightLabel(def)}`.toLocaleLowerCase().includes(normalized)) {
         let bucket = byCategory.get(def.category);
