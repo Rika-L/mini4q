@@ -173,6 +173,12 @@ describe("formatAverageSpeed", () => {
   it("非法小数位回退到 1 位", () => {
     expect(formatAverageSpeed(100, 10, -1)).toBe("36.0");
   });
+
+  it("极大但有限的速度保持定点格式，不在 HUD 上显示科学计数法", () => {
+    const caption = formatAverageSpeed(1e21, 1);
+    expect(caption).not.toMatch(/e[+-]/i);
+    expect(caption).toMatch(/^\d+\.0$/);
+  });
 });
 
 describe("windowAverage", () => {

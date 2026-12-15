@@ -90,7 +90,9 @@ export function averageSpeedKmh(distanceMeters: number, seconds: number): number
 
 /** HUD 均速显示：无有效里程/时长时按 0 显示，避免刚进入模拟器就出现破折号。 */
 export function formatAverageSpeed(distanceMeters: number, seconds: number, digits = 1): string {
-  return averageSpeedKmh(distanceMeters, seconds).toFixed(safeToFixedDigits(digits));
+  // toFixed 对 |value| >= 1e21 返回科学计数法；与其余 HUD 文案统一钳到定点可靠范围。
+  const speed = Math.min(averageSpeedKmh(distanceMeters, seconds), 1e15);
+  return speed.toFixed(safeToFixedDigits(digits));
 }
 
 /** 固定小数位显示；非有限值回退到占位符，避免 HUD 上出现 NaN/Infinity 文本。 */
