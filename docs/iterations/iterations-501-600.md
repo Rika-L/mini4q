@@ -47,3 +47,4 @@
 - [x] S497. 位置平滑时间常数防御非法基值：followPositionTimeConstant 只校验 rate，baseSeconds 为 NaN/Infinity/负数时会算出非法时间常数并让跟随相机位置插值失效；现在非法基值返回 0（立即跟随），24 项相机跟随测试与 tsc 通过。
 - [x] S498. 跟随相机角速度上限防御非法值：stepFollowCameraYaw 信任 options.maxYawRate，NaN/负数会让 clamp 的 min>max 返回反向边界、朝向突变；现在非法值回退默认 8 rad/s，25 项相机跟随测试与 tsc 通过。
 - [x] S499. 跟随相机传送阈值防御非法值：stepFollowCameraYaw 信任 options.teleportThreshold，负数会让每帧都判定为传送导致朝向硬跳、NaN 则永不传送；现在非法值回退默认 90°，26 项相机跟随测试与 tsc 通过。
+- [x] S500. 导出截断不拆散 emoji：truncateToWidth 按 UTF-16 码元二分截断，赛道名含 emoji 时可能把代理对切成半个高代理，导出说明出现乱码；现在截断后回退到完整字符边界，4 项截断测试与 tsc 通过。

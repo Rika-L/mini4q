@@ -14,5 +14,11 @@ export function truncateToWidth(text: string, maxWidth: number, measure: (value:
     if (measure(text.slice(0, mid) + ellipsis) <= maxWidth) low = mid;
     else high = mid - 1;
   }
+  // 二分按 UTF-16 码元切分，可能把 emoji 的代理对截成半个字符；回退到完整字符边界。
+  while (low > 1 && isLoneHighSurrogate(text.charCodeAt(low - 1))) low--;
   return text.slice(0, low) + ellipsis;
+}
+
+function isLoneHighSurrogate(code: number): boolean {
+  return code >= 0xd800 && code <= 0xdbff;
 }

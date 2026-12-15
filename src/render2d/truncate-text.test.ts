@@ -25,4 +25,13 @@ describe("truncateToWidth", () => {
       expect(truncateToWidth(text, width, measure)).toBe(brute(width));
     }
   });
+
+  it("不把 emoji 的代理对截成半个", () => {
+    const text = "赛道😀😀😀测试";
+    for (const width of [25, 35, 45, 55, 65]) {
+      const result = truncateToWidth(text, width, measure);
+      expect(result).toMatch(/^[\s\S]*…$/);
+      expect(result).not.toMatch(/[\uD800-\uDBFF]$/);
+    }
+  });
 });
