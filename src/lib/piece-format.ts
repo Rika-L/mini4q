@@ -78,6 +78,11 @@ export function pieceSearchText(def: PieceDef): string {
   return `${def.name} ${def.id} ${toneLabel(def.tone)} ${categoryLabel(def.category)} ${def.category} ${heightLabel(def)}`.toLocaleLowerCase();
 }
 
+/** 按零件 id 预生成统一搜索文本索引，供零件库与图鉴共用，避免两处口径漂移。 */
+export function pieceSearchIndex(defs: readonly PieceDef[]): Map<string, string> {
+  return new Map(defs.map((def) => [def.id, pieceSearchText(def)]));
+}
+
 /**
  * 给需要额外操作的模块提示，其他模块返回 null。
  * 昆仑目录不分坡头/坡尾，坡道用工具栏的「反接」切换上下坡。

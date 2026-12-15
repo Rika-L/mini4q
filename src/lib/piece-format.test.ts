@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "@/core/catalog";
-import { categoryLabel, heightLabel, heightRollLabel, lengthLabel, pairingHint, pieceSearchText, rollLabel, sizeLabel, toneLabel } from "./piece-format";
+import { categoryLabel, heightLabel, heightRollLabel, lengthLabel, pairingHint, pieceSearchIndex, pieceSearchText, rollLabel, sizeLabel, toneLabel } from "./piece-format";
 
 describe("零件文字格式化", () => {
   it("类别与家族标签", () => {
@@ -62,5 +62,14 @@ describe("零件文字格式化", () => {
     expect(text).toContain(categoryLabel(def.category));
     expect(text).toContain(def.category);
     expect(text).toContain(heightLabel(def));
+  });
+});
+
+describe("pieceSearchIndex", () => {
+  it("按 id 索引统一搜索文本，零件库与图鉴口径一致", () => {
+    const def = getPieceDef("bank-30")!;
+    const index = pieceSearchIndex([def]);
+    expect(index.get(def.id)).toBe(pieceSearchText(def));
+    expect(index.size).toBe(1);
   });
 });
