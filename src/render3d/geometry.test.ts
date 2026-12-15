@@ -227,6 +227,12 @@ describe("3D 配色", () => {
       "#60a7de",
       "#69b890",
     ]);
+    const validColors = new Set(["#f7f6f2", "#e9d965", "#e97075", "#60a7de", "#69b890"]);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -1]) {
+      for (const color of [startLaneColor(bad, 5), startLaneColor(2, bad)]) {
+        expect(validColors.has(color.toLowerCase())).toBe(true);
+      }
+    }
     // 家族色模式同样保留起点语义色
     const family = buildTrackFaces(buildLayout(trackOf("start")), "family");
     expect(new Set(facesOf("road", family.faces).map((face) => face.color)).size).toBe(5);

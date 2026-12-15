@@ -190,7 +190,12 @@ function paletteAt(heightMm: number): string {
 
 /** 起点模块：按车道位置在六色彩虹里取色 */
 export function startLaneColor(lane: number, laneCount: number): string {
-  const position = ((START_LANE_COLORS.length - 1) * lane) / Math.max(1, laneCount - 1);
+  // 赛道数据/调试输入可能给出非有限或越界的车道索引；直接索引颜色表会抛错，
+  // 钳到合法区间后仍返回可渲染的端点色，正常车道取值不变。
+  const rawPosition = ((START_LANE_COLORS.length - 1) * lane) / Math.max(1, laneCount - 1);
+  const position = Number.isFinite(rawPosition)
+    ? Math.max(0, Math.min(START_LANE_COLORS.length - 1, rawPosition))
+    : 0;
   const index = Math.min(START_LANE_COLORS.length - 2, Math.floor(position));
   return mixColor(START_LANE_COLORS[index]!, START_LANE_COLORS[index + 1]!, position - index);
 }
