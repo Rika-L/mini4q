@@ -122,17 +122,19 @@ function summarize(times: ArrayLike<number>, length: number, start = 0) {
     summaryScratch.p95 = 0;
     return summaryScratch;
   }
-  let sum = 0;
+  // 增量均值：直接累加在极大有限值（异常计时/时钟跳变）下会溢出成 Infinity，
+  // 让均值与 fps 失真。采样值均为非负，差值不会溢出。
+  let avg = 0;
   sortScratch.length = length;
   const size = times.length;
   let cursor = start;
   for (let index = 0; index < length; index++) {
     const value = times[cursor]!;
     if (++cursor >= size) cursor = 0;
-    sum += value;
+    avg += (value - avg) / (index + 1);
     sortScratch[index] = value;
   }
-  summaryScratch.avg = sum / length;
+  summaryScratch.avg = avg;
   summaryScratch.p95 = selectNth(sortScratch, length, Math.min(length - 1, Math.floor(length * 0.95)));
   return summaryScratch;
 }

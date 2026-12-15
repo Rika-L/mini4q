@@ -135,6 +135,14 @@ describe("绘制耗时滑窗", () => {
       expect(usePerfStore.getState().faces).toBe(0);
     }
   });
+
+  it("绘制耗时含极大有限值时分批均值保持有限，不溢出成 Infinity", () => {
+    recordDraw(Number.MAX_VALUE, "2d");
+    recordDraw(Number.MAX_VALUE, "2d");
+    const state = usePerfStore.getState();
+    expect(Number.isFinite(state.avgDrawMs)).toBe(true);
+    expect(state.avgDrawMs).toBeGreaterThan(0);
+  });
 });
 
 describe("measurePrepare", () => {
