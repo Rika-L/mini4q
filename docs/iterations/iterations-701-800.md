@@ -1,3 +1,4 @@
+- [x] S752. 零件库忽略损坏的搜索索引：groupPiecesByCategory 直接对搜索索引调用 includes，索引混入数字/对象等非字符串时会抛 TypeError 使零件库渲染失败；匹配前加 typeof 守卫、非法值视为不匹配，补 1 项回归测试、editor 90 项测试与 tsc 通过。
 - [x] S751. 断崖透明面按 alpha 分组：buildVisualGeometry 把不同 alpha 的 drop-face 合并到单材质网格，最后一个面的透明度覆盖全部面，使 WebGL 与 2D 预览渲染错误；按 alpha 分组并保留首组网格键兼容，补 1 项测试、render3d/sim3d 316 项测试与 tsc 通过。
 - [x] S750. 插入零件始终生成唯一 uid：insertPiece 用含 uid 的模板 partial 调 createPiece 会覆盖新生成 uid，造成重复 uid、schema 校验失败且选择/撤销影响多个零件；展开 partial 后强制写入新 uid，补 1 项编辑回归测试、core/state 2192 项测试与 tsc 通过。
 - [x] S749. 速度 CSV 导出跳过空标记项：speedHistoryCsv 直接读取 marker.index，持久化/导入数据混入 null/undefined 标记会抛 TypeError 使整张 CSV 导出失败；遍历前跳过空值及非对象项，补 1 项回归测试、simulator 58 项测试与 tsc 通过。
