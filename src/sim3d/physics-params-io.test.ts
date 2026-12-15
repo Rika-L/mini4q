@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_PHYSICS_PARAMS } from "./freebody-types";
+import { parsePhysicsParams } from "./physics-params-io";
+
+describe("parsePhysicsParams", () => {
+  it("解析有效参数并忽略未知键", () => {
+    const text = JSON.stringify({ ...DEFAULT_PHYSICS_PARAMS, bogus: 99 });
+    const patch = parsePhysicsParams(text);
+    expect(patch).toEqual(DEFAULT_PHYSICS_PARAMS);
+    expect("bogus" in patch).toBe(false);
+  });
+
+  it("非法 JSON 与非对象返回空补丁", () => {
+    expect(parsePhysicsParams("not json")).toEqual({});
+    expect(parsePhysicsParams("[]")).toEqual({});
+    expect(parsePhysicsParams("null")).toEqual({});
+  });
+
+  it("忽略非法值并钳制越界值", () => {
+    const patch = parsePhysicsParams(JSON.stringify({ maxSpeed: 999, wheelGrip: Number.NaN, engineForce: -5 }));
+    expect(patch.maxSpeed).toBe(50);
+    expect(patch.engineForce).toBe(0);
+    expect(patch).not.toHaveProperty("wheelGrip");
+  });
+
+  it("没有任何有效参数时返回空补丁", () => {
+    expect(parsePhysicsParams(JSON.stringify({ wheelGrip: "fast" }))).toEqual({});
+  });
+});

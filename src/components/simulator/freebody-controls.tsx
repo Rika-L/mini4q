@@ -3,12 +3,14 @@
 import { Camera, Gauge, Pause, Play, RotateCcw, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { cn } from "@/lib/utils";
 import { copyText } from "@/lib/copy-text";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
+import { parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { averageSpeedKmh, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
@@ -97,6 +99,24 @@ export function FreeBodyControls() {
       setCopied(false);
       copyTimerRef.current = null;
     }, 1500);
+  };
+
+  const pasteParams = async () => {
+    if (!navigator.clipboard?.readText) {
+      toast.error("当前环境不支持读取剪贴板");
+      return;
+    }
+    try {
+      const patch = parsePhysicsParams(await navigator.clipboard.readText());
+      if (Object.keys(patch).length === 0) {
+        toast.error("剪贴板里没有可用的调参");
+        return;
+      }
+      setParams(patch);
+      toast.success("已粘贴调参");
+    } catch {
+      toast.error("读取剪贴板失败，请检查权限");
+    }
   };
 
   return (
@@ -264,6 +284,7 @@ export function FreeBodyControls() {
             <button className="text-muted-foreground underline" aria-label={copied ? "参数已复制到剪贴板" : "复制当前调参到剪贴板"} onClick={copyParams}>
               {copied ? "已复制" : "复制调参"}
             </button>
+            <button className="text-muted-foreground underline" aria-label="从剪贴板粘贴调参" onClick={pasteParams}>粘贴调参</button>
             <button className="text-muted-foreground underline" onClick={resetParams}>恢复默认</button>
           </div>
         </div>

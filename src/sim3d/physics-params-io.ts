@@ -1,0 +1,27 @@
+import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, type PhysicsParams } from "./freebody-types";
+
+/**
+ * 把剪贴板里的调参 JSON 解析成安全的补丁。
+ * 只接受已知键、有限数字，并钳制到安全范围；未知键与非法值直接忽略，
+ * 这样即使粘贴了别的内容也不会破坏模拟器状态。
+ */
+export function parsePhysicsParams(text: string): Partial<PhysicsParams> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return {};
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const source = raw as Record<string, unknown>;
+  const patch: Partial<PhysicsParams> = {};
+  let count = 0;
+  for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>) {
+    const value = source[key];
+    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    const [min, max] = PHYSICS_PARAM_LIMITS[key];
+    patch[key] = Math.max(min, Math.min(max, value));
+    count++;
+  }
+  return count > 0 ? patch : {};
+}
