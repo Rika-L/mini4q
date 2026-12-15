@@ -38,7 +38,13 @@ const BANK_BASE_5: Record<string, string> = {
 const clonePoint = (point: Point) => (point ? { ...point } : point);
 const translatePoint = (point: Point, dx: number, dy: number): Point => ({ ...point, x: point.x + dx, y: point.y + dy });
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
-const distance2 = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const distance2 = (a: Point, b: Point) => {
+  // 端口可能来自损坏的导入数据；缺坐标时按无穷远处理，
+  // 避免多起点挑选锚点时读 .x/.y 抛错或把坏起点选成锚点。
+  if (!a || !b || !Number.isFinite(a.x) || !Number.isFinite(a.y)
+    || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return Infinity;
+  return Math.hypot(a.x - b.x, a.y - b.y);
+};
 const distance2Sq = (a: Point, b: Point) => {
   const dx = a.x - b.x;
   const dy = a.y - b.y;
