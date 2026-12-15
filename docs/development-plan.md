@@ -1,3 +1,4 @@
+- [x] S810. 跳过锚点非有限的视觉场景标注：collectSceneLabels 未校验标注锚点、LabelSprite 只检查 point 存在，损坏场景的 NaN/Infinity 坐标污染 Three.js 变换矩阵；新增 hasRenderablePoint 过滤并在 LabelSprite 防御，补 3 项测试、render3d/sim3d 346 项测试与 tsc 通过。
 - [x] S809. 闭合状态极大数值保持定点格式：formatClosureOffset/HeightDiff 仅防非有限值，极大有限值经 Math.round 仍输出科学计数法；抽出 formatClosureNumber 先钳到 ±1e15 再取整，补 1 项测试、editor 102 项测试与 tsc 通过。
 - [x] S808. 折线距离忽略非有限线段：distanceToSegment 遇非有限坐标产出 NaN，经 Math.min 传播污染整条折线距离，与 withinPolylineDistance 忽略坏段不一致；非有限点/端点返回 Infinity，补 2 项测试、core 2145 项测试与 tsc 通过。
 - [x] S807. 选区最高高度文案防御科学计数法：选区卡用原始 Math.round(maxHeight)，极大有限高度输出科学计数法；formatHeightMm 先钳到 ±1e15 再取整并用于多选卡片，补 1 项测试、editor 101 项测试与 tsc 通过。
