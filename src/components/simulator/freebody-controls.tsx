@@ -128,30 +128,35 @@ export function FreeBodyControls() {
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">马达力</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.engineForce![0]} max={PHYSICS_PARAM_UI_RANGES.engineForce![1]} step={0.02} value={params.engineForce}
+              aria-label="电机力"
               onChange={(event) => setParams({ engineForce: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.engineForce.toFixed(2)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">轮胎抓地</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wheelGrip![0]} max={PHYSICS_PARAM_UI_RANGES.wheelGrip![1]} step={0.5} value={params.wheelGrip}
+              aria-label="轮胎抓地"
               onChange={(event) => setParams({ wheelGrip: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.wheelGrip.toFixed(1)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">横向极限</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.lateralGripMu![0]} max={PHYSICS_PARAM_UI_RANGES.lateralGripMu![1]} step={0.05} value={params.lateralGripMu}
+              aria-label="横向极限"
               onChange={(event) => setParams({ lateralGripMu: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.lateralGripMu.toFixed(2)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">摩擦圈强度</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.frictionCircleStrength![0]} max={PHYSICS_PARAM_UI_RANGES.frictionCircleStrength![1]} step={0.05} value={params.frictionCircleStrength}
+              aria-label="摩擦圈强度"
               onChange={(event) => setParams({ frictionCircleStrength: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.frictionCircleStrength.toFixed(2)}</span>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">导轮助力</span>
             <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wallAssist![0]} max={PHYSICS_PARAM_UI_RANGES.wallAssist![1]} step={0.1} value={params.wallAssist}
+              aria-label="导轮助力"
               onChange={(event) => setParams({ wallAssist: Number(event.target.value) })} />
             <span className="w-8 text-right tabular-nums">{params.wallAssist.toFixed(1)}</span>
           </label>
