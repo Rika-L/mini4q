@@ -141,7 +141,13 @@ export const usePerfStore = create<PerfState>((set) => ({
   ...initial,
 
   setPrepare: (prepareMs, faces, rendererId, metricsViewMode) =>
-    set({ prepareMs, faces, rendererId, metricsViewMode, active: true }),
+    set({
+      prepareMs: Number.isFinite(prepareMs) && prepareMs >= 0 ? prepareMs : 0,
+      faces: Number.isFinite(faces) && faces >= 0 ? Math.round(faces) : 0,
+      rendererId,
+      metricsViewMode,
+      active: true,
+    }),
 
   pushDraw: (drawMs, viewMode) =>
     set((state) => {

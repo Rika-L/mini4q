@@ -115,6 +115,17 @@ describe("绘制耗时滑窗", () => {
     expect(usePerfStore.getState()).toBe(before);
     expect(Number.isFinite(usePerfStore.getState().avgDrawMs)).toBe(true);
   });
+
+  it("场景构建指标非法时回退为 0，不写入 NaN", () => {
+    usePerfStore.getState().setPrepare(12.5, 42, "jiangmen", "canvas");
+    expect(usePerfStore.getState().prepareMs).toBe(12.5);
+    expect(usePerfStore.getState().faces).toBe(42);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      usePerfStore.getState().setPrepare(bad, bad, "jiangmen", "canvas");
+      expect(usePerfStore.getState().prepareMs).toBe(0);
+      expect(usePerfStore.getState().faces).toBe(0);
+    }
+  });
 });
 
 describe("measurePrepare", () => {
