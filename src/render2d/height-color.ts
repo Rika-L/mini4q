@@ -44,7 +44,8 @@ const STOPS = HEIGHT_BANDS.map((band) => ({
   color: band.color,
 }));
 const FIRST_STOP = STOPS[0]!;
-const LAST_STOP = STOPS[STOPS.length - 1]!;
+const STOP_COUNT = STOPS.length;
+const LAST_STOP = STOPS[STOP_COUNT - 1]!;
 
 /** 预解析的 RGB 锚点：场景构建会对数万个面逐点取色，避免每次 parseInt */
 const RGB_STOPS = STOPS.map((stop) => hexToRgb(stop.color));
@@ -82,7 +83,7 @@ export function heightColor(z: number): string {
   if (z >= LAST_STOP.z) return LAST_STOP.color;
   const cached = heightColorCache.get(z);
   if (cached !== undefined) return cached;
-  for (let i = 1; i < STOPS.length; i++) {
+  for (let i = 1; i < STOP_COUNT; i++) {
     const lower = STOPS[i - 1]!;
     const upper = STOPS[i]!;
     if (z > upper.z) continue;
