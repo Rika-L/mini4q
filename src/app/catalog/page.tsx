@@ -16,12 +16,13 @@ export const metadata = {
 export default function CatalogPage() {
   const catalog = getCatalog(5);
   const specCount = catalog.filter((def) => def.source === "spec").length;
-  const estimateCount = catalog.length - specCount;
+  const catalogCount = catalog.length;
+  const estimateCount = catalogCount - specCount;
 
   const categories = ["straight", "corner", "challenge"] as const;
   const piecesByCategory = new Map<(typeof categories)[number], ReturnType<typeof getCatalog>>();
   for (let categoryIndex = 0; categoryIndex < categories.length; categoryIndex++) piecesByCategory.set(categories[categoryIndex]!, []);
-  for (let defIndex = 0; defIndex < catalog.length; defIndex++) {
+  for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
     const def = catalog[defIndex]!;
     const pieces = piecesByCategory.get(def.category as (typeof categories)[number]);
     if (pieces) pieces.push(def);
