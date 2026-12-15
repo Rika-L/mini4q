@@ -86,7 +86,8 @@ export function sortFaces(faces: readonly Face[], projector: Projector = project
     for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
       sum += projector.write(face.points[pointIndex]!, sortProjectedScratch).depth;
     }
-    depths[index] = sum / face.points.length + (LAYER_BIAS[face.type] ?? 0);
+    const meanDepth = face.points.length > 0 ? sum / face.points.length : 0;
+    depths[index] = Number.isFinite(meanDepth) ? meanDepth + (LAYER_BIAS[face.type] ?? 0) : 0;
   }
   const order: number[] = new Array(faces.length);
   for (let index = 0; index < faces.length; index++) order[index] = index;

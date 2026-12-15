@@ -58,6 +58,15 @@ describe("固定视角投影", () => {
     expect(order).toEqual([2, 1, 0]);
   });
 
+  it("empty-points face does not poison the depth sort", () => {
+    const far = face("road", 0);
+    const near = face("road", 1);
+    const empty: Face = { ...far, points: [] as never };
+    const order = sortFaces([near, empty, far]);
+    const valid = order.filter((index) => index !== 1);
+    expect(valid).toEqual([2, 0]);
+  });
+
   it("取景：整组点落进画布并居中", () => {
     const fit = fitProjection([{ x: 0, y: 0 }, { x: 10, y: 20 }], 110, 140, 5);
     expect(fit.scale).toBeCloseTo(6.5);
