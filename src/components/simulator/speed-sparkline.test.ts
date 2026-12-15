@@ -11,6 +11,14 @@ describe("SpeedSparkline", () => {
     const html = renderToStaticMarkup(SpeedSparkline({ samples, markers }));
     expect(html).toContain("#2563eb");
   });
+
+  it("标记容器损坏时不让控制面板渲染抛错", () => {
+    const samples = [10, 20, 30];
+    expect(() => renderToStaticMarkup(SpeedSparkline({ samples, markers: 42 as never }))).not.toThrow();
+    const html = renderToStaticMarkup(SpeedSparkline({ samples, markers: null as never }));
+    expect(html).toContain("<path");
+    expect(html).not.toContain("<circle");
+  });
 });
 
 describe("speed sparkline helpers", () => {

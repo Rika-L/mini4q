@@ -25,6 +25,8 @@ const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
 export function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
   const height = 32;
+  // 标记来自持久化/导入数据；容器损坏时按空标记处理，避免整块控制面板渲染失败。
+  const safeMarkers = Array.isArray(markers) ? markers : [];
   if (countFiniteSamples(samples) < MIN_SPARKLINE_SAMPLES) {
     return <div className="mt-1.5 h-8 rounded bg-secondary/40" role="img" aria-label="速度曲线采样中" />;
   }
@@ -34,7 +36,7 @@ export function SpeedSparkline({ samples, markers }: { samples: number[]; marker
     <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
       role="img" aria-label={sparklineSummary(samples)}>
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
-      {markers.map((marker, index) => {
+      {safeMarkers.map((marker, index) => {
         // 标记可能来自持久化/导入数据；空项或基本类型不能进入坐标计算，否则整块控制面板会渲染失败。
         if (!marker || typeof marker !== "object") return null;
         const point = markerSparklinePoint(marker.index, samples, height, scale, eventColor, marker.type);
