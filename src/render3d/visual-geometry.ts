@@ -479,7 +479,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   const supports = new VisualMeshBuilder("supports", { renderOrder: 1 });
 
   const groundPoints: Vec3[] = [];
-  const groundSource = scene.ground || [];
+  // ground/supports 可能来自导入或调试场景；非数组容器不能参与索引遍历，
+  // 否则读取下标会触发 Proxy getter 抛错，中断整个三维预览构建。
+  const groundSource = Array.isArray(scene.ground) ? scene.ground : [];
   for (let pointIndex = 0; pointIndex < groundSource.length; pointIndex++) {
     const point = groundSource[pointIndex]!;
     if (!point || typeof point !== "object") continue;
@@ -519,7 +521,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   }
 
   const supportColor = parseColor("#9eabb0", "#9eabb0").rgb;
-  const sceneSupports = scene.supports || [];
+  const sceneSupports = Array.isArray(scene.supports) ? scene.supports : [];
   for (let supportIndex = 0; supportIndex < sceneSupports.length; supportIndex++) {
     const support = sceneSupports[supportIndex]!;
     if (!support || typeof support !== "object") continue;
