@@ -16,4 +16,11 @@ describe("闭合状态文案数值", () => {
       expect(Number.isFinite(formatClosureHeightDiff(value))).toBe(true);
     }
   });
+
+  it("extreme finite values stay fixed-point without scientific notation", () => {
+    expect(String(formatClosureOffset(Number.MAX_VALUE))).not.toMatch(/e[+-]/i);
+    expect(String(formatClosureHeightDiff(-Number.MAX_VALUE))).not.toMatch(/e[+-]/i);
+    expect(formatClosureOffset(Number.MAX_VALUE)).toBe(1e15);
+    expect(formatClosureHeightDiff(-Number.MAX_VALUE)).toBe(-1e15);
+  });
 });
