@@ -205,6 +205,11 @@ export function trackWithDrag(track: Track, drag: DragState | null): Track {
     const at = indices.get(drag.following.uid) ?? -1;
     if (at >= 0) pieces[at] = { ...pieces[at], free: drag.following.pose };
   }
+  for (let followerIndex = 0; followerIndex < followers.length; followerIndex++) {
+    const follower = followers[followerIndex]!;
+    const at = indices.get(follower.uid) ?? -1;
+    if (at >= 0) pieces[at] = { ...pieces[at], free: follower.pose };
+  }
   return { ...track, pieces };
 }
 

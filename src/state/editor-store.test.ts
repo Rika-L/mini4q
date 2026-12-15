@@ -458,6 +458,40 @@ describe("拖动单个模块", () => {
     expect(useEditorStore.getState().drag?.following).toBeUndefined();
   });
 
+  it("单块拖拽预览也固定选区下游模块，与松手结果一致", () => {
+    const base = createTrack({ startDefId: "start" });
+    const track: typeof base = {
+      ...base,
+      pieces: [
+        base.pieces[0]!,
+        createPiece("straight-full"),
+        createPiece("straight-full"),
+        createPiece("straight-full"),
+      ],
+    };
+    useEditorStore.getState().setTrack(track);
+    const uid = track.pieces[1]!.uid;
+    const followerUid = track.pieces[3]!.uid;
+    const origin = buildLayout(track).pieces[1]!.entry;
+    useEditorStore.getState().select(uid);
+    useEditorStore.getState().selectRange(track.pieces[2]!.uid);
+    useEditorStore.getState().beginDrag(uid, origin);
+
+    const dragging = useEditorStore.getState();
+    expect(dragging.drag?.followers?.map((item) => item.uid)).toEqual([followerUid]);
+    expect(dragging.drag?.groupPoses).toBeUndefined();
+    useEditorStore.getState().moveDrag({ x: origin.x + 40, y: origin.y + 25 });
+
+    const moved = useEditorStore.getState();
+    const pinnedPose = moved.drag!.followers![0]!.pose;
+    const preview = trackWithDrag(moved.track, moved.drag);
+    expect(preview.pieces.find((piece) => piece.uid === followerUid)!.free).toEqual(pinnedPose);
+
+    useEditorStore.getState().endDrag();
+    const committed = useEditorStore.getState().track;
+    expect(committed.pieces.find((piece) => piece.uid === followerUid)!.free).toEqual(pinnedPose);
+  });
+
   it("多选后拖动选区外模块会把选区收缩到被拖模块", () => {
     const store = useEditorStore.getState();
     store.addPiece("straight-full");
