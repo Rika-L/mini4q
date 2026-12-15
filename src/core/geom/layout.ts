@@ -738,7 +738,7 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
 
   // 没有可识别的模块时，至少给出一个赛道宽度的场地
   const width = TRACK_WIDTH[track.rails];
-  const final = Number.isFinite(bounds.minX)
+  const final = Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxY)
     ? bounds
     : { minX: -width / 2, maxX: width / 2, minY: -width / 2, maxY: width / 2 };
 

@@ -48,4 +48,17 @@ describe("布局统计非法长度", () => {
     expect(layout.stats.footprint.w).toBeGreaterThan(0);
     expect(layout.stats.footprint.h).toBeGreaterThan(0);
   });
+
+  it("一侧坐标全部非有限时外接框回退到有效场地", () => {
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("straight-full", { free: { x: 120, y: Number.NaN, heading: 0 } })],
+    };
+    const layout = buildLayout(track);
+    const bounds = layout.stats.bounds;
+    for (const value of [bounds.minX, bounds.maxX, bounds.minY, bounds.maxY]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+    expect(layout.stats.footprint.h).toBeGreaterThan(0);
+  });
 });
