@@ -19,6 +19,16 @@ vi.stubGlobal("window", {
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
 });
+const frameCallbacks: FrameRequestCallback[] = [];
+vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+  frameCallbacks.push(callback);
+  return frameCallbacks.length;
+});
+vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+function flushFrames() {
+  while (frameCallbacks.length) frameCallbacks.shift()!(0);
+}
 
 const storeState = {
   camera: { scale: 1, x: 0, y: 0 },
@@ -87,5 +97,27 @@ describe("useCanvasGestures pointer capture", () => {
     }
     expect(releasePointerCapture).toHaveBeenCalledWith(1);
     expect(releasePointerCapture).toHaveBeenCalledWith(2);
+  });
+
+  it("水平框选在松手时提交选区，即使高度为零", () => {
+    capturedEffects.length = 0;
+    storeState.multiSelectMode = true;
+    const ref = canvasRef();
+    const onBoxSelect = vi.fn();
+    let handlers: ReturnType<typeof useCanvasGestures>["handlers"] | undefined;
+    function Probe() {
+      handlers = useCanvasGestures(ref, { layout: { pieces: [] } as never, onBoxSelect }).handlers;
+      return null;
+    }
+    renderToStaticMarkup(createElement(Probe));
+
+    handlers!.onPointerDown(pointerEvent(1, 100, 200));
+    handlers!.onPointerMove(pointerEvent(1, 300, 200));
+    flushFrames();
+    handlers!.onPointerUp(pointerEvent(1, 300, 200));
+
+    expect(onBoxSelect).toHaveBeenCalledOnce();
+    expect(onBoxSelect.mock.calls[0]![0]).toMatchObject({ x: -300, y: -100, w: 200, h: 0 });
+    storeState.multiSelectMode = false;
   });
 });

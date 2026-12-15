@@ -360,8 +360,9 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         const pendingRect = pendingBox.current;
         pendingBox.current = null;
         onBoxChange?.(null, "replace");
-        // pointercancel 是系统中断，不应改变选区
-        if (allowTap && pendingRect && pendingRect.w > 2 && pendingRect.h > 2) {
+        // pointercancel 是系统中断，不应改变选区。
+        // 水平/垂直框选会有一维厚度为 0，任一边超过阈值就应提交，否则沿轴拖动永远选不中模块。
+        if (allowTap && pendingRect && (pendingRect.w > 2 || pendingRect.h > 2)) {
           const { viewport } = useEditorStore.getState();
           const a = screenToWorld(g.camera, { x: pendingRect.x, y: pendingRect.y }, viewport);
           const b = screenToWorld(g.camera, { x: pendingRect.x + pendingRect.w, y: pendingRect.y + pendingRect.h }, viewport);
