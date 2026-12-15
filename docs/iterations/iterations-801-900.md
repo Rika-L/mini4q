@@ -6,3 +6,4 @@
 - [x] S786. 速度曲线导出忽略损坏容器：speedHistoryCsv 能跳过坏标记，但 samples/markers 容器本身为数字/null 时读 length 抛错使导出失败；导出前校验容器、samples 非数组返回仅表头、markers 非数组按空列表，补 2 项测试、simulator 63 项测试与 tsc 通过。
 - [x] S787. 非有限采样不生成损坏面：导入赛道的采样坐标为 NaN/±Infinity 时仍生成含非有限顶点的 3D 面，包围盒保护因可能保持有限而拦截失败；构建面前校验中心线/边缘/自定义车道面有限性、异常则跳过模块，补 3 项测试、render3d/sim3d 334 项测试与 tsc 通过。
 - [x] S788. 布局清理非有限自由航向：buildLayout 已把非有限 piece.turn 视为 0 却原样复制 free.heading，损坏导入数据的 NaN/±Infinity 航向会污染出入口位姿与采样；非有限时回退继承位姿航向，补 3 项测试、core 2139 项测试与 tsc 通过。
+- [x] S789. 空 uid 选中不复用无选中缓存：Canvas 固定视角静态缓存键用真值判断 selectedUid，空字符串合法 uid 被编码成与 null 相同的未选中键使高亮缺失；仅 null/undefined 视为未选中、空串用带长度前缀独立键，补 2 项测试、render3d/sim3d 335 项测试与 tsc 通过。
