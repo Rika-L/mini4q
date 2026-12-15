@@ -208,8 +208,10 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
     : 0;
   // Once stopped, a brake can hold the car against gravity. Without this the
   // grip-capped brake lets a steep downhill push a braked car backwards.
+  // The hold must also respect the configured brake capacity: using only the
+  // tyre limit let a weak brake freeze the car on a grade it could not hold.
   const hold = input.braking && Math.abs(speed) <= 1e-6
-    ? clamp(slopeForce, -peakGripForce, peakGripForce)
+    ? clamp(slopeForce, -Math.min(peakGripForce, Math.abs(params.brakeForce) * normalLoad), Math.min(peakGripForce, Math.abs(params.brakeForce) * normalLoad))
     : 0;
   // Traction limit: the driven wheels can only put down mu*normalLoad before
   // spinning. Without this, the stall force (2.6N on a 0.15kg car) produced
