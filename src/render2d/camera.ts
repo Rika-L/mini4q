@@ -60,16 +60,26 @@ export interface ScreenSize {
 }
 
 export function worldToScreen(camera: Camera, p: Point, size: ScreenSize, out?: Point): Point {
+  const center = safeCameraCenter(camera);
   const target = out ?? { x: 0, y: 0 };
-  target.x = size.width / 2 + (p.x - camera.x) * camera.scale;
-  target.y = size.height / 2 + (p.y - camera.y) * camera.scale;
+  const x = Number.isFinite(p.x) ? p.x : center.x;
+  const y = Number.isFinite(p.y) ? p.y : center.y;
+  const width = Number.isFinite(size.width) ? size.width : 0;
+  const height = Number.isFinite(size.height) ? size.height : 0;
+  target.x = width / 2 + (x - center.x) * camera.scale;
+  target.y = height / 2 + (y - center.y) * camera.scale;
   return target;
 }
 
 export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point {
+  const center = safeCameraCenter(camera);
+  const width = Number.isFinite(size.width) ? size.width : 0;
+  const height = Number.isFinite(size.height) ? size.height : 0;
+  const x = Number.isFinite(p.x) ? p.x : width / 2;
+  const y = Number.isFinite(p.y) ? p.y : height / 2;
   return {
-    x: camera.x + (p.x - size.width / 2) / camera.scale,
-    y: camera.y + (p.y - size.height / 2) / camera.scale,
+    x: center.x + (x - width / 2) / camera.scale,
+    y: center.y + (y - height / 2) / camera.scale,
   };
 }
 
@@ -82,12 +92,16 @@ export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: 
   const oldScale = clampScale(camera.scale);
   const scale = clampScale(oldScale * factor);
   if (scale === oldScale) return camera;
-  const halfWidth = size.width / 2;
-  const halfHeight = size.height / 2;
-  const beforeX = center.x + (anchor.x - halfWidth) / oldScale;
-  const beforeY = center.y + (anchor.y - halfHeight) / oldScale;
-  const afterX = center.x + (anchor.x - halfWidth) / scale;
-  const afterY = center.y + (anchor.y - halfHeight) / scale;
+  const width = Number.isFinite(size.width) ? size.width : 0;
+  const height = Number.isFinite(size.height) ? size.height : 0;
+  const halfWidth = width / 2;
+  const halfHeight = height / 2;
+  const anchorX = Number.isFinite(anchor.x) ? anchor.x : halfWidth;
+  const anchorY = Number.isFinite(anchor.y) ? anchor.y : halfHeight;
+  const beforeX = center.x + (anchorX - halfWidth) / oldScale;
+  const beforeY = center.y + (anchorY - halfHeight) / oldScale;
+  const afterX = center.x + (anchorX - halfWidth) / scale;
+  const afterY = center.y + (anchorY - halfHeight) / scale;
   return { ...camera, scale, x: center.x + beforeX - afterX, y: center.y + beforeY - afterY };
 }
 

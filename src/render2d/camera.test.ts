@@ -102,6 +102,24 @@ describe("2D 相机", () => {
       expect(Number.isFinite(next.scale)).toBe(true);
     }
   });
+
+  it("非有限缩放锚点不会污染相机中心", () => {
+    const camera = { scale: 1, x: 10, y: -20 };
+    for (const anchor of [{ x: Number.NaN, y: 300 }, { x: 400, y: Number.POSITIVE_INFINITY }]) {
+      const next = zoomCamera(camera, 2, anchor, size);
+      expect(Number.isFinite(next.x)).toBe(true);
+      expect(Number.isFinite(next.y)).toBe(true);
+    }
+  });
+
+  it("非有限世界点不会产生 NaN 屏幕坐标", () => {
+    const camera = { scale: 1, x: 10, y: -20 };
+    for (const point of [{ x: Number.NaN, y: 50 }, { x: 100, y: Number.POSITIVE_INFINITY }]) {
+      const screen = worldToScreen(camera, point, size);
+      expect(Number.isFinite(screen.x)).toBe(true);
+      expect(Number.isFinite(screen.y)).toBe(true);
+    }
+  });
 });
 
 describe("相机非法包围盒", () => {
