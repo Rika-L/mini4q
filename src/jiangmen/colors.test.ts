@@ -33,6 +33,15 @@ describe("赛道数据层与取色", () => {
     expect(surfaceColor({ color: "#123456", heightColor: false }, 0, 0).toLowerCase()).toBe("#123456");
   });
 
+  it("起跑线取色对非有限横向比例不抛异常并回退到起点色", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(surfaceColor({ key: "start" }, 0, bad).toLowerCase()).toBe("#f7f6f2");
+    }
+    for (const badZ of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(surfaceColor({ key: "start" }, badZ, 0.5)).toBe(surfaceColor({ key: "start" }, 0, 0.5));
+    }
+  });
+
   it("颜色插值把越界比例钳制到端点并共享缓存", () => {
     expect(mix("#000000", "#ffffff", -1)).toBe("#000000");
     expect(mix("#000000", "#ffffff", 2)).toBe("#ffffff");

@@ -90,11 +90,13 @@ const HEIGHT_PALETTE_TARGETS: Record<string, string> = {
  * 注入点作为显式参数提供，调用方无需修改生成文件。
  */
 export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?: ProjectHeightColor | null): string {
-  if (project) return project(z, shape, z, t);
+  const safeZ = Number.isFinite(z) ? z : 0;
+  const safeT = Number.isFinite(t) ? t : 0;
+  if (project) return project(safeZ, shape, safeZ, safeT);
   if (shape.heightColor === false && shape.color) return shape.color;
 
   let bucket = surfaceColorCache.get(shape);
-  const key = `${z}\u0000${t}`;
+  const key = `${safeZ}\u0000${safeT}`;
   let cached: string | undefined;
   if (bucket) {
     cached = bucket.get(key);
@@ -105,14 +107,14 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
   }
 
   if (shape.key === "start") {
-    const position = (START_COLORS.length - 1) * clamp01(t);
+    const position = (START_COLORS.length - 1) * clamp01(safeT);
     const index = Math.min(START_COLORS.length - 2, Math.floor(position));
     cached = mix(START_COLORS[index]!, START_COLORS[index + 1]!, position - index);
   } else if (shape.kind === "cliff") {
     cached = "#E65459";
   } else {
     const peak = shape.peak ?? 0;
-    const ratio = peak > 0 ? clamp01(z / peak) : 0;
+    const ratio = Number.isFinite(peak) && peak > 0 ? clamp01(safeZ / peak) : 0;
     const palette = shape.heightPalette;
     if (palette) {
       // 色板名来自赛道数据（可能是导入的 JSON）；直接索引普通对象会让
