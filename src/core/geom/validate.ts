@@ -143,6 +143,9 @@ function checkDrops(pieces: TrackLayout["pieces"]): Issue[] {
     const p = pieces[pieceIndex]!;
     const h = p.def?.height;
     if (!h || h.kind !== "drop" || h.height <= 0) continue;
+    // 反接断崖的高度剖面倒放后是抬升（heightDelta(reverse) 为正），不会落到地面以下，
+    // 只有正接下降的断崖才需要检查入口高度是否足够。
+    if (p.piece.reverse) continue;
     // 导入数据的落差可能是 NaN/Infinity：无从判断高度是否足够，跳过校验而不是报误导性错误。
     if (!Number.isFinite(h.height)) continue;
     // 前序模块叠加出非有限高度时（例如极大落差累加溢出），同样无法判断当前断崖是否足够。

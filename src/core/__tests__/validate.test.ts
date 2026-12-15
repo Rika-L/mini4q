@@ -112,6 +112,15 @@ describe("高度校验", () => {
     expect(issues).toContainEqual(expect.objectContaining({ code: "drop-too-high", level: "error", pieceIndex: 1 }));
   });
 
+  it("反接断崖是抬升，不报告落到地面以下的错误", () => {
+    const base = withPieces("start", "cliff-15");
+    const track: Track = {
+      ...base,
+      pieces: [base.pieces[0]!, { ...base.pieces[1]!, reverse: true }],
+    };
+    expect(codes(track)).not.toContain("drop-too-high");
+  });
+
   it("高度足够时断崖不报告问题", () => {
     const issues = analyzeTrack(withPieces("start", "bank-30", "bank-30", "cliff-15")).issues;
     expect(issues.map((i) => i.code)).not.toContain("drop-too-high");
