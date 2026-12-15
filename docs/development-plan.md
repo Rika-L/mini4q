@@ -1,3 +1,5 @@
+- [x] S649. 采样格式化统一校验小数位：formatSample 直接把 digits 传给 toFixed，非法位数会抛 RangeError；safeToFixedDigits 上移到共享模块并在格式化入口校验，删除速度曲线里的重复实现，补 3 项组件测试，132 项组件测试与 tsc 通过。
+- [x] S648. 江门取色复用严格颜色解析：colors.rgbOf 自行 parseInt 切片，短颜色或混入符号会被解析成部分颜色，与共享 hexToRgb 的严格口径漂移；改为复用共享解析器并保留缓存，补 13 项取色/颜色测试与 tsc 通过。
 - [x] S647. 走廊高度同步跳过非有限路点：syncHeight 局部窗口与全量扫描都信任 waypoints，NaN/Infinity 会让距离变 NaN、游标停在旧位置并把 targetY 污染；跳过脏路点并对最终高度兜底，补 3 项走廊测试与 tsc 通过。
 - [x] S646. 自由吸附网格步长统一归一化：snapFreePose 接受任意正数网格步长（7/12cm），与编辑器/工具栏预设的 GRID_STEPS 口径不一致，拖拽会吸附到非预设网格；改用 normalizeGridStep 收敛到预设值，补 18 项吸附测试与 tsc 通过。
 - [x] S645. 视觉拾取包围盒忽略非有限点：pickGeometry 求包围盒时混入单个 NaN 坐标会让 Math.min/max 把整块模块折叠成 (0,0)，可见轨道再也点不到；跳过非有限几何点、空几何仍回退原点，补 mock 求解器回归，69 项 render2d 测试与 tsc 通过。
