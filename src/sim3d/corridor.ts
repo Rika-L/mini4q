@@ -122,20 +122,22 @@ export class CorridorGuide {
       if (bucket) bucket.push(index);
       else ends.set(key, [index]);
     };
-    const sceneFaces = scene.faces ?? [];
+    const sceneFaces = Array.isArray(scene.faces) ? scene.faces : [];
     for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
       const face = sceneFaces[faceIndex]!;
-      if (face.type !== "road" || (face.points?.length ?? 0) < 4) continue;
+      if (!face || typeof face !== "object" || face.type !== "road") continue;
+      const raw: unknown = face.points;
+      if (!Array.isArray(raw) || raw.length < 4) continue;
       // Decorative elevated decks (e.g. loop changer canopies) are visible
       // road but are not drivable; they must not become steering waypoints.
       // CollisionWorld applies the same filter for ground sampling.
       if (face.drivable === false) continue;
       if (lane !== undefined && face.laneIndex !== lane) continue;
-      const raw = face.points!;
       let hasFiniteVertices = true;
       for (let vertexIndex = 0; vertexIndex < 4; vertexIndex++) {
         const point = raw[vertexIndex]!;
-        if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) {
+        if (!point || typeof point !== "object" ||
+            !Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) {
           hasFiniteVertices = false;
           break;
         }

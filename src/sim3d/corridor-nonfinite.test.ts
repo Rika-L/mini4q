@@ -87,3 +87,36 @@ describe("走廊引导非有限位姿", () => {
     expect(guide.targetY).toBeCloseTo(0, 6);
   });
 });
+
+describe("走廊引导畸形场景数据", () => {
+  it("跳过空顶点与非数组面点容器，仍生成有限路点", () => {
+    const validPoints = [
+      { x: 0, y: -20, z: 0 },
+      { x: 100, y: -20, z: 0 },
+      { x: 100, y: 20, z: 0 },
+      { x: 0, y: 20, z: 0 },
+    ];
+    const face = (moduleId: string, points: unknown) => ({
+      type: "road", drivable: true, laneIndex: 0, moduleId, color: "#fff", points,
+    });
+    const scene = {
+      faces: [
+        face("null-point", [null, ...validPoints.slice(1)]),
+        face("object-points", { length: 4, 0: validPoints[0], 1: validPoints[1], 2: validPoints[2], 3: validPoints[3] }),
+        face("valid", validPoints),
+      ],
+      lines: [], ground: [], supports: [], labels: [], difficultyLabels: [], roadPrints: [],
+      bounds: { minX: 0, maxX: 100, minY: -20, maxY: 20 },
+      extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+    } as unknown as never;
+
+    expect(() => CorridorGuide.build(scene)).not.toThrow();
+    expect(() => CorridorGuide.buildFromStartFace(scene, "valid", 0)).not.toThrow();
+    for (const guide of [CorridorGuide.build(scene), CorridorGuide.buildFromStartFace(scene, "valid", 0)]) {
+      expect(guide.waypoints.length).toBeGreaterThan(0);
+      for (const point of guide.waypoints) {
+        for (const value of [point.x, point.y, point.z]) expect(Number.isFinite(value)).toBe(true);
+      }
+    }
+  });
+});
