@@ -177,4 +177,12 @@ describe("latestIterationId", () => {
       latestIterationId([null as never, { id: "S1", title: "有效", done: true }, { id: 42 as never, title: "无效", done: true }]),
     ).toBe("S1");
   });
+
+  it("超出安全整数范围的编号不抢占当前迭代", () => {
+    const items = [
+      { id: "S577", title: "有效", done: true },
+      { id: `S${"9".repeat(400)}`, title: "溢出", done: true },
+    ];
+    expect(latestIterationId(items)).toBe("S577");
+  });
 });

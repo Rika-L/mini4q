@@ -111,7 +111,10 @@ export function latestIterationId(items: readonly PlanItem[]): string | null {
   let id = "";
   if (!Array.isArray(items)) return null;
   for (const item of items) {
-    const value = Number(/^S(\d+)$/.exec(item?.id ?? "")?.[1] ?? -1);
+    const parsed = Number(/^S(\d+)$/.exec(item?.id ?? "")?.[1] ?? -1);
+    // 超长编号会解析成 Infinity 或失去精度，比较时永远胜出、把进度页的
+    // 当前迭代号显示成畸形值；只接受安全整数编号。
+    const value = Number.isSafeInteger(parsed) ? parsed : -1;
     if (value >= 0 && (latest === null || value > latest)) {
       latest = value;
       id = item.id;
