@@ -87,6 +87,27 @@ describe("几何采样边界", () => {
     }
   });
 
+  it("三次贝塞尔路径非有限终点或转角按零长度处理，不污染几何", () => {
+    for (const path of [
+      { kind: "bezier" as const, out: { x: Number.NaN, y: 5 }, turn: 30 },
+      { kind: "bezier" as const, out: { x: 10, y: Number.POSITIVE_INFINITY }, turn: 30 },
+      { kind: "bezier" as const, out: { x: 10, y: 5 }, turn: Number.NEGATIVE_INFINITY },
+    ]) {
+      expect(pathPoint(path, 0.5)).toEqual({ x: 0, y: 0, angle: 0, angleRad: 0 });
+    }
+    const base = getPieceDef("corner-90")!;
+    for (const path of [
+      { kind: "bezier" as const, out: { x: Number.NaN, y: 5 }, turn: 30 },
+      { kind: "bezier" as const, out: { x: 10, y: 5 }, turn: Number.NaN },
+    ]) {
+      const exit = advance(originPose(), { ...base, path }, false);
+      expect(Number.isFinite(exit.x)).toBe(true);
+      expect(Number.isFinite(exit.y)).toBe(true);
+      expect(exit.x).toBe(0);
+      expect(exit.y).toBe(0);
+    }
+  });
+
   it("rollDelta 正反向对称", () => {
     const roll = { from: 0, to: 30 };
     expect(rollDelta(roll)).toBe(30);

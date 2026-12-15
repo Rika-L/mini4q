@@ -218,6 +218,15 @@ function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
       return;
     }
     case "bezier": {
+      // 非有限终点坐标会让控制点、采样点与切线变成 NaN/Infinity，污染整条赛道几何；
+      // 与其余路径类型一致，无法计算时按零长度路径处理。
+      if (!Number.isFinite(path.out.x) || !Number.isFinite(path.out.y) || !Number.isFinite(path.turn)) {
+        out.x = 0;
+        out.y = 0;
+        out.angle = 0;
+        out.angleRad = 0;
+        return;
+      }
       const { p1, p2, p3 } = bezierControls(path);
       const u = 1 - t;
       const x = 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x;
