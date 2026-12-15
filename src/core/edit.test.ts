@@ -168,6 +168,13 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(updatePiece(track, "missing-uid", { turn: 45 }, context)).toBe(track);
     expect(updatePiece(track, uid, { turn: 45 }, context)).not.toBe(track);
   });
+
+  it("updatePiece 忽略补丁对象原型链上的属性", () => {
+    const track = build("corner-90");
+    const uid = track.pieces[1]!.uid;
+    const patch = Object.create({ turn: 45 });
+    expect(updatePiece(track, uid, patch, context)).toBe(track);
+  });
 });
 
 describe("updatePieces", () => {

@@ -128,6 +128,7 @@ export function updatePiece(
   const piece = findPiece(track, uid);
   if (!piece) return track;
   for (const key in patch) {
+    if (!Object.prototype.hasOwnProperty.call(patch, key)) continue;
     if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
       const pieces = mapPiece(track, uid, (target) => ({ ...target, ...patch }));
       return pieces ? commit(track, pieces, context.now) : track;
