@@ -1,3 +1,4 @@
+- [x] S796. 高度剖面极大值文案保持定点格式：图鉴高度剖面用原始 Math.round 格式化出入口高度，极大有限异常值输出科学计数法破坏 mm 文案；新增 formatProfileHeightMm 钳制定点范围、非有限按 0 处理，补 2 项测试、gallery 16 项测试与 tsc 通过。
 - [x] S795. 空 uid 也进入视觉场景高亮：VisualScene 汇总选中模块时用真值判断 selectedUid/Uids，丢弃合法空串 uid 使高亮缺失；抽出 collectHighlightUids 仅忽略 null/undefined/非字符串并去重，补 4 项测试、render3d/sim3d 338 项测试与 tsc 通过。
 - [x] S794. 闭合横滚校验定位真实接口：checkRoll 假定末元素是闭环收尾件，闭合环后追加游离模块会在错误接口评估、漏报真实不平整横滚；改为按 joinedPairs 找与首件入口相连的接口校验、旧末件行为作回退，补 1 项测试、core 2141 项测试与 tsc 通过。
 - [x] S793. 空字符串起点 uid 不再被忽略：模拟器出生面与车道引导起点用真值判断 startUid，把合法空串 uid 当成未指定而选错出生道路；仅 null/undefined 视为未指定、空串精确匹配，补 2 项测试、render3d/sim3d 336 项测试与 tsc 通过。
