@@ -129,10 +129,11 @@ function Profile({ def }: { def: PieceDef }) {
 
 /** 横坡：在赛道带两端画一粗一细的短横线，表示路面一侧抬高 */
 function BankMark({ roll }: { roll: RollSpec }) {
-  const fixed = typeof roll === "number";
-  const from = fixed ? roll : roll.from;
-  const to = fixed ? roll : roll.to;
-  const tilt = (deg: number) => Math.min(6, Math.abs(deg) / 12);
+  // 横坡来自持久化/导入数据；非对象/非数字容器按水平路面处理，避免读取 from/to 抛错。
+  const source = roll && typeof roll === "object" ? roll : null;
+  const from = typeof roll === "number" ? roll : source?.from;
+  const to = typeof roll === "number" ? roll : source?.to;
+  const tilt = (deg: number | undefined) => (deg !== undefined && Number.isFinite(deg) ? Math.min(6, Math.abs(deg) / 12) : 0);
   return (
     <>
       <line x1={6} y1={26} x2={10} y2={26 - tilt(from)} stroke="#0f172a" strokeWidth={2} strokeLinecap="round" />
