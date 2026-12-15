@@ -62,4 +62,15 @@ describe("内置测试赛道", () => {
       expect(template.pieces[index]!.free).toEqual(original);
     }
   });
+
+  it("长名称赛道复制后不因副本后缀超出长度上限而抛错", () => {
+    const template = {
+      ...BUILTIN_TRACKS[0]!,
+      name: "长".repeat(40),
+    };
+    expect(() => copyBuiltinTrack(template)).not.toThrow();
+    const copy = copyBuiltinTrack(template);
+    expect(copy.name.length).toBeLessThanOrEqual(40);
+    expect(copy.name).toContain("副本");
+  });
 });
