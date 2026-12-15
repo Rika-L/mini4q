@@ -87,4 +87,15 @@ describe("createInteractiveLod", () => {
       expect(lod.faces.length).toBeLessThanOrEqual(10);
     }
   });
+
+  it("损坏的面容器按空列表处理而不是抛错", () => {
+    const base = scene(Array.from({ length: 600 }, (_, index) => face("seam-cover", index)));
+    for (const bad of [null, undefined, "bad", { length: 10 }] as const) {
+      const original = { ...base, faces: bad } as unknown as KLVisualScene;
+      expect(() => createInteractiveLod(original, { maxFaces: 10, lineStep: 2 })).not.toThrow();
+      const lod = createInteractiveLod(original, { maxFaces: 10, lineStep: 2 });
+      expect(Array.isArray(lod.faces)).toBe(true);
+      expect(lod.faces.length).toBeLessThanOrEqual(10);
+    }
+  });
 });

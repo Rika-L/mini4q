@@ -41,10 +41,11 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
     byKey = new Map();
     lodCache.set(visual, byKey);
   }
-  const faces = visual.faces as KLVisualFace[];
+  const faces = Array.isArray(visual.faces) ? visual.faces as KLVisualFace[] : [];
   if (faces.length <= maxFaces) {
-    byKey.set(cacheKey, visual);
-    return visual;
+    const normalized = faces === visual.faces ? visual : { ...visual, faces };
+    byKey.set(cacheKey, normalized);
+    return normalized;
   }
 
   const important: KLVisualFace[] = [];
