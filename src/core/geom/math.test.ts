@@ -34,6 +34,12 @@ describe("角度归一化到 (-180, 180]", () => {
     near(normalizeAngle(360 * 1000 + 30), 30);
     near(normalizeAngle(-(360 * 1000) - 30), -30);
   });
+
+  it("非有限角度回退为 0 而不污染布局", () => {
+    for (const deg of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(normalizeAngle(deg)).toBe(0);
+    }
+  });
 });
 
 describe("向量旋转", () => {

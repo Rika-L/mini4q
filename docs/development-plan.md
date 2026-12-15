@@ -481,3 +481,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S422. 迭代日志分文件：把 development-plan.md 的逐次迭代记录拆分到 docs/iterations/（每 100 条一个文件），新增 parseIterations 让 /progress 从分文件日志读取进度，补充 DOM/解析回归并更新 README。相关 12 项测试、tsc 与生产构建通过。
 - [x] S423. 进度页容忍重复编号：历史迭代日志里 S193–S236、S309 等编号有重复（早期并行工作树合并遗留），`/progress` 直接以 S 编号作 React key 会碰撞；改为按「序号-S 编号」组合键，保持显示不变。生产构建通过。
 - [x] S424. 相机缩放防御非有限因子：clampScale 此前对 NaN/Infinity 会返回 NaN，zoomCamera 再据此算出 NaN 中心；现在非有限比例回退到 MIN_SCALE，并补三种非法因子的回归。8 项相机测试与 tsc 通过。
+- [x] S425. 角度归一化防御非有限输入：normalizeAngle 对 NaN/±Infinity 原样返回，会经旋转、吸附等路径污染赛道布局；现在非有限值回退为 0（正常角度语义的中性元素），并补三种非法值回归。11 项数学测试与 tsc 通过。
