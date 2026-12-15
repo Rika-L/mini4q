@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { DragEvent } from "react";
 import { getCatalog, getPieceDef, getQuickPieces } from "@/core/catalog";
 import type { PieceDef } from "@/core/model/types";
-import { categoryLabel, heightLabel, pairingHint, rollLabel, sizeLabel } from "@/lib/piece-format";
+import { heightLabel, pairingHint, rollLabel, sizeLabel } from "@/lib/piece-format";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/drawer";
 import { useEditorStore } from "@/state/editor-store";
 import { PieceGlyph } from "./piece-glyph";
+import { groupPiecesByCategory, pieceSearchIndex } from "./piece-library-filter";
 
 const QUICK_PIECES = getQuickPieces(5);
 
@@ -26,9 +27,6 @@ const QUICK_PIECES = getQuickPieces(5);
  * 点击零件接到赛道末端：有选中时插在它后面，否则追加到末尾。
  * 也支持把零件拖到画布指定位置：落点写入自由位姿，可按 Alt/Shift/Ctrl/⌘ 选择插到命中模块前/后。
  */
-
-/** 零件库分类顺序 */
-const CATEGORY_ORDER: PieceDef["category"][] = ["straight", "corner", "challenge"];
 
 /** 零件按钮的提示文案 */
 function describe(def: PieceDef): string {
@@ -67,31 +65,8 @@ function PieceButton({ def, onPick, className }: { def: PieceDef; onPick: (def: 
 export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
   const [query, setQuery] = useState("");
   const catalog = useMemo(() => getCatalog(5), []);
-  const searchIndex = useMemo(
-    () => new Map(catalog.map((def) => [def.id, `${def.name} ${def.id} ${heightLabel(def)}`.toLocaleLowerCase()])),
-    [catalog],
-  );
-
-  const groups = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase();
-    const byCategory = new Map<PieceDef["category"], PieceDef[]>();
-    const catalogCount = catalog.length;
-    for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
-      const def = catalog[defIndex]!;
-      if (!normalized || searchIndex.get(def.id)!.includes(normalized)) {
-        let bucket = byCategory.get(def.category);
-        if (!bucket) byCategory.set(def.category, (bucket = []));
-        bucket.push(def);
-      }
-    }
-    const result: Array<{ category: PieceDef["category"]; label: string; pieces: PieceDef[] }> = [];
-    for (let categoryIndex = 0; categoryIndex < CATEGORY_ORDER.length; categoryIndex++) {
-      const category = CATEGORY_ORDER[categoryIndex]!;
-      const pieces = byCategory.get(category);
-      if (pieces?.length) result.push({ category, label: categoryLabel(category), pieces });
-    }
-    return result;
-  }, [catalog, query, searchIndex]);
+  const searchIndex = useMemo(() => pieceSearchIndex(catalog), [catalog]);
+  const groups = useMemo(() => groupPiecesByCategory(catalog, query, searchIndex), [catalog, query, searchIndex]);
   const resultCount = groups.reduce((sum, group) => sum + group.pieces.length, 0);
   const firstMatch = groups[0]?.pieces[0];
 
