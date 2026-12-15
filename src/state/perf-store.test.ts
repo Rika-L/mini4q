@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { measurePrepare, recordDraw, reportFrameIntervals, usePerfStore } from "./perf-store";
+import { measurePrepare, recentWindowStart, recordDraw, reportFrameIntervals, usePerfStore } from "./perf-store";
 
 describe("绘制耗时滑窗", () => {
   beforeEach(() => usePerfStore.getState().reset());
@@ -60,11 +60,37 @@ describe("绘制耗时滑窗", () => {
     expect(state.p95FrameMs).toBe(sorted[Math.floor(sorted.length * 0.95)]!);
   });
 
+  it("上报数量超过 60 帧时只统计最近 60 帧", () => {
+    const intervals = Array.from({ length: 120 }, (_, index) => index + 1);
+    reportFrameIntervals(intervals);
+    const state = usePerfStore.getState();
+    const window = intervals.slice(-60);
+    const sorted = [...window].sort((a, b) => a - b);
+    expect(state.frameMs).toBe(120);
+    expect(state.avgFrameMs).toBeCloseTo(window.reduce((sum, value) => sum + value, 0) / window.length);
+    expect(state.p95FrameMs).toBe(sorted[Math.floor(sorted.length * 0.95)]!);
+  });
+
+  it("recentWindowStart 对超出窗口的上报数返回最近窗口的起点", () => {
+    expect(recentWindowStart(120, 60)).toEqual({ start: 60, length: 60 });
+    expect(recentWindowStart(30, 60)).toEqual({ start: 0, length: 30 });
+    expect(recentWindowStart(0, 60)).toEqual({ start: 0, length: 0 });
+    expect(recentWindowStart(Number.NaN, 60)).toEqual({ start: 0, length: 0 });
+  });
+
   it("帧间隔含非有限值时整批忽略，不污染 fps", () => {
     recordDraw(10, "2d");
     const before = usePerfStore.getState();
     reportFrameIntervals([16, 17, Number.NaN]);
     reportFrameIntervals([16, -1, 17]);
+    expect(usePerfStore.getState()).toBe(before);
+  });
+
+  it("上报数量非有限或负数时整批忽略，不抛异常", () => {
+    const before = usePerfStore.getState();
+    expect(() => reportFrameIntervals([16, 17], Number.NaN)).not.toThrow();
+    expect(() => reportFrameIntervals([16, 17], -1)).not.toThrow();
+    expect(() => reportFrameIntervals([16, 17], 2.7)).not.toThrow();
     expect(usePerfStore.getState()).toBe(before);
   });
 

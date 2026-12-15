@@ -42,6 +42,16 @@ export interface PerfSample {
 
 const FRAME_WINDOW = 60;
 
+/** 定位 ArrayLike 里最近 length 个元素的起点，length 钳制在 [0, windowSize]。 */
+export function recentWindowStart(count: number, windowSize: number): { start: number; length: number } {
+  if (!Number.isFinite(count) || count <= 0 || !Number.isFinite(windowSize) || windowSize <= 0) {
+    return { start: 0, length: 0 };
+  }
+  const length = Math.min(Math.floor(count), Math.floor(windowSize));
+  if (length <= 0) return { start: 0, length: 0 };
+  return { start: Math.floor(count) - length, length };
+}
+
 interface PerfState extends PerfSample {
   setPrepare: (ms: number, faces: number, rendererId: string, viewMode: PerfSample["viewMode"]) => void;
   pushDraw: (ms: number, viewMode: PerfSample["viewMode"]) => void;
@@ -157,9 +167,8 @@ export const usePerfStore = create<PerfState>((set) => ({
   /** 批量上报 rAF 帧间隔，由采样器节流调用 */
   reportFrames: (intervals, count) =>
     set((state) => {
-      const length = Math.min(count, FRAME_WINDOW);
+      const { start, length } = recentWindowStart(count, FRAME_WINDOW);
       if (length <= 0) return state;
-      const start = count - length;
       // 单个非法帧间隔会污染均值/P95，进而让 fps 变成 NaN 或 0；整批忽略，等下一批干净数据。
       for (let index = start; index < count; index++) {
         const value = intervals[index]!;

@@ -24,3 +24,4 @@
 - [x] S474. 平滑系数防御非有限时间常数：smoothFactor 对 NaN/Infinity 时间常数会算出 NaN 平滑系数并污染相机跟随；现在非有限或非正时间常数统一返回 1（立即跟随），新增回归，23 项相机跟随测试通过。
 - [x] S475. 速度曲线新增窗口均速：面板已有累计均速与窗口峰值，缺少对最近滑窗内速度水平直接读数；新增 windowAverage 纯函数（忽略非有限采样、空窗口回 0）并在面板显示「窗口均速」，12 项 sparkline 测试与 tsc 通过。
 - [x] S476. 速度曲线无障碍摘要：svg 的 aria-label 固定为「最近速度曲线」，读屏用户拿不到峰值与均值；新增 sparklineSummary 纯函数生成含采样数/峰值/均值的中文摘要并接入 aria-label，14 项 sparkline 测试与 tsc 通过。
+- [x] S477. 帧间隔上报数量防御非法值：reportFrames 收到 NaN/Infinity/负数等非有限 count 时，Math.min 结果可能非整数，summarize 里 sortScratch.length = NaN 会抛异常并中断 rAF 上报；新增 recentWindowStart 纯函数统一钳制起点与长度，非有限/负数上报整批忽略，120 帧上报与边界测试通过，11 项性能 store 测试与 tsc 通过。
