@@ -64,6 +64,17 @@ describe("点在多边形内", () => {
     expect(pointInPolygon(null as never, square)).toBe(false);
     expect(withinPolylineDistance(null as never, square, 100)).toBe(false);
   });
+
+  it("损坏的容器不会抛异常", () => {
+    for (const bad of [null, undefined, 42, "square", {}]) {
+      expect(() => pointInPolygon({ x: 5, y: 5 }, bad as never)).not.toThrow();
+      expect(pointInPolygon({ x: 5, y: 5 }, bad as never)).toBe(false);
+      expect(() => distanceToPolyline({ x: 5, y: 5 }, bad as never)).not.toThrow();
+      expect(distanceToPolyline({ x: 5, y: 5 }, bad as never)).toBe(Infinity);
+      expect(() => withinPolylineDistance({ x: 5, y: 5 }, bad as never, 100)).not.toThrow();
+      expect(withinPolylineDistance({ x: 5, y: 5 }, bad as never, 100)).toBe(false);
+    }
+  });
 });
 
 describe("点到线段距离", () => {

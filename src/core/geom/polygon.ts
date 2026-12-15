@@ -14,6 +14,8 @@ export function pointInPolygon(p: Point, polygon: Point[]): boolean {
   // 非有限坐标（导入数据或非法几何）会让射线法的交点计算得到 NaN，
   // 比较结果不稳定，可能把远处模块误判为命中；与折线距离判定保持一致直接返回 false。
   if (!isValidPoint(p)) return false;
+  // 多边形容器可能来自缓存或未净化的导入布局；缺失 length 会让循环抛 TypeError。
+  if (!Array.isArray(polygon)) return false;
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i];
@@ -49,6 +51,8 @@ export function distanceToSegment(p: Point, a: Point, b: Point): number {
 
 /** 点到折线的最近距离 */
 export function distanceToPolyline(p: Point, line: Point[]): number {
+  // 折线容器可能来自损坏的缓存；无法逐段计算时按无穷远处理。
+  if (!Array.isArray(line)) return Infinity;
   let best = Infinity;
   for (let i = 0; i + 1 < line.length; i++) {
     best = Math.min(best, distanceToSegment(p, line[i], line[i + 1]));
@@ -63,6 +67,7 @@ export function distanceToPolyline(p: Point, line: Point[]): number {
 export function withinPolylineDistance(p: Point, line: Point[], range: number): boolean {
   if (range < 0) return false;
   if (!isValidPoint(p) || !Number.isFinite(range)) return false;
+  if (!Array.isArray(line)) return false;
   const rangeSq = range * range;
   const closest = { x: 0, y: 0 };
   for (let i = 0; i + 1 < line.length; i++) {
