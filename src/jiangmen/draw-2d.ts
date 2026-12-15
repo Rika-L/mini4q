@@ -750,6 +750,12 @@ const boxEdgeTo: ScreenPoint = { x: 0, y: 0 };
 
 export function boxIntersectsPolygon(box: Box, polygon: ScreenPoint[] | undefined): boolean {
   if (!polygon || polygon.length < 3) return false;
+  // 多边形可能来自损坏的标注布局数据；过滤掉空项与非有限坐标，避免读 .x/.y 抛错或污染相交判断。
+  const valid = polygon.filter(
+    (point) => !!point && typeof point === "object" && Number.isFinite(point.x) && Number.isFinite(point.y),
+  );
+  if (valid.length < 3) return false;
+  polygon = valid;
   const minX = box.x;
   const maxX = box.x + box.width;
   const minY = box.y;

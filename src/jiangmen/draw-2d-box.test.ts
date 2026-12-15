@@ -4,6 +4,19 @@ import { boxIntersectsPolygon } from "./draw-2d";
 const box = { x: 10, y: 10, width: 20, height: 20 };
 
 describe("boxIntersectsPolygon", () => {
+  it("多边形中的空点或非对象点被忽略而不抛错", () => {
+    const mixed = [
+      { x: 0, y: 0 },
+      null as never,
+      { x: 40, y: 0 },
+      undefined as never,
+      { x: 20, y: 40 },
+    ];
+    expect(() => boxIntersectsPolygon(box, mixed)).not.toThrow();
+    expect(boxIntersectsPolygon(box, mixed)).toBe(true);
+    expect(boxIntersectsPolygon(box, [null, undefined] as never)).toBe(false);
+  });
+
   it("中心在多边形内时相交", () => {
     const triangle = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 20, y: 40 }];
     expect(boxIntersectsPolygon(box, triangle)).toBe(true);
