@@ -23,7 +23,10 @@ export function addEventCounts(current: EventCounts, events: VehicleEvent[]): Ev
     const type = event.type;
     if (!TRACKED_EVENT_TYPES.includes(type)) continue;
     if (!next) next = { ...current };
-    next[type]++;
+    // 计数基线可能来自恢复的状态；缺键、NaN 或负数会经 ++ 污染统计，
+    // 按「尚未计数」从 0 起算，保证结果始终是非负整数。
+    const base = next[type];
+    next[type] = (typeof base === "number" && Number.isFinite(base) && base >= 0 ? base : 0) + 1;
   }
   return next ?? current;
 }

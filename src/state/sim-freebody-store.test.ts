@@ -25,6 +25,21 @@ describe("free body sim store", () => {
     expect(counts.wall).toBe(0);
   });
 
+  it("恢复的损坏计数基线不污染累计统计", () => {
+    const corrupted = { wall: Number.NaN, airborne: -2, landing: undefined, offtrack: 5 } as never;
+    const next = addEventCounts(corrupted, [
+      { type: "wall", t: 1 } as never,
+      { type: "airborne", t: 2 } as never,
+      { type: "landing", t: 3 } as never,
+      { type: "offtrack", t: 4 } as never,
+    ]);
+    expect(next.wall).toBe(1);
+    expect(next.airborne).toBe(1);
+    expect(next.landing).toBe(1);
+    expect(next.offtrack).toBe(6);
+    expect(Number.isFinite(next.wall)).toBe(true);
+  });
+
   it("损坏的非数组事件批次不改变统计与采样状态", () => {
     const counts = emptyEventCounts();
     expect(addEventCounts(counts, null as never)).toBe(counts);
