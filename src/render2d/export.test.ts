@@ -103,6 +103,13 @@ describe("导出画布尺寸上限", () => {
     const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
     expect(imageLayout(bounds, 1e9, 60, true).width).toBeLessThanOrEqual(4000);
   });
+
+  it("内容与说明区至少保留一个像素高度", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    const image = imageLayout(bounds, 4000, 1999, true);
+    expect(image.contentHeight).toBeGreaterThanOrEqual(1);
+    expect(image.height).toBeGreaterThanOrEqual(image.captionHeight + 1);
+  });
 });
 
 describe("导出图片底部说明文字的位置", () => {

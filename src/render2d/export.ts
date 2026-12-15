@@ -94,7 +94,8 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
   let contentW = Math.max(1, safeWidth - safePadding * 2);
   let contentH = finiteBounds ? contentW * (h / w) : contentW;
   // 内容区过高时，按比例缩小内容区（宽度也缩），总高不超过上限
-  const maxContentH = MAX_IMAGE_HEIGHT - captionHeight - safePadding * 2;
+  // 留白接近半宽时可用高度会被扣成负数；至少保留一行内容像素，避免导出负尺寸画布。
+  const maxContentH = Math.max(1, MAX_IMAGE_HEIGHT - captionHeight - safePadding * 2);
   if (contentH > maxContentH) {
     const scale = maxContentH / contentH;
     contentH = maxContentH;
