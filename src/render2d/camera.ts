@@ -21,6 +21,7 @@ export const MIN_SCALE = 0.05;
 export const MAX_SCALE = 20;
 
 export function clampScale(scale: number): number {
+  if (!Number.isFinite(scale)) return MIN_SCALE;
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 }
 
