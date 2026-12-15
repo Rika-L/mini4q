@@ -13,6 +13,7 @@ import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/st
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
+import { EVENT_LEGEND, eventColor, eventLabel } from "./event-legend";
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
 import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
@@ -21,25 +22,6 @@ const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "follow", label: "跟随" },
   { value: "onboard", label: "小车视角" },
 ];
-
-const MARKER_COLORS: Partial<Record<SpeedMarker["type"], string>> = {
-  wall: "#2563eb",
-  offtrack: "#dc2626",
-  airborne: "#d97706",
-  landing: "#059669",
-};
-
-const MARKER_LEGEND: Array<{ type: keyof typeof MARKER_COLORS; label: string }> = [
-  { type: "wall", label: "蹭墙" },
-  { type: "offtrack", label: "飞出" },
-  { type: "airborne", label: "腾空" },
-  { type: "landing", label: "落地" },
-];
-
-/** 事件日志的类型名从图例派生，避免标签两处定义漂移。 */
-const EVENT_LABEL: Partial<Record<SpeedMarker["type"], string>> = Object.fromEntries(
-  MARKER_LEGEND.map((item) => [item.type, item.label]),
-);
 
 function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
@@ -54,7 +36,7 @@ function SpeedSparkline({ samples, markers }: { samples: number[]; markers: Spee
       role="img" aria-label={sparklineSummary(samples)}>
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
       {markers.map((marker, index) => {
-        const point = markerSparklinePoint(marker.index, samples, height, scale, (type) => MARKER_COLORS[type as SpeedMarker["type"]], marker.type);
+        const point = markerSparklinePoint(marker.index, samples, height, scale, eventColor, marker.type);
         if (!point) return null;
         return <circle key={`${marker.index}-${marker.type}-${index}`} cx={point.x} cy={point.y} r={2} fill={point.color} vectorEffect="non-scaling-stroke" />;
       })}
@@ -210,7 +192,7 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
       <SpeedSparkline samples={speedHistory} markers={speedMarkers} />
       {eventCounts.wall + eventCounts.airborne + eventCounts.landing + eventCounts.offtrack > 0 && (
         <div className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] tabular-nums text-muted-foreground" aria-label="本次事件统计">
-          {MARKER_LEGEND.map((item) => (
+          {EVENT_LEGEND.map((item) => (
             <span key={item.type}>{item.label} {eventCounts[item.type]}</span>
           ))}
         </div>
@@ -227,9 +209,9 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
         </div>
       )}
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground" aria-label="速度曲线事件图例">
-        {MARKER_LEGEND.map((item) => (
+        {EVENT_LEGEND.map((item) => (
           <span key={item.type} className="inline-flex items-center gap-1">
-            <span className="size-1.5 rounded-full" style={{ backgroundColor: MARKER_COLORS[item.type] }} aria-hidden="true" />
+            <span className="size-1.5 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
             {item.label}
           </span>
         ))}
@@ -339,7 +321,7 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
               const event = events[events.length - 1 - reversedIndex]!;
               items.push(
                 <span key={`${event.t}-${event.type}-${reversedIndex}`} className="mr-2">
-                  {EVENT_LABEL[event.type] ?? event.type}@{event.t.toFixed(1)}s
+                  {eventLabel(event.type) ?? event.type}@{event.t.toFixed(1)}s
                 </span>,
               );
             }
