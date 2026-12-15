@@ -53,6 +53,10 @@ class GridBuckets<T> {
   get(gx: number, gy: number): T[] | undefined {
     return this.columns.get(gx)?.get(gy);
   }
+
+  column(gx: number): Map<number, T[]> | undefined {
+    return this.columns.get(gx);
+  }
 }
 
 export interface Misalignment {
@@ -172,8 +176,10 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       const gy = Math.floor(port.y / ALIGNED_GAP);
       let connected = false;
       for (let dx = -1; dx <= 1 && !connected; dx++) {
+      const bucketColumn = alignedBuckets.column(gx + dx);
+      if (!bucketColumn) continue;
         for (let dy = -1; dy <= 1 && !connected; dy++) {
-          const bucket = alignedBuckets.get(gx + dx, gy + dy);
+        const bucket = bucketColumn.get(gy + dy);
           if (!bucket) continue;
           for (let targetIndex = 0; targetIndex < bucket.length; targetIndex++) {
             const target = bucket[targetIndex]!;
@@ -223,8 +229,10 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       const gx = Math.floor(a.x / cellSize);
       const gy = Math.floor(a.y / cellSize);
       for (let dx = -1; dx <= 1; dx++) {
+        const bucketColumn = buckets.column(gx + dx);
+        if (!bucketColumn) continue;
         for (let dy = -1; dy <= 1; dy++) {
-          const bucket = buckets.get(gx + dx, gy + dy);
+          const bucket = bucketColumn.get(gy + dy);
           if (!bucket) continue;
           for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) candidates.add(bucket[bucketIndex]!);
         }
