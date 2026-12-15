@@ -1,5 +1,6 @@
 - [x] S660. 相机平移防御非法缩放：panCamera 信任 camera.scale，NaN/Infinity/非正值会让中心坐标变成非有限值、画布空白且难以恢复；非法缩放直接保持相机不变，补 27 项 2D 渲染测试与 tsc 通过。
 - [x] S659. 赛道导入读取失败给出可读提示：importTrackFile 把 file.text() 的原始 DOMException 直接抛给导入弹窗，用户只看到英文底层错误；统一转换为「文件读取失败，请重试」，保留文件大小/JSON/schema 错误口径，补 15 项持久化测试与 tsc 通过。
+- [x] S658. 字节转十六进制防御非有限数值：byteToHex 收到 NaN/Infinity 时 Math.round 仍保留非有限值，位运算会产出非法颜色分量；非有限输入回退 00，与 hexToRgb 口径一致，补 4 项颜色测试与 tsc 通过。
 - [x] S657. 布局最高点统计跳过非有限采样：computeStats 的 maxHeight 遇到导入数据里 NaN/Infinity 的高度剖面会被污染成无效数字；跳过非法采样并保留其余合法最高值，补 3 项布局统计测试与 tsc 通过。
 - [x] S656. 单选信息最高高度防御非有限采样：selection-info 用未防御的 Math.max reduce 统计最高高度，单个 NaN 采样会让文案显示「NaN mm」并选错色带；抽出 pieceMaxHeight 只取有限高度、与多选口径合一，补 5 项选择统计测试与 tsc 通过。
 - [x] S655. 等轴测预览防御非法画布参数：drawPieceIsometric 信任 width/height/dpr，NaN/Infinity/零负值会让 setTransform 与 fillRect 写入 NaN、画布渲染异常；入口校验有限正值并在非法时返回 false，与视觉预览口径一致，补 21 项 3D 测试与 tsc 通过。
