@@ -9,6 +9,7 @@ import { categoryLabel, heightLabel, lengthLabel, pairingHint, rollLabel, sizeLa
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { turnModeOf, useEditorStore, TURN_MODES, TURN_MODE_LABELS, type TurnMode } from "@/state/editor-store";
+import { clampPieceIndex } from "@/state/selection";
 
 /**
  * 选中模块的信息卡片：名称、尺寸、高度、横坡、转角、摆放状态和数据来源。
@@ -34,8 +35,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
       const index = trackPieces.findIndex((candidate) => candidate.uid === selectedUid);
       return index >= 0 ? [index] : [];
     }
-    const from = Math.min(selection.anchor, selection.head);
-    const to = Math.max(selection.anchor, selection.head);
+    const from = clampPieceIndex(Math.min(selection.anchor, selection.head), trackPieces.length);
+    const to = clampPieceIndex(Math.max(selection.anchor, selection.head), trackPieces.length);
     const indices = Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
     const extraIndices = selection.extra ?? [];
     for (let extraIndex = 0; extraIndex < extraIndices.length; extraIndex++) {

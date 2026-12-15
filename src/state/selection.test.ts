@@ -1,7 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { extraSelectedUids } from "./selection";
+import { clampPieceIndex, extraSelectedUids } from "./selection";
 
 const pieces = [{ uid: "a" }, { uid: "b" }, { uid: "c" }, { uid: "d" }] as never;
+
+describe("clampPieceIndex", () => {
+  it("非法与非有限值回退到 0", () => {
+    expect(clampPieceIndex(Number.NaN, 4)).toBe(0);
+    expect(clampPieceIndex(Number.POSITIVE_INFINITY, 4)).toBe(0);
+    expect(clampPieceIndex(Number.NEGATIVE_INFINITY, 4)).toBe(0);
+  });
+
+  it("越界值钳制到端点，小数四舍五入", () => {
+    expect(clampPieceIndex(-3, 4)).toBe(0);
+    expect(clampPieceIndex(99, 4)).toBe(3);
+    expect(clampPieceIndex(1.6, 4)).toBe(2);
+  });
+
+  it("空列表始终返回 0", () => {
+    expect(clampPieceIndex(2, 0)).toBe(0);
+  });
+});
 
 describe("extraSelectedUids", () => {
   it("无选区时返回空数组", () => {

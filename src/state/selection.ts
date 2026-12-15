@@ -1,6 +1,12 @@
 import type { Track } from "@/core/model/types";
 import type { Selection } from "./editor-store";
 
+/** 把任意数值钳制成给定长度内的合法整数下标，非法值回退到 0。 */
+export function clampPieceIndex(value: number, length: number): number {
+  if (!Number.isFinite(value) || length <= 0) return 0;
+  return Math.max(0, Math.min(length - 1, Math.round(value)));
+}
+
 /** 多选时除主选中以外的 uid；连续区间与额外点一次性去重。 */
 export function extraSelectedUids(selection: Selection | null, pieces: Track["pieces"], selectedUid: string | null): string[] {
   if (!selection) return [];

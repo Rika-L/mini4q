@@ -9,6 +9,7 @@ import { fitCamera, zoomCamera, type Camera } from "@/render2d/camera";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { normalizeAngle, rotate } from "@/core/geom/math";
 import { sanitizeTrackName } from "@/lib/file-name";
+import { clampPieceIndex } from "@/state/selection";
 import { GRID_STEPS as SHARED_GRID_STEPS, normalizeGridStep } from "@/core/model/grid";
 import { create, useStore } from "zustand";
 import { temporal } from "zundo";
@@ -1238,12 +1239,6 @@ export const useEditorStore = create<EditorState>()(
     },
   ),
 );
-
-/** 把任意数值钳制成给定长度内的合法整数下标，非法值回退到 0。 */
-function clampPieceIndex(value: number, length: number): number {
-  if (!Number.isFinite(value) || length <= 0) return 0;
-  return Math.max(0, Math.min(length - 1, Math.round(value)));
-}
 
 /** 从任意下标集合重建 Selection：取最长的连续段作为 anchor/head，其余放进 extra */
 function selectionFromIndices(indices: readonly number[]): Selection {
