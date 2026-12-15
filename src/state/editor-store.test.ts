@@ -298,6 +298,21 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track).toBe(before);
   });
 
+  it("选区残留越界索引时编辑动作安全忽略越界项", () => {
+    const start = createPiece("start");
+    const straight = createPiece("straight-full");
+    useEditorStore.getState().setTrack({ ...createTrack(), pieces: [start, straight] });
+    useEditorStore.setState({ selection: { anchor: 0, head: 5, extra: [-3, 99] }, selectedUid: straight.uid });
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().duplicateSelected();
+    expect(() => useEditorStore.getState().rotateSelection(15)).not.toThrow();
+    expect(() => useEditorStore.getState().nudgeSelection(10, 0)).not.toThrow();
+    const track = useEditorStore.getState().track;
+    expect(track.pieces.length).toBeGreaterThanOrEqual(2);
+    for (const piece of track.pieces) expect(piece).toBeTruthy();
+    expect(before.pieces[0]).toBe(start);
+  });
+
   it("起点可以删除，删完后是空画布", () => {
     const store = useEditorStore.getState();
     store.select(store.track.pieces[0].uid);

@@ -66,7 +66,10 @@ function isContinuingEdit(kind: EditBatch["kind"], delta: string, now: number): 
 /** 选中索引转 uid 集合：旋转/平移/复制共用，预分配避免每次 map 中间数组。 */
 function selectedUids(track: Track, indices: number[]): Set<string> {
   const uids = new Set<string>();
-  for (let indexPosition = 0; indexPosition < indices.length; indexPosition++) uids.add(track.pieces[indices[indexPosition]!]!.uid);
+  for (let indexPosition = 0; indexPosition < indices.length; indexPosition++) {
+    const piece = track.pieces[indices[indexPosition]!];
+    if (piece) uids.add(piece.uid);
+  }
   return uids;
 }
 
