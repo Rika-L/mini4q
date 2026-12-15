@@ -6,10 +6,14 @@ import type { Point } from "./sample";
 
 /** 射线法判断点是否在多边形内部 */
 export function pointInPolygon(p: Point, polygon: Point[]): boolean {
+  // 非有限坐标（导入数据或非法几何）会让射线法的交点计算得到 NaN，
+  // 比较结果不稳定，可能把远处模块误判为命中；与折线距离判定保持一致直接返回 false。
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i];
     const b = polygon[j];
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return false;
     if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
   }
   return inside;

@@ -42,6 +42,18 @@ describe("点在多边形内", () => {
     expect(pointInPolygon({ x: 5, y: 5 }, closed)).toBe(true);
     expect(pointInPolygon({ x: 15, y: 5 }, closed)).toBe(false);
   });
+
+  it("非有限坐标不会误判为落在多边形内", () => {
+    for (const point of [
+      { x: Number.NaN, y: 5 },
+      { x: 5, y: Number.POSITIVE_INFINITY },
+      { x: Number.NEGATIVE_INFINITY, y: 5 },
+    ]) {
+      expect(pointInPolygon(point, square)).toBe(false);
+    }
+    const broken = [...square.slice(0, 2), { x: Number.NaN, y: 10 }, square[3]!];
+    expect(pointInPolygon({ x: 5, y: 5 }, broken)).toBe(false);
+  });
 });
 
 describe("点到线段距离", () => {
