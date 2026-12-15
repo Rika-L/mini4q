@@ -113,7 +113,9 @@ export class CollisionWorld {
   private readonly corridorWallResult = makeWallResolution();
 
   constructor(scene: KLVisualScene) {
-    const sceneFaces = scene.faces ?? [];
+    // 场景面列表可能来自损坏的导入数据；非数组容器不能参与索引遍历，
+    // 否则读取下标会触发 Proxy getter 抛错，令整个物理世界无法构建。
+    const sceneFaces = Array.isArray(scene.faces) ? scene.faces : [];
     for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
       const face = sceneFaces[faceIndex]!;
       if (!face || typeof face !== "object") continue;
