@@ -18,6 +18,7 @@ export async function copyText(text: string): Promise<boolean> {
   textarea.style.position = "fixed";
   textarea.style.opacity = "0";
   document.body.appendChild(textarea);
+  const active = document.activeElement as HTMLElement | null;
   textarea.select();
   let copied = false;
   try {
@@ -26,5 +27,6 @@ export async function copyText(text: string): Promise<boolean> {
     copied = false;
   }
   textarea.remove();
+  active?.focus?.();
   return copied;
 }

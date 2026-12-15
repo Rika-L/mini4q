@@ -19,16 +19,19 @@ describe("copyText", () => {
     const execCommand = vi.fn().mockReturnValue(true);
     const select = vi.fn();
     const remove = vi.fn();
+    const focus = vi.fn();
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     vi.stubGlobal("document", {
       createElement: () => ({ setAttribute: vi.fn(), select, remove, style: {} }),
       body: { appendChild: vi.fn() },
+      activeElement: { focus },
       execCommand,
     });
     expect(await copyText("hello")).toBe(true);
     expect(execCommand).toHaveBeenCalledWith("copy");
     expect(select).toHaveBeenCalled();
     expect(remove).toHaveBeenCalled();
+    expect(focus).toHaveBeenCalled();
   });
 
   it("没有可用复制通道时返回 false", async () => {
