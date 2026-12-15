@@ -3,7 +3,7 @@ import { getCatalog } from "@/core/catalog";
 import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { buildTrackLayout, buildVisualScene } from "./adapter";
+import { buildTrackLayout, buildTrackModules, buildVisualScene } from "./adapter";
 import { prepareVisualLayout } from "./visual-layout";
 import { heightColor } from "@/render2d/height-color";
 
@@ -14,6 +14,18 @@ describe("赛道场景构建", () => {
     expect(prepareVisualLayout(layout)).toBe(first);
     const changed = buildTrackLayout(buildLayout({ ...createTrack(), pieces: [createPiece("start"), createPiece("corner-90")] }));
     expect(prepareVisualLayout(changed)).not.toBe(first);
+  });
+
+  it("导入数据里的原型链 kunlunId 不会误命中目录定义", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start")] };
+    const layout = buildLayout(track);
+    const piece = layout.pieces[0]!;
+    const injected = {
+      ...layout,
+      pieces: [{ ...piece, def: { ...piece.def!, kunlunId: "__proto__" } }],
+    };
+    expect(() => buildTrackLayout(layout)).not.toThrow();
+    expect(buildTrackModules(injected)).toEqual([]);
   });
 
   it("45 个零件都能生成可绘制场景", () => {
