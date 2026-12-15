@@ -110,6 +110,21 @@ describe("free body sim store", () => {
     expect(store.getState()).toBe(before);
   });
 
+  it("标量设置器忽略畸形布尔与相机模式", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const before = store.getState();
+    store.getState().setPlaying(true);
+    store.getState().setPlaying("yes" as never);
+    expect(store.getState().playing).toBe(true);
+    store.getState().setBraking("yes" as never);
+    expect(store.getState().braking).toBe(false);
+    for (const mode of [null, "bad", 42] as never[]) store.getState().setCameraMode(mode);
+    expect(store.getState().cameraMode).toBe(before.cameraMode);
+    store.getState().setCameraMode("follow");
+    expect(store.getState().cameraMode).toBe("follow");
+  });
+
   it("setLane 忽略非有限车道", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();

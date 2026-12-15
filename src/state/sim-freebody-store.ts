@@ -98,8 +98,8 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   eventCounts: emptyEventCounts(),
   resetKey: 0,
   toggle: () => set((state) => ({ playing: !state.playing })),
-  setPlaying: (playing) => set((state) => state.playing === playing ? state : { playing }),
-  setBraking: (braking) => set((state) => state.braking === braking ? state : { braking }),
+  setPlaying: (playing) => set((state) => typeof playing !== "boolean" || state.playing === playing ? state : { playing }),
+  setBraking: (braking) => set((state) => typeof braking !== "boolean" || state.braking === braking ? state : { braking }),
   reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], peakSpeed: 0, eventCounts: emptyEventCounts(), resetKey: state.resetKey + 1 })),
   // 只清空统计（峰值/事件/曲线），不复位车辆位姿或行驶时长，便于分段比较调参。
   clearStats: () => set((state) => ({
@@ -110,7 +110,11 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     speedMarkers: [],
   })),
   setRate: (rate) => set((state) => FREE_BODY_SIM_RATES.includes(rate as typeof FREE_BODY_SIM_RATES[number]) && state.rate !== rate ? { rate } : state),
-  setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
+  setCameraMode: (cameraMode) => set((state) =>
+    cameraMode !== "orbit" && cameraMode !== "follow" && cameraMode !== "onboard" || state.cameraMode === cameraMode
+      ? state
+      : { cameraMode },
+  ),
   setLane: (lane) => set((state) => {
     if (!Number.isFinite(lane)) return state;
     const next = Math.max(0, Math.min(LANE_COUNT - 1, Math.round(lane)));
