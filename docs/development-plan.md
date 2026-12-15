@@ -559,3 +559,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S500. 导出截断不拆散 emoji：truncateToWidth 按 UTF-16 码元二分截断，赛道名含 emoji 时可能把代理对切成半个高代理，导出说明出现乱码；现在截断后回退到完整字符边界，4 项截断测试与 tsc 通过。
 - [x] S501. 下载链接挂载失败也清理：clickDownloadLink 在 try 之外 appendChild，DOM 异常时临时 <a> 不会 remove；现在挂载一并纳入 try/finally，与复制回退的清理口径一致，4 项下载测试与 tsc 通过。
 - [x] S502. 导出说明模块数防御非法值：imageCaption 对 length/footprint 已做非法回退，但 pieceCount 为 NaN/Infinity/负数时会把「NaN 个模块」写进导出图片；现在非法回退 0、小数四舍五入，3 项说明测试与 tsc 通过。
+- [x] S503. 平滑系数防御非有限帧间隔：smoothFactor 只校验 timeConstant，delta 为 NaN/Infinity 时会返回 NaN 污染跟随朝向；现在非有限帧间隔返回 0（本帧不推进），27 项相机跟随测试与 tsc 通过。

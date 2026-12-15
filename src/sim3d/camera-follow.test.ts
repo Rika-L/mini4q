@@ -23,6 +23,12 @@ describe("cached camera options", () => {
     expect(smoothFactor(1 / 60, 0)).toBe(1);
   });
 
+  it("smoothFactor 对非有限帧间隔返回 0（本帧不推进）", () => {
+    for (const delta of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(smoothFactor(delta, 0.25)).toBe(0);
+    }
+  });
+
   it("returns the same object for repeated rate and realigning pairs", () => {
     for (const rate of [0.5, 1, 2]) {
       for (const realigning of [false, true]) {

@@ -10,6 +10,7 @@ export function angleDelta(from: number, to: number): number {
 
 /** Exponential smoothing that is stable when the frame rate changes. */
 export function smoothFactor(delta: number, timeConstant: number): number {
+  if (!Number.isFinite(delta)) return 0;
   if (!Number.isFinite(timeConstant) || timeConstant <= 0) return 1;
   return 1 - Math.exp(-Math.max(0, delta) / timeConstant);
 }
