@@ -125,8 +125,10 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
     const first = byId.get(connection.from);
     const second = byId.get(connection.to);
     if (!first || !second || first.catalogId !== second.catalogId || !isAngleCurveCatalogId(first.catalogId)) continue;
-    adjacency.get(first.id)!.push(second.id);
-    adjacency.get(second.id)!.push(first.id);
+    const firstAdjacency = adjacency.get(first.id)!;
+    const secondAdjacency = adjacency.get(second.id)!;
+    firstAdjacency.push(second.id);
+    secondAdjacency.push(first.id);
   }
   const visited = new Set<string>();
   const duplicates = new Set<string>();
