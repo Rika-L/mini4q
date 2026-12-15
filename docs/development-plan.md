@@ -1,3 +1,4 @@
+- [x] S770. 按实际内容判断赛道草稿差异：hasDraftChanges 仅比 id/名称/时间戳/模块数，模块形状变化但字段一致时未保存草稿被误判无变化而丢弃；改为逐块比较全部编辑字段并纳入轨数，补 2 项回归测试、editor 94 项测试与 tsc 通过。
 - [x] S769. 多选高亮按模块单独保留拱形配色：buildTrackMeshUncached 用「选中集合是否含拱形模块」统一决定保留调色，普通模块与拱形同选时丢失蓝色高亮；改为逐面按所属模块判断，补 1 项测试、render3d/sim3d 326 项测试与 tsc 通过。
 - [x] S768. 导出画布保留图注最小宽度：imageLayout 允许极小宽度生成 1px 画布，但图注至少 120px、水印预留 190px 必然重叠溢出；safeImageSize 把有限宽度钳到 [200,4000]，补 1 项导出测试、render2d 85 项测试与 tsc 通过。
 - [x] S767. 复制粘贴清理损坏自由位姿：duplicatePieces/pastePieces 浅拷贝 free 位姿，损坏零件的 NaN/Infinity x/y/heading 会传播到副本；新增 sanitizeFree 有限化坐标并归一化航向、应用于两条克隆路径且保持原对象不变，补 1 项回归测试、core/state 2198 项测试与 tsc 通过。
