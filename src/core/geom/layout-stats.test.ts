@@ -62,6 +62,23 @@ describe("布局统计非法长度", () => {
     expect(layout.stats.footprint.h).toBeGreaterThan(0);
   });
 
+  it("坐标溢出导致极值边界非法时回退到有效场地", () => {
+    const base = getPieceDef("straight-full")!;
+    const def = { ...base, path: { kind: "line" as const, length: Number.MAX_VALUE } };
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("straight-full", { free: { x: Number.MAX_VALUE, y: 0, heading: 0 } })],
+    };
+    const layout = buildLayout(track, (id) => (id === "straight-full" ? def : getPieceDef(id)));
+    for (const value of Object.values(layout.stats.bounds)) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+    expect(Number.isFinite(layout.stats.footprint.w)).toBe(true);
+    expect(Number.isFinite(layout.stats.footprint.h)).toBe(true);
+    expect(layout.stats.footprint.w).toBeGreaterThan(0);
+    expect(layout.stats.footprint.h).toBeGreaterThan(0);
+  });
+
   it("自由坐标含 NaN/Infinity 时布局入口与采样保持有限", () => {
     for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       const track = {
