@@ -24,4 +24,32 @@ describe("drawVisualIsometric", () => {
     expect(ctx.moveTo).toHaveBeenCalled();
     expect(ctx.fill).toHaveBeenCalled();
   });
+
+  it("同一场景重复绘制复用缓存几何", async () => {
+    const geometry = await import("./visual-geometry");
+    const def = getPieceDef("bank-30")!;
+    const scene = buildVisualScene(buildPiecePreviewLayout(def));
+    const buildSpy = vi.spyOn(geometry, "buildVisualGeometry");
+    const makeContext = () => ({
+      setTransform: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      fillStyle: "",
+    }) as unknown as CanvasRenderingContext2D;
+
+    expect(drawVisualIsometric(makeContext(), scene, 200, 160, 1)).toBe(true);
+    expect(buildSpy).toHaveBeenCalledTimes(1);
+    const firstMoveTo = vi.fn();
+    const secondContext = makeContext();
+    (secondContext as unknown as { moveTo: typeof firstMoveTo }).moveTo = firstMoveTo;
+    expect(drawVisualIsometric(secondContext, scene, 320, 200, 2)).toBe(true);
+    expect(firstMoveTo).toHaveBeenCalled();
+    // 场景的几何与投影派生数据都按同一个 scene 对象缓存，尺寸变化不应重复构建。
+    expect(buildSpy).toHaveBeenCalledTimes(1);
+    buildSpy.mockRestore();
+  });
 });

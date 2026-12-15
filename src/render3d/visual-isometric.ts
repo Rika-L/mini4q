@@ -32,8 +32,6 @@ type TriangleCollection = {
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
 };
 function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollection {
-  const cached = triangleCache.get(meshes);
-  if (cached) return cached;
   const triangles: VisualTriangle[] = [];
   const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   const scratchPoint: [number, number, number] = [0, 0, 0];
@@ -87,7 +85,6 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
     }
   }
   const result = { triangles, bounds };
-  triangleCache.set(meshes, result);
   return result;
 }
 
@@ -105,8 +102,10 @@ function sortedTriangles(triangles: VisualTriangle[]): VisualTriangle[] {
 
 const drawOrderCache = new WeakMap<VisualTriangle[], VisualTriangle[]>();
 
-/** 缩略图在容器尺寸变化时会重绘；投影几何只依赖网格内容，按场景缓存复用。 */
-const triangleCache = new WeakMap<readonly VisualMeshBuffer[], TriangleCollection>();
+const renderCacheByScene = new WeakMap<KLVisualScene, {
+  geometry: ReturnType<typeof buildVisualGeometry>;
+  triangles: TriangleCollection | null;
+}>();
 
 /**
  * 图鉴卡片用的静态 3D 缩略图：与江门 Canvas / 详情页 three.js 共用 buildVisualGeometry 的场景几何，
@@ -127,7 +126,12 @@ export function drawVisualIsometric(
   ctx.fillStyle = SCENE_BACKGROUND;
   ctx.fillRect(0, 0, width, height);
 
-  const { meshes, bounds } = buildVisualGeometry(scene);
+  let renderCache = renderCacheByScene.get(scene);
+  if (!renderCache) {
+    renderCache = { geometry: buildVisualGeometry(scene), triangles: null };
+    renderCacheByScene.set(scene, renderCache);
+  }
+  const { meshes, bounds } = renderCache.geometry;
   if (meshes.length === 0) return false;
   if (
     !Number.isFinite(bounds.minX) || !Number.isFinite(bounds.maxX) ||
@@ -140,7 +144,8 @@ export function drawVisualIsometric(
     return false;
   }
 
-  const { triangles, bounds: projectionBounds } = collectTriangles(meshes);
+  const trianglesResult = renderCache.triangles ?? (renderCache.triangles = collectTriangles(meshes));
+  const { triangles, bounds: projectionBounds } = trianglesResult;
   if (triangles.length === 0) return false;
 
   const fit = fitProjection(null, width, height, 10, projectionBounds);
