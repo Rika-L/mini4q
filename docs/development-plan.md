@@ -1,4 +1,5 @@
-﻿- [x] S541. 命令面板添加零件支持统一关键词：Ctrl+K 搜「弯道」「波浪」等类别/特征找不到零件，而图鉴与零件库已支持；抽出 addPieceCommandSearchText 复用 pieceSearchText 与类别标签，命令搜索与两处入口口径一致，11 项命令工具测试与 tsc 通过。
+﻿- [x] S542. 3D 固定视角取景公式合一并防御非法尺寸：drawPieceIsometric 复制了 fitProjection 的缩放/居中公式，两处易漂移，且非有限宽高/边距/空点集会让 scale 变 NaN 画出空白；抽出安全钳制并让轴测缩略图复用 fitProjection，9 项投影测试与 tsc 通过。
+- [x] S541. 命令面板添加零件支持统一关键词：Ctrl+K 搜「弯道」「波浪」等类别/特征找不到零件，而图鉴与零件库已支持；抽出 addPieceCommandSearchText 复用 pieceSearchText 与类别标签，命令搜索与两处入口口径一致，11 项命令工具测试与 tsc 通过。
 - [x] S540. 路面色板防御原型链键：surfaceColor 直接以数据里的 heightPalette 索引普通对象，导入数据填 __proto__/constructor 会取到 Object.prototype，mix 内 rgbOf.slice 抛错中断整张赛道渲染；改为 hasOwnProperty 限定自有键、非法色板回退普通高度色，7 项取色测试与 tsc 通过。
 - [x] S539. 子路径链接归一覆盖查询串与锚点：withBasePath 对裸 base path 的剥离用整串判断，"/mini4q?x=1" 不归一成 "/mini4q/?x=1"，静态导出下同一首页出现两种路径写法；改为只从 pathname 剥离 base，6 项 base-path 测试与 tsc 通过。
 - [x] S538. 赛道 JSON 导入兼容 UTF-8 BOM：Windows 记事本另存的 JSON 带 BOM，JSON.parse 会把它当成非法字符并提示「不是有效的 JSON」，本可正常导入的文件被拒；新增 stripUtf8Bom 只在开头剥掉单个 BOM（不动正文零宽字符）并接入导入，13 项持久化测试与 tsc 通过。

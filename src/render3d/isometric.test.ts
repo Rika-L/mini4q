@@ -40,6 +40,28 @@ describe("固定视角投影", () => {
     expect(fit.offsetX).toBeCloseTo(22.5);
     expect(fit.offsetY).toBeCloseTo(5);
   });
+
+  it("非法画布尺寸、边距与空点集不会产生 NaN 取景", () => {
+    for (const width of [Number.NaN, Number.POSITIVE_INFINITY, -100]) {
+      for (const padding of [Number.NaN, Number.NEGATIVE_INFINITY, -5]) {
+        const fit = fitProjection([{ x: 0, y: 0 }], width, 100, padding);
+        expect(Number.isFinite(fit.scale)).toBe(true);
+        expect(Number.isFinite(fit.offsetX)).toBe(true);
+        expect(Number.isFinite(fit.offsetY)).toBe(true);
+      }
+    }
+    const empty = fitProjection([], 100, 100, 10);
+    expect(Number.isFinite(empty.scale)).toBe(true);
+    expect(Number.isFinite(empty.offsetX)).toBe(true);
+  });
+
+  it("非法显式边界回退到点集而非产生 NaN", () => {
+    const bad = { minX: Number.NaN, maxX: 10, minY: 0, maxY: 20 };
+    const fit = fitProjection([{ x: 2, y: 4 }], 110, 140, 5, bad);
+    expect(Number.isFinite(fit.scale)).toBe(true);
+    expect(Number.isFinite(fit.offsetX)).toBe(true);
+    expect(Number.isFinite(fit.offsetY)).toBe(true);
+  });
 });
 
 describe("地台", () => {
