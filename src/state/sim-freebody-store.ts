@@ -158,7 +158,9 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   }),
   addEvents: (events) => set((state) => {
     if (!Array.isArray(events) || !events.length) return state;
-    return { events: appendEvents(state.events, events), eventCounts: addEventCounts(state.eventCounts, events) };
+    // 统计数组可能来自恢复的状态；损坏容器会让 slice/length 抛错中断事件上报。
+    const current = Array.isArray(state.events) ? state.events : [];
+    return { events: appendEvents(current, events), eventCounts: addEventCounts(state.eventCounts, events) };
   }),
   pushSpeedSample: (kmh, newEvents) => set((state) => {
     // 事件批次可能来自外部上报或持久化数据；非数组统一按无事件处理，
@@ -171,15 +173,19 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     // 把这样的峰值当作尚未采样，下一次有效速度即可恢复统计。
     const validPeak = Number.isFinite(state.peakSpeed) && state.peakSpeed >= 0 ? state.peakSpeed : 0;
     const peakSpeed = finite && kmh > validPeak ? kmh : validPeak;
+    // 与 addEvents 一致，恢复态里的损坏数组按空统计处理，避免 slice/map 抛错。
+    const baseHistory = Array.isArray(state.speedHistory) ? state.speedHistory : [];
+    const baseEvents = Array.isArray(state.events) ? state.events : [];
+    const baseMarkers = Array.isArray(state.speedMarkers) ? state.speedMarkers : [];
     // 只有真正写入了有限采样才滚动历史；非有限采样只携带事件时历史不动，
     // 标记也不应位移，否则会指向错误的曲线采样点。
-    const rolling = finite && state.speedHistory.length >= SPEED_HISTORY_LIMIT;
+    const rolling = finite && baseHistory.length >= SPEED_HISTORY_LIMIT;
     const history = rolling
-      ? state.speedHistory.slice(1)
-      : state.speedHistory.slice();
+      ? baseHistory.slice(1)
+      : baseHistory.slice();
     if (finite) history.push(kmh);
-    let events = state.events;
-    let markers = state.speedMarkers;
+    let events = baseEvents;
+    let markers = baseMarkers;
     let markersChanged = false;
     if (rolling) {
       let firstAlive = 0;
@@ -194,7 +200,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     }
     if (hasEvents) {
       const incoming = incomingEvents!;
-      events = appendEvents(state.events, incoming);
+      events = appendEvents(baseEvents, incoming);
       if (!markersChanged) markers = markers.slice();
       // 同一节流窗口的事件都归到刚写入（或最后一个）采样点，与曲线位置一一对应
       const sampleIndex = history.length - 1;
@@ -214,8 +220,8 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       markersChanged = true;
     }
     return {
-      speedHistory: finite ? history : state.speedHistory,
-      speedMarkers: markersChanged ? markers : state.speedMarkers,
+      speedHistory: finite ? history : baseHistory,
+      speedMarkers: markersChanged ? markers : baseMarkers,
       peakSpeed,
       events,
       eventCounts: hasEvents ? addEventCounts(state.eventCounts, newEvents!) : state.eventCounts,

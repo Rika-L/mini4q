@@ -371,6 +371,19 @@ describe("free body sim store", () => {
     }
   });
 
+  it("恢复的损坏统计数组不使事件上报抛异常", () => {
+    const store = useFreeBodySimStore;
+    const event = { type: "wall", t: 1, speed: 10, position: { x: 0, y: 0, z: 0 }, uid: "" } as never;
+    for (const bad of [null, undefined, 42, { length: 3 }]) {
+      store.setState({ events: bad as never, speedHistory: bad as never, speedMarkers: bad as never });
+      expect(() => store.getState().addEvents([event])).not.toThrow();
+      expect(() => store.getState().pushSpeedSample(30, [event])).not.toThrow();
+      expect(Array.isArray(store.getState().events)).toBe(true);
+      expect(Array.isArray(store.getState().speedHistory)).toBe(true);
+      expect(Array.isArray(store.getState().speedMarkers)).toBe(true);
+    }
+  });
+
   it("累计本次各事件类型次数并随重置清零", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();
