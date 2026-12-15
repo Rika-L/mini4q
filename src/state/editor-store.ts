@@ -1110,6 +1110,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       setSelectedTurn: (turn) => {
+        if (!Number.isFinite(turn)) return;
         finishDragOfSelected(get);
         const { track } = get();
         const indices = get().selectedIndices();

@@ -134,6 +134,14 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track.pieces[0]!.turn).toBe(45);
   });
 
+  it("非有限转角被忽略，不把选中模块偷偷归零", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start", { turn: 90 })] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().select(track.pieces[0]!.uid);
+    useEditorStore.getState().setSelectedTurn(Number.NaN);
+    expect(useEditorStore.getState().track.pieces[0]!.turn).toBe(90);
+  });
+
   it("重复选中同一模块不产生新状态", () => {
     const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
     useEditorStore.getState().setTrack(track);

@@ -1,3 +1,4 @@
+- [x] S581. 转角设置防御非有限值：setSelectedTurn 把 turn 直接交给 normalizeAngle，NaN 会被归一成 0 让选中模块转角悄悄归零；非有限输入直接忽略并保持原状态，64 项编辑器状态测试与 tsc 通过。
 - [x] S580. 尺寸文案防御非有限数值：sizeLabel/lengthLabel 直接拼接尺寸数值，损坏数据会在零件详情显示「NaN × NaN cm」；非有限尺寸回退占位符并补回归，12 项格式化测试与 tsc 通过。
 - [x] S579. 高度文案防御非有限数值：heightLabel 对 slope/hump/wave/drop 直接拼接数值，损坏数据会在零件详情显示「NaN mm」「±NaN」；非有限数值回退到中性文案并补回归，11 项格式化测试与 tsc 通过。
 - [x] S578. 横坡文案防御非有限角度：rollLabel 对 {from,to} 形式直接拼接数值，损坏数据里 NaN 会在零件详情显示「横坡 NaN°」；非有限角度回退为无横坡描述，10 项格式化测试与 tsc 通过。
