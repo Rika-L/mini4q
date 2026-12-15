@@ -115,7 +115,9 @@ function offsetPath(path: KLPoint[], normals: Array<{ x: number; y: number }>, o
 
 const identityLaneMaps = new Map<number, number[]>();
 const laneMapOf = (port: KLCatalogDef["inlet"], lanes: number) => {
-  if (port.laneMap) return port.laneMap;
+  // 自定义定义的 laneMap 可能来自导入数据；非数组时按缺省恒等映射处理，
+  // 避免下游 length/every 比较抛错或误判连接。
+  if (Array.isArray(port?.laneMap) && port.laneMap.length === lanes) return port.laneMap;
   let identity = identityLaneMaps.get(lanes);
   if (!identity) {
     identity = Array.from({ length: lanes }, (_, index) => index);

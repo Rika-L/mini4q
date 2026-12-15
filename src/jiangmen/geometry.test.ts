@@ -39,6 +39,22 @@ describe("赛道几何求解", () => {
     }
   });
 
+  it("损坏的 laneMap 按恒等映射处理，不中断连接判断", () => {
+    const [baseId, base] = Object.entries(catalog).find(([, def]) => (def.laneCounts as number[] | undefined)?.includes(5))!;
+    for (const laneMap of [null, 42, "all", { length: 5 }, [9]]) {
+      const def = { ...base, inlet: { ...base.inlet, laneMap }, outlet: { ...base.outlet, laneMap } } as never;
+      const customDefinitions = { [baseId]: def };
+      expect(() => solveTrackLayoutTS({
+        laneCount: 5,
+        modules: [
+          { id: "m1", catalogId: baseId, x: 0, y: 0, rotation: 0 },
+          { id: "m2", catalogId: baseId, x: 100, y: 0, rotation: 0 },
+        ],
+        customDefinitions,
+      })).not.toThrow();
+    }
+  });
+
   it("45 个零件都能求解出单模块布局", () => {
     for (const def of getCatalog(5)) {
       const modules = buildTrackModules(buildPiecePreviewLayout(def));
