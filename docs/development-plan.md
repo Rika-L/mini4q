@@ -455,3 +455,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S398. 模拟器代码清理：移除未被调用的 cachedFollowCameraOptions 死代码及其常驻 Map；把 addEvents 与 pushSpeedSample 中重复的事件列表裁剪逻辑抽成共享 appendEvents，上限行为不变。29 项相关测试与 tsc 通过。
 - [x] S399. 混色缓存键归一化：mixColor 的缓存键此前使用原始 ratio，越界值（-1/2）与 0.5/0.5000001 等实际夹紧后相同的输入无法共享缓存；改为按 clamp01 后的比例做键，输出不变并增加边界/命中回归。20 项相关测试与 tsc 通过。
 - [x] S400. 速度标记无变化时保留引用：freebody store 的 pushSpeedSample 此前每次滚动都复制全部 speedMarkers，即使数组为空也产生新引用；现在仅在有标记越过窗口或有新事件时重建，空数组可稳定复用。新增无事件滚动引用回归，13 项 store 测试与 tsc 通过。
+- [x] S401. 相机调参缓存改用数值键：cachedOnboardCameraOptions/cachedTeleportFollowCameraOptions 每帧曾拼接 rate 与 realigning 组成的字符串作 Map 键；改为 safeRate 乘以 2 加标志位的数值键，非法速率同样归一化，新增 3 项引用一致性回归，20 项相机测试与 tsc 通过。
