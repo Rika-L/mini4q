@@ -22,6 +22,12 @@ export function formatHeightMm(z: number): number {
   return Number.isFinite(z) ? Math.round(z) : 0;
 }
 
+/** 圈长文案：非正/非有限值回退占位符；极大有限值钳到定点可靠范围，避免出现 NaN/Infinity/科学计数法。 */
+export function formatLapLength(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return "—";
+  return Math.min(value, 1e15).toFixed(2);
+}
+
 /** 多模块选区的统计：跳过非有限圈长/高度，避免导出说明出现 NaN 文案。 */
 export function computeSelectionStats(layout: TrackLayout, indices: readonly number[]): SelectionStats {
   const categories = new Map<string, number>();

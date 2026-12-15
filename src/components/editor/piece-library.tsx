@@ -18,6 +18,7 @@ import {
 import { useEditorStore } from "@/state/editor-store";
 import { PieceGlyph } from "./piece-glyph";
 import { groupPiecesByCategory, pieceSearchIndex } from "./piece-library-filter";
+import { formatLapLength } from "./selection-stats";
 
 const QUICK_PIECES = getQuickPieces(5);
 
@@ -30,7 +31,7 @@ const QUICK_PIECES = getQuickPieces(5);
 
 /** 零件按钮的提示文案 */
 function describe(def: PieceDef): string {
-  const parts = [`${sizeLabel(def)}，圈长 ${def.lapLength.toFixed(2)} m`, heightLabel(def)];
+  const parts = [`${sizeLabel(def)}，圈长 ${formatLapLength(def.lapLength)} m`, heightLabel(def)];
   const roll = rollLabel(def);
   if (roll) parts.push(roll);
   if (def.source === "estimate") parts.push("尺寸为估算值，待校准");

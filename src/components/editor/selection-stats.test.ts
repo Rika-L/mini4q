@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeTrack } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
-import { computeSelectionStats, formatHeightMm, pieceMaxHeight } from "./selection-stats";
+import { computeSelectionStats, formatHeightMm, formatLapLength, pieceMaxHeight } from "./selection-stats";
 
 function layout() {
   return analyzeTrack({ ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] }).layout;
@@ -72,5 +72,19 @@ describe("formatHeightMm", () => {
     for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       expect(formatHeightMm(value)).toBe(0);
     }
+  });
+});
+
+describe("formatLapLength", () => {
+  it("正常圈长保留两位小数", () => {
+    expect(formatLapLength(12.345)).toBe("12.35");
+  });
+
+  it("非有限/非正值回退占位符，极大有限值保持定点格式", () => {
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -1]) {
+      expect(formatLapLength(value)).toBe("—");
+    }
+    expect(formatLapLength(Number.MAX_VALUE)).not.toMatch(/e[+-]/i);
+    expect(formatLapLength(Number.MAX_VALUE)).toBe("1000000000000000.00");
   });
 });
