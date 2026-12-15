@@ -1,3 +1,4 @@
+- [x] S714. 可视化几何忽略非有限图层：buildVisualGeometry 把 face.paintLayer 直接 Number()||0 当图层，NaN/±Infinity 会生成非有限 mesh key 和 renderOrder/polygonOffset 破坏渲染；非有限回退 0，补 14 项 render3d 测试与 tsc 通过。
 - [x] S713. 文本截断清洗孤立代理项：truncateToWidth 只在截断切口处理代理对，末尾孤立高代理在未截断时会原样写入导出文案形成无效 UTF-16；入口复用 stripLoneSurrogates 清洗，补 7 项 render2d 测试与 tsc 通过。
 - [x] S712. 赛道统计外接框防御非有限坐标：computeStats 只用 minX 判断边界有效性，模块 y 坐标全非有限时仍写出含 ±Infinity 的场地框与尺寸；同时校验 minX/maxY、退化时回退赛道宽度占位，补 5 项几何测试与 tsc 通过。
 - [x] S711. 路径转角防御非有限值：pathTurn 直接返回 arc.angle/bezier.turn，导入数据含 NaN/Infinity 时会污染 advance 的出口朝向；非有限转角按直行 0 处理，补 14 项几何边界测试与 tsc 通过。
