@@ -5,6 +5,21 @@ import { CM_TO_UNITS } from "@/jiangmen/adapter";
 import { getPlanLayout, getPlanPieceGeometry } from "./jiangmen-2d";
 
 describe("plan footprint 几何防御非有限坐标", () => {
+  it("损坏的边界容器被忽略，其余有效几何仍能取到有限包围盒", () => {
+    const piece = createPiece("rainbow-changer", { uid: "bad-boundary" });
+    const layout = buildLayout({ ...createTrack(), pieces: [piece] });
+    const module = getPlanLayout(layout).modules[0]!;
+    module.boundaries[0] = null as never;
+
+    let entry: ReturnType<ReturnType<typeof getPlanPieceGeometry>["get"]> | undefined;
+    expect(() => { entry = getPlanPieceGeometry(layout).get(piece.uid); }).not.toThrow();
+    expect(entry).toBeDefined();
+    for (const value of [entry!.center.x, entry!.center.y, entry!.bounds.minX, entry!.bounds.minY, entry!.bounds.maxX, entry!.bounds.maxY]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+    expect(entry!.bounds.maxX).toBeGreaterThan(entry!.bounds.minX);
+  });
+
   it("单个 NaN 采样点不会污染包围盒，保留其余有限几何", () => {
     const piece = createPiece("rainbow-changer");
     const layout = buildLayout({ ...createTrack(), pieces: [piece] });

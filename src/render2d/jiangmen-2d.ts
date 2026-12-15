@@ -127,7 +127,9 @@ export function getPlanPieceGeometry(layout: TrackLayout): Map<string, PlanPiece
   for (const piece of layout.pieces) {
     const uid = piece.piece.uid;
     const module = moduleById.get(uid);
-    const planMiddle = module?.centerline[Math.floor(module.centerline.length / 2)];
+    // 求解结果可能来自损坏/旧版数据；中心线容器不是数组时按没有中点处理，避免 length/下标抛错。
+    const planCenterline = module && Array.isArray(module.centerline) ? module.centerline : null;
+    const planMiddle = planCenterline?.[Math.floor(planCenterline.length / 2)];
     if (module && planMiddle && finitePlanPoint(planMiddle)) {
       let minX = Infinity;
       let minY = Infinity;
@@ -142,8 +144,14 @@ export function getPlanPieceGeometry(layout: TrackLayout): Map<string, PlanPiece
         maxX = Math.max(maxX, x);
         maxY = Math.max(maxY, y);
       };
-      for (const point of module.centerline) include(point);
-      for (const boundary of module.boundaries) for (const point of boundary) include(point);
+      for (const point of planCenterline!) include(point);
+      // 边界数组里的单项也可能损坏；忽略坏项，保留其余有限轮廓，避免标注渲染整张失败。
+      if (Array.isArray(module.boundaries)) {
+        for (const boundary of module.boundaries) {
+          if (!Array.isArray(boundary)) continue;
+          for (const point of boundary) include(point);
+        }
+      }
       if (Number.isFinite(minX)) {
         geometry.set(uid, {
           center: { x: planMiddle.x / CM_TO_UNITS, y: planMiddle.y / CM_TO_UNITS },
