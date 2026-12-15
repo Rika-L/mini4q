@@ -1,3 +1,4 @@
+- [x] S776. 交互 LOD 跳过缺失点集线条：createInteractiveLod 直接读 visual.lines 与 points.length，导入场景中缺失/为 null 的点集会抛错中断拖动预览；空 lines 按空数组、点数不足 2 的线条跳过，补 2 项测试、render3d/sim3d 329 项测试与 tsc 通过。
 - [x] S775. 空字符串 uid 选中不复用无选中缓存：buildTrackMesh 缓存键把 selectedUid="" 与 null 都编码为 "-|"，空字符串是合法 uid，先缓存未选中网格后选中空 uid 模块会错误复用导致高亮消失；空字符串改编码为 "0:"，补 1 项测试、render3d/sim3d 328 项测试与 tsc 通过。
 - [x] S774. 单模块赛道未保存修改也确认丢弃：新建/载入/复制的丢弃确认要求模块数 >1，单模块赛道改名/转角/镜像后切换会跳过确认静默丢失编辑；改为非空赛道且有未保存修改即确认，补 4 项测试、editor 95 项测试与 tsc 通过。
 - [x] S773. 目录查询防御非法轨数：getCatalog/getQuickPieces 直接用 rails 索引 CATALOGS，运行时异常值 4/NaN/__proto__/constructor 会抛 TypeError 或误取原型成员；加自有属性守卫、非法轨数返回空数组且不缓存，补 3 项测试、core 2134 项测试与 tsc 通过。
