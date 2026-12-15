@@ -24,6 +24,8 @@ export function groupPiecesByCategory(catalog: PieceDef[], query: string, search
   const catalogCount = catalog.length;
   for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
     const def = catalog[defIndex]!;
+    // 零件目录/导入数据可能混入空项或基本类型；跳过坏项，避免读取 id/category 中断整个零件库。
+    if (!def || typeof def !== "object") continue;
     const indexed = searchIndex.get(def.id);
     if (!normalized || (typeof indexed === "string" && indexed.includes(normalized))) {
       let bucket = byCategory.get(def.category);

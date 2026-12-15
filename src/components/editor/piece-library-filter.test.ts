@@ -42,4 +42,14 @@ describe("piece library filter", () => {
     const found = groupPiecesByCategory(subset, "search", damagedIndex).flatMap((group) => group.pieces);
     expect(found.map((def) => def.id)).toEqual([defs[1]!.id]);
   });
+
+  it("损坏的空项被忽略，不中断零件库分组", () => {
+    const valid = defs[0]!;
+    const damaged = [null, undefined, 42, valid] as never;
+    const index = pieceSearchIndex([valid]);
+    expect(() => groupPiecesByCategory(damaged, "", index)).not.toThrow();
+    expect(() => groupPiecesByCategory(damaged, valid.name, index)).not.toThrow();
+    const groups = groupPiecesByCategory(damaged, "", index);
+    expect(groups.flatMap((group) => group.pieces)).toEqual([valid]);
+  });
 });
