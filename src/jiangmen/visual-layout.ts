@@ -101,10 +101,12 @@ function chainFromPort(layout: any, connections: any[], anchor: { module: Module
     visited.add(piece.id);
     chain.push({ module: piece, entry: port });
     const opposite = port === "inlet" ? "outlet" : "inlet";
-    const connection = connectionsByEndpoint.get(`${piece.id}:${opposite}`)?.[0];
+    const nextIdKey = `${piece.id}:${opposite}`;
+    const connection = connectionsByEndpoint.get(nextIdKey)?.[0];
     if (!connection) break;
-    const nextId = connection.from === piece.id ? connection.to : connection.from;
-    port = connection.from === piece.id ? connection.toPort || "inlet" : connection.fromPort || "outlet";
+    const connectionStartsAtPiece = connection.from === piece.id;
+    const nextId = connectionStartsAtPiece ? connection.to : connection.from;
+    port = connectionStartsAtPiece ? connection.toPort || "inlet" : connection.fromPort || "outlet";
     piece = moduleById.get(nextId)!;
   }
 
