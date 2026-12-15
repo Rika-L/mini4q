@@ -1,3 +1,4 @@
+- [x] S746. 零件剖面越界比例钳制到端点：fallbackProfileHeight 只做非有限归零，越界 t 会沿折线外推出 -8.4 等畸形高度并让图标出现尖刺；对 t 统一 clamp 到 [0,1]，补 2 项组件测试、editor 89 项测试与 tsc 通过。
 - [x] S745. 旋转操作防御非有限自由坐标：rotateTrack/rotatePieces 直接把含 NaN/Infinity 的自由坐标代入三角变换，写出 NaN 位置污染赛道数据；旋转前有限化坐标与枢轴偏移，补 2 项编辑测试、core 2120 项测试与 tsc 通过。
 - [x] S744. 颜色缓存忽略非字符串输入：colorChannels/mixColor 直接对颜色参数调用 toLowerCase/hexToRgb，非字符串导入值会抛 TypeError 中断 3D 几何构建；新增 safeColorKey 统一回退空串，补 1 项颜色缓存测试、render3d/sim3d 313 项测试与 tsc 通过。
 - [x] S743. 圈长文案防御非法数值：selection-info 与 piece-library 直接用 lapLength.toFixed(2)，导入/损坏数据的 NaN/Infinity/负值会显示「NaN m」「Infinity m」或科学计数法；新增 formatLapLength 统一回退「—」并钳制极大值，补 2 项组件测试、editor 88 项测试与 tsc 通过。
