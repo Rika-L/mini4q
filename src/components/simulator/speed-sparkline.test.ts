@@ -29,6 +29,11 @@ describe("speed sparkline helpers", () => {
     expect(peakSpeed([Number.NaN, 12, Number.POSITIVE_INFINITY])).toBe(12);
   });
 
+  it("uses a finite zero step for empty or single-sample windows", () => {
+    expect(sparklineScale([], 320).step).toBe(0);
+    expect(sparklineScale([42], 320).step).toBe(0);
+  });
+
   it("clamps plotted values inside the viewBox height", () => {
     expect(sparklinePoint(0, -10, 32, 20, 10).y).toBe(31);
     expect(sparklinePoint(0, 100, 32, 20, 10).y).toBe(1);

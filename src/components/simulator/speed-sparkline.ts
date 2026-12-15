@@ -7,7 +7,9 @@ export const SPARKLINE_MIN_MAX = 20;
 export function sparklineScale(samples: number[], width: number): { max: number; step: number; maxIndex: number } {
   let max = SPARKLINE_MIN_MAX;
   for (const value of samples) if (Number.isFinite(value) && value > max) max = value;
-  return { max, step: width / (samples.length - 1), maxIndex: samples.length - 1 };
+  const divisor = samples.length - 1;
+  const step = divisor > 0 && Number.isFinite(width) ? width / divisor : 0;
+  return { max, step, maxIndex: samples.length - 1 };
 }
 
 /** 单个采样点在 viewBox 内的坐标。 */
