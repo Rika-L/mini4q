@@ -62,6 +62,14 @@ export function collectHighlightUids(selectedUid?: string | null, selectedUids?:
   return [...ids];
 }
 
+/** 标注数组可能来自导入/损坏场景；缺失时按空列表处理，避免展开 undefined。 */
+export function collectSceneLabels(scene: KLVisualScene, showLabels: boolean): readonly KLVisualLabel[] {
+  if (!showLabels) return EMPTY_LABELS;
+  const labels = Array.isArray(scene.labels) ? scene.labels : [];
+  const difficultyLabels = Array.isArray(scene.difficultyLabels) ? scene.difficultyLabels : [];
+  return [...labels, ...difficultyLabels];
+}
+
 /** 按包围盒对角线取景：整件模型完整进入画面并留出约 20% 边距 */
 function initialCamera(bounds: VisualBounds, target: Vec3, yaw: number): Vec3 {
   const width = Math.max(1e-3, bounds.maxX - bounds.minX);
@@ -290,10 +298,7 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
     bounds.maxY - bounds.minY,
     bounds.maxZ - bounds.minZ,
   );
-  const labels = useMemo(
-    () => (showLabels ? [...scene.labels, ...scene.difficultyLabels] : EMPTY_LABELS),
-    [scene, showLabels],
-  );
+  const labels = useMemo(() => collectSceneLabels(scene, showLabels), [scene, showLabels]);
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
 
   useEffect(() => {
