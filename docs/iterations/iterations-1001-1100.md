@@ -12,4 +12,5 @@
 - [x] S1012. 3D 绘制容忍畸形交叉面：drawTrack3D 对 null/NaN 面点容器在排序与深度计算读 length/.x 抛 TypeError；校验点容器与坐标后按无深度降级，补 1 项测试、jiangmen 1543 项测试与 tsc 通过。
 - [x] S1016. 命中检测容忍损坏的拾取点：pickVisualPiece 对 null/非对象指针点读 x 抛 TypeError 中断 hover；非法点直接返回未命中，补 1 项测试、render2d 112 项测试与 tsc 通过。
 - [x] S1014. 落件入口容忍缺失的落点与选项：addPieceAt 对 null/原始值 point/options 读 x/heading 抛 TypeError；非法落点取消落件、非对象选项回退空，补 1 项测试、core+state 2368 项测试与 tsc 通过。
+- [x] S1013. 拖放提示容忍损坏的模块容器：损坏的 track.pieces 让 dragover 在 findIndex/length 处抛 TypeError；非法容器按空列表处理，补 1 项测试、组件与 render2d 329 项测试及 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。
