@@ -533,3 +533,22 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S474. 平滑系数防御非有限时间常数：smoothFactor 对 NaN/Infinity 时间常数会算出 NaN 平滑系数并污染相机跟随；现在非有限或非正时间常数统一返回 1（立即跟随），新增回归，23 项相机跟随测试通过。
 - [x] S475. 速度曲线新增窗口均速：面板已有累计均速与窗口峰值，缺少对最近滑窗内速度水平直接读数；新增 windowAverage 纯函数（忽略非有限采样、空窗口回 0）并在面板显示「窗口均速」，12 项 sparkline 测试与 tsc 通过。
 - [x] S476. 速度曲线无障碍摘要：svg 的 aria-label 固定为「最近速度曲线」，读屏用户拿不到峰值与均值；新增 sparklineSummary 纯函数生成含采样数/峰值/均值的中文摘要并接入 aria-label，14 项 sparkline 测试与 tsc 通过。
+- [x] S477. 帧间隔上报数量防御非法值：reportFrames 收到 NaN/Infinity/负数等非有限 count 时，Math.min 结果可能非整数，summarize 里 sortScratch.length = NaN 会抛异常并中断 rAF 上报；新增 recentWindowStart 纯函数统一钳制起点与长度，非有限/负数上报整批忽略，120 帧上报与边界测试通过，11 项性能 store 测试与 tsc 通过。
+- [x] S478. 帧间隔校验范围与统计窗口对齐：reportFrames 在批量上报超过 60 帧时把整批（最多 120）都做合法性校验，复用缓冲里已滚出窗口的非法旧值会误让整批被丢弃；现在只校验并读取 recentWindowStart 定位出的最近窗口，小数数量与起点口径统一，12 项性能 store 测试与 tsc 通过。
+- [x] S479. 单件旋转统一整圈口径：rotatePiece 直接累加原始 delta，旋转 360°/-720° 会写入无意义的新 turn（批处理 rotatePieces/rotateTrack 却会归一化为 0 并复用原赛道），造成撤销历史与口径不一致；现在先 normalizeAngle 再判断与累加，375° 仍得到 15°，33 项编辑测试与 tsc 通过。
+- [x] S480. 镜像不存在的模块不提交空变更：toggleFlip 直接 mapPiece 后无条件 commit，uid 已失效时仍生成新赛道与撤销记录；现在复用 updatePiece 的查找与差异判断，未知 uid 返回原引用，34 项编辑测试与 tsc 通过。
+- [x] S481. 速度曲线摘要增加整体趋势：读屏用户只能听到采样数/峰值/均值，无法判断车速在窗口内是升是降；新增 speedTrend 纯函数比较前后半窗均值（1 km/h 内视为持平，忽略非有限采样）并并入 aria-label，17 项 sparkline 测试与 tsc 通过。
+- [x] S482. 相机取景防御负边距：fitCamera 用 width-padding*2 算可用区域，负 padding 会把可用尺寸放大到超出画布导致取景裁切，NaN/Infinity 边距则让缩放变成 NaN；现在边距统一钳制为有限非负值（非法值回退 0），11 项相机测试与 tsc 通过。
+- [x] S483. 容量格式化补齐 GB 分档：formatBytes 超过 1 MB 一律显示 MB，本地数据量增大后会出现几千 MB 的冗长文本；现在 1 GB 起改用 GB 显示并保留一位小数，7 项存储测试与 tsc 通过。
+- [x] S484. 兜底标签留在可用区域内：layoutLabels 所有候选方向被遮挡时会把标签放到目标外侧固定距离，完全无视 bounds，目标靠近画布边缘时标签飞出可视区；现在兜底矩形按 bounds 钳制并据钳制后的中心重算引线锚点，9 项标签测试与 tsc 通过。
+- [x] S485. 视觉拾取防御非有限坐标：pickVisualPiece 遇到 NaN/Infinity 指针时包围盒比较全为 false，会穿过预筛进入多边形射线法并可能误命中；现在入口直接拒绝非法坐标，7 项拾取测试与 tsc 通过。
+- [x] S486. 计划与迭代日志共用行格式正则：plan.ts 中 ITEM_PATTERN 与 ITERATION_PATTERN 完全相同却各写一份，格式调整时极易只改一处导致进度页解析不一致；现在统一为单一常量并新增两种解析器格式一致性回归，6 项计划测试与 tsc 通过。
+- [x] S487. 复制回退防御挂节点失败：copyText 在 try 之外调用 appendChild，DOM 异常时临时 textarea 不会进入 finally、也不会恢复原焦点；现在把节点配置与挂载一并纳入 try/finally，新增挂载失败回归，5 项复制测试与 tsc 通过。
+- [x] S488. 模拟器导出速度曲线 CSV：速度采样与事件只能在面板上查看，无法拿去做离线对比；新增 speedHistoryCsv 纯函数（表头/采样值/事件标记，忽略越界标记与非有限值留空）并在曲线统计栏加导出按钮，使用现有 downloadBlob 带 BOM 下载，4 项导出测试、21 项模拟器相关测试与 tsc 通过。
+- [x] S489. 导出画布防御非有限边界：imageLayout 对 NaN/Infinity 的 bounds 会算出 NaN 内容高度，赋值给 canvas.height 后导出 1px 坏图；现在边界非法时回退到 1×1 宽高比，画布尺寸与说明区均保持有限正整数，11 项导出测试与 tsc 通过。
+- [x] S490. 图鉴搜索支持类别关键词：模型图鉴只能按名称/id/家族搜索，输入「直道」「弯道」或 straight/corner 无结果；抽取出 gallerySearchIndex/filterGalleryDefs 纯函数并补充类别中文与英文关键词，接入图鉴后保留原筛选逻辑，4 项筛选测试与 tsc 通过。
+- [x] S491. 几何拾取防御非有限坐标：pickPiece 与视觉拾取一样，NaN/Infinity 指针会让包围盒预筛全部通过并误命中；现在入口直接拒绝非法坐标，与 pickVisualPiece 行为一致，10 项几何拾取测试与 tsc 通过。
+- [x] S492. 命令面板筛选逻辑提取为纯函数：filterPaletteCommands 统一空查询/搜索匹配/可用项置顶逻辑，原来 normalized 在 useMemo 外计算却不在依赖里、且逻辑散落在组件内难测试；现在抽到 command-palette-utils 并补 4 项筛选回归，6 项工具测试与 tsc 通过。
+- [x] S493. 内置赛道副本深拷贝自由位姿：copyBuiltinTrack 只浅拷贝模块，free 位姿对象仍与冻结模板共享，编辑副本时修改 x/y/heading 会顺着引用污染模板；现在单独克隆 free 并补引用隔离回归，6 项预设测试与 tsc 通过。
+- [x] S494. 多选取消主项不清空离散选择：Ctrl+点击攒出 {主项+离散项} 后，再点主项会将 selectedUid 与 selection 全部清空，离散选择凭空消失；现在复用收缩区间到空时的逻辑，以第一个离散项作为新主项，32 项多选测试及相关 store 测试、tsc 通过。
+- [x] S495. 模拟器新增视角切换快捷键：相机模式只能点按钮切换，观察不同视角时手要离开赛道；新增 V 键按环绕→跟随→小车视角循环，cycleCameraMode 纯函数与控制栏按钮共用顺序，4 项快捷键测试与 tsc 通过。
