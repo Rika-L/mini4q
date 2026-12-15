@@ -144,8 +144,10 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
     const anchored: Pose = piece.free
       ? {
           ...pose,
-          x: piece.free.x,
-          y: piece.free.y,
+          // 导入或旧存档里的自由坐标可能是 NaN/Infinity；沿用上一段轨迹或原点，
+          // 避免把整个模块的入口、采样和包围盒都污染成非有限值。
+          x: Number.isFinite(piece.free.x) ? piece.free.x : pose.x,
+          y: Number.isFinite(piece.free.y) ? piece.free.y : pose.y,
           heading: Number.isFinite(piece.free.heading) ? piece.free.heading : pose.heading,
         }
       : pose;

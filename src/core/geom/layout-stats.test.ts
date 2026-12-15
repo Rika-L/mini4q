@@ -61,4 +61,26 @@ describe("布局统计非法长度", () => {
     }
     expect(layout.stats.footprint.h).toBeGreaterThan(0);
   });
+
+  it("自由坐标含 NaN/Infinity 时布局入口与采样保持有限", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const track = {
+        ...createTrack(),
+        pieces: [createPiece("start", { free: { x: 120, y: bad, heading: 0 } })],
+      };
+      const piece = buildLayout(track).pieces[0]!;
+      for (const pose of [piece.entry, piece.exit]) {
+        expect(Number.isFinite(pose.x)).toBe(true);
+        expect(Number.isFinite(pose.y)).toBe(true);
+        expect(Number.isFinite(pose.heading)).toBe(true);
+      }
+      for (const sample of piece.samples.centerline) {
+        expect(Number.isFinite(sample.x)).toBe(true);
+        expect(Number.isFinite(sample.y)).toBe(true);
+      }
+      for (const bound of Object.values(piece.bounds)) {
+        expect(Number.isFinite(bound)).toBe(true);
+      }
+    }
+  });
 });
