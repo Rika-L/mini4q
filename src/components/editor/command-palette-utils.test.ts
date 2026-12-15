@@ -62,6 +62,16 @@ describe("filterPaletteCommands", () => {
   it("无匹配时返回空数组", () => {
     expect(filterPaletteCommands(commands, "不存在")).toEqual([]);
   });
+
+  it("可用项排在 20 个禁用项之后时仍被提到首位，避免回车无效", () => {
+    const many: Array<{ id: string; searchText: string; disabled?: boolean }> = [
+      ...Array.from({ length: 20 }, (_, index) => ({ id: `disabled-${index}`, searchText: "保存", disabled: true })),
+      { id: "usable", searchText: "保存" },
+    ];
+    const result = filterPaletteCommands(many, "保存");
+    expect(result[0].id).toBe("usable");
+    expect(result).toHaveLength(20);
+  });
 });
 
 describe("nextEnabledIndex", () => {

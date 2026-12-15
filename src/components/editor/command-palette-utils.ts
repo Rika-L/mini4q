@@ -52,9 +52,9 @@ export function filterPaletteCommands<T extends PaletteCommand>(commands: T[], q
     const enabled = commands.filter((command) => !command.disabled && !command.searchOnly);
     return enabled.length > 0 ? enabled.slice(0, 12) : commands.slice(0, 12);
   }
-  const matches = commands.filter((command) => (command.searchText ?? "").includes(normalized)).slice(0, 20);
+  const matches = commands.filter((command) => (command.searchText ?? "").includes(normalized));
   const firstEnabled = matches.findIndex((command) => !command.disabled);
-  return firstEnabled > 0
-    ? [matches[firstEnabled]!, ...matches.slice(0, firstEnabled), ...matches.slice(firstEnabled + 1)]
-    : matches;
+  if (firstEnabled <= 0) return matches.slice(0, 20);
+  // 先把首个可用项提到最前再截断：否则前 20 个全是禁用项时，回车永远执行不了有效动作。
+  return [matches[firstEnabled]!, ...matches.slice(0, firstEnabled), ...matches.slice(firstEnabled + 1)].slice(0, 20);
 }
