@@ -214,7 +214,7 @@ export function startPoseForLane(
       face != null &&
       (face.laneIndex === lane || (face.laneIndex === undefined && lane === 2)) &&
       (startUid == null || face.moduleId === startUid),
-    ) ?? nearest((face) => face != null && face.laneIndex === lane);
+    ) ?? nearest((face) => face != null && face.laneIndex === lane && (startUid == null || face.moduleId === startUid));
   if (!selected) return null;
   return {
     position: { x: selected.center.x, y: selected.center.y + RIDE_HEIGHT, z: selected.center.z },
