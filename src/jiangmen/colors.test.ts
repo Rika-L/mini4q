@@ -66,6 +66,13 @@ describe("赛道数据层与取色", () => {
     expect(mix("#000000", "#12345", 1)).toBe("#000000");
   });
 
+  it("混色对非字符串颜色安全回退而不抛错", () => {
+    expect(() => mix(null as never, "#ffffff", 0.5)).not.toThrow();
+    expect(mix(null as never, "#ffffff", 1)).toBe("#ffffff");
+    expect(mix("#000000", undefined as never, 1)).toBe("#ffffff");
+    expect(mix(42 as never, 7 as never, 0.5)).toBe("#808080");
+  });
+
   it("同一形状不同横向位置保留独立取色", () => {
     const shape: SurfaceShape = { key: "start" };
     const colors = [0, 0.25, 0.5, 0.75, 1].map((t) => surfaceColor(shape, 0, t));

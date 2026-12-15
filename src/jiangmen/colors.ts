@@ -48,11 +48,15 @@ const MIX_CACHE_LIMIT = 4096;
 const mixCache = new Map<string, string>();
 export function mix(from: string, to: string, ratio: number): string {
   const safeRatio = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
-  const key = `${from.length}\u0000${from}\u0000${to}\u0000${safeRatio}`;
+  // 颜色可能来自外部注入的高度着色回调；非字符串按黑/白回退，
+  // 否则缓存键里的 .length 与后续 slice 会抛 TypeError 中断场景构建。
+  const safeFrom = typeof from === "string" ? from : "#000000";
+  const safeTo = typeof to === "string" ? to : "#FFFFFF";
+  const key = `${safeFrom.length}\u0000${safeFrom}\u0000${safeTo}\u0000${safeRatio}`;
   const cached = mixCache.get(key);
   if (cached !== undefined) return cached;
-  const a = rgbOf(from);
-  const b = rgbOf(to);
+  const a = rgbOf(safeFrom);
+  const b = rgbOf(safeTo);
   const result = `#${byteToHex(a[0] * (1 - safeRatio) + b[0] * safeRatio)}${byteToHex(a[1] * (1 - safeRatio) + b[1] * safeRatio)}${byteToHex(a[2] * (1 - safeRatio) + b[2] * safeRatio)}`;
   if (mixCache.size >= MIX_CACHE_LIMIT) {
     const oldest = mixCache.keys().next().value;
