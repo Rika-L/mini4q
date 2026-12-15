@@ -33,6 +33,24 @@ describe("固定视角投影", () => {
     }
   });
 
+  it("超大有限视角按周期归一化，不产生退化或 NaN 投影", () => {
+    const turn = Math.PI * 2;
+    for (const magnitude of [1e9, 1e30, 1e308]) {
+      for (const projector of [createProjector(magnitude, 0.3), createProjector(0.3, magnitude)]) {
+        const projected = projector([1, 2, 3]);
+        for (const component of [projected.x, projected.y, projected.depth]) {
+          expect(Number.isFinite(component)).toBe(true);
+          expect(Math.abs(component)).toBeLessThan(100);
+        }
+      }
+    }
+    const expected = createProjector(0, 0.3)([1, 2, 3]);
+    const wrapped = createProjector(turn * 1e9, 0.3)([1, 2, 3]);
+    expect(wrapped.x).toBeCloseTo(expected.x, 5);
+    expect(wrapped.y).toBeCloseTo(expected.y, 5);
+    expect(wrapped.depth).toBeCloseTo(expected.depth, 5);
+  });
+
   it("离相机近的面后画，与输入顺序无关", () => {
     const far = face("road", 0);
     const near = face("road", 1);

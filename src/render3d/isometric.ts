@@ -38,8 +38,10 @@ function dot(a: Vec3, b: Vec3): number {
 /** 建立一个正交投影：屏幕向右沿 right，屏幕向下为 up 的反方向，视线沿 view 指向观察者 */
 export function createProjector(yaw: number = YAW, pitch: number = PITCH): Projector {
   // 视角可能来自导入配置或调试面板；非有限值会让基向量变成 NaN，绕过多边形守卫并污染取景缓存。
-  const safeYaw = Number.isFinite(yaw) ? yaw : YAW;
-  const safePitch = Number.isFinite(pitch) ? pitch : PITCH;
+  // 超大有限值虽然有限，但三角函数参数归约会漂移甚至返回 NaN；先按周期归一到
+  // (-π, π]，既保持视角语义不变，也让后续投影稳定。
+  const safeYaw = Number.isFinite(yaw) ? wrapAngle(yaw) : YAW;
+  const safePitch = Number.isFinite(pitch) ? wrapAngle(pitch) : PITCH;
   const right: Vec3 = [Math.cos(safeYaw), 0, -Math.sin(safeYaw)];
   const view: Vec3 = [Math.sin(safeYaw) * Math.cos(safePitch), Math.sin(safePitch), Math.cos(safeYaw) * Math.cos(safePitch)];
   // 屏幕向上方向 = 视线方向 × 屏幕右方向
@@ -57,6 +59,12 @@ export function createProjector(yaw: number = YAW, pitch: number = PITCH): Proje
   const projectFn = (point: Vec3): Projected => write(point, { x: 0, y: 0, depth: 0 });
   projectFn.write = write;
   return projectFn;
+}
+
+function wrapAngle(angle: number): number {
+  const turn = Math.PI * 2;
+  const wrapped = angle % turn;
+  return wrapped > Math.PI ? wrapped - turn : wrapped < -Math.PI ? wrapped + turn : wrapped;
 }
 
 type WriteProjector = (point: Vec3, out: Projected) => Projected;
