@@ -166,6 +166,20 @@ describe("几何采样边界", () => {
     }
   });
 
+  it("横坡容器损坏时按水平处理，不影响采样", () => {
+    const base = getPieceDef("straight-full")!;
+    for (const roll of [null, "bad", true, {}, { from: 0 }] as never[]) {
+      expect(rollAt(roll, 0.5)).toBe(0);
+      expect(rollDelta(roll, true)).toBe(0);
+      const def: PieceDef = { ...base, roll };
+      const samples = samplePiece(def, originPose(), false, 59);
+      for (const sample of samples.centerline) {
+        expect(Number.isFinite(sample.roll)).toBe(true);
+      }
+      expect(Number.isFinite(samples.exit.roll)).toBe(true);
+    }
+  });
+
   it("heightAt 各类型在端点", () => {
     expect(heightAt({ kind: "flat" }, 0.5, 0)).toBe(0);
     expect(heightAt({ kind: "slope", rise: 100 }, 1, 0)).toBe(100);
