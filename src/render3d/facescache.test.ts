@@ -37,6 +37,24 @@ describe("3D 面集合缓存", () => {
     const split = buildTrackMesh(faces, null, ["a", "b"]);
     expect(joined).not.toBe(split);
   });
+
+  it("空字符串 uid 与未选中不串用缓存", () => {
+    const layout = buildLayout(BUILTIN_TRACKS[0]!);
+    const faces = buildTrackFaces(layout, "height");
+    const uid = layout.pieces[0]!.piece.uid;
+    // Copy the face collection: buildTrackFaces caches by layout and the
+    // original object must stay intact for other tests.
+    const renamed: typeof faces = {
+      ...faces,
+      faces: faces.faces.map((face) => face.pieceUid === uid ? { ...face, pieceUid: "" } : face),
+    };
+
+    const none = buildTrackMesh(renamed, null);
+    const empty = buildTrackMesh(renamed, "");
+    expect(none.selected).toBeNull();
+    expect(empty.selected).not.toBeNull();
+    expect(empty.selected!.positions.length).toBeGreaterThan(0);
+  });
 });
 
 describe("3D 多选高亮", () => {

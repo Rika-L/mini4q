@@ -616,7 +616,9 @@ const keyBuffer: string[] = [];
 /** 把面列表按类型合并成几组网格；选中模块的路面与标线单独一组 */
 export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, selectedUids?: readonly string[]): TrackMesh {
   const extra = selectedUids?.length ? new Set(selectedUids) : null;
-  const head = selectedUid ? `${selectedUid.length}:${selectedUid}` : "-";
+  // 空字符串是合法的 piece uid；只有 null/undefined 才表示「未选中」。
+  // 用同一个 key 会让先缓存的空选区被空 uid 的选中复用，丢失高亮。
+  const head = selectedUid == null ? "-" : `${selectedUid.length}:${selectedUid}`;
   let key = `${head}|`;
   if (extra) {
     keyBuffer.length = 0;
