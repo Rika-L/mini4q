@@ -24,6 +24,7 @@
 - [x] S1003. 赛道网格容忍畸形面集合：buildTrackMesh 把 null/基本类型 TrackFaces 作 WeakMap 键抛 TypeError 中断 3D 预览；非对象回退共享空网格，补 1 项测试、render3d 与 sim3d 420 项测试及 tsc 通过。
 - [x] S1008. 难点标注跳过损坏锚点：layoutDifficultyLabels 对 null/NaN 标注锚点读 x/y 抛 TypeError 中断整帧；过滤非法锚点后仅布局有效标注，补 1 项测试、jiangmen 1542 项测试与 tsc 通过。
 - [x] S1006. 编辑时间戳容忍非 Date 输入：commit 对字符串/数字/对象形式的 now 调 getTime 抛 TypeError 中断编辑；仅接受有效 Date 否则回退当前时间，补 1 项测试、core+state 2366 项测试与 tsc 通过。
+- [x] S1005. 速度曲线摘要避免科学计数法：无障碍摘要对极大遥测采样调 toFixed(0) 仍输出 1.79e+308；改用已钳制的定点格式 formatSample，补 1 项测试、组件与 render2d 327 项测试及 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
