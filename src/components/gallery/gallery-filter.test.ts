@@ -78,4 +78,13 @@ describe("gallery filter", () => {
     expect(filterGalleryDefs(damaged, "all", "", index)).toEqual([valid]);
     expect(countGalleryFilters(damaged, "", index).all).toBe(1);
   });
+
+  it("损坏的搜索词按空查询处理，不中断图鉴筛选与计数", () => {
+    for (const bad of [null, undefined, 42, {}, { trim: 1 }]) {
+      expect(() => filterGalleryDefs(defs, "all", bad as never, index)).not.toThrow();
+      expect(() => countGalleryFilters(defs, bad as never, index)).not.toThrow();
+      expect(filterGalleryDefs(defs, "all", bad as never, index)).toEqual(defs);
+      expect(countGalleryFilters(defs, bad as never, index).all).toBe(defs.length);
+    }
+  });
 });

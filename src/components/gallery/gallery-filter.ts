@@ -10,9 +10,14 @@ export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
   return pieceSearchIndex(defs);
 }
 
+/** 持久化状态或外部输入可能把搜索词写成非字符串；统一按空查询处理，避免 trim 抛错。 */
+function normalizeQuery(needle: string): string {
+  return typeof needle === "string" ? needle.trim().toLocaleLowerCase() : "";
+}
+
 /** 按类别与搜索词筛选图鉴；空搜索词保留全部类别项。 */
 export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needle: string, searchIndex: Map<string, string>): PieceDef[] {
-  const normalized = needle.trim().toLocaleLowerCase();
+  const normalized = normalizeQuery(needle);
   return defs.filter((def) => {
     // 目录/导入数据可能混入空项或基本类型；跳过坏项，避免读取 id/category 中断整个图鉴列表。
     if (!def || typeof def !== "object") return false;
@@ -26,7 +31,7 @@ export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needl
 /** 按当前搜索词统计各分类可显示的数量，使分类徽标与点击后的结果数一致。 */
 export function countGalleryFilters(defs: PieceDef[], needle: string, searchIndex: Map<string, string>): GalleryFilterCounts {
   const counts: GalleryFilterCounts = { all: 0, straight: 0, corner: 0, challenge: 0 };
-  const normalized = needle.trim().toLocaleLowerCase();
+  const normalized = normalizeQuery(needle);
   for (let index = 0; index < defs.length; index++) {
     const def = defs[index]!;
     if (!def || typeof def !== "object") continue;
