@@ -1,3 +1,4 @@
+- [x] S764. 系统分享失败区分取消与兜底下载：保存图片时分享错误的内联判断把用户取消与真实失败混淆，且 AbortError 语意跨浏览器不一致、不可测；抽出纯函数 shouldDownloadAfterShareError 明确仅取消不下载，补 4 项测试、editor 92 项测试与 tsc 通过。
 - [x] S763. 退化墙面三角形不污染碰撞求解：makeTriangle 对重复顶点/共线的零面积三角形仍生成碰撞面，墙面投影除以 0 会把 NaN 写入车辆位置与速度；叉积长度 ≤1e-12 时丢弃该三角形，补 2 项测试、render3d/sim3d 324 项测试与 tsc 通过。
 - [x] S762. 事件日志忽略损坏事件项：模拟器日志直接读 event.t.toFixed/type，导入数据中空项或坏字段会让控制面板渲染失败；新增 formatRecentEvents 跳过非法事件、非法时间回退 0 并避免空白行，补 5 项测试、simulator 61 项测试与 tsc 通过。
 - [x] S761. 贝塞尔路径采样防御非有限端点：writePathPoint 的 bezier 分支是最后一个未守卫的路径类型，损坏 def 的 out.x/y 或 turn 为 NaN/±Infinity 会污染控制点、采样点与出口位姿；非有限端点按零长度处理，补 1 项边界测试、core 2129 项测试与 tsc 通过。
