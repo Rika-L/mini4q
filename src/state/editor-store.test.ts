@@ -272,6 +272,17 @@ describe("编辑动作", () => {
     expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
   });
 
+  it("刷新布局会把损坏的自由坐标归零，不把 NaN 留在赛道里", () => {
+    useEditorStore.getState().setTrack({
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("straight-full", { free: { x: Number.NaN, y: Number.POSITIVE_INFINITY, heading: 10 } })],
+    });
+    useEditorStore.temporal.getState().clear();
+    useEditorStore.getState().rebuildLayout();
+    expect(useEditorStore.getState().track.pieces[1]!.free).toEqual({ x: 0, y: 0, heading: 10 });
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
+  });
+
   it("自动对齐修复错位模块，并通过撤销还原", () => {
     useEditorStore.getState().setTrack({
       ...useEditorStore.getState().track,

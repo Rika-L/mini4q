@@ -1155,10 +1155,11 @@ export const useEditorStore = create<EditorState>()(
       rebuildLayout: () => {
         const track = get().track;
         const round = (value: number) => Math.round(value * 1000) / 1000;
+        const normalize = (value: number) => round(Number.isFinite(value) ? value : 0);
         let changed = false;
         const pieces = track.pieces.map((piece) => {
           if (!piece.free) return piece;
-          const free = { x: round(piece.free.x), y: round(piece.free.y), heading: round(piece.free.heading) };
+          const free = { x: normalize(piece.free.x), y: normalize(piece.free.y), heading: normalize(piece.free.heading) };
           if (free.x === piece.free.x && free.y === piece.free.y && free.heading === piece.free.heading) return piece;
           changed = true;
           return { ...piece, free };
