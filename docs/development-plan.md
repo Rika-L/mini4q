@@ -1,3 +1,4 @@
+- [x] S591. 事件上限常量共享：EVENT_LIMIT 是模块私有常量但测试用硬编码 100 断言，改上限时实现与测试会失配；导出常量与 SPEED_HISTORY_LIMIT 口径一致并让测试引用，24 项模拟器状态测试与 tsc 通过。
 - [x] S590. 事件计数纯函数回归：emptyEventCounts/addEventCounts 是导出 API 但无测试，锁定「每次返回新对象、忽略未跟踪类型、空批次返回原对象」的不变式，防止累计逻辑被改成共享引用，24 项模拟器状态测试与 tsc 通过。
 - [x] S589. 精确转角 Escape 真正取消：转角输入 onKeyDown Escape 只清 draft 就 blur，而 onBlur 闭包捕获的仍是用户草稿值，会把本想放弃的角度提交；用 ref 标记跳过本次 blur 提交并在新输入时清除，tsc 与 88 项状态/快捷键测试通过。
 - [x] S588. 改名取消标志防残留：赛道名输入 Esc 后设取消标志依赖 blur 消费，若浏览器未触发 blur 标志会残留并吞掉下次正常提交；在 onChange 时清除标志，tsc 通过。

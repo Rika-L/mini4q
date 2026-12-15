@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addEventCounts, emptyEventCounts, SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
+import { addEventCounts, emptyEventCounts, EVENT_LIMIT, SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, PHYSICS_PARAM_UI_RANGES } from "@/sim3d/freebody-types";
 
 describe("free body sim store", () => {
@@ -159,7 +159,7 @@ describe("free body sim store", () => {
     }));
     store.getState().addEvents(events);
     const kept = store.getState().events;
-    expect(kept).toHaveLength(100);
+    expect(kept).toHaveLength(EVENT_LIMIT);
     expect(kept[0]!.t).toBe(50);
     expect(kept[99]!.t).toBe(149);
   });
@@ -176,7 +176,7 @@ describe("free body sim store", () => {
       magnitude: 0,
     }));
     store.getState().addEvents(events);
-    expect(store.getState().events).toHaveLength(100);
+    expect(store.getState().events).toHaveLength(EVENT_LIMIT);
     expect(store.getState().events[0]!.t).toBe(150);
     expect(store.getState().events[99]!.t).toBe(249);
   });

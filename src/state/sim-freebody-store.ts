@@ -68,7 +68,8 @@ export const FREE_BODY_SIM_RATES = SIM_PLAYBACK_RATES;
 /** 速度曲线采样上限：约 12 秒 @100ms，足够观察一次换道或出弯过程。 */
 export const SPEED_HISTORY_LIMIT = 120;
 /** 事件列表上限：控制面板只展示最近几条，保留 100 条足够回溯一次出弯过程。 */
-const EVENT_LIMIT = 100;
+/** 事件列表上限：控制面板只展示最近几条，保留 100 条足够回溯一次出弯过程。 */
+export const EVENT_LIMIT = 100;
 
 /** 事件列表滚动裁剪：addEvents 与速度采样携带事件时共用，保证上限逻辑一致。 */
 function appendEvents(current: VehicleEvent[], incoming: VehicleEvent[]): VehicleEvent[] {
