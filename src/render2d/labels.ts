@@ -82,6 +82,15 @@ export function layoutLabels(
     && options.bounds.w > 0 && options.bounds.h > 0
     ? options.bounds
     : undefined;
+  // 障碍物来自布局包围盒/导入数据；非有限矩形会让 intersects 全部返回 false，
+  // 使标签穿过障碍。过滤后保持有效障碍的相对顺序不变。
+  const validObstacles: Rect[] = [];
+  for (let index = 0; index < obstacles.length; index++) {
+    const rect = obstacles[index]!;
+    if (Number.isFinite(rect.x) && Number.isFinite(rect.y) && Number.isFinite(rect.w) && Number.isFinite(rect.h)) {
+      validObstacles.push(rect);
+    }
+  }
   const placed: LabelBox[] = [];
   const measuredWidths = new Map<string, number>();
   // 不复制 obstacles：调用方可能复用它，标签矩形单独收集，检查时一起遍历。
@@ -122,7 +131,7 @@ export function layoutLabels(
       rect.w = w;
       rect.h = height;
       if (bounds && !inside(rect, bounds)) continue;
-      if (blockedBy(rect, obstacles, padding) || blockedBy(rect, placedRects, padding)) continue;
+      if (blockedBy(rect, validObstacles, padding) || blockedBy(rect, placedRects, padding)) continue;
       chosen = { text, rect: { ...rect }, anchor: edgePoint(center, rect, target), target };
       break;
     }

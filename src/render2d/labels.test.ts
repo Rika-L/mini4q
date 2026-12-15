@@ -55,6 +55,17 @@ describe("难点说明标签布局", () => {
     expect(intersects(box.rect, obstacle)).toBe(false);
   });
 
+  it("非有限障碍物不会干扰有效障碍物的避让", () => {
+    const obstacle = { x: 250, y: 60, w: 200, h: 80 };
+    const bad = { x: Number.NaN, y: 0, w: 0, h: 0 };
+    const [box] = layoutLabels(
+      [{ text: "波浪道", target: { x: 350, y: 150 }, outward: { x: 0, y: -1 } }],
+      measure,
+      [bad, obstacle],
+    );
+    expect(intersects(box.rect, obstacle)).toBe(false);
+  });
+
   it("标签不超出可用区域", () => {
     const bounds = { x: 0, y: 0, w: 300, h: 200 };
     const boxes = layoutLabels(
