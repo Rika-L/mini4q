@@ -44,6 +44,9 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   const issues: Issue[] = [];
   const pieces = layout.pieces;
   const closure = layout.closure ?? emptyClosure();
+  // 闭合结果可能来自导入/持久化的损坏布局；接合表本身也要校验，
+  // 否则 checkOverlaps / checkRoll 在读取长度或解构表项时会抛错。
+  const joinedPairs = safeJoinedPairs(closure.joinedPairs);
 
   for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
     const p = pieces[pieceIndex]!;
@@ -76,14 +79,28 @@ export function validateLayout(layout: TrackLayout): Issue[] {
 
   issues.push(...checkJoints(pieces));
   issues.push(...checkDrops(pieces));
-  issues.push(...checkOverlaps(pieces, closure.joinedPairs, layout.trackWidth));
-  issues.push(...checkRoll(pieces, closure));
+  issues.push(...checkOverlaps(pieces, joinedPairs, layout.trackWidth));
+  issues.push(...checkRoll(pieces, closure, joinedPairs));
 
   return issues;
 }
 
 function emptyClosure(): Closure {
   return { closed: false, loops: 0, offset: 0, headingDiff: 0, heightDiff: 0, joinedPairs: [] };
+}
+
+/** 只保留真正是「两个整数下标」的接合对，损坏条目按不存在处理。 */
+function safeJoinedPairs(value: Closure["joinedPairs"] | null | undefined): Array<[number, number]> {
+  if (!Array.isArray(value)) return [];
+  const result: Array<[number, number]> = [];
+  for (let index = 0; index < value.length; index++) {
+    const pair = value[index];
+    if (Array.isArray(pair) && pair.length >= 2
+      && Number.isInteger(pair[0]) && Number.isInteger(pair[1])) {
+      result.push([pair[0]!, pair[1]!]);
+    }
+  }
+  return result;
 }
 
 function describeClosure(closure: TrackLayout["closure"]): string {
@@ -290,14 +307,14 @@ function polylineGap(a: Sample[], b: Sample[]): number | null {
 }
 
 /** 渐变横坡在闭合处应当转回水平 */
-function checkRoll(pieces: PieceRow[], closure: Closure): Issue[] {
+function checkRoll(pieces: PieceRow[], closure: Closure, joinedPairs: Array<[number, number]>): Issue[] {
   if (!closure.closed || pieces.length < 2) return [];
   const startEntry = pieces[0]!.entry;
   // 数组末件未必是闭环的收口件：尾部追加游离块或重排后，真正回到起点入口的是另一块。
   // 用接合关系找到与起点入口相连的端口，取该处的横坡再判断，避免漏报。
   let rawRoll: number | undefined;
   let bestDistance = PORT_JOIN_DISTANCE;
-  for (const [a, b] of closure.joinedPairs) {
+  for (const [a, b] of joinedPairs) {
     const other = a === 0 ? b : b === 0 ? a : -1;
     const piece = pieces[other];
     if (!piece?.def) continue;

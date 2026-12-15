@@ -64,6 +64,18 @@ describe("结构校验", () => {
     expect(issues).toContainEqual(expect.objectContaining({ code: "not-closed", level: "info" }));
   });
 
+  it("闭合结果里的接合表损坏时校验不抛异常", () => {
+    const layout = buildLayout(rectangle());
+    expect(layout.closure.closed).toBe(true);
+    for (const joinedPairs of [null, undefined, "bad", [null, "x", {}, [1], [1, 2, 3]]]) {
+      const damaged: TrackLayout = {
+        ...layout,
+        closure: { ...layout.closure, joinedPairs: joinedPairs as never },
+      };
+      expect(() => validateLayout(damaged)).not.toThrow();
+    }
+  });
+
   it("非有限坐标不产生 NaN/Infinity 的闭合描述", () => {
     for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       const base = createTrack();
