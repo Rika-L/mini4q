@@ -71,8 +71,9 @@ export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: 
   if (scale === camera.scale) return camera;
   const halfWidth = size.width / 2;
   const halfHeight = size.height / 2;
-  const beforeX = camera.x + (anchor.x - halfWidth) / camera.scale;
-  const beforeY = camera.y + (anchor.y - halfHeight) / camera.scale;
+  const oldScale = camera.scale;
+  const beforeX = camera.x + (anchor.x - halfWidth) / oldScale;
+  const beforeY = camera.y + (anchor.y - halfHeight) / oldScale;
   const next: Camera = { ...camera, scale };
   const afterX = camera.x + (anchor.x - halfWidth) / scale;
   const afterY = camera.y + (anchor.y - halfHeight) / scale;
