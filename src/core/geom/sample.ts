@@ -271,7 +271,10 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
     case "profile": {
       const n = height.samples.length;
       if (n < 2) return 0;
-      const p = t * (n - 1);
+      // 调用方偶尔会传入浮点误差导致的越界比例或非法数值；直接索引会得到 NaN，
+      // 越界外推也会产生超出剖面的高度。与其余剖面类型一致，把比例钳制到 [0,1]。
+      const safeT = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;
+      const p = safeT * (n - 1);
       const i = Math.min(Math.floor(p), n - 2);
       const lower = height.samples[i]!;
       return lower + (height.samples[i + 1]! - lower) * (p - i);

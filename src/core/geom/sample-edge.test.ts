@@ -46,6 +46,13 @@ describe("几何采样边界", () => {
     expect(heightAt({ kind: "drop", height: 150 }, 1, 200)).toBe(-150);
   });
 
+  it("profile 剖面对越界与非有限比例钳制到端点", () => {
+    const profile: HeightSpec = { kind: "profile", samples: [0, 10, 20] };
+    expect(heightAt(profile, -0.1, 0)).toBe(0);
+    expect(heightAt(profile, 1.5, 0)).toBe(20);
+    expect(heightAt(profile, Number.NaN, 0)).toBe(0);
+  });
+
   it("reverseHeightAt 正反向", () => {
     const slope: HeightSpec = { kind: "slope", rise: 100 };
     // reverseHeightAt(slope,t) = heightAt(1-t) - heightAt(1) = -100*t
