@@ -50,4 +50,10 @@ describe("3D 颜色缓存", () => {
     expect(mixColor("#000000", "#ffffff", Number.POSITIVE_INFINITY)).toBe("#000000");
     expect(mixColor("#000000", "#ffffff", 0.5)).toBe(mixColor("#000000", "#ffffff", 0.5000001));
   });
+
+  it("大小写不同的等价颜色共享混色缓存", () => {
+    const expected = mixColor("#000000", "#ffffff", 0.5);
+    expect(mixColor("#000000", "#FFFFFF", 0.5)).toBe(expected);
+    expect(mixColor("#000000", "#FFFFFF", 0.5)).toBe(expected);
+  });
 });
