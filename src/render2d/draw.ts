@@ -163,7 +163,10 @@ export function drawTrack(
     ctx.fillStyle = "rgba(100, 116, 139, 0.7)";
     ctx.textAlign = "right";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText(options.watermark, size.width - 12, size.height - 12);
+    // 视口尺寸可能来自持久化/外部上报；非有限值会让水印落在 NaN 坐标并被 Canvas 静默丢弃。
+    const width = size && Number.isFinite(size.width) ? Math.max(0, size.width) : 0;
+    const height = size && Number.isFinite(size.height) ? Math.max(0, size.height) : 0;
+    ctx.fillText(options.watermark, width - 12, height - 12);
   }
 }
 
