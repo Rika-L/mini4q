@@ -113,7 +113,8 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
   }
   const contentWidth = Math.round(contentW + safePadding * 2);
   // 赛道内容区 + caption 区 + 四周留白；内容区高度明确不含 caption
-  const contentHeight = Math.round(contentH);
+  // 极宽极扁的赛道按宽高比算出的 contentH 可能不足半像素，四舍五入成 0 会导出零高内容区。
+  const contentHeight = Math.max(1, Math.round(contentH));
   const total = contentHeight + captionHeight + safePadding * 2;
   return {
     width: Math.max(1, contentWidth),

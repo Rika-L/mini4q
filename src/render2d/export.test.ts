@@ -111,6 +111,12 @@ describe("导出画布尺寸上限", () => {
     expect(image.height).toBeGreaterThanOrEqual(image.captionHeight + 1);
   });
 
+  it("极宽极扁的赛道仍保留至少一个内容像素高度", () => {
+    const flat = imageLayout({ minX: 0, maxX: 1e9, minY: 0, maxY: 1 }, 1600, 60, true);
+    expect(flat.contentHeight).toBeGreaterThanOrEqual(1);
+    expect(flat.height).toBeGreaterThanOrEqual(flat.captionHeight + 2);
+  });
+
   it("大留白下总高度仍遵守画布上限", () => {
     const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
     const image = imageLayout(bounds, 4000, 1999.5, true);
