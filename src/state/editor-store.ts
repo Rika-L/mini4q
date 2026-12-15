@@ -765,15 +765,17 @@ export const useEditorStore = create<EditorState>()(
         const { track, selection } = get();
         if (track.pieces.length === 0) return;
         const head = selection?.head ?? track.pieces.findIndex((piece) => piece.uid === get().selectedUid);
-        const next = Math.max(0, Math.min(track.pieces.length - 1, (head < 0 ? 0 : head) + delta));
+        const safeHead = clampPieceIndex(head, track.pieces.length);
+        const safeDelta = Number.isFinite(delta) ? Math.round(delta) : 0;
+        const next = clampPieceIndex(safeHead + safeDelta, track.pieces.length);
         set({ selectedUid: track.pieces[next]!.uid, selection: { anchor: next, head: next } });
       },
 
       selectRangeByIndex: (anchor, head) => {
         const { track } = get();
         if (track.pieces.length === 0) return;
-        const safeAnchor = Math.max(0, Math.min(track.pieces.length - 1, Math.round(anchor)));
-        const safeHead = Math.max(0, Math.min(track.pieces.length - 1, Math.round(head)));
+        const safeAnchor = clampPieceIndex(anchor, track.pieces.length);
+        const safeHead = clampPieceIndex(head, track.pieces.length);
         set({
           selectedUid: track.pieces[safeHead]!.uid,
           selection: { anchor: safeAnchor, head: safeHead },
@@ -1236,6 +1238,12 @@ export const useEditorStore = create<EditorState>()(
     },
   ),
 );
+
+/** 把任意数值钳制成给定长度内的合法整数下标，非法值回退到 0。 */
+function clampPieceIndex(value: number, length: number): number {
+  if (!Number.isFinite(value) || length <= 0) return 0;
+  return Math.max(0, Math.min(length - 1, Math.round(value)));
+}
 
 /** 从任意下标集合重建 Selection：取最长的连续段作为 anchor/head，其余放进 extra */
 function selectionFromIndices(indices: readonly number[]): Selection {

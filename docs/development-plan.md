@@ -1,3 +1,4 @@
+- [x] S548. 选择下标钳制共享化并防御非有限值：selectRelative/selectRangeByIndex 直接 round 持久化选区下标，NaN 会让 selectedUid 取到 undefined.uid 抛错；抽出 clampPieceIndex 统一钳制并把 head 先钳制再加步长，33 项多选测试与 tsc 通过。
 - [x] S547. 模拟器快捷键拒绝 Shift：文档声明「不带修饰键」但 mods 只校验 ctrl/meta/alt，Shift+P 仍触发播放切换且会改写大小写；把 shift 纳入修饰键校验并补回归，5 项快捷键测试与 tsc 通过。
 - [x] S546. 速度曲线导出文件名带赛道名：不同赛道导出的 CSV 都叫「速度曲线.csv」，下载目录里互相覆盖无法离线对比；新增 speedCsvFileName 复用 safeFileName 清理并带赛道名，控制栏传入当前赛道，9 项导出测试与 tsc 通过。
 - [x] S545. 速度曲线标记防御非有限索引：事件标记索引来自持久化/导入数据时可能是 NaN，渲染守卫的两个比较都为 false，sparklinePoint 算出 cx=NaN 让 SVG 圆点丢失；标记渲染先校验整数下标，坐标函数对非有限索引/量程回退，22 项曲线测试与 tsc 通过。

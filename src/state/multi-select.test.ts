@@ -526,4 +526,16 @@ describe("全选、轻推与复制", () => {
     useEditorStore.getState().selectRelative(-10);
     expect(useEditorStore.getState().selectedUid).toBe(uids[0]);
   });
+
+  it("非有限的选区下标与步长被钳制，不会取到越界零件", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((p) => p.uid);
+    useEditorStore.setState({ selection: { anchor: Number.NaN, head: Number.NaN } });
+    expect(() => useEditorStore.getState().selectRelative(1)).not.toThrow();
+    expect(useEditorStore.getState().selectedUid).toBe(uids[1]);
+    expect(() => useEditorStore.getState().selectRangeByIndex(Number.POSITIVE_INFINITY, Number.NaN)).not.toThrow();
+    expect(useEditorStore.getState().selectedIndices()).toEqual([0]);
+    expect(() => useEditorStore.getState().selectRelative(Number.NaN)).not.toThrow();
+    expect(useEditorStore.getState().selectedUid).toBe(uids[0]);
+  });
 });
