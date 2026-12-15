@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findCrossingZones } from "./visual-layout";
+import { findCrossingZones, findVisuallyJoinedCliffPorts } from "./visual-layout";
 
 const point = (x: number, y: number, z = 0) => ({ x, y, z });
 
@@ -29,5 +29,25 @@ describe("findCrossingZones", () => {
       },
     ];
     expect(() => findCrossingZones(meshes as never, [])).not.toThrow();
+  });
+});
+
+describe("findVisuallyJoinedCliffPorts", () => {
+  it("损坏的网格项与端口点不会中断断崖视觉连接检测", () => {
+    const badMeshes = [
+      null,
+      undefined,
+      42,
+      { laneIndex: 0, left: [], right: [] },
+      { moduleId: "cliff", laneIndex: 0, left: [], right: [] },
+      { moduleId: "peer", laneIndex: 0, left: null, right: [] },
+      { moduleId: "peer", laneIndex: 1, left: [null], right: [point(0, 0)] },
+    ];
+    const modules = [
+      { id: "cliff", databaseShape: { kind: "cliff" } },
+      { id: "peer", databaseShape: {} },
+    ];
+    expect(() => findVisuallyJoinedCliffPorts(modules as never, badMeshes as never)).not.toThrow();
+    expect(findVisuallyJoinedCliffPorts(modules as never, badMeshes as never)).toEqual(new Set());
   });
 });

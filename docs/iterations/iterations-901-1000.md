@@ -78,3 +78,5 @@
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
 - [x] S979. 姿态四元数容忍畸形状态：stateQuaternion 直接读 state.yaw/pitch/roll，畸形状态容器抛 TypeError；非对象状态回退单位四元数，补 1 项测试、render3d 与 sim3d 409 项测试及 tsc 通过。
 - [x] S980. 当前迭代号忽略溢出编号：latestIterationId 把超长 S 编号解析成 Infinity 使进度页显示畸形迭代号；只接受安全整数编号，补 1 项测试、lib 86 项测试与 tsc 通过。
+- [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
+- [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。

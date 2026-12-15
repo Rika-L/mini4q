@@ -1131,6 +1131,10 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
   const sourceMeshes = meshes || [];
   for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
     const mesh = sourceMeshes[meshIndex]!;
+    // 网格项可能来自损坏的导入赛道；缺模块归属或空点容器会让断崖视觉连接
+    // 分组时抛错或把坏点当成有效端口，整块画布因此无法显示。
+    if (!mesh || typeof mesh !== "object" || typeof mesh.moduleId !== "string") continue;
+    if (!Array.isArray(mesh.left) || !Array.isArray(mesh.right) || !mesh.left.length || !mesh.right.length) continue;
     if (!groups.has(mesh.moduleId)) groups.set(mesh.moduleId, []);
     groups.get(mesh.moduleId)!.push(mesh);
   }
@@ -1149,10 +1153,15 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
     const index = port === "inlet" ? 0 : -1;
     const first = list[0]!.left;
     const last = list[list.length - 1]!.right;
-    return [first[index === 0 ? 0 : first.length - 1], last[index === 0 ? 0 : last.length - 1]];
+    const firstPoint = first[index === 0 ? 0 : first.length - 1];
+    const lastPoint = last[index === 0 ? 0 : last.length - 1];
+    if (!firstPoint || !lastPoint) return null;
+    return [firstPoint, lastPoint];
   };
   const sameEdge = (a: Point[] | null, b: Point[] | null) => {
     if (!a || !b) return false;
+    if (!a[0] || !a[1] || !b[0] || !b[1]
+      || ![a[0], a[1], b[0], b[1]].every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) return false;
     return Math.min(Math.max(distance(a[0]!, b[0]!), distance(a[1]!, b[1]!)), Math.max(distance(a[0]!, b[1]!), distance(a[1]!, b[0]!))) < 0.001;
   };
   const result = new Set<string>();
