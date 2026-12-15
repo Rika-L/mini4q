@@ -136,7 +136,14 @@ export function stepFollowCameraYaw(
   delta: number,
   options: FollowCameraOptions = {},
 ): number {
-  if (!Number.isFinite(delta) || delta < 0) return angleDelta(0, state.yaw);
+  // 状态/采样可能来自损坏的调试快照；非对象容器读取 yaw 会抛错。
+  // 与非法帧间隔一致，保持当前朝向（无有效状态时回退 0）并跳过本帧跟随。
+  const safeState: FollowCameraState = state && typeof state === "object" && !Array.isArray(state)
+    ? state
+    : { yaw: 0, ready: false };
+  if (!Number.isFinite(delta) || delta < 0) return angleDelta(0, safeState.yaw);
+  if (!sample || typeof sample !== "object" || Array.isArray(sample)) return angleDelta(0, safeState.yaw);
+  state = safeState;
   // 调参对象可能来自外部调用；非对象容器按空调参处理，逐字段守卫照常回退默认值。
   const source: FollowCameraOptions = options && typeof options === "object" ? options : {};
   const requestedThreshold = source.teleportThreshold ?? Math.PI / 2;
