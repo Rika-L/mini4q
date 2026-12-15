@@ -122,7 +122,11 @@ export class CorridorGuide {
       if (bucket) bucket.push(index);
       else ends.set(key, [index]);
     };
-    const sceneFaces = Array.isArray(scene.faces) ? scene.faces : [];
+    // 顶层场景可能来自损坏的导入/props；先校验容器再读取面列表，
+    // 畸形输入按无可用面处理，生成空引导而不是抛错中断。
+    const sceneFaces = scene && typeof scene === "object" && !Array.isArray(scene) && Array.isArray(scene.faces)
+      ? scene.faces
+      : [];
     for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
       const face = sceneFaces[faceIndex]!;
       if (!face || typeof face !== "object" || face.type !== "road") continue;
