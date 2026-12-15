@@ -45,4 +45,24 @@ describe("江门 2D 接缝混合", () => {
     })).not.toThrow();
     expect(getImageDataCalls.every((args) => args.every(Number.isFinite))).toBe(true);
   });
+
+  it("端口容器缺失时跳过接缝混合，不让绘制抛 TypeError", () => {
+    const track = {
+      ...createTrack(),
+      pieces: ["start", "straight-full"].map((id, index) => createPiece(id, { uid: `piece-${index}` })),
+    };
+    const layout = buildLayout(track);
+    const first = layout.pieces[0]!;
+    const second = layout.pieces[1]!;
+    const joined = isPortConnected(layout.pieces, 0, "exit") && isPortConnected(layout.pieces, 1, "entry");
+    expect(joined).toBe(true);
+    first.exit = null as never;
+    second.entry = undefined as never;
+    const { ctx } = recordingContext();
+
+    expect(() => drawJiangmenTrack2D(ctx, layout, { scale: 1, x: 0, y: 0 }, { width: 800, height: 600 }, 1, {
+      showGrid: false,
+      colorMode: "height",
+    })).not.toThrow();
+  });
 });
