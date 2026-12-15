@@ -63,4 +63,20 @@ describe("download helpers", () => {
     expect(revoke).toHaveBeenCalledWith("blob:test");
     vi.useRealTimers();
   });
+
+  it("损坏的下载地址与文件名被降级为空字符串", () => {
+    const dom = stubDom();
+    downloadDataUrl(null as never, null as never);
+    expect(dom.link.href).toBe("");
+    expect(dom.link.download).toBe("");
+
+    vi.useFakeTimers();
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:test", revokeObjectURL: vi.fn() });
+    dom.link.download = "unset";
+    downloadBlob(new Blob(["x"]), 42 as never);
+    expect(dom.link.href).toBe("blob:test");
+    expect(dom.link.download).toBe("");
+    vi.runAllTimers();
+    vi.useRealTimers();
+  });
 });
