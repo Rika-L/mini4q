@@ -8,6 +8,15 @@ import { buildTrackLayout, buildTrackModules } from "./adapter";
 import { solveTrackLayoutTS } from "./geometry";
 
 describe("赛道几何求解", () => {
+  it("非法车道数返回 broken 布局而不是抛 RangeError", () => {
+    for (const laneCount of [Number.NaN, -1, 2.5, Number.POSITIVE_INFINITY]) {
+      expect(() => solveTrackLayoutTS({ laneCount, modules: [] })).not.toThrow();
+      const solved = solveTrackLayoutTS({ laneCount, modules: [] });
+      expect(solved.status).toBe("broken");
+      expect(solved.issues).toContainEqual({ code: "invalid-draft", moduleIds: [] });
+    }
+  });
+
   it("45 个零件都能求解出单模块布局", () => {
     for (const def of getCatalog(5)) {
       const modules = buildTrackModules(buildPiecePreviewLayout(def));

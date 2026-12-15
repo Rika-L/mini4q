@@ -163,15 +163,11 @@ export function solveTrackLayoutTS(
   input: { laneCount: number; layoutMode?: string; modules: KLModuleInput[]; customDefinitions?: Record<string, KLCatalogDef> },
 ): KLLayout {
   const laneCount = Number(input.laneCount);
-  const lanes: KLLayout["lanes"][number][] = new Array(laneCount);
-  for (let index = 0; index < laneCount; index++) {
-    lanes[index] = { index, points: [], segments: [] } as unknown as KLLayout["lanes"][number];
-  }
   const layout = {
     status: "open",
     modules: [],
     connections: [],
-    lanes: lanes as unknown as KLLayout["lanes"],
+    lanes: [] as unknown as KLLayout["lanes"],
     meshes: [],
     unmodeledElevation: [],
     totalLengthMm: null,
@@ -186,6 +182,12 @@ export function solveTrackLayoutTS(
     layout.status = "broken";
     return layout;
   }
+  // 车道数已校验为 3/5，此时再分配，避免 NaN/负数在 new Array 处抛 RangeError。
+  const lanes: KLLayout["lanes"][number][] = new Array(laneCount);
+  for (let index = 0; index < laneCount; index++) {
+    lanes[index] = { index, points: [], segments: [] } as unknown as KLLayout["lanes"][number];
+  }
+  layout.lanes = lanes as unknown as KLLayout["lanes"];
   const definitions = { ...catalog, ...(input.customDefinitions ?? {}) };
 
   let totalLength = 0;
