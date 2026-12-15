@@ -1,4 +1,5 @@
 import { TURN_STEP, type FreePose } from "../model/types";
+import { normalizeGridStep } from "../model/grid";
 import { normalizeAngle } from "./math";
 import { PORT_JOIN_DISTANCE, type PieceLayout, type TrackLayout } from "./layout";
 import type { Pose } from "./sample";
@@ -102,7 +103,7 @@ function snapPortBuckets(layout: TrackLayout, index: number): Map<number, Map<nu
 }
 
 export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_GRID): SnapResult {
-  const safeGrid = Number.isFinite(grid) && grid > 0 ? grid : 0;
+  const safeGrid = Number.isFinite(grid) && grid > 0 ? normalizeGridStep(grid) : 0;
   const { index, turn, entry, exit } = input;
   const candidates: SnapCandidate[] = [];
   const hints: SnapTarget[] = [];

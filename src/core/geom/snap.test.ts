@@ -98,6 +98,13 @@ describe("吸附", () => {
     }
   });
 
+  it("非预设网格间距回退到默认预设步长，与全局口径一致", () => {
+    const input = { index: 1, turn: 0, entry: { x: 237, y: 113, heading: 0, z: 0, roll: 0 }, exit: { x: 357, y: 113, heading: 0, z: 0, roll: 0 } };
+    // normalizeGridStep 只认预设步长，非预设值（7/12）与显式传入默认值一致：10cm
+    expect(snapFreePose(layout, input, 7).pose).toEqual(snapFreePose(layout, input, 10).pose);
+    expect(snapFreePose(layout, input, 12).pose).toEqual(snapFreePose(layout, input, 10).pose);
+  });
+
   it("跨网格边界的近邻端口仍然给出吸附提示", () => {
     // 起点出口在 (60, 0)，把入口放在 x=60+17.5：落在另一个网格桶，
     // 但仍在 18cm 提示范围内，空间哈希必须检查相邻桶才不会漏掉提示。
