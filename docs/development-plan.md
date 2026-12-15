@@ -1,4 +1,8 @@
-﻿- [x] S887. 视口偏移忽略非有限值：applyViewportOffset 对非有限 dx/dy 直接累加使平移坐标污染画布；非有限偏移按 0 处理并新增有限坐标校验，补 1 项测试、jiangmen draw-3d-segments 9 项测试与 tsc 通过。
+﻿- [x] S891. 起跑线箭头容忍畸形边界与顶点：startArrow 对空/单点边界直接解引用抛 TypeError，clipRoadToArrow 顶点不足或非有限时产出无效多边形；新增有限性与退化校验并安全返回空箭头，补 2 项测试、jiangmen 1521 项测试与 tsc 通过。
+- [x] S890. 固定视角预览容忍损坏面与标注数据：drawFixedView/plateFaces 遇 null 面、缺失点数组、null 顶点/标注与非有限包围盒抛 TypeError 或产生 NaN 坐标；统一校验容器并安全跳过，补 4 项测试、render3d 174 项与 sim3d 197 项测试及 tsc 通过。
+- [x] S889. 最高车速容忍损坏的恢复状态：恢复状态中 NaN/负 peakSpeed 永久污染统计，改为在下次有效速度采样时按无峰值恢复；补 1 项测试、state 171 项测试与 tsc 通过。
+- [x] S888. 难点标注容忍损坏的赛道统计包围盒：drawChallengeLabels 直接读 layout.stats.bounds，损坏/缺失统计抛 TypeError 中断画布渲染；按无有效包围盒处理并退回相机中心，补 1 项测试、render2d 95 项测试与 tsc 通过。
+- [x] S887. 视口偏移忽略非有限值：applyViewportOffset 对非有限 dx/dy 直接累加使平移坐标污染画布；非有限偏移按 0 处理并新增有限坐标校验，补 1 项测试、jiangmen draw-3d-segments 9 项测试与 tsc 通过。
 - [x] S886. 调参状态忽略畸形参数对象：isParamsModified/modifiedParamKeys 遇 null 等畸形 params 直接读字段抛 TypeError；新增对象类型守卫，畸形输入分别返回 false 与 []，补 2 项测试、sim3d 13 项测试与 tsc 通过。
 - [x] S885. 工厂容忍非对象模板参数：createTrack/createPiece 对 null/非对象模板直接读字段抛 TypeError 中断编辑；非对象模板按空模板降级，补 2 项测试并保留 core 现有语义，补测试与 tsc 通过。
 - [x] S884. 命令面板高亮下标钳制容忍异常长度：clampActiveIndex 对非有限/小数 length 钳制产生 NaN 或越界下标；将 length 归一化为整数并保留边界语义，补 1 项测试、components 16 项测试与 tsc 通过。
