@@ -1,3 +1,7 @@
+- [x] S705. 走廊引导跳过非有限路面：CorridorGuide.buildNodes 未校验路面顶点，NaN/±Infinity 会生成 NaN 航点并污染引导高度/目标选择；构建前校验四顶点各轴有限性，非法路面跳过，补 5 项 sim3d 测试与 tsc 通过。
+- [x] S704. 速度曲线点坐标防御非有限步进：sparklinePoint 未校验横向 step，异常取景/持久化数据会让 SVG 点坐标变 NaN；非有限 step 按 0 处理，补 32 项组件测试与 tsc 通过。
+- [x] S703. 圆弧路径防御非有限参数：writePathPoint 的 arc 分支未校验 radius/angle，NaN/Infinity 会写入采样坐标与切线污染整条赛道；非有限回退零长度，补 12 项几何边界测试与 tsc 通过。
+- [x] S702. 路面取色防御非有限坐标与比例：surfaceColor 的 start 形状遇 NaN/±Infinity 横向比例会因越界索引取到 undefined 抛 TypeError；入口统一规整非有限 z/t 与 peak，补 9 项 jiangmen 取色测试与 tsc 通过。
 - [x] S701. 走廊引导忽略非有限航向：CorridorGuide.targetAhead 在无可用路段方向时回退到调用方传入的 heading，非有限分量会让外推目标变 NaN 并丢失前向引导；回退前校验各轴有限性，非法时等同未传 heading，补 4 项 sim3d 测试与 tsc 通过。
 - [x] S700. 命令面板非有限步长按向下处理：nextEnabledIndex 用 step>=0 判方向，NaN 被误判为反向、高亮跳到上一个可用项；改为仅有限负数才反向，补 13 项组件测试与 tsc 通过。
 - [x] S699. S 形路径防御非有限参数：writePathPoint 的 s 路径分支未校验 length/shift，NaN/±Infinity 会写入采样几何并污染赛道；非有限回退零长度，补 11 项几何边界测试与 tsc 通过。
