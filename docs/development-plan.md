@@ -1,4 +1,5 @@
 ﻿- [x] S938. 高度文案容忍缺失的高度定义：heightLabel 对 null/非对象或未知 kind 的 def.height 直接读 h.kind 抛 TypeError 中断零件库与详情面板渲染；统一按「自定义起伏」降级，补 1 项测试、lib 82 项、storage 18 项测试与 tsc 通过。
+- [x] S935. 零件库筛选容忍损坏的搜索词与索引：groupPiecesByCategory 对非字符串搜索词直接 trim、非数组目录/非 Map 索引直接读取抛 TypeError；统一安全降级，补 1 项测试、组件与 render2d 307 项测试及 tsc 通过。
 - [x] S937. 视觉几何构建容忍空项与畸形数组条目：buildVisualGeometry/buildVisualHighlight 直接解引用 scene 中 null 面/线/支撑抛 TypeError；遍历时跳过非对象项并校验 points 数组，补 2 项测试、render3d 与 sim3d 389 项测试及 tsc 通过。
 - [x] S936. 反接高度计算容忍损坏的高度剖面容器：reverseHeightAt/heightDelta/entryZFromExit 与采样循环直接读 def.height.kind 抛 TypeError，且反接平坦剖面产生 -0；统一容器守卫并规范化正零，补 1 项测试、单文件 24 项、core+state 2346 项测试与 tsc 通过。
 - [x] S934. 换道器视觉忽略畸形宽度与间距：crossoverLanePaths/crossoverSurfaces 对非有限或负数 width/spacing 生成 NaN 坐标；回退默认尺寸并保持缓存键稳定，补 1 项测试、jiangmen 1533 项测试与 tsc 通过。
