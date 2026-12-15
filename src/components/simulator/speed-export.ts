@@ -2,9 +2,9 @@ import type { SpeedMarker } from "@/state/sim-freebody-store";
 
 /** CSV 单元格转义：含逗号/引号/换行时加引号，并阻止表格软件把首字符当公式。 */
 export function escapeCsvCell(value: string): string {
-  const needsQuotes = /[",\r\n]/.test(value);
-  const quoted = needsQuotes ? `"${value.replace(/"/g, '""')}"` : value;
-  return /^[=+\-@\t\r]/.test(quoted) ? `'${quoted}` : quoted;
+  // 公式防护必须先于加引号：否则 "=cmd,x" 加引号后以 " 开头，绕过检测。
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 /**
