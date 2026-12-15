@@ -120,12 +120,15 @@ export class CollisionWorld {
         face.type === "road" ? "road" : face.type === "wall" ? "wall" : null;
       if (!kind) continue;
       if (kind === "road" && face.drivable === false) continue;
-      const sourcePoints = face.points ?? [];
+      const rawPoints: unknown = face.points;
+      if (!Array.isArray(rawPoints)) continue;
+      const sourcePoints = rawPoints;
       const points = new Array<Vec3>(sourcePoints.length);
       let hasFinitePoints = true;
       for (let pointIndex = 0; pointIndex < sourcePoints.length; pointIndex++) {
         const source = sourcePoints[pointIndex]!;
-        if (!Number.isFinite(source.x) || !Number.isFinite(source.y) || !Number.isFinite(source.z)) {
+        if (!source || typeof source !== "object" ||
+            !Number.isFinite(source.x) || !Number.isFinite(source.y) || !Number.isFinite(source.z)) {
           hasFinitePoints = false;
           break;
         }

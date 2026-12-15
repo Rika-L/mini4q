@@ -49,3 +49,28 @@ describe("退化墙面不污染碰撞求解", () => {
     }
   });
 });
+
+describe("畸形墙面数据不中断碰撞世界", () => {
+  it("跳过空顶点与非数组点容器，保留有效面", () => {
+    const valid = [
+      { x: 0, y: 0, z: 0 },
+      { x: 100, y: 0, z: 0 },
+      { x: 100, y: 100, z: 10 },
+      { x: 0, y: 100, z: 10 },
+    ];
+    const scene = {
+      faces: [
+        { type: "wall", moduleId: "null-point", color: "#fff", points: [null, ...valid.slice(1)] },
+        { type: "wall", moduleId: "object-points", color: "#fff", points: { length: 4, 0: valid[0], 1: valid[1], 2: valid[2], 3: valid[3] } },
+        { type: "wall", moduleId: "valid", color: "#fff", points: valid },
+      ],
+      lines: [], ground: [], supports: [], labels: [], difficultyLabels: [], roadPrints: [],
+      bounds: { minX: 0, maxX: 100, minY: 0, maxY: 100 },
+      extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+    } as unknown as KLVisualScene;
+
+    const world = new CollisionWorld(scene);
+    expect(world.triangles.length).toBeGreaterThan(0);
+    expect(new Set(world.triangles.map((triangle) => triangle.uid))).toEqual(new Set(["valid"]));
+  });
+});
