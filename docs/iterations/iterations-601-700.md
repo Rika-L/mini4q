@@ -1,3 +1,5 @@
+- [x] S645. 视觉拾取包围盒忽略非有限点：pickGeometry 求包围盒时混入单个 NaN 坐标会让 Math.min/max 把整块模块折叠成 (0,0)，可见轨道再也点不到；跳过非有限几何点、空几何仍回退原点，补 mock 求解器回归，69 项 render2d 测试与 tsc 通过。
+- [x] S644. 折线距离防御非有限坐标：withinPolylineDistance 信任点与折线坐标，NaN/Infinity 会让投影算出 NaN 并令所有阈值比较失败或误判；入口与每段端点做有限性校验、脏段跳过，补 16 项几何测试与 tsc 通过。
 - [x] S643. 自由视角角度归一化为 +0：normalizeCanvasYaw 取模后 -0 会进入视角状态，序列化成 "-0" 与 0 比较不等造成状态抖动；零值统一返回 +0 并补 10 项视角测试，tsc 通过。
 - [x] S642. 数字横坡拒绝非有限值：rollLabel 对数字型 roll 直接拼字符串，NaN/Infinity 会渲染「横坡 NaN°」等文案，与对象型横坡的防护不一致；非有限数字返回 null 并补 14 项格式测试，tsc 通过。
 - [x] S641. 赛道列表按解析时间排序：sortByNewest 直接 localeCompare 原始 updatedAt 字符串，遇到非 ISO 或损坏时间会按字典序乱排且可能压在有效记录之前；改为 Date.parse 后按数值降序、非法时间沉底并保持原顺序，补 14 项存储测试与 tsc 通过。
