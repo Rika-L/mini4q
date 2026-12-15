@@ -466,3 +466,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S409. 默认调参重置不触发更新：sim-freebody-store 的 resetParams 原先无论参数是否已是默认都写入新对象，唤醒所有订阅者；现在逐项比较，只有存在差异时才重建 params。新增状态引用回归，14 项 store 测试与 tsc 通过。
 - [x] S410. 保存状态同步去重：editor-store 的 markSaved/markUnsaved/markUnsavedButPersisted 原先在状态未变化时也写入新对象，异步保存循环会重复唤醒订阅者；现在先比较 savedSnapshot 与 persisted，仅在真正变化时 set。新增引用回归，54 项编辑器 store 测试与 tsc 通过。
 - [x] S411. 修正带查询参数的静态导出链接：withBasePath 的 isPagePath 此前把 `?`/`#` 之后的内容当作扩展名，导致 `/simulator?x=1` 不加 `.html`；现在只按路径部分判断页面并在查询/锚点前插入 `.html`，资源链接保持原样。新增 3 项断言，6 项路径测试与 tsc 通过。
+- [x] S412. 带查询参数的已前缀链接保持幂等：withBasePath 此前用包含查询串的完整路径判断 basePath 前缀，`/mini4q/simulator?rate=2` 会被误加第二次前缀；现在先拆分 pathname/suffix，判断幂等后再拼接并插入 `.html`。6 项路径测试与 tsc 通过。

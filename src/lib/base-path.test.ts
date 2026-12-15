@@ -42,6 +42,9 @@ describe("withBasePath", () => {
     const withBasePath = await loadWithBasePath();
     expect(withBasePath("/mini4q/simulator.html")).toBe("/mini4q/simulator.html");
     expect(withBasePath("/mini4q/simulator")).toBe("/mini4q/simulator.html");
+    expect(withBasePath("/mini4q/simulator?rate=2")).toBe("/mini4q/simulator.html?rate=2");
+    expect(withBasePath("/mini4q/simulator.html?rate=2")).toBe("/mini4q/simulator.html?rate=2");
+    expect(withBasePath("/mini4q/#top")).toBe("/mini4q/#top");
   });
 
   it("leaves links untouched without a base path", async () => {
