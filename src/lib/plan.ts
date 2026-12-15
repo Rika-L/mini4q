@@ -18,7 +18,10 @@ export interface Plan {
   totalCount: number;
 }
 
-const SECTION_HEADING = "## 开发计划";
+/** 只匹配独占一行的二级标题，避免正文里的 "## 开发计划" 提及或 "### 开发计划" 子标题被误认作章节起点。 */
+const SECTION_HEADING_PATTERN = /^##[ \t]+开发计划[ \t]*(?:#+[ \t]*)?$/;
+/** 下一个二级标题（同样只认独占一行的行），用于截断当前章节。 */
+const NEXT_SECTION_PATTERN = /^##[ \t]/;
 /** 开发计划与迭代日志共用同一行格式，避免两处正则漂移。 */
 const ITEM_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
 
@@ -36,22 +39,17 @@ export function sortIterationFiles(names: string[]): string[] {
 }
 
 export function parsePlan(markdown: string): Plan {
-  const start = markdown.indexOf(SECTION_HEADING);
+  const lines = markdown.split(/\r?\n/);
+  const start = lines.findIndex((line) => SECTION_HEADING_PATTERN.test(line));
   if (start === -1) {
     return { items: [], doneCount: 0, totalCount: 0 };
   }
 
-  const nextHeading = markdown.indexOf("\n## ", start + SECTION_HEADING.length);
-  const section = markdown.slice(
-    start,
-    nextHeading === -1 ? undefined : nextHeading,
-  );
-
   const items: PlanItem[] = [];
   let doneCount = 0;
-  const lines = section.split(/\r?\n/);
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+  for (let lineIndex = start + 1; lineIndex < lines.length; lineIndex++) {
     const line = lines[lineIndex]!;
+    if (NEXT_SECTION_PATTERN.test(line)) break;
     const match = ITEM_PATTERN.exec(line);
     if (!match) continue;
     const done = match[1] === "x";

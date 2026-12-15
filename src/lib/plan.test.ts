@@ -35,6 +35,23 @@ describe("parsePlan", () => {
     expect(plan.items).toHaveLength(1);
     expect(plan.items[0].done).toBe(true);
   });
+
+  it("只认独占一行的二级标题作为章节起点，忽略正文提及与子标题", () => {
+    const misleading = [
+      "正文中提到 ## 开发计划 不算章节起点",
+      "### 开发计划",
+      "- [x] S99. 伪章节里的条目",
+      "## 开发计划   ",
+      "- [x] S0. 真正的第一步",
+      "## 其他章节",
+      "- [ ] S1. 不应计入本章节",
+    ].join("\n");
+    expect(parsePlan(misleading)).toEqual({
+      items: [{ id: "S0", title: "真正的第一步", done: true }],
+      doneCount: 1,
+      totalCount: 1,
+    });
+  });
 });
 
 describe("parseIterations", () => {
