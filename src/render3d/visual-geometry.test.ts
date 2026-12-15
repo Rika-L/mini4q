@@ -202,6 +202,25 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     for (const value of Object.values(geometry.bounds)) expect(value).toBe(0);
   });
 
+  it("非有限 paintLayer 回退为 0 层，不产生无限 renderOrder", () => {
+    const points = [
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 10, z: 0 },
+    ];
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const scene = makeScene({
+        faces: [{ type: "road", color: "#ffffff", paintLayer: bad, points }] as never,
+      });
+      const geometry = buildVisualGeometry(scene);
+      const mesh = geometry.meshes.find((item) => item.key === "faces");
+      expect(mesh, `${bad}`).toBeDefined();
+      expect(Number.isFinite(mesh!.renderOrder!), `${bad}`).toBe(true);
+      expect(Number.isFinite(mesh!.polygonOffsetFactor!), `${bad}`).toBe(true);
+      assertGeometry(geometry);
+    }
+  });
+
   it("原型链同名面类型按未知类型回退到稳定层级", () => {
     const points = [
       { x: 0, y: 0, z: 0 },

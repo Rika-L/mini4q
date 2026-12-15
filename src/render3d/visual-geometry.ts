@@ -480,7 +480,8 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
       if (Number.isFinite(alpha)) dropFaces.opacity = alpha;
       dropFaces.addKlPolygon(points, rgb);
     } else {
-      faceBuilderFor(Number(face.paintLayer) || 0, String(face.type ?? "road")).addKlPolygon(points, rgb);
+      const paintLayer = Number(face.paintLayer);
+      faceBuilderFor(Number.isFinite(paintLayer) ? paintLayer : 0, String(face.type ?? "road")).addKlPolygon(points, rgb);
     }
   }
 
