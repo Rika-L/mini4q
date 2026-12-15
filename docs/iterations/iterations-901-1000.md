@@ -93,3 +93,5 @@
 - [x] S993. 可视几何容忍畸形场景：buildVisualGeometry 对 null/基本类型场景读 ground 或作 WeakMap 键抛 TypeError，中断三个渲染入口；非对象回退共享空几何，补 1 项测试、render3d 与 sim3d 417 项测试及 tsc 通过。
 - [x] S995. 难点标注忽略非有限路面点：layoutDifficultyLabels 累计 NaN 路面坐标污染标注中心与候选代价，标签被丢到画布角落；过滤非有限点并按有效点数跳过坏多边形，补 1 项测试、jiangmen 1537 项测试与 tsc 通过。
 - [x] S994. 拖拽起点容忍非有限指针坐标：beginDrag 未校验 world 的 x/y，NaN/Infinity 污染 drag.origin 与落盘 free 位姿；非法按下直接拒绝，补 1 项测试、core+state 2363 项测试与 tsc 通过。
+- [x] S996. 多选统计容忍损坏的选区容器：computeSelectionStats 对畸形 indices/pieces 遍历取下标抛 TypeError 中断统计卡片；非法容器返回零值统计，补 1 项测试、组件与 render2d 324 项测试及 tsc 通过。
+- [x] S999. 跨层排序容忍损坏交截面：orderCrossingFaces 对 null 面点容器或非有限坐标读 length/.x 抛错或混入 NaN 区域；跳过坏面与坏点，补 2 项测试、jiangmen 1538 项测试与 tsc 通过。
