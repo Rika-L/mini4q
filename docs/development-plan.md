@@ -1,3 +1,4 @@
+- [x] S698. 地面采样忽略非法目标高度：CollisionWorld.sampleGround 的 preferredY 为 NaN/±Infinity 时所有候选层评分变 NaN、重叠桥面/路面采样全部失败并误判离地；非有限时退化为最近可达层选择，补 62 项物理测试与 tsc 通过。
 - [x] S697. 选区圈长累加防御溢出：computeSelectionStats 累加单项有限但极大的圈长会溢出为 Infinity，选区统计文案失真；累加后校验有限性、溢出钳到 MAX_VALUE，补 8 项组件测试与 tsc 通过。
 - [x] S696. 横坡插值防御非有限角度：rollAt/rollDelta 对数值型横坡及渐变端点未做有限性校验，NaN/±Infinity 会插值进采样几何、污染路面坐标与朝向；非有限按水平 0 处理，补 10 项几何边界测试与 tsc 通过。
 - [x] S695. 插值渲染姿态防御非有限朝向：writeRenderPose 逐轴插值 yaw/pitch/roll 未校验有限性，任一姿态 NaN/±Infinity 会让四元变 NaN、车体消失；逐轴取有限值、双端非法回退 0，补 15 项 sim3d 测试与 tsc 通过。
