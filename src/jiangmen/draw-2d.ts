@@ -10,6 +10,7 @@ import { roadPrintLabelsFor, roadPrintFaces } from "./road-print";
 import { difficultyLabelModules } from "./scene";
 import { difficultyLabelText, findVisuallyJoinedCliffPorts } from "./visual-layout";
 import { surfaceColors } from "./surface-colors";
+import { appendReversed } from "./polygon-path";
 import type {
   KLCatalogDef,
   KLDragPreview,
@@ -60,14 +61,6 @@ const EMPTY_BOXES: Box[] = [];
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
-}
-
-/** 正序拼接 first 与逆序拼接 second，省去 second.slice().reverse() 的中间数组。 */
-function appendReversed<T>(first: T[], second: T[]): T[] {
-  const result: T[] = new Array(first.length + second.length);
-  for (let i = 0; i < first.length; i++) result[i] = first[i]!;
-  for (let i = 0; i < second.length; i++) result[first.length + i] = second[second.length - 1 - i]!;
-  return result;
 }
 
 export function createCanvasTransform(

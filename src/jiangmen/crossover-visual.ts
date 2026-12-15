@@ -1,3 +1,5 @@
+import { appendReversed } from "./polygon-path";
+
 /** A point on a lane boundary, in scene units. */
 export interface CrossoverPoint {
   x: number;
@@ -11,14 +13,6 @@ export interface CrossoverSurface {
 }
 
 const SAMPLE_COUNT = 41;
-
-/** 正序拼接 first 与逆序拼接 second，省去 second.slice().reverse() 的中间数组。 */
-function appendReversed(first: CrossoverPoint[], second: CrossoverPoint[]): CrossoverPoint[] {
-  const result: CrossoverPoint[] = new Array(first.length + second.length);
-  for (let i = 0; i < first.length; i++) result[i] = first[i]!;
-  for (let i = 0; i < second.length; i++) result[first.length + i] = second[second.length - 1 - i]!;
-  return result;
-}
 
 /** Ease a lane from one vertical offset to another across the full width. */
 function laneCurve(startY: number, endY: number, width: number): CrossoverPoint[] {
