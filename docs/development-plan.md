@@ -1,3 +1,4 @@
+- [x] S771. 非法模块转角统一按零处理：buildLayout/edit/auto-align 三处直接使用 piece.turn，损坏数据的 undefined/NaN/±Infinity 会让航向变 NaN 污染采样与布局；非有限转角回退 0，补布局与编辑回归测试、core 2133 项测试与 tsc 通过。
 - [x] S770. 按实际内容判断赛道草稿差异：hasDraftChanges 仅比 id/名称/时间戳/模块数，模块形状变化但字段一致时未保存草稿被误判无变化而丢弃；改为逐块比较全部编辑字段并纳入轨数，补 2 项回归测试、editor 94 项测试与 tsc 通过。
 - [x] S769. 多选高亮按模块单独保留拱形配色：buildTrackMeshUncached 用「选中集合是否含拱形模块」统一决定保留调色，普通模块与拱形同选时丢失蓝色高亮；改为逐面按所属模块判断，补 1 项测试、render3d/sim3d 326 项测试与 tsc 通过。
 - [x] S768. 导出画布保留图注最小宽度：imageLayout 允许极小宽度生成 1px 画布，但图注至少 120px、水印预留 190px 必然重叠溢出；safeImageSize 把有限宽度钳到 [200,4000]，补 1 项导出测试、render2d 85 项测试与 tsc 通过。
