@@ -81,3 +81,7 @@
 - [x] S881. 空赛道统计沿用归一化轨道宽度：computeStats 用原始 track.rails 取宽度，非法轨数时空赛道 bounds/footprint 出现 undefined；改为使用 buildLayout 已归一化的 width，补 1 项测试、core layout-stats 9 项测试与 tsc 通过。
 - [x] S882. 缓存键编码容忍畸形 uid：encodeCanvasStaticKey 对 null/非字符串 uid 读 length 抛错中断 Canvas 渲染；新增 encodeUid 将非字符串编码为占位桶并保留合法 uid 原编码，补 1 项测试、render3d 365 项测试与 tsc 通过。
 - [x] S883. 路径与高度顶点逐项校验：solveTrackLayoutTS 只校验 localPath/elevation 为数组，数组内 null/非有限顶点在 resolvePath 插值时抛错；逐项校验有限坐标，损坏按不支持模块降级，补 1 项测试、jiangmen geometry 9 项测试与 tsc 通过。
+- [x] S884. 命令面板高亮下标钳制容忍异常长度：clampActiveIndex 对非有限/小数 length 钳制产生 NaN 或越界下标；将 length 归一化为整数并保留边界语义，补 1 项测试、components 16 项测试与 tsc 通过。
+- [x] S885. 工厂容忍非对象模板参数：createTrack/createPiece 对 null/非对象模板直接读字段抛 TypeError 中断编辑；非对象模板按空模板降级，补 2 项测试并保留 core 现有语义，补测试与 tsc 通过。
+- [x] S886. 调参状态忽略畸形参数对象：isParamsModified/modifiedParamKeys 遇 null 等畸形 params 直接读字段抛 TypeError；新增对象类型守卫，畸形输入分别返回 false 与 []，补 2 项测试、sim3d 13 项测试与 tsc 通过。
+- [x] S887. 视口偏移忽略非有限值：applyViewportOffset 对非有限 dx/dy 直接累加使平移坐标污染画布；非有限偏移按 0 处理并新增有限坐标校验，补 1 项测试、jiangmen draw-3d-segments 9 项测试与 tsc 通过。
