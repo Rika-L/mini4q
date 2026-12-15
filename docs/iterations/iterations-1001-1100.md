@@ -30,4 +30,8 @@
 - [x] S1031. 平移自动转向弯道时固定解析镜像：translatePieces 把 autoTurn 弯道转自由模块只清标记不写回解析 flip，弯道形状翻转且出口偏离预览；写死 laidOut.flip 再退出 autoTurn，补 1 项测试、core+state 2374 项测试与 tsc 通过。
 - [x] S1032. 透明面始终最后绘制：排序先比 renderOrder 再比透明度使透明断崖面被后画的高层不透明接缝面覆盖；改为先按 transparentRank 分组再比层级与深度，补 1 项测试、render3d 与 sim3d 431 项测试及 tsc 通过。
 - [x] S1033. 20 度坡道分类与家族识别保持一致：angleFamilyFromCatalogId 认 slope-20 为 20 度家族，但 isAngleSlopeCatalogId 漏掉该 id 使坡面渐变与坡道衔接失效；坡度分类正则补 20，补 2 项测试、jiangmen 1543 项测试与 tsc 通过。
+- [x] S1034. 离开画布时取消挂起的悬停帧：悬停命中按帧合并，pointerleave 清空高亮后挂起帧仍用旧坐标回调把高亮设回；离开时取消 rAF、清待处理点，补 3 项测试、组件 222 项测试与 tsc 通过。
+- [x] S1035. 拖拽吸附使用当前网格步长：moveDrag 调 snapFreePose 未传 grid 使工具栏设置的 gridStep 对无端口落点无效、总按默认 5cm 规整；传入 get().gridStep，补 1 项测试、core+state 2375 项测试与 tsc 通过。
+- [x] S1036. 高处赛道初始取景完整入画：初始相机只按 X/Z 占地算距离且随 maxY 抬高，高坡/拱桥顶部被裁出画面；把高度计入取景半径并同步后撤相机，补 3 项测试、render3d 与 sim3d 433 项测试及 tsc 通过。
+- [x] S1037. 20 度坡道同样提示反接用法：pairingHint 的坡度正则只覆盖 30/45/60，slope-20 缺反接提示；正则补 20 与 ramp-half 一致，补 1 项测试、lib 91 项测试与 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。
