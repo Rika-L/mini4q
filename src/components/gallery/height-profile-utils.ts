@@ -24,9 +24,11 @@ export function heightProfileGeometry(def: PieceDef): HeightProfileGeometry {
   let max = 0;
   for (let index = 0; index <= PROFILE_STEPS; index++) {
     const value = heightAt(def.height, index / PROFILE_STEPS, 0);
-    values[index] = value;
-    if (value < min) min = value;
-    if (value > max) max = value;
+    // 自定义起伏数据含 NaN 时回退到地面，避免 toY 产出 "NaN" 污染整条 polyline。
+    const safeValue = Number.isFinite(value) ? value : 0;
+    values[index] = safeValue;
+    if (safeValue < min) min = safeValue;
+    if (safeValue > max) max = safeValue;
   }
   const range = Math.max(1, max - min);
   const toY = (value: number) => PROFILE_BASELINE_Y - ((value - min) / range) * PROFILE_AMPLITUDE;

@@ -40,4 +40,10 @@ describe("heightProfileGeometry", () => {
     expect(result.points.split(" ")).toHaveLength(PROFILE_STEPS + 1);
     expect(result.groundY).toBeLessThanOrEqual(PROFILE_HEIGHT);
   });
+
+  it("自定义起伏里的非有限采样回退到地面，不产出 NaN 坐标", () => {
+    const result = heightProfileGeometry(def({ kind: "profile", samples: [0, Number.NaN, 50] }));
+    expect(result.points).not.toContain("NaN");
+    expect(Number.isFinite(result.groundY)).toBe(true);
+  });
 });
