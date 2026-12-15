@@ -1,3 +1,4 @@
+- [x] S567. 系统分享能力探测防异常：saveTrackImage 直接在条件里调 navigator.canShare，部分 WebView 实现会抛异常而非返回 false，导致整张图片保存失败；抽出 canShareFiles 吞掉探测异常退化到下载路径，3 项分享测试与 tsc 通过。
 - [x] S566. 物理参数钳制防御未知键：clampPhysicsParam 是导出函数，运行时经 JSON/as 强转传入未知 key 时 PHYSICS_PARAM_LIMITS[key] 为 undefined，解构范围会抛错中断调参；加 hasOwnProperty 防御并返回 null，33 项参数/状态测试与 tsc 通过。
 - [x] S565. 事件标签单一数据源：EVENT_LABEL 与 MARKER_LEGEND 各写一份事件中文名，S562 改统计处后日志处仍可能漂移；从 MARKER_LEGEND 派生 EVENT_LABEL，图例与事件日志共用同一标签，tsc 与 31 项模拟器测试通过。
 - [x] S564. 零件搜索索引口径合一：零件库与图鉴各写一份 Map<id, pieceSearchText> 索引，搜索关键词规则改一处另一处不同步；抽取 pieceSearchIndex 到 piece-format 供两处委托并补回归，19 项格式化/筛选测试与 tsc 通过。
