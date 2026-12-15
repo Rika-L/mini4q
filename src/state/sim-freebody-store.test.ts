@@ -50,6 +50,18 @@ describe("free body sim store", () => {
     expect(store.getState()).toBe(before);
   });
 
+  it("setLane 忽略非有限车道", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.getState().setLane(2);
+    const before = store.getState();
+    for (const lane of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      store.getState().setLane(lane);
+    }
+    expect(store.getState()).toBe(before);
+    expect(store.getState().lane).toBe(2);
+  });
+
   it("advance 忽略非有限与负时间步", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();

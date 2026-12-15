@@ -97,6 +97,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   setRate: (rate) => set((state) => state.rate === rate ? state : { rate }),
   setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
   setLane: (lane) => set((state) => {
+    if (!Number.isFinite(lane)) return state;
     const next = Math.max(0, Math.min(4, Math.round(lane)));
     return state.lane === next ? state : { lane: next };
   }),
