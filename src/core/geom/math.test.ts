@@ -40,6 +40,12 @@ describe("角度归一化到 (-180, 180]", () => {
       expect(normalizeAngle(deg)).toBe(0);
     }
   });
+
+  it("整圈折叠返回正零而非负零，避免序列化与比较漂移", () => {
+    for (const deg of [-360, -720, 360 * 1000]) {
+      expect(Object.is(normalizeAngle(deg), 0)).toBe(true);
+    }
+  });
 });
 
 describe("向量旋转", () => {
