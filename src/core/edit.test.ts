@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, insertPiece, removePiece, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
+import { clearTrack, insertPiece, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
@@ -87,6 +87,51 @@ describe("removePiece", () => {
     const track = build("straight-full", "straight-full");
     const result = removePiece(track, track.pieces[2].uid, context);
     expect(result.pieces[1].free).toBeUndefined();
+  });
+});
+
+describe("removePieces", () => {
+  it("非连续多选删除后，夹在两个被删模块之间的模块留在原地", () => {
+    const track = build("straight-full", "straight-full", "straight-full", "straight-full");
+    const before = buildLayout(track).pieces.map((piece) => piece.entry);
+    const survivor = track.pieces[2]!;
+    const result = removePieces(track, new Set([track.pieces[1]!.uid, track.pieces[3]!.uid]), context);
+    const after = buildLayout(result).pieces;
+    const pinned = after.find((piece) => piece.piece.uid === survivor.uid)!;
+    expect(pinned.entry.x).toBeCloseTo(before[2]!.x, 6);
+    expect(pinned.entry.y).toBeCloseTo(before[2]!.y, 6);
+    expect(pinned.entry.heading).toBeCloseTo(before[2]!.heading, 6);
+    expect(pinned.piece.free).toBeDefined();
+    expect(result.updatedAt).toBe(NOW.toISOString());
+  });
+
+  it("删除首件与中间模块后，原先的第二个模块仍留在原地", () => {
+    const track = build("straight-full", "straight-full", "straight-full");
+    const before = buildLayout(track).pieces.map((piece) => piece.entry);
+    const survivor = track.pieces[1]!;
+    const result = removePieces(track, new Set([track.pieces[0]!.uid, track.pieces[2]!.uid]), context);
+    const after = buildLayout(result).pieces;
+    const pinned = after.find((piece) => piece.piece.uid === survivor.uid)!;
+    expect(pinned.entry.x).toBeCloseTo(before[1]!.x, 6);
+    expect(pinned.entry.y).toBeCloseTo(before[1]!.y, 6);
+  });
+
+  it("连续多选删除仍只固定选区之后的第一个模块", () => {
+    const track = build("straight-full", "straight-full", "straight-full");
+    const before = buildLayout(track).pieces.map((piece) => piece.entry);
+    const result = removePieces(track, new Set([track.pieces[1]!.uid, track.pieces[2]!.uid]), context);
+    expect(result.pieces).toHaveLength(2);
+    expect(result.pieces[0]!.free).toBeUndefined();
+    expect(result.pieces[1]!.free).toBeDefined();
+    const after = buildLayout(result).pieces;
+    expect(after[0]!.entry.x).toBeCloseTo(before[0]!.x, 6);
+    expect(after[1]!.entry.x).toBeCloseTo(before[3]!.x, 6);
+  });
+
+  it("空选区或不存在的 uid 原样返回赛道", () => {
+    const track = build("straight-full");
+    expect(removePieces(track, new Set(), context)).toBe(track);
+    expect(removePieces(track, new Set(["no-such-uid"]), context)).toBe(track);
   });
 });
 

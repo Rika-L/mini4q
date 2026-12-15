@@ -106,27 +106,32 @@ export function removePiece(track: Track, uid: string, context: EditContext = {}
  */
 export function removePieces(track: Track, uids: ReadonlySet<string>, context: EditContext = {}): Track {
   if (uids.size === 0) return track;
-  let lastIndex = -1;
+  let removed = 0;
   for (let index = 0; index < track.pieces.length; index++) {
-    if (uids.has(track.pieces[index]!.uid)) lastIndex = index;
+    if (uids.has(track.pieces[index]!.uid)) removed++;
   }
-  if (lastIndex < 0) return track;
-  // 只需固定选区后紧邻的一个模块：它原本接在被删模块上
-  const following = buildLayout(track).pieces[lastIndex + 1];
+  if (removed === 0) return track;
+  const laidOut = buildLayout(track).pieces;
   const pieces = track.pieces.filter((piece) => !uids.has(piece.uid));
-  if (following && !following.piece.free && !uids.has(following.piece.uid)) {
-    const at = pieces.findIndex((piece) => piece.uid === following.piece.uid);
-    const piece = pieces[at];
-    if (piece) {
-      pieces[at] = {
-        ...piece,
-        free: {
-          x: following.entry.x,
-          y: following.entry.y,
-          heading: normalizeAngle(following.entry.heading - (piece.turn ?? 0)),
-        },
-      };
-    }
+  const laidOutByUid = new Map(laidOut.map((row) => [row.piece.uid, row]));
+  const pinned = new Set<string>();
+  for (let index = 0; index < track.pieces.length; index++) {
+    if (!uids.has(track.pieces[index]!.uid)) continue;
+    const successor = laidOut[index + 1];
+    if (successor && !successor.piece.free && !uids.has(successor.piece.uid)) pinned.add(successor.piece.uid);
+  }
+  for (let index = 0; index < pieces.length; index++) {
+    const piece = pieces[index]!;
+    if (!pinned.has(piece.uid)) continue;
+    const laidOutPiece = laidOutByUid.get(piece.uid)!;
+    pieces[index] = {
+      ...piece,
+      free: {
+        x: laidOutPiece.entry.x,
+        y: laidOutPiece.entry.y,
+        heading: normalizeAngle(laidOutPiece.entry.heading - (piece.turn ?? 0)),
+      },
+    };
   }
   return commit(track, pieces, context.now);
 }
