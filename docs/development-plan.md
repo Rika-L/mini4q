@@ -557,3 +557,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S498. 跟随相机角速度上限防御非法值：stepFollowCameraYaw 信任 options.maxYawRate，NaN/负数会让 clamp 的 min>max 返回反向边界、朝向突变；现在非法值回退默认 8 rad/s，25 项相机跟随测试与 tsc 通过。
 - [x] S499. 跟随相机传送阈值防御非法值：stepFollowCameraYaw 信任 options.teleportThreshold，负数会让每帧都判定为传送导致朝向硬跳、NaN 则永不传送；现在非法值回退默认 90°，26 项相机跟随测试与 tsc 通过。
 - [x] S500. 导出截断不拆散 emoji：truncateToWidth 按 UTF-16 码元二分截断，赛道名含 emoji 时可能把代理对切成半个高代理，导出说明出现乱码；现在截断后回退到完整字符边界，4 项截断测试与 tsc 通过。
+- [x] S501. 下载链接挂载失败也清理：clickDownloadLink 在 try 之外 appendChild，DOM 异常时临时 <a> 不会 remove；现在挂载一并纳入 try/finally，与复制回退的清理口径一致，4 项下载测试与 tsc 通过。

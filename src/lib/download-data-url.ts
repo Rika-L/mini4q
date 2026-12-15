@@ -8,8 +8,8 @@ export function downloadDataUrl(dataUrl: string, fileName: string): void {
 
 /** 触发一次链接下载并确保临时节点从 DOM 移除。 */
 function clickDownloadLink(link: HTMLAnchorElement): void {
-  document.body.appendChild(link);
   try {
+    document.body.appendChild(link);
     link.click();
   } finally {
     link.remove();
