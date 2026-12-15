@@ -28,6 +28,16 @@ describe("free body sim store", () => {
     expect(store.getState().params).toBe(before);
   });
 
+  it("ignores prototype-chain keys in physics parameter patches", () => {
+    const store = useFreeBodySimStore;
+    store.getState().resetParams();
+    const before = store.getState().params;
+    for (const key of ["__proto__", "constructor", "toString"]) {
+      store.getState().setParams({ [key]: 5 } as never);
+    }
+    expect(store.getState().params).toBe(before);
+  });
+
   it("setParams 无有效变化时保留参数引用，避免唤醒订阅者", () => {
     const store = useFreeBodySimStore;
     store.getState().resetParams();
