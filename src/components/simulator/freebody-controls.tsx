@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { copyText } from "@/lib/copy-text";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
+import { MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
@@ -35,21 +36,11 @@ const MARKER_LEGEND: Array<{ type: keyof typeof MARKER_COLORS; label: string }> 
 function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
   const height = 32;
-  if (samples.length < 2) {
+  if (samples.length < MIN_SPARKLINE_SAMPLES) {
     return <div className="mt-1.5 h-8 rounded bg-secondary/40" role="img" aria-label="速度曲线采样中" />;
   }
-  // 量程设下限，避免低速时把少量采样放大成剧烈波动，误导对车速的判断。
-  let max = 20;
-  for (const value of samples) if (value > max) max = value;
-  const step = width / (samples.length - 1);
-  const maxIndex = samples.length - 1;
-  const segments = new Array<string>(samples.length);
-  for (let index = 0; index < samples.length; index++) {
-    const x = index * step;
-    const y = height - (samples[index]! / max) * (height - 2) - 1;
-    segments[index] = `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
-  }
-  const path = segments.join(" ");
+  const { max, step, maxIndex } = sparklineScale(samples, width);
+  const path = sparklinePath(samples, width, height, { max, step });
   return (
     <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
       role="img" aria-label="最近速度曲线">
@@ -59,8 +50,7 @@ function SpeedSparkline({ samples, markers }: { samples: number[]; markers: Spee
         const color = MARKER_COLORS[marker.type];
         if (!color) return null;
         const value = samples[marker.index]!;
-        const x = marker.index * step;
-        const y = height - (value / max) * (height - 2) - 1;
+        const { x, y } = sparklinePoint(marker.index, value, height, max, step);
         return <circle key={`${marker.index}-${marker.type}-${index}`} cx={x} cy={y} r={2} fill={color} vectorEffect="non-scaling-stroke" />;
       })}
     </svg>
@@ -158,6 +148,11 @@ export function FreeBodyControls() {
         </span>
       </div>
       <SpeedSparkline samples={speedHistory} markers={speedMarkers} />
+      {speedHistory.length > 0 && (
+        <div className="mt-0.5 text-right text-[10px] tabular-nums text-muted-foreground">
+          窗口峰值 {peakSpeed(speedHistory).toFixed(1)} km/h
+        </div>
+      )}
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground" aria-label="速度曲线事件图例">
         {MARKER_LEGEND.map((item) => (
           <span key={item.type} className="inline-flex items-center gap-1">

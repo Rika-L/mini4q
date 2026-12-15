@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX } from "./speed-sparkline";
+
+describe("speed sparkline helpers", () => {
+  it("keeps a minimum axis range at low speed and grows for fast samples", () => {
+    expect(sparklineScale([1, 2], 320).max).toBe(SPARKLINE_MIN_MAX);
+    expect(sparklineScale([1, 42], 320).max).toBe(42);
+  });
+
+  it("shares one scale between the path and event markers", () => {
+    const samples = [10, 30, 20];
+    const scale = sparklineScale(samples, 320);
+    const path = sparklinePath(samples, 320, 32, scale);
+    const point = sparklinePoint(2, samples[2]!, 32, scale.max, scale.step);
+    expect(path).toBe("M0.0 21.0 L160.0 1.0 L320.0 11.0");
+    expect(point.x).toBe(320);
+    expect(point.y).toBeCloseTo(11, 6);
+  });
+
+  it("ignores negative samples when reporting the window peak", () => {
+    expect(peakSpeed([])).toBe(0);
+    expect(peakSpeed([-5, 12, 7])).toBe(12);
+    expect(MIN_SPARKLINE_SAMPLES).toBe(2);
+  });
+});
