@@ -83,7 +83,13 @@ export class CorridorGuide {
         bestIndex = index;
       }
     }
-    if (bestDistance > SEARCH_RADIUS_SQ) {
+    // A nearby lower-deck waypoint can win inside the cursor window while the
+    // car is physically on the upper deck of an overlapping changer. The
+    // correct upper waypoint may sit just past the window, so a height
+    // mismatch must trigger the same full scan targetAhead() uses before we
+    // hand this layer guess to ground sampling.
+    const heightMismatch = Math.abs(this.waypoints[bestIndex]!.y - position.y) > 0.3;
+    if (bestDistance > SEARCH_RADIUS_SQ || heightMismatch) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
         const point = this.waypoints[index]!;
