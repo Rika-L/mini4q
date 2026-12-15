@@ -58,35 +58,45 @@ const fixedViewCache = new WeakMap<TrackFaces, FixedViewCache>();
 function cachedFixedView(track: TrackFaces): FixedViewCache {
   const cached = fixedViewCache.get(track);
   if (cached) return cached;
-  const plate = plateFaces(track.bounds);
-  const projected: Projected[][] = new Array(plate.length + track.faces.length);
+  const faces: readonly Face[] = Array.isArray(track.faces) ? track.faces : [];
+  const plate = plateFaces(track.bounds ?? EMPTY_BOUNDS);
+  const projected: Projected[][] = new Array(plate.length + faces.length);
   let index = 0;
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
   let maxY = -Infinity;
-  const projectFaces = (faces: Face[]) => {
+  const projectFaces = (faces: readonly Face[]) => {
     for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
       const face = faces[faceIndex]!;
-      const source = face.points;
-      const points: Projected[] = new Array(source.length);
+      // 面可能来自导入/调试数据：null 面、缺失或非数组 points 不能让整个预览抛错。
+      const source: unknown = face && typeof face === "object" ? face.points : null;
+      if (!Array.isArray(source)) {
+        projected[index++] = [];
+        continue;
+      }
+      const points: Projected[] = [];
       for (let pointIndex = 0; pointIndex < source.length; pointIndex++) {
-        const point = project(source[pointIndex]!);
-        points[pointIndex] = point;
-        if (point.x < minX) minX = point.x;
-        if (point.x > maxX) maxX = point.x;
-        if (point.y < minY) minY = point.y;
-        if (point.y > maxY) maxY = point.y;
+        const point = source[pointIndex] as Vec3 | undefined;
+        if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || !Number.isFinite(point[2])) continue;
+        const projectedPoint = project(point);
+        points.push(projectedPoint);
+        const pointX = projectedPoint.x;
+        const pointY = projectedPoint.y;
+        if (pointX < minX) minX = pointX;
+        if (pointX > maxX) maxX = pointX;
+        if (pointY < minY) minY = pointY;
+        if (pointY > maxY) maxY = pointY;
       }
       projected[index++] = points;
     }
   };
   projectFaces(plate);
-  projectFaces(track.faces);
+  projectFaces(faces);
   const built: FixedViewCache = {
     plate,
     projected,
-    order: sortFaces(track.faces),
+    order: sortFaces(faces),
     minX,
     maxX,
     minY,
@@ -99,6 +109,8 @@ function cachedFixedView(track: TrackFaces): FixedViewCache {
 /** 相机的水平朝向（three.js 坐标的 x、z 分量）：地台侧面朝向这一侧时才可见 */
 const TOWARD_CAMERA: [number, number] = [Math.sin(YAW), Math.cos(YAW)];
 
+const EMPTY_BOUNDS: FaceBounds = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 };
+
 export interface Viewport {
   width: number;
   height: number;
@@ -109,10 +121,13 @@ export interface Viewport {
 export function plateFaces(bounds: FaceBounds): Face[] {
   const top = -ROAD_THICKNESS;
   const bottom = top - PLATE_THICKNESS;
-  const x0 = bounds.minX - PLATE_MARGIN;
-  const x1 = bounds.maxX + PLATE_MARGIN;
-  const z0 = bounds.minZ - PLATE_MARGIN;
-  const z1 = bounds.maxZ + PLATE_MARGIN;
+  // 包围盒可能来自损坏的导入数据；非有限值会让地台顶点变成 NaN/Infinity，
+  // 进而污染取景。回退到 0，保持地台尺寸有限且与正常数据的中心一致。
+  const finiteBound = (value: number): number => Number.isFinite(value) ? value : 0;
+  const x0 = finiteBound(bounds.minX) - PLATE_MARGIN;
+  const x1 = finiteBound(bounds.maxX) + PLATE_MARGIN;
+  const z0 = finiteBound(bounds.minZ) - PLATE_MARGIN;
+  const z1 = finiteBound(bounds.maxZ) + PLATE_MARGIN;
   const faces: Face[] = [
     { type: "base", color: PLATE_RIM, pieceUid: "", points: [[x0, top, z0], [x1, top, z0], [x1, top, z1], [x0, top, z1]] },
   ];
@@ -170,6 +185,8 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
   ctx.textBaseline = "middle";
   for (let index = 0; index < labels.length; index++) {
     const label = labels[index]!;
+    // 标注项可能来自损坏的导入数据；null 项不能中断其余标注的绘制。
+    if (!label || typeof label !== "object") continue;
     const anchor = label.anchor;
     if (!Array.isArray(anchor) || anchor.length < 3 || !anchor.every((coordinate) => Number.isFinite(coordinate))) continue;
     const base = toScreen(project(anchor));
@@ -220,7 +237,8 @@ export function drawFixedView(
   ctx.setTransform(safeDpr, 0, 0, safeDpr, 0, 0);
   ctx.fillStyle = SCENE_BACKGROUND;
   ctx.fillRect(0, 0, width, height);
-  if (track.faces.length === 0) return;
+  const faces: readonly Face[] = Array.isArray(track.faces) ? track.faces : [];
+  if (faces.length === 0) return;
 
   // 地台先画：它在最低处，任何赛道面都在它上方，不会遮挡赛道
   const { plate, projected, order, minX, maxX, minY, maxY } = cachedFixedView(track);
@@ -237,17 +255,18 @@ export function drawFixedView(
 
   // 选中的模块：路面染上高亮色；分层零件（彩虹换道器）保留原本的配色，只轻微提亮
   const { selectedUid } = options;
-  const selectedHasArch = selectedUid !== null && track.archUids.has(selectedUid);
+  const selectedHasArch = selectedUid !== null && track.archUids instanceof Set && track.archUids.has(selectedUid);
   const plateCount = plate.length;
   let batchColor: string | null = null;
   for (let orderIndex = 0; orderIndex < order.length; orderIndex++) {
     const index = order[orderIndex]!;
-    const face = track.faces[index]!;
+    const face = faces[index]!;
+    const points = projected[plateCount + index]!;
+    // 导入/损坏面的投影点缺失或非有限时不能参与批量 path；否则提前换色会丢掉上一批已累积的面。
+    if (points.length < 3 || !points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) continue;
+    if (!face || typeof face !== "object") continue;
     const isSelected = face.pieceUid === selectedUid && face.type === "road";
     const color = isSelected ? selectColor(face.color, selectedHasArch ? 0.08 : 0.6) : face.color;
-    const points = projected[plateCount + index]!;
-    // 导入/损坏面的投影点非有限时不能参与批量 path；否则提前换色会丢掉上一批已累积的面。
-    if (!points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) continue;
     if (color !== batchColor) {
       if (batchColor !== null) ctx.fill();
       ctx.beginPath();
@@ -260,6 +279,6 @@ export function drawFixedView(
 
   if (options.showLabels) {
     const toScreen = (point: Projected) => ({ x: point.x * fitScale + fitOffsetX, y: point.y * fitScale + fitOffsetY });
-    drawLabels(ctx, track.labels, toScreen);
+    drawLabels(ctx, Array.isArray(track.labels) ? track.labels : [], toScreen);
   }
 }
