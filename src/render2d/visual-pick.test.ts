@@ -76,6 +76,19 @@ describe("visual-pick", () => {
     expect(() => pickVisualPiece(layout2, { x: 0, y: 0 }, 4)).not.toThrow();
   });
 
+  it("中心线里的坏点被忽略，其余可见轮廓仍可命中且不产生 NaN 坐标", () => {
+    const layout = buildLayout({ ...createTrack(), pieces: [createPiece("straight-full")] });
+    const module = getPlanLayout(layout).modules[0]!;
+    const midpoint = Math.floor(module.centerline.length / 2);
+    const goodPoint = { ...module.centerline[midpoint]! };
+    module.centerline[midpoint] = null as never;
+    module.centerline[midpoint + 1] = { x: Number.NaN, y: Number.POSITIVE_INFINITY } as never;
+
+    const world = { x: goodPoint.x / CM_TO_UNITS, y: goodPoint.y / CM_TO_UNITS };
+    expect(() => pickVisualPiece(layout, world, 4)).not.toThrow();
+    expect(pickVisualPiece(layout, world, 4)).not.toBeNull();
+  });
+
   it("repeated picks on the same layout stay stable", () => {
     const layout = buildLayout({ ...createTrack(), pieces: [createPiece("rainbow-changer")] });
     // 命中几何按 layout 缓存；重复拾取必须给出与首次一致的结果。

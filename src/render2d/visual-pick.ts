@@ -80,10 +80,11 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
     const sourceCenterline = module.centerline;
     // 中心线容器可能是 null/非数组；按空线处理，避免拾取时读取 length/索引抛错。
     const validCenterline = Array.isArray(sourceCenterline) ? sourceCenterline : [];
-    const centerline: Point[] = new Array(validCenterline.length);
+    const centerline: Point[] = [];
     for (let index = 0; index < validCenterline.length; index++) {
       const point = validCenterline[index]!;
-      centerline[index] = { x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS };
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+      centerline.push({ x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS });
     }
     bounds.minX = Infinity;
     bounds.minY = Infinity;
