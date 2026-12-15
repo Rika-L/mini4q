@@ -1,3 +1,4 @@
+- [x] S724. 缩放视口忽略非有限锚点：zoomCanvasViewport 直接用指针坐标算缩放锚点，NaN/±Infinity 会让中间视口非有限、被钳到 0 致视口跳边界；非有限逐轴回退画布中心，补 12 项 render3d 测试与 tsc 通过。
 - [x] S723. 编辑操作容忍非法时间戳：core/edit 的 commit 直接对 now 调 toISOString，Invalid Date 会让插入/删除/更新/清空全部抛 RangeError；非法时间回退当前时间，补 38 项编辑测试与 tsc 通过。
 - [x] S722. 面排序忽略空顶点深度：sortFaces 用 sum/face.points.length 算平均深度，空顶点面得 NaN 破坏比较器、路面远近顺序错乱；空面及非有限均值按 0，补 10 项 render3d 测试与 tsc 通过。
 - [x] S721. 零件目录返回深拷贝防止全局定义被污染：getCatalog/getQuickPieces 只做浅拷贝，嵌套 size/path/height/roll 与全局共享，改副本会污染 getPieceDef 定义并影响布局渲染校验；逐层深拷贝，补 4 项目录测试与 tsc 通过。
