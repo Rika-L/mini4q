@@ -13,6 +13,7 @@ import {
   WALL_HEIGHT,
   type Face,
 } from "./geometry";
+import type { TrackLayout } from "@/core/geom";
 
 function trackOf(...defIds: string[]) {
   const base = createTrack();
@@ -265,5 +266,34 @@ describe("3D 配色", () => {
     expect(colorChannels("#f6f5f0")[0]).toBeGreaterThan(0.9);
     expect(colorChannels("#f6f5f0")[0]).toBeLessThan(1);
     expect(colorChannels("#000000")).toEqual([0, 0, 0]);
+  });
+});
+
+describe("损坏桥形模块的几何构建", () => {
+  it("边缘采样缺失时不抛错且不生成支柱", () => {
+    const sample = (y: number) => ({
+      x: 0, y, z: 10, roll: 0, lateralOffsetCm: 0,
+      heading: 0, bank: 0, distance: y, lateralOffset: 0,
+    });
+    const centerline = [0, 100, 200, 300].map(sample);
+    const edge = [0, 100, 200, 300].map((y) => ({ ...sample(y), lateralOffsetCm: 20 }));
+    const surface = { centerline, left: edge, right: edge.map((point) => ({ ...point, lateralOffsetCm: -20 })) };
+    const def = {
+      id: "hump-straight", tone: "slope", name: "拱桥", challenge: false,
+      height: { kind: "hump", peakMm: 100 },
+    };
+    const piece = {
+      piece: { uid: "broken-bridge", id: "hump-straight" },
+      def,
+      // Custom surfaces keep the lane loop valid; the whole-piece edge arrays
+      // are deliberately truncated to exercise the bridge pillar lookup.
+      samples: { centerline, left: [sample(0)], right: [sample(0)], surfaces: [surface] },
+      entry: { x: 0, y: 0, z: 0, heading: 0 },
+    };
+    const layout = { pieces: [piece], trackWidth: 50 } as unknown as TrackLayout;
+
+    const faces = buildTrackFaces(layout, "height");
+    expect(faces.faces.length).toBeGreaterThan(0);
+    expect(faces.faces.filter((face) => face.type === "pillar")).toHaveLength(0);
   });
 });

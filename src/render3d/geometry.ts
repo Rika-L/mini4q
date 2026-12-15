@@ -505,15 +505,22 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
     if (isBridge) {
       const whole = piece.samples;
       const mid = Math.floor((whole.centerline.length - 1) / 2);
-      const wholeHalfWidthCm = layout.trackWidth / 2;
-      const leftEdge = pointAt(whole.left[mid]!, whole.right[mid]!, 1, wholeHalfWidthCm, 0);
-      const rightEdge = pointAt(whole.left[mid]!, whole.right[mid]!, 0, wholeHalfWidthCm, 0);
-      const heading = (whole.centerline[mid]!.heading * Math.PI) / 180;
-      bridgeEdgesScratch[0] = leftEdge;
-      bridgeEdgesScratch[1] = rightEdge;
-      for (let edgeIndex = 0; edgeIndex < bridgeEdgesScratch.length; edgeIndex++) {
-        const edge = bridgeEdgesScratch[edgeIndex]!;
-        if (edge[1] > ROAD_THICKNESS + 0.05) addPillar(faces, edge, heading, uid);
+      const centerSample = whole.centerline[mid];
+      const leftSample = whole.left?.[mid];
+      const rightSample = whole.right?.[mid];
+      // 导入/损坏的桥形模块可能缺少边缘采样；没有可靠的中点边缘就不立支柱，
+      // 避免越界读取让整条赛道的几何构建抛错。
+      if (centerSample && leftSample && rightSample) {
+        const wholeHalfWidthCm = layout.trackWidth / 2;
+        const leftEdge = pointAt(leftSample, rightSample, 1, wholeHalfWidthCm, 0);
+        const rightEdge = pointAt(leftSample, rightSample, 0, wholeHalfWidthCm, 0);
+        const heading = (centerSample.heading * Math.PI) / 180;
+        bridgeEdgesScratch[0] = leftEdge;
+        bridgeEdgesScratch[1] = rightEdge;
+        for (let edgeIndex = 0; edgeIndex < bridgeEdgesScratch.length; edgeIndex++) {
+          const edge = bridgeEdgesScratch[edgeIndex]!;
+          if (edge[1] > ROAD_THICKNESS + 0.05) addPillar(faces, edge, heading, uid);
+        }
       }
     }
 
