@@ -15,18 +15,26 @@ export interface PieceGroup {
   pieces: PieceDef[];
 }
 
+/** 持久化状态或外部导入可能把搜索词写成非字符串；统一按空查询处理，避免 trim 抛错。 */
+function normalizeQuery(query: string): string {
+  return typeof query === "string" ? query.trim().toLocaleLowerCase() : "";
+}
+
 /**
  * 按分类分组平铺完整零件列表；有搜索词时只保留匹配项，类别按固定顺序排列。
  */
 export function groupPiecesByCategory(catalog: PieceDef[], query: string, searchIndex: Map<string, string>): PieceGroup[] {
-  const normalized = query.trim().toLocaleLowerCase();
+  const normalized = normalizeQuery(query);
+  // 目录与搜索索引都来自外部/持久化数据；非 Map/数组时按空集合处理，不让零件库整体崩溃。
+  const safeCatalog = Array.isArray(catalog) ? catalog : [];
+  const safeIndex = searchIndex instanceof Map ? searchIndex : new Map<string, string>();
   const byCategory = new Map<PieceDef["category"], PieceDef[]>();
-  const catalogCount = catalog.length;
+  const catalogCount = safeCatalog.length;
   for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
-    const def = catalog[defIndex]!;
+    const def = safeCatalog[defIndex]!;
     // 零件目录/导入数据可能混入空项或基本类型；跳过坏项，避免读取 id/category 中断整个零件库。
     if (!def || typeof def !== "object") continue;
-    const indexed = searchIndex.get(def.id);
+    const indexed = safeIndex.get(def.id);
     if (!normalized || (typeof indexed === "string" && indexed.includes(normalized))) {
       let bucket = byCategory.get(def.category);
       if (!bucket) byCategory.set(def.category, (bucket = []));

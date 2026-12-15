@@ -43,6 +43,14 @@ describe("piece library filter", () => {
     expect(found.map((def) => def.id)).toEqual([defs[1]!.id]);
   });
 
+  it("损坏的搜索词按空查询处理，不让零件库崩溃", () => {
+    for (const bad of [null, undefined, 42, {}, { trim: 1 }]) {
+      expect(() => groupPiecesByCategory(defs, bad as never, index)).not.toThrow();
+      const groups = groupPiecesByCategory(defs, bad as never, index);
+      expect(groups.flatMap((group) => group.pieces)).toHaveLength(defs.length);
+    }
+  });
+
   it("损坏的空项被忽略，不中断零件库分组", () => {
     const valid = defs[0]!;
     const damaged = [null, undefined, 42, valid] as never;
