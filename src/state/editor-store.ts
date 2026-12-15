@@ -439,7 +439,9 @@ export const useEditorStore = create<EditorState>()(
       setHover: (uid) => {
         if (get().hoverUid !== uid) set({ hoverUid: uid });
       },
-      setColorMode: (colorMode) => set({ colorMode }),
+      setColorMode: (colorMode) => {
+        if (get().colorMode !== colorMode) set({ colorMode });
+      },
       setRendererId: (rendererId) => {
         if (typeof window !== "undefined") writeRendererId(rendererId);
         set({ rendererId });
@@ -448,7 +450,9 @@ export const useEditorStore = create<EditorState>()(
         const saved = readRendererId();
         if (get().rendererId !== saved) set({ rendererId: saved });
       },
-      setViewMode: (viewMode) => set({ viewMode }),
+      setViewMode: (viewMode) => {
+        if (get().viewMode !== viewMode) set({ viewMode });
+      },
       toggleCanvasFreeView: () => set((state) => ({ canvasFreeView: !state.canvasFreeView })),
       toggleMultiSelectMode: () => set((state) => ({ multiSelectMode: !state.multiSelectMode })),
       setSpacePan: (active) => {
