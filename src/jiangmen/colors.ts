@@ -3,6 +3,7 @@
  * 取色分支、色表和插值顺序保持稳定，行为差异由对比测试约束。
  */
 import { clamp01 } from "@/lib/math";
+import { byteToHex } from "@/lib/color";
 
 export interface SurfaceShape {
   key?: string;
@@ -42,12 +43,6 @@ function rgbOf(hex: string): [number, number, number] {
   return cached;
 }
 
-const HEX_DIGITS = "0123456789abcdef";
-const toHex = (value: number) => {
-  const byte = Math.max(0, Math.min(255, Math.round(value)));
-  return HEX_DIGITS[byte >> 4]! + HEX_DIGITS[byte & 15]!;
-};
-
 /** 颜色插值：按 16 进制通道线性插值。缓存解析结果后输出与逐通道 parseInt 版本逐字符一致 */
 const MIX_CACHE_LIMIT = 4096;
 const mixCache = new Map<string, string>();
@@ -58,7 +53,7 @@ export function mix(from: string, to: string, ratio: number): string {
   if (cached !== undefined) return cached;
   const a = rgbOf(from);
   const b = rgbOf(to);
-  const result = `#${toHex(a[0] * (1 - safeRatio) + b[0] * safeRatio)}${toHex(a[1] * (1 - safeRatio) + b[1] * safeRatio)}${toHex(a[2] * (1 - safeRatio) + b[2] * safeRatio)}`;
+  const result = `#${byteToHex(a[0] * (1 - safeRatio) + b[0] * safeRatio)}${byteToHex(a[1] * (1 - safeRatio) + b[1] * safeRatio)}${byteToHex(a[2] * (1 - safeRatio) + b[2] * safeRatio)}`;
   if (mixCache.size >= MIX_CACHE_LIMIT) {
     const oldest = mixCache.keys().next().value;
     if (oldest !== undefined) mixCache.delete(oldest);

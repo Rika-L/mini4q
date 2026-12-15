@@ -1,1 +1,2 @@
+- [x] S602. 取色 toHex 合一：jiangmen/colors 私藏一份与 lib/color.byteToHex 逐字符相同的字节转十六进制实现；改用共享 byteToHex，避免以后两处格式漂移，13 项取色/渲染测试与 tsc 通过。
 - [x] S601. angleDelta 角度差合一：sim3d/vehicle 与 camera-follow 各写一份最短角差，vehicle 版未防非有限输入、跨多圈算法也不同；抽出 lib/angle 统一实现（非有限回退 0）并补边界测试，105 项相关测试与 tsc 通过。
