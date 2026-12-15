@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeTrack } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
-import { computeSelectionStats } from "./selection-stats";
+import { computeSelectionStats, pieceMaxHeight } from "./selection-stats";
 
 function layout() {
   return analyzeTrack({ ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] }).layout;
@@ -24,5 +24,30 @@ describe("多选统计", () => {
     const result = computeSelectionStats(target, [0, 1]);
     expect(Number.isFinite(result.totalLap)).toBe(true);
     expect(Number.isFinite(result.maxHeight)).toBe(true);
+  });
+});
+
+describe("pieceMaxHeight", () => {
+  it("忽略非有限采样，取入口与有效中心线的最高值", () => {
+    const piece = {
+      entry: { z: 30 },
+      samples: { centerline: [{ z: Number.NaN }, { z: 120 }, { z: Number.POSITIVE_INFINITY }, { z: 90 }] },
+    } as never;
+    expect(pieceMaxHeight(piece)).toBe(120);
+  });
+
+  it("入口高度非有限时按地面 0 起算，不返回 NaN", () => {
+    const piece = {
+      entry: { z: Number.NaN },
+      samples: { centerline: [{ z: Number.NaN }, { z: Number.NEGATIVE_INFINITY }] },
+    } as never;
+    expect(pieceMaxHeight(piece)).toBe(0);
+  });
+
+  it("与朴素 reduce 不同，单个 NaN 采样不会让整块结果变成 NaN", () => {
+    const centerline = [{ z: 50 }, { z: Number.NaN }, { z: 80 }];
+    const piece = { entry: { z: 10 }, samples: { centerline } } as never;
+    expect(centerline.reduce((max, sample) => Math.max(max, sample.z), 10)).toBeNaN();
+    expect(pieceMaxHeight(piece)).toBe(80);
   });
 });

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { turnModeOf, useEditorStore, TURN_MODES, TURN_MODE_LABELS, type TurnMode } from "@/state/editor-store";
 import { clampPieceIndex } from "@/state/selection";
-import { computeSelectionStats } from "./selection-stats";
+import { computeSelectionStats, pieceMaxHeight } from "./selection-stats";
 
 /**
  * 选中模块的信息卡片：名称、尺寸、高度、横坡、转角、摆放状态和数据来源。
@@ -126,7 +126,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const isCorner = isTurningPath(def.path);
   const turnValue = turnDraft?.uid === selectedUid ? turnDraft.value : String(Math.round(piece.piece.turn));
 
-  const maxZ = piece.samples.centerline.reduce((max, s) => Math.max(max, s.z), piece.entry.z);
+  const maxZ = pieceMaxHeight(piece);
   // 模块不分头尾：分别显示两端的连接状态，断点一眼可见
   const entryConnected = isPortConnected(layout.pieces, piece.index, "entry");
   const exitConnected = isPortConnected(layout.pieces, piece.index, "exit");
