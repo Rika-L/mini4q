@@ -83,6 +83,15 @@ describe("2D 相机", () => {
     }
   });
 
+  it("缩放到上下限被钳制时仍把非有限中心归零", () => {
+    for (const center of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const atMax = { scale: 20, x: center, y: -20 };
+      expect(zoomCamera(atMax, 2, { x: 600, y: 300 }, size)).toMatchObject({ scale: 20, x: 0, y: -20 });
+      const atMin = { scale: 0.05, x: center, y: -20 };
+      expect(zoomCamera(atMin, 0.5, { x: 600, y: 300 }, size)).toMatchObject({ scale: 0.05, x: 0, y: -20 });
+    }
+  });
+
   it("非法缩放的相机在平移后仍保持有限中心", () => {
     for (const scale of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
       const camera = { scale, x: 10, y: -20 };

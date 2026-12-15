@@ -99,7 +99,12 @@ export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: 
   const center = safeCameraCenter(camera);
   const oldScale = clampScale(camera.scale);
   const scale = clampScale(oldScale * factor);
-  if (scale === oldScale) return camera;
+  // 缩放被上下限钳制时仍要 sanitize 中心：否则损坏相机（如 NaN/Infinity 中心）
+  // 会被原样返回，后续绘制拿到非有限中心把整张画布画空。
+  if (scale === oldScale) {
+    if (center.x === camera.x && center.y === camera.y) return camera;
+    return { ...camera, ...center };
+  }
   const viewport = size && typeof size === "object" ? size : undefined;
   const width = viewport && Number.isFinite(viewport.width) ? viewport.width : 0;
   const height = viewport && Number.isFinite(viewport.height) ? viewport.height : 0;
