@@ -16,6 +16,23 @@ describe("几何采样边界", () => {
     expect(splitLaneSurfaces(samples, 100, 5, Number.NaN)).toHaveLength(5);
   });
 
+  it("splitLaneSurfaces tolerates mismatched edge sample lengths", () => {
+    const point = (x: number, y: number) => ({ x, y, z: 0, roll: 0, heading: 0, t: 0 });
+    const samples = {
+      centerline: [point(0, 0), point(1, 0)],
+      left: [point(0, 1)],
+      right: [point(0, -1)],
+    } as never;
+    const surfaces = splitLaneSurfaces(samples, 59, 5);
+    expect(surfaces).toHaveLength(5);
+    for (const surface of surfaces) {
+      expect(surface.centerline).toHaveLength(1);
+      expect(surface.left).toHaveLength(1);
+      expect(surface.right).toHaveLength(1);
+      expect(surface.outline).toHaveLength(2);
+    }
+  });
+
   it("sampleCount 在极端长度下有限制", () => {
     expect(sampleCount(0)).toBe(8);
     expect(sampleCount(1)).toBe(8);

@@ -511,7 +511,7 @@ export function splitLaneSurfaces(
   const laneWidth = trackWidth / laneCount;
   const gap = Number.isFinite(gapCm) ? Math.min(Math.max(0, gapCm), laneWidth * 0.2) : 0;
   const surfaces: LaneSurface[] = [];
-  const capacity = samples.centerline.length;
+  const capacity = Math.min(samples.centerline.length, samples.left.length, samples.right.length);
   for (let lane = 0; lane < laneCount; lane++) {
     const lo = (lane * laneWidth + gap / 2) / trackWidth;
     const hi = ((lane + 1) * laneWidth - gap / 2) / trackWidth;
@@ -520,7 +520,7 @@ export function splitLaneSurfaces(
     const centerline: Sample[] = new Array(capacity);
     const left: Sample[] = new Array(capacity);
     const right: Sample[] = new Array(capacity);
-    for (let i = 0; i < samples.centerline.length; i++) {
+    for (let i = 0; i < capacity; i++) {
       const r = samples.right[i]!;
       const l = samples.left[i]!;
       centerline[i] = lerpSample(r, l, centerRatio, lateralOffsetCm);
