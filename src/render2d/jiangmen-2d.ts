@@ -1,7 +1,7 @@
 import { normalizeAngle, TRACK_WIDTH, type TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { drawTrack2D, type KLCatalogDef, type KLLayout } from "@/jiangmen";
-import type { KLTransform } from "@/jiangmen/types";
+import type { KLPoint, KLTransform } from "@/jiangmen/types";
 import { buildTrackLayout, TRACK_CATALOG, CM_TO_UNITS, MM_TO_UNITS } from "@/jiangmen/adapter";
 import { PLAN_CATALOG } from "@/jiangmen/plan-footprint";
 import { prepareVisualLayout } from "@/jiangmen/visual-layout";
@@ -77,6 +77,63 @@ export function getPlanLayout(layout: TrackLayout): KLLayout {
   const solved = buildTrackLayout(layout, PLAN_CATALOG);
   planLayoutCache.set(layout, solved);
   return solved;
+}
+
+export interface PlanPieceGeometry {
+  center: { x: number; y: number };
+  bounds: { minX: number; minY: number; maxX: number; maxY: number };
+}
+
+const planPieceGeometryCache = new WeakMap<TrackLayout, Map<string, PlanPieceGeometry>>();
+
+/**
+ * 与 2D 绘制和命中检测共用 plan footprint 几何：中心取中线中点，包围盒取边界与中线。
+ * 没有数据库映射的模块回退到核心布局几何，避免标注找不到锚点。
+ */
+export function getPlanPieceGeometry(layout: TrackLayout): Map<string, PlanPieceGeometry> {
+  const cached = planPieceGeometryCache.get(layout);
+  if (cached) return cached;
+
+  const solved = getPlanLayout(layout);
+  const moduleById = new Map(solved.modules.map((module) => [module.id, module]));
+  const geometry = new Map<string, PlanPieceGeometry>();
+
+  for (const piece of layout.pieces) {
+    const uid = piece.piece.uid;
+    const module = moduleById.get(uid);
+    const planMiddle = module?.centerline[Math.floor(module.centerline.length / 2)];
+    if (module && planMiddle) {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      const include = (point: KLPoint) => {
+        const x = point.x / CM_TO_UNITS;
+        const y = point.y / CM_TO_UNITS;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+      };
+      for (const point of module.centerline) include(point);
+      for (const boundary of module.boundaries) for (const point of boundary) include(point);
+      if (Number.isFinite(minX)) {
+        geometry.set(uid, {
+          center: { x: planMiddle.x / CM_TO_UNITS, y: planMiddle.y / CM_TO_UNITS },
+          bounds: { minX, minY, maxX, maxY },
+        });
+        continue;
+      }
+    }
+    const coreMiddle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
+    geometry.set(uid, {
+      center: coreMiddle ? { x: coreMiddle.x, y: coreMiddle.y } : { x: 0, y: 0 },
+      bounds: { ...piece.bounds },
+    });
+  }
+
+  planPieceGeometryCache.set(layout, geometry);
+  return geometry;
 }
 
 function getDefaultLayout(layout: TrackLayout): KLLayout {
@@ -357,6 +414,20 @@ const drawOptionsScratch: {
   selectedModuleId: "",
 };
 
+/**
+ * 江门坐标原点相对画布左上角的偏移（CSS 像素）。
+ *
+ * camera.x/y 与 fitCamera 的 bounds 一样是厘米，camera.scale 是 px/cm；
+ * 江门几何是 KM 单位（1 cm = CM_TO_UNITS），换算在 transformState.scale 里完成。
+ * 原点偏移必须直接用 px/cm，否则非世界原点的零件会被整体平移并被画布裁掉。
+ */
+export function jiangmenOrigin(camera: Camera, size: ScreenSize): { x: number; y: number } {
+  return {
+    x: size.width / 2 - camera.x * camera.scale,
+    y: size.height / 2 - camera.y * camera.scale,
+  };
+}
+
 export function drawJiangmenTrack2D(
   ctx: CanvasRenderingContext2D,
   layout: TrackLayout,
@@ -373,8 +444,7 @@ export function drawJiangmenTrack2D(
   const halfWidth = size.width / 2;
   const halfHeight = size.height / 2;
   const scale = camera.scale / CM_TO_UNITS;
-  const originX = halfWidth - camera.x * scale;
-  const originY = halfHeight - camera.y * scale;
+  const { x: originX, y: originY } = jiangmenOrigin(camera, size);
   // 江门四驱联盟原生 2D 坐标系 y 向下（toScreen: y = u + p.y·f）。编辑器世界坐标 y 也按江门四驱联盟方向
   // 解释，因此这里直接用正号映射，保证 2D 与 Canvas（江门四驱联盟 3D 投影）手性一致，
   // 彩虹换道器等非对称零件的贴地车道不会因多翻一次 y 而跑到另一侧。

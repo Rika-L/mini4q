@@ -4,6 +4,7 @@ import { worldToScreen, type Camera, type ScreenSize } from "./camera";
 import { DEFAULT_COLOR_MODE } from "./height-color";
 import { layoutLabels, type LabelBox, type LabelItem, type Rect } from "./labels";
 import { getRenderer, type RendererId } from "@/renderers";
+import { getPlanPieceGeometry } from "./jiangmen-2d";
 
 /**
  * 2D 渲染器：赛道本体交给江门四驱联盟绘制器，联系我们自己的相机与交互叠加层。
@@ -181,13 +182,15 @@ function drawChallengeLabels(
   const cameraY = camera.y;
   const items = labelItems;
   items.length = 0;
+  const planGeometry = getPlanPieceGeometry(layout);
 
   // 先收集难点标注；没有难点时跳过整份障碍物包围盒计算。
   for (let index = 0; index < layout.pieces.length; index++) {
     const piece = layout.pieces[index]!;
     if (!piece.def?.challenge) continue;
-    const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
-    if (!middle) continue;
+    const geometry = planGeometry.get(piece.piece.uid);
+    if (!geometry) continue;
+    const middle = geometry.center;
     const slot = items.length;
     const target = labelTargetScratch[slot] ?? (labelTargetScratch[slot] = { x: 0, y: 0 });
     target.x = halfW + (middle.x - cameraX) * cameraScale;
@@ -207,10 +210,11 @@ function drawChallengeLabels(
   obstacles.length = layout.pieces.length;
   for (let index = 0; index < layout.pieces.length; index++) {
     const piece = layout.pieces[index]!;
-    const left = halfW + (piece.bounds.minX - cameraX) * cameraScale;
-    const top = halfH + (piece.bounds.minY - cameraY) * cameraScale;
-    const right = halfW + (piece.bounds.maxX - cameraX) * cameraScale;
-    const bottom = halfH + (piece.bounds.maxY - cameraY) * cameraScale;
+    const bounds = planGeometry.get(piece.piece.uid)?.bounds ?? piece.bounds;
+    const left = halfW + (bounds.minX - cameraX) * cameraScale;
+    const top = halfH + (bounds.minY - cameraY) * cameraScale;
+    const right = halfW + (bounds.maxX - cameraX) * cameraScale;
+    const bottom = halfH + (bounds.maxY - cameraY) * cameraScale;
     const rect = obstacles[index] ?? (obstacles[index] = { x: 0, y: 0, w: 0, h: 0 });
     rect.x = left;
     rect.y = top;

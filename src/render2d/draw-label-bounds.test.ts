@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { BUILTIN_TRACKS } from "@/core/builtin-tracks";
 import { buildLayout } from "@/core/geom";
 import { worldToScreen, type Camera } from "./camera";
+import { CM_TO_UNITS } from "@/jiangmen/adapter";
+import { getPlanLayout, getPlanPieceGeometry } from "./jiangmen-2d";
 
 /**
  * 标签避让使用模块包围盒。相机只有平移和缩放，
@@ -37,5 +39,23 @@ describe("2D 标签障碍物包围盒", () => {
         expect(bottomRight.y).toBeCloseTo(perPoint.maxY, 6);
       }
     }
+  });
+
+  it("难点标注锚点与 plan footprint 绘制几何一致", () => {
+    const layout = buildLayout(BUILTIN_TRACKS[0]!);
+    const geometry = getPlanPieceGeometry(layout);
+    const rainbow = layout.pieces.find((piece) => piece.def?.id === "rainbow-changer");
+    expect(rainbow).toBeDefined();
+
+    const planned = geometry.get(rainbow!.piece.uid);
+    expect(planned).toBeDefined();
+    const coreCenter = rainbow!.samples.centerline[Math.floor(rainbow!.samples.centerline.length / 2)]!;
+    expect(Math.abs(planned!.center.y - coreCenter.y)).toBeGreaterThan(20);
+
+    const module = getPlanLayout(layout).modules.find((candidate) => candidate.id === rainbow!.piece.uid);
+    expect(module).toBeDefined();
+    const planCenter = module!.centerline[Math.floor(module!.centerline.length / 2)]!;
+    expect(planned!.center.x).toBeCloseTo(planCenter.x / CM_TO_UNITS, 6);
+    expect(planned!.center.y).toBeCloseTo(planCenter.y / CM_TO_UNITS, 6);
   });
 });
