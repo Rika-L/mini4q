@@ -70,14 +70,19 @@ export function surfaceFrame(
   };
   result.forward.x = forwardX;
   result.forward.z = forwardZ;
-  const normalY = Math.max(0.2, normal.y);
-  result.normal.x = normal.x;
+  // 法线可能来自导入/遥测数据；非有限分量会让 Math.max 返回 NaN，
+  // 污染 slope/lateralSlope 并让整车动力学步进失效。
+  const finiteNormal = Number.isFinite(normal.x) && Number.isFinite(normal.y) && Number.isFinite(normal.z);
+  const normalX = finiteNormal ? normal.x : 0;
+  const normalZ = finiteNormal ? normal.z : 0;
+  const normalY = finiteNormal ? Math.max(0.2, normal.y) : 1;
   result.normal.y = normalY;
-  result.normal.z = normal.z;
-  result.slope = clamp((normal.x * result.forward.x + normal.z * result.forward.z) / normalY, -2, 2);
+  result.normal.x = normalX;
+  result.normal.z = normalZ;
+  result.slope = clamp((normalX * result.forward.x + normalZ * result.forward.z) / normalY, -2, 2);
   // right = (cos heading, -sin heading); the normal's lateral component is
   // what converts centripetal acceleration into extra tyre load on a bank.
-  result.lateralNormal = normal.x * result.forward.z - normal.z * result.forward.x;
+  result.lateralNormal = normalX * result.forward.z - normalZ * result.forward.x;
   result.lateralSlope = -result.lateralNormal / normalY;
   return result;
 }

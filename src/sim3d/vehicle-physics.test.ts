@@ -222,6 +222,16 @@ describe("vehicle dynamics", () => {
     expect(banked.lateralNormal).toBeCloseTo(Math.SQRT1_2, 6);
   });
 
+  it("非有限法线回退到平地，不把 NaN 写进坡度和横坡", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      const frame = surfaceFrame({ x: bad, y: 1, z: 0 }, Math.PI / 2);
+      expect(frame.normal.x).toBe(0);
+      expect(frame.normal.z).toBe(0);
+      expect(Number.isFinite(frame.slope)).toBe(true);
+      expect(Number.isFinite(frame.lateralSlope)).toBe(true);
+    }
+  });
+
   it("matches the geometric slope of the ramp scene", () => {
     const world = new CollisionWorld(rampScene(0.05));
     const ground = world.sampleGround(0, 0, 0.5, 2);
