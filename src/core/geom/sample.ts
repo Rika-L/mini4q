@@ -352,12 +352,17 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
   return Number.isFinite(value) ? value : 0;
 }
 
+/** 是否是从当前高度直接落到地面的断崖；与 heightAt 一样容忍损坏的高度容器。 */
+function isGroundDrop(height: HeightSpec): boolean {
+  return Boolean(height) && typeof height === "object" && height.kind === "drop" && height.height === 0;
+}
+
 /**
  * 反向连接时的相对高度：从本地出口进入、入口离开，高度剖面沿行进方向倒放。
  * 昆仑用同一块坡道模块的正接/反接表示上坡/下坡，这里保持同样的语义。
  */
 export function reverseHeightAt(height: HeightSpec, t: number, entryZ: number): number {
-  if (height.kind === "drop" && height.height === 0) return 0;
+  if (isGroundDrop(height)) return 0;
   return heightAt(height, 1 - t, entryZ) - heightAt(height, 1, entryZ);
 }
 
@@ -383,8 +388,11 @@ export function rollDelta(roll: RollSpec | undefined, reverse = false): number {
 
 /** 模块出口相对入口的高度变化（毫米） */
 export function heightDelta(height: HeightSpec, entryZ: number, reverse = false): number {
-  if (reverse && height.kind === "drop" && height.height === 0) return 0;
-  return reverse ? -heightAt(height, 1, entryZ) : heightAt(height, 1, entryZ);
+  if (reverse && isGroundDrop(height)) return 0;
+  const delta = heightAt(height, 1, entryZ);
+  // -0 会在序列化与 Object.is 比较中制造漂移；反接平坦/损坏剖面返回正零。
+  if (reverse && delta === 0) return 0;
+  return reverse ? -delta : delta;
 }
 
 /**
@@ -392,7 +400,7 @@ export function heightDelta(height: HeightSpec, entryZ: number, reverse = false)
  * 落到地面的断崖出口恒为 0，无法反推，按地面处理。
  */
 export function entryZFromExit(height: HeightSpec, exitZ: number, reverse = false): number {
-  if (height.kind === "drop" && height.height === 0) return 0;
+  if (isGroundDrop(height)) return 0;
   const delta = heightAt(height, 1, 0);
   return reverse ? exitZ + delta : exitZ - delta;
 }
@@ -439,9 +447,10 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   const right: Sample[] = new Array(capacity);
   const point: LocalPoint = { x: 0, y: 0, angle: 0, angleRad: 0 };
   // 反接高度 = heightAt(1-t) - heightAt(1)，后者与 t 无关，循环外算一次即可。
-  const reverseEndHeight = reverse ? heightAt(def.height, 1, entry.z) : 0;
+  const height = def.height;
+  const reverseEndHeight = reverse ? heightAt(height, 1, entry.z) : 0;
   // 反接到地面断崖时高度恒为 0；判据与 t 无关，循环外解析一次。
-  const reverseDropToGround = reverse && def.height.kind === "drop" && def.height.height === 0;
+  const reverseDropToGround = reverse && isGroundDrop(height);
   // 固定横坡与 t 无关，循环外解析一次；只有渐变横坡才逐点插值。
   const fixedRoll = typeof def.roll === "number" ? def.roll : null;
 
@@ -456,8 +465,8 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const normalCos = Math.cos(normalRad);
     const normalSin = Math.sin(normalRad);
     const z = entry.z + (reverse
-      ? (reverseDropToGround ? 0 : heightAt(def.height, 1 - t, entry.z) - reverseEndHeight)
-      : heightAt(def.height, t, entry.z));
+      ? (reverseDropToGround ? 0 : heightAt(height, 1 - t, entry.z) - reverseEndHeight)
+      : heightAt(height, t, entry.z));
     const roll = entry.roll + (fixedRoll !== null ? fixedRoll : rollAt(def.roll, t, reverse)) * sign;
     const heading = entry.heading + p.angle * sign;
     centerline[i] = { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };

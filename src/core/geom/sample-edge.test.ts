@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, heightAt, pathPoint, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, samplePiece, entryZFromExit, originPose, splitLaneSurfaces } from "./sample";
+import { advance, heightAt, pathPoint, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, samplePiece, entryZFromExit, heightDelta, originPose, splitLaneSurfaces } from "./sample";
 import type { HeightSpec, PieceDef } from "../model/types";
 import { getPieceDef } from "../catalog";
 import { createPiece, createTrack } from "../model/factory";
@@ -263,6 +263,16 @@ describe("几何采样边界", () => {
     const slope: HeightSpec = { kind: "slope", rise: 100 };
     expect(entryZFromExit(slope, 100)).toBe(0);
     expect(entryZFromExit(slope, 100, true)).toBe(200);
+  });
+
+  it("高度剖面容器损坏时反接高度计算按平坦路面处理", () => {
+    for (const bad of [null, undefined, 42, "bad"] as never[]) {
+      expect(reverseHeightAt(bad, 0.5, 100)).toBe(0);
+      expect(heightDelta(bad, 100)).toBe(0);
+      expect(heightDelta(bad, 100, true)).toBe(0);
+      expect(entryZFromExit(bad, 100)).toBe(100);
+      expect(entryZFromExit(bad, 100, true)).toBe(100);
+    }
   });
 
   it("advance 零长度路径不移动出口", () => {
