@@ -2172,6 +2172,12 @@ export function orderCrossingFaces(
     overlapFlags.length = ordered.length;
     for (let index = 0; index < ordered.length; index++) {
       const face = ordered[index]!;
+      // 交截面可能来自损坏的场景数据；缺点容器或非有限坐标会让排序读
+      // length/.x 抛错或把 NaN 当成有效区域，跳过这类面保持其余顺序稳定。
+      if (!face || !Array.isArray(face.points)) {
+        overlapFlags[index] = false;
+        continue;
+      }
       const wide = face.points.length === 2;
       const minX = wide ? minX3 : minX0;
       const maxX = wide ? maxX3 : maxX0;
@@ -2180,7 +2186,8 @@ export function orderCrossingFaces(
       let touching = false;
       for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
         const point = face.points[pointIndex]!;
-        if (point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY) {
+        if (point && Number.isFinite(point.x) && Number.isFinite(point.y)
+          && point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY) {
           touching = true;
           break;
         }
