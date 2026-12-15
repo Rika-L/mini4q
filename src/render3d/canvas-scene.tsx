@@ -37,7 +37,8 @@ export interface CanvasTrackSceneProps {
 
 /** 静态缓存键编码：长度前缀避免不同 uid 组合拼出同一个字符串。 */
 export function encodeCanvasStaticKey(selectedUid: string | null, selectedUids?: readonly string[]): string {
-  const head = selectedUid ? `${selectedUid.length}:${selectedUid}` : "-";
+  // 空字符串也是合法的 piece uid；用真值判断会与 null 共用「未选中」缓存键。
+  const head = selectedUid == null ? "-" : `${selectedUid.length}:${selectedUid}`;
   if (!selectedUids?.length) return `${head}|`;
   return `${head}|${selectedUids.map((uid) => `${uid.length}:${uid}`).join(",")}`;
 }

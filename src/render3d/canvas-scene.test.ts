@@ -11,4 +11,10 @@ describe("encodeCanvasStaticKey", () => {
     expect(encodeCanvasStaticKey("a", ["b", "c"])).not.toBe(encodeCanvasStaticKey("b", ["c", "a"]));
     expect(encodeCanvasStaticKey("a", ["b", "c"])).not.toBe(encodeCanvasStaticKey("a", ["c", "b"]));
   });
+
+  it("空字符串 uid 与未选中编码不同，不复用无选中缓存帧", () => {
+    expect(encodeCanvasStaticKey("")).toBe("0:|");
+    expect(encodeCanvasStaticKey("")).not.toBe(encodeCanvasStaticKey(null));
+    expect(encodeCanvasStaticKey("", ["a"])).not.toBe(encodeCanvasStaticKey(null, ["a"]));
+  });
 });
