@@ -31,6 +31,8 @@ const ITEM_PATTERN = /^- \[( |x)\] (S\d+)\. (.+)$/;
  * 导致进度页在超过 1000 条后顺序错乱。
  */
 export function sortIterationFiles(names: string[]): string[] {
+  if (!Array.isArray(names)) return [];
+  const validNames = names.filter((name): name is string => typeof name === "string");
   const startOf = (name: string) => {
     const cached = startCache.get(name);
     if (cached !== undefined) return cached;
@@ -38,7 +40,7 @@ export function sortIterationFiles(names: string[]): string[] {
     startCache.set(name, start);
     return start;
   };
-  return [...names].sort((a, b) => {
+  return [...validNames].sort((a, b) => {
     return startOf(a) - startOf(b) || a.localeCompare(b);
   });
 }
@@ -104,8 +106,9 @@ export function parseIterations(markdowns: string[]): Plan {
 export function latestIterationId(items: readonly PlanItem[]): string | null {
   let latest: number | null = null;
   let id = "";
+  if (!Array.isArray(items)) return null;
   for (const item of items) {
-    const value = Number(/^S(\d+)$/.exec(item.id)?.[1] ?? -1);
+    const value = Number(/^S(\d+)$/.exec(item?.id ?? "")?.[1] ?? -1);
     if (value >= 0 && (latest === null || value > latest)) {
       latest = value;
       id = item.id;

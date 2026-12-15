@@ -131,6 +131,14 @@ describe("sortIterationFiles", () => {
     expect(sortIterationFiles(shuffled)).toEqual(names);
     expect(shuffled).toEqual(names.toReversed());
   });
+
+  it("畸形文件列表被忽略，不让进度页渲染抛错", () => {
+    expect(() => sortIterationFiles(null as never)).not.toThrow();
+    expect(sortIterationFiles(null as never)).toEqual([]);
+    expect(sortIterationFiles([null as never, "iterations-101-200.md"] as never)).toEqual([
+      "iterations-101-200.md",
+    ]);
+  });
 });
 
 describe("latestIterationId", () => {
@@ -150,5 +158,13 @@ describe("latestIterationId", () => {
 
   it("没有合法 S 编号时返回 null", () => {
     expect(latestIterationId([{ id: "draft", title: "x", done: false }])).toBeNull();
+  });
+
+  it("畸形迭代记录被忽略，不让进度页渲染抛错", () => {
+    expect(() => latestIterationId(null as never)).not.toThrow();
+    expect(latestIterationId(null as never)).toBeNull();
+    expect(
+      latestIterationId([null as never, { id: "S1", title: "有效", done: true }, { id: 42 as never, title: "无效", done: true }]),
+    ).toBe("S1");
   });
 });
