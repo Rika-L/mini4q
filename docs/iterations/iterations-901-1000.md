@@ -97,3 +97,4 @@
 - [x] S999. 跨层排序容忍损坏交截面：orderCrossingFaces 对 null 面点容器或非有限坐标读 length/.x 抛错或混入 NaN 区域；跳过坏面与坏点，补 2 项测试、jiangmen 1538 项测试与 tsc 通过。
 - [x] S997. 吸附容忍缺失的拖动端口：snapFreePose 对 null/原始值 entry/exit 端口解引用 x 抛 TypeError；缺失端口按原点与水平朝向降级，补 1 项测试、core+state 2364 项测试与 tsc 通过。
 - [x] S998. 碰撞世界容忍畸形场景容器：CollisionWorld 构造对 null/基本类型场景读 faces 抛 TypeError 使物理世界无法构建；非对象按空世界处理，补 1 项测试、render3d 与 sim3d 418 项测试及 tsc 通过。
+- [x] S1000. 场景构建容忍损坏的未建模高度列表：buildTrackVisualSceneTS 把非可迭代的 unmodeledElevation 传给 Set 抛 TypeError 中断构建；非数组按空列表处理，补 1 项测试、jiangmen 1540 项测试与 tsc 通过。
