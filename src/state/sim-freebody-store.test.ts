@@ -115,4 +115,24 @@ describe("free body sim store", () => {
     store.getState().reset();
     expect(store.getState().speedHistory).toHaveLength(0);
   });
+
+  it("速度采样携带事件时同批更新，避免事件与曲线错帧", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const event = {
+      type: "wall" as const,
+      t: 1,
+      speed: 12,
+      position: { x: 0, y: 0, z: 0 },
+      uid: "piece-1",
+      magnitude: 0,
+    };
+    store.getState().pushSpeedSample(43.2, [event]);
+    expect(store.getState().speedHistory).toEqual([43.2]);
+    expect(store.getState().events).toEqual([event]);
+
+    store.getState().pushSpeedSample(Number.NaN, [event]);
+    expect(store.getState().speedHistory).toEqual([43.2]);
+    expect(store.getState().events).toHaveLength(2);
+  });
 });

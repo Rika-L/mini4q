@@ -26,7 +26,7 @@ export interface FreeBodySimState {
   resetParams: () => void;
   advance: (seconds: number) => void;
   addEvents: (events: VehicleEvent[]) => void;
-  pushSpeedSample: (kmh: number) => void;
+  pushSpeedSample: (kmh: number, events?: VehicleEvent[]) => void;
 }
 
 export const FREE_BODY_SIM_RATES = [0.5, 1, 2] as const;
@@ -82,12 +82,20 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     for (let index = Math.max(0, events.length - EVENT_LIMIT); index < events.length; index++) next.push(events[index]!);
     return { events: next };
   }),
-  pushSpeedSample: (kmh) => set((state) => {
-    if (!Number.isFinite(kmh)) return state;
+  pushSpeedSample: (kmh, newEvents) => set((state) => {
+    const hasEvents = !!newEvents?.length;
+    if (!Number.isFinite(kmh) && !hasEvents) return state;
     const history = state.speedHistory.length >= SPEED_HISTORY_LIMIT
       ? state.speedHistory.slice(1)
       : state.speedHistory.slice();
-    history.push(kmh);
-    return { speedHistory: history };
+    if (Number.isFinite(kmh)) history.push(kmh);
+    let events = state.events;
+    if (hasEvents) {
+      const incoming = newEvents!;
+      const kept = Math.max(0, EVENT_LIMIT - incoming.length);
+      events = kept > 0 ? state.events.slice(-kept) : [];
+      for (let index = Math.max(0, incoming.length - EVENT_LIMIT); index < incoming.length; index++) events.push(incoming[index]!);
+    }
+    return { speedHistory: Number.isFinite(kmh) ? history : state.speedHistory, events };
   }),
 }));
