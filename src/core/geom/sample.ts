@@ -266,8 +266,8 @@ function bezierControls(path: BezierPath): BezierControls {
 
 /** 路径出口相对入口的转角（度，未镜像） */
 export function pathTurn(path: PathSpec): number {
-  if (path.kind === "arc") return path.angle;
-  if (path.kind === "bezier") return path.turn;
+  if (path.kind === "arc") return Number.isFinite(path.angle) ? path.angle : 0;
+  if (path.kind === "bezier") return Number.isFinite(path.turn) ? path.turn : 0;
   return 0;
 }
 

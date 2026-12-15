@@ -30,6 +30,27 @@ describe("几何采样边界", () => {
     expect(pathTurn({ kind: "bezier", out: { x: 10, y: 5 }, turn: 30 })).toBe(30);
   });
 
+  it("pathTurn 对非有限转角按直行处理，advance 不产生非有限朝向", () => {
+    const invalid = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    for (const angle of invalid) {
+      const path = { kind: "arc" as const, radius: 10, angle };
+      expect(pathTurn(path)).toBe(0);
+    }
+    for (const turn of invalid) {
+      const path = { kind: "bezier" as const, out: { x: 10, y: 5 }, turn };
+      expect(pathTurn(path)).toBe(0);
+    }
+    const base = getPieceDef("corner-90")!;
+    for (const path of [
+      { kind: "arc" as const, radius: 10, angle: Number.NaN },
+      { kind: "bezier" as const, out: { x: 10, y: 5 }, turn: Number.POSITIVE_INFINITY },
+    ]) {
+      const exit = advance(originPose(), { ...base, path }, false);
+      expect(Number.isFinite(exit.heading)).toBe(true);
+      expect(exit.heading).toBe(0);
+    }
+  });
+
   it("S 形路径非有限长度或横移按零长度处理", () => {
     for (const path of [
       { kind: "s" as const, length: Number.POSITIVE_INFINITY, shift: 5 },
