@@ -24,6 +24,15 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().viewport).toEqual({ width: 1024, height: 768 });
   });
 
+  it("框选忽略非有限矩形，不误清空选区", () => {
+    reset();
+    useEditorStore.getState().selectAll();
+    const before = useEditorStore.getState().selection;
+    useEditorStore.getState().selectBox({ x: Number.NaN, y: 0, w: 10, h: 10 });
+    useEditorStore.getState().selectBox({ x: 0, y: 0, w: Number.POSITIVE_INFINITY, h: 10 });
+    expect(useEditorStore.getState().selection).toBe(before);
+  });
+
   it("切换赛道或清空后重置粘贴计数，避免沿用旧偏移", () => {
     const store = useEditorStore.getState();
     useEditorStore.setState({ clipboardPastes: 5 });

@@ -673,6 +673,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       selectBoxWithMode: (rect, mode) => {
+        if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y) || !Number.isFinite(rect.w) || !Number.isFinite(rect.h)) return;
         const { track } = get();
         const layout = buildLayout(track);
         // layout.pieces 按下标升序构建，filter 保序，命中下标天然有序，无需再排序。
