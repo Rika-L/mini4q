@@ -14,10 +14,10 @@ describe("issue filter cycling", () => {
     expect(cycleIssueFilter("error", -1)).toBe("all");
   });
 
-  it("未知或缺失的当前筛选重置为全部，而不是跳到错误筛选", () => {
-    expect(cycleIssueFilter("stale", 1)).toBe("all");
-    expect(cycleIssueFilter("stale", -1)).toBe("all");
-    expect(cycleIssueFilter(undefined, 1)).toBe("all");
-    expect(cycleIssueFilter(undefined, -1)).toBe("all");
+  it("未知筛选按全部为基准继续沿方向循环", () => {
+    expect(cycleIssueFilter("stale", 1)).toBe("error");
+    expect(cycleIssueFilter("stale", -1)).toBe("warning");
+    expect(cycleIssueFilter(undefined, 1)).toBe("error");
+    expect(cycleIssueFilter(undefined, -1)).toBe("warning");
   });
 });
