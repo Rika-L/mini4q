@@ -601,6 +601,12 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
     if (entry === undefined || exit === undefined) continue;
     const a = rootOfPort[entry]!;
     const b = rootOfPort[exit]!;
+    // 单个模块入口与出口落在同一节点只是零长度/自接退化，不构成赛道成环。
+    // 仍保留该顶点参与连通分量统计，避免影响由其它模块组成的正常闭环。
+    if (a === b) {
+      vertices.add(a);
+      continue;
+    }
     edges.push({ a, b });
     vertices.add(a);
     vertices.add(b);

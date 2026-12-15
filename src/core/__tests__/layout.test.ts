@@ -310,4 +310,10 @@ describe("闭合判定", () => {
     expect(closure.loops).toBe(2);
     expect(closure.closed).toBe(false);
   });
+
+  it("单个模块自身端口重合不算闭合", () => {
+    const closure = checkClosure([piece(0, pose(0, 0), pose(0, 0))]);
+    expect(closure.loops).toBe(0);
+    expect(closure.closed).toBe(false);
+  });
 });
