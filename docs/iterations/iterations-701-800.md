@@ -1,3 +1,4 @@
+- [x] S740. 断崖校验跳过非有限落差：checkDrops 对 Infinity 落差仍报 drop-too-high 并显示「落差 Infinity mm」，NaN 比较也不稳定；非有限落差直接跳过，补 27 项校验测试与 tsc 通过。
 - [x] S739. 渲染位姿快照忽略非有限姿态：writeRenderPose 首帧/传送快照分支直接写原始 yaw/pitch/roll，非有限值让四元数与姿态全变 NaN（此前只修了插值分支）；快照分支同步有限化回退，补 19 项 sim3d 测试与 tsc 通过。
 - [x] S738. 几何数学工具防御非有限输入：degToRad/radToDeg/rotate/distance 遇 NaN/Infinity 会产生 NaN 坐标或把非法距离当接缝命中；角度换算回退 0、rotate 回退 [0,0]、distance 回退 Infinity，补 15 项几何测试与 tsc 通过。
 - [x] S737. 难点标签防御非有限赛道包围盒：drawChallengeLabels 用非有限 bounds 算中心/外方向会让 layoutLabels 丢弃全部难点标签；中心仅在两端有限时取包围盒中心、否则回退相机中心，补 1 项回归测试与 tsc 通过。
