@@ -26,6 +26,17 @@ describe("resolveSimulatorAction", () => {
     expect(resolveSimulatorAction("x", "keydown", false, false, noModifiers)).toBeNull();
     expect(resolveSimulatorAction(" ", "keydown", false, false, noModifiers)).toBeNull();
   });
+
+  it("损坏的按键与修饰键容器不抛错，非法按键忽略、非法修饰键按无修饰处理", () => {
+    for (const badKey of [null, undefined, 42, { key: "p" }]) {
+      expect(resolveSimulatorAction(badKey as never, "keydown", false, false, noModifiers)).toBeNull();
+    }
+    for (const badModifiers of [null, undefined, 42, "modifiers"]) {
+      let action: ReturnType<typeof resolveSimulatorAction>;
+      expect(() => { action = resolveSimulatorAction("p", "keydown", false, false, badModifiers as never); }).not.toThrow();
+      expect(action!).toBe("toggle");
+    }
+  });
 });
 
 describe("cycleCameraMode", () => {
