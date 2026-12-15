@@ -35,8 +35,9 @@ export function fitCamera(bounds: Bounds, width: number, height: number, padding
     && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
   const w = finite ? Math.max(1, bounds.maxX - bounds.minX) : 1;
   const h = finite ? Math.max(1, bounds.maxY - bounds.minY) : 1;
-  const availableW = Math.max(1, width - padding * 2);
-  const availableH = Math.max(1, height - padding * 2);
+  const safePadding = Number.isFinite(padding) ? Math.max(0, padding) : 0;
+  const availableW = Math.max(1, width - safePadding * 2);
+  const availableH = Math.max(1, height - safePadding * 2);
   const limit = Number.isFinite(maxScale) ? maxScale : MAX_SCALE;
   return {
     scale: clampScale(Math.min(availableW / w, availableH / h, limit)),

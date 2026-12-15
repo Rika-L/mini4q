@@ -93,4 +93,14 @@ describe("相机非法包围盒", () => {
       expect(camera.scale).toBeLessThanOrEqual(20);
     }
   });
+
+  it("负边距与非有限边距按 0 处理，不小于正常留白视野", () => {
+    const zero = fitCamera(square, size.width, size.height, 0);
+    for (const padding of [-100, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const camera = fitCamera(square, size.width, size.height, padding);
+      expect(camera.scale).toBe(zero.scale);
+      expect(Number.isFinite(camera.x)).toBe(true);
+      expect(Number.isFinite(camera.y)).toBe(true);
+    }
+  });
 });
