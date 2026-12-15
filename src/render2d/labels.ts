@@ -53,7 +53,7 @@ const ANGLE_VECTORS = ANGLES.map((degrees) => {
 const defaults = { height: 22, gap: 14, padding: 6 };
 /** 选项来自调用方数据；非有限值会让矩形与引线坐标变成 NaN，退化为默认值。 */
 function finiteOption(value: number | undefined, fallback: number): number {
-  return value !== undefined && Number.isFinite(value) ? value : fallback;
+  return value !== undefined && Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 const candidateRectScratch: Rect = { x: 0, y: 0, w: 0, h: 0 };
 const candidateCenterScratch: Point = { x: 0, y: 0 };

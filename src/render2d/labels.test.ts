@@ -148,6 +148,17 @@ describe("难点说明标签布局", () => {
     }
   });
 
+  it("负尺寸选项回退到默认值，避免负高度与负间距", () => {
+    const items = [{ text: "坡道", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } }];
+    const normal = layoutLabels(items, measure, [])[0];
+    for (const key of ["height", "gap", "padding"] as const) {
+      const [box] = layoutLabels(items, measure, [], { [key]: -10 });
+      expect(box.rect).toEqual(normal.rect);
+      expect(box.anchor).toEqual(normal.anchor);
+      expect(box.rect.h).toBeGreaterThan(0);
+    }
+  });
+
   it("intersects honors padding and stays symmetric", () => {
     const a = { x: 0, y: 0, w: 10, h: 10 };
     const gap = { x: 13, y: 0, w: 10, h: 10 };
