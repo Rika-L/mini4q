@@ -68,7 +68,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
         <div className="px-3 py-2 text-xs">
           <div className="mb-2 flex items-center gap-2 rounded-md bg-muted px-2 py-1.5">
             <span className="h-3 w-5 shrink-0 rounded-sm border border-black/10" style={{ background: heightColor(maxHeight) }} />
-            <span className="tabular-nums">最高 {Math.round(maxHeight)} mm</span>
+            <span className="tabular-nums">最高 {formatHeightMm(maxHeight)} mm</span>
             <span className="ml-auto shrink-0 text-muted-foreground">{heightBandLabel(maxHeight)}</span>
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">

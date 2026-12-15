@@ -8,6 +8,9 @@ export interface SelectionStats {
   totalLap: number;
 }
 
+/** Math.round 对 |value| >= 1e21 返回科学计数法；文案先钳到定点格式可靠范围。 */
+const MAX_HEIGHT_TEXT_VALUE = 1e15;
+
 /** 取模块入口与中心线采样的最高有限高度；非有限采样不应污染高度文案/配色。 */
 export function pieceMaxHeight(piece: Pick<PieceLayout, "entry" | "samples">): number {
   let max = Number.isFinite(piece.entry.z) ? piece.entry.z : 0;
@@ -19,7 +22,8 @@ export function pieceMaxHeight(piece: Pick<PieceLayout, "entry" | "samples">): n
 
 /** 高度文案用的整数毫米值；非有限值按地面 0 处理，避免出现「NaN mm」。 */
 export function formatHeightMm(z: number): number {
-  return Number.isFinite(z) ? Math.round(z) : 0;
+  if (!Number.isFinite(z)) return 0;
+  return Math.round(Math.min(Math.max(z, -MAX_HEIGHT_TEXT_VALUE), MAX_HEIGHT_TEXT_VALUE));
 }
 
 /** 圈长文案：非正/非有限值回退占位符；极大有限值钳到定点可靠范围，避免出现 NaN/Infinity/科学计数法。 */

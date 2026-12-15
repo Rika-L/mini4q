@@ -73,6 +73,12 @@ describe("formatHeightMm", () => {
       expect(formatHeightMm(value)).toBe(0);
     }
   });
+
+  it("extreme finite height stays fixed-point without scientific notation", () => {
+    expect(String(formatHeightMm(Number.MAX_VALUE))).not.toMatch(/e[+-]/i);
+    expect(formatHeightMm(Number.MAX_VALUE)).toBe(1e15);
+    expect(formatHeightMm(-Number.MAX_VALUE)).toBe(-1e15);
+  });
 });
 
 describe("formatLapLength", () => {
