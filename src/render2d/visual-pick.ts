@@ -101,6 +101,7 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
 
 /** 命中时返回模块 uid（即江门 module.id），否则返回 null */
 export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm = 4): string | null {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   // 后画的模块优先命中，与内核 pickPiece 的顺序一致
   const geometry = pickGeometry(layout);
   const slack = toleranceCm > 0 ? toleranceCm : 0;
