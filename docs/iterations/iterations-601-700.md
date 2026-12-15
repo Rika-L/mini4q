@@ -1,3 +1,5 @@
+- [x] S700. 命令面板非有限步长按向下处理：nextEnabledIndex 用 step>=0 判方向，NaN 被误判为反向、高亮跳到上一个可用项；改为仅有限负数才反向，补 13 项组件测试与 tsc 通过。
+- [x] S699. S 形路径防御非有限参数：writePathPoint 的 s 路径分支未校验 length/shift，NaN/±Infinity 会写入采样几何并污染赛道；非有限回退零长度，补 11 项几何边界测试与 tsc 通过。
 - [x] S698. 地面采样忽略非法目标高度：CollisionWorld.sampleGround 的 preferredY 为 NaN/±Infinity 时所有候选层评分变 NaN、重叠桥面/路面采样全部失败并误判离地；非有限时退化为最近可达层选择，补 62 项物理测试与 tsc 通过。
 - [x] S697. 选区圈长累加防御溢出：computeSelectionStats 累加单项有限但极大的圈长会溢出为 Infinity，选区统计文案失真；累加后校验有限性、溢出钳到 MAX_VALUE，补 8 项组件测试与 tsc 通过。
 - [x] S696. 横坡插值防御非有限角度：rollAt/rollDelta 对数值型横坡及渐变端点未做有限性校验，NaN/±Infinity 会插值进采样几何、污染路面坐标与朝向；非有限按水平 0 处理，补 10 项几何边界测试与 tsc 通过。
