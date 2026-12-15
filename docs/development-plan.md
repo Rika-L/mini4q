@@ -30,6 +30,7 @@
 - [x] S1011. 出生点选择容忍畸形场景容器：startPoseForLane 对 null/基本类型场景读 faces 抛 TypeError 使仿真无法构造；非对象返回 null 回退默认出生点，补 1 项测试、render3d 与 sim3d 423 项测试及 tsc 通过。
 - [x] S1010. 相机设置容忍缺失的容器：setCamera 对 null/原始值 camera 读 scale 抛 TypeError；非对象容器直接忽略，补 1 项测试、core+state 2367 项测试与 tsc 通过。
 - [x] S1009. 标签布局容忍损坏的入参容器：layoutLabels 对 null/非数组 items/obstacles 读 length 抛 TypeError 中断标注渲染；损坏按空集合处理，补 1 项测试、组件与 render2d 328 项测试及 tsc 通过。
+- [x] S1016. 命中检测容忍损坏的拾取点：pickVisualPiece 对 null/非对象指针点读 x 抛 TypeError 中断 hover；非法点直接返回未命中，补 1 项测试、render2d 112 项测试与 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
