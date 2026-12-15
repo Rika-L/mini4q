@@ -242,6 +242,9 @@ export class CorridorGuide {
   /** Steering target a short distance ahead of the nearest corridor point. */
   targetAhead(position: Vec3, lookahead = 1.1, heading?: Vec3, carY?: number): Vec3 | null {
     if (this.waypoints.length < 2) return null;
+    // lookahead 可能来自损坏的调参或调试输入；非有限值会让分段比例与
+    // 外推距离变成 NaN/Infinity，把转向目标污染成不可用的坐标。
+    const safeLookahead = Number.isFinite(lookahead) && lookahead > 0 ? lookahead : 1.1;
     // 位姿可能来自数值发散的物理步；非有限坐标会让所有候选距离变成 NaN、
     // 选中过期的 cursor 点并把车往错误方向带。整次调用直接放弃引导。
     if (!Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z)) return null;
@@ -305,8 +308,8 @@ export class CorridorGuide {
       lastStepX = (point.x - previous.x) / segment;
       lastStepZ = (point.z - previous.z) / segment;
       hasLastStep = true;
-      if (traveled + segment >= lookahead) {
-        const ratio = Math.min(1, (lookahead - traveled) / segment);
+      if (traveled + segment >= safeLookahead) {
+        const ratio = Math.min(1, (safeLookahead - traveled) / segment);
         return {
           x: previous.x + (point.x - previous.x) * ratio,
           y: previous.y + (point.y - previous.y) * ratio,
@@ -326,7 +329,7 @@ export class CorridorGuide {
     // the car to steer into the air and makes it climb instead of flying off.
     // Blend with the real heading when available so the target never points
     // back toward the dead end after an overshoot.
-    const remaining = Math.max(0, lookahead - traveled);
+    const remaining = Math.max(0, safeLookahead - traveled);
     const safeHeading = heading && Number.isFinite(heading.x) && Number.isFinite(heading.y) && Number.isFinite(heading.z)
       ? heading
       : null;
