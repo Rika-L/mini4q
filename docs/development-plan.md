@@ -1,3 +1,7 @@
+- [x] S879. 损坏的车道映射按缺省处理：laneMapOf 直接返回 truthy 的 port.laneMap，非数组/长度不符数据使 laneMapsMatch 的 length/every 抛错或误判连接；仅数组且长度匹配才采用，否则回退恒等映射，补 1 项测试、jiangmen geometry 8 项测试与 tsc 通过。
+- [x] S878. 面排序跳过畸形面与顶点：sortFaces 遇 null 面或非数组/含空顶点的 points 抛错中断等轴测绘制；统一校验面与顶点形状并跳过坏项，补 1 项测试、render3d isometric 13 项测试与 tsc 通过。
+- [x] S877. 校验容忍缺失的闭合结果：validateLayout 直接读 layout.closure.joinedPairs/closed，损坏数据抛 TypeError；缺失时以空闭合结果降级为未闭合提示，补 1 项测试、core validate 30 项测试与 tsc 通过。
+- [x] S876. 零件库分组忽略损坏的目录项：groupPiecesByCategory 假定目录项均为对象，null/基本类型读 def.id 抛 TypeError 中断零件库；跳过坏项，补 1 项测试、组件目录 198 项与 render2d 94 项测试及 tsc 通过。
 - [x] S875. 路印生成容忍损坏的网格容器：roadPrintFaces 用 meshes?.length 判断，类数组/null 车道项在读取 left/right 时抛 TypeError 中断场景构建；统一 Array.isArray 与车道点校验，补 1 项测试、jiangmen road-print 4 项测试与 tsc 通过。
 - [x] S874. 渲染位姿忽略非有限位置：writeRenderPose 已防护姿态角但非有限位置仍写入车体坐标，首帧/传送/插值路径污染渲染；统一 finiteOrZero 回退 0，补 1 项测试、sim3d vehicle 21 项测试与 tsc 通过。
 - [x] S873. 防护损坏的路径与高度定义：path/height 为 null 或原始值时 pathPoint/pathTurn/heightAt 抛 TypeError 使 samplePiece/buildLayout 崩溃；损坏定义按零长度路径/平坦路面降级，补 1 项测试、core 2165 项测试与 tsc 通过。
