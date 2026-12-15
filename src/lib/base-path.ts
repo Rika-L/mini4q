@@ -26,12 +26,15 @@ export function withBasePath(path: string): string {
 
 function isPagePath(path: string): boolean {
   if (path === "/") return true;
-  const lastSegment = path.slice(path.lastIndexOf("/") + 1);
+  const pathname = path.split(/[?#]/, 1)[0]!;
+  const lastSegment = pathname.slice(pathname.lastIndexOf("/") + 1);
   if (!lastSegment || lastSegment.startsWith(".")) return false;
   return !lastSegment.includes(".");
 }
 
 function withHtmlExtension(path: string): string {
   if (path === "/" || !isPagePath(path)) return path;
-  return `${path}.html`;
+  const queryStart = path.search(/[?#]/);
+  if (queryStart === -1) return `${path}.html`;
+  return `${path.slice(0, queryStart)}.html${path.slice(queryStart)}`;
 }
