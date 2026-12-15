@@ -1,5 +1,5 @@
 import { mixColor, ROAD_THICKNESS, type Face, type FaceBounds, type FaceLabel, type TrackFaces } from "./geometry";
-import { fitProjection, project, SCENE_BACKGROUND, sortFaces, YAW, type Projected } from "./isometric";
+import { appendProjectedPolygon, fitProjection, project, SCENE_BACKGROUND, sortFaces, YAW, type Projected } from "./isometric";
 
 /**
  * 固定视角预览（Canvas 2D 画法，与昆仑四驱赛道设计师一致）。
@@ -226,11 +226,7 @@ export function drawFixedView(
   const fill = (index: number, color: string) => {
     const points = projected[index]!;
     ctx.beginPath();
-    ctx.moveTo(points[0]!.x * fitScale + fitOffsetX, points[0]!.y * fitScale + fitOffsetY);
-    for (let i = 1; i < points.length; i++) {
-      ctx.lineTo(points[i]!.x * fitScale + fitOffsetX, points[i]!.y * fitScale + fitOffsetY);
-    }
-    ctx.closePath();
+    if (!appendProjectedPolygon(ctx, points, fitScale, fitOffsetX, fitOffsetY)) return;
     ctx.fillStyle = color;
     ctx.fill();
   };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drawFixedView, type Viewport } from "./fixed-view";
-import { buildTrackFaces, type TrackFaces } from "./geometry";
+import { buildTrackFaces, type Face, type TrackFaces } from "./geometry";
 import { buildLayout } from "@/core/geom";
 import { createTrack, createPiece } from "@/core/model/factory";
 
@@ -77,5 +77,27 @@ describe("drawFixedView 缓存", () => {
       const numbers = result.calls.flatMap((call) => call.filter((arg): arg is number => typeof arg === "number"));
       expect(numbers.every(Number.isFinite)).toBe(true);
     }
+  });
+
+  it("非有限面顶点会被跳过，不会把 NaN 坐标写进画布", () => {
+    const track = sampleTrack();
+    const validFace = track.faces[0]!;
+    const invalidFace: Face = {
+      ...validFace,
+      pieceUid: "invalid",
+      points: [[Number.NaN, 0, 0], ...validFace.points.slice(1)] as Face["points"],
+    };
+    const withInvalid: TrackFaces = {
+      ...track,
+      faces: [validFace, invalidFace, ...track.faces.slice(1)],
+    };
+
+    const result = recordingContext();
+    drawFixedView(result.ctx, withInvalid, viewport, { selectedUid: null, showLabels: false });
+
+    const numbers = result.calls.flatMap((call) => call.filter((arg): arg is number => typeof arg === "number"));
+    expect(numbers.length).toBeGreaterThan(0);
+    expect(numbers.every(Number.isFinite)).toBe(true);
+    expect(result.calls.filter(([name]) => name === "moveTo").length).toBeGreaterThan(0);
   });
 });

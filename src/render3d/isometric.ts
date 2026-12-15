@@ -149,6 +149,28 @@ export function fitProjection(
   };
 }
 
+/** 把已投影的多边形追加到当前 path；任一点非有限则整面跳过，避免污染画布路径。 */
+export function appendProjectedPolygon(
+  ctx: CanvasRenderingContext2D,
+  points: readonly Projected[],
+  scale: number,
+  offsetX: number,
+  offsetY: number,
+): boolean {
+  if (points.length === 0) return false;
+  for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
+    const point = points[pointIndex]!;
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
+  }
+  ctx.moveTo(points[0]!.x * scale + offsetX, points[0]!.y * scale + offsetY);
+  for (let pointIndex = 1; pointIndex < points.length; pointIndex++) {
+    const point = points[pointIndex]!;
+    ctx.lineTo(point.x * scale + offsetX, point.y * scale + offsetY);
+  }
+  ctx.closePath();
+  return true;
+}
+
 /** 把一个零件的立体结构画到 2D 画布，返回是否画出了内容 */
 export function drawPieceIsometric(
   ctx: CanvasRenderingContext2D,
@@ -209,11 +231,7 @@ export function drawPieceIsometric(
       batchColor = color;
     }
     const points = projected[index]!;
-    ctx.moveTo(points[0]!.x * scale + offsetX, points[0]!.y * scale + offsetY);
-    for (let i = 1; i < points.length; i++) {
-      ctx.lineTo(points[i]!.x * scale + offsetX, points[i]!.y * scale + offsetY);
-    }
-    ctx.closePath();
+    appendProjectedPolygon(ctx, points, scale, offsetX, offsetY);
   }
   if (batchColor !== null) ctx.fill();
   return true;
