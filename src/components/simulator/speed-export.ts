@@ -22,6 +22,9 @@ export function escapeCsvCell(value: string): string {
  * 非有限采样留空（例如暂停期间的无意义值），事件类型用「|」连接。
  */
 export function speedHistoryCsv(samples: number[], markers: SpeedMarker[]): string {
+  // 持久化状态可能被写坏：任一容器不是数组时都不应让整次导出抛错。
+  if (!Array.isArray(samples)) return "采样序号,车速(km/h),事件";
+  if (!Array.isArray(markers)) markers = [];
   const eventsByIndex = new Map<number, string[]>();
   for (let index = 0; index < markers.length; index++) {
     const marker = markers[index]!;

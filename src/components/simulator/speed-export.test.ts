@@ -82,4 +82,10 @@ describe("speedHistoryCsv", () => {
       "1,10.00,wall",
     ]);
   });
+
+  it("采样与标记容器本身被写坏时不抛错", () => {
+    expect(speedHistoryCsv(42 as never, [])).toBe("采样序号,车速(km/h),事件");
+    expect(speedHistoryCsv([], 42 as never)).toBe("采样序号,车速(km/h),事件");
+    expect(speedHistoryCsv(null as never, [null as never])).toBe("采样序号,车速(km/h),事件");
+  });
 });
