@@ -80,9 +80,10 @@ const MATCHES: Record<string, KunlunMatch> = {
 
 /** 取零件对应的昆仑模块；没有对应模块时返回 undefined */
 export function kunlunMatch(defId: string): KunlunMatch | undefined {
-  const match = MATCHES[defId];
+  const hasMatch = Object.prototype.hasOwnProperty.call(MATCHES, defId);
+  const match = hasMatch ? MATCHES[defId] : undefined;
   if (match) return match;
-  return KUNLUN_PIECES[defId] ? { id: defId } : undefined;
+  return Object.prototype.hasOwnProperty.call(KUNLUN_PIECES, defId) ? { id: defId } : undefined;
 }
 
 /** 所有映射的目标都必须存在于昆仑五轨目录里 */

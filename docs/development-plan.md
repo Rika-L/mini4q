@@ -567,3 +567,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S508. 拖放落点防御非有限坐标：addPieceAt 收到 NaN/Infinity 的落点会把模块 free 位姿写成 NaN、污染布局且无法再选中修复；现在入口直接忽略非法落点，63 项编辑器测试与 tsc 通过。
 - [x] S509. 说明字号防御非有限宽度：fitCaptionFont 对 NaN/负宽度会让 measureText.width <= maxWidth 恒为 false，每次都缩到最小 14px、字体尺寸不合理；现在宽度钳制为有限非负值，12 项导出测试与 tsc 通过。
 - [x] S510. 足迹查找防御原型链键：getFootprint 直接索引静态 JSON 反序列化的普通对象，导入数据里 defId 为 __proto__/constructor 时会取到继承成员而非 undefined，可能让渲染拿到错误足迹；现在用 hasOwnProperty 限定自有键，3 项足迹测试与 tsc 通过。
+- [x] S511. 昆仑映射防御原型链键：kunlunMatch 直接索引 MATCHES/KUNLUN_PIECES 普通对象，defId 为 __proto__/constructor 时会取到继承成员、误配成昆仑模块；现在两处查找都用 hasOwnProperty 限定自有键，2 项映射测试与 tsc 通过。
