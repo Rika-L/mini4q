@@ -24,4 +24,11 @@ describe("imageCaption", () => {
     }
     expect(imageCaption("赛道", { ...stats, pieceCount: 2.7 })).toContain("3 个模块");
   });
+
+  it("负长度与负占地回退为 0，不出现负的统计值", () => {
+    const caption = imageCaption("赛道", { ...stats, totalLength: -3, footprint: { w: -800, h: 600 } });
+    expect(caption).toContain("总长 0.00 m");
+    expect(caption).toContain("场地 0.00 × 6.00 m");
+    expect(caption).not.toContain("-");
+  });
 });
