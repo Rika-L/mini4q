@@ -201,7 +201,13 @@ export function stripUtf8Bom(text: string): string {
 /** 从 JSON 文件导入，格式不正确时抛出错误 */
 export async function importTrackFile(file: File): Promise<Track> {
   if (file.size > MAX_IMPORT_BYTES) throw new Error("文件过大，请选择赛道 JSON 文件（小于 5 MB）");
-  const text = await file.text();
+  let text: string;
+  try {
+    text = await file.text();
+  } catch {
+    // 读取可能被浏览器/系统中断；统一成和其他导入失败一致的可读错误，避免弹窗显示原始异常。
+    throw new Error("文件读取失败，请重试");
+  }
   let json: unknown;
   try {
     json = JSON.parse(stripUtf8Bom(text));

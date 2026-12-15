@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createTrack } from "@/core/model/factory";
-import { hasDraftChanges, isDraftAlreadySaved, stripUtf8Bom } from "./use-track-persistence";
+import { hasDraftChanges, importTrackFile, isDraftAlreadySaved, stripUtf8Bom } from "./use-track-persistence";
 
 describe("stripUtf8Bom", () => {
   it("去掉开头的 BOM", () => {
@@ -63,5 +63,21 @@ describe("hasDraftChanges", () => {
 
   it("内容完全相同的草稿不恢复", () => {
     expect(hasDraftChanges({ ...current }, current)).toBe(false);
+  });
+});
+
+describe("importTrackFile", () => {
+  it("文本读取失败时抛出可读错误，而非泄漏原始异常", async () => {
+    const badFile = { size: 10, text: () => Promise.reject(new DOMException("read failed")) } as unknown as File;
+    await expect(importTrackFile(badFile)).rejects.toThrow("文件读取失败，请重试");
+  });
+
+  it("读取成功时仍按 JSON 内容正常导入", async () => {
+    const track = createTrack({ name: "导入测试" });
+    const file = { size: 100, text: vi.fn(() => Promise.resolve(JSON.stringify(track))) } as unknown as File;
+    const imported = await importTrackFile(file);
+    expect(file.text).toHaveBeenCalledOnce();
+    expect(imported.name).toBe(track.name);
+    expect(imported.id).not.toBe(track.id);
   });
 });
