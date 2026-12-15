@@ -16,6 +16,7 @@ export function emptyEventCounts(): EventCounts {
 /** 在已有计数上累加一批事件，返回新对象；未知类型与空批次返回原对象。 */
 export function addEventCounts(current: EventCounts, events: VehicleEvent[]): EventCounts {
   let next: EventCounts | null = null;
+  if (!Array.isArray(events)) return current;
   for (let index = 0; index < events.length; index++) {
     const event = events[index];
     if (!event || typeof event !== "object") continue;
@@ -143,11 +144,14 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   // A non-finite or negative step would poison the timer and never recover.
   advance: (seconds) => set((state) => Number.isFinite(seconds) && seconds >= 0 ? { time: state.time + seconds } : state),
   addEvents: (events) => set((state) => {
-    if (!events.length) return state;
+    if (!Array.isArray(events) || !events.length) return state;
     return { events: appendEvents(state.events, events), eventCounts: addEventCounts(state.eventCounts, events) };
   }),
   pushSpeedSample: (kmh, newEvents) => set((state) => {
-    const hasEvents = !!newEvents?.length;
+    // 事件批次可能来自外部上报或持久化数据；非数组统一按无事件处理，
+    // 避免 .length/.slice 抛错中断速度采样。
+    const incomingEvents = Array.isArray(newEvents) ? newEvents : null;
+    const hasEvents = !!incomingEvents?.length;
     const finite = Number.isFinite(kmh);
     if (!finite && !hasEvents) return state;
     const peakSpeed = finite && kmh > state.peakSpeed ? kmh : state.peakSpeed;
@@ -173,7 +177,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       }
     }
     if (hasEvents) {
-      const incoming = newEvents!;
+      const incoming = incomingEvents!;
       events = appendEvents(state.events, incoming);
       if (!markersChanged) markers = markers.slice();
       // 同一节流窗口的事件都归到刚写入（或最后一个）采样点，与曲线位置一一对应

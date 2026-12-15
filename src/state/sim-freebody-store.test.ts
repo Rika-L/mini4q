@@ -25,6 +25,26 @@ describe("free body sim store", () => {
     expect(counts.wall).toBe(0);
   });
 
+  it("损坏的非数组事件批次不改变统计与采样状态", () => {
+    const counts = emptyEventCounts();
+    expect(addEventCounts(counts, null as never)).toBe(counts);
+    expect(addEventCounts(counts, { length: 2 } as never)).toBe(counts);
+
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.getState().pushSpeedSample(30);
+    const before = store.getState();
+    expect(() => store.getState().addEvents(null as never)).not.toThrow();
+    expect(() => store.getState().addEvents({ length: 3 } as never)).not.toThrow();
+    expect(() => store.getState().pushSpeedSample(40, null as never)).not.toThrow();
+    expect(() => store.getState().pushSpeedSample(40, { length: 2 } as never)).not.toThrow();
+    const after = store.getState();
+    expect(after.events).toBe(before.events);
+    expect(after.eventCounts).toBe(before.eventCounts);
+    expect(after.speedHistory).toEqual([30, 40, 40]);
+    expect(after.speedMarkers).toEqual([]);
+  });
+
   it("clears the braking state when the simulation is reset", () => {
     const store = useFreeBodySimStore;
     store.getState().setBraking(true);
