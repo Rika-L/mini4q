@@ -5,6 +5,7 @@ import { canvasToBlob, renderTrackImage } from "@/render2d/export";
 import { DEFAULT_COLOR_MODE } from "@/render2d/height-color";
 import { safeFileName } from "@/lib/file-name";
 import { buildLayout } from "@/core/geom";
+import { downloadBlob } from "@/lib/download-data-url";
 
 /**
  * 保存图片：把当前 2D 画布导出为带水印的 PNG。
@@ -54,15 +55,6 @@ export async function saveTrackImage(track: Track, options: SaveImageOptions = {
     }
   }
 
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // 立刻 revoke 会让 Safari/Firefox 在真正读取 blob 前就丢失 URL，导致下载失败；
-  // 延后到下一帧再释放，既保证下载开始又不长期占用内存。
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  downloadBlob(blob, file.name);
   return "downloaded";
 }
