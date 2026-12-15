@@ -78,21 +78,23 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
   const w = Math.max(1, bounds.maxX - bounds.minX);
   const h = Math.max(1, bounds.maxY - bounds.minY);
   const captionHeight = hasCaption ? CAPTION_HEIGHT : 0;
-  let contentW = width - padding * 2;
+  const safeWidth = Number.isFinite(width) ? Math.max(1, width) : 1600;
+  const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, safeWidth / 2 - 0.5)) : 0;
+  let contentW = Math.max(1, safeWidth - safePadding * 2);
   let contentH = contentW * (h / w);
   // 内容区过高时，按比例缩小内容区（宽度也缩），总高不超过上限
-  const maxContentH = MAX_IMAGE_HEIGHT - captionHeight - padding * 2;
+  const maxContentH = MAX_IMAGE_HEIGHT - captionHeight - safePadding * 2;
   if (contentH > maxContentH) {
     const scale = maxContentH / contentH;
     contentH = maxContentH;
     contentW *= scale;
   }
-  const contentWidth = Math.round(contentW + padding * 2);
+  const contentWidth = Math.round(contentW + safePadding * 2);
   // 赛道内容区 + caption 区 + 四周留白；内容区高度明确不含 caption
   const contentHeight = Math.round(contentH);
-  const total = contentHeight + captionHeight + padding * 2;
+  const total = contentHeight + captionHeight + safePadding * 2;
   return {
-    width: contentWidth,
+    width: Math.max(1, contentWidth),
     height: total,
     contentHeight,
     captionHeight,

@@ -72,6 +72,15 @@ describe("导出画布尺寸上限", () => {
     expect(square.width).toBe(1600);
     expect(square.height).toBeLessThanOrEqual(4000);
   });
+
+  it("非法尺寸与过大留白不会生成零或负画布", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    expect(imageLayout(bounds, Number.NaN, 60, true).width).toBeGreaterThan(0);
+    expect(imageLayout(bounds, -100, 60, true).width).toBeGreaterThan(0);
+    const hugePadding = imageLayout(bounds, 1600, 5000, true);
+    expect(hugePadding.width).toBeGreaterThan(0);
+    expect(hugePadding.height).toBeGreaterThan(0);
+  });
 });
 
 describe("导出图片底部说明文字的位置", () => {
