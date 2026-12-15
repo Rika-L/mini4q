@@ -24,6 +24,13 @@ describe("download helpers", () => {
     expect(dom.remove).toHaveBeenCalledTimes(1);
   });
 
+  it("data URL 下载即使 click 抛错也会移除临时链接", () => {
+    const dom = stubDom();
+    dom.click.mockImplementation(() => { throw new Error("blocked"); });
+    expect(() => downloadDataUrl("data:image/png;base64,AAA", "shot.png")).toThrow("blocked");
+    expect(dom.remove).toHaveBeenCalledTimes(1);
+  });
+
   it("blob 下载即使 click 抛错也会移除链接", () => {
     const dom = stubDom();
     const revoke = vi.fn();

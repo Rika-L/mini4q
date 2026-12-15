@@ -3,9 +3,7 @@ export function downloadDataUrl(dataUrl: string, fileName: string): void {
   const link = document.createElement("a");
   link.href = dataUrl;
   link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
+  clickDownloadLink(link);
 }
 
 /** 触发一次链接下载并确保临时节点从 DOM 移除。 */
