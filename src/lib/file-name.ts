@@ -11,7 +11,7 @@ export function sanitizeTrackName(name: string): string {
 
 /** 从文件名里去掉操作系统不允许的字符，并避开 Windows 保留设备名 */
 export function safeFileName(name: string): string {
-  const cleaned = name.replace(/[\\/:*?"<>|\r\n]+/g, "_").trim();
+  const cleaned = name.replace(/[\\/:*?"<>|\r\n]+/g, "_").trim().replace(/[. ]+$/g, "");
   if (!cleaned) return "赛道";
   // 保留名前面加下划线，既不改变可读性也不会触发系统保留字解析
   return WINDOWS_RESERVED.test(cleaned) ? `_${cleaned}` : cleaned;
