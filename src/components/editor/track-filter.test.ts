@@ -34,4 +34,15 @@ describe("filterSavedTracks", () => {
     expect(filterSavedTracks([localTrack], "2026-01-04").map((item) => item.id)).toEqual(["4"]);
     expect(filterSavedTracks([localTrack], "01/04").map((item) => item.id)).toEqual(["4"]);
   });
+
+  it("损坏记录的非字符串名称与时间戳不会让搜索抛错", () => {
+    const damaged = [
+      { id: "null-name", name: null, updatedAt: "2026-01-05T00:30:00" },
+      { id: "numeric-time", name: "数字时间", updatedAt: 123456 },
+      { id: "both-bad", name: undefined, updatedAt: null },
+    ] as unknown as SavedTrackMeta[];
+    expect(() => filterSavedTracks(damaged, "2026-01-05")).not.toThrow();
+    expect(filterSavedTracks(damaged, "2026-01-05").map((item) => item.id)).toEqual(["null-name"]);
+    expect(filterSavedTracks(damaged, "数字时间").map((item) => item.id)).toEqual(["numeric-time"]);
+  });
 });

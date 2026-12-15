@@ -3,15 +3,19 @@ import { localDateTimeParts, pad2 } from "@/lib/file-name";
 
 /** 搜索文本包含名称与本地化的更新时间，便于按日期找旧赛道。 */
 function searchText(item: SavedTrackMeta): string {
-  const parts = localDateTimeParts(item.updatedAt);
-  if (!parts) return `${item.name} ${item.updatedAt}`.toLocaleLowerCase();
+  // 本地数据库可能残留旧版本或损坏的记录，字段类型不一定仍是声明的 string；
+  // 搜索时统一按字符串读取，避免模板拼接对 null/undefined 抛错而让整个列表崩溃。
+  const name = typeof item.name === "string" ? item.name : "";
+  const updatedAt = typeof item.updatedAt === "string" ? item.updatedAt : "";
+  const parts = localDateTimeParts(updatedAt);
+  if (!parts) return `${name} ${updatedAt}`.toLocaleLowerCase();
   // 列表里显示的是本地时间（formatDateTime），搜索必须按同一口径：
   // toISOString() 是 UTC，本地零点后保存的赛道会被算成前一天而搜不到。
   const localDate = `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}`;
   const slashDate = localDate.replaceAll("-", "/");
   const shortDate = `${pad2(parts.month)}/${pad2(parts.day)}`;
   const time = `${pad2(parts.hours)}:${pad2(parts.minutes)}`;
-  return `${item.name} ${localDate} ${slashDate} ${shortDate} ${time} ${item.updatedAt}`.toLocaleLowerCase();
+  return `${name} ${localDate} ${slashDate} ${shortDate} ${time} ${updatedAt}`.toLocaleLowerCase();
 }
 
 /** 按名称或保存日期筛选已保存赛道；空查询返回全部，大小写/空格不敏感。 */
