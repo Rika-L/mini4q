@@ -215,6 +215,29 @@ describe("框选", () => {
     expect(indices[0]).toBe(0);
   });
 
+  it("从右下往左上拖出的负尺寸框选与正向框选结果一致", () => {
+    const store = useEditorStore.getState();
+    const track = store.track;
+    const bounds = buildLayout(track).pieces.map((piece) => piece.bounds);
+    const minX = Math.min(...bounds.map((bound) => bound.minX));
+    const maxX = Math.max(...bounds.map((bound) => bound.maxX));
+    const minY = Math.min(...bounds.map((bound) => bound.minY));
+    const maxY = Math.max(...bounds.map((bound) => bound.maxY));
+    const margin = 2;
+    const forward = { x: minX - margin, y: minY - margin, w: maxX - minX + margin * 2, h: maxY - minY + margin * 2 };
+    store.selectBox(forward);
+    const expected = useEditorStore.getState().selectedIndices();
+    expect(expected.length).toBeGreaterThan(0);
+
+    store.selectBox({
+      x: forward.x + forward.w,
+      y: forward.y + forward.h,
+      w: -forward.w,
+      h: -forward.h,
+    });
+    expect(useEditorStore.getState().selectedIndices()).toEqual(expected);
+  });
+
   it("框选空白区域清空选区", () => {
     const store = useEditorStore.getState();
     store.addPiece("straight-full");

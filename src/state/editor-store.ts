@@ -693,6 +693,12 @@ export const useEditorStore = create<EditorState>()(
 
       selectBoxWithMode: (rect, mode) => {
         if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y) || !Number.isFinite(rect.w) || !Number.isFinite(rect.h)) return;
+        // 拖拽框可以从右下往左上拉，宽高为负；先归一化成最小/最大坐标，
+        // 否则负尺寸的区域永远命中不到模块，框选看似失效。
+        const minX = rect.w < 0 ? rect.x + rect.w : rect.x;
+        const maxX = rect.w < 0 ? rect.x : rect.x + rect.w;
+        const minY = rect.h < 0 ? rect.y + rect.h : rect.y;
+        const maxY = rect.h < 0 ? rect.y : rect.y + rect.h;
         const { track } = get();
         const layout = buildLayout(track);
         // layout.pieces 按下标升序构建，filter 保序，命中下标天然有序，无需再排序。
@@ -701,10 +707,10 @@ export const useEditorStore = create<EditorState>()(
           const p = layout.pieces[pieceIndex]!;
           if (
             p.def &&
-            p.bounds.maxX >= rect.x &&
-            p.bounds.minX <= rect.x + rect.w &&
-            p.bounds.maxY >= rect.y &&
-            p.bounds.minY <= rect.y + rect.h
+            p.bounds.maxX >= minX &&
+            p.bounds.minX <= maxX &&
+            p.bounds.maxY >= minY &&
+            p.bounds.minY <= maxY
           ) hitIndices.push(p.index);
         }
         if (mode === "replace") {
