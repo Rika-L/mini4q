@@ -494,6 +494,21 @@ describe("拖动单个模块", () => {
     expect(useEditorStore.getState().drag?.following).toBeUndefined();
   });
 
+  it("空白处拖动按当前网格步长吸附", () => {
+    reset();
+    const store = useEditorStore.getState();
+    store.setGridStep(50);
+    const uid = useEditorStore.getState().track.pieces[0]!.uid;
+    const origin = buildLayout(useEditorStore.getState().track).pieces[0]!.entry;
+    // 拖到远离所有端口的位置，只触发网格吸附（不吸附到任何端口）
+    store.beginDrag(uid, origin);
+    useEditorStore.getState().moveDrag({ x: origin.x + 233, y: origin.y + 127 });
+    const pose = useEditorStore.getState().drag!.pose;
+    expect(pose.x % 50).toBeCloseTo(0, 6);
+    expect(pose.y % 50).toBeCloseTo(0, 6);
+    useEditorStore.setState({ gridStep: 10 });
+  });
+
   it("单块拖拽预览也固定选区下游模块，与松手结果一致", () => {
     const base = createTrack({ startDefId: "start" });
     const track: typeof base = {

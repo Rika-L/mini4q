@@ -553,7 +553,7 @@ export const useEditorStore = create<EditorState>()(
           turn: piece.piece.turn,
           entry,
           exit,
-        });
+        }, get().gridStep);
         set({ drag: { ...drag, pose: snap.pose, target: snap.target ?? null, targets: snap.targets, hints: snap.hints } });
       },
 
