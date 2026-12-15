@@ -97,6 +97,8 @@ const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
  * climb rate than steady driving over the same ramp.
  */
 export function surfaceFollowRate(forwardSpeed: number, surface: { slope: number; lateralSlope?: number }, lateralSpeed = 0): number {
+  // 路面帧可能来自损坏的导入/遥测数据；非对象按零坡度处理，不注入 NaN 垂直速度。
+  if (!surface || typeof surface !== "object") return 0;
   // surface.slope is n·forward / n.y, positive downhill, so the road's height
   // gradient along travel is -slope. The cap lets a short crest release the
   // car into flight instead of injecting an unbounded vertical velocity.

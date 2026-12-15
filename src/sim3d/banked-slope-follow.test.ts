@@ -26,4 +26,11 @@ describe("banked surface following", () => {
       expect(surfaceFollowRate(1, { ...flat, lateralSlope: bad }, 1)).toBe(0);
     }
   });
+
+  it("损坏的路面对象按零坡度处理，不让跟随速度抛错", () => {
+    for (const bad of [null, undefined, 42]) {
+      expect(() => surfaceFollowRate(1, bad as never)).not.toThrow();
+      expect(surfaceFollowRate(1, bad as never)).toBe(0);
+    }
+  });
 });
