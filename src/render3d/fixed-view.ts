@@ -191,7 +191,8 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     if (!Array.isArray(anchor) || anchor.length < 3 || !anchor.every((coordinate) => Number.isFinite(coordinate))) continue;
     const base = toScreen(project(anchor));
     if (!Number.isFinite(base.x) || !Number.isFinite(base.y)) continue;
-    const text = typeof label.text === "string" ? label.text : String(label.text ?? "");
+    const rawText = typeof label.text === "string" ? label.text : String(label.text ?? "");
+    const text = rawText.trim() || "标注";
     const lift = LABEL_LIFT[index % LABEL_LIFT.length]!;
     ctx.strokeStyle = LABEL_LINE;
     ctx.lineWidth = 1.4;
