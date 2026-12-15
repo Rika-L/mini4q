@@ -61,6 +61,13 @@ describe("withBasePath", () => {
     expect(withBasePath("//cdn.example.com/page")).toBe("//cdn.example.com/page");
   });
 
+  it("corrupt path values degrade to an empty path", async () => {
+    const withBasePath = await loadWithBasePath();
+    for (const bad of [null, undefined, 42, {}] as unknown as string[]) {
+      expect(withBasePath(bad)).toBe("");
+    }
+  });
+
   it("normalizes multiple trailing slashes", async () => {
     process.env.NEXT_PUBLIC_BASE_PATH = "/mini4q///";
     const withSlashes = await loadWithBasePath();

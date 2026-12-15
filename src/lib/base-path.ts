@@ -17,6 +17,9 @@ const BASE_PATH = RAW_BASE_PATH.replace(/\/+$/, "");
  * WebView 的协议处理器也会自动回退到 `.html`。
  */
 export function withBasePath(path: string): string {
+  // 导入的赛道元信息与持久化链接可能是 null 或非字符串；统一按空路径处理，
+  // 避免渲染 <a>/<img> 时因 .startsWith 抛错中断整页。
+  if (typeof path !== "string") return "";
   // 以 // 开头的是协议相对 URL（如 //cdn.example.com/x.png），指向外部主机；
   // 它虽然以 / 开头但不是站内根相对路径，不能被加上 basePath。
   if (!path.startsWith("/") || path.startsWith("//")) return path;
