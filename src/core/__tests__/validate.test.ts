@@ -161,6 +161,14 @@ describe("横坡校验", () => {
     expect(codes(rectangle(), lookup)).toContain("roll-not-level");
   });
 
+  it("闭环收口后追加游离模块时仍检查真实收口处的横坡", () => {
+    const base = rectangle();
+    const detached = createPiece("straight-full", { free: { x: 1000, y: 1000, heading: 0 } });
+    const track = { ...base, pieces: [...base.pieces, detached] };
+    const lookup = override("straight-full", { roll: { from: 0, to: 90 } });
+    expect(codes(track, lookup)).toContain("roll-not-level");
+  });
+
   it("横坡转回水平时没有警告", () => {
     const lookup = override("straight-full", { roll: { from: 180, to: -180 } });
     expect(codes(rectangle(), lookup)).not.toContain("roll-not-level");

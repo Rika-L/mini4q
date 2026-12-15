@@ -1,6 +1,6 @@
 import { TURN_STEP, type Track } from "../model/types";
 import { isStartPiece } from "../catalog";
-import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, type PieceLookup, type TrackLayout } from "./layout";
+import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, PORT_JOIN_DISTANCE, type PieceLookup, type TrackLayout } from "./layout";
 import { encodePair } from "./pair-key";
 import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";
@@ -286,7 +286,24 @@ function polylineGap(a: Sample[], b: Sample[]): number | null {
 /** 渐变横坡在闭合处应当转回水平 */
 function checkRoll(pieces: PieceRow[], layout: TrackLayout): Issue[] {
   if (!layout.closure.closed || pieces.length < 2) return [];
-  const rawRoll = pieces[pieces.length - 1].exit.roll;
+  const startEntry = pieces[0]!.entry;
+  // 数组末件未必是闭环的收口件：尾部追加游离块或重排后，真正回到起点入口的是另一块。
+  // 用接合关系找到与起点入口相连的端口，取该处的横坡再判断，避免漏报。
+  let rawRoll: number | undefined;
+  let bestDistance = PORT_JOIN_DISTANCE;
+  for (const [a, b] of layout.closure.joinedPairs) {
+    const other = a === 0 ? b : b === 0 ? a : -1;
+    const piece = pieces[other];
+    if (!piece?.def) continue;
+    const entryDistance = Math.hypot(piece.entry.x - startEntry.x, piece.entry.y - startEntry.y);
+    const exitDistance = Math.hypot(piece.exit.x - startEntry.x, piece.exit.y - startEntry.y);
+    const distance = Math.min(entryDistance, exitDistance);
+    if (distance <= bestDistance) {
+      bestDistance = distance;
+      rawRoll = entryDistance <= exitDistance ? piece.entry.roll : piece.exit.roll;
+    }
+  }
+  if (rawRoll === undefined) rawRoll = pieces[pieces.length - 1].exit.roll;
   // 导入数据的横坡可能是 NaN/Infinity：取模后仍是 NaN，会被误判成「没转回水平」。
   // 非法数值无从判断水平与否，跳过校验而不是给出误导性的警告。
   if (!Number.isFinite(rawRoll)) return [];
