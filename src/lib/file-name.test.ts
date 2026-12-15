@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, localDateTimeParts, safeFileName, sanitizeTrackName } from "./file-name";
+import { formatDateTime, localDateTimeParts, safeFileName, sanitizeTrackName, stripLoneSurrogates } from "./file-name";
 
 describe("safeFileName", () => {
   it("替换操作系统不允许的字符", () => {
@@ -40,6 +40,16 @@ describe("formatDateTime", () => {
 
   it("无效日期返回空字符串", () => {
     expect(formatDateTime("not a date")).toBe("");
+  });
+
+  it("损坏的字符串输入安全降级，不让导入数据中断页面", () => {
+    for (const bad of [null, undefined, 42, {}] as unknown as string[]) {
+      expect(stripLoneSurrogates(bad)).toBe("");
+      expect(sanitizeTrackName(bad)).toBe("");
+      expect(safeFileName(bad)).toBe("赛道");
+      expect(localDateTimeParts(bad)).toBeNull();
+      expect(formatDateTime(bad)).toBe("");
+    }
   });
 
   it("本地时间分量与显示口径一致", () => {
