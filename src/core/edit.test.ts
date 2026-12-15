@@ -147,6 +147,14 @@ describe("toggleFlip 与 updatePiece", () => {
     const result = updatePiece(track, track.pieces[1].uid, { turn: 45 });
     expect(result.pieces[1]).toMatchObject({ turn: 45, flip: false });
   });
+
+  it("updatePiece 无实际变化时保留赛道引用", () => {
+    const track = build("corner-90");
+    const uid = track.pieces[1]!.uid;
+    expect(updatePiece(track, uid, { turn: track.pieces[1]!.turn }, context)).toBe(track);
+    expect(updatePiece(track, "missing-uid", { turn: 45 }, context)).toBe(track);
+    expect(updatePiece(track, uid, { turn: 45 }, context)).not.toBe(track);
+  });
 });
 
 describe("updatePieces", () => {

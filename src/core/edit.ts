@@ -125,8 +125,15 @@ export function updatePiece(
   patch: PiecePatch,
   context: EditContext = {},
 ): Track {
-  const pieces = mapPiece(track, uid, (piece) => ({ ...piece, ...patch }));
-  return pieces ? commit(track, pieces, context.now) : track;
+  const piece = findPiece(track, uid);
+  if (!piece) return track;
+  for (const key in patch) {
+    if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
+      const pieces = mapPiece(track, uid, (target) => ({ ...target, ...patch }));
+      return pieces ? commit(track, pieces, context.now) : track;
+    }
+  }
+  return track;
 }
 
 /**

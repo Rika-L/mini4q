@@ -484,3 +484,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S425. 角度归一化防御非有限输入：normalizeAngle 对 NaN/±Infinity 原样返回，会经旋转、吸附等路径污染赛道布局；现在非有限值回退为 0（正常角度语义的中性元素），并补三种非法值回归。11 项数学测试与 tsc 通过。
 - [x] S426. 重复选中同一模块不产生新状态：editor-store 的 select 每次都写入新的 selection 对象并清空/重设已相同的值，指针移动等路径会反复唤醒订阅者；现在比较 selectedUid 与 selection 的 anchor/head，无变化直接返回。新增引用回归，56 项编辑器 store 测试与 tsc 通过。
 - [x] S427. 已保存赛道空名重命名给出提示：saved-tracks 的重命名输入若只含空白/控制字符，此前 rename 会静默拒绝并关闭编辑框，用户不知道发生了什么；现在先 sanitize 并在无效时 toast 报错、保持编辑态。tsc 通过。
+- [x] S428. updatePiece 无变化时不提交：此前哪怕 patch 与现有属性完全相同也会换赛道引用并推进 updatedAt，误占一次撤销步且写多余草稿；现在先逐项比较，无差异或 uid 不存在时返回原赛道，与 updatePieces 行为一致。新增引用回归，30 项编辑测试与 tsc 通过。
