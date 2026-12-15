@@ -35,10 +35,12 @@ function planLayout(layout: TrackLayout): KLLayout {
 /** 每条车道由相邻两条边界围成；逐条测试才能覆盖换道器这种车道不共边的外形 */
 function hitPolygons(module: { boundaries: KLPoint[][] }): Point[][] {
   const edges = module.boundaries;
-  if (edges.length < 2) return [];
+  // 求解结果可能来自损坏/旧版数据；边界容器不是数组时按无轮廓处理，
+  // 否则 edges.length / reduce 会让每次 hover 命中检测抛错。
+  if (!Array.isArray(edges) || edges.length < 2) return [];
   // 求解结果里的单个非有限顶点会让 pointInPolygon 拒绝整条多边形，使可见模块点不到；
   // 这里先按有限坐标过滤，丢掉坏点后用剩余顶点保持可命中的轮廓。
-  const toCm = (points: KLPoint[]): Point[] => points.reduce<Point[]>((result, point) => {
+  const toCm = (points: KLPoint[]): Point[] => (Array.isArray(points) ? points : []).reduce<Point[]>((result, point) => {
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return result;
     result.push({ x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS });
     return result;
@@ -76,9 +78,11 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
     const module = modules[moduleIndex]!;
     const polygons = hitPolygons(module);
     const sourceCenterline = module.centerline;
-    const centerline: Point[] = new Array(sourceCenterline.length);
-    for (let index = 0; index < sourceCenterline.length; index++) {
-      const point = sourceCenterline[index]!;
+    // 中心线容器可能是 null/非数组；按空线处理，避免拾取时读取 length/索引抛错。
+    const validCenterline = Array.isArray(sourceCenterline) ? sourceCenterline : [];
+    const centerline: Point[] = new Array(validCenterline.length);
+    for (let index = 0; index < validCenterline.length; index++) {
+      const point = validCenterline[index]!;
       centerline[index] = { x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS };
     }
     bounds.minX = Infinity;

@@ -6,6 +6,7 @@ import { buildTrackLayout } from "@/jiangmen/adapter";
 import { PLAN_CATALOG } from "@/jiangmen/plan-footprint";
 import { distanceToPolyline, pointInPolygon } from "@/core/geom/polygon";
 import { CM_TO_UNITS } from "@/jiangmen/adapter";
+import { getPlanLayout } from "./jiangmen-2d";
 import { pickVisualPiece } from "./visual-pick";
 
 /**
@@ -58,6 +59,21 @@ describe("visual-pick", () => {
     for (const tolerance of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
       expect(pickVisualPiece(layout, far, tolerance)).toBeNull();
     }
+  });
+
+  it("损坏的边界或中心线容器不会让拾取抛错", () => {
+    const layout = buildLayout({ ...createTrack(), pieces: [createPiece("straight-full")] });
+    const module = getPlanLayout(layout).modules[0]!;
+    // 对象拥有 length 但不是真数组：edges[i] 为 undefined，toCm 里 point.x 抛错。
+    module.boundaries = { 0: null, 1: null, length: 2 } as never;
+    expect(() => pickVisualPiece(layout, { x: 0, y: 0 }, 4)).not.toThrow();
+    // 边界损坏后仍能靠中心线容差命中或返回 null，但绝不能中断 hover 渲染。
+    expect(() => pickVisualPiece(layout, { x: 0, y: 0 }, 0)).not.toThrow();
+
+    const layout2 = buildLayout({ ...createTrack(), pieces: [createPiece("straight-full")] });
+    const module2 = getPlanLayout(layout2).modules[0]!;
+    module2.centerline = null as never;
+    expect(() => pickVisualPiece(layout2, { x: 0, y: 0 }, 4)).not.toThrow();
   });
 
   it("repeated picks on the same layout stay stable", () => {
