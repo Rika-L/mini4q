@@ -1,3 +1,5 @@
+- [x] S735. 命令面板忽略非字符串搜索文本：filterPaletteCommands 直接用 searchText.includes，非字符串值会抛 TypeError 使面板搜索崩溃；加 typeof 守卫、非法值不匹配，补 14 项组件测试与 tsc 通过。
+- [x] S734. 平移空选区不产生空撤销步：translatePieces 在选区 uid 均不在赛道中时仍提交新赛道并改写 updatedAt，制造内容无变化的空撤销步；提交前确认选区命中实际模块，补 39 项编辑测试与 tsc 通过。
 - [x] S733. 重置时忽略非有限重生位姿：VehicleSimulation.reset 直接复制重生坐标/航向，NaN/±Infinity 会污染整车状态并让 sampleGround 失效永久卡死；逐分量校验、非法回退上一有效点或默认原点，补 18 项 sim3d 测试与 tsc 通过。
 - [x] S732. 动力学忽略非有限速度输入：stepDynamics 直接用上一子步的 forward/lateral/yawRate，数值发散为 NaN 会让摩擦圆与侧滑衰减全变 NaN；非有限速度按 0 输入，补 20 项物理测试与 tsc 通过。
 - [x] S731. 闭合提示过滤非有限数值：自由摆放坐标或导入几何含 NaN/Infinity 时 describeClosure 会展示「末端距离起点 NaN cm」；展示边界把非有限值按 0 处理、保留提示级别，补 26 项校验测试与 tsc 通过。
