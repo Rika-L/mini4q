@@ -23,7 +23,7 @@ const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "onboard", label: "小车视角" },
 ];
 
-function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
+export function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
   const height = 32;
   if (countFiniteSamples(samples) < MIN_SPARKLINE_SAMPLES) {
@@ -36,6 +36,8 @@ function SpeedSparkline({ samples, markers }: { samples: number[]; markers: Spee
       role="img" aria-label={sparklineSummary(samples)}>
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
       {markers.map((marker, index) => {
+        // 标记可能来自持久化/导入数据；空项或基本类型不能进入坐标计算，否则整块控制面板会渲染失败。
+        if (!marker || typeof marker !== "object") return null;
         const point = markerSparklinePoint(marker.index, samples, height, scale, eventColor, marker.type);
         if (!point) return null;
         return <circle key={`${marker.index}-${marker.type}-${index}`} cx={point.x} cy={point.y} r={2} fill={point.color} vectorEffect="non-scaling-stroke" />;

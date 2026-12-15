@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SpeedSparkline } from "./freebody-controls";
 import { averageSpeedKmh, countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
+
+describe("SpeedSparkline", () => {
+  it("持久化数据里的空标记不会让曲线渲染抛错", () => {
+    const samples = [10, 20, 30];
+    const markers = [null, { index: 1, type: "wall" }, undefined] as never;
+    expect(() => renderToStaticMarkup(SpeedSparkline({ samples, markers }))).not.toThrow();
+    const html = renderToStaticMarkup(SpeedSparkline({ samples, markers }));
+    expect(html).toContain("#2563eb");
+  });
+});
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
