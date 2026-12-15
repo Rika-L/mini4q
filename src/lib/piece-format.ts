@@ -54,7 +54,10 @@ export function heightLabel(def: PieceDef): string {
 /** 横坡的文字描述，如「横坡 20°」 */
 export function rollLabel(def: PieceDef): string | null {
   if (def.roll === undefined) return null;
-  if (typeof def.roll === "number") return `横坡 ${def.roll}°`;
+  if (typeof def.roll === "number") {
+    if (!Number.isFinite(def.roll)) return null;
+    return `横坡 ${def.roll}°`;
+  }
   const { from, to } = def.roll;
   if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
   return `横坡 ${from}° → ${to}°`;

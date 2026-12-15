@@ -43,6 +43,12 @@ describe("零件文字格式化", () => {
     expect(rollLabel({ roll: { from: Number.NaN, to: 30 } } as never)).toBeNull();
   });
 
+  it("数值横坡里的非有限值不产生 NaN/Infinity 文案", () => {
+    expect(rollLabel({ roll: Number.NaN } as never)).toBeNull();
+    expect(rollLabel({ roll: Number.POSITIVE_INFINITY } as never)).toBeNull();
+    expect(rollLabel({ roll: Number.NEGATIVE_INFINITY } as never)).toBeNull();
+  });
+
   it("高度特征里的非有限数值不产生 NaN 文案", () => {
     for (const height of [
       { kind: "slope", rise: Number.NaN },
