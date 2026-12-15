@@ -64,11 +64,16 @@ describe("formatProfileHeightMm", () => {
     expect(Number.isFinite(Number(text))).toBe(true);
   });
 
-  it("普通高度保持不变，非有限高度按地面处理", () => {
-    expect(formatProfileHeightMm(123.4)).toBeCloseTo(123.4);
+  it("普通高度取整，非有限高度按地面处理", () => {
+    expect(formatProfileHeightMm(123.4)).toBe(123);
     expect(formatProfileHeightMm(-42)).toBe(-42);
     for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       expect(formatProfileHeightMm(value)).toBe(0);
     }
+  });
+
+  it("普通高度取整到整数毫米，与剖面图的文案一致", () => {
+    expect(formatProfileHeightMm(12.6)).toBe(13);
+    expect(formatProfileHeightMm(-12.6)).toBe(-13);
   });
 });
