@@ -1,3 +1,7 @@
+- [x] S871. 计划解析容忍损坏的文档输入：parsePlan/parseIterations 直接对 markdown/markdowns 调 split/map，损坏输入抛 TypeError 使进度页解析中断；非字符串文档与非数组列表统一跳过，补 1 项测试、lib plan 16 项测试与 tsc 通过。
+- [x] S870. 出生选址跳过畸形面数据：startPoseForLane/CollisionWorld 遇 null 面、空顶点或非数组 points 抛错中断仿真启动；统一校验面与顶点形状并跳过损坏面，补 1 项测试、sim3d 362 项测试与 tsc 通过。
+- [x] S869. 防护损坏的横坡定义：rollAt/rollDelta 遇 null 或非对象横坡在读 from/to 时抛 TypeError 并致 samplePiece 崩溃；损坏横坡按水平路面处理，补 1 项测试、core 2164 项测试与 tsc 通过。
+- [x] S868. 导出取景容忍损坏的统计容器：renderedBounds 在 try/catch 外直接读 layout.stats.bounds，损坏 stats/bounds 抛 TypeError 使整张导出图失败；缺失时按无核心包围盒并用平面足迹取景，补 1 项测试、render2d 94 项测试与 tsc 通过。
 - [x] S867. 保留可选模板字段的缺省语义：S853 的 createPiece 给所有模块强制写入 reverse/autoTurn:false，使直道凭空多出转向字段并破坏既有测试；改为仅在模板显式提供时写入并净化损坏值，补 core 2162 项与 state 170 项测试及 tsc 通过。
 - [x] S866. 选区容器损坏时安全降级：extraSelectedUids 的 selection.extra 非数组或 selection 非对象时读 length/锚点抛 TypeError 中断编辑；统一 Array.isArray 与对象校验，补 1 项测试、state 170 项测试与 tsc 通过。
 - [x] S865. 走廊引导跳过畸形面点：CorridorGuide.buildNodes 遇非数组 faces/points 或空顶点抛错中断路点构建；统一校验容器与顶点后跳过损坏面，补 1 项测试、sim3d 361 项测试与 tsc 通过。
