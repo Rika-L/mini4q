@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getCatalog } from "@/core/catalog";
 import { categoryLabel, heightLabel, toneLabel } from "@/lib/piece-format";
-import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, nextEnabledIndex } from "./command-palette-utils";
+import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, hoverEnabledIndex, nextEnabledIndex } from "./command-palette-utils";
 
 describe("addPieceCommandSearchText", () => {
   it("覆盖动作名、类别、家族与高度特征关键词", () => {
@@ -37,6 +37,15 @@ describe("clampActiveIndex", () => {
     expect(clampActiveIndex(Number.NEGATIVE_INFINITY, 5)).toBe(0);
     expect(clampActiveIndex(2.7, 5)).toBe(2);
   });
+
+  it("非有限或小数长度按整数钳制，避免返回小数下标", () => {
+    for (const length of [Number.NaN, Number.POSITIVE_INFINITY, -5, 2.7]) {
+      const result = clampActiveIndex(99, length);
+      expect(Number.isInteger(result)).toBe(true);
+      expect(result).toBeGreaterThanOrEqual(0);
+    }
+    expect(clampActiveIndex(99, 2.7)).toBe(1);
+  });
 });
 
 describe("filterPaletteCommands", () => {
@@ -51,6 +60,14 @@ describe("filterPaletteCommands", () => {
     expect(filterPaletteCommands(commands, "").map((command) => command.id)).toEqual(["enabled", "other"]);
   });
 
+  it("空查询且常用命令全禁用时不回退到禁用或搜索专用命令", () => {
+    const unavailable = [
+      { id: "disabled", searchText: "undo", disabled: true },
+      { id: "searchOnly", searchText: "export", searchOnly: true },
+    ];
+    expect(filterPaletteCommands(unavailable, "")).toEqual([]);
+  });
+
   it("搜索时把首个可用项提到最前", () => {
     expect(filterPaletteCommands(commands, "save").map((command) => command.id)).toEqual(["enabled", "disabled"]);
   });
@@ -61,6 +78,26 @@ describe("filterPaletteCommands", () => {
 
   it("无匹配时返回空数组", () => {
     expect(filterPaletteCommands(commands, "不存在")).toEqual([]);
+  });
+
+  it("非法搜索文本被忽略，不会中断结果过滤", () => {
+    const broken = [
+      { id: "bad", searchText: 42 },
+      { id: "good", searchText: "保存 save" },
+      { id: "null", searchText: null },
+    ];
+    expect(() => filterPaletteCommands(broken as never, "save")).not.toThrow();
+    expect(filterPaletteCommands(broken as never, "save").map((command) => command.searchText)).toEqual(["保存 save"]);
+  });
+
+  it("可用项排在 20 个禁用项之后时仍被提到首位，避免回车无效", () => {
+    const many: Array<{ id: string; searchText: string; disabled?: boolean }> = [
+      ...Array.from({ length: 20 }, (_, index) => ({ id: `disabled-${index}`, searchText: "保存", disabled: true })),
+      { id: "usable", searchText: "保存" },
+    ];
+    const result = filterPaletteCommands(many, "保存");
+    expect(result[0].id).toBe("usable");
+    expect(result).toHaveLength(20);
   });
 });
 
@@ -88,5 +125,31 @@ describe("nextEnabledIndex", () => {
     expect(nextEnabledIndex(3, 1, [])).toBe(0);
     const allDisabled = items.map((item) => ({ ...item, disabled: true }));
     expect(nextEnabledIndex(0, 1, allDisabled)).toBe(0);
+  });
+
+  it("非有限步长按向下处理，不依赖 NaN 索引的偶然回绕", () => {
+    const mixed = [
+      { id: "first", disabled: true },
+      { id: "second" },
+      { id: "third", disabled: true },
+      { id: "fourth" },
+    ];
+    expect(nextEnabledIndex(0, Number.NaN, mixed)).toBe(1);
+    expect(nextEnabledIndex(0, Number.POSITIVE_INFINITY, mixed)).toBe(1);
+    expect(nextEnabledIndex(0, Number.NEGATIVE_INFINITY, mixed)).toBe(1);
+  });
+});
+
+describe("hoverEnabledIndex", () => {
+  const items = [
+    { label: "可用" },
+    { label: "禁用", disabled: true },
+  ];
+
+  it("移入禁用项不改变高亮，移入可用项才更新", () => {
+    expect(hoverEnabledIndex(0, 1, items)).toBe(0);
+    expect(hoverEnabledIndex(1, 0, items)).toBe(0);
+    // 键盘高亮恰好落在禁用项时，移入同一个禁用项也不清除它
+    expect(hoverEnabledIndex(1, 1, items)).toBe(1);
   });
 });

@@ -36,6 +36,136 @@ function boxScene(): KLVisualScene {
 }
 
 describe("lane-free vehicle physics", () => {
+  it("update 忽略非有限帧时长并保持物理累加器可用", () => {
+    const vehicle = new VehicleSimulation(boxScene());
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, 0);
+    vehicle.setPlaying(true);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      vehicle.update(bad);
+    }
+    const internals = vehicle as unknown as { accumulator: number };
+    expect(Number.isFinite(internals.accumulator)).toBe(true);
+    for (let frame = 0; frame < 60; frame++) vehicle.update(1 / 60);
+    const state = vehicle.getState();
+    expect(Number.isFinite(state.distance)).toBe(true);
+    expect(Number.isFinite(state.position.x + state.position.y + state.position.z)).toBe(true);
+    expect(state.distance).toBeGreaterThan(0);
+  });
+
+  it("插值渲染姿态时非有限朝向不会污染四元数", () => {
+    const vehicle = new VehicleSimulation(boxScene());
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, 0);
+    vehicle.update(1 / 240);
+    const internals = vehicle as unknown as {
+      prevStepPose: { position: { x: number; y: number; z: number }; yaw: number; pitch: number; roll: number } | null;
+      state: { yaw: number; pitch: number; roll: number };
+      accumulator: number;
+    };
+    expect(internals.prevStepPose).not.toBeNull();
+    const previousPose = internals.prevStepPose!;
+    const originalPreviousYaw = previousPose.yaw;
+    const originalCurrentYaw = internals.state.yaw;
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      for (const [previousYaw, currentYaw] of [
+        [bad, originalCurrentYaw],
+        [originalPreviousYaw, bad],
+        [bad, bad],
+      ]) {
+        previousPose.yaw = previousYaw;
+        internals.state.yaw = currentYaw;
+        const pose = vehicle.getRenderPose();
+        for (const component of pose.quaternion) expect(Number.isFinite(component)).toBe(true);
+        expect(Math.hypot(...pose.quaternion)).toBeCloseTo(1, 5);
+      }
+    }
+    previousPose.yaw = originalPreviousYaw;
+    internals.state.yaw = originalCurrentYaw;
+  });
+
+  it("渲染位姿的首帧与传送快照忽略非有限姿态，不把 NaN 写进四元数", () => {
+    const badValues = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    const internalsOf = (vehicle: VehicleSimulation) => vehicle as unknown as {
+      state: { position: { x: number; y: number; z: number }; yaw: number; pitch: number; roll: number };
+      prevStepPose: { position: { x: number; y: number; z: number } } | null;
+    };
+    const expectFinite = (vehicle: VehicleSimulation) => {
+      const pose = vehicle.getRenderPose();
+      for (const component of pose.quaternion) expect(Number.isFinite(component)).toBe(true);
+      expect(Math.hypot(...pose.quaternion)).toBeCloseTo(1, 5);
+      expect(Number.isFinite(pose.pitch)).toBe(true);
+      expect(Number.isFinite(pose.roll)).toBe(true);
+    };
+
+    // 首帧（无上一子步位姿）走 writeStateQuaternion 直接快照分支
+    for (const bad of badValues) {
+      const fresh = new VehicleSimulation(boxScene());
+      const state = internalsOf(fresh).state;
+      state.yaw = bad;
+      state.pitch = bad;
+      state.roll = bad;
+      expectFinite(fresh);
+    }
+
+    // 传送跳变（位移超过 0.25m）走同一分支
+    const jumped = new VehicleSimulation(boxScene());
+    jumped.reset({ x: 0, y: 0.045, z: 0 }, 0);
+    jumped.update(1 / 240);
+    expect(internalsOf(jumped).prevStepPose).not.toBeNull();
+    for (const bad of badValues) {
+      const internals = internalsOf(jumped);
+      internals.state.position.x = 100;
+      internals.state.yaw = bad;
+      internals.state.pitch = bad;
+      internals.state.roll = bad;
+      expectFinite(jumped);
+    }
+  });
+
+  it("渲染位姿快照忽略非有限位置，不让 NaN/Infinity 污染车体坐标", () => {
+    const badValues = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    for (const bad of badValues) {
+      const fresh = new VehicleSimulation(boxScene());
+      const freshInternals = fresh as unknown as { state: { position: { x: number; y: number; z: number } } };
+      freshInternals.state.position.x = bad;
+      const firstPose = fresh.getRenderPose();
+      for (const value of [firstPose.position.x, firstPose.position.y, firstPose.position.z]) {
+        expect(Number.isFinite(value), `first frame ${bad}`).toBe(true);
+      }
+
+      const interpolated = new VehicleSimulation(boxScene());
+      interpolated.reset({ x: 0, y: 0.045, z: 0 }, 0);
+      interpolated.update(1 / 240);
+      const internals = interpolated as unknown as { state: { position: { x: number; y: number; z: number } } };
+      internals.state.position.y = bad;
+      const pose = interpolated.getRenderPose();
+      for (const value of [pose.position.x, pose.position.y, pose.position.z]) {
+        expect(Number.isFinite(value), `interpolated ${bad}`).toBe(true);
+      }
+    }
+  });
+
+  it("非有限出生提示回退到原点最近面而不是第一个面", () => {
+    const road = (id: string, x: number) => ({
+      type: "road", moduleId: id, laneIndex: 2, color: "#fff",
+      // nearSide is at x/UNIT_SCALE in scene units; place one face far and one at the origin.
+      points: [
+        { x: x * 100, y: -20, z: 0 }, { x: (x + 1) * 100, y: -20, z: 0 },
+        { x: (x + 1) * 100, y: 20, z: 0 }, { x: x * 100, y: 20, z: 0 },
+      ],
+    });
+    const scene = {
+      faces: [road("far", 800), road("near", 0)],
+      lines: [], ground: [], supports: [], labels: [], difficultyLabels: [], roadPrints: [],
+      bounds: { minX: 0, maxX: 90000, minY: -20, maxY: 20 },
+      extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+    } as KLVisualScene;
+    const expected = startPoseForLane(scene, 2, { hint: { x: 0, z: 0 } });
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(startPoseForLane(scene, 2, { hint: { x: bad, z: 0 } })).toEqual(expected);
+      expect(startPoseForLane(scene, 2, { hint: { x: 0, z: bad } })).toEqual(expected);
+    }
+  });
+
   it("clears absolute event timers on reset", () => {
     const vehicle = new VehicleSimulation(boxScene());
     const internals = vehicle as unknown as {
@@ -50,6 +180,51 @@ describe("lane-free vehicle physics", () => {
     expect(internals.guideSuppressedUntil).toBe(-Infinity);
     expect(internals.lastWallEvent).toBe(-Infinity);
     expect(internals.lastLandingEvent).toBe(-Infinity);
+  });
+
+  it("reset 忽略非有限重生位姿，避免整车状态永久变成 NaN", () => {
+    const vehicle = new VehicleSimulation(boxScene());
+    const spawn = { x: 1, y: 0.045, z: 2 };
+    vehicle.reset(spawn, 0);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      vehicle.reset({ ...spawn, x: bad }, 0);
+      expect(vehicle.getState().position.x).toBe(spawn.x);
+      vehicle.reset({ ...spawn, y: bad }, 0);
+      expect(vehicle.getState().position.y).toBe(spawn.y);
+      vehicle.reset({ ...spawn, z: bad }, 0);
+      expect(vehicle.getState().position.z).toBe(spawn.z);
+      vehicle.reset(spawn, bad);
+      expect(vehicle.getState().yaw).toBe(0);
+    }
+    const state = vehicle.getState();
+    expect(Number.isFinite(state.position.x + state.position.y + state.position.z + state.yaw)).toBe(true);
+    vehicle.setPlaying(true);
+    for (let frame = 0; frame < 60; frame++) vehicle.update(1 / 60);
+    const after = vehicle.getState();
+    expect(Number.isFinite(after.distance)).toBe(true);
+    expect(Number.isFinite(after.position.x + after.position.y + after.position.z)).toBe(true);
+    expect(Number.isFinite(after.yaw + after.yawRate + after.speed)).toBe(true);
+  });
+
+  it("reset 容忍畸形重生输入，不让仿真中断或写入非有限状态", () => {
+    const vehicle = new VehicleSimulation(boxScene());
+    const spawn = { x: 1, y: 0.045, z: 2 };
+    vehicle.reset(spawn, 0.4);
+
+    expect(() => vehicle.reset(null as never, "bad" as never)).not.toThrow();
+    expect(vehicle.getState().position).toEqual(spawn);
+    expect(vehicle.getState().yaw).toBeCloseTo(0.4, 6);
+
+    expect(() => vehicle.reset({ x: 9 } as never, 0.8)).not.toThrow();
+    expect(vehicle.getState().position).toEqual({ x: 9, y: spawn.y, z: spawn.z });
+    expect(vehicle.getState().yaw).toBeCloseTo(0.8, 6);
+
+    vehicle.setPlaying(true);
+    for (let frame = 0; frame < 60; frame++) vehicle.update(1 / 60);
+    const after = vehicle.getState();
+    for (const value of [after.position.x, after.position.y, after.position.z, after.yaw, after.distance]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
   });
 
   it("reports the true impact speed in landing events", () => {
@@ -266,5 +441,19 @@ describe("lane-free vehicle physics", () => {
     const world = new CollisionWorld(scene);
     expect(world.triangles.length).toBe(14);
     expect(world.triangles.every((triangle) => triangle.kind === "road" || triangle.kind === "wall")).toBe(true);
+  });
+
+  it("collision world skips faces with non-finite vertices", () => {
+    const scene = boxScene();
+    const valid = scene.faces[0]!;
+    const invalid = {
+      ...valid,
+      moduleId: "invalid",
+      points: valid.points.map((point, index) => index === 0 ? { ...point, x: Number.NaN } : point),
+    };
+    const world = new CollisionWorld({ ...scene, faces: [invalid, ...scene.faces.slice(1)] } as KLVisualScene);
+    expect(world.triangles.length).toBe(12);
+    expect(world.triangles.every((triangle) =>
+      Number.isFinite(triangle.minX + triangle.maxX + triangle.minY + triangle.maxY + triangle.minZ + triangle.maxZ))).toBe(true);
   });
 });

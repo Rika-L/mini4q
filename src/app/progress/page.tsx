@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { parseIterations } from "@/lib/plan";
+import { latestIterationId, parseIterations, sortIterationFiles } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 import { CircleCheck, CircleDashed } from "lucide-react";
 
@@ -12,13 +12,14 @@ export const metadata = {
 
 function readPlan() {
   const dir = path.join(process.cwd(), "docs", "iterations");
-  const files = readdirSync(dir).filter((name) => /^iterations-\d+-\d+\.md$/.test(name)).sort();
+  const files = sortIterationFiles(readdirSync(dir).filter((name) => /^iterations-\d+-\d+\.md$/.test(name)));
   return parseIterations(files.map((name) => readFileSync(path.join(dir, name), "utf8")));
 }
 
 export default function ProgressPage() {
   const plan = readPlan();
   const percent = plan.totalCount === 0 ? 0 : Math.round((plan.doneCount / plan.totalCount) * 100);
+  const latest = latestIterationId(plan.items);
 
   return (
     <main className="mx-auto max-w-3xl px-4 pt-6 pb-8">
@@ -27,6 +28,11 @@ export default function ProgressPage() {
         <p className="mt-1 text-sm text-muted-foreground">
           进度来自 docs/iterations/ 下的迭代日志，每完成一次迭代更新一次。
         </p>
+        {latest && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            当前迭代 <span className="font-mono font-medium text-foreground">{latest}</span>
+          </p>
+        )}
       </header>
 
       <section className="mb-6" aria-label="总体进度">

@@ -1,6 +1,7 @@
 import { TURN_STEP, type Track } from "../model/types";
 import { isStartPiece } from "../catalog";
-import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, type PieceLookup, type TrackLayout } from "./layout";
+import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, PORT_JOIN_DISTANCE, type Closure, type PieceLookup, type TrackLayout } from "./layout";
+import { encodePair } from "./pair-key";
 import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";
 
@@ -42,6 +43,10 @@ export function analyzeTrack(track: Track, lookup?: PieceLookup) {
 export function validateLayout(layout: TrackLayout): Issue[] {
   const issues: Issue[] = [];
   const pieces = layout.pieces;
+  const closure = layout.closure ?? emptyClosure();
+  // 闭合结果可能来自导入/持久化的损坏布局；接合表本身也要校验，
+  // 否则 checkOverlaps / checkRoll 在读取长度或解构表项时会抛错。
+  const joinedPairs = safeJoinedPairs(closure.joinedPairs);
 
   for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
     const p = pieces[pieceIndex]!;
@@ -56,7 +61,6 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   }
 
   if (pieces.length > 1) {
-    const { closure } = layout;
     // 闭合只看是否成环；高度不一致降级为提示，不再否定闭合状态
     if (closure.loops === 1 && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
       issues.push({
@@ -75,17 +79,40 @@ export function validateLayout(layout: TrackLayout): Issue[] {
 
   issues.push(...checkJoints(pieces));
   issues.push(...checkDrops(pieces));
-  issues.push(...checkOverlaps(pieces, layout.closure.joinedPairs, layout.trackWidth));
-  issues.push(...checkRoll(pieces, layout));
+  issues.push(...checkOverlaps(pieces, joinedPairs, layout.trackWidth));
+  issues.push(...checkRoll(pieces, closure, joinedPairs));
 
   return issues;
 }
 
+function emptyClosure(): Closure {
+  return { closed: false, loops: 0, offset: 0, headingDiff: 0, heightDiff: 0, joinedPairs: [] };
+}
+
+/** 只保留真正是「两个整数下标」的接合对，损坏条目按不存在处理。 */
+function safeJoinedPairs(value: Closure["joinedPairs"] | null | undefined): Array<[number, number]> {
+  if (!Array.isArray(value)) return [];
+  const result: Array<[number, number]> = [];
+  for (let index = 0; index < value.length; index++) {
+    const pair = value[index];
+    if (Array.isArray(pair) && pair.length >= 2
+      && Number.isInteger(pair[0]) && Number.isInteger(pair[1])) {
+      result.push([pair[0]!, pair[1]!]);
+    }
+  }
+  return result;
+}
+
 function describeClosure(closure: TrackLayout["closure"]): string {
   if (closure.loops > 1) return `赛道有 ${closure.loops} 个环，请调整为有且仅有一个环`;
-  const parts = [`末端距离起点 ${closure.offset.toFixed(1)} cm`];
-  if (Math.abs(closure.headingDiff) > 1) parts.push(`朝向相差 ${closure.headingDiff.toFixed(1)}°`);
-  if (Math.abs(closure.heightDiff) > 2) parts.push(`高度相差 ${closure.heightDiff.toFixed(0)} mm`);
+  // 导入数据或自由摆放坐标可能是 NaN/Infinity；格式化前先过滤，避免给用户展示无意义的「NaN cm」。
+  const finite = (value: number) => (Number.isFinite(value) ? value : 0);
+  const offset = finite(closure.offset);
+  const headingDiff = finite(closure.headingDiff);
+  const heightDiff = finite(closure.heightDiff);
+  const parts = [`末端距离起点 ${offset.toFixed(1)} cm`];
+  if (Math.abs(headingDiff) > 1) parts.push(`朝向相差 ${headingDiff.toFixed(1)}°`);
+  if (Math.abs(heightDiff) > 2) parts.push(`高度相差 ${heightDiff.toFixed(0)} mm`);
   return `赛道尚未成环：${parts.join("，")}`;
 }
 
@@ -116,6 +143,13 @@ function checkDrops(pieces: TrackLayout["pieces"]): Issue[] {
     const p = pieces[pieceIndex]!;
     const h = p.def?.height;
     if (!h || h.kind !== "drop" || h.height <= 0) continue;
+    // 反接断崖的高度剖面倒放后是抬升（heightDelta(reverse) 为正），不会落到地面以下，
+    // 只有正接下降的断崖才需要检查入口高度是否足够。
+    if (p.piece.reverse) continue;
+    // 导入数据的落差可能是 NaN/Infinity：无从判断高度是否足够，跳过校验而不是报误导性错误。
+    if (!Number.isFinite(h.height)) continue;
+    // 前序模块叠加出非有限高度时（例如极大落差累加溢出），同样无法判断当前断崖是否足够。
+    if (!Number.isFinite(p.entry.z)) continue;
     if (p.entry.z < h.height - 0.5) {
       issues.push({
         code: "drop-too-high",
@@ -136,11 +170,10 @@ function checkOverlaps(pieces: PieceRow[], joinedPairs: Array<[number, number]>,
   const issues: Issue[] = [];
   // 用数值编码代替 `${a}-${b}` 字符串：模块下标不会超过 65535，
   // 内层循环只有真正包围盒相交时才需要构造键，省去每对模块一次字符串分配。
-  const joinKey = (a: number, b: number) => a * 65536 + b;
   const joined = new Set<number>();
   for (let pairIndex = 0; pairIndex < joinedPairs.length; pairIndex++) {
     const [a, b] = joinedPairs[pairIndex]!;
-    joined.add(joinKey(Math.min(a, b), Math.max(a, b)));
+    joined.add(encodePair(Math.min(a, b), Math.max(a, b)));
   }
   for (let i = 0; i < pieces.length; i++) {
     const a = pieces[i];
@@ -152,7 +185,7 @@ function checkOverlaps(pieces: PieceRow[], joinedPairs: Array<[number, number]>,
       // 不能按数组距离跳过「相邻」模块：数组顺序只是添加顺序，自由拖动后相邻项可能
       // 完全分家却仍重叠；只有真正端口相连的才应豁免。
       if (!overlapsBounds(a.bounds, b.bounds)) continue;
-      if (joined.has(joinKey(i, j))) continue;
+      if (joined.has(encodePair(i, j))) continue;
       const gap = minHeightGap(a, b, trackWidth);
       if (gap === null) continue;
       const where = `${a.def.name}（第 ${a.index + 1} 个）与${b.def.name}（第 ${b.index + 1} 个）`;
@@ -277,9 +310,30 @@ function polylineGap(a: Sample[], b: Sample[]): number | null {
 }
 
 /** 渐变横坡在闭合处应当转回水平 */
-function checkRoll(pieces: PieceRow[], layout: TrackLayout): Issue[] {
-  if (!layout.closure.closed || pieces.length < 2) return [];
-  const roll = Math.abs(pieces[pieces.length - 1].exit.roll) % 360;
+function checkRoll(pieces: PieceRow[], closure: Closure, joinedPairs: Array<[number, number]>): Issue[] {
+  if (!closure.closed || pieces.length < 2) return [];
+  const startEntry = pieces[0]!.entry;
+  // 数组末件未必是闭环的收口件：尾部追加游离块或重排后，真正回到起点入口的是另一块。
+  // 用接合关系找到与起点入口相连的端口，取该处的横坡再判断，避免漏报。
+  let rawRoll: number | undefined;
+  let bestDistance = PORT_JOIN_DISTANCE;
+  for (const [a, b] of joinedPairs) {
+    const other = a === 0 ? b : b === 0 ? a : -1;
+    const piece = pieces[other];
+    if (!piece?.def) continue;
+    const entryDistance = Math.hypot(piece.entry.x - startEntry.x, piece.entry.y - startEntry.y);
+    const exitDistance = Math.hypot(piece.exit.x - startEntry.x, piece.exit.y - startEntry.y);
+    const distance = Math.min(entryDistance, exitDistance);
+    if (distance <= bestDistance) {
+      bestDistance = distance;
+      rawRoll = entryDistance <= exitDistance ? piece.entry.roll : piece.exit.roll;
+    }
+  }
+  if (rawRoll === undefined) rawRoll = pieces[pieces.length - 1].exit.roll;
+  // 导入数据的横坡可能是 NaN/Infinity：取模后仍是 NaN，会被误判成「没转回水平」。
+  // 非法数值无从判断水平与否，跳过校验而不是给出误导性的警告。
+  if (!Number.isFinite(rawRoll)) return [];
+  const roll = Math.abs(rawRoll) % 360;
   const nearest = Math.min(roll, 360 - roll);
   if (nearest <= TURN_STEP) return [];
   return [{ code: "roll-not-level", level: "warning", message: "赛道回到起点时路面没有转回水平" }];

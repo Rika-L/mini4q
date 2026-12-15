@@ -7,6 +7,7 @@ import { safeFileName } from "@/lib/file-name";
 import { buildLayout } from "@/core/geom";
 import { downloadBlob } from "@/lib/download-data-url";
 import { imageCaption } from "./save-image-caption";
+import { canShareFiles, shouldDownloadAfterShareError } from "./share-support";
 
 /**
  * 保存图片：把当前 2D 画布导出为带水印的 PNG。
@@ -45,14 +46,14 @@ export async function saveTrackImage(track: Track, options: SaveImageOptions = {
 
   // 只在以触摸为主要输入的设备（手机、平板）上调用系统分享；
   // 桌面浏览器和带触摸屏的电脑直接下载，它们的 share 会弹出系统面板而不是保存文件
-  const touchDevice = window.matchMedia("(pointer: coarse)").matches;
-  if (options.share !== false && touchDevice && typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
+  const touchDevice = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+  if (options.share !== false && touchDevice && canShareFiles(navigator, file)) {
     try {
       await navigator.share({ files: [file], title: track.name });
       return "shared";
     } catch (error) {
-      // 用户取消分享时不下载
-      if (error instanceof DOMException && error.name === "AbortError") return "shared";
+      // 用户取消分享时不下载；其它失败继续走下载兜底。
+      if (!shouldDownloadAfterShareError(error)) return "shared";
     }
   }
 

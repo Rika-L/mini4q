@@ -7,6 +7,24 @@ import * as THREE from "three";
 import type { TrackLayout } from "@/core/geom";
 import { buildTrackFaces, buildTrackMesh, HEIGHT_SCALE, ROAD_THICKNESS, type FaceBounds, type FaceLabel, type MeshBuffers, type MeshColorMode } from "./geometry";
 
+/** 仅当所有选中模块都不是拱形时才覆盖为蓝色；多选中的拱形模块要保留自身柔和配色。 */
+export function shouldFlattenSelectionColor(
+  archUids: ReadonlySet<string>,
+  selectedUid: string | null,
+  selectedUids?: readonly string[],
+): boolean {
+  // 拱形集合与多选容器可能来自损坏的 props；非 Set 按空集合、非数组按空列表处理。
+  const arches: ReadonlySet<string> = archUids instanceof Set ? archUids : new Set<string>();
+  if (selectedUid != null && arches.has(selectedUid)) return false;
+  if (Array.isArray(selectedUids)) {
+    for (let index = 0; index < selectedUids.length; index++) {
+      const uid = selectedUids[index];
+      if (uid != null && arches.has(uid)) return false;
+    }
+  }
+  return true;
+}
+
 /**
  * 3D 预览场景（three.js + React Three Fiber）。
  *
@@ -24,16 +42,19 @@ export const SCENE_BACKGROUND = "#101b2b";
 type Vec3 = [number, number, number];
 
 /** 包围盒中心（地台与相机的注视点） */
-function boundsCenter(bounds: FaceBounds): Vec3 {
+export function boundsCenter(bounds: FaceBounds): Vec3 {
   return [(bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2];
 }
 
 /** 根据赛道占地计算相机初始位置：整条赛道完整进入画面 */
-function initialCamera(bounds: FaceBounds, target: Vec3, archHeading?: number): Vec3 {
+export function initialCamera(bounds: FaceBounds, target: Vec3, archHeading?: number): Vec3 {
   const width = Math.max(1.2, bounds.maxX - bounds.minX);
   const depth = Math.max(1.2, bounds.maxZ - bounds.minZ);
-  // 按占地对角线取景：45° FOV 下留出约 20% 边距，赛道不会被裁掉
-  const distance = (Math.hypot(width, depth) / 2 / Math.tan((45 * Math.PI) / 360)) * 1.2;
+  // 高度也计入取景半径：高坡/拱桥的顶点原本落在 45° FOV 之外。
+  // 水平占地仍决定主要距离；额外抬高相机后，沿同一视线后退相同高度，
+  // 保证垂直取景不会随赛道变高而收紧。
+  const height = Math.max(0, bounds.maxY);
+  const distance = (Math.hypot(width, depth, height) / 2 / Math.tan((45 * Math.PI) / 360)) * 1.2 + height;
   const [cx, cy, cz] = target;
   if (archHeading !== undefined) {
     // 圆拱朝向两个端口所在的一面。从拱脚外侧取景，能同时看见拱面和后方贴地车道。
@@ -90,16 +111,16 @@ function TrackModel({
   selectedUids?: readonly string[];
 }) {
   const mesh = useMemo(() => buildTrackMesh(faces, selectedUid, selectedUids), [faces, selectedUid, selectedUids]);
-  const selectedHasArch = selectedUid !== null && faces.archUids.has(selectedUid);
+  const flattenColor = shouldFlattenSelectionColor(faces.archUids, selectedUid, selectedUids);
   return (
     <group>
       <Mesh buffers={mesh.road} />
       <Mesh buffers={mesh.walls} />
       <Mesh buffers={mesh.rails} />
       <Mesh buffers={mesh.paint} />
-      {mesh.selected && (selectedHasArch
-        ? <Mesh buffers={mesh.selected} />
-        : <Mesh buffers={mesh.selected} color="#38bdf8" opacity={0.6} />)}
+      {mesh.selected && (flattenColor
+        ? <Mesh buffers={mesh.selected} color="#38bdf8" opacity={0.6} />
+        : <Mesh buffers={mesh.selected} />)}
     </group>
   );
 }

@@ -30,7 +30,7 @@ import { TURN_MODES, turnModeOf, useEditorStore } from "@/state/editor-store";
  * - F2：把画布缩放并居中到当前选区
  * - Shift+F2：跳到第一块 / 最后一块并居中（再按切换）
  * - Ctrl/⌘+Shift+Backspace：清空整条赛道（经确认弹窗）
- * - Esc：取消选中
+ * - Esc：取消选中；赛道名输入框内放弃本次改名
  * 焦点在输入框里时不处理，避免影响输入。
  */
 export function useEditorShortcuts({ onSave, onToggleHelp, onCommandPalette, onClearTrack, onToggleIssues, onNextIssue, onEscape, onCycleIssueFilter, onNavigateIssue }: { onSave?: () => void; onToggleHelp?: () => void; onCommandPalette?: () => void; onClearTrack?: () => void; onToggleIssues?: () => void; onNextIssue?: () => void; onEscape?: () => boolean; onCycleIssueFilter?: (direction: -1 | 1) => void; onNavigateIssue?: (direction: -1 | 1) => void } = {}) {

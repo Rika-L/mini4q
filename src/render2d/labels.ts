@@ -51,19 +51,17 @@ const ANGLE_VECTORS = ANGLES.map((degrees) => {
 });
 
 const defaults = { height: 22, gap: 14, padding: 6 };
+/** 选项来自调用方数据；非有限值会让矩形与引线坐标变成 NaN，退化为默认值。 */
+function finiteOption(value: number | undefined, fallback: number): number {
+  return value !== undefined && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
 const candidateRectScratch: Rect = { x: 0, y: 0, w: 0, h: 0 };
 const candidateCenterScratch: Point = { x: 0, y: 0 };
 const candidateDirScratch: Point = { x: 0, y: 0 };
 
 function blockedBy(rect: Rect, rects: Rect[], padding: number): boolean {
   for (let index = 0; index < rects.length; index++) {
-    const other = rects[index]!;
-    if (
-      rect.x <= other.x + other.w + padding &&
-      other.x <= rect.x + rect.w + padding &&
-      rect.y <= other.y + other.h + padding &&
-      other.y <= rect.y + rect.h + padding
-    ) return true;
+    if (intersects(rect, rects[index]!, padding)) return true;
   }
   return false;
 }
@@ -74,20 +72,45 @@ export function layoutLabels(
   obstacles: Rect[],
   options: LabelOptions = {},
 ): LabelBox[] {
-  const height = options.height ?? defaults.height;
-  const gap = options.gap ?? defaults.gap;
-  const padding = options.padding ?? defaults.padding;
+  const height = finiteOption(options.height, defaults.height);
+  const gap = finiteOption(options.gap, defaults.gap);
+  const padding = finiteOption(options.padding, defaults.padding);
+  // 标签项与障碍物来自布局/持久化数据；损坏的容器不能让整块标注渲染抛 TypeError。
+  const safeItems = Array.isArray(items) ? items : [];
+  const safeObstacles = Array.isArray(obstacles) ? obstacles : [];
+  // bounds 来自视口尺寸，异常值会让 inside 全 false、clampRect 产出 NaN 坐标；
+  // 此时忽略约束，保证标签仍以有限坐标可见。
+  const bounds = options.bounds && Number.isFinite(options.bounds.x) && Number.isFinite(options.bounds.y)
+    && Number.isFinite(options.bounds.w) && Number.isFinite(options.bounds.h)
+    && options.bounds.w > 0 && options.bounds.h > 0
+    ? options.bounds
+    : undefined;
+  // 障碍物来自布局包围盒/导入数据；非有限矩形会让 intersects 全部返回 false，
+  // 使标签穿过障碍。过滤后保持有效障碍的相对顺序不变。
+  const validObstacles: Rect[] = [];
+  for (let index = 0; index < safeObstacles.length; index++) {
+    const rect = safeObstacles[index]!;
+    if (rect && typeof rect === "object"
+      && Number.isFinite(rect.x) && Number.isFinite(rect.y) && Number.isFinite(rect.w) && Number.isFinite(rect.h)) {
+      validObstacles.push(rect);
+    }
+  }
   const placed: LabelBox[] = [];
   const measuredWidths = new Map<string, number>();
   // 不复制 obstacles：调用方可能复用它，标签矩形单独收集，检查时一起遍历。
   const placedRects: Rect[] = [];
 
-  for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
-    const item = items[itemIndex]!;
+  for (let itemIndex = 0; itemIndex < safeItems.length; itemIndex++) {
+    const item = safeItems[itemIndex]!;
+    // 标签项来自布局/持久化数据；空项或基本类型不能进入坐标计算，否则整块标注渲染失败。
+    if (!item || typeof item !== "object") continue;
     const target = item.target;
     const text = item.text;
+    // 标签文本来自布局/持久化数据；非字符串会让 measure 抛错，或把非法值传给 fillText。
+    if (typeof text !== "string") continue;
     // 非法坐标会让标签矩形与引线变成 NaN，进而在 SVG/Canvas 上画出不可见或异常图形。
-    if (!Number.isFinite(target.x) || !Number.isFinite(target.y)
+    if (!target || typeof target !== "object" || !item.outward || typeof item.outward !== "object"
+      || !Number.isFinite(target.x) || !Number.isFinite(target.y)
       || !Number.isFinite(item.outward.x) || !Number.isFinite(item.outward.y)) continue;
     let textWidth = measuredWidths.get(text);
     if (textWidth === undefined) {
@@ -96,9 +119,11 @@ export function layoutLabels(
       measuredWidths.set(text, textWidth);
     }
     const w = textWidth + 16;
-    const length = Math.hypot(item.outward.x, item.outward.y) || 1;
-    const baseX = item.outward.x / length;
-    const baseY = item.outward.y / length;
+    const length = Math.hypot(item.outward.x, item.outward.y);
+    // 外方向为零向量（如难点模块恰在赛道包围盒中心）时，所有候选方向都会塌成 (0,0)，
+    // 标签直接盖在目标点上；给一个固定的向上方向，让候选角度仍能在四周展开避让。
+    const baseX = Number.isFinite(length) && length > 0 ? item.outward.x / length : 0;
+    const baseY = Number.isFinite(length) && length > 0 ? item.outward.y / length : -1;
     let chosen: LabelBox | null = null;
 
     for (let angleIndex = 0; angleIndex < ANGLE_VECTORS.length; angleIndex++) {
@@ -116,8 +141,8 @@ export function layoutLabels(
       rect.y = center.y - height / 2;
       rect.w = w;
       rect.h = height;
-      if (options.bounds && !inside(rect, options.bounds)) continue;
-      if (blockedBy(rect, obstacles, padding) || blockedBy(rect, placedRects, padding)) continue;
+      if (bounds && !inside(rect, bounds)) continue;
+      if (blockedBy(rect, validObstacles, padding) || blockedBy(rect, placedRects, padding)) continue;
       chosen = { text, rect: { ...rect }, anchor: edgePoint(center, rect, target), target };
       break;
     }
@@ -128,8 +153,11 @@ export function layoutLabels(
       const center = candidateCenterScratch;
       center.x = target.x + baseX * reach;
       center.y = target.y + baseY * reach;
-      const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
-      if (options.bounds) clampRect(rect, options.bounds);
+      // 可用区域比标签本身还窄时，先收缩到区域内；否则 clampRect 会让标签越出右/下边界。
+      const fallbackW = bounds ? Math.min(w, bounds.w) : w;
+      const fallbackH = bounds ? Math.min(height, bounds.h) : height;
+      const rect = { x: center.x - fallbackW / 2, y: center.y - fallbackH / 2, w: fallbackW, h: fallbackH };
+      if (bounds) clampRect(rect, bounds);
       chosen = {
         text,
         rect,
@@ -153,8 +181,8 @@ function edgePoint(center: Point, rect: Rect, target: Point): Point {
   return { x: center.x + dx * t, y: center.y + dy * t };
 }
 
-export function intersects(a: Rect, b: Rect): boolean {
-  return a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
+export function intersects(a: Rect, b: Rect, padding = 0): boolean {
+  return a.x <= b.x + b.w + padding && b.x <= a.x + a.w + padding && a.y <= b.y + b.h + padding && b.y <= a.y + a.h + padding;
 }
 
 function inside(inner: Rect, outer: Rect): boolean {

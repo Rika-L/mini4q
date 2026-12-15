@@ -1,5 +1,57 @@
 import { describe, expect, it } from "vitest";
-import { averageSpeedKmh, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SpeedSparkline } from "./freebody-controls";
+import { averageSpeedKmh, countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, safeSpeedSamples, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
+
+describe("SpeedSparkline", () => {
+  it("持久化数据里的空标记不会让曲线渲染抛错", () => {
+    const samples = [10, 20, 30];
+    const markers = [null, { index: 1, type: "wall" }, undefined] as never;
+    expect(() => renderToStaticMarkup(SpeedSparkline({ samples, markers }))).not.toThrow();
+    const html = renderToStaticMarkup(SpeedSparkline({ samples, markers }));
+    expect(html).toContain("#2563eb");
+  });
+
+  it("标记容器损坏时不让控制面板渲染抛错", () => {
+    const samples = [10, 20, 30];
+    expect(() => renderToStaticMarkup(SpeedSparkline({ samples, markers: 42 as never }))).not.toThrow();
+    const html = renderToStaticMarkup(SpeedSparkline({ samples, markers: null as never }));
+    expect(html).toContain("<path");
+    expect(html).not.toContain("<circle");
+  });
+
+  it("采样容器损坏时降级为空曲线，不让控制面板渲染失败", () => {
+    expect(() => renderToStaticMarkup(SpeedSparkline({ samples: 42 as never, markers: [] }))).not.toThrow();
+    const html = renderToStaticMarkup(SpeedSparkline({ samples: null as never, markers: [] }));
+    expect(html).toContain("速度曲线采样中");
+    expect(html).not.toContain("<path");
+  });
+});
+
+describe("safeSpeedSamples", () => {
+  it("数组原样返回，非数组或缺失按空窗口处理", () => {
+    const samples = [1, Number.NaN, 2];
+    expect(safeSpeedSamples(samples)).toBe(samples);
+    expect(safeSpeedSamples(null)).toEqual([]);
+    expect(safeSpeedSamples(undefined)).toEqual([]);
+    expect(safeSpeedSamples({ length: 2 } as never)).toEqual([]);
+  });
+});
+
+describe("peakSpeed / windowAverage 坏容器", () => {
+  it("非数组采样按空窗口处理，不让 HUD 汇总抛 TypeError", () => {
+    for (const bad of [null, undefined, 42, {}, { length: 2 }]) {
+      expect(() => peakSpeed(bad as never)).not.toThrow();
+      expect(() => windowAverage(bad as never)).not.toThrow();
+      expect(() => countFiniteSamples(bad as never)).not.toThrow();
+      expect(() => speedTrend(bad as never)).not.toThrow();
+      expect(peakSpeed(bad as never)).toBe(0);
+      expect(windowAverage(bad as never)).toBe(0);
+      expect(countFiniteSamples(bad as never)).toBe(0);
+      expect(speedTrend(bad as never)).toBe("持平");
+    }
+  });
+});
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
@@ -32,6 +84,7 @@ describe("speed sparkline helpers", () => {
   it("uses a finite zero step for empty or single-sample windows", () => {
     expect(sparklineScale([], 320).step).toBe(0);
     expect(sparklineScale([42], 320).step).toBe(0);
+    expect(sparklineScale([], 320).maxIndex).toBe(0);
   });
 
   it("非有限或负宽度不会产生 NaN/负的横向步进", () => {
@@ -48,6 +101,20 @@ describe("speed sparkline helpers", () => {
     expect(sparklinePoint(0, Number.NaN, 32, 20, 10).y).toBe(31);
   });
 
+  it("路径跳过非有限采样并在缺口后重新起笔，不画伪装成 0 速度的折线", () => {
+    const samples = [10, Number.NaN, 30, Number.POSITIVE_INFINITY, 20];
+    const path = sparklinePath(samples, 320, 32, sparklineScale(samples, 320));
+    // 只看结构：有限段各自独立起笔，NaN/Infinity 不产生任何坐标点。
+    const movetoCount = (path.match(/M/g) ?? []).length;
+    expect(movetoCount).toBe(3);
+    expect(path).not.toContain("NaN");
+    expect(path).not.toContain("Infinity");
+    // 连续的有限采样仍连成一条线（单点起笔 + 两个 L）。
+    const continuous = sparklinePath([10, 20, 30], 320, 32, sparklineScale([10, 20, 30], 320));
+    expect((continuous.match(/M/g) ?? []).length).toBe(1);
+    expect((continuous.match(/L/g) ?? []).length).toBe(2);
+  });
+
   it("非有限索引与量程不会产生 NaN 坐标", () => {
     for (const index of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       const point = sparklinePoint(index, 10, 32, 20, 10);
@@ -57,6 +124,14 @@ describe("speed sparkline helpers", () => {
     const badMax = sparklinePoint(1, 10, 32, Number.NaN, 10);
     expect(Number.isFinite(badMax.x)).toBe(true);
     expect(Number.isFinite(badMax.y)).toBe(true);
+  });
+
+  it("非有限横向步进不会产生 NaN 坐标", () => {
+    for (const step of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const point = sparklinePoint(2, 10, 32, 20, step);
+      expect(Number.isFinite(point.x)).toBe(true);
+      expect(Number.isFinite(point.y)).toBe(true);
+    }
   });
 });
 
@@ -73,6 +148,11 @@ describe("averageSpeedKmh", () => {
     expect(averageSpeedKmh(Number.NaN, 10)).toBe(0);
     expect(averageSpeedKmh(10, Number.POSITIVE_INFINITY)).toBe(0);
   });
+
+  it("有限输入换算溢出时返回 0，不显示无穷速度", () => {
+    expect(averageSpeedKmh(Number.MAX_VALUE, 1e-300)).toBe(0);
+    expect(formatAverageSpeed(Number.MAX_VALUE, 1e-300)).toBe("0.0");
+  });
 });
 
 describe("formatMetric", () => {
@@ -87,6 +167,11 @@ describe("formatMetric", () => {
       expect(formatMetric(value, 1, "0.0")).toBe("0.0");
     }
   });
+
+  it("非法小数位回退到 1 位，不抛 RangeError", () => {
+    expect(formatMetric(12.34, Number.NaN)).toBe("12.3");
+    expect(formatMetric(12.34, -1)).toBe("12.3");
+  });
 });
 
 describe("formatAverageSpeed", () => {
@@ -99,6 +184,16 @@ describe("formatAverageSpeed", () => {
     expect(formatAverageSpeed(0, 12)).toBe("0.0");
     expect(formatAverageSpeed(Number.NaN, 5)).toBe("0.0");
   });
+
+  it("非法小数位回退到 1 位", () => {
+    expect(formatAverageSpeed(100, 10, -1)).toBe("36.0");
+  });
+
+  it("极大但有限的速度保持定点格式，不在 HUD 上显示科学计数法", () => {
+    const caption = formatAverageSpeed(1e21, 1);
+    expect(caption).not.toMatch(/e[+-]/i);
+    expect(caption).toMatch(/^\d+\.0$/);
+  });
 });
 
 describe("windowAverage", () => {
@@ -110,6 +205,18 @@ describe("windowAverage", () => {
   it("忽略非有限采样", () => {
     expect(windowAverage([10, Number.NaN, 30, Number.POSITIVE_INFINITY])).toBe(20);
     expect(windowAverage([Number.NaN])).toBe(0);
+  });
+
+  it("有限但极大的采样求和不溢出为无穷均值", () => {
+    expect(windowAverage([Number.MAX_VALUE, Number.MAX_VALUE])).toBe(Number.MAX_VALUE);
+  });
+});
+
+describe("countFiniteSamples", () => {
+  it("只数有限采样，暂停期空值不计入", () => {
+    expect(countFiniteSamples([10, Number.NaN, 30])).toBe(2);
+    expect(countFiniteSamples([])).toBe(0);
+    expect(countFiniteSamples([Number.NaN])).toBe(0);
   });
 });
 
@@ -135,6 +242,13 @@ describe("markerSparklinePoint", () => {
 });
 
 describe("sparklineSummary", () => {
+  it("损坏的采样容器按空窗口给出摘要而不抛错", () => {
+    for (const bad of [null, undefined, 42, {}, { length: 2 }]) {
+      expect(() => sparklineSummary(bad as never)).not.toThrow();
+      expect(sparklineSummary(bad as never)).toContain("暂无采样");
+    }
+  });
+
   it("空采样给出占位摘要", () => {
     expect(sparklineSummary([])).toContain("暂无采样");
   });
@@ -155,6 +269,13 @@ describe("sparklineSummary", () => {
     expect(sparklineSummary([10, 20, 30])).toContain("整体上升");
     expect(sparklineSummary([30, 20, 10])).toContain("整体下降");
     expect(sparklineSummary([20, 21, 20])).toContain("整体持平");
+  });
+
+  it("极大有限采样在无障碍摘要中保持定点格式，不出现科学计数法", () => {
+    const summary = sparklineSummary([Number.MAX_VALUE, Number.MAX_VALUE]);
+    expect(summary).not.toMatch(/e[+-]/i);
+    expect(summary).toMatch(/最高 \d+/);
+    expect(summary).toMatch(/平均 \d+/);
   });
 });
 
@@ -178,5 +299,13 @@ describe("speedTrend", () => {
     expect(speedTrend([30, 30, 30, Number.NaN, 10, 10])).toBe("下降");
     // 前半全是非法值视为 0，后半接近 0 仍持平
     expect(speedTrend([Number.NaN, Number.NaN, 0.5])).toBe("持平");
+  });
+
+  it("极大采样让半窗求和溢出时趋势仍按真实均值判断", () => {
+    const max = Number.MAX_VALUE;
+    // 前半 [MAX, MAX]，后半 [0.9MAX, 0.9MAX]：两段求和均溢出为 Infinity，
+    // 但真实均值后半更小，应判为下降而不是 NaN 导致的持平。
+    expect(speedTrend([max, max, max * 0.9, max * 0.9])).toBe("下降");
+    expect(speedTrend([max * 0.9, max * 0.9, max, max])).toBe("上升");
   });
 });

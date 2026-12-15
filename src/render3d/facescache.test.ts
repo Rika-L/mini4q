@@ -37,6 +37,24 @@ describe("3D 面集合缓存", () => {
     const split = buildTrackMesh(faces, null, ["a", "b"]);
     expect(joined).not.toBe(split);
   });
+
+  it("空字符串 uid 与未选中不串用缓存", () => {
+    const layout = buildLayout(BUILTIN_TRACKS[0]!);
+    const faces = buildTrackFaces(layout, "height");
+    const uid = layout.pieces[0]!.piece.uid;
+    // Copy the face collection: buildTrackFaces caches by layout and the
+    // original object must stay intact for other tests.
+    const renamed: typeof faces = {
+      ...faces,
+      faces: faces.faces.map((face) => face.pieceUid === uid ? { ...face, pieceUid: "" } : face),
+    };
+
+    const none = buildTrackMesh(renamed, null);
+    const empty = buildTrackMesh(renamed, "");
+    expect(none.selected).toBeNull();
+    expect(empty.selected).not.toBeNull();
+    expect(empty.selected!.positions.length).toBeGreaterThan(0);
+  });
 });
 
 describe("3D 多选高亮", () => {
@@ -52,5 +70,24 @@ describe("3D 多选高亮", () => {
     expect(multi.selected).not.toBeNull();
     // 多选的高亮缓冲应更大（包含两个模块的路面）
     expect(multi.selected!.positions.length).toBeGreaterThan(single.selected!.positions.length);
+  });
+
+  it("同时选中拱形与普通模块时普通模块保留自己的高亮色", () => {
+    const layout = buildLayout(BUILTIN_TRACKS[0]!);
+    const faces = buildTrackFaces(layout, "height");
+    const archUid = [...faces.archUids][0]!;
+    const normalUid = layout.pieces.find((piece) => !faces.archUids.has(piece.piece.uid))!.piece.uid;
+
+    const colorSet = (buffer: { colors: Float32Array }): Set<string> => {
+      const colors = new Set<string>();
+      for (let index = 0; index < buffer.colors.length; index += 3) {
+        colors.add(`${buffer.colors[index]!.toFixed(4)},${buffer.colors[index + 1]!.toFixed(4)},${buffer.colors[index + 2]!.toFixed(4)}`);
+      }
+      return colors;
+    };
+
+    const normalOnly = colorSet(buildTrackMesh(faces, null, [normalUid]).selected!);
+    const mixed = colorSet(buildTrackMesh(faces, null, [archUid, normalUid]).selected!);
+    for (const color of normalOnly) expect(mixed.has(color), `mixed selection lost ${color}`).toBe(true);
   });
 });

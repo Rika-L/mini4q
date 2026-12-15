@@ -235,14 +235,17 @@ function sortedDrawables(scene: KLVisualScene, yaw: number, pitch: number): Draw
   const depthOf = (item: Drawable) => {
     const hit = depths.get(item);
     if (hit !== undefined) return hit;
-    const points = item.points;
+    const points = Array.isArray(item.points) ? item.points : [];
     let total = 0;
+    let counted = 0;
     for (let index = 0; index < points.length; index++) {
       const point = points[index]!;
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
       total += depthCoefX * point.x + depthCoefY * point.y + sinPitch * zOf(point);
+      counted++;
     }
     const depthBias = item.depthBias || 0;
-    const value = total / points.length + depthBias;
+    const value = counted ? total / counted + depthBias : depthBias;
     depths.set(item, value);
     return value;
   };
@@ -265,8 +268,11 @@ function clampPreviewViewport(width: number, height: number, zoom: number, viewp
   if (scale === MIN_ZOOM) return ZERO_VIEWPORT;
   const maxX = (width * (scale - 1)) / 2;
   const maxY = (height * (scale - 1)) / 2;
-  clampedViewportScratch.x = Math.max(-maxX, Math.min(maxX, Number(viewport.x) || 0));
-  clampedViewportScratch.y = Math.max(-maxY, Math.min(maxY, Number(viewport.y) || 0));
+  // 视口偏移来自交互状态/导入配置；非有限值会让取景中心变成 NaN，整幅画布空白。
+  const rawX = Number(viewport?.x);
+  const rawY = Number(viewport?.y);
+  clampedViewportScratch.x = Number.isFinite(rawX) ? Math.max(-maxX, Math.min(maxX, rawX)) : 0;
+  clampedViewportScratch.y = Number.isFinite(rawY) ? Math.max(-maxY, Math.min(maxY, rawY)) : 0;
   return clampedViewportScratch;
 }
 const clampedViewportScratch: ScreenPoint = { x: 0, y: 0 };
@@ -295,9 +301,16 @@ function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[]
       const face = result[index]!;
       let touchingThis = false;
       const points = face.points;
+      // 面可能来自损坏的场景数据；缺点容器或非有限坐标不能参与交叉判定，
+      // 否则读 length/.x 抛错或把 NaN 区域当成有效交叉区。
+      if (!Array.isArray(points)) {
+        crossingTouching[index] = 0;
+        continue;
+      }
       for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
         const point = points[pointIndex]!;
-        if (point.x >= zoneMinX && point.x <= zoneMaxX && point.y >= zoneMinY && point.y <= zoneMaxY) {
+        if (point && Number.isFinite(point.x) && Number.isFinite(point.y)
+          && point.x >= zoneMinX && point.x <= zoneMaxX && point.y >= zoneMinY && point.y <= zoneMaxY) {
           touchingThis = true;
           break;
         }

@@ -45,6 +45,14 @@ describe("导出图片底部说明字号", () => {
       expect(fitCaptionFont(ctx, "说明", width, font).size).toBeGreaterThanOrEqual(14);
     }
   });
+
+  it("测量宽度为非有限值时保持默认字号，不因 NaN 比较误缩到最小字号", () => {
+    const ctx = {
+      font: "",
+      measureText: () => ({ width: Number.NaN }),
+    } as unknown as CanvasRenderingContext2D;
+    expect(fitCaptionFont(ctx, "说明", 800, font).size).toBe(28);
+  });
 });
 
 describe("导出画布的内容区与说明区分段", () => {
@@ -97,6 +105,36 @@ describe("导出画布尺寸上限", () => {
     const hugePadding = imageLayout(bounds, 1600, 5000, true);
     expect(hugePadding.width).toBeGreaterThan(0);
     expect(hugePadding.height).toBeGreaterThan(0);
+  });
+
+  it("超大宽度被钳制到内存安全范围", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    expect(imageLayout(bounds, 1e9, 60, true).width).toBeLessThanOrEqual(4000);
+  });
+
+  it("内容与说明区至少保留一个像素高度", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    const image = imageLayout(bounds, 4000, 1999, true);
+    expect(image.contentHeight).toBeGreaterThanOrEqual(1);
+    expect(image.height).toBeGreaterThanOrEqual(image.captionHeight + 1);
+  });
+
+  it("极宽极扁的赛道仍保留至少一个内容像素高度", () => {
+    const flat = imageLayout({ minX: 0, maxX: 1e9, minY: 0, maxY: 1 }, 1600, 60, true);
+    expect(flat.contentHeight).toBeGreaterThanOrEqual(1);
+    expect(flat.height).toBeGreaterThanOrEqual(flat.captionHeight + 2);
+  });
+
+  it("大留白下总高度仍遵守画布上限", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    const image = imageLayout(bounds, 4000, 1999.5, true);
+    expect(image.height).toBeLessThanOrEqual(4000);
+  });
+
+  it("请求 1px 宽度时仍保留水印与图注所需的画布宽度", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    const image = imageLayout(bounds, 1, 0, true);
+    expect(image.width).toBeGreaterThanOrEqual(200);
   });
 });
 

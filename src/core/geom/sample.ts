@@ -265,14 +265,33 @@ export function pathPoint(path: PathSpec, t: number): LocalPoint {
 
 /** 写入调用方提供的对象，供逐采样点循环复用，避免每点分配一个局部坐标对象。 */
 function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
+  // 自定义/导入定义可能把路径写成 null 或原始值；按零长度路径处理，避免铺满 NaN。
+  if (!path || typeof path !== "object") {
+    out.x = 0;
+    out.y = 0;
+    out.angle = 0;
+    out.angleRad = 0;
+    return;
+  }
   switch (path.kind) {
     case "line":
-      out.x = path.length * t;
+      // 非有限长度会把采样点与终点变成 Infinity/NaN，污染整条赛道几何；
+      // 与 arc/s 路径一致，无法计算时按零长度路径处理。
+      out.x = Number.isFinite(path.length) ? path.length * t : 0;
       out.y = 0;
       out.angle = 0;
       out.angleRad = 0;
       return;
     case "arc": {
+      // 非有限半径/角度会把采样坐标与切线变成 Infinity/NaN，污染整条赛道几何；
+      // 与 S 形路径一致，无法计算时按零长度路径处理。
+      if (!Number.isFinite(path.radius) || !Number.isFinite(path.angle)) {
+        out.x = 0;
+        out.y = 0;
+        out.angle = 0;
+        out.angleRad = 0;
+        return;
+      }
       const a = degToRad(path.angle * t);
       out.x = path.radius * Math.sin(a);
       out.y = path.radius * (1 - Math.cos(a));
@@ -281,6 +300,15 @@ function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
       return;
     }
     case "s": {
+      // 导入数据里的非有限长度/横移会让采样坐标与切线变成 NaN/Infinity，
+      // 污染整条赛道的几何；无法计算时按零长度路径处理。
+      if (!Number.isFinite(path.length) || !Number.isFinite(path.shift)) {
+        out.x = 0;
+        out.y = 0;
+        out.angle = 0;
+        out.angleRad = 0;
+        return;
+      }
       // 三次平滑过渡：起点和终点的切线都沿行进方向
       const y = path.shift * t * t * (3 - 2 * t);
       const dy = path.shift * 6 * t * (1 - t);
@@ -292,6 +320,16 @@ function writePathPoint(path: PathSpec, t: number, out: LocalPoint): void {
       return;
     }
     case "bezier": {
+      // 非有限终点坐标会让控制点、采样点与切线变成 NaN/Infinity，污染整条赛道几何；
+      // 与其余路径类型一致，无法计算时按零长度路径处理。
+      // 整圈转角的控制柄公式不收敛，会让采样点放大成天文数字，同样按零长度路径处理。
+      if (!Number.isFinite(path.out.x) || !Number.isFinite(path.out.y) || bezierTurn(path) === null) {
+        out.x = 0;
+        out.y = 0;
+        out.angle = 0;
+        out.angleRad = 0;
+        return;
+      }
       const { p1, p2, p3 } = bezierControls(path);
       const u = 1 - t;
       const x = 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x;
@@ -325,7 +363,12 @@ function bezierControls(path: BezierPath): BezierControls {
   const cached = bezierControlsCache.get(path);
   if (cached) return cached;
   const p3 = path.out;
-  const turn = path.turn;
+  const turn = bezierTurn(path);
+  if (turn === null) {
+    const controls = { p1: { x: 0, y: 0 }, p2: { x: 0, y: 0 }, p3 };
+    bezierControlsCache.set(path, controls);
+    return controls;
+  }
   const chord = Math.hypot(p3.x, p3.y);
   const a = degToRad(turn);
   const radians = Math.abs(a);
@@ -340,37 +383,72 @@ function bezierControls(path: BezierPath): BezierControls {
   return controls;
 }
 
+/** 整圈转角的控制柄公式不收敛；与不可计算路径一致返回 null。 */
+function bezierTurn(path: BezierPath): number | null {
+  const turn = path.turn;
+  if (!Number.isFinite(turn)) return null;
+  // 对 360° 的整数倍，端点弦长与转角不相容，无法构造有限控制柄。
+  const cycles = turn / 360;
+  if (Math.abs(cycles - Math.round(cycles)) < 1e-9) return null;
+  return turn;
+}
+
 /** 路径出口相对入口的转角（度，未镜像） */
 export function pathTurn(path: PathSpec): number {
-  if (path.kind === "arc") return path.angle;
-  if (path.kind === "bezier") return path.turn;
+  if (!path || typeof path !== "object") return 0;
+  if (path.kind === "arc") return Number.isFinite(path.angle) ? path.angle : 0;
+  if (path.kind === "bezier") return bezierTurn(path) ?? 0;
   return 0;
 }
 
 /** 高度剖面在比例 t 处的相对高度（毫米） */
 export function heightAt(height: HeightSpec, t: number, entryZ: number): number {
+  let value: number;
+  // 自定义/导入定义可能把高度剖面写成 null 或原始值；按平坦路面处理。
+  if (!height || typeof height !== "object") return 0;
   switch (height.kind) {
     case "flat":
       return 0;
     case "slope":
-      return height.rise * t;
+      if (!Number.isFinite(height.rise)) return 0;
+      value = height.rise * t;
+      break;
     case "hump":
-      return height.height * Math.sin(Math.PI * height.peaks * t) ** 2;
+      if (!Number.isFinite(height.height) || !Number.isFinite(height.peaks)) return 0;
+      value = height.height * Math.sin(Math.PI * height.peaks * t) ** 2;
+      break;
     case "wave":
-      return height.amplitude * Math.sin(TAU * height.cycles * t);
+      if (!Number.isFinite(height.amplitude) || !Number.isFinite(height.cycles)) return 0;
+      value = height.amplitude * Math.sin(TAU * height.cycles * t);
+      break;
     case "drop":
       // 落差发生在模块末端；height 为 0 时表示直接落到地面
       if (t < 1) return 0;
-      return -(height.height > 0 ? height.height : entryZ);
+      const drop = height.height > 0 ? height.height : entryZ;
+      return Number.isFinite(drop) && Number.isFinite(-drop) ? -drop : 0;
     case "profile": {
+      // 自定义/导入定义可能携带损坏的采样点；与其余剖面类型一致，无法插值时按平坦路面处理。
+      if (!Array.isArray(height.samples) || height.samples.length < 2) return 0;
       const n = height.samples.length;
-      if (n < 2) return 0;
-      const p = t * (n - 1);
+      // 调用方偶尔会传入浮点误差导致的越界比例或非法数值；直接索引会得到 NaN，
+      // 越界外推也会产生超出剖面的高度。与其余剖面类型一致，把比例钳制到 [0,1]。
+      const safeT = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;
+      const p = safeT * (n - 1);
       const i = Math.min(Math.floor(p), n - 2);
       const lower = height.samples[i]!;
-      return lower + (height.samples[i + 1]! - lower) * (p - i);
+      const upper = height.samples[i + 1]!;
+      if (!Number.isFinite(lower) || !Number.isFinite(upper)) return 0;
+      value = lower + (upper - lower) * (p - i);
+      break;
     }
   }
+  // 有限参数也可能经乘法/三角运算溢出；与其余非法剖面一致，按平坦路面降级。
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** 是否是从当前高度直接落到地面的断崖；与 heightAt 一样容忍损坏的高度容器。 */
+function isGroundDrop(height: HeightSpec): boolean {
+  return Boolean(height) && typeof height === "object" && height.kind === "drop" && height.height === 0;
 }
 
 /**
@@ -378,27 +456,37 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
  * 昆仑用同一块坡道模块的正接/反接表示上坡/下坡，这里保持同样的语义。
  */
 export function reverseHeightAt(height: HeightSpec, t: number, entryZ: number): number {
-  if (height.kind === "drop" && height.height === 0) return 0;
+  if (isGroundDrop(height)) return 0;
   return heightAt(height, 1 - t, entryZ) - heightAt(height, 1, entryZ);
 }
 
 /** 横坡角在比例 t 处的值（度）；reverse 表示从出口向入口采样 */
 export function rollAt(roll: RollSpec | undefined, t: number, reverse = false): number {
-  if (roll === undefined) return 0;
+  // 自定义/导入定义可能把横坡写成 null 或原始值；与缺失横坡一致按水平处理。
+  if (roll === undefined || roll === null) return 0;
+  if (typeof roll === "number") return Number.isFinite(roll) ? roll : 0;
+  if (typeof roll !== "object" || !Number.isFinite(roll.from) || !Number.isFinite(roll.to)) return 0;
+  // 渐变横坡的端点若被导入数据污染为 NaN/Infinity，插值会把整条赛道的横坡带成非法值；
+  // 无法可靠的插值时按水平路面处理。
   const u = reverse ? 1 - t : t;
-  return typeof roll === "number" ? roll : roll.from + (roll.to - roll.from) * u;
+  return roll.from + (roll.to - roll.from) * u;
 }
 
 /** 渐变横坡在出口处累计的翻滚角；固定横坡不累计 */
 export function rollDelta(roll: RollSpec | undefined, reverse = false): number {
-  if (!roll || typeof roll === "number") return 0;
+  // 固定横坡不累计；数值是否有限对累计量无影响，非法值一律按 0 处理。
+  if (typeof roll === "number" || roll === undefined || roll === null) return 0;
+  if (typeof roll !== "object" || !Number.isFinite(roll.from) || !Number.isFinite(roll.to)) return 0;
   return reverse ? roll.from - roll.to : roll.to - roll.from;
 }
 
 /** 模块出口相对入口的高度变化（毫米） */
 export function heightDelta(height: HeightSpec, entryZ: number, reverse = false): number {
-  if (reverse && height.kind === "drop" && height.height === 0) return 0;
-  return reverse ? -heightAt(height, 1, entryZ) : heightAt(height, 1, entryZ);
+  if (reverse && isGroundDrop(height)) return 0;
+  const delta = heightAt(height, 1, entryZ);
+  // -0 会在序列化与 Object.is 比较中制造漂移；反接平坦/损坏剖面返回正零。
+  if (reverse && delta === 0) return 0;
+  return reverse ? -delta : delta;
 }
 
 /**
@@ -406,7 +494,9 @@ export function heightDelta(height: HeightSpec, entryZ: number, reverse = false)
  * 落到地面的断崖出口恒为 0，无法反推，按地面处理。
  */
 export function entryZFromExit(height: HeightSpec, exitZ: number, reverse = false): number {
-  if (height.kind === "drop" && height.height === 0) return 0;
+  // 正接落地断崖出口恒为 0，无法反推，按地面处理；
+  // 反接落地断崖高度不变（见 heightDelta 的 reverse 分支），入口应与出口同高。
+  if (isGroundDrop(height) && !reverse) return 0;
   const delta = heightAt(height, 1, 0);
   return reverse ? exitZ + delta : exitZ - delta;
 }
@@ -453,11 +543,14 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   const right: Sample[] = new Array(capacity);
   const point: LocalPoint = { x: 0, y: 0, angle: 0, angleRad: 0 };
   // 反接高度 = heightAt(1-t) - heightAt(1)，后者与 t 无关，循环外算一次即可。
-  const reverseEndHeight = reverse ? heightAt(def.height, 1, entry.z) : 0;
+  const height = def.height;
+  const reverseEndHeight = reverse ? heightAt(height, 1, entry.z) : 0;
   // 反接到地面断崖时高度恒为 0；判据与 t 无关，循环外解析一次。
-  const reverseDropToGround = reverse && def.height.kind === "drop" && def.height.height === 0;
+  const reverseDropToGround = reverse && isGroundDrop(height);
   // 固定横坡与 t 无关，循环外解析一次；只有渐变横坡才逐点插值。
-  const fixedRoll = typeof def.roll === "number" ? def.roll : null;
+  // 非有限的数值横坡必须交给 rollAt 按水平路面降级，否则整条采样线的 roll 会变成 NaN/Infinity，
+  // 而 exit 仍由 rollDelta 回退为 0，导致预览与几何数据不一致。
+  const fixedRoll = typeof def.roll === "number" && Number.isFinite(def.roll) ? def.roll : null;
 
   for (let i = 0; i <= count; i++) {
     const t = i / count;
@@ -470,8 +563,8 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const normalCos = Math.cos(normalRad);
     const normalSin = Math.sin(normalRad);
     const z = entry.z + (reverse
-      ? (reverseDropToGround ? 0 : heightAt(def.height, 1 - t, entry.z) - reverseEndHeight)
-      : heightAt(def.height, t, entry.z));
+      ? (reverseDropToGround ? 0 : heightAt(height, 1 - t, entry.z) - reverseEndHeight)
+      : heightAt(height, t, entry.z));
     const roll = entry.roll + (fixedRoll !== null ? fixedRoll : rollAt(def.roll, t, reverse)) * sign;
     const heading = entry.heading + p.angle * sign;
     centerline[i] = { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };
@@ -479,7 +572,7 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     right[i] = edgePoint(p, normalCos, normalSin, -half, entry, sign, z, roll, heading, t, headingCos, headingSin);
   }
 
-  const surfaces = def.special === "rainbow" && def.path.kind === "arc"
+  const surfaces = def.special === "rainbow" && def.path.kind === "arc" && Number.isFinite(def.path.radius)
     ? sampleRainbowSurfaces(entry, flip, trackWidth, def.path.radius)
     : def.special === "musasabi"
       ? sampleMusasabiSurfaces(entry, {
@@ -564,10 +657,17 @@ export function splitLaneSurfaces(
   laneCount = 5,
   gapCm = LANE_GAP_CM,
 ): LaneSurface[] {
+  // 宽度或车道数非法（导入数据/默认参数缺失）会让车道比例变成 NaN、污染整块路面几何；
+  // 没有合法路面可生成时返回空列表，由调用方按「无车道面」处理。
+  if (!Number.isFinite(trackWidth) || trackWidth <= 0 || !Number.isInteger(laneCount) || laneCount < 1) return [];
+  // 采样容器可能来自损坏的布局缓存/导入数据；缺失或非法边线数组会在读取 length 时抛错。
+  // 与非法宽度一致按「无车道面」降级，由调用方复用其它几何。
+  if (!samples || typeof samples !== "object"
+    || !Array.isArray(samples.centerline) || !Array.isArray(samples.left) || !Array.isArray(samples.right)) return [];
   const laneWidth = trackWidth / laneCount;
-  const gap = Math.min(gapCm, laneWidth * 0.2);
+  const gap = Number.isFinite(gapCm) ? Math.min(Math.max(0, gapCm), laneWidth * 0.2) : 0;
   const surfaces: LaneSurface[] = [];
-  const capacity = samples.centerline.length;
+  const capacity = Math.min(samples.centerline.length, samples.left.length, samples.right.length);
   for (let lane = 0; lane < laneCount; lane++) {
     const lo = (lane * laneWidth + gap / 2) / trackWidth;
     const hi = ((lane + 1) * laneWidth - gap / 2) / trackWidth;
@@ -576,7 +676,7 @@ export function splitLaneSurfaces(
     const centerline: Sample[] = new Array(capacity);
     const left: Sample[] = new Array(capacity);
     const right: Sample[] = new Array(capacity);
-    for (let i = 0; i < samples.centerline.length; i++) {
+    for (let i = 0; i < capacity; i++) {
       const r = samples.right[i]!;
       const l = samples.left[i]!;
       centerline[i] = lerpSample(r, l, centerRatio, lateralOffsetCm);

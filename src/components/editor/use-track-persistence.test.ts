@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createTrack } from "@/core/model/factory";
-import { hasDraftChanges, isDraftAlreadySaved, stripUtf8Bom } from "./use-track-persistence";
+import { hasDraftChanges, importTrackFile, isDraftAlreadySaved, stripUtf8Bom } from "./use-track-persistence";
 
 describe("stripUtf8Bom", () => {
   it("去掉开头的 BOM", () => {
@@ -63,5 +63,64 @@ describe("hasDraftChanges", () => {
 
   it("内容完全相同的草稿不恢复", () => {
     expect(hasDraftChanges({ ...current }, current)).toBe(false);
+  });
+
+  it("模块名称不变但形状不同的草稿需要恢复，即使 id、时间戳和模块数都相同", () => {
+    const saved = {
+      ...current,
+      pieces: [{ uid: "u1", defId: "start", turn: 0, flip: false }],
+    };
+    const draft = {
+      ...saved,
+      pieces: [{ uid: "u1", defId: "corner-90", turn: 15, flip: true }],
+    };
+    expect(hasDraftChanges(draft, saved)).toBe(true);
+  });
+
+  it("仅时间戳不同但内容相同的草稿不恢复", () => {
+    const saved = {
+      ...current,
+      pieces: [
+        { uid: "u1", defId: "start", turn: 15, flip: true, reverse: true, autoTurn: true },
+        { uid: "u2", defId: "corner-90", turn: -15, flip: false, free: { x: 10, y: 20, heading: 30 } },
+      ],
+    };
+    const draft = { ...saved, updatedAt: "2026-12-11T00:00:00.000Z" };
+    expect(hasDraftChanges(draft, saved)).toBe(false);
+  });
+
+  it("草稿的模块容器损坏时不抛错，也不把坏草稿当成可恢复内容", () => {
+    for (const pieces of [null, undefined, 42, { length: 1 }]) {
+      const draft = { ...current, pieces } as never;
+      expect(() => hasDraftChanges(draft, current)).not.toThrow();
+      expect(hasDraftChanges(draft, current)).toBe(false);
+    }
+  });
+
+  it("草稿中的单个坏模块项不抛错，且被视为有变化需要恢复", () => {
+    const good = { uid: "u1", defId: "start", turn: 0, flip: false };
+    const good2 = { uid: "u2", defId: "straight-full", turn: 0, flip: false };
+    const withCurrent = { ...current, pieces: [good, good2] };
+    for (const bad of [null, undefined, 42, "piece"]) {
+      const draft = { ...withCurrent, pieces: [good, bad] } as never;
+      expect(() => hasDraftChanges(draft, withCurrent)).not.toThrow();
+      expect(hasDraftChanges(draft, withCurrent)).toBe(true);
+    }
+  });
+});
+
+describe("importTrackFile", () => {
+  it("文本读取失败时抛出可读错误，而非泄漏原始异常", async () => {
+    const badFile = { size: 10, text: () => Promise.reject(new DOMException("read failed")) } as unknown as File;
+    await expect(importTrackFile(badFile)).rejects.toThrow("文件读取失败，请重试");
+  });
+
+  it("读取成功时仍按 JSON 内容正常导入", async () => {
+    const track = createTrack({ name: "导入测试" });
+    const file = { size: 100, text: vi.fn(() => Promise.resolve(JSON.stringify(track))) } as unknown as File;
+    const imported = await importTrackFile(file);
+    expect(file.text).toHaveBeenCalledOnce();
+    expect(imported.name).toBe(track.name);
+    expect(imported.id).not.toBe(track.id);
   });
 });

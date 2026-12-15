@@ -38,6 +38,8 @@ import { CommandPalette } from "./command-palette";
 import { PieceDropLayer } from "./piece-drop-layer";
 import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
+import { formatClosureOffset } from "./closure-display";
+import { ISSUE_FILTERS, cycleIssueFilter } from "./issue-filter";
 
 /** 3D 场景依赖 WebGL，只在浏览器端加载；与闸门 Canvas 同源，不再使用旧的简化建模 */
 const EditorVisualScene = dynamic(() => import("./editor-visual-scene").then((module) => module.EditorVisualScene), {
@@ -50,8 +52,6 @@ const CanvasTrackScene = dynamic(() => import("@/render3d/canvas-scene").then((m
   ssr: false,
   loading: () => <div className="absolute inset-0 grid place-items-center bg-white text-xs text-slate-400">正在加载 Canvas 预览…</div>,
 });
-
-const ISSUE_FILTERS = ["all", "error", "warning"] as const;
 
 /** 编辑器页面：紧凑工具栏 + 画布 + 统计状态条。右侧编辑面板只在 2D 视图出现。 */
 export function EditorShell() {
@@ -122,11 +122,8 @@ export function EditorShell() {
     setIssuesOpen(false);
     return true;
   }, [issuesOpen]);
-  const cycleIssueFilter = useCallback((direction: -1 | 1) => {
-    setIssueFilter((current) => {
-      const index = ISSUE_FILTERS.indexOf(current);
-      return ISSUE_FILTERS[(index + direction + ISSUE_FILTERS.length) % ISSUE_FILTERS.length]!;
-    });
+  const cycleFilter = useCallback((direction: -1 | 1) => {
+    setIssueFilter((current) => cycleIssueFilter(current, direction));
   }, []);
   usePerfSampler();
   // 客户端挂载后再恢复渲染器选择，避免首屏 SSR/CSR 属性不一致触发 hydration mismatch
@@ -189,14 +186,14 @@ export function EditorShell() {
     const next = locatable[(base + direction + locatable.length) % locatable.length]!;
     focusPiece(next.pieceIndex!);
   }, [actionableIssues, issueFilter, focusPiece, track.pieces]);
-  useEditorShortcuts({ onSave: handleSaveShortcut, onToggleHelp: toggleShortcuts, onCommandPalette: toggleCommandPalette, onClearTrack: requestClearTrack, onToggleIssues: toggleIssues, onNextIssue: nextIssue, onEscape: handleEscape, onCycleIssueFilter: issuesOpen ? cycleIssueFilter : undefined, onNavigateIssue: issuesOpen ? navigateIssue : undefined });
+  useEditorShortcuts({ onSave: handleSaveShortcut, onToggleHelp: toggleShortcuts, onCommandPalette: toggleCommandPalette, onClearTrack: requestClearTrack, onToggleIssues: toggleIssues, onNextIssue: nextIssue, onEscape: handleEscape, onCycleIssueFilter: issuesOpen ? cycleFilter : undefined, onNavigateIssue: issuesOpen ? navigateIssue : undefined });
 
   const closureText = closure.closed
     ? `已闭合 · ${closure.loops} 环`
     : closure.loops > 1
       ? `未闭合 · ${closure.loops} 环`
       : stats.pieceCount > 1
-        ? `未成环 · ${Math.round(closure.offset)}cm`
+        ? `未成环 · ${formatClosureOffset(closure.offset)}cm`
         : stats.pieceCount === 1
           ? `仅 1 个模块`
           : "空画布";
@@ -444,7 +441,7 @@ export function EditorShell() {
                 <dt className="font-mono text-muted-foreground">Ctrl/⌘ + Z</dt><dd>撤销（Shift 重做）</dd>
                 <dt className="font-mono text-muted-foreground">Ctrl/⌘ + Y</dt><dd>重做</dd>
                 <dt className="font-mono text-muted-foreground">Ctrl/⌘ + S</dt><dd>保存赛道</dd>
-                <dt className="font-mono text-muted-foreground">Esc</dt><dd>取消选中</dd>
+                <dt className="font-mono text-muted-foreground">Esc</dt><dd>取消选中；改名时放弃本次修改</dd>
                 <dt className="font-mono text-muted-foreground">? / Ctrl/⌘ + /</dt><dd>显示本说明</dd>
                 <dt className="font-mono text-muted-foreground">Ctrl/⌘ + K</dt><dd>命令面板（动作与添加零件）</dd>
               </dl>

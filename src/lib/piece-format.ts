@@ -18,31 +18,40 @@ const TONE_LABELS: Record<PieceTone, string> = {
 
 /** 模块的类别名称 */
 export function categoryLabel(category: PieceDef["category"]): string {
-  return CATEGORY_LABELS[category];
+  return Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, category) ? CATEGORY_LABELS[category] : "";
 }
 
 /** 模块的家族名称 */
 export function toneLabel(tone: PieceTone): string {
-  return TONE_LABELS[tone];
+  return Object.prototype.hasOwnProperty.call(TONE_LABELS, tone) ? TONE_LABELS[tone] : "";
 }
 
 /** 高度特征的文字描述，如「上坡 75 mm」「落差 150 mm」 */
 export function heightLabel(def: PieceDef): string {
   const h = def.height;
+  // 导入赛道或自定义零件可能携带缺失/非对象的 height；直接读 h.kind 会抛 TypeError
+  // 中断零件库与详情面板渲染，统一按「自定义起伏」降级。
+  if (!h || typeof h !== "object") return "自定义起伏";
   switch (h.kind) {
     case "flat":
       return "平";
     case "slope":
+      if (!Number.isFinite(h.rise)) return "平";
       if (h.rise > 0) return `上坡 ${h.rise} mm`;
       if (h.rise < 0) return `下坡 ${-h.rise} mm`;
       return "平";
     case "hump":
+      if (!Number.isFinite(h.height)) return "自定义起伏";
       return `${h.peaks === 1 ? "单峰" : "双峰"} ${h.height} mm`;
     case "wave":
+      if (!Number.isFinite(h.amplitude) || !Number.isFinite(h.cycles)) return "自定义起伏";
       return `波浪 ±${h.amplitude} mm × ${h.cycles}`;
     case "drop":
+      if (!Number.isFinite(h.height)) return "落到地面";
       return h.height === 0 ? "落到地面" : `落差 ${h.height} mm`;
     case "profile":
+      return "自定义起伏";
+    default:
       return "自定义起伏";
   }
 }
@@ -50,8 +59,14 @@ export function heightLabel(def: PieceDef): string {
 /** 横坡的文字描述，如「横坡 20°」 */
 export function rollLabel(def: PieceDef): string | null {
   if (def.roll === undefined) return null;
-  if (typeof def.roll === "number") return `横坡 ${def.roll}°`;
-  return `横坡 ${def.roll.from}° → ${def.roll.to}°`;
+  if (typeof def.roll === "number") {
+    if (!Number.isFinite(def.roll)) return null;
+    return `横坡 ${def.roll}°`;
+  }
+  if (!def.roll || typeof def.roll !== "object") return null;
+  const { from, to } = def.roll;
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
+  return `横坡 ${from}° → ${to}°`;
 }
 
 /** 高度与横坡的合并描述；横坡缺失时只返回高度。 */
@@ -63,11 +78,17 @@ export function heightRollLabel(def: PieceDef, separator: string): string {
 
 /** 占地尺寸的文字描述 */
 export function sizeLabel(def: PieceDef): string {
-  return `${def.size.w} × ${def.size.h} cm`;
+  const size = def.size;
+  // 导入赛道或自定义零件可能携带缺失/非对象的 size；解构会抛 TypeError
+  // 中断零件库与详情面板渲染，统一按占位符降级。
+  if (!size || typeof size !== "object") return "—";
+  const { w, h } = size;
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return "—";
+  return `${w} × ${h} cm`;
 }
 
 export function lengthLabel(def: PieceDef): string {
-  return `${def.length} cm`;
+  return Number.isFinite(def.length) && def.length > 0 ? `${def.length} cm` : "—";
 }
 
 /**
@@ -78,12 +99,17 @@ export function pieceSearchText(def: PieceDef): string {
   return `${def.name} ${def.id} ${toneLabel(def.tone)} ${categoryLabel(def.category)} ${def.category} ${heightLabel(def)}`.toLocaleLowerCase();
 }
 
+/** 按零件 id 预生成统一搜索文本索引，供零件库与图鉴共用，避免两处口径漂移。 */
+export function pieceSearchIndex(defs: readonly PieceDef[]): Map<string, string> {
+  return new Map(defs.map((def) => [def.id, pieceSearchText(def)]));
+}
+
 /**
  * 给需要额外操作的模块提示，其他模块返回 null。
  * 昆仑目录不分坡头/坡尾，坡道用工具栏的「反接」切换上下坡。
  */
 export function pairingHint(def: PieceDef): string | null {
-  if (def.kunlunId === "ramp-half" || /^slope-(30|45|60)$/.test(def.kunlunId ?? "")) {
+  if (def.kunlunId === "ramp-half" || /^slope-(20|30|45|60)$/.test(def.kunlunId ?? "")) {
     return "坡道：正接上坡，点工具栏「反接」从出口进入即为下坡；旋转只改朝向，不会改变上下坡。";
   }
   const roll = def.roll;

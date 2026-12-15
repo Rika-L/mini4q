@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { buildPiecePreviewLayout } from "@/core/piece-preview";
+import { getPieceDef } from "@/core/catalog";
 import { plateFaces } from "./fixed-view";
 import type { Face } from "./geometry";
-import { fitProjection, sortFaces } from "./isometric";
+import { appendProjectedPolygon, createProjector, drawPieceIsometric, fitProjection, sortFaces, YAW } from "./isometric";
 
 function face(type: Face["type"], x: number): Face {
   return {
@@ -18,6 +20,37 @@ function face(type: Face["type"], x: number): Face {
 }
 
 describe("固定视角投影", () => {
+  it("非有限视角回退默认角度，不产生 NaN 投影", () => {
+    const expected = createProjector(YAW, Math.PI / 6)([1, 2, 3]);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      for (const projector of [createProjector(bad, Math.PI / 6), createProjector(YAW, bad)]) {
+        const projected = projector([1, 2, 3]);
+        expect(Number.isFinite(projected.x)).toBe(true);
+        expect(Number.isFinite(projected.y)).toBe(true);
+        expect(Number.isFinite(projected.depth)).toBe(true);
+        expect(projected).toEqual(expected);
+      }
+    }
+  });
+
+  it("超大有限视角按周期归一化，不产生退化或 NaN 投影", () => {
+    const turn = Math.PI * 2;
+    for (const magnitude of [1e9, 1e30, 1e308]) {
+      for (const projector of [createProjector(magnitude, 0.3), createProjector(0.3, magnitude)]) {
+        const projected = projector([1, 2, 3]);
+        for (const component of [projected.x, projected.y, projected.depth]) {
+          expect(Number.isFinite(component)).toBe(true);
+          expect(Math.abs(component)).toBeLessThan(100);
+        }
+      }
+    }
+    const expected = createProjector(0, 0.3)([1, 2, 3]);
+    const wrapped = createProjector(turn * 1e9, 0.3)([1, 2, 3]);
+    expect(wrapped.x).toBeCloseTo(expected.x, 5);
+    expect(wrapped.y).toBeCloseTo(expected.y, 5);
+    expect(wrapped.depth).toBeCloseTo(expected.depth, 5);
+  });
+
   it("离相机近的面后画，与输入顺序无关", () => {
     const far = face("road", 0);
     const near = face("road", 1);
@@ -32,6 +65,48 @@ describe("固定视角投影", () => {
     const road = face("road", 0);
     const paint: Face = { ...road, type: "paint" };
     expect(sortFaces([paint, road])).toEqual([1, 0]);
+  });
+
+  it("unknown face type keeps depths finite and does not poison the sort", () => {
+    const far = face("road", 0);
+    const near = face("road", 1);
+    const unknown: Face = { ...face("road", 0.5), type: "???" as Face["type"] };
+    const order = sortFaces([near, unknown, far]);
+    expect(new Set(order)).toEqual(new Set([0, 1, 2]));
+    expect(order).toEqual([2, 1, 0]);
+  });
+
+  it("prototype-chain face type does not poison the sort", () => {
+    const far = face("road", 0);
+    const near = face("road", 1);
+    for (const type of ["__proto__", "constructor", "toString"]) {
+      const weird: Face = { ...face("road", 0.5), type: type as Face["type"] };
+      const order = sortFaces([near, weird, far]);
+      expect(order).toEqual([2, 1, 0]);
+    }
+  });
+
+  it("empty-points face does not poison the depth sort", () => {
+    const far = face("road", 0);
+    const near = face("road", 1);
+    const empty: Face = { ...far, points: [] as never };
+    const order = sortFaces([near, empty, far]);
+    const valid = order.filter((index) => index !== 1);
+    expect(valid).toEqual([2, 0]);
+  });
+
+  it("malformed faces and vertices do not interrupt the depth sort", () => {
+    const far = face("road", 0);
+    const near = face("road", 1);
+    const malformed = [
+      null,
+      { ...far, points: null },
+      { ...far, points: { length: 4 } },
+      { ...far, points: [far.points[0], null, far.points[2], far.points[3]] },
+    ];
+    const order = sortFaces([near, ...malformed, far] as never);
+    expect(new Set(order)).toEqual(new Set([0, 1, 2, 3, 4, 5]));
+    expect(order.indexOf(5)).toBeLessThan(order.indexOf(0));
   });
 
   it("取景：整组点落进画布并居中", () => {
@@ -61,6 +136,78 @@ describe("固定视角投影", () => {
     expect(Number.isFinite(fit.scale)).toBe(true);
     expect(Number.isFinite(fit.offsetX)).toBe(true);
     expect(Number.isFinite(fit.offsetY)).toBe(true);
+  });
+
+  it("损坏的点项被跳过，不抛错也不污染取景", () => {
+    const valid = { x: 2, y: 4 };
+    for (const bad of [null, undefined]) {
+      const fit = fitProjection([bad, valid] as never, 110, 140, 5);
+      expect(Number.isFinite(fit.scale)).toBe(true);
+      expect(Number.isFinite(fit.offsetX)).toBe(true);
+      expect(Number.isFinite(fit.offsetY)).toBe(true);
+      const alone = fitProjection([valid], 110, 140, 5);
+      expect(fit).toEqual(alone);
+    }
+  });
+});
+
+describe("appendProjectedPolygon", () => {
+  it("损坏的点数组与点项被安全跳过而不抛错", () => {
+    const calls: unknown[][] = [];
+    const ctx = new Proxy({}, {
+      get(_target, prop) {
+        return (...args: unknown[]) => { calls.push([prop, ...args]); };
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    for (const bad of [null, undefined, [null], [undefined]]) {
+      expect(() => appendProjectedPolygon(ctx, bad as never, 1, 0, 0)).not.toThrow();
+      expect(appendProjectedPolygon(ctx, bad as never, 1, 0, 0)).toBe(false);
+    }
+    expect(calls.length).toBe(0);
+  });
+});
+
+describe("drawPieceIsometric", () => {
+  it("畸形 layout 返回 false 而不抛错，也不触碰画布", () => {
+    const ctx = {
+      setTransform: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      fillStyle: "",
+    } as unknown as CanvasRenderingContext2D;
+    for (const bad of [null, undefined, 42, "layout", {}, { pieces: null }]) {
+      expect(() => drawPieceIsometric(ctx, bad as never, 200, 160, 1)).not.toThrow();
+      expect(drawPieceIsometric(ctx, bad as never, 200, 160, 1)).toBe(false);
+    }
+    expect(ctx.setTransform).not.toHaveBeenCalled();
+    expect(ctx.moveTo).not.toHaveBeenCalled();
+  });
+
+  it("非法画布尺寸或 dpr 不触碰画布", () => {
+    const layout = buildPiecePreviewLayout(getPieceDef("straight-full")!);
+    const ctx = {
+      setTransform: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      fillStyle: "",
+    } as unknown as CanvasRenderingContext2D;
+
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      expect(drawPieceIsometric(ctx, layout, bad, 160, 1)).toBe(false);
+      expect(drawPieceIsometric(ctx, layout, 200, bad, 1)).toBe(false);
+      expect(drawPieceIsometric(ctx, layout, 200, 160, bad)).toBe(false);
+    }
+    expect(ctx.setTransform).not.toHaveBeenCalled();
+    expect(ctx.fillRect).not.toHaveBeenCalled();
+    expect(ctx.moveTo).not.toHaveBeenCalled();
   });
 });
 

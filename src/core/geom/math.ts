@@ -3,11 +3,11 @@
 export const DEG_TO_RAD = Math.PI / 180;
 
 export function degToRad(deg: number): number {
-  return deg * DEG_TO_RAD;
+  return Number.isFinite(deg) ? deg * DEG_TO_RAD : 0;
 }
 
 export function radToDeg(rad: number): number {
-  return rad / DEG_TO_RAD;
+  return Number.isFinite(rad) ? rad / DEG_TO_RAD : 0;
 }
 
 /** 把角度归一到 (-180, 180] */
@@ -22,6 +22,8 @@ export function normalizeAngle(deg: number): number {
 
 /** 把局部坐标按朝向旋转到世界坐标 */
 export function rotate(x: number, y: number, headingDeg: number): [number, number] {
+  // 坐标或朝向非有限时，三角结果会变成 NaN；按零向量处理，保持结果有限。
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(headingDeg)) return [0, 0];
   const radians = degToRad(headingDeg);
   const c = Math.cos(radians);
   const s = Math.sin(radians);
@@ -29,5 +31,9 @@ export function rotate(x: number, y: number, headingDeg: number): [number, numbe
 }
 
 export function distance(ax: number, ay: number, bx: number, by: number): number {
+  // 非有限坐标无法算出可靠距离；返回无穷远，避免被误判成端口接上或路径重叠。
+  if (!Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(bx) || !Number.isFinite(by)) {
+    return Number.POSITIVE_INFINITY;
+  }
   return Math.hypot(bx - ax, by - ay);
 }

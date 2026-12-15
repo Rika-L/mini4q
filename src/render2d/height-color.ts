@@ -6,6 +6,8 @@
  * 都能一眼区分。锚点只是取色的参考，不再是跳变的档位。单位：毫米。
  */
 
+import { byteToHex, hexToRgb } from "@/lib/color";
+
 /** 默认配色：按高度着色，让不同高度的模块一眼可辨；家族色仍可手动切换 */
 export const DEFAULT_COLOR_MODE = "height" as const;
 
@@ -49,18 +51,6 @@ const LAST_STOP = STOPS[STOP_COUNT - 1]!;
 
 /** 预解析的 RGB 锚点：场景构建会对数万个面逐点取色，避免每次 parseInt */
 const RGB_STOPS = STOPS.map((stop) => hexToRgb(stop.color));
-
-/** 把 0~255 的分量转成两位十六进制，避免 Math.round + padStart 的分配 */
-const HEX_DIGITS = "0123456789abcdef";
-function byteToHex(value: number): string {
-  const byte = Math.max(0, Math.min(255, Math.round(value)));
-  return HEX_DIGITS[byte >> 4]! + HEX_DIGITS[byte & 15]!;
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-}
 
 /** 高度所在档位的序号；低于地面的高度按地面处理 */
 export function heightBandIndex(z: number): number {

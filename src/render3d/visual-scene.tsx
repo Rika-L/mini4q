@@ -17,7 +17,7 @@ import {
 export const VISUAL_SCENE_BACKGROUND = "#101B2B";
 
 /** 未指定 previewYaw 时的默认方位角（Canvas 单零件同款） */
-const DEFAULT_YAW = Math.PI / 5;
+export const DEFAULT_YAW = Math.PI / 5;
 /** 俯角约 30°，与 Canvas 单零件默认取景一致 */
 const PITCH = Math.PI / 6;
 /** 透视相机 FOV */
@@ -25,6 +25,7 @@ const FOV = 45;
 /** 世界单位 / 标签像素，沿用旧 3D 视图的固定像素比例 */
 const LABEL_PIXEL_SCALE = 0.0055;
 const EMPTY_LABELS: KLVisualLabel[] = [];
+const UNIT_BOUNDS: VisualBounds = { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5, minZ: -0.5, maxZ: 0.5 };
 
 type Vec3 = [number, number, number];
 
@@ -43,6 +44,63 @@ function boundsCenter(bounds: VisualBounds): Vec3 {
     (bounds.minY + bounds.maxY) / 2,
     (bounds.minZ + bounds.maxZ) / 2,
   ];
+}
+
+/** 取景只用有限、有序的几何边界；损坏场景退化为单位盒，避免相机得到 NaN/Infinity。 */
+export function safeVisualBounds(bounds: VisualBounds): VisualBounds {
+  // 边界容器可能来自损坏的导入数据；读空对象的 minX 会抛 TypeError 中断场景渲染。
+  if (!bounds || typeof bounds !== "object") return UNIT_BOUNDS;
+  const finite =
+    Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX) &&
+    Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY) &&
+    Number.isFinite(bounds.minZ) && Number.isFinite(bounds.maxZ) &&
+    bounds.minX <= bounds.maxX && bounds.minY <= bounds.maxY && bounds.minZ <= bounds.maxZ;
+  if (!finite) return UNIT_BOUNDS;
+  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, bounds.maxZ - bounds.minZ);
+  if (!Number.isFinite(span)) return UNIT_BOUNDS;
+  return bounds;
+}
+
+/** 非有限的 previewYaw 会让 initialCamera 的 sin/cos 产生 NaN，回退到默认方位角 */
+export function resolveSceneYaw(previewYaw: number | undefined): number {
+  return previewYaw != null && Number.isFinite(previewYaw) ? previewYaw : DEFAULT_YAW;
+}
+
+/** 汇总当前选中模块；空字符串是合法 uid，null/undefined 才表示未选中。 */
+export function collectHighlightUids(selectedUid?: string | null, selectedUids?: readonly string[]): string[] {
+  const ids = new Set<string>();
+  if (typeof selectedUid === "string") ids.add(selectedUid);
+  // 多选容器可能来自损坏的 props；字符串会被逐字符遍历成误判 uid，非数组按空处理。
+  const extraUids = Array.isArray(selectedUids) ? selectedUids : [];
+  for (let uidIndex = 0; uidIndex < extraUids.length; uidIndex++) {
+    const uid = extraUids[uidIndex];
+    if (typeof uid === "string") ids.add(uid);
+  }
+  return [...ids];
+}
+
+/** 标注锚点坐标必须有限，否则会污染 Three.js 变换矩阵。 */
+function hasRenderablePoint(label: KLVisualLabel): boolean {
+  const point = label?.point;
+  if (!point) return false;
+  const z = point.z ?? 0;
+  return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(z);
+}
+
+/** 标注文本可能来自导入/损坏场景；非字符串统一回退为可读文本。 */
+export function visualLabelText(label: KLVisualLabel): string {
+  const text = typeof label?.text === "string" ? label.text : String(label?.text ?? "");
+  return text.trim() || "标注";
+}
+
+/** 标注数组可能来自导入/损坏场景；缺失时按空列表处理，避免展开 undefined。 */
+export function collectSceneLabels(scene: KLVisualScene, showLabels: boolean): readonly KLVisualLabel[] {
+  if (!showLabels) return EMPTY_LABELS;
+  // 场景对象可能来自损坏的导入数据；空对象按无标注处理，不让渲染中断。
+  if (!scene || typeof scene !== "object") return EMPTY_LABELS;
+  const labels = Array.isArray(scene.labels) ? scene.labels : [];
+  const difficultyLabels = Array.isArray(scene.difficultyLabels) ? scene.difficultyLabels : [];
+  return [...labels, ...difficultyLabels].filter(hasRenderablePoint);
 }
 
 /** 按包围盒对角线取景：整件模型完整进入画面并留出约 20% 边距 */
@@ -179,13 +237,14 @@ function createLabelTexture(text: string): LabelTexture {
 
 /** 标注：从锚点引一条短线，顶端是名称标签；尺寸随模型跨度自适应 */
 function LabelSprite({ label, span }: { label: KLVisualLabel; span: number }) {
-  const text = label.text?.trim() || "标注";
+  const text = visualLabelText(label);
   const image = useMemo(() => labelTexture(text), [text]);
   const lift = Math.max(0.02, Math.min(span * 0.035, 0.35));
   const leaderPoints = useMemo<[number, number, number][]>(() => [[0, 0, 0], [0, lift, 0]], [lift]);
 
   const point = label.point;
   if (!point) return null;
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z ?? 0)) return null;
 
   const [x, y, z] = scenePointToWorld(point);
   // 长赛道用 span 限制相对尺寸，单零件也不会因固定像素比例把标签撑得过大。
@@ -263,18 +322,9 @@ export interface VisualSceneProps {
 export function VisualScene({ scene, trackId, showLabels = true, selectedUid, selectedUids, captureRef, glCapture = false }: VisualSceneProps) {
   const controls = useRef<OrbitControlsRef>(null);
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
-  const highlightUids = useMemo(() => {
-    const ids = new Set<string>();
-    if (selectedUid) ids.add(selectedUid);
-    const extraUids = selectedUids ?? [];
-    for (let uidIndex = 0; uidIndex < extraUids.length; uidIndex++) {
-      const uid = extraUids[uidIndex];
-      if (uid) ids.add(uid);
-    }
-    return [...ids];
-  }, [selectedUid, selectedUids]);
+  const highlightUids = useMemo(() => collectHighlightUids(selectedUid, selectedUids), [selectedUid, selectedUids]);
   const highlight = useMemo(() => buildVisualHighlight(scene, highlightUids), [scene, highlightUids]);
-  const bounds = geometry.bounds;
+  const bounds = useMemo(() => safeVisualBounds(geometry.bounds), [geometry.bounds]);
   const [cx, cy, cz] = boundsCenter(bounds);
   const span = Math.max(
     1e-3,
@@ -282,10 +332,7 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
     bounds.maxY - bounds.minY,
     bounds.maxZ - bounds.minZ,
   );
-  const labels = useMemo(
-    () => (showLabels ? [...scene.labels, ...scene.difficultyLabels] : EMPTY_LABELS),
-    [scene, showLabels],
-  );
+  const labels = useMemo(() => collectSceneLabels(scene, showLabels), [scene, showLabels]);
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
 
   useEffect(() => {
@@ -328,7 +375,7 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
         <CameraRig
           bounds={bounds}
           controls={controls}
-          yaw={scene.previewYaw ?? DEFAULT_YAW}
+          yaw={resolveSceneYaw(scene.previewYaw)}
           frameKey={trackId ?? scene}
         />
       </Canvas>

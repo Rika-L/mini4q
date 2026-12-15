@@ -41,4 +41,40 @@ describe("stateQuaternion", () => {
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
     expect(up.y).toBeCloseTo(1, 5);
   });
+
+  it("非有限姿态角按 0 处理，不产生 NaN 四元数", () => {
+    const base = {
+      position: { x: 0, y: 0, z: 0 },
+      velocity: { x: 0, y: 0, z: 0 },
+      yaw: 0.3,
+      yawRate: 0,
+      pitch: 0.1,
+      roll: -0.2,
+      grounded: true,
+      airborneTime: 0,
+      speed: 0,
+      distance: 0,
+      time: 0,
+      uid: null,
+      laneIndex: null,
+      surfaceY: 0,
+      guideYawDelta: 0,
+      wallVelocityYawDelta: 0,
+      wallTangentYawDelta: 0,
+      wallContacts: 0,
+      wallImpulse: 0,
+      guideSuppressed: false,
+      lateralGripLimit: 0,
+      slipping: false,
+      braking: false,
+    };
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      for (const axis of ["yaw", "pitch", "roll"] as const) {
+        const quaternion = stateQuaternion({ ...base, [axis]: bad });
+        for (const component of quaternion) expect(Number.isFinite(component)).toBe(true);
+        const length = Math.hypot(...quaternion);
+        expect(length).toBeCloseTo(1, 5);
+      }
+    }
+  });
 });

@@ -76,9 +76,12 @@ export function PieceDropLayer({ children }: { children: ReactNode }) {
     const world = screenToWorld(camera, local, viewport);
     const layout = buildLayout(trackWithDrag(track, drag));
     const uid = pickVisualPiece(layout, world);
-    const hitIndex = uid ? track.pieces.findIndex((piece) => piece.uid === uid) : -1;
+    // 赛道模块容器可能来自损坏的导入/持久化数据；拖过画布时直接读 length/findIndex
+    // 会抛 TypeError，拖放提示还没画出来就中断了整个拖放层。
+    const pieces = track && Array.isArray(track.pieces) ? track.pieces : [];
+    const hitIndex = uid ? pieces.findIndex((piece) => piece.uid === uid) : -1;
     const before = event.altKey || event.shiftKey || event.ctrlKey || event.metaKey;
-    const index = hitIndex >= 0 ? hitIndex : before ? -1 : track.pieces.length - 1;
+    const index = hitIndex >= 0 ? hitIndex : before ? -1 : pieces.length - 1;
     const label = hitIndex >= 0
       ? before ? "插到这块之前" : "插到这块之后"
       : before ? "放到起点之前" : "接到赛道末尾";

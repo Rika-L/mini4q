@@ -6,10 +6,13 @@ import { categoryLabel, pieceSearchText } from "@/lib/piece-format";
  * 若不钳制，Enter 会从越界下标取到 undefined，看起来像失灵。
  */
 export function clampActiveIndex(active: number, length: number): number {
-  if (length <= 0) return 0;
+  // 结果数来自动态列表；非有限/小数长度先归整，否则末位会算出小数下标（如 length=2.7 → 1.7）。
+  if (!Number.isFinite(length) || length <= 0) return 0;
+  const safeLength = Math.floor(length);
+  if (safeLength <= 0) return 0;
   if (!Number.isFinite(active) || active < 0) return 0;
   const index = Math.floor(active);
-  return index >= length ? length - 1 : index;
+  return index >= safeLength ? safeLength - 1 : index;
 }
 
 /**
@@ -20,13 +23,18 @@ export function clampActiveIndex(active: number, length: number): number {
 export function nextEnabledIndex<T extends { disabled?: boolean }>(current: number, step: number, items: T[]): number {
   const length = items.length;
   if (length === 0) return 0;
-  const direction = step >= 0 ? 1 : -1;
+  const direction = Number.isFinite(step) && step < 0 ? -1 : 1;
   const start = clampActiveIndex(current, length);
   for (let offset = 1; offset <= length; offset++) {
     const next = ((start + direction * offset) % length + length) % length;
     if (!items[next]?.disabled) return next;
   }
   return start;
+}
+
+/** 鼠标移入只高亮可用命令，禁用项保持原有高亮，避免 Enter 落到不可执行的动作上。 */
+export function hoverEnabledIndex<T extends { disabled?: boolean }>(current: number, index: number, items: T[]): number {
+  return items[index]?.disabled ? current : index;
 }
 
 export interface PaletteCommand {
@@ -50,11 +58,12 @@ export function filterPaletteCommands<T extends PaletteCommand>(commands: T[], q
   const normalized = query.trim().toLocaleLowerCase();
   if (!normalized) {
     const enabled = commands.filter((command) => !command.disabled && !command.searchOnly);
-    return enabled.length > 0 ? enabled.slice(0, 12) : commands.slice(0, 12);
+    // 没有常用可用命令时保持空列表：回退到禁用/搜索专用命令会让面板一打开就显示不可用项。
+    return enabled.slice(0, 12);
   }
-  const matches = commands.filter((command) => (command.searchText ?? "").includes(normalized)).slice(0, 20);
+  const matches = commands.filter((command) => typeof command.searchText === "string" && command.searchText.includes(normalized));
   const firstEnabled = matches.findIndex((command) => !command.disabled);
-  return firstEnabled > 0
-    ? [matches[firstEnabled]!, ...matches.slice(0, firstEnabled), ...matches.slice(firstEnabled + 1)]
-    : matches;
+  if (firstEnabled <= 0) return matches.slice(0, 20);
+  // 先把首个可用项提到最前再截断：否则前 20 个全是禁用项时，回车永远执行不了有效动作。
+  return [matches[firstEnabled]!, ...matches.slice(0, firstEnabled), ...matches.slice(firstEnabled + 1)].slice(0, 20);
 }

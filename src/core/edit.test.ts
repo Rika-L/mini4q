@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
+import { trackSchema } from "./model/schema";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, insertPiece, removePiece, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces } from "./edit";
+import { clearTrack, duplicatePieces, findPiece, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
@@ -38,6 +39,15 @@ describe("insertPiece", () => {
     const track = build("straight-full");
     insertPiece(track, "corner-90");
     expect(track.pieces).toHaveLength(2);
+  });
+
+  it("模板 partial 自带 uid 时新模块仍获得独立标识", () => {
+    const track = build("straight-full");
+    const templateUid = track.pieces[1]!.uid;
+    const result = insertPiece(track, "corner-90", null, { uid: templateUid }, context)!;
+    expect(result.piece.uid).not.toBe(templateUid);
+    expect(new Set(result.track.pieces.map((piece) => piece.uid)).size).toBe(result.track.pieces.length);
+    expect(trackSchema.safeParse(result.track).success).toBe(true);
   });
 });
 
@@ -76,6 +86,17 @@ describe("removePiece", () => {
     expect(result.pieces[1].free).toBeDefined();
   });
 
+  it("被固定模块的转角为 undefined/非有限值时，落位朝向保持有限", () => {
+    for (const turn of [undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const track = build("straight-full", "straight-full", "straight-full");
+      track.pieces[2] = { ...track.pieces[2]!, turn } as typeof track.pieces[number];
+      const result = removePiece(track, track.pieces[1]!.uid, context);
+      const free = result.pieces[1]!.free!;
+      expect(Number.isFinite(free.heading)).toBe(true);
+      expect(buildLayout(result).pieces[1]!.entry.heading).toBeCloseTo(0, 6);
+    }
+  });
+
   it("删除后缺口两侧留有明显间隙", () => {
     const track = build("straight-full", "straight-full", "straight-full");
     const result = removePiece(track, track.pieces[1].uid, context);
@@ -87,6 +108,51 @@ describe("removePiece", () => {
     const track = build("straight-full", "straight-full");
     const result = removePiece(track, track.pieces[2].uid, context);
     expect(result.pieces[1].free).toBeUndefined();
+  });
+});
+
+describe("removePieces", () => {
+  it("非连续多选删除后，夹在两个被删模块之间的模块留在原地", () => {
+    const track = build("straight-full", "straight-full", "straight-full", "straight-full");
+    const before = buildLayout(track).pieces.map((piece) => piece.entry);
+    const survivor = track.pieces[2]!;
+    const result = removePieces(track, new Set([track.pieces[1]!.uid, track.pieces[3]!.uid]), context);
+    const after = buildLayout(result).pieces;
+    const pinned = after.find((piece) => piece.piece.uid === survivor.uid)!;
+    expect(pinned.entry.x).toBeCloseTo(before[2]!.x, 6);
+    expect(pinned.entry.y).toBeCloseTo(before[2]!.y, 6);
+    expect(pinned.entry.heading).toBeCloseTo(before[2]!.heading, 6);
+    expect(pinned.piece.free).toBeDefined();
+    expect(result.updatedAt).toBe(NOW.toISOString());
+  });
+
+  it("删除首件与中间模块后，原先的第二个模块仍留在原地", () => {
+    const track = build("straight-full", "straight-full", "straight-full");
+    const before = buildLayout(track).pieces.map((piece) => piece.entry);
+    const survivor = track.pieces[1]!;
+    const result = removePieces(track, new Set([track.pieces[0]!.uid, track.pieces[2]!.uid]), context);
+    const after = buildLayout(result).pieces;
+    const pinned = after.find((piece) => piece.piece.uid === survivor.uid)!;
+    expect(pinned.entry.x).toBeCloseTo(before[1]!.x, 6);
+    expect(pinned.entry.y).toBeCloseTo(before[1]!.y, 6);
+  });
+
+  it("连续多选删除仍只固定选区之后的第一个模块", () => {
+    const track = build("straight-full", "straight-full", "straight-full");
+    const before = buildLayout(track).pieces.map((piece) => piece.entry);
+    const result = removePieces(track, new Set([track.pieces[1]!.uid, track.pieces[2]!.uid]), context);
+    expect(result.pieces).toHaveLength(2);
+    expect(result.pieces[0]!.free).toBeUndefined();
+    expect(result.pieces[1]!.free).toBeDefined();
+    const after = buildLayout(result).pieces;
+    expect(after[0]!.entry.x).toBeCloseTo(before[0]!.x, 6);
+    expect(after[1]!.entry.x).toBeCloseTo(before[3]!.x, 6);
+  });
+
+  it("空选区或不存在的 uid 原样返回赛道", () => {
+    const track = build("straight-full");
+    expect(removePieces(track, new Set(), context)).toBe(track);
+    expect(removePieces(track, new Set(["no-such-uid"]), context)).toBe(track);
   });
 });
 
@@ -168,6 +234,75 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(updatePiece(track, "missing-uid", { turn: 45 }, context)).toBe(track);
     expect(updatePiece(track, uid, { turn: 45 }, context)).not.toBe(track);
   });
+
+  it("updatePiece 忽略补丁对象原型链上的属性", () => {
+    const track = build("corner-90");
+    const uid = track.pieces[1]!.uid;
+    const patch = Object.create({ turn: 45 });
+    expect(updatePiece(track, uid, patch, context)).toBe(track);
+  });
+
+  it("updatePiece 忽略损坏的转角，避免布局朝向变成 NaN", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1]!.uid;
+    for (const turn of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(updatePiece(track, uid, { turn } as PiecePatch, context)).toBe(track);
+    }
+    const layout = buildLayout(track);
+    for (const piece of layout.pieces) {
+      expect(Number.isFinite(piece.entry.heading)).toBe(true);
+      expect(Number.isFinite(piece.exit.heading)).toBe(true);
+    }
+  });
+
+  it("equivalent fresh free pose is treated as a no-op", () => {
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("start", { free: { x: 10, y: 20, heading: 30 } })],
+    };
+    const uid = track.pieces[0]!.uid;
+    const patch = { free: { x: 10, y: 20, heading: 30 } };
+    expect(updatePiece(track, uid, patch, context)).toBe(track);
+    expect(updatePieces(track, [[uid, patch]], context)).toBe(track);
+    expect(updatePiece(track, uid, { free: { x: 10, y: 20, heading: 31 } }, context)).not.toBe(track);
+  });
+
+  it("updatePiece/updatePieces 忽略非有限或畸形 free 补丁", () => {
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("start", { free: { x: 10, y: 20, heading: 30 } })],
+    };
+    const uid = track.pieces[0]!.uid;
+    const badFree = [
+      { x: Number.NaN, y: 20, heading: 30 },
+      { x: 10, y: Number.POSITIVE_INFINITY, heading: 30 },
+      { x: 10, y: 20, heading: Number.NEGATIVE_INFINITY },
+      42,
+      "bad",
+    ];
+    for (const free of badFree) {
+      expect(updatePiece(track, uid, { free } as never, context)).toBe(track);
+      expect(updatePieces(track, [[uid, { free } as never]], context)).toBe(track);
+    }
+  });
+
+  it("duplicate uid edits only affect the piece findPiece resolves", () => {
+    const base = createTrack({ startDefId: "start" });
+    const duplicateUid = "duplicate-uid";
+    const track = {
+      ...base,
+      pieces: [
+        { ...createPiece("start"), uid: duplicateUid },
+        { ...createPiece("straight-full"), uid: duplicateUid },
+      ],
+    };
+    expect(findPiece(track, duplicateUid)?.defId).toBe("start");
+
+    const updated = updatePiece(track, duplicateUid, { turn: 30 }, context);
+    expect(updated.pieces.map((piece) => piece.turn)).toEqual([30, 0]);
+    expect(toggleFlip(track, duplicateUid, context).pieces.map((piece) => piece.flip)).toEqual([true, false]);
+    expect(rotatePiece(track, duplicateUid, 30, context).pieces.map((piece) => piece.turn)).toEqual([30, 0]);
+  });
 });
 
 describe("updatePieces", () => {
@@ -204,6 +339,70 @@ describe("updatePieces", () => {
     const current = track.pieces[0]!;
     expect(updatePieces(track, [[uid, { turn: current.turn, flip: current.flip }]], context)).toBe(track);
   });
+
+  it("ignores patch properties inherited from the prototype", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[0]!.uid;
+    const inheritedPatch: PiecePatch = Object.create({ turn: 45 });
+    expect(updatePieces(track, [[uid, inheritedPatch]], context)).toBe(track);
+  });
+
+  it("updatePieces 忽略损坏的转角，与 updatePiece 行为一致", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1]!.uid;
+    for (const turn of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const patch = { turn } as PiecePatch;
+      expect(updatePieces(track, [[uid, patch]], context)).toBe(track);
+      expect(updatePiece(track, uid, patch, context)).toBe(track);
+    }
+    const layout = buildLayout(track);
+    for (const piece of layout.pieces) {
+      expect(Number.isFinite(piece.entry.heading)).toBe(true);
+      expect(Number.isFinite(piece.exit.heading)).toBe(true);
+    }
+  });
+
+  it("与 updatePiece 共用判重口径：无变化与原型链补丁行为一致", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[0]!.uid;
+    const current = track.pieces[0]!;
+    const noOp: PiecePatch = { turn: current.turn, flip: current.flip };
+    const inherited: PiecePatch = Object.create({ turn: 45 });
+    for (const patch of [noOp, inherited]) {
+      expect(updatePieces(track, [[uid, patch]], context)).toBe(updatePiece(track, uid, patch, context));
+    }
+  });
+
+  it("损坏补丁自带的 uid 不改写模块身份，其他字段照常生效", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[0]!.uid;
+    const patch = { uid: "hacked", turn: 30 } as PiecePatch;
+    expect(updatePiece(track, uid, patch, context)).toStrictEqual(updatePieces(track, [[uid, patch]], context));
+    const result = updatePiece(track, uid, patch, context);
+    expect(result.pieces[0]!.uid).toBe(uid);
+    expect(result.pieces[0]!.turn).toBe(30);
+    expect(updatePiece(track, uid, { uid: "hacked" } as PiecePatch, context)).toBe(track);
+  });
+});
+
+describe("duplicatePieces / pastePieces", () => {
+  it("损坏的自由位姿不会复制到新模块", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const piece = createPiece("straight-full", { free: { x: bad, y: 10, heading: bad } });
+      const track = { ...createTrack(), pieces: [piece] };
+      const duplicate = duplicatePieces(track, new Set([piece.uid]), context)!;
+      const pasted = pastePieces(track, [piece], null, context)!;
+      for (const clone of [duplicate.track.pieces[1]!, pasted.pieces[0]!]) {
+        expect(clone.uid).not.toBe(piece.uid);
+        expect(Number.isFinite(clone.free!.x)).toBe(true);
+        expect(Number.isFinite(clone.free!.y)).toBe(true);
+        expect(Number.isFinite(clone.free!.heading)).toBe(true);
+        expect(clone.free).toEqual({ x: 0, y: 10, heading: 0 });
+      }
+      // 原模块与传入的剪贴板对象不被就地修改
+      expect(piece.free).toEqual({ x: bad, y: 10, heading: bad });
+    }
+  });
 });
 
 describe("clearTrack", () => {
@@ -222,6 +421,32 @@ describe("clearTrack", () => {
 
   it("只有起点时清空也会删除起点", () => {
     expect(clearTrack(build(), context).pieces).toEqual([]);
+  });
+
+  it("非法时间戳回退到当前时间，不抛 RangeError", () => {
+    const track = build("straight-full");
+    const invalid = new Date(Number.NaN);
+    for (const result of [
+      insertPiece(track, "corner-90", null, {}, { now: invalid })!.track,
+      removePiece(track, track.pieces[1].uid, { now: invalid }),
+      updatePiece(track, track.pieces[1].uid, { turn: 45 }, { now: invalid }),
+      clearTrack(track, { now: invalid }),
+    ]) {
+      expect(Number.isNaN(Date.parse(result.updatedAt))).toBe(false);
+    }
+  });
+
+  it("非 Date 时间戳回退到当前时间，不抛 TypeError", () => {
+    const track = build("straight-full");
+    for (const bad of ["2026-12-08T08:00:00.000Z", 1234567890, {}, []]) {
+      const context = { now: bad as never };
+      expect(() => insertPiece(track, "corner-90", null, {}, context)).not.toThrow();
+      expect(() => removePiece(track, track.pieces[1].uid, context)).not.toThrow();
+      expect(() => updatePiece(track, track.pieces[1].uid, { turn: 45 }, context)).not.toThrow();
+      expect(() => clearTrack(track, context)).not.toThrow();
+      const result = clearTrack(track, context);
+      expect(Number.isNaN(Date.parse(result.updatedAt))).toBe(false);
+    }
   });
 });
 
@@ -275,6 +500,21 @@ describe("rotateTrack", () => {
     expect(rotateTrack(track, 360)).toBe(track);
     expect(rotateTrack(track, -720)).toBe(track);
   });
+
+  it("自由位姿含非有限坐标时旋转不产生 NaN 位置", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const track = {
+        ...createTrack(),
+        pieces: [createPiece("start", { free: { x: bad, y: 10, heading: 0 } }), createPiece("straight-full")],
+      };
+      const rotated = rotateTrack(track, 90);
+      for (const piece of rotated.pieces) {
+        if (!piece.free) continue;
+        expect(Number.isFinite(piece.free.x)).toBe(true);
+        expect(Number.isFinite(piece.free.y)).toBe(true);
+      }
+    }
+  });
 });
 
 describe("translatePieces", () => {
@@ -285,6 +525,47 @@ describe("translatePieces", () => {
       expect(translatePieces(track, uids, dx, dy, context)).toBe(track);
     }
   });
+
+  it("选区不包含任何模块时不产生空撤销步", () => {
+    const track = build("straight-full");
+    expect(translatePieces(track, new Set(["no-such-uid"]), 10, 0, context)).toBe(track);
+  });
+
+  it("自由位姿含非有限坐标时平移不产生 NaN 位置", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const track = {
+        ...createTrack(),
+        pieces: [createPiece("straight-full", { free: { x: bad, y: 10, heading: 30 } })],
+      };
+      const result = translatePieces(track, new Set([track.pieces[0]!.uid]), 5, 7, context);
+      const free = result.pieces[0]!.free!;
+      expect(Number.isFinite(free.x)).toBe(true);
+      expect(Number.isFinite(free.y)).toBe(true);
+      expect(free.x).toBe(5);
+      expect(free.y).toBe(17);
+      expect(free.heading).toBe(30);
+    }
+  });
+
+  it("平移自动转向弯道时固定布局解析出的镜像，避免形状翻转", () => {
+    // A 是挡在左弯路径上的自由直道，B 是起点，C 是接在起点后的自动转向弯道。
+    // 布局时 C 因左侧与 A 重叠而解析为右弯（flip=true）。
+    const track = {
+      ...createTrack(),
+      pieces: [
+        createPiece("straight-full", { free: { x: 260, y: 60, heading: 0 } }),
+        createPiece("start", { free: { x: 200, y: 0, heading: 0 } }),
+        createPiece("corner-90", { autoTurn: true }),
+      ],
+    };
+    const before = buildLayout(track).pieces[2]!;
+    expect(before.flip).toBe(true);
+    const result = translatePieces(track, new Set([track.pieces[2]!.uid]), 5, 7, context);
+    expect(result.pieces[2]).toMatchObject({ autoTurn: false, flip: true });
+    const after = buildLayout(result).pieces[2]!;
+    expect(after.exit.x).toBeCloseTo(before.exit.x + 5, 6);
+    expect(after.exit.y).toBeCloseTo(before.exit.y + 7, 6);
+  });
 });
 
 describe("rotatePieces", () => {
@@ -293,6 +574,22 @@ describe("rotatePieces", () => {
     const uids = new Set(track.pieces.map((piece) => piece.uid));
     for (const delta of [0, 360, -720]) {
       expect(rotatePieces(track, uids, delta, context)).toBe(track);
+    }
+  });
+
+  it("自由位姿含非有限坐标时批量旋转不产生 NaN 位置", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      const track = {
+        ...createTrack(),
+        pieces: [createPiece("start", { free: { x: 10, y: 0, heading: 0 } }), createPiece("straight-full", { free: { x: bad, y: 20, heading: 0 } })],
+      };
+      const uids = new Set(track.pieces.map((piece) => piece.uid));
+      const rotated = rotatePieces(track, uids, 90);
+      for (const piece of rotated.pieces) {
+        if (!piece.free) continue;
+        expect(Number.isFinite(piece.free.x)).toBe(true);
+        expect(Number.isFinite(piece.free.y)).toBe(true);
+      }
     }
   });
 });

@@ -22,6 +22,12 @@ describe("控制字符校验", () => {
     expect(trackSchema.safeParse({ ...base, name: "赛道\n第二行" }).success).toBe(false);
   });
 
+  it("拒绝孤立代理项但接受合法 emoji", () => {
+    const base = createTrack();
+    expect(trackSchema.safeParse({ ...base, name: "赛\uD800道" }).success).toBe(false);
+    expect(trackSchema.safeParse({ ...base, name: "赛道😀" }).success).toBe(true);
+  });
+
   it("拒绝含控制字符的模块标识", () => {
     const base = createTrack({ startDefId: "start" });
     expect(trackSchema.safeParse({ ...base, pieces: [{ ...base.pieces[0]!, uid: "a\tb" }] }).success).toBe(false);

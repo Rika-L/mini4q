@@ -95,6 +95,15 @@ describe("绘制耗时滑窗", () => {
     expect(usePerfStore.getState().frameMs).toBe(17);
   });
 
+  it("上报数量超过数组长度时按实际元素数统计", () => {
+    usePerfStore.getState().reset();
+    reportFrameIntervals([16, 20], 120);
+    const state = usePerfStore.getState();
+    expect(state.frameMs).toBe(20);
+    expect(state.avgFrameMs).toBeCloseTo(18);
+    expect(state.fps).toBeCloseTo(1000 / 18);
+  });
+
   it("超过窗口时只校验最近的帧，旧区间的非法值不影响统计", () => {
     const buffer = new Array<number>(120).fill(16);
     buffer[0] = Number.NaN;
@@ -106,6 +115,14 @@ describe("绘制耗时滑窗", () => {
     expect(state.frameMs).toBe(16);
     expect(state.avgFrameMs).toBeCloseTo(16);
     expect(state.fps).toBeCloseTo(62.5);
+  });
+
+  it("帧间隔容器非法时整批忽略，不抛 TypeError", () => {
+    for (const bad of [null, undefined, {}, { length: Number.NaN }]) {
+      expect(() => reportFrameIntervals(bad as never)).not.toThrow();
+      expect(() => usePerfStore.getState().reportFrames(bad as never, 3)).not.toThrow();
+    }
+    expect(usePerfStore.getState().active).toBe(false);
   });
 
   it("单次绘制耗时非法时忽略，不污染滑窗", () => {
@@ -125,6 +142,14 @@ describe("绘制耗时滑窗", () => {
       expect(usePerfStore.getState().prepareMs).toBe(0);
       expect(usePerfStore.getState().faces).toBe(0);
     }
+  });
+
+  it("绘制耗时含极大有限值时分批均值保持有限，不溢出成 Infinity", () => {
+    recordDraw(Number.MAX_VALUE, "2d");
+    recordDraw(Number.MAX_VALUE, "2d");
+    const state = usePerfStore.getState();
+    expect(Number.isFinite(state.avgDrawMs)).toBe(true);
+    expect(state.avgDrawMs).toBeGreaterThan(0);
   });
 });
 

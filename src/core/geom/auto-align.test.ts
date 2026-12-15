@@ -213,4 +213,32 @@ describe("赛道自动对齐", () => {
     );
     expect(findMisalignments(buildLayout(input))).toHaveLength(1);
   });
+
+  it("skips rows with a corrupted outline instead of throwing", () => {
+    const layout = buildLayout(track(
+      { id: "start" },
+      { id: "straight-full", free: { x: 64, y: 3, heading: 10 } },
+    ));
+    for (const row of layout.pieces) {
+      row.samples = { ...row.samples, outline: undefined as never };
+    }
+    expect(findMisalignments(layout)).toEqual([]);
+  });
+
+  it("tolerates a corrupted non-string defId before a start piece", () => {
+    for (const defId of [null, undefined, 123, {}, []]) {
+      const bad = { ...createPiece("straight-full", { uid: "bad", free: { x: 3, y: 4, heading: 0 } }), defId } as never;
+      const input = { ...createTrack(), pieces: [bad, createPiece("start")] };
+      expect(() => findMisalignments(buildLayout(input))).not.toThrow();
+      expect(() => autoAlignTrack(input)).not.toThrow();
+    }
+  });
+
+  it("tolerates a malformed free container on pieces", () => {
+    for (const free of [42, "bad", true, {}, []]) {
+      const bad = { ...createPiece("straight-full", { free: { x: 64, y: 3, heading: 10 } }), free } as never;
+      const input = { ...createTrack(), pieces: [createPiece("start"), bad] };
+      expect(() => autoAlignTrack(input)).not.toThrow();
+    }
+  });
 });

@@ -72,4 +72,24 @@ describe("drawVisualIsometric", () => {
     expect(ctx.fillRect).not.toHaveBeenCalled();
     expect(ctx.moveTo).not.toHaveBeenCalled();
   });
+
+  it("畸形场景对象返回 false 而不抛错，也不触碰画布", () => {
+    for (const bad of [null, undefined, 42, "scene"]) {
+      const ctx = {
+        setTransform: vi.fn(),
+        fillRect: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        closePath: vi.fn(),
+        fill: vi.fn(),
+        fillStyle: "",
+      } as unknown as CanvasRenderingContext2D;
+      expect(() => drawVisualIsometric(ctx, bad as never, 200, 160, 1)).not.toThrow();
+      expect(drawVisualIsometric(ctx, bad as never, 200, 160, 1)).toBe(false);
+      expect(ctx.setTransform).not.toHaveBeenCalled();
+      expect(ctx.fillRect).not.toHaveBeenCalled();
+      expect(ctx.moveTo).not.toHaveBeenCalled();
+    }
+  });
 });

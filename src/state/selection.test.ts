@@ -35,9 +35,34 @@ describe("extraSelectedUids", () => {
     expect(extraSelectedUids(selection as never, pieces, "a")).toEqual(["c"]);
   });
 
+  it("忽略越界的有限额外点，避免读取空模块抛错", () => {
+    const selection = { anchor: 0, head: 0, extra: [1, -1, 4, 999] };
+    expect(extraSelectedUids(selection as never, pieces, "a")).toEqual(["b"]);
+  });
+
   it("连续区间端点非法或越界时钳制到模块范围，不读取空项", () => {
     expect(extraSelectedUids({ anchor: -50, head: 2.8 }, pieces, null)).toEqual(["a", "b", "c"]);
     expect(extraSelectedUids({ anchor: 1.2, head: 99 }, pieces, null)).toEqual(["b", "c", "d"]);
     expect(extraSelectedUids({ anchor: Number.NaN, head: Number.POSITIVE_INFINITY, extra: [2] }, pieces, "a")).toEqual(["c"]);
+  });
+
+  it("反向区间按端点顺序无关处理，与 store 的选中下标口径一致", () => {
+    expect(extraSelectedUids({ anchor: 3, head: 1 }, pieces, null)).toEqual(["b", "c", "d"]);
+    expect(extraSelectedUids({ anchor: 2, head: -5 }, pieces, "b")).toEqual(["a", "c"]);
+    expect(extraSelectedUids({ anchor: 99, head: 1 }, pieces, null)).toEqual(["b", "c", "d"]);
+  });
+
+  it("损坏的选区容器安全降级，不让编辑操作抛错", () => {
+    for (const selection of [42 as never, "all" as never, { anchor: 1, head: 2, extra: "bad" } as never]) {
+      expect(() => extraSelectedUids(selection, pieces, null)).not.toThrow();
+    }
+    expect(extraSelectedUids({ anchor: 1, head: 2, extra: "bad" } as never, pieces, null)).toEqual(["b", "c"]);
+    expect(extraSelectedUids({ anchor: 1, head: 2 }, null as never, null)).toEqual([]);
+  });
+
+  it("损坏的模块项被跳过，不让 uid 读取抛错", () => {
+    const damaged = [pieces[0], null, undefined, { uid: "d" }, 42, "bad"] as never;
+    expect(() => extraSelectedUids({ anchor: 0, head: 5, extra: [2, 4] } as never, damaged, "a")).not.toThrow();
+    expect(extraSelectedUids({ anchor: 0, head: 5, extra: [2, 4] } as never, damaged, "a")).toEqual(["d"]);
   });
 });

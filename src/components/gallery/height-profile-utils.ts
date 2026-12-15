@@ -25,6 +25,14 @@ export interface HeightProfileGap {
   end: number;
 }
 
+const MAX_HEIGHT_TEXT_VALUE = 1e15;
+
+/** 剖面文字中的毫米值先钳到定点格式可靠范围，避免极大有限值输出科学计数法；非有限值按地面 0 处理。 */
+export function formatProfileHeightMm(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(Math.min(Math.max(value, -MAX_HEIGHT_TEXT_VALUE), MAX_HEIGHT_TEXT_VALUE));
+}
+
 /** 按 heightAt 采样并映射到剖面图的屏幕坐标；地面参考线按 z=0 定位而非最低点。 */
 export function heightProfileGeometry(def: PieceDef, options: { steps?: number; gap?: HeightProfileGap } = {}): HeightProfileGeometry {
   const steps = options.steps ?? PROFILE_STEPS;
@@ -39,7 +47,11 @@ export function heightProfileGeometry(def: PieceDef, options: { steps?: number; 
     if (value > max) max = value;
   }
   const range = Math.max(1, max - min);
-  const toY = (value: number) => PROFILE_BASELINE_Y - ((value - min) / range) * PROFILE_AMPLITUDE;
+  // 消费方按有限 y 坐标裁剪地面参考线；单次非有限运算会把 NaN/Infinity 传播到所有点。
+  const toY = (value: number) => {
+    const y = PROFILE_BASELINE_Y - ((value - min) / range) * PROFILE_AMPLITUDE;
+    return Number.isFinite(y) ? y : PROFILE_BASELINE_Y;
+  };
   const parts: string[] = new Array(values.length);
   for (let index = 0; index < values.length; index++) {
     const t = index / steps;

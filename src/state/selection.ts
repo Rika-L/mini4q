@@ -10,24 +10,38 @@ export function clampPieceIndex(value: number, length: number): number {
 /** 多选时除主选中以外的 uid；连续区间与额外点一次性去重。 */
 export function extraSelectedUids(selection: Selection | null, pieces: Track["pieces"], selectedUid: string | null): string[] {
   if (!selection) return [];
+  // 选区来自持久化/导入状态；损坏的锚点或离散集合不能让编辑操作在读取 length/下标时抛错。
+  if (typeof selection !== "object") return [];
+  if (!Array.isArray(pieces)) return [];
   // 选区端点来自键盘/指针与持久化状态；非整数或越界时钳到合法范围，
   // 否则下面的闭区间循环会读取 pieces 之外的 undefined 并在 .uid 处抛错。
   const clamp = (value: number) => Number.isFinite(value)
     ? Math.min(pieces.length - 1, Math.max(0, Math.floor(value)))
     : -1;
-  const from = clamp(selection.anchor);
-  const to = clamp(selection.head);
+  // 选区端点没有方向语义：store 的 selectedIndices/selectedIndicesOf 都按 min/max 处理，
+  // 这里也必须一致，否则 anchor>head 的反向区间会一个都不选，导致高亮与编辑不同步。
+  const anchor = clamp(selection.anchor);
+  const head = clamp(selection.head);
+  const from = Math.min(anchor, head);
+  const to = Math.max(anchor, head);
   const seen = new Set<number>();
   for (let index = from; index <= to && index < pieces.length; index++) seen.add(index);
-  const extraIndices = selection.extra ?? [];
+  const extraIndices = Array.isArray(selection.extra) ? selection.extra : [];
   for (let indexPosition = 0; indexPosition < extraIndices.length; indexPosition++) {
     const index = extraIndices[indexPosition]!;
-    if (Number.isInteger(index)) seen.add(index);
+    // extra 也可能来自持久化状态；非整数或越界下标会在下面读取 pieces 之外的
+    // undefined 并在 .uid 处抛错，必须连同连续区间端点一起做范围校验。
+    if (Number.isInteger(index) && index >= 0 && index < pieces.length) seen.add(index);
   }
   const result: string[] = [];
   for (const index of seen) {
     if (index < 0 || index >= pieces.length) continue;
-    const uid = pieces[index]!.uid;
+    const piece = pieces[index];
+    // 模块项可能来自未净化的草稿/导入数据；空项或非对象条目没有可用 uid，
+    // 直接读取 .uid 会中断画布与编辑器的选中高亮计算。
+    if (!piece || typeof piece !== "object") continue;
+    const uid = piece.uid;
+    if (typeof uid !== "string" || !uid) continue;
     if (uid !== selectedUid) result.push(uid);
   }
   return result;

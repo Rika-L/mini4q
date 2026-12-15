@@ -37,7 +37,11 @@ export function resolveSimulatorAction(
   modifiers: { ctrl: boolean; meta: boolean; alt: boolean; shift: boolean },
 ): SimulatorAction {
   if (inTextField || type !== "keydown" || repeat) return null;
-  if (modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift) return null;
+  // 键盘事件/外部上报可能写坏按键或修饰键容器；非字符串按未知键、非对象按无修饰键处理，
+  // 避免读取 toLowerCase/ctrl 抛 TypeError 中断模拟器快捷键。
+  const flags = modifiers && typeof modifiers === "object" ? modifiers : undefined;
+  if (flags?.ctrl || flags?.meta || flags?.alt || flags?.shift) return null;
+  if (typeof key !== "string") return null;
   switch (key.toLowerCase()) {
     case "p": return "toggle";
     case "r": return "reset";

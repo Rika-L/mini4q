@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "../catalog";
-import { analyzeTrack, CLEARANCE } from "../geom/validate";
-import { buildLayout } from "../geom/layout";
+import { analyzeTrack, CLEARANCE, validateLayout } from "../geom/validate";
+import { buildLayout, type TrackLayout } from "../geom/layout";
 import { createPiece, createTrack } from "../model/factory";
 import type { PieceDef, Track } from "../model/types";
 
@@ -57,6 +57,42 @@ describe("结构校验", () => {
     expect(issues[0]).toMatchObject({ code: "not-closed", level: "info" });
   });
 
+  it("缺失闭合结果时仍返回未闭合提示而不抛错", () => {
+    const layout = buildLayout(withPieces("start", "straight-full"));
+    const damaged: TrackLayout = { ...layout, closure: null as unknown as TrackLayout["closure"] };
+    const issues = validateLayout(damaged);
+    expect(issues).toContainEqual(expect.objectContaining({ code: "not-closed", level: "info" }));
+  });
+
+  it("闭合结果里的接合表损坏时校验不抛异常", () => {
+    const layout = buildLayout(rectangle());
+    expect(layout.closure.closed).toBe(true);
+    for (const joinedPairs of [null, undefined, "bad", [null, "x", {}, [1], [1, 2, 3]]]) {
+      const damaged: TrackLayout = {
+        ...layout,
+        closure: { ...layout.closure, joinedPairs: joinedPairs as never },
+      };
+      expect(() => validateLayout(damaged)).not.toThrow();
+    }
+  });
+
+  it("非有限坐标不产生 NaN/Infinity 的闭合描述", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const base = createTrack();
+      const track = {
+        ...base,
+        pieces: [
+          createPiece("start"),
+          createPiece("straight-full", { free: { x: bad, y: 0, heading: 0 } }),
+        ],
+      };
+      const issues = analyzeTrack(track).issues;
+      const notClosed = issues.find((issue) => issue.code === "not-closed");
+      expect(notClosed).toBeDefined();
+      expect(notClosed!.message).not.toMatch(/NaN|Infinity/);
+    }
+  });
+
   it("矩形赛道没有问题", () => {
     expect(codes(rectangle())).toEqual([]);
   });
@@ -76,6 +112,15 @@ describe("高度校验", () => {
     expect(issues).toContainEqual(expect.objectContaining({ code: "drop-too-high", level: "error", pieceIndex: 1 }));
   });
 
+  it("反接断崖是抬升，不报告落到地面以下的错误", () => {
+    const base = withPieces("start", "cliff-15");
+    const track: Track = {
+      ...base,
+      pieces: [base.pieces[0]!, { ...base.pieces[1]!, reverse: true }],
+    };
+    expect(codes(track)).not.toContain("drop-too-high");
+  });
+
   it("高度足够时断崖不报告问题", () => {
     const issues = analyzeTrack(withPieces("start", "bank-30", "bank-30", "cliff-15")).issues;
     expect(issues.map((i) => i.code)).not.toContain("drop-too-high");
@@ -83,6 +128,23 @@ describe("高度校验", () => {
 
   it("落到地面的断崖不需要高度", () => {
     expect(codes(withPieces("start", "cliff-ground"))).not.toContain("drop-too-high");
+  });
+
+  it("非有限断崖高度不产生误导性错误或 Infinity 描述", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const issues = codes(withPieces("start", "cliff-15"), override("cliff-15", { height: { kind: "drop", height: bad } }));
+      expect(issues).not.toContain("drop-too-high");
+      for (const issue of analyzeTrack(withPieces("start", "cliff-15"), override("cliff-15", { height: { kind: "drop", height: bad } })).issues) {
+        expect(issue.message).not.toMatch(/NaN|Infinity/);
+      }
+    }
+  });
+
+  it("overflowed entry height does not produce an Infinity drop message", () => {
+    const track = withPieces("start", "cliff-15", "cliff-15", "cliff-15");
+    const lookup = override("cliff-15", { height: { kind: "drop", height: Number.MAX_VALUE } });
+    const { issues } = analyzeTrack(track, lookup);
+    expect(issues.every((issue) => !/NaN|Infinity/.test(issue.message))).toBe(true);
   });
 
 });
@@ -134,9 +196,24 @@ describe("横坡校验", () => {
     expect(codes(rectangle(), lookup)).toContain("roll-not-level");
   });
 
+  it("闭环收口后追加游离模块时仍检查真实收口处的横坡", () => {
+    const base = rectangle();
+    const detached = createPiece("straight-full", { free: { x: 1000, y: 1000, heading: 0 } });
+    const track = { ...base, pieces: [...base.pieces, detached] };
+    const lookup = override("straight-full", { roll: { from: 0, to: 90 } });
+    expect(codes(track, lookup)).toContain("roll-not-level");
+  });
+
   it("横坡转回水平时没有警告", () => {
     const lookup = override("straight-full", { roll: { from: 180, to: -180 } });
     expect(codes(rectangle(), lookup)).not.toContain("roll-not-level");
+  });
+
+  it("非有限横坡不产生误导性的未回水平警告", () => {
+    for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const lookup = override("straight-full", { roll: invalid });
+      expect(codes(rectangle(), lookup)).not.toContain("roll-not-level");
+    }
   });
 });
 

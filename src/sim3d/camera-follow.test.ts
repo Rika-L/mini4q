@@ -16,6 +16,15 @@ describe("cached camera options", () => {
     }
   });
 
+  it("stepFollowCameraYaw 对损坏的调参容器回退默认值，不抛错", () => {
+    const expected = stepFollowCameraYaw({ yaw: 0, ready: true }, { yaw: 0.5 }, 1 / 60, {});
+    for (const bad of [null, undefined, 42, "bad"]) {
+      const state = { yaw: 0, ready: true };
+      expect(() => stepFollowCameraYaw(state, { yaw: 0.5 }, 1 / 60, bad as never)).not.toThrow();
+      expect(stepFollowCameraYaw({ yaw: 0, ready: true }, { yaw: 0.5 }, 1 / 60, bad as never)).toBeCloseTo(expected, 6);
+    }
+  });
+
   it("smoothFactor 对非有限时间常数返回 1（立即跟随）", () => {
     for (const tc of [Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(smoothFactor(1 / 60, tc)).toBe(1);
@@ -100,6 +109,20 @@ describe("onboard camera options", () => {
 });
 
 describe("follow camera heading", () => {
+  it("非法 yawTimeConstant 回退默认，不把平滑跟随变成逐帧瞬移", () => {
+    const step = (yawTimeConstant: number): number => {
+      const state = { yaw: 0, ready: true };
+      for (let frame = 0; frame < 5; frame++) {
+        stepFollowCameraYaw(state, { yaw: 0.5 }, 1 / 60, { yawTimeConstant });
+      }
+      return state.yaw;
+    };
+    const expected = step(0.25);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      expect(step(bad), `${bad}`).toBeCloseTo(expected, 6);
+    }
+  });
+
   it("scales chase response with playback rate but keeps realign gentle", () => {
     expect(followCameraOptions(0.5, false)).toEqual({ yawTimeConstant: 0.5, maxYawRate: 4 });
     expect(followCameraOptions(2, false)).toEqual({ yawTimeConstant: 0.125, maxYawRate: 16 });

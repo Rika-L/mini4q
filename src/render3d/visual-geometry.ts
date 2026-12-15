@@ -1,5 +1,6 @@
 import type { KLPoint, KLVisualScene } from "@/jiangmen/types";
 import { colorChannels } from "./geometry";
+import { clamp } from "@/lib/math";
 
 /** 江门内部单位 → three.js 世界单位（米） */
 export const VISUAL_UNIT_SCALE = 0.01;
@@ -61,7 +62,9 @@ const FACE_TYPE_ORDER: Record<string, number> = {
   "seam-cover": 7,
 };
 
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+function faceTypeOrder(type: string): number {
+  return Object.prototype.hasOwnProperty.call(FACE_TYPE_ORDER, type) ? FACE_TYPE_ORDER[type]! : 3;
+}
 
 function toWorld(point: KLPoint | undefined): Vec3 | null {
   if (!point) return null;
@@ -309,6 +312,9 @@ class VisualMeshBuilder {
     const color2 = rgb[2];
     for (let index = 0; index < points.length; index++) {
       const point = points[index]!;
+      // 面的点可能来自导入/损坏数据，缺失的点对象会让整个场景构建抛错；
+      // 与紧随其后的有限坐标守卫一致，跳过该点而不中断其它几何。
+      if (!point) continue;
       const x = Number(point.x);
       const y = Number(point.y);
       const z = point.z == null ? 0 : Number(point.z);
@@ -430,6 +436,9 @@ function addSupport(builder: VisualMeshBuilder, from: Vec3, to: Vec3, rgb: RGB):
  * three.js 用 y 轴向上，因此 (x, z, y) × VISUAL_UNIT_SCALE，与 Canvas 投影保持同向。
  */
 export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
+  // 场景可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键，
+  // 也读不到 ground/faces。返回稳定的空几何，避免三个渲染入口同时中断。
+  if (!scene || typeof scene !== "object" || Array.isArray(scene)) return EMPTY_GEOMETRY;
   const cached = geometryCache.get(scene);
   if (cached) return cached;
   const ground = new VisualMeshBuilder("ground", { renderOrder: -1 });
@@ -439,7 +448,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     if (!byType) faceBuilders.set(layer, (byType = new Map()));
     let builder = byType.get(type);
     if (!builder) {
-      const order = layer * 10 + (FACE_TYPE_ORDER[type] ?? 3);
+      const order = layer * 10 + faceTypeOrder(type);
       builder = new VisualMeshBuilder(layer === 0 && type === "road" ? "faces" : `faces-${layer}-${type}`, {
         renderOrder: order,
         polygonOffsetFactor: -order,
@@ -449,56 +458,91 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     }
     return builder;
   };
-  const dropFaces = new VisualMeshBuilder("drop-face", {
-    transparent: true,
-    opacity: DEFAULT_DROP_OPACITY,
-    depthWrite: false,
-    renderOrder: 20,
-  });
-  const rails = new VisualMeshBuilder("rail", { renderOrder: 8, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
+  // 每个 alpha 单独一个网格：透明度属于材质而非顶点色，把不同 alpha 的
+  // drop-face 塞进同一个网格会让最后一个面的透明度覆盖所有面。第一个
+  // alpha 仍用 "drop-face" 键，保持单一断崖场景的网格键不变。
+  const dropFaceBuilders = new Map<string, VisualMeshBuilder>();
+  const dropFaceBuilderFor = (alpha: number): VisualMeshBuilder => {
+    const safeAlpha = Number.isFinite(alpha) ? alpha : DEFAULT_DROP_OPACITY;
+    const alphaKey = safeAlpha.toFixed(6);
+    let builder = dropFaceBuilders.get(alphaKey);
+    if (!builder) {
+      const isFirst = dropFaceBuilders.size === 0;
+      builder = new VisualMeshBuilder(isFirst ? "drop-face" : `drop-face-${alphaKey}`, {
+        transparent: true,
+        opacity: safeAlpha,
+        depthWrite: false,
+        renderOrder: 20,
+      });
+      dropFaceBuilders.set(alphaKey, builder);
+    }
+    return builder;
+  };
+  const railBuilders = new Map<number, VisualMeshBuilder>();
+  const railBuilderFor = (layer: number): VisualMeshBuilder => {
+    let builder = railBuilders.get(layer);
+    if (!builder) {
+      const order = layer * 10 + 8;
+      builder = new VisualMeshBuilder(railBuilders.size === 0 ? "rail" : `rail-${layer}`, {
+        renderOrder: order,
+        polygonOffsetFactor: -order,
+        polygonOffsetUnits: -order,
+      });
+      railBuilders.set(layer, builder);
+    }
+    return builder;
+  };
   const supports = new VisualMeshBuilder("supports", { renderOrder: 1 });
 
   const groundPoints: Vec3[] = [];
-  const groundSource = scene.ground || [];
+  // ground/supports 可能来自导入或调试场景；非数组容器不能参与索引遍历，
+  // 否则读取下标会触发 Proxy getter 抛错，中断整个三维预览构建。
+  const groundSource = Array.isArray(scene.ground) ? scene.ground : [];
   for (let pointIndex = 0; pointIndex < groundSource.length; pointIndex++) {
     const point = groundSource[pointIndex]!;
+    if (!point || typeof point !== "object") continue;
     const world = toWorld(point);
     if (world) groundPoints.push(world);
   }
   ground.addPolygon(groundPoints, parseColor("#263440", "#263440").rgb);
 
-  const sceneFaces = scene.faces || [];
+  const sceneFaces = Array.isArray(scene.faces) ? scene.faces : [];
   for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
     const face = sceneFaces[faceIndex]!;
+    if (!face || typeof face !== "object") continue;
     const points = face.points;
-    if (!points || points.length < 3) continue;
+    if (!Array.isArray(points) || points.length < 3) continue;
     const { rgb, alpha } = parseColor(face.color, "#d7d9d7");
     if (face.type === "drop-face") {
-      if (Number.isFinite(alpha)) dropFaces.opacity = alpha;
-      dropFaces.addKlPolygon(points, rgb);
+      dropFaceBuilderFor(alpha).addKlPolygon(points, rgb);
     } else {
-      faceBuilderFor(Number(face.paintLayer) || 0, String(face.type ?? "road")).addKlPolygon(points, rgb);
+      const paintLayer = Number(face.paintLayer);
+      faceBuilderFor(Number.isFinite(paintLayer) ? paintLayer : 0, String(face.type ?? "road")).addKlPolygon(points, rgb);
     }
   }
 
-  const sceneLines = scene.lines || [];
+  const sceneLines = Array.isArray(scene.lines) ? scene.lines : [];
   for (let lineIndex = 0; lineIndex < sceneLines.length; lineIndex++) {
     const line = sceneLines[lineIndex]!;
+    if (!line || typeof line !== "object") continue;
     const { rgb } = parseColor(line.color, "#ffffff");
-    const points = line.points || [];
+    const rawLayer = Number(line.paintLayer);
+    const railBuilder = railBuilderFor(Number.isFinite(rawLayer) ? rawLayer : 0);
+    const points = Array.isArray(line.points) ? line.points : [];
     const from = lineFromScratch;
     const to = lineToScratch;
     for (let index = 1; index < points.length; index++) {
       if (!writeWorld(points[index - 1], from) || !writeWorld(points[index], to)) continue;
       const ribbonPoints = ribbon(from, to);
-      if (ribbonPoints) rails.addPolygon(ribbonPoints, rgb);
+      if (ribbonPoints) railBuilder.addPolygon(ribbonPoints, rgb);
     }
   }
 
   const supportColor = parseColor("#9eabb0", "#9eabb0").rgb;
-  const sceneSupports = scene.supports || [];
+  const sceneSupports = Array.isArray(scene.supports) ? scene.supports : [];
   for (let supportIndex = 0; supportIndex < sceneSupports.length; supportIndex++) {
     const support = sceneSupports[supportIndex]!;
+    if (!support || typeof support !== "object") continue;
     if (writeWorld(support.from, supportFromScratch) && writeWorld(support.to, supportToScratch)) {
       addSupport(supports, supportFromScratch, supportToScratch, supportColor);
     }
@@ -506,7 +550,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
 
   const builders: VisualMeshBuilder[] = [ground];
   for (const byType of faceBuilders.values()) for (const builder of byType.values()) builders.push(builder);
-  builders.push(dropFaces, rails, supports);
+  for (const dropBuilder of dropFaceBuilders.values()) builders.push(dropBuilder);
+  for (const railBuilder of railBuilders.values()) builders.push(railBuilder);
+  builders.push(supports);
   const meshes: VisualMeshBuffer[] = [];
   for (let builderIndex = 0; builderIndex < builders.length; builderIndex++) {
     const builder = builders[builderIndex]!;
@@ -532,6 +578,12 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   return result;
 }
 
+/** 畸形场景的共享空几何：无网格、零包围盒，渲染入口可直接消费。 */
+const EMPTY_GEOMETRY: VisualGeometry = {
+  meshes: [],
+  bounds: { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, maxZ: 0 },
+};
+
 /** 场景对象不可变；缩略图尺寸变化与多视图共用时无需重复构建三角网格。 */
 const geometryCache = new WeakMap<KLVisualScene, VisualGeometry>();
 
@@ -542,7 +594,8 @@ const HIGHLIGHT_OPACITY = 0.6;
 const HIGHLIGHT_RENDER_ORDER = 30;
 
 function matchesUid(entity: { moduleId?: string }, selected: ReadonlySet<string>): boolean {
-  if (entity.moduleId && selected.has(entity.moduleId)) return true;
+  // 空字符串是合法的 piece uid，不能用真值判断跳过。
+  if (typeof entity.moduleId === "string" && selected.has(entity.moduleId)) return true;
   const from = (entity as { fromModuleId?: unknown }).fromModuleId;
   return typeof from === "string" && selected.has(from);
 }
@@ -552,11 +605,17 @@ function matchesUid(entity: { moduleId?: string }, selected: ReadonlySet<string>
  * 不改动 buildVisualGeometry 的基础网格；接缝盖片通过 fromModuleId 一起高亮。
  */
 export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string[]): VisualMeshBuffer | null {
-  if (uids.length === 0) return null;
+  // 场景可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键，
+  // 也读不到 faces/lines。与 buildVisualGeometry 一致返回无高亮。
+  if (!scene || typeof scene !== "object" || Array.isArray(scene)) return null;
+  // 选中列表可能来自损坏的 props；非数组容器不能参与索引遍历，
+  // 否则读取下标会触发 Proxy getter 抛错，中断三维预览的高亮构建。
+  const sourceUids: readonly unknown[] = Array.isArray(uids) ? uids : [];
+  if (sourceUids.length === 0) return null;
   const selected = new Set<string>();
-  for (let uidIndex = 0; uidIndex < uids.length; uidIndex++) {
-    const uid = uids[uidIndex]!;
-    if (uid) selected.add(uid);
+  for (let uidIndex = 0; uidIndex < sourceUids.length; uidIndex++) {
+    const uid = sourceUids[uidIndex];
+    if (typeof uid === "string") selected.add(uid);
   }
   if (selected.size === 0) return null;
   highlightKeyBuffer.length = 0;
@@ -582,18 +641,20 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
   });
   const rgb = parseColor(HIGHLIGHT_COLOR, HIGHLIGHT_COLOR).rgb;
 
-  const highlightFaces = scene.faces || [];
+  const highlightFaces = Array.isArray(scene.faces) ? scene.faces : [];
   for (let faceIndex = 0; faceIndex < highlightFaces.length; faceIndex++) {
     const face = highlightFaces[faceIndex]!;
+    if (!face || typeof face !== "object") continue;
     if (!matchesUid(face, selected)) continue;
-    builder.addKlPolygon(face.points || [], rgb);
+    builder.addKlPolygon(Array.isArray(face.points) ? face.points : [], rgb);
   }
 
-  const highlightLines = scene.lines || [];
+  const highlightLines = Array.isArray(scene.lines) ? scene.lines : [];
   for (let lineIndex = 0; lineIndex < highlightLines.length; lineIndex++) {
     const line = highlightLines[lineIndex]!;
+    if (!line || typeof line !== "object") continue;
     if (!matchesUid(line, selected)) continue;
-    const points = line.points || [];
+    const points = Array.isArray(line.points) ? line.points : [];
     const from = lineFromScratch;
     const to = lineToScratch;
     for (let index = 1; index < points.length; index++) {

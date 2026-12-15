@@ -37,8 +37,13 @@ function dot(a: Vec3, b: Vec3): number {
 
 /** 建立一个正交投影：屏幕向右沿 right，屏幕向下为 up 的反方向，视线沿 view 指向观察者 */
 export function createProjector(yaw: number = YAW, pitch: number = PITCH): Projector {
-  const right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
-  const view: Vec3 = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+  // 视角可能来自导入配置或调试面板；非有限值会让基向量变成 NaN，绕过多边形守卫并污染取景缓存。
+  // 超大有限值虽然有限，但三角函数参数归约会漂移甚至返回 NaN；先按周期归一到
+  // (-π, π]，既保持视角语义不变，也让后续投影稳定。
+  const safeYaw = Number.isFinite(yaw) ? wrapAngle(yaw) : YAW;
+  const safePitch = Number.isFinite(pitch) ? wrapAngle(pitch) : PITCH;
+  const right: Vec3 = [Math.cos(safeYaw), 0, -Math.sin(safeYaw)];
+  const view: Vec3 = [Math.sin(safeYaw) * Math.cos(safePitch), Math.sin(safePitch), Math.cos(safeYaw) * Math.cos(safePitch)];
   // 屏幕向上方向 = 视线方向 × 屏幕右方向
   const up: Vec3 = [
     view[1] * right[2] - view[2] * right[1],
@@ -54,6 +59,12 @@ export function createProjector(yaw: number = YAW, pitch: number = PITCH): Proje
   const projectFn = (point: Vec3): Projected => write(point, { x: 0, y: 0, depth: 0 });
   projectFn.write = write;
   return projectFn;
+}
+
+function wrapAngle(angle: number): number {
+  const turn = Math.PI * 2;
+  const wrapped = angle % turn;
+  return wrapped > Math.PI ? wrapped - turn : wrapped < -Math.PI ? wrapped + turn : wrapped;
 }
 
 type WriteProjector = (point: Vec3, out: Projected) => Projected;
@@ -74,16 +85,27 @@ export const LAYER_BIAS: Record<Face["type"], number> = {
   paint: 0.006,
 };
 
+/** 面类型可能来自导入数据；原型链键不能当成层级偏移参与排序。 */
+function layerBias(type: string): number {
+  return Object.prototype.hasOwnProperty.call(LAYER_BIAS, type) ? LAYER_BIAS[type as Face["type"]]! : 0;
+}
+
 /** 画家算法：远的面先画；返回面的索引，按绘制顺序排列 */
 export function sortFaces(faces: readonly Face[], projector: Projector = project): number[] {
   const depths = new Float64Array(faces.length);
   for (let index = 0; index < faces.length; index++) {
     const face = faces[index]!;
+    if (!face || typeof face !== "object") continue;
+    const points: unknown = face.points;
+    if (!Array.isArray(points)) continue;
     let sum = 0;
-    for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
-      sum += projector.write(face.points[pointIndex]!, sortProjectedScratch).depth;
+    for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
+      const point = points[pointIndex] as Vec3 | undefined;
+      if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || !Number.isFinite(point[2])) continue;
+      sum += projector.write(point, sortProjectedScratch).depth;
     }
-    depths[index] = sum / face.points.length + LAYER_BIAS[face.type];
+    const meanDepth = points.length > 0 ? sum / points.length : 0;
+    depths[index] = Number.isFinite(meanDepth) ? meanDepth + layerBias(face.type) : 0;
   }
   const order: number[] = new Array(faces.length);
   for (let index = 0; index < faces.length; index++) order[index] = index;
@@ -125,13 +147,15 @@ export function fitProjection(
     maxX = -Infinity;
     minY = Infinity;
     maxY = -Infinity;
-    const source = points ?? [];
+    const source: readonly (Pick<Projected, "x" | "y"> | undefined)[] = Array.isArray(points) ? points : [];
     for (let pointIndex = 0; pointIndex < source.length; pointIndex++) {
       const point = source[pointIndex]!;
-      if (point.x < minX) minX = point.x;
-      if (point.x > maxX) maxX = point.x;
-      if (point.y < minY) minY = point.y;
-      if (point.y > maxY) maxY = point.y;
+      // 点项可能来自损坏的导入数据；null/非对象项直接跳过，不让取景抛错。
+      if (!point || typeof point !== "object") continue;
+      if (Number.isFinite(point.x) && point.x < minX) minX = point.x;
+      if (Number.isFinite(point.x) && point.x > maxX) maxX = point.x;
+      if (Number.isFinite(point.y) && point.y < minY) minY = point.y;
+      if (Number.isFinite(point.y) && point.y > maxY) maxY = point.y;
     }
   }
   // 没有可用点（空数组或显式 null）时 min/max 仍是 ±Infinity，按 0 处理，避免 NaN 比例。
@@ -149,6 +173,29 @@ export function fitProjection(
   };
 }
 
+/** 把已投影的多边形追加到当前 path；任一点非有限则整面跳过，避免污染画布路径。 */
+export function appendProjectedPolygon(
+  ctx: CanvasRenderingContext2D,
+  points: readonly Projected[],
+  scale: number,
+  offsetX: number,
+  offsetY: number,
+): boolean {
+  // 点数组可能来自损坏的导入数据；非数组或空数组都不写入画布路径。
+  if (!Array.isArray(points) || points.length === 0) return false;
+  for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
+    const point = points[pointIndex]!;
+    if (!point || typeof point !== "object" || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
+  }
+  ctx.moveTo(points[0]!.x * scale + offsetX, points[0]!.y * scale + offsetY);
+  for (let pointIndex = 1; pointIndex < points.length; pointIndex++) {
+    const point = points[pointIndex]!;
+    ctx.lineTo(point.x * scale + offsetX, point.y * scale + offsetY);
+  }
+  ctx.closePath();
+  return true;
+}
+
 /** 把一个零件的立体结构画到 2D 画布，返回是否画出了内容 */
 export function drawPieceIsometric(
   ctx: CanvasRenderingContext2D,
@@ -158,6 +205,10 @@ export function drawPieceIsometric(
   dpr: number,
   mode: MeshColorMode = "height",
 ): boolean {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(dpr)) return false;
+  if (width <= 0 || height <= 0 || dpr <= 0) return false;
+  // 布局可能来自损坏的导入数据；非对象既不能作为 WeakMap 键，也会让面构建抛错。
+  if (!layout || typeof layout !== "object" || !Array.isArray(layout.pieces)) return false;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = SCENE_BACKGROUND;
   ctx.fillRect(0, 0, width, height);
@@ -200,18 +251,16 @@ export function drawPieceIsometric(
   for (let orderIndex = 0; orderIndex < order.length; orderIndex++) {
     const index = order[orderIndex]!;
     const color = faces[index]!.color;
+    const points = projected[index]!;
+    // 非有限投影点既不能入当前 path，也不能先切换 batchColor 丢掉已累积的可见面。
+    if (!points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) continue;
     if (color !== batchColor) {
       if (batchColor !== null) ctx.fill();
       ctx.beginPath();
       ctx.fillStyle = color;
       batchColor = color;
     }
-    const points = projected[index]!;
-    ctx.moveTo(points[0]!.x * scale + offsetX, points[0]!.y * scale + offsetY);
-    for (let i = 1; i < points.length; i++) {
-      ctx.lineTo(points[i]!.x * scale + offsetX, points[i]!.y * scale + offsetY);
-    }
-    ctx.closePath();
+    appendProjectedPolygon(ctx, points, scale, offsetX, offsetY);
   }
   if (batchColor !== null) ctx.fill();
   return true;

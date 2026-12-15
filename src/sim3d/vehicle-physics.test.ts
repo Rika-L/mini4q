@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { KLVisualScene } from "../jiangmen/types";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_UI_RANGES } from "./freebody-types";
-import { motorForce, stepDynamics, surfaceFrame } from "./vehicle-dynamics";
+import { motorForce, stepDynamics, surfaceFrame, type SurfaceFrame } from "./vehicle-dynamics";
 import { CollisionWorld } from "./collision";
 import { startPoseForLane, VehicleSimulation } from "./vehicle";
 import { CorridorGuide } from "./corridor";
@@ -77,6 +77,26 @@ describe("vehicle dynamics", () => {
     expect(world.sampleGround(0, 0, 1, 2)?.y).toBeCloseTo(0.5, 6);
     expect(world.sampleGround(0, 0, 1, 2, 0)?.y).toBeCloseTo(0, 6);
     expect(world.sampleGround(0, 0, 1, 2, 0.5)?.y).toBeCloseTo(0.5, 6);
+  });
+
+  it("ignores a non-finite preferred height when sampling overlapping decks", () => {
+    const face = (heightCm: number) => ({
+      type: "road" as const, moduleId: "bridge", laneIndex: 0, drivable: true, color: "#fff",
+      points: [
+        { x: -100, y: -100, z: heightCm }, { x: 100, y: -100, z: heightCm },
+        { x: 100, y: 100, z: heightCm }, { x: -100, y: 100, z: heightCm },
+      ],
+    });
+    const scene = {
+      faces: [face(0), face(50)], lines: [], ground: [], supports: [], labels: [],
+      difficultyLabels: [], roadPrints: [], bounds: { minX: -100, maxX: 100, minY: -100, maxY: 100 },
+      extents: {}, moduleCount: 1, crossings: [], cliffCuts: [],
+    } as KLVisualScene;
+    const world = new CollisionWorld(scene);
+    const expected = world.sampleGround(0, 0, 1, 2)?.y;
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(world.sampleGround(0, 0, 1, 2, bad)?.y).toBeCloseTo(expected!, 6);
+    }
   });
 
   it("rolls to rest on a flat road when unpowered", () => {
@@ -220,6 +240,142 @@ describe("vehicle dynamics", () => {
     // Heading +X (right = -Z); a road banked so its normal tilts toward -Z.
     const banked = surfaceFrame({ x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, Math.PI / 2);
     expect(banked.lateralNormal).toBeCloseTo(Math.SQRT1_2, 6);
+  });
+
+  it("非有限法线回退到平地，不把 NaN 写进坡度和横坡", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      const frame = surfaceFrame({ x: bad, y: 1, z: 0 }, Math.PI / 2);
+      expect(frame.normal.x).toBe(0);
+      expect(frame.normal.z).toBe(0);
+      expect(Number.isFinite(frame.slope)).toBe(true);
+      expect(Number.isFinite(frame.lateralSlope)).toBe(true);
+    }
+  });
+
+  it("非有限航向或投影向量回退到零前向，不污染坡度", () => {
+    const normal = { x: 0.1, y: 0.995, z: 0 };
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const fromHeading = surfaceFrame(normal, bad);
+      expect(fromHeading.forward.x).toBe(0);
+      expect(fromHeading.forward.z).toBe(0);
+      expect(fromHeading.slope).toBe(0);
+      expect(fromHeading.lateralNormal).toBe(0);
+      const fromVector = surfaceFrame(normal, 0, undefined, bad, 1);
+      expect(fromVector.forward.x).toBe(0);
+      expect(fromVector.forward.z).toBe(1);
+      expect(Number.isFinite(fromVector.slope)).toBe(true);
+    }
+  });
+
+  it("motorForce 对非有限速度按静止处理，不产生 NaN 动力", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS };
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(motorForce(params, bad, true)).toBeCloseTo(motorForce(params, 0, true), 6);
+    }
+  });
+
+  it("motorForce 对损坏的动力参数按缺省值处理，不产生 NaN 动力", () => {
+    for (const field of ["maxSpeed", "engineForce", "stallForce"] as const) {
+      for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+        const params = { ...DEFAULT_PHYSICS_PARAMS, [field]: bad };
+        expect(() => motorForce(params, 1, true)).not.toThrow();
+        const force = motorForce(params, 1, true);
+        expect(Number.isFinite(force)).toBe(true);
+      }
+    }
+  });
+
+  it("stepDynamics 对非有限横向速度按零滑移处理", () => {
+    const expected = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 0, yawRate: 0.2, wheelbase: 0.09,
+      powered: true, braking: false,
+      surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0), params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+    });
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const result = stepDynamics({
+        forwardSpeed: 2, lateralSpeed: bad, yawRate: 0.2, wheelbase: 0.09,
+        powered: true, braking: false,
+        surface: surfaceFrame({ x: 0, y: 1, z: 0 }, 0), params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+      });
+      for (const value of [
+        result.forwardSpeed, result.lateralSpeed, result.yawAcceleration,
+        result.longitudinalAcceleration, result.lateralAcceleration, result.lateralGripLimit,
+      ]) expect(Number.isFinite(value), `${bad}`).toBe(true);
+      expect(result.forwardSpeed).toBeCloseTo(expected.forwardSpeed, 6);
+    }
+  });
+
+  it("stepDynamics 忽略非有限路面参数，不把 NaN 写进整车动力学", () => {
+    const input = {
+      forwardSpeed: 2, lateralSpeed: 0.5, yawRate: 0.3, wheelbase: 0.09,
+      powered: true, braking: false, params: DEFAULT_PHYSICS_PARAMS, dt: 1 / 240,
+    };
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const surface = surfaceFrame({ x: 0.2, y: 0.95, z: 0.1 }, 0.7);
+      surface.normal.y = bad;
+      surface.slope = bad;
+      surface.lateralNormal = bad;
+      const cases: SurfaceFrame[] = [surface];
+      for (const field of ["slope", "lateralNormal"] as const) {
+        const single = surfaceFrame({ x: 0.2, y: 0.95, z: 0.1 }, 0.7);
+        single[field] = bad;
+        cases.push(single);
+      }
+      const singleNormal = surfaceFrame({ x: 0.2, y: 0.95, z: 0.1 }, 0.7);
+      singleNormal.normal.y = bad;
+      cases.push(singleNormal);
+      for (const candidate of cases) {
+        const result = stepDynamics({ ...input, surface: candidate });
+        for (const [key, value] of Object.entries(result)) {
+          if (typeof value === "number") {
+            expect(Number.isFinite(value), `${bad} -> ${key}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("stepDynamics 在 gravity 取安全下限时仍输出有限动力学", () => {
+    const surface = surfaceFrame({ x: 0.2, y: 0.98, z: 0.1 }, 0.7);
+    const result = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 0.5, yawRate: 0.3, wheelbase: 0.09,
+      powered: true, braking: false, surface,
+      params: { ...DEFAULT_PHYSICS_PARAMS, gravity: 0 }, dt: 1 / 240,
+    });
+    for (const [key, value] of Object.entries(result)) {
+      if (typeof value === "number") {
+        expect(Number.isFinite(value), key).toBe(true);
+      }
+    }
+    expect(result.lateralGripLimit).toBe(0);
+  });
+
+  it("stepDynamics 忽略非有限与非正调参，不让仿真输出 NaN", () => {
+    const surface = surfaceFrame({ x: 0.2, y: 0.98, z: 0.1 }, 0.7);
+    const result = stepDynamics({
+      forwardSpeed: 2,
+      lateralSpeed: 0.5,
+      yawRate: 0.3,
+      wheelbase: 0.09,
+      powered: true,
+      braking: false,
+      surface,
+      params: {
+        ...DEFAULT_PHYSICS_PARAMS,
+        dragCoefficient: Number.NaN,
+        rollingResistance: Number.NaN,
+        brakeForce: Number.NaN,
+        lateralGripMu: Number.POSITIVE_INFINITY,
+        wheelGrip: Number.NaN,
+        maxSpeed: 0,
+      },
+      dt: 0,
+    });
+    for (const [key, value] of Object.entries(result)) {
+      if (typeof value === "number") {
+        expect(Number.isFinite(value), key).toBe(true);
+      }
+    }
   });
 
   it("matches the geometric slope of the ramp scene", () => {

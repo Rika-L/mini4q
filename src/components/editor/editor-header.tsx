@@ -1,7 +1,7 @@
 "use client";
 
 import { FolderOpen, MoreHorizontal, Save } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -151,8 +151,15 @@ function MenuButton({ onClick, children }: { onClick: () => void; children: Reac
 /** 赛道名称输入框：回车或失焦时生效。切换赛道时随 key 重新挂载，显示新的名称 */
 function TrackNameInput() {
   const rename = useEditorStore((state) => state.rename);
-  const [name, setName] = useState(useEditorStore.getState().track.name);
+  const savedName = useEditorStore.getState().track.name;
+  const [name, setName] = useState(savedName);
+  const cancelled = useRef(false);
   const commit = () => {
+    if (cancelled.current) {
+      cancelled.current = false;
+      setName(useEditorStore.getState().track.name);
+      return;
+    }
     rename(name);
     // rename 可能拒绝（空名/仅空白/未变化），从 store 读回实际名称保持一致
     setName(useEditorStore.getState().track.name);
@@ -164,10 +171,19 @@ function TrackNameInput() {
       maxLength={40}
       aria-label="赛道名称"
       className="h-7 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-sm font-semibold outline-none hover:border-border focus:border-ring focus:ring-3 focus:ring-ring/50"
-      onChange={(event) => setName(event.target.value)}
+      onChange={(event) => {
+        // Esc 后若浏览器未触发 blur，残留的取消标志会吞掉下次提交；任何新输入都清除它
+        cancelled.current = false;
+        setName(event.target.value);
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
+        // Esc 放弃本次改名：恢复 store 中的实际名称并失焦，避免 blur 时又把草稿提交
+        if (event.key === "Escape") {
+          cancelled.current = true;
+          event.currentTarget.blur();
+        }
       }}
     />
   );

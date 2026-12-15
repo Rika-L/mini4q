@@ -9,10 +9,12 @@ import {
   mixColor,
   ROAD_THICKNESS,
   ROLL_SCALE,
+  roadColor,
   startLaneColor,
   WALL_HEIGHT,
   type Face,
 } from "./geometry";
+import type { TrackLayout } from "@/core/geom";
 
 function trackOf(...defIds: string[]) {
   const base = createTrack();
@@ -202,6 +204,25 @@ describe("3D 面模型", () => {
 });
 
 describe("3D 配色", () => {
+  it("损坏的模块定义按普通平路取色，不让路面构建抛错", () => {
+    for (const bad of [null, undefined, 42, {}, { id: "straight-full" }]) {
+      expect(() => roadColor(bad as never, "flat" as never, "height", 0, 1, 0, 5)).not.toThrow();
+      const color = roadColor(bad as never, "flat" as never, "height", 0, 1, 0, 5);
+      expect(typeof color).toBe("string");
+      expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+
+  it("家族色模式对损坏的 tone 回退有效颜色，不返回 undefined 或原型链成员", () => {
+    const def = { id: "straight-full", height: { kind: "flat" } } as never;
+    for (const bad of [null, undefined, 42, "bad", {}, "constructor"]) {
+      const color = roadColor(def, bad as never, "family", 0, 1, 0, 5);
+      expect(typeof color).toBe("string");
+      expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+    expect(roadColor(def, "slope" as never, "family", 0, 1, 0, 5)).toBe("#fde68a");
+  });
+
   it("平路始终米白，坡道从米白渐变到黄色", () => {
     const flat = facesOfTrack("start", "straight-full");
     const straight = facesOf("road", flat.faces).filter((face) => face.pieceUid === flat.layout.pieces[1]!.piece.uid);
@@ -227,6 +248,12 @@ describe("3D 配色", () => {
       "#60a7de",
       "#69b890",
     ]);
+    const validColors = new Set(["#f7f6f2", "#e9d965", "#e97075", "#60a7de", "#69b890"]);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -1]) {
+      for (const color of [startLaneColor(bad, 5), startLaneColor(2, bad)]) {
+        expect(validColors.has(color.toLowerCase())).toBe(true);
+      }
+    }
     // 家族色模式同样保留起点语义色
     const family = buildTrackFaces(buildLayout(trackOf("start")), "family");
     expect(new Set(facesOf("road", family.faces).map((face) => face.color)).size).toBe(5);
@@ -259,5 +286,203 @@ describe("3D 配色", () => {
     expect(colorChannels("#f6f5f0")[0]).toBeGreaterThan(0.9);
     expect(colorChannels("#f6f5f0")[0]).toBeLessThan(1);
     expect(colorChannels("#000000")).toEqual([0, 0, 0]);
+  });
+});
+
+describe("损坏桥形模块的几何构建", () => {
+  it("边缘采样缺失时不抛错且不生成支柱", () => {
+    const sample = (y: number) => ({
+      x: 0, y, z: 10, roll: 0, lateralOffsetCm: 0,
+      heading: 0, bank: 0, distance: y, lateralOffset: 0,
+    });
+    const centerline = [0, 100, 200, 300].map(sample);
+    const edge = [0, 100, 200, 300].map((y) => ({ ...sample(y), lateralOffsetCm: 20 }));
+    const surface = { centerline, left: edge, right: edge.map((point) => ({ ...point, lateralOffsetCm: -20 })) };
+    const def = {
+      id: "hump-straight", tone: "slope", name: "拱桥", challenge: false,
+      height: { kind: "hump", peakMm: 100 },
+    };
+    const piece = {
+      piece: { uid: "broken-bridge", id: "hump-straight" },
+      def,
+      // Custom surfaces keep the lane loop valid; the whole-piece edge arrays
+      // are deliberately truncated to exercise the bridge pillar lookup.
+      samples: { centerline, left: [sample(0)], right: [sample(0)], surfaces: [surface] },
+      entry: { x: 0, y: 0, z: 0, heading: 0 },
+    };
+    const layout = { pieces: [piece], trackWidth: 50 } as unknown as TrackLayout;
+
+    const faces = buildTrackFaces(layout, "height");
+    expect(faces.faces.length).toBeGreaterThan(0);
+    expect(faces.faces.filter((face) => face.type === "pillar")).toHaveLength(0);
+  });
+});
+
+describe("损坏采样数据的几何构建", () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "中心线高度为非有限值 %s 时跳过该模块，不生成损坏面",
+    (badZ) => {
+      const sample = (y: number, z = 0) => ({
+        x: 0,
+        y,
+        z,
+        roll: 0,
+        lateralOffsetCm: 0,
+        heading: 0,
+        bank: 0,
+        distance: y,
+        lateralOffset: 0,
+      });
+      const centerline = [sample(0), sample(100, badZ), sample(200)];
+      const def = {
+        id: "straight-full",
+        tone: "flat",
+        name: "测试直道",
+        challenge: false,
+        height: { kind: "flat" },
+      };
+      const piece = {
+        piece: { uid: "non-finite-sample" },
+        def,
+        samples: { centerline, left: centerline, right: centerline },
+        entry: { x: 0, y: 0, z: 0, heading: 0 },
+      };
+      const layout = { pieces: [piece], trackWidth: 50 } as unknown as TrackLayout;
+
+      const faces = buildTrackFaces(layout, "height");
+
+      expect(faces.faces).toHaveLength(0);
+      expect(faces.labels).toHaveLength(0);
+      expect(faces.bounds).toEqual({ minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
+    },
+  );
+
+  it("损坏的分层 surface 元素会被安全跳过", () => {
+    const sample = (y: number) => ({
+      x: 0,
+      y,
+      z: 0,
+      roll: 0,
+      lateralOffsetCm: 0,
+      heading: 0,
+      bank: 0,
+      distance: y,
+      lateralOffset: 0,
+    });
+    const centerline = [sample(0), sample(100), sample(200)];
+    const def = {
+      id: "straight-full", tone: "flat", name: "损坏分层", challenge: false,
+      height: { kind: "flat" },
+    };
+    const piece = {
+      piece: { uid: "bad-surface" },
+      def,
+      samples: { centerline, left: centerline, right: centerline, surfaces: [null] },
+      entry: { x: 0, y: 0, z: 0, heading: 0 },
+    };
+    const layout = { pieces: [piece], trackWidth: 50 } as unknown as TrackLayout;
+
+    expect(() => buildTrackFaces(layout, "height")).not.toThrow();
+    const result = buildTrackFaces(layout, "height");
+    expect(result.faces).toEqual([]);
+    expect(result.labels).toEqual([]);
+    expect(result.bounds).toEqual({ minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
+  });
+});
+
+describe("损坏布局数据的几何构建", () => {
+  it("模块缺少采样数据时安全跳过，不让整条赛道构建抛错", () => {
+    const def = {
+      id: "straight-full", tone: "flat", name: "损坏直道", challenge: false,
+      height: { kind: "flat" },
+    };
+    const broken = {
+      piece: { uid: "broken" }, def,
+      samples: {}, entry: { x: 0, y: 0, z: 0, heading: 0 },
+    };
+    const layout = { pieces: [broken], trackWidth: 50 } as unknown as TrackLayout;
+
+    expect(() => buildTrackFaces(layout, "height")).not.toThrow();
+    const result = buildTrackFaces(layout, "height");
+    expect(result.faces).toEqual([]);
+    expect(result.labels).toEqual([]);
+    expect(result.bounds).toEqual({ minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
+  });
+});
+
+describe("墙厚接近车道宽度的几何构建", () => {
+  it("车道宽度等于墙厚时不会生成非有限顶点", () => {
+    const sample = (y: number, offsetCm: number) => ({
+      x: 0, y, z: 0, roll: 0, lateralOffsetCm: offsetCm,
+      heading: 0, bank: 0, distance: y, lateralOffset: 0,
+    });
+    const centerline = [sample(0, 0), sample(100, 0), sample(200, 0)];
+    const left = [sample(0, 1), sample(100, 1), sample(200, 1)];
+    const right = [sample(0, -1), sample(100, -1), sample(200, -1)];
+    const def = {
+      id: "straight-full", tone: "flat", name: "窄直道", challenge: false,
+      height: { kind: "flat" },
+    };
+    const piece = {
+      piece: { uid: "narrow-track" }, def,
+      samples: { centerline, left, right },
+      entry: { x: 0, y: 0, z: 0, heading: 0 },
+    };
+    // 5 车道、2.5 cm 赛道宽度：每车道 0.5 cm，正好等于墙厚。
+    const layout = { pieces: [piece], trackWidth: 2.5 } as unknown as TrackLayout;
+
+    const { faces, bounds } = buildTrackFaces(layout, "height");
+
+    expect(faces.length).toBeGreaterThan(0);
+    for (const face of faces) {
+      for (const point of face.points) {
+        for (const coordinate of point) expect(Number.isFinite(coordinate)).toBe(true);
+      }
+    }
+    for (const value of Object.values(bounds)) expect(Number.isFinite(value)).toBe(true);
+  });
+});
+
+describe("损坏面集合的网格构建", () => {
+  const point = (x: number): [number, number, number] => [x, 0, 0];
+
+  it("非数组面与高亮集合不会中断网格构建", () => {
+    const faces = {
+      faces: { length: 1, 0: null },
+      labels: [],
+      archUids: { has: () => false },
+      bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 },
+    } as unknown as ReturnType<typeof buildTrackFaces>;
+
+    expect(() => buildTrackMesh(faces, null)).not.toThrow();
+    expect(() => buildTrackMesh(faces, null, ["a"])).not.toThrow();
+    const mesh = buildTrackMesh(faces, null);
+    expect(mesh.road.indices).toHaveLength(0);
+    expect(mesh.selected).toBeNull();
+  });
+
+  it("面点或面类型损坏时安全跳过，不生成非有限顶点", () => {
+    const good: Face = {
+      type: "road", pieceUid: "good", color: "#ffffff",
+      points: [point(0), point(1), point(2), point(3)],
+    };
+    const faces = {
+      faces: [
+        null,
+        { ...good, points: null },
+        { ...good, points: [point(0), null, point(2), point(3)] },
+        { ...good, color: null },
+        { ...good, type: "unknown" },
+        good,
+      ],
+      labels: [],
+      archUids: new Set<string>(),
+      bounds: { minX: 0, maxX: 3, minZ: 0, maxZ: 0, maxY: 0 },
+    } as unknown as ReturnType<typeof buildTrackFaces>;
+
+    expect(() => buildTrackMesh(faces, null)).not.toThrow();
+    const mesh = buildTrackMesh(faces, null);
+    expect(mesh.road.indices).toHaveLength(6);
+    for (const value of mesh.road.positions) expect(Number.isFinite(value)).toBe(true);
   });
 });

@@ -1,12 +1,12 @@
 import type { PieceDef } from "@/core/model/types";
-import { categoryLabel, pieceSearchText } from "@/lib/piece-format";
+import { categoryLabel, pieceSearchIndex as buildPieceSearchIndex } from "@/lib/piece-format";
 
 /** 零件库分类的固定展示顺序。 */
 export const CATEGORY_ORDER: PieceDef["category"][] = ["straight", "corner", "challenge"];
 
 /** 预生成零件搜索文本：名称、id、高度、家族与类别中文/英文都可匹配。 */
 export function pieceSearchIndex(catalog: PieceDef[]): Map<string, string> {
-  return new Map(catalog.map((def) => [def.id, pieceSearchText(def)]));
+  return buildPieceSearchIndex(catalog);
 }
 
 export interface PieceGroup {
@@ -15,16 +15,27 @@ export interface PieceGroup {
   pieces: PieceDef[];
 }
 
+/** 持久化状态或外部导入可能把搜索词写成非字符串；统一按空查询处理，避免 trim 抛错。 */
+function normalizeQuery(query: string): string {
+  return typeof query === "string" ? query.trim().toLocaleLowerCase() : "";
+}
+
 /**
  * 按分类分组平铺完整零件列表；有搜索词时只保留匹配项，类别按固定顺序排列。
  */
 export function groupPiecesByCategory(catalog: PieceDef[], query: string, searchIndex: Map<string, string>): PieceGroup[] {
-  const normalized = query.trim().toLocaleLowerCase();
+  const normalized = normalizeQuery(query);
+  // 目录与搜索索引都来自外部/持久化数据；非 Map/数组时按空集合处理，不让零件库整体崩溃。
+  const safeCatalog = Array.isArray(catalog) ? catalog : [];
+  const safeIndex = searchIndex instanceof Map ? searchIndex : new Map<string, string>();
   const byCategory = new Map<PieceDef["category"], PieceDef[]>();
-  const catalogCount = catalog.length;
+  const catalogCount = safeCatalog.length;
   for (let defIndex = 0; defIndex < catalogCount; defIndex++) {
-    const def = catalog[defIndex]!;
-    if (!normalized || (searchIndex.get(def.id) ?? "").includes(normalized)) {
+    const def = safeCatalog[defIndex]!;
+    // 零件目录/导入数据可能混入空项或基本类型；跳过坏项，避免读取 id/category 中断整个零件库。
+    if (!def || typeof def !== "object") continue;
+    const indexed = safeIndex.get(def.id);
+    if (!normalized || (typeof indexed === "string" && indexed.includes(normalized))) {
       let bucket = byCategory.get(def.category);
       if (!bucket) byCategory.set(def.category, (bucket = []));
       bucket.push(def);

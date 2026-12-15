@@ -122,17 +122,19 @@ function summarize(times: ArrayLike<number>, length: number, start = 0) {
     summaryScratch.p95 = 0;
     return summaryScratch;
   }
-  let sum = 0;
+  // 增量均值：直接累加在极大有限值（异常计时/时钟跳变）下会溢出成 Infinity，
+  // 让均值与 fps 失真。采样值均为非负，差值不会溢出。
+  let avg = 0;
   sortScratch.length = length;
   const size = times.length;
   let cursor = start;
   for (let index = 0; index < length; index++) {
     const value = times[cursor]!;
     if (++cursor >= size) cursor = 0;
-    sum += value;
+    avg += (value - avg) / (index + 1);
     sortScratch[index] = value;
   }
-  summaryScratch.avg = sum / length;
+  summaryScratch.avg = avg;
   summaryScratch.p95 = selectNth(sortScratch, length, Math.min(length - 1, Math.floor(length * 0.95)));
   return summaryScratch;
 }
@@ -173,7 +175,15 @@ export const usePerfStore = create<PerfState>((set) => ({
   /** 批量上报 rAF 帧间隔，由采样器节流调用 */
   reportFrames: (intervals, count) =>
     set((state) => {
-      const { start, length } = recentWindowStart(count, FRAME_WINDOW);
+      // intervals 可能来自外部上报；空值或缺失 length 会在下方求 safeCount 时抛 TypeError。
+      // 先校验容器可用、length 为有限非负数，异常整批忽略，等下一批干净数据。
+      if (!intervals || typeof intervals !== "object" || !Number.isFinite(intervals.length) || intervals.length < 0) {
+        return state;
+      }
+      // count 可能来自外部上报（非 rAF 采样器），超过数组长度时 recentWindowStart
+      // 会算出越界起点，summarize 绕回读到错误元素；先把 count 夹到实际元素数。
+      const safeCount = Math.min(count, intervals.length);
+      const { start, length } = recentWindowStart(safeCount, FRAME_WINDOW);
       if (length <= 0) return state;
       // 单个非法帧间隔会污染均值/P95，进而让 fps 变成 NaN 或 0；整批忽略，等下一批干净数据。
       const end = start + length;
@@ -219,8 +229,11 @@ export function recordPrepare(ms: number, faces: number, rendererId: string) {
 }
 
 /** 批量上报全局帧间隔 */
-export function reportFrameIntervals(intervals: ArrayLike<number>, count = intervals.length) {
-  usePerfStore.getState().reportFrames(intervals, count);
+export function reportFrameIntervals(intervals: ArrayLike<number>, count?: number) {
+  const safeCount = intervals && typeof intervals === "object" && Number.isFinite(intervals.length)
+    ? intervals.length
+    : 0;
+  usePerfStore.getState().reportFrames(intervals, count ?? safeCount);
 }
 
 /** 同步当前视图上下文 */

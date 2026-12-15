@@ -1,5 +1,6 @@
 import { trackSchema } from "./schema";
 import type { Piece, Track } from "./types";
+import { sanitizeTrackName } from "@/lib/file-name";
 
 /** 生成浏览器内唯一的标识 */
 export function createId(): string {
@@ -11,7 +12,21 @@ export function createId(): string {
 }
 
 export function createPiece(defId: string, partial: Partial<Piece> = {}): Piece {
-  return { uid: createId(), defId, turn: 0, flip: false, ...partial };
+  const template: Partial<Piece> = partial && typeof partial === "object" ? partial : {};
+  const uid = typeof template.uid === "string" && template.uid ? template.uid : createId();
+  const turn = typeof template.turn === "number" && Number.isFinite(template.turn) ? Math.trunc(template.turn) : 0;
+  const flip = typeof template.flip === "boolean" && !Number.isNaN(template.flip) ? template.flip : false;
+  const piece: Piece = { uid, defId, ...template, turn, flip };
+  // reverse/autoTurn 是可选字段：未提供时保持缺省，提供但损坏时回退 false，
+  // 避免给直道凭空写入转向数据破坏既有行为。
+  if (Object.prototype.hasOwnProperty.call(template, "reverse")) {
+    piece.reverse = typeof template.reverse === "boolean" && !Number.isNaN(template.reverse) ? template.reverse : false;
+  }
+  if (Object.prototype.hasOwnProperty.call(template, "autoTurn")) {
+    piece.autoTurn = typeof template.autoTurn === "boolean" && !Number.isNaN(template.autoTurn) ? template.autoTurn : false;
+  }
+  piece.uid = uid;
+  return piece;
 }
 
 export interface CreateTrackOptions {
@@ -23,13 +38,22 @@ export interface CreateTrackOptions {
 
 /** 新建赛道：默认空画布；显式指定 startDefId 时才预置起点（供测试与特殊入口使用） */
 export function createTrack(options: CreateTrackOptions = {}): Track {
-  const now = (options.now ?? new Date()).toISOString();
-  const pieces = options.startDefId ? [createPiece(options.startDefId)] : [];
+  const config: CreateTrackOptions = options && typeof options === "object" ? options : {};
+  // 调用方传入 Invalid Date 时 toISOString 会抛 RangeError，连空赛道都建不出来；
+  // 导入/持久化数据里的 now 还可能是字符串、数字等原始值；只有有效的 Date 实例才使用，
+  // 其余一律与缺省参数一致回退到当前时间，保证工厂函数始终返回合法赛道。
+  const timestamp = config.now instanceof Date && !Number.isNaN(config.now.getTime()) ? config.now : new Date();
+  const now = timestamp.toISOString();
+  const pieces = config.startDefId ? [createPiece(config.startDefId)] : [];
+  const name = typeof config.name === "string" ? sanitizeTrackName(config.name) : "";
+  // rails 可能来自外部配置/持久化数据；与 buildLayout 的口径一致，只认 3/5，
+  // 其余（含非法原始值）回退默认五轨，避免严格 schema.parse 抛错导致连空赛道都建不出来。
+  const rails = config.rails === 3 || config.rails === 5 ? config.rails : 5;
   return trackSchema.parse({
     version: 1,
     id: createId(),
-    name: options.name ?? "新建赛道",
-    rails: options.rails ?? 5,
+    name: name || "新建赛道",
+    rails,
     createdAt: now,
     updatedAt: now,
     pieces,

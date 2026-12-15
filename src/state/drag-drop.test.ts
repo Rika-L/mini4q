@@ -44,6 +44,17 @@ describe("从零件库拖拽落件", () => {
     useEditorStore.getState().addPieceAt("does-not-exist", { x: 0, y: 0 });
     expect(useEditorStore.getState().track).toBe(before);
   });
+
+  it("落点或选项容器缺失时不抛异常且不落件", () => {
+    for (const bad of [null, undefined, 42, "point"]) {
+      const before = useEditorStore.getState().track;
+      expect(() => useEditorStore.getState().addPieceAt("straight-full", bad as never)).not.toThrow();
+      expect(useEditorStore.getState().track).toBe(before);
+    }
+    for (const badOptions of [null, undefined, 42, "options"]) {
+      expect(() => useEditorStore.getState().addPieceAt("straight-full", { x: 10, y: 20 }, badOptions as never)).not.toThrow();
+    }
+  });
 });
 
 describe("精确转角", () => {

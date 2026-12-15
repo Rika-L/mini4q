@@ -19,6 +19,22 @@ const KEEP_FIRST = new Set(["road", "wall", "base", "underside", "ground"]);
 const lodCache = new WeakMap<KLVisualScene, Map<string, KLVisualScene>>();
 const pickedFaces: KLVisualFace[] = [];
 
+/** 固定空场景：损坏的场景容器不能作为 WeakMap 键，返回稳定的空场景供渲染路径直接使用。 */
+const EMPTY_SCENE: KLVisualScene = {
+  faces: [],
+  lines: [],
+  ground: [],
+  supports: [],
+  labels: [],
+  difficultyLabels: [],
+  roadPrints: [],
+  bounds: { minX: 0, maxX: 0, minY: 0, maxY: 0 },
+  extents: {},
+  moduleCount: 0,
+  crossings: [],
+  cliffCuts: [],
+} as KLVisualScene;
+
 /**
  * 生成交互期间的简化场景。
  *
@@ -29,8 +45,12 @@ const pickedFaces: KLVisualFace[] = [];
  * 不修改传入的 visual，避免影响固定视角的完整缓存。
  */
 export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOptions = CANVAS_INTERACTIVE_LOD): KLVisualScene {
-  const lineStep = Number.isFinite(options.lineStep) && options.lineStep > 0 ? Math.max(1, Math.floor(options.lineStep)) : 1;
-  const maxFaces = Number.isFinite(options.maxFaces) && options.maxFaces > 0 ? Math.max(1, Math.floor(options.maxFaces)) : CANVAS_INTERACTIVE_LOD.maxFaces;
+  // 场景可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键，
+  // 直接回退到固定空场景，避免交互渲染抛错中断。
+  if (!visual || typeof visual !== "object" || Array.isArray(visual)) return EMPTY_SCENE;
+  const requested = options ?? CANVAS_INTERACTIVE_LOD;
+  const lineStep = Number.isFinite(requested.lineStep) && requested.lineStep > 0 ? Math.max(1, Math.floor(requested.lineStep)) : 1;
+  const maxFaces = Number.isFinite(requested.maxFaces) && requested.maxFaces > 0 ? Math.max(1, Math.floor(requested.maxFaces)) : CANVAS_INTERACTIVE_LOD.maxFaces;
   const cacheKey = `${maxFaces}:${lineStep}`;
   let byKey = lodCache.get(visual);
   if (byKey) {
@@ -40,10 +60,21 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
     byKey = new Map();
     lodCache.set(visual, byKey);
   }
-  const faces = visual.faces as KLVisualFace[];
+  const sourceFaces: unknown[] = Array.isArray(visual.faces) ? visual.faces : [];
+  // 面列表可能来自导入/损坏场景；空项与非对象项不能参与类型分类，
+  // 否则超限简化路径在读取 face.type 时会中断整个预览渲染。
+  // 全部有效时保留原数组引用，维持未超限场景直接复用原对象的语义。
+  let faces = sourceFaces as KLVisualFace[];
+  for (let index = 0; index < sourceFaces.length; index++) {
+    const face = sourceFaces[index];
+    if (face && typeof face === "object") continue;
+    faces = sourceFaces.filter((item) => item != null && typeof item === "object") as KLVisualFace[];
+    break;
+  }
   if (faces.length <= maxFaces) {
-    byKey.set(cacheKey, visual);
-    return visual;
+    const normalized = faces === visual.faces ? visual : { ...visual, faces };
+    byKey.set(cacheKey, normalized);
+    return normalized;
   }
 
   const important: KLVisualFace[] = [];
@@ -71,9 +102,12 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   const kept = pickedFaces.slice();
 
   const lines: typeof visual.lines = [];
-  for (let lineIndex = 0; lineIndex < visual.lines.length; lineIndex++) {
-    const line = visual.lines[lineIndex]!;
-    const points = line.points;
+  const sourceLines: typeof visual.lines = visual.lines ?? [];
+  for (let lineIndex = 0; lineIndex < sourceLines.length; lineIndex++) {
+    const line = sourceLines[lineIndex]!;
+    const points = line?.points;
+    // 线条数据可能来自导入/损坏场景；缺失点集直接跳过，与其它渲染路径一致。
+    if (!points || points.length < 2) continue;
     const sampled: typeof points = new Array(
       Math.min(points.length, Math.ceil(points.length / lineStep) + (lineStep > 1 ? 1 : 0)),
     );

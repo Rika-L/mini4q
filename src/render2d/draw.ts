@@ -1,6 +1,6 @@
 import type { TrackLayout } from "@/core/geom";
 import type { PieceTone } from "@/core/model/types";
-import { worldToScreen, type Camera, type ScreenSize } from "./camera";
+import { clampScale, worldToScreen, type Camera, type ScreenSize } from "./camera";
 import { DEFAULT_COLOR_MODE } from "./height-color";
 import { layoutLabels, type LabelBox, type LabelItem, type Rect } from "./labels";
 import { getRenderer, type RendererId } from "@/renderers";
@@ -84,6 +84,9 @@ const snapSinglePoint: Point[] = [{ x: 0, y: 0 }];
 const snapPointScratch: Point = { x: 0, y: 0 };
 const HINT_DASH: number[] = [4, 3];
 const NO_DASH: number[] = [];
+const finitePoint = (point: Point): boolean => Number.isFinite(point.x) && Number.isFinite(point.y);
+const finitePoints = (points: readonly Point[] | null | undefined): Point[] | null =>
+  Array.isArray(points) ? points.filter((point) => !!point && finitePoint(point)) : null;
 const labelObstacleScratch: Rect[] = [];
 /** 难点标签项与bounds跨帧复用：layoutLabels 只读入参、返回新盒子，不保留这些对象。 */
 const labelItemPool: LabelItem[] = [];
@@ -114,8 +117,9 @@ export function drawTrack(
   if (options.showLabels ?? true) drawChallengeLabels(ctx, layout, camera, camera.scale, size);
   // 两端同时吸附时画多个圆环，让用户看清接到了哪些端口
   let snapPoints: readonly Point[] = EMPTY_POINTS;
-  if (options.snapPoints?.length) snapPoints = options.snapPoints;
-  else if (options.snapPoint) {
+  const finiteSnapPoints = finitePoints(options.snapPoints);
+  if (finiteSnapPoints?.length) snapPoints = finiteSnapPoints;
+  if (snapPoints === EMPTY_POINTS && options.snapPoint && finitePoint(options.snapPoint)) {
     snapSinglePoint[0] = options.snapPoint;
     snapPoints = snapSinglePoint;
   }
@@ -133,7 +137,7 @@ export function drawTrack(
     ctx.fill();
   }
   // 提示范围内尚未精确吸附的端口：空心虚线环，告诉用户「这里能接，再靠近一点」
-  const hints = options.snapHints ?? EMPTY_POINTS;
+  const hints = finitePoints(options.snapHints) ?? EMPTY_POINTS;
   for (let hintIndex = 0; hintIndex < hints.length; hintIndex++) {
     const point = hints[hintIndex]!;
     let alreadySnapped = false;
@@ -159,7 +163,10 @@ export function drawTrack(
     ctx.fillStyle = "rgba(100, 116, 139, 0.7)";
     ctx.textAlign = "right";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText(options.watermark, size.width - 12, size.height - 12);
+    // 视口尺寸可能来自持久化/外部上报；非有限值会让水印落在 NaN 坐标并被 Canvas 静默丢弃。
+    const width = size && Number.isFinite(size.width) ? Math.max(0, size.width) : 0;
+    const height = size && Number.isFinite(size.height) ? Math.max(0, size.height) : 0;
+    ctx.fillText(options.watermark, width - 12, height - 12);
   }
 }
 
@@ -173,13 +180,25 @@ function drawChallengeLabels(
 ) {
   // 缩得太小时标签会挤成一团，不画
   if (scale < LABEL_MIN_SCALE) return;
-  const centerX = (layout.stats.bounds.minX + layout.stats.bounds.maxX) / 2;
-  const centerY = (layout.stats.bounds.minY + layout.stats.bounds.maxY) / 2;
+  // 统计包围盒来自导入/估算数据；非有限分量会让中心与外方向变成 NaN/Infinity，
+  // layoutLabels 随后丢弃所有标签。取有限分量的中心，缺失时退回相机中心。
+  const trackBounds = layout?.stats?.bounds;
+  const safeBounds = trackBounds && typeof trackBounds === "object" ? trackBounds : null;
+  // 相机中心可能来自异常持久化状态；非有限值不能作为标签外方向的回落中心，
+  // 否则 target/outward 全部变成 NaN，layoutLabels 会跳过所有难点标注。
+  const safeCameraX = Number.isFinite(camera.x) ? camera.x : 0;
+  const safeCameraY = Number.isFinite(camera.y) ? camera.y : 0;
+  const finiteCenterX = safeBounds && Number.isFinite(safeBounds.minX) && Number.isFinite(safeBounds.maxX)
+    ? (safeBounds.minX + safeBounds.maxX) / 2
+    : safeCameraX;
+  const finiteCenterY = safeBounds && Number.isFinite(safeBounds.minY) && Number.isFinite(safeBounds.maxY)
+    ? (safeBounds.minY + safeBounds.maxY) / 2
+    : safeCameraY;
   const halfW = size.width / 2;
   const halfH = size.height / 2;
-  const cameraScale = camera.scale;
-  const cameraX = camera.x;
-  const cameraY = camera.y;
+  const cameraScale = clampScale(camera.scale);
+  const cameraX = safeCameraX;
+  const cameraY = safeCameraY;
   const items = labelItems;
   items.length = 0;
   const planGeometry = getPlanPieceGeometry(layout);
@@ -196,8 +215,8 @@ function drawChallengeLabels(
     target.x = halfW + (middle.x - cameraX) * cameraScale;
     target.y = halfH + (middle.y - cameraY) * cameraScale;
     const outward = labelOutwardScratch[slot] ?? (labelOutwardScratch[slot] = { x: 0, y: 0 });
-    outward.x = middle.x - centerX;
-    outward.y = middle.y - centerY;
+    outward.x = middle.x - finiteCenterX;
+    outward.y = middle.y - finiteCenterY;
     const item = labelItemPool[slot] ?? (labelItemPool[slot] = { text: "", target, outward });
     item.text = piece.def?.name ?? "";
     item.target = target;

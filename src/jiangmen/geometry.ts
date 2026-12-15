@@ -34,7 +34,12 @@ const rotate = (point: PointLike, deg: number): PathPoint => {
 };
 
 const headingDiff = (a: number, b: number) => Math.abs((a - b + 540) % 360 - 180);
-const normalizeRotation = (rotation: number | undefined) => (((Number(rotation) || 0) % 360) + 360) % 360;
+// 非有限角度（Infinity 等）取模后仍是 NaN，会把整块模块的坐标与包围盒污染成 NaN/±Infinity；
+// 与 normalizeAngle 的口径一致，非法值回退为 0。
+const normalizeRotation = (rotation: number | undefined) => {
+  const value = Number(rotation);
+  return Number.isFinite(value) ? ((value % 360) + 360) % 360 : 0;
+};
 
 /** 沿路径插值：把 localPath 与 elevation 合并到同一组 t 上并线性插值 */
 const pathCache = new WeakMap<KLCatalogDef, { path: PathPoint[]; heights: number[] }>();
@@ -110,7 +115,9 @@ function offsetPath(path: KLPoint[], normals: Array<{ x: number; y: number }>, o
 
 const identityLaneMaps = new Map<number, number[]>();
 const laneMapOf = (port: KLCatalogDef["inlet"], lanes: number) => {
-  if (port.laneMap) return port.laneMap;
+  // 自定义定义的 laneMap 可能来自导入数据；非数组时按缺省恒等映射处理，
+  // 避免下游 length/every 比较抛错或误判连接。
+  if (Array.isArray(port?.laneMap) && port.laneMap.length === lanes) return port.laneMap;
   let identity = identityLaneMaps.get(lanes);
   if (!identity) {
     identity = Array.from({ length: lanes }, (_, index) => index);
@@ -132,6 +139,11 @@ const pitchesMatch = (a: KLPoint, ownPort: PortName, b: KLPoint, otherPort: Port
 
 const connectionDirection = (from: KLModuleInput, port: PortName): PortName =>
   from.portsReversed ? (port === "inlet" ? "outlet" : "inlet") : port;
+
+/** 端口坐标与朝向必须有限：求解器直接用它们做变换、法线与连接判定。 */
+const validPort = (port: KLCatalogDef["inlet"] | undefined): boolean =>
+  Boolean(port) && typeof port === "object"
+  && Number.isFinite(port.x) && Number.isFinite(port.y) && Number.isFinite(port.heading);
 
 function boundsOf(module: KLLayout["modules"][number]) {
   let minX = Infinity;
@@ -158,15 +170,11 @@ export function solveTrackLayoutTS(
   input: { laneCount: number; layoutMode?: string; modules: KLModuleInput[]; customDefinitions?: Record<string, KLCatalogDef> },
 ): KLLayout {
   const laneCount = Number(input.laneCount);
-  const lanes: KLLayout["lanes"][number][] = new Array(laneCount);
-  for (let index = 0; index < laneCount; index++) {
-    lanes[index] = { index, points: [], segments: [] } as unknown as KLLayout["lanes"][number];
-  }
   const layout = {
     status: "open",
     modules: [],
     connections: [],
-    lanes: lanes as unknown as KLLayout["lanes"],
+    lanes: [] as unknown as KLLayout["lanes"],
     meshes: [],
     unmodeledElevation: [],
     totalLengthMm: null,
@@ -181,6 +189,12 @@ export function solveTrackLayoutTS(
     layout.status = "broken";
     return layout;
   }
+  // 车道数已校验为 3/5，此时再分配，避免 NaN/负数在 new Array 处抛 RangeError。
+  const lanes: KLLayout["lanes"][number][] = new Array(laneCount);
+  for (let index = 0; index < laneCount; index++) {
+    lanes[index] = { index, points: [], segments: [] } as unknown as KLLayout["lanes"][number];
+  }
+  layout.lanes = lanes as unknown as KLLayout["lanes"];
   const definitions = { ...catalog, ...(input.customDefinitions ?? {}) };
 
   let totalLength = 0;
@@ -192,6 +206,21 @@ export function solveTrackLayoutTS(
     const moduleInput = input.modules[moduleInputIndex]!;
     let def = definitions[moduleInput.catalogId];
     if (!def || !(def.laneCounts as number[] | undefined)?.includes(laneCount) || !Number.isFinite(moduleInput.x) || !Number.isFinite(moduleInput.y)) {
+      layout.issues.push({ code: "unsupported-module", moduleIds: moduleInput.id ? [moduleInput.id] : [] });
+      layout.status = "broken";
+      return layout;
+    }
+    // 自定义定义可能来自外部导入；缺路径或高度采样会在 resolvePath 中抛错，
+    // 与其他缺字段定义一样按不支持模块处理，保证求解器始终返回布局对象。
+    // 数组内的顶点/高度点也可能是 null 或非对象，resolvePath 的插值会直接读 .x/.z；
+    // 逐项校验，任一损坏都按不支持模块降级。
+    const localPathValid = Array.isArray(def.localPath) && def.localPath.length >= 2
+      && def.localPath.every((point) => point && typeof point === "object"
+        && Number.isFinite(point.x) && Number.isFinite(point.y));
+    const elevationValid = Array.isArray(def.elevation) && def.elevation.length >= 2
+      && def.elevation.every((point) => point && typeof point === "object"
+        && Number.isFinite(point.t) && Number.isFinite(point.z));
+    if (!localPathValid || !elevationValid || !validPort(def.inlet) || !validPort(def.outlet)) {
       layout.issues.push({ code: "unsupported-module", moduleIds: moduleInput.id ? [moduleInput.id] : [] });
       layout.status = "broken";
       return layout;
@@ -216,7 +245,8 @@ export function solveTrackLayoutTS(
       return { x: rotated.x + moduleInput.x, y: rotated.y + moduleInput.y };
     };
     const { path, heights } = resolvePath(def);
-    const baseZ = Number(moduleInput.z) || 0;
+    // 模块高度来自布局数据；非有限 z 会让所有采样点/墙面高度污染成 NaN/Infinity。
+    const baseZ = Number.isFinite(moduleInput.z) ? Number(moduleInput.z) : 0;
     const localHeights = new Array<number>(heights.length);
     for (let index = 0; index < heights.length; index++) {
       localHeights[index] = heights[index]! - heights[0]! + baseZ;

@@ -10,6 +10,13 @@ describe("角度换算", () => {
     near(DEG_TO_RAD * 180, Math.PI);
     for (const deg of [-270, -45, 0, 37, 90, 360]) near(radToDeg(degToRad(deg)), deg);
   });
+
+  it("非有限角度换算回退为 0", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(degToRad(bad)).toBe(0);
+      expect(radToDeg(bad)).toBe(0);
+    }
+  });
 });
 
 describe("角度归一化到 (-180, 180]", () => {
@@ -40,6 +47,12 @@ describe("角度归一化到 (-180, 180]", () => {
       expect(normalizeAngle(deg)).toBe(0);
     }
   });
+
+  it("整圈折叠返回正零而非负零，避免序列化与比较漂移", () => {
+    for (const deg of [-360, -720, 360 * 1000]) {
+      expect(Object.is(normalizeAngle(deg), 0)).toBe(true);
+    }
+  });
 });
 
 describe("向量旋转", () => {
@@ -64,6 +77,20 @@ describe("向量旋转", () => {
     near(x2, 2);
     near(y2, -5);
   });
+
+  it("非有限输入回退为有限结果，不产生 NaN 坐标", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      for (const [x, y, heading] of [
+        [bad, 1, 0],
+        [1, bad, 0],
+        [1, 2, bad],
+      ]) {
+        const [rx, ry] = rotate(x, y, heading);
+        expect(Number.isFinite(rx)).toBe(true);
+        expect(Number.isFinite(ry)).toBe(true);
+      }
+    }
+  });
 });
 
 describe("距离", () => {
@@ -71,5 +98,12 @@ describe("距离", () => {
     expect(distance(0, 0, 3, 4)).toBe(5);
     expect(distance(3, 4, 0, 0)).toBe(5);
     expect(distance(2, 7, 2, 7)).toBe(0);
+  });
+
+  it("非有限坐标的距离视为无穷远，避免把非法几何误判为接上", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(distance(bad, 0, 1, 1)).toBe(Number.POSITIVE_INFINITY);
+      expect(distance(1, 2, 3, bad)).toBe(Number.POSITIVE_INFINITY);
+    }
   });
 });

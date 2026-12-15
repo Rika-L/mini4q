@@ -1,6 +1,7 @@
 ﻿import { createId } from "./model/factory";
 import { trackSchema } from "./model/schema";
 import type { Piece, Track } from "./model/types";
+import { normalizeAngle } from "./geom/math";
 
 /** 内置赛道：从用户提供的测试赛道 JSON 转换而来。 */
 
@@ -368,21 +369,44 @@ const demoTrack: Track = trackSchema.parse({
 
 export const BUILTIN_TRACKS: readonly Track[] = Object.freeze([demoTrack]);
 
+/** 按 UTF-16 码元上限截断，但不切断 emoji 的代理对，避免留下非法孤立代理。 */
+function truncateName(text: string, limit: number): string {
+  let cut = text.slice(0, limit);
+  const last = cut.charCodeAt(cut.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
+  return cut;
+}
+
 export function copyBuiltinTrack(track: Track): Track {
   const now = new Date().toISOString();
   const pieces: Piece[] = new Array(track.pieces.length);
   for (let index = 0; index < track.pieces.length; index++) {
     const source = track.pieces[index]!;
+    const free = source.free
+      ? {
+          x: Number.isFinite(source.free.x) ? source.free.x : 0,
+          y: Number.isFinite(source.free.y) ? source.free.y : 0,
+          heading: normalizeAngle(source.free.heading),
+        }
+      : undefined;
     pieces[index] = {
       ...source,
       uid: createId(),
-      free: source.free ? { ...source.free } : undefined,
+      turn: Number.isFinite(source.turn) ? source.turn : 0,
+      flip: source.flip === true,
+      reverse: source.reverse === true,
+      autoTurn: source.autoTurn === true,
+      free,
     };
   }
+  // 赛道名上限 40 字符；副本后缀必须完整保留，超长模板先截断基名。
+  const suffix = "（副本）";
+  const name = typeof track.name === "string" ? track.name : "";
+  const baseName = truncateName(name, Math.max(1, 40 - suffix.length));
   return trackSchema.parse({
     ...track,
     id: createId(),
-    name: `${track.name}（副本）`,
+    name: `${baseName}${suffix}`,
     createdAt: now,
     updatedAt: now,
     pieces,

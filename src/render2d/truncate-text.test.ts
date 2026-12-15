@@ -8,6 +8,18 @@ describe("truncateToWidth", () => {
     expect(truncateToWidth("赛道", 100, measure)).toBe("赛道");
   });
 
+  it("非法宽度或无法测量时原样返回，不把标签截成省略号", () => {
+    expect(truncateToWidth("赛道", Number.NaN, measure)).toBe("赛道");
+    expect(truncateToWidth("赛道", -10, measure)).toBe("赛道");
+    expect(truncateToWidth("赛道", 5, () => Number.NaN)).toBe("赛道");
+  });
+
+  it("文本类型损坏时回退为空串，不让截断抛 TypeError", () => {
+    for (const bad of [null, undefined, 42, { text: "赛道" }]) {
+      expect(truncateToWidth(bad as never, 100, measure)).toBe("");
+    }
+  });
+
   it("超宽时截断并加省略号", () => {
     expect(truncateToWidth("abcdefghij", 55, measure)).toBe("abcd…");
     expect(truncateToWidth("abcdefghij", 10, measure)).toBe("a…");
@@ -40,5 +52,15 @@ describe("truncateToWidth", () => {
     const result = truncateToWidth(text, 20, measure);
     expect(result).toBe("😀…");
     expect(result).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
+
+  it("原文本末尾的孤立高代理不会留在导出文案里", () => {
+    const text = `abc${String.fromCharCode(0xd83d)}`;
+    for (const width of [20, 50, 100]) {
+      const result = truncateToWidth(text, width, measure);
+      expect(result).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
+    }
+    expect(truncateToWidth(text, 100, measure)).toBe("abc");
+    expect(truncateToWidth(text, 20, measure)).toBe("a…");
   });
 });

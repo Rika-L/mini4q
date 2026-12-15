@@ -360,8 +360,9 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
         const pendingRect = pendingBox.current;
         pendingBox.current = null;
         onBoxChange?.(null, "replace");
-        // pointercancel 是系统中断，不应改变选区
-        if (allowTap && pendingRect && pendingRect.w > 2 && pendingRect.h > 2) {
+        // pointercancel 是系统中断，不应改变选区。
+        // 水平/垂直框选会有一维厚度为 0，任一边超过阈值就应提交，否则沿轴拖动永远选不中模块。
+        if (allowTap && pendingRect && (pendingRect.w > 2 || pendingRect.h > 2)) {
           const { viewport } = useEditorStore.getState();
           const a = screenToWorld(g.camera, { x: pendingRect.x, y: pendingRect.y }, viewport);
           const b = screenToWorld(g.camera, { x: pendingRect.x + pendingRect.w, y: pendingRect.y + pendingRect.h }, viewport);
@@ -424,6 +425,19 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
     if (hoverFrame.current) cancelAnimationFrame(hoverFrame.current);
     if (frame.current) cancelAnimationFrame(frame.current);
     if (boxFrame.current) cancelAnimationFrame(boxFrame.current);
+    // 多指切换或取消时可能还没有对应的 pointerup/cancel；不释放会让浏览器
+    // 继续持有隐式捕获，把后续指针事件错误地送给已卸载画布。
+    const canvas = canvasRef.current;
+    if (canvas) {
+      for (const pointerId of pointers.current.keys()) {
+        try {
+          canvas.releasePointerCapture(pointerId);
+        } catch {
+          // 指针可能已由浏览器隐式释放；重复释放会抛错，直接忽略。
+        }
+      }
+    }
+    pointers.current.clear();
   }, []);
 
   // 滚轮缩放要以鼠标所在位置为中心，并且阻止页面滚动，所以用原生事件监听
@@ -487,7 +501,15 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const onLeave = () => onHover?.(null);
+    const onLeave = () => {
+      // 悬停检测按帧合并：离开时若还有未执行的帧，它随后会拿旧坐标把已清空的高亮设回来。
+      if (hoverFrame.current) {
+        cancelAnimationFrame(hoverFrame.current);
+        hoverFrame.current = 0;
+      }
+      pendingHoverPoint.current = null;
+      onHover?.(null);
+    };
     canvas.addEventListener("pointerleave", onLeave);
     return () => canvas.removeEventListener("pointerleave", onLeave);
   }, [canvasRef, onHover]);

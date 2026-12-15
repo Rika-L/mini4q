@@ -3,7 +3,7 @@ import { analyzeTrack } from "@/core/geom";
 import type { Track } from "@/core/model/types";
 import { buildTrackLayout, CM_TO_UNITS } from "@/jiangmen/adapter";
 import { PLAN_CATALOG } from "@/jiangmen/plan-footprint";
-import { imageLayout } from "./export";
+import { imageLayout, renderedBounds } from "./export";
 import { fitCamera } from "./camera";
 
 const track: Track = {
@@ -46,5 +46,40 @@ describe("导出图片取景边界", () => {
     expect(bottom).toBeLessThanOrEqual(image.contentHeight - 60 + 1);
     const top = image.contentHeight / 2 + (minY - camera.y) * camera.scale;
     expect(top).toBeGreaterThanOrEqual(60 - 1);
+  });
+});
+
+describe("renderedBounds", () => {
+  it("corrupted core bounds do not poison the finite rendered footprint", () => {
+    const layout = analyzeTrack(track).layout;
+    const corrupted = {
+      ...layout,
+      stats: {
+        ...layout.stats,
+        bounds: { minX: Number.NaN, maxX: Number.NaN, minY: Number.POSITIVE_INFINITY, maxY: Number.NEGATIVE_INFINITY },
+      },
+    };
+    const bounds = renderedBounds(corrupted);
+    for (const value of [bounds.minX, bounds.maxX, bounds.minY, bounds.maxY]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+    expect(bounds.maxX).toBeGreaterThan(bounds.minX);
+    expect(bounds.maxY).toBeGreaterThan(bounds.minY);
+  });
+
+  it("损坏的统计或包围盒容器不会让导出取景抛错", () => {
+    const layout = analyzeTrack(track).layout;
+    const corrupted = [
+      { ...layout, stats: null },
+      { ...layout, stats: { ...layout.stats, bounds: null } },
+    ];
+    for (const candidate of corrupted) {
+      let bounds: ReturnType<typeof renderedBounds> | undefined;
+      expect(() => { bounds = renderedBounds(candidate as never); }).not.toThrow();
+      expect(bounds).toBeDefined();
+      for (const value of [bounds!.minX, bounds!.maxX, bounds!.minY, bounds!.maxY]) {
+        expect(Number.isFinite(value)).toBe(true);
+      }
+    }
   });
 });

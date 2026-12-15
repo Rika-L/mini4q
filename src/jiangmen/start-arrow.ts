@@ -30,12 +30,21 @@ const ARROW_PIECES: Array<Array<[number, number]>> = [
   ],
 ];
 
+const finitePoint = (point: Point | undefined): point is Point =>
+  !!point && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z || 0);
+
 export function startArrow(module: { boundaries: Point[][] }) {
-  const first = module.boundaries[0]!;
-  const last = module.boundaries[module.boundaries.length - 1]!;
-  const a = first[0]!;
-  const b = first[first.length - 1]!;
-  const c = last[0]!;
+  const boundaries = Array.isArray(module.boundaries) ? module.boundaries : [];
+  if (boundaries.length < 2) return { outline: [], pieces: [] };
+  const first = boundaries[0];
+  const last = boundaries[boundaries.length - 1];
+  if (!Array.isArray(first) || !Array.isArray(last) || first.length < 2 || last.length < 1) {
+    return { outline: [], pieces: [] };
+  }
+  const a = first?.[0];
+  const b = first?.[first.length - 1];
+  const c = last?.[0];
+  if (!finitePoint(a) || !finitePoint(b) || !finitePoint(c)) return { outline: [], pieces: [] };
   const abx = b.x - a.x;
   const aby = b.y - a.y;
   const abz = (b.z || 0) - (a.z || 0);
@@ -64,6 +73,8 @@ export function startArrow(module: { boundaries: Point[][] }) {
 
 /** Sutherland–Hodgman 裁剪，保持顶点顺序与插值方式 */
 export function clipRoadToArrow(road: Point[], arrow: Point[]): Point[] {
+  if (!Array.isArray(arrow) || arrow.length < 3 || !arrow.every(finitePoint)) return [];
+  if (!Array.isArray(road) || !road.every(finitePoint)) return [];
   let output = road;
   let winding = 0;
   for (let index = 0; index < arrow.length; index++) {

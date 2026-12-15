@@ -2,7 +2,6 @@
 
 import { Camera, Gauge, Pause, Play, RotateCcw, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -13,12 +12,9 @@ import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/st
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
+import { EVENT_LEGEND, eventColor, formatRecentEvents } from "./event-legend";
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
-import { formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
-
-const EVENT_LABEL: Record<string, string> = {
-  wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
-};
+import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, safeSpeedSamples, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "orbit", label: "环绕" },
@@ -26,34 +22,25 @@ const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "onboard", label: "小车视角" },
 ];
 
-const MARKER_COLORS: Partial<Record<SpeedMarker["type"], string>> = {
-  wall: "#2563eb",
-  offtrack: "#dc2626",
-  airborne: "#d97706",
-  landing: "#059669",
-};
-
-const MARKER_LEGEND: Array<{ type: keyof typeof MARKER_COLORS; label: string }> = [
-  { type: "wall", label: "蹭墙" },
-  { type: "offtrack", label: "飞出" },
-  { type: "airborne", label: "腾空" },
-  { type: "landing", label: "落地" },
-];
-
-function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
+export function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
   const height = 32;
-  if (samples.length < MIN_SPARKLINE_SAMPLES) {
+  const safeSamples = safeSpeedSamples(samples);
+  // 标记来自持久化/导入数据；容器损坏时按空标记处理，避免整块控制面板渲染失败。
+  const safeMarkers = Array.isArray(markers) ? markers : [];
+  if (countFiniteSamples(safeSamples) < MIN_SPARKLINE_SAMPLES) {
     return <div className="mt-1.5 h-8 rounded bg-secondary/40" role="img" aria-label="速度曲线采样中" />;
   }
-  const scale = sparklineScale(samples, width);
-  const path = sparklinePath(samples, width, height, scale);
+  const scale = sparklineScale(safeSamples, width);
+  const path = sparklinePath(safeSamples, width, height, scale);
   return (
     <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
-      role="img" aria-label={sparklineSummary(samples)}>
+      role="img" aria-label={sparklineSummary(safeSamples)}>
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
-      {markers.map((marker, index) => {
-        const point = markerSparklinePoint(marker.index, samples, height, scale, (type) => MARKER_COLORS[type as SpeedMarker["type"]], marker.type);
+      {safeMarkers.map((marker, index) => {
+        // 标记可能来自持久化/导入数据；空项或基本类型不能进入坐标计算，否则整块控制面板会渲染失败。
+        if (!marker || typeof marker !== "object") return null;
+        const point = markerSparklinePoint(marker.index, safeSamples, height, scale, eventColor, marker.type);
         if (!point) return null;
         return <circle key={`${marker.index}-${marker.type}-${index}`} cx={point.x} cy={point.y} r={2} fill={point.color} vectorEffect="non-scaling-stroke" />;
       })}
@@ -88,6 +75,7 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const modifiedKeys = modifiedParamKeys(params);
+  const recentEvents = formatRecentEvents(events);
 
   useEffect(() => () => {
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -209,7 +197,7 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
       <SpeedSparkline samples={speedHistory} markers={speedMarkers} />
       {eventCounts.wall + eventCounts.airborne + eventCounts.landing + eventCounts.offtrack > 0 && (
         <div className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] tabular-nums text-muted-foreground" aria-label="本次事件统计">
-          {MARKER_LEGEND.map((item) => (
+          {EVENT_LEGEND.map((item) => (
             <span key={item.type}>{item.label} {eventCounts[item.type]}</span>
           ))}
         </div>
@@ -226,9 +214,9 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
         </div>
       )}
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground" aria-label="速度曲线事件图例">
-        {MARKER_LEGEND.map((item) => (
+        {EVENT_LEGEND.map((item) => (
           <span key={item.type} className="inline-flex items-center gap-1">
-            <span className="size-1.5 rounded-full" style={{ backgroundColor: MARKER_COLORS[item.type] }} aria-hidden="true" />
+            <span className="size-1.5 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
             {item.label}
           </span>
         ))}
@@ -330,20 +318,11 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
         </div>
       )}
 
-      {events.length > 0 && (
+      {recentEvents.length > 0 && (
         <div className="mt-2 truncate text-[10px] text-muted-foreground">
-          {(() => {
-            const items: ReactNode[] = [];
-            for (let reversedIndex = 0; reversedIndex < Math.min(3, events.length); reversedIndex++) {
-              const event = events[events.length - 1 - reversedIndex]!;
-              items.push(
-                <span key={`${event.t}-${event.type}-${reversedIndex}`} className="mr-2">
-                  {EVENT_LABEL[event.type] ?? event.type}@{event.t.toFixed(1)}s
-                </span>,
-              );
-            }
-            return items;
-          })()}
+          {recentEvents.map((text, index) => (
+            <span key={`${index}-${text}`} className="mr-2">{text}</span>
+          ))}
         </div>
       )}
       <p className="mt-1.5 text-[10px] text-muted-foreground max-sm:hidden">快捷键：P 播放/暂停 · R 重置 · C 清统计 · V 切换视角 · S 切换倍率</p>

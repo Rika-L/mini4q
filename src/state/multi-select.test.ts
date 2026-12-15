@@ -38,6 +38,78 @@ describe("连续多选", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([2]);
   });
 
+  it("Ctrl/⌘ 点击取消连续区间中间项", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.selectRange(uids[3]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2, 3]);
+
+    store.toggleSelected(uids[2]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 3]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[1]);
+  });
+
+  it("toggle off range drops out-of-range extra indices", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[2]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    useEditorStore.setState({
+      selection: { anchor: 2, head: 3, extra: [99, -2, Number.NaN, 1.5] },
+    });
+
+    expect(() => useEditorStore.getState().toggleSelected(uids[3]!)).not.toThrow();
+    expect(useEditorStore.getState().selection).toMatchObject({ anchor: 2, head: 2 });
+    expect(useEditorStore.getState().selectedIndices()).toEqual([2]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[2]);
+  });
+
+  it("toggle off last range item ignores invalid extra fallback", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[2]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    useEditorStore.setState({
+      selection: { anchor: 3, head: 3, extra: [99] },
+    });
+
+    expect(() => useEditorStore.getState().toggleSelected(uids[3]!)).not.toThrow();
+    expect(useEditorStore.getState().selectedUid).toBeNull();
+    expect(useEditorStore.getState().selection).toBeNull();
+  });
+
+  it("损坏的非数组 extra 不让 toggleSelected 抛异常", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    for (const extra of [null, 42, "bad", { length: 2 }]) {
+      useEditorStore.setState({ selection: { anchor: 1, head: 2, extra } as never });
+      expect(() => useEditorStore.getState().toggleSelected(uids[3]!)).not.toThrow();
+      expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2, 3]);
+    }
+  });
+
+  it("损坏的非数组 extra 不影响选区读取与撤销收尾", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    for (const extra of [null, 42, "bad", { length: 2 }]) {
+      useEditorStore.setState({ selection: { anchor: 1, head: 2, extra } as never, selectedUid: uids[1]! });
+      expect(() => useEditorStore.getState().selectedIndices()).not.toThrow();
+      expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2]);
+      // beginDrag 内部走 selectedIndicesOf；非数组 extra 不应中断拖拽准备。
+      expect(() => useEditorStore.getState().beginDrag(uids[2]!, { x: 0, y: 0 })).not.toThrow();
+      useEditorStore.getState().endDrag();
+    }
+  });
+
+  it("选区端点或额外下标非法时钳制到有效整数下标", () => {
+    const store = useEditorStore.getState();
+    useEditorStore.setState({
+      selection: {
+        anchor: Number.NaN,
+        head: Number.POSITIVE_INFINITY,
+        extra: [1.5, 3, -2, 99, Number.NaN],
+      },
+    });
+    expect(store.selectedIndices()).toEqual([0, 1, 2, 3]);
+  });
+
   it("选中同型号可跨区间选择所有相同 defId 的模块", () => {
     const store = useEditorStore.getState();
     const uids = store.track.pieces.map((p) => p.uid);
@@ -79,6 +151,32 @@ describe("连续多选", () => {
     // 选区外不动
     expect(after[0]!.x).toBeCloseTo(before[0]!.x, 3);
     expect(after[3]!.x).toBeCloseTo(before[3]!.x, 3);
+  });
+
+  it("整体拖动忽略非有限指针坐标，不污染赛道", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.selectRange(uids[2]!);
+
+    store.beginDrag(uids[1]!, { x: 100, y: 100 });
+    for (const world of [
+      { x: Number.NaN, y: 150 },
+      { x: 150, y: Number.POSITIVE_INFINITY },
+      { x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_INFINITY },
+    ]) {
+      store.moveDrag(world);
+    }
+    store.endDrag();
+
+    const after = useEditorStore.getState().track;
+    for (const piece of after.pieces) {
+      if (!piece.free) continue;
+      expect(Number.isFinite(piece.free.x)).toBe(true);
+      expect(Number.isFinite(piece.free.y)).toBe(true);
+      expect(Number.isFinite(piece.free.heading)).toBe(true);
+    }
+    expect(useEditorStore.getState().drag).toBeNull();
   });
 });
 
@@ -162,6 +260,36 @@ describe("多选与撤销", () => {
     expect(indices.length).toBeLessThan(3);
     expect(Math.max(...indices)).toBeLessThan(useEditorStore.getState().track.pieces.length);
   });
+
+  it("撤销模块改动后保留仍存在的多选模块", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.toggleSelected(uids[3]!);
+    expect(store.selectedIndices()).toEqual([1, 3]);
+
+    useEditorStore.getState().rotateSelected(15);
+    useEditorStore.getState().undo();
+
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 3]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[3]);
+  });
+
+  it("撤销删除后恢复原选中模块", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[2]!);
+    store.toggleSelected(uids[1]!);
+    expect(store.selectedIndices()).toEqual([1, 2]);
+
+    store.removeSelected();
+    expect(useEditorStore.getState().track.pieces).toHaveLength(2);
+    useEditorStore.getState().undo();
+
+    expect(useEditorStore.getState().track.pieces).toHaveLength(4);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[2]);
+  });
 });
 
 describe("框选", () => {
@@ -174,6 +302,29 @@ describe("框选", () => {
     const indices = useEditorStore.getState().selectedIndices();
     expect(indices.length).toBeGreaterThanOrEqual(2);
     expect(indices[0]).toBe(0);
+  });
+
+  it("从右下往左上拖出的负尺寸框选与正向框选结果一致", () => {
+    const store = useEditorStore.getState();
+    const track = store.track;
+    const bounds = buildLayout(track).pieces.map((piece) => piece.bounds);
+    const minX = Math.min(...bounds.map((bound) => bound.minX));
+    const maxX = Math.max(...bounds.map((bound) => bound.maxX));
+    const minY = Math.min(...bounds.map((bound) => bound.minY));
+    const maxY = Math.max(...bounds.map((bound) => bound.maxY));
+    const margin = 2;
+    const forward = { x: minX - margin, y: minY - margin, w: maxX - minX + margin * 2, h: maxY - minY + margin * 2 };
+    store.selectBox(forward);
+    const expected = useEditorStore.getState().selectedIndices();
+    expect(expected.length).toBeGreaterThan(0);
+
+    store.selectBox({
+      x: forward.x + forward.w,
+      y: forward.y + forward.h,
+      w: -forward.w,
+      h: -forward.h,
+    });
+    expect(useEditorStore.getState().selectedIndices()).toEqual(expected);
   });
 
   it("框选空白区域清空选区", () => {
@@ -525,6 +676,17 @@ describe("全选、轻推与复制", () => {
     expect(useEditorStore.getState().selectedUid).toBe(uids[3]);
     useEditorStore.getState().selectRelative(-10);
     expect(useEditorStore.getState().selectedUid).toBe(uids[0]);
+  });
+
+  it("离散多选后方向切换从当前主选中模块开始", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.toggleSelected(uids[3]!);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[3]);
+
+    store.selectRelative(-1);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[2]);
   });
 
   it("非有限的选区下标与步长被钳制，不会取到越界零件", () => {

@@ -38,13 +38,37 @@ describe("Canvas 自由视角", () => {
     expect(viewport.y).toBe(150);
   });
 
+  it("非法指针坐标不会把 NaN 写进缩放视口", () => {
+    const out = { x: 0, y: 0 };
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(zoomCanvasViewport(800, 600, 1, 2, { x: 0, y: 0 }, { x: bad, y: bad }, out)).toEqual({ x: 0, y: 0 });
+    }
+  });
+
   it("拖动平移在夹紧边界内生效", () => {
     expect(panCanvasViewport(800, 600, 2, { x: 0, y: 0 }, 100, -50)).toEqual({ x: 100, y: -50 });
+  });
+
+  it("画布尺寸非法时视口归零而非产生 NaN", () => {
+    for (const size of [Number.NaN, Number.POSITIVE_INFINITY, -100]) {
+      expect(clampCanvasViewport(size, size, 2, { x: 100, y: -100 })).toEqual({ x: 0, y: 0 });
+      expect(clampCanvasViewport(size, 600, 2, { x: 100, y: -100 })).toEqual({ x: 0, y: -100 });
+      expect(clampCanvasViewport(800, size, 2, { x: 100, y: -100 })).toEqual({ x: 100, y: 0 });
+      expect(panCanvasViewport(size, size, 2, { x: 0, y: 0 }, 10, 10)).toEqual({ x: 0, y: 0 });
+    }
   });
 
   it("旋转角度归一化，重置视角回到固定画法默认值", () => {
     expect(normalizeCanvasYaw(-Math.PI / 2)).toBeCloseTo((3 * Math.PI) / 2, 6);
     expect(createCanvasFreeView()).toEqual({ yaw: Math.PI / 5, zoom: 1, viewport: { x: 0, y: 0 } });
+  });
+
+  it("旋转角度归一化为 +0，避免 -0 污染视角状态", () => {
+    for (const yaw of [0, -0, -Math.PI * 2, Math.PI * 2]) {
+      const normalized = normalizeCanvasYaw(yaw);
+      expect(Object.is(normalized, -0)).toBe(false);
+      expect(JSON.stringify({ yaw: normalized })).toBe('{"yaw":0}');
+    }
   });
 
   it("拖动旋转灵敏度约为每像素 0.23 度", () => {
@@ -63,5 +87,36 @@ describe("Canvas 自由视角", () => {
     expect(updatePointerRecord(record, 25, 12)).toEqual({ dx: 15, dy: -8 });
     expect(record).toEqual({ x: 25, y: 12 });
     expect(updatePointerRecord(record, 25, 12)).toEqual({ dx: 0, dy: 0 });
+  });
+
+  it("非有限指针坐标不会污染指针记录与后续位移", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const record = { x: 10, y: 20 };
+      expect(updatePointerRecord(record, bad, 30)).toEqual({ dx: 0, dy: 10 });
+      expect(record).toEqual({ x: 10, y: 30 });
+      expect(updatePointerRecord(record, 14, bad)).toEqual({ dx: 4, dy: 0 });
+      expect(record).toEqual({ x: 14, y: 30 });
+    }
+  });
+
+  it("损坏的视口容器按零视口处理而不抛错", () => {
+    for (const bad of [null, undefined, 42]) {
+      expect(() => clampCanvasViewport(800, 600, 2, bad as never)).not.toThrow();
+      expect(clampCanvasViewport(800, 600, 2, bad as never)).toEqual({ x: 0, y: 0 });
+      expect(() => panCanvasViewport(800, 600, 2, bad as never, 10, 10)).not.toThrow();
+      expect(panCanvasViewport(800, 600, 2, bad as never, 10, 10)).toEqual({ x: 10, y: 10 });
+      expect(() => zoomCanvasViewport(800, 600, 1, 2, bad as never, { x: 100, y: 100 })).not.toThrow();
+    }
+  });
+
+  it("损坏的指针记录不会把 NaN 写进位移", () => {
+    for (const bad of [null, undefined, 42]) {
+      expect(() => updatePointerRecord(bad as never, 25, 12)).not.toThrow();
+      const delta = updatePointerRecord(bad as never, 25, 12);
+      expect(Number.isFinite(delta.dx) && Number.isFinite(delta.dy)).toBe(true);
+    }
+    const record = { x: Number.NaN, y: 20 };
+    expect(updatePointerRecord(record, 25, 12)).toEqual({ dx: 25, dy: -8 });
+    expect(record).toEqual({ x: 25, y: 12 });
   });
 });

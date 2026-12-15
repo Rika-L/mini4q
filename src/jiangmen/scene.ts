@@ -7,7 +7,7 @@ import type { KLLayout, KLVisualScene } from "./types";
 import { catalog } from "./catalog";
 import { mix, surfaceColor, type SurfaceShape } from "./colors";
 import { rampVisualFor } from "./ramp-visual";
-import { ROAD_PRINT_LABELS, roadPrintFaces } from "./road-print";
+import { roadPrintLabelsFor, roadPrintFaces } from "./road-print";
 import {
   angleFamilyFromCatalogId,
   angleSlopeCatalogId,
@@ -87,10 +87,24 @@ export interface SceneOptions {
 
 /** 连续同类弯道标注：连续同类弯道只保留一节标注 */
 export function difficultyLabelModules(layout: any, defs: Record<string, any> = catalog) {
-  const candidates: Module[] = (layout.modules || []).filter((module: Module) => defs[module.catalogId]?.category === "难点" && defs[module.catalogId]?.label);
-  const byId = new Map<string, Module>(candidates.map((module: Module) => [module.id, module]));
-  const adjacency = new Map<string, string[]>(candidates.map((module: Module) => [module.id, [] as string[]]));
-  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
+  const candidates: Module[] = [];
+  const byId = new Map<string, Module>();
+  const adjacency = new Map<string, string[]>();
+  // 场景模块与连接可能来自损坏的导入数据；非数组按空处理，空项直接跳过。
+  const modules = (Array.isArray(layout.modules) ? layout.modules : []) as Module[];
+  for (let moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
+    const module = modules[moduleIndex]!;
+    if (!module || typeof module !== "object") continue;
+    const def = defs[module.catalogId];
+    if (def?.category !== "难点" || !def.label) continue;
+    candidates.push(module);
+    byId.set(module.id, module);
+    adjacency.set(module.id, []);
+  }
+  const connections = Array.isArray(layout.connections) ? layout.connections : [];
+  for (let connectionIndex = 0; connectionIndex < connections.length; connectionIndex++) {
+    const connection = connections[connectionIndex]!;
+    if (!connection || typeof connection !== "object" || !connection.connected) continue;
     const first = byId.get(connection.from);
     const second = byId.get(connection.to);
     if (!first || !second || first.catalogId !== second.catalogId || !isAngleCurveCatalogId(first.catalogId)) continue;
@@ -115,22 +129,58 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
   return candidates.filter((module: Module) => !duplicates.has(module.id));
 }
 
+/** 网格必须两侧成对、点坐标有限，才不会在后续几何与颜色插值里生成 NaN 或抛错。 */
+function hasValidMeshPoints(mesh: Mesh): boolean {
+  if (!mesh || typeof mesh !== "object") return false;
+  const left = mesh.left;
+  const right = mesh.right;
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length < 2 || left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index++) {
+    const from = left[index];
+    const to = right[index];
+    if (!from || !to || typeof from !== "object" || typeof to !== "object") return false;
+    if (!Number.isFinite(from.x) || !Number.isFinite(from.y) || !Number.isFinite(from.z)) return false;
+    if (!Number.isFinite(to.x) || !Number.isFinite(to.y) || !Number.isFinite(to.z)) return false;
+  }
+  return true;
+}
+
 /** 把求解结果转成可绘制的场景数据 */
 export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, options: SceneOptions = {}): KLVisualScene {
   const moduleDefs = _catalog;
   const visual = prepareVisualLayout(layout);
   const moduleById = new Map<string, Module>(visual.modules.map((module: Module) => [module.id, module]));
 
-  const unmodeled = new Set(layout.unmodeledElevation || []);
-  const unmodeledIndex = layout.modules.findIndex((module) => unmodeled.has(module.id));
-  const drawn = new Set(
-    layout.modules.slice(0, unmodeledIndex < 0 ? undefined : unmodeledIndex).map((module) => module.id),
-  );
-  const solidMeshes = visual.meshes.filter((mesh: Mesh) => drawn.has(mesh.moduleId));
-  const connectedConnections = (layout.connections || []).filter((connection: any) => connection.connected);
+  // 未建模高度列表可能来自损坏的导入数据；非可迭代值传给 Set 会抛 TypeError
+  // 中断整个场景构建，按没有未建模段处理。
+  const rawUnmodeled = layout.unmodeledElevation;
+  const unmodeled = new Set(Array.isArray(rawUnmodeled) ? rawUnmodeled : []);
+  let unmodeledIndex = -1;
+  for (let index = 0; index < layout.modules.length; index++) {
+    if (unmodeled.has(layout.modules[index]!.id)) {
+      unmodeledIndex = index;
+      break;
+    }
+  }
+  const drawn = new Set<string>();
+  const drawnCount = unmodeledIndex < 0 ? layout.modules.length : unmodeledIndex;
+  for (let index = 0; index < drawnCount; index++) drawn.add(layout.modules[index]!.id);
+  const solidMeshes: Mesh[] = [];
+  const connectedConnections: any[] = [];
+  const allConnections = layout.connections || [];
+  for (let connectionIndex = 0; connectionIndex < allConnections.length; connectionIndex++) {
+    const connection = allConnections[connectionIndex]!;
+    if (connection.connected) connectedConnections.push(connection);
+  }
   const solidMeshesByModule = new Map<string, Mesh[]>();
   const meshesByModuleSortedCache = new Map<string, Mesh[]>();
-  for (const mesh of solidMeshes) {
+  for (let meshIndex = 0; meshIndex < visual.meshes.length; meshIndex++) {
+    const mesh = visual.meshes[meshIndex]!;
+    if (!drawn.has(mesh.moduleId)) continue;
+    // 导入赛道的网格点可能缺失或为畸形坐标；这类网格会在包围盒、墙面与
+    // 颜色插值等多处生成 NaN 或抛 TypeError，整条网格降级跳过以保住场景。
+    if (!hasValidMeshPoints(mesh)) continue;
+    solidMeshes.push(mesh);
     const bucket = solidMeshesByModule.get(mesh.moduleId);
     if (bucket) bucket.push(mesh);
     else solidMeshesByModule.set(mesh.moduleId, [mesh]);
@@ -148,17 +198,25 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const extents = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: 0, maxZ: 0 };
   let hasGeometryPoint = false;
   const includeExtentPoint = (point: Point) => {
+    // 网格点可能来自损坏的导入赛道；非对象或非有限坐标会让 Math.min/max
+    // 污染出 NaN 包围盒，甚至读 null.x 抛错中断整个场景构建。
+    if (!point || typeof point !== "object"
+      || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
     hasGeometryPoint = true;
     extents.minX = Math.min(extents.minX, point.x);
     extents.maxX = Math.max(extents.maxX, point.x);
     extents.minY = Math.min(extents.minY, point.y);
     extents.maxY = Math.max(extents.maxY, point.y);
-    extents.minZ = Math.min(extents.minZ, point.z || 0);
-    extents.maxZ = Math.max(extents.maxZ, point.z || 0);
+    const z = Number.isFinite(point.z) ? point.z : 0;
+    extents.minZ = Math.min(extents.minZ, z);
+    extents.maxZ = Math.max(extents.maxZ, z);
   };
-  for (const mesh of solidMeshes) {
-    for (const point of mesh.left) includeExtentPoint(point);
-    for (const point of mesh.right) includeExtentPoint(point);
+  for (let meshIndex = 0; meshIndex < solidMeshes.length; meshIndex++) {
+    const mesh = solidMeshes[meshIndex]!;
+    const left = Array.isArray(mesh.left) ? mesh.left : [];
+    const right = Array.isArray(mesh.right) ? mesh.right : [];
+    for (let pointIndex = 0; pointIndex < left.length; pointIndex++) includeExtentPoint(left[pointIndex]!);
+    for (let pointIndex = 0; pointIndex < right.length; pointIndex++) includeExtentPoint(right[pointIndex]!);
   }
   if (!hasGeometryPoint) {
     includeExtentPoint({ x: -40, y: -40, z: 0 });
@@ -694,10 +752,15 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  for (const module of visual.modules) {
-    if (!drawn.has(module.id) || !ROAD_PRINT_LABELS[module.catalogId]) continue;
-    const meshes = meshesByModuleSorted(module.id);
-    roadPrints.push(...roadPrintFaces(module.catalogId, meshes, "3d").map((face) => ({ ...face, moduleId: module.id })));
+  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
+    const piece = visual.modules[pieceIndex]!;
+    if (!drawn.has(piece.id) || !roadPrintLabelsFor(piece.catalogId)) continue;
+    const meshes = meshesByModuleSorted(piece.id);
+    const printFaces = roadPrintFaces(piece.catalogId, meshes, "3d");
+    for (let faceIndex = 0; faceIndex < printFaces.length; faceIndex++) {
+      const face = printFaces[faceIndex]!;
+      roadPrints.push({ ...face, moduleId: piece.id });
+    }
   }
 
   const labelIds = new Set(difficultyLabelModules(layout, moduleDefs).map((module: Module) => module.id));

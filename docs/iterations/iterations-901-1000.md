@@ -1,0 +1,100 @@
+- [x] S901. 仿真时间容忍损坏的恢复状态：恢复状态中的 NaN/Infinity/负仿真时间永久污染计时器，下一次有效步进以 0 为基准恢复；补 1 项测试、state 172 项测试与 tsc 通过。
+- [x] S902. 等轴测取景与多边形跳过损坏点：fitProjection/appendProjectedPolygon 遇 null 点数组或空点项抛 TypeError 中断绘制；非数组按空、损坏项跳过并过滤非有限坐标，补 2 项测试、render3d 与 sim3d 378 项测试及 tsc 通过。
+- [x] S903. 路面取色容忍损坏的形状容器：surfaceColor 对 null/基本类型形状读 heightColor 或用其作 WeakMap 键抛 TypeError 中断场景构建；非对象归一到共享空形状并按默认色降级，补 1 项测试、jiangmen 1524 项测试与 tsc 通过。
+- [x] S904. 导出图注字号容忍非有限测量宽度：fitCaptionFont 遇 measureText 返回 NaN 时比较恒为 false 把字号误压到 14px；非有限测量按无需缩放处理，补 1 项测试、render2d 98 项与组件 201 项测试及 tsc 通过。
+- [x] S905. 新建赛道容忍畸形时间参数：createTrack 对非 Date 的 now 读 getTime 抛 TypeError；仅接受有效 Date 实例，其余回退当前时间，补 1 项测试、core 2169 项测试与 tsc 通过。
+- [x] S906. 选中配色容忍损坏的拱形与多选容器：shouldFlattenSelectionColor 遇 null 拱形集合抛 TypeError、字符串多选逐字符误判选中；非 Set 按空集合、非数组按空列表处理，补 2 项测试、render3d 与 sim3d 380 项测试及 tsc 通过。
+- [x] S907. 路印生成校验车道网格采样长度：roadPrintFaces 遇到点数不足的车道网格时插值读 undefined 抛 TypeError 中断场景构建；逐车道校验 left/right 长度与有限坐标后安全跳过，补 1 项测试、jiangmen 1525 项测试与 tsc 通过。
+- [x] S908. 取景容忍缺失或非对象包围盒：fitCamera 读空 bounds 的 minX 抛 TypeError 中断画布取景；非对象包围盒回退原点与钳制比例，补 1 项测试、render2d 99 项与组件 201 项测试及 tsc 通过。
+- [x] S909. 刷新布局清除非有限自由坐标：rebuildLayout 把 NaN/Infinity 自由坐标继续写回赛道，现归零后再做精度规整，补 1 项测试、state 173 项测试与 tsc 通过。
+- [x] S910. 缩略图绘制容忍畸形场景对象：drawVisualIsometric 遇 null/基本类型 scene 作为 WeakMap 键或几何构建抛 TypeError；非对象直接返回 false 且不触碰画布，补 1 项测试、render3d 与 sim3d 381 项测试及 tsc 通过。
+- [x] S911. 包围盒相交判断忽略损坏多边形点：boxIntersectsPolygon 对 null/非对象/非有限顶点读 x/y 抛 TypeError 或污染相交判断；过滤无效点后不足三点按不相交处理，补 1 项测试、jiangmen 1526 项测试与 tsc 通过。
+- [x] S912. 赛道搜索容忍损坏的列表与查询容器：filterSavedTracks 对非数组列表/非字符串查询读 filter/trim 抛 TypeError 崩溃面板；按空结果/空查询处理，补 1 项测试、组件 202 项与 render2d 99 项测试及 tsc 通过。
+- [x] S913. 仿真标量设置器忽略畸形值：setPlaying/setBraking/setCameraMode 接受畸形外部值污染状态；严格校验布尔与合法相机模式后忽略非法输入，补 1 项测试、state 174 项测试与 tsc 通过。
+- [x] S914. 路面取色容忍损坏的模块定义：roadColor 遇 null 或缺 id/height 的 def 读字段抛 TypeError 中断赛道几何构建；非字符串 id 按普通模块、缺 height 按平路取色，补 1 项测试、render3d 与 sim3d 382 项测试及 tsc 通过。
+- [x] S915. 交叉区检测容忍损坏网格点容器：findCrossingZones 对缺 left/right 数组的网格读 length 抛 TypeError；逐网格校验点容器并跳过坏项，补 1 项测试、jiangmen 1528 项测试与 tsc 通过。
+- [x] S916. 速度曲线导出文件名容忍损坏赛道名：speedCsvFileName 把非字符串赛道名交给 safeFileName 的 replace 抛 TypeError 中断 CSV 导出；非字符串回退空名，补 1 项测试、组件 203 项与 render2d 99 项测试及 tsc 通过。
+- [x] S917. 下载链接容忍畸形地址与文件名：downloadDataUrl/downloadBlob 把非字符串地址/文件名写入 DOM 属性污染链接状态；统一降级为空字符串，补 1 项测试、lib 78 项测试与 tsc 通过。
+- [x] S918. 跟随相机容忍损坏的调参容器：stepFollowCameraYaw 显式传入 null/非对象 options 时读字段抛 TypeError；非对象按空对象处理并保留逐字段默认值守卫，补 1 项测试、render3d 与 sim3d 383 项测试及 tsc 通过。
+- [x] S919. 难点标注去重容忍损坏模块与连接：difficultyLabelModules 对 null 连接项读 connected 抛 TypeError；非数组模块/连接按空、空项跳过，补 1 项测试、jiangmen 1530 项测试与 tsc 通过。
+- [x] S920. 文本截断容忍非字符串文案：truncateToWidth 把非字符串文案交给 stripLoneSurrogates 的 replace 抛 TypeError 中断图片导出；非字符串回退空串，补 1 项测试、render2d 100 项与组件 203 项测试及 tsc 通过。
+- [x] S921. 文件名与日期工具容忍非字符串输入：stripLoneSurrogates/sanitizeTrackName/safeFileName/localDateTimeParts 遇 null/数字输入抛 TypeError；统一降级为空串/默认名/null，补 1 项测试、lib 79 项测试与 tsc 通过。
+- [x] S922. 路面跟随速度容忍损坏的路面对象：surfaceFollowRate 遇 null/非对象 surface 读 slope 抛 TypeError 中断物理跟随；非对象按零坡度返回 0，补 1 项测试、render3d 与 sim3d 384 项测试及 tsc 通过。
+- [x] S923. 坐标变换容忍缺失的点与画布容器：worldToScreen/screenToWorld/zoomCamera 对非对象点或画布读 x/y/width/height 抛 TypeError；按有限回退处理，补 1 项测试、render2d 101 项与组件 203 项测试及 tsc 通过。
+- [x] S924. 迭代记录与文件列表容忍畸形输入：sortIterationFiles/latestIterationId 遇 null 或畸形元素读 id 抛 TypeError；过滤非法输入并返回安全结果，补 2 项测试、lib 81 项测试与 tsc 通过。
+- [x] S925. 零件缩略图容忍畸形布局对象：drawPieceIsometric 遇 null/非对象或缺 pieces 的 layout 作 WeakMap 键或构建面抛 TypeError；先校验对象与 pieces 数组，非法输入返回 false 且不触碰画布，补 1 项测试、render3d 与 sim3d 385 项测试及 tsc 通过。
+- [x] S926. A/B 标注文字容忍损坏模块与连接：difficultyLabelText 对 null 模块/连接读 id/connected 抛 TypeError；非数组容器按空、空项跳过，补 1 项测试、jiangmen 1531 项测试与 tsc 通过。
+- [x] S927. 模拟器快捷键容忍损坏的按键与修饰键：resolveSimulatorAction 对非字符串键调 toLowerCase 或读 null 修饰键抛 TypeError；非法键忽略、非对象修饰键按无修饰处理，补 1 项测试、组件 204 项与 render2d 101 项测试及 tsc 通过。
+- [x] S928. 单块拖拽预览固定选区下游模块：trackWithDrag 单块分支遗漏 drag.followers 使预览与松手落盘不一致；预览同样固定下游位姿，补 1 项测试、state 175 项测试与 tsc 通过。
+- [x] S929. 马达动力忽略非有限调参：motorForce 遇 maxSpeed/engineForce/stallForce 非有限时算出 NaN 动力污染整车步进；非有限字段回退默认物理参数，补 1 项测试、render3d 与 sim3d 386 项测试及 tsc 通过。
+- [x] S930. 路面取色容忍畸形着色回调：surfaceColor 对 truthy 非函数 project 直接调用抛 TypeError 中断场景构建；非函数按未注入走默认取色，补 1 项测试、jiangmen 1532 项测试与 tsc 通过。
+- [x] S931. 分享能力探测容忍畸形 navigator：canShareFiles 对 null/非对象容器读 share/canShare 抛 TypeError 中断图片保存；非对象按不支持分享返回 false，补 1 项测试、组件 205 项与 render2d 101 项测试及 tsc 通过。
+- [x] S932. 框选容忍反向拖拽的负尺寸矩形：selectBoxWithMode 对右下往左上拖出的负宽高直接比较，命中不到任何模块；先归一化选区坐标，补 1 项测试、state 176 项测试与 tsc 通过。
+- [x] S933. 家族色取色防御损坏的 tone：roadColor 家族色模式直接索引 TONE_FILL，损坏 tone 返回 undefined 或原型链函数污染路面颜色；own-property 校验后非法值回退 base 色，补 1 项测试、render3d 与 sim3d 387 项测试及 tsc 通过。
+- [x] S934. 换道器视觉忽略畸形宽度与间距：crossoverLanePaths/crossoverSurfaces 对非有限或负数 width/spacing 生成 NaN 坐标；回退默认尺寸并保持缓存键稳定，补 1 项测试、jiangmen 1533 项测试与 tsc 通过。
+- [x] S935. 零件库筛选容忍损坏的搜索词与索引：groupPiecesByCategory 对非字符串搜索词直接 trim、非数组目录/非 Map 索引直接读取抛 TypeError；统一安全降级，补 1 项测试、组件与 render2d 307 项测试及 tsc 通过。
+- [x] S936. 反接高度计算容忍损坏的高度剖面容器：reverseHeightAt/heightDelta/entryZFromExit 与采样循环直接读 def.height.kind 抛 TypeError，且反接平坦剖面产生 -0；统一容器守卫并规范化正零，补 1 项测试、单文件 24 项、core+state 2346 项测试与 tsc 通过。
+- [x] S937. 视觉几何构建容忍空项与畸形数组条目：buildVisualGeometry/buildVisualHighlight 直接解引用 scene 中 null 面/线/支撑抛 TypeError；遍历时跳过非对象项并校验 points 数组，补 2 项测试、render3d 与 sim3d 389 项测试及 tsc 通过。
+- [x] S938. 高度文案容忍缺失的高度定义：heightLabel 对 null/非对象或未知 kind 的 def.height 直接读 h.kind 抛 TypeError 中断零件库与详情面板渲染；统一按「自定义起伏」降级，补 1 项测试、lib 82 项、storage 18 项测试与 tsc 通过。
+- [x] S939. 求解器容忍损坏的端口定义：solveTrackLayoutTS 未校验自定义定义的 inlet/outlet，空端口抛 TypeError、非有限坐标/朝向污染布局；端口校验失败按不支持模块降级，补 1 项测试、jiangmen 1534 项测试与 tsc 通过。
+- [x] S940. 难点标注忽略非字符串文本：layoutLabels 未校验文本字段，损坏的非字符串文本让测宽回调抛 TypeError 并污染 fillText；非字符串标签跳过，补 1 项测试、组件与 render2d 308 项测试及 tsc 通过。
+- [x] S941. 动力学时间步忽略非有限值：stepDynamics 未校验 dt，NaN/±Infinity 让制动上限、速度积分与摩擦圆输出全部非有限；非有限步长按零时长处理，补 3 项测试、render3d 与 sim3d 392 项测试及 tsc 通过。
+- [x] S942. 采样时忽略非有限的固定横坡：samplePiece 把 NaN/Infinity 数值横坡当固定横坡写入采样点使 roll 非有限且与 exit 不一致；仅有限数值走固定路径、非法值交给 rollAt 降级，补 1 项测试、单文件 25 项、core+state 2347 项测试与 tsc 通过。
+- [x] S943. 尺寸文案容忍缺失的尺寸容器：sizeLabel 对 null/非对象的 def.size 直接解构抛 TypeError 中断零件库与详情面板渲染；统一按占位符降级，补 1 项测试、lib 83 项测试与 tsc 通过。
+- [x] S944. 视觉拾取忽略损坏的中心线点：pickGeometry 对 null/非有限点直接读 x/y 抛 TypeError 或产生 NaN 坐标；过滤损坏点并保留其余有效轮廓，补 1 项测试、组件与 render2d 309 项测试及 tsc 通过。
+- [x] S945. 拾取容忍损坏的模块包围盒：pickPiece 对 null/非有限 bounds 读 minX 抛 TypeError；包围盒无效时跳过粗筛仍按轮廓精确拾取，补 1 项测试、单文件 12 项、core+state 2348 项测试与 tsc 通过。
+- [x] S946. 交互简化容忍空面项：createInteractiveLod 超限路径直接读 face.type，null/非对象项抛 TypeError；分类前过滤畸形项且全有效时保留原数组引用，补 1 项测试、render3d 与 sim3d 393 项测试及 tsc 通过。
+- [x] S947. 赛道排序跳过损坏的列表条目：sortByNewest 对 null/基本类型条目读 updatedAt 抛 TypeError 中断整个赛道列表；先过滤非对象项再解析时间，补 1 项测试、storage 19 项测试与 tsc 通过。
+- [x] S948. 平面几何忽略损坏的边界容器：getPlanPieceGeometry 遍历 centerline/boundaries 时未校验容器，损坏边界项抛 TypeError；跳过非数组项并保留其余有效几何，补 1 项测试、组件与 render2d 310 项测试及 tsc 通过。
+- [x] S949. 选区读取容忍损坏的非数组 extra：持久化选区里的非数组 extra 在 toggleSelected/selectedIndices/beginDrag/dropMissingSelection 调用 filter/includes 抛 TypeError；统一数组校验后降级为空，补 2 项测试、单文件 39 项、core+state 2350 项测试与 tsc 通过。
+- [x] S950. 碰撞查询忽略非有限坐标：CollisionWorld.near 用非有限 x/z 算网格区间使 cz++ 永不推进卡死物理线程，sampleGround 非有限查询点产出 NaN 分数；两者对非有限输入直接返回空集/null，补 4 项测试、render3d 与 sim3d 397 项测试及 tsc 通过。
+- [x] S951. 复制文本容忍畸形 navigator：copyText 仅判断 typeof navigator !== undefined，navigator 为 null/非对象时读 clipboard 抛 TypeError；先做对象守卫再探测 Clipboard API，补 1 项测试、lib 84 项测试与 tsc 通过。
+- [x] S952. 速度汇总容忍损坏的采样容器：HUD 把持久化的非数组 speedHistory 传给 peakSpeed/windowAverage 等抛 TypeError；四个汇总函数按空窗口处理，补 2 项测试、组件与 render2d 312 项测试及 tsc 通过。
+- [x] S953. 拖拽忽略非有限指针坐标：moveDrag 未校验 world.x/y，非有限值让整组拖拽位姿与落盘赛道变 NaN/Infinity；拖拽入口忽略非有限坐标帧，补 1 项测试、单文件 40 项、core+state 2351 项测试与 tsc 通过。
+- [x] S954. 视觉几何容忍畸形地面与支撑容器：buildVisualGeometry 对 ground/supports 只用 || []，非数组容器索引访问抛 TypeError；改用 Array.isArray 校验按空处理，补 2 项测试、render3d 与 sim3d 399 项测试及 tsc 通过。
+- [x] S955. 赛道记录转摘要跳过损坏行：LocalTrackRepository.list 直接解引用 IndexedDB 行，null/缺字段行抛 TypeError 击垮赛道列表；提取 toTrackMeta 校验字段并跳过坏行，补 1 项测试、storage 20 项测试与 tsc 通过。
+- [x] S956. 草稿恢复容忍损坏的模块项：hasDraftChanges 的 samePiece 直接读 uid，草稿里 null/基本类型模块抛 TypeError 中断恢复；坏项按有差异处理，补 1 项测试、组件与 render2d 313 项测试及 tsc 通过。
+- [x] S957. 校验容忍损坏的闭合接合表：validateLayout 直接遍历 joinedPairs，空表/非成对表项让重叠与横坡校验抛 TypeError；入口净化为合法整数对，补 1 项测试、单文件 31 项、core+state 2352 项测试与 tsc 通过。
+- [x] S958. 选中高亮容忍畸形 uid 容器：buildVisualHighlight 直接读 uids.length 与下标，非数组容器抛 TypeError；Array.isArray 校验按空处理，补 1 项测试、render3d 与 sim3d 400 项测试及 tsc 通过。
+- [x] S959. 容量格式化进位到 1024 时提升单位：formatBytes 对 1048575 B 显示「1024.0 KB」、1073741823 B 显示「1024.0 MB」等进位边界文案；按一位小数舍入后的值选单位，进位到 1024 时提升一级，补 1 项测试、storage 21 项测试与 tsc 通过。
+- [x] S960. 零件缩略图容忍损坏的横坡定义：BankMark 直接读 roll.from/to，null 或畸形值抛 TypeError 或产生 NaN SVG 坐标；非对象按水平路面降级并过滤非有限角度，补 1 项测试、组件与 render2d 314 项测试及 tsc 通过。
+- [x] S961. 自动对齐容忍损坏的自由位姿：autoAlignTrack 的 pieceSignature 直接对 free.x/y/heading 调 toFixed，畸形自由位姿抛 TypeError；校验容器与非有限坐标后再量化，补 1 项测试、单文件 21 项、core+state 2353 项测试与 tsc 通过。
+- [x] S962. 碰撞世界容忍畸形面容器：CollisionWorld 构造用 scene.faces ?? []，非数组容器索引访问抛 TypeError；改用 Array.isArray 按空列表处理，补 1 项测试、render3d 与 sim3d 401 项测试及 tsc 通过。
+- [x] S963. 迭代文件排序容忍溢出编号：sortIterationFiles 的超长编号前缀解析成 Infinity 使该文件永远沉底；非法数值回退起始编号 0，补 1 项测试、lib 85 项测试与 tsc 通过。
+- [x] S964. 图鉴筛选容忍损坏的搜索词：filterGalleryDefs/countGalleryFilters 对非字符串搜索词直接 trim 抛 TypeError 中断图鉴页；非字符串按空查询处理，补 1 项测试、组件与 render2d 315 项测试及 tsc 通过。
+- [x] S965. 编辑补丁忽略非有限的自由位姿：updatePiece/updatePieces 的 sanitizePatch 只校验 turn，畸形/非有限 free 补丁写入 NaN/Infinity；丢弃非法 free 并保留 null 清除语义，补 1 项测试、单文件 55 项、core+state 2354 项测试与 tsc 通过。
+- [x] S966. 出生点选择容忍畸形面容器：startPoseForLane 用 scene.faces ?? []，非数组容器索引访问抛 TypeError 并连带 VehicleSimulation 构造失败；改用 Array.isArray 按空列表处理，补 1 项测试、render3d 与 sim3d 402 项测试及 tsc 通过。
+- [x] S967. 内存仓储忽略损坏的赛道条目：MemoryTrackRepository.save 对 null/缺 id 赛道直接写入 Map 抛 TypeError 并污染列表；无效条目忽略，补 1 项测试、storage 22 项测试与 tsc 通过。
+- [x] S968. 兼容缩略图容忍损坏的配色与高度定义：FallbackGlyph 直接索引 TONE_FILL 并读 def.height.kind，畸形 tone/height 输出 undefined 样式或抛 TypeError；原型链安全的配色回退并跳过无效高度，补 1 项测试、组件与 render2d 316 项测试及 tsc 通过。
+- [x] S969. 多选 uid 汇总跳过损坏模块项：extraSelectedUids 直接读 pieces[index].uid，草稿/导入数据里的空项或非对象模块抛 TypeError 中断画布高亮；跳过无效项与非字符串 uid，补 1 项测试、单文件 11 项、core+state 2355 项测试与 tsc 通过。
+- [x] S970. 走廊引导忽略非有限前瞻距离：CorridorGuide.targetAhead 未校验 lookahead，NaN/±Infinity 让插值比例与外推距离变成非有限转向目标；非有限/负值回退默认 1.1，补 3 项测试、render3d 与 sim3d 405 项测试及 tsc 通过。
+- [x] S971. 兜底标签收缩到可用区域内：难点标注在所有候选方向被挡且标签比可用区域宽时越出右/下边界；先按可用区域收缩兜底矩形再钳制，补 1 项测试、组件与 render2d 317 项测试及 tsc 通过。
+- [x] S972. 布局容忍损坏的模块项：buildLayout 直接读 track.pieces[i].defId，草稿/导入的空项或原始值抛 TypeError 中断求解；非法项归一为最小合法模块走未知零件降级，补 1 项测试、单文件 25 项、core+state 2356 项测试与 tsc 通过。
+- [x] S973. 动力学容忍损坏的路面帧：stepDynamics 直接读 input.surface.normal.y，非对象 surface 或畸形 normal 抛 TypeError；校验容器后按平地帧处理，补 1 项测试、render3d 与 sim3d 406 项测试及 tsc 通过。
+- [x] S974. 兼容缩略图容忍损坏的弯道角度：bandPath 对非有限/越界 arc 角度生成 NaN SVG 坐标；角度钳制到 0～180，补 1 项测试、组件与 render2d 318 项测试及 tsc 通过。
+- [x] S975. 车道拆分容忍损坏的采样容器：splitLaneSurfaces 未校验 samples 与边线数组，损坏缓存/导入数据读 centerline.length 抛 TypeError；按无车道面降级，补 1 项测试、单文件 26 项、core+state 2357 项测试与 tsc 通过。
+- [x] S976. 表面帧容忍畸形法线：surfaceFrame 未校验 normal 容器，非对象或畸形输入抛 TypeError 或写 NaN 坡度；按平地法线回退，补 1 项测试、render3d 与 sim3d 407 项测试及 tsc 通过。
+- [x] S977. 剖面高度文案取整到整数毫米：formatProfileHeightMm 保留小数毫米使图鉴剖面文案与整数口径不一致；钳制后四舍五入，补 1 项测试、组件与 render2d 319 项测试及 tsc 通过。
+- [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
+- [x] S979. 姿态四元数容忍畸形状态：stateQuaternion 直接读 state.yaw/pitch/roll，畸形状态容器抛 TypeError；非对象状态回退单位四元数，补 1 项测试、render3d 与 sim3d 409 项测试及 tsc 通过。
+- [x] S980. 当前迭代号忽略溢出编号：latestIterationId 把超长 S 编号解析成 Infinity 使进度页显示畸形迭代号；只接受安全整数编号，补 1 项测试、lib 86 项测试与 tsc 通过。
+- [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
+- [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
+- [x] S981. 画布卸载时释放已捕获指针：多指切换未触发 pointerup/cancel 时，浏览器隐式捕获把后续事件错误投递给已卸载画布；卸载清理遍历释放全部捕获指针并清空指针表，补 1 项测试、组件与 render2d 320 项测试及 tsc 通过。
+- [x] S982. 转向路径判定容忍损坏的定义：isTurningPath 对 null/原始值路径读 kind 抛 TypeError 中断布局求解；非对象路径按非转向处理，补 2 项测试、core+state 2360 项测试与 tsc 通过。
+- [x] S985. 水印绘制容忍非有限视口尺寸：drawTrack 用 NaN/Infinity 视口算水印坐标被 Canvas 静默丢弃；绘制前钳为有限非负值，补 1 项测试、组件与 render2d 321 项测试及 tsc 通过。
+- [x] S986. 交互 LOD 容忍畸形场景：createInteractiveLod 把 null/基本类型场景作 WeakMap 键抛 TypeError 中断渲染；非对象容器回退固定空场景，补 1 项测试、render3d 与 sim3d 413 项测试及 tsc 通过。
+- [x] S987. 事件计数容忍损坏的恢复基线：addEventCounts 对 NaN/负数/缺键基线执行 ++ 把统计污染成 NaN；仅接受非负有限基线否则从 0 起算，补 1 项测试、core+state 2361 项测试与 tsc 通过。
+- [x] S988. 场景构建跳过畸形网格点：buildTrackVisualSceneTS 对 null/非有限网格点在包围盒、墙面与颜色插值多处抛 TypeError 或生成 NaN；整条非法网格降级跳过，补 1 项测试、jiangmen 1536 项测试与 tsc 通过。
+- [x] S989. 难点标注容忍非有限相机中心：损坏包围盒配非有限相机中心让目标点与外方向变成 NaN，所有难点标签被丢弃；标注布局用有限中心回落并规范缩放，补 1 项测试、组件与 render2d 322 项测试及 tsc 通过。
+- [x] S991. 车体可见性选择器容忍畸形状态：selectVehicleModelVisible 对 null/基本类型状态读 cameraMode 抛 TypeError 中断渲染选择器；非对象回退车体可见，补 1 项测试、render3d 与 sim3d 415 项测试及 tsc 通过。
+- [x] S990. 几何判定容忍损坏的顶点容器：pointInPolygon/distanceToPolyline/withinPolylineDistance 对 null/非数组容器读 length 抛 TypeError；统一按非法容器返回 false/Infinity/false，补 2 项测试、core+state 2362 项测试与 tsc 通过。
+- [x] S992. 命中检测忽略边界里的空顶点：pickVisualPiece 的 toCm 对 null/非对象边界点读 x 抛 TypeError 中断 hover 命中；过滤空点后再做有限判断，补 1 项测试、组件与 render2d 323 项测试及 tsc 通过。
+- [x] S993. 可视几何容忍畸形场景：buildVisualGeometry 对 null/基本类型场景读 ground 或作 WeakMap 键抛 TypeError，中断三个渲染入口；非对象回退共享空几何，补 1 项测试、render3d 与 sim3d 417 项测试及 tsc 通过。
+- [x] S995. 难点标注忽略非有限路面点：layoutDifficultyLabels 累计 NaN 路面坐标污染标注中心与候选代价，标签被丢到画布角落；过滤非有限点并按有效点数跳过坏多边形，补 1 项测试、jiangmen 1537 项测试与 tsc 通过。
+- [x] S994. 拖拽起点容忍非有限指针坐标：beginDrag 未校验 world 的 x/y，NaN/Infinity 污染 drag.origin 与落盘 free 位姿；非法按下直接拒绝，补 1 项测试、core+state 2363 项测试与 tsc 通过。
+- [x] S996. 多选统计容忍损坏的选区容器：computeSelectionStats 对畸形 indices/pieces 遍历取下标抛 TypeError 中断统计卡片；非法容器返回零值统计，补 1 项测试、组件与 render2d 324 项测试及 tsc 通过。
+- [x] S999. 跨层排序容忍损坏交截面：orderCrossingFaces 对 null 面点容器或非有限坐标读 length/.x 抛错或混入 NaN 区域；跳过坏面与坏点，补 2 项测试、jiangmen 1538 项测试与 tsc 通过。
+- [x] S997. 吸附容忍缺失的拖动端口：snapFreePose 对 null/原始值 entry/exit 端口解引用 x 抛 TypeError；缺失端口按原点与水平朝向降级，补 1 项测试、core+state 2364 项测试与 tsc 通过。
+- [x] S998. 碰撞世界容忍畸形场景容器：CollisionWorld 构造对 null/基本类型场景读 faces 抛 TypeError 使物理世界无法构建；非对象按空世界处理，补 1 项测试、render3d 与 sim3d 418 项测试及 tsc 通过。
+- [x] S1000. 场景构建容忍损坏的未建模高度列表：buildTrackVisualSceneTS 把非可迭代的 unmodeledElevation 传给 Set 抛 TypeError 中断构建；非数组按空列表处理，补 1 项测试、jiangmen 1540 项测试与 tsc 通过。

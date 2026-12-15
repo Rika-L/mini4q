@@ -29,6 +29,53 @@ function rectangle(): Track {
 }
 
 describe("模块摆放", () => {
+  it("损坏的模块项按未知零件处理，不让摆放抛异常", () => {
+    for (const bad of [null, undefined, 42, "bad"]) {
+      const track: Track = {
+        ...createTrack(),
+        pieces: [createPiece("start"), bad as never],
+      };
+      expect(() => buildLayout(track)).not.toThrow();
+      const layout = buildLayout(track);
+      expect(layout.pieces).toHaveLength(2);
+      expect(layout.pieces[1]!.def).toBeUndefined();
+      expect(layout.pieces[1]!.samples.outline).toEqual([]);
+    }
+  });
+
+  it("模块转角为 undefined/非有限值时按 0 处理，不污染布局朝向", () => {
+    for (const turn of [undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const track: Track = {
+        ...createTrack(),
+        pieces: [createPiece("start"), createPiece("straight-full", { turn })],
+      };
+      const row = buildLayout(track).pieces[1]!;
+      expect(row.entry.heading).toBe(0);
+      expect(row.exit.heading).toBe(0);
+      expect(row.samples.centerline.every((s) => Number.isFinite(s.heading))).toBe(true);
+    }
+  });
+
+  it("joinedPairs keeps high piece indices distinct", () => {
+    const pieces = Array.from({ length: 65537 }, (_, index) => createPiece("straight-full", { uid: `piece-${index}` }));
+    const layout = buildLayout({ ...createTrack(), pieces });
+    expect(layout.closure.joinedPairs).toContainEqual([65535, 65536]);
+    expect(layout.closure.joinedPairs).not.toContainEqual([65536, 0]);
+  });
+
+  it("free heading is sanitized before layout", () => {
+    for (const heading of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const track: Track = {
+        ...createTrack(),
+        pieces: [createPiece("start"), createPiece("straight-full", { free: { x: 200, y: 100, heading } })],
+      };
+      const row = buildLayout(track).pieces[1]!;
+      expect(Number.isFinite(row.entry.heading)).toBe(true);
+      expect(Number.isFinite(row.exit.heading)).toBe(true);
+      expect(row.samples.centerline.every((sample) => Number.isFinite(sample.heading))).toBe(true);
+    }
+  });
+
   it("矩形赛道可以闭合", () => {
     const layout = buildLayout(rectangle());
     expect(layout.closure.closed).toBe(true);
@@ -261,6 +308,12 @@ describe("闭合判定", () => {
       piece(3, pose(200, 0), pose(100, 0)),
     ]);
     expect(closure.loops).toBe(2);
+    expect(closure.closed).toBe(false);
+  });
+
+  it("单个模块自身端口重合不算闭合", () => {
+    const closure = checkClosure([piece(0, pose(0, 0), pose(0, 0))]);
+    expect(closure.loops).toBe(0);
     expect(closure.closed).toBe(false);
   });
 });

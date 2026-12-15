@@ -1,3 +1,48 @@
+- [x] S600. 起跑线箭头纯几何补回归：startArrow 的线性映射与高度插值、clipRoadToArrow 的内外裁剪/边界交点/反向顶点顺序均无测试，新建 start-arrow.test.ts 锁定 5 项行为，5 项测试与 tsc 通过。
+- [x] S599. clamp 工具函数合一：sim3d/vehicle、vehicle-dynamics、camera-follow、render3d/visual-geometry、jiangmen/colors、road-print 等 6+ 处各写一份 clamp/clamp01；抽出 lib/math 共享 clamp/clamp01，color 的 clamp01 并入并补工具测试，142 项相关测试与 tsc 通过。
+- [x] S598. 颜色工具函数合一：render3d/geometry 与 render2d/height-color 各写一份 byteToHex/hexToRgb，改取色实现时易漂移；抽出 lib/color 共享 clamp01/byteToHex/hexToRgb 并补工具测试，29 项相关测试与 tsc 通过。
+- [x] S597. 调校滑块范围完整性回归：freebody-controls 用 PHYSICS_PARAM_UI_RANGES[key]! 非空断言，新增滑块参数却漏配范围时会静默失去 min/max；补测试锁定面板用到的 8 个参数都有滑块范围，25 项状态测试与 tsc 通过。
+- [x] S596. 零件目录核心 API 回归：catalog/index 的 getCatalog 副本语义、getPieceDef、isKnownPiece、isStartPiece、getQuickPieces 均无测试，新建测试文件锁定「返回副本不改目录、起点判定、快捷栏只含 quick」，3 项测试与 tsc 通过。
+- [x] S595. 模块补丁忽略原型链属性：updatePiece 用 for...in 遍历 patch，Object.create 构造的补丁会带上原型属性并被写进模块；加 hasOwnProperty 过滤并补回归，35 项编辑测试与 tsc 通过。
+- [x] S594. README 同步迭代流程与导出能力：页面表仍写 /progress 读取 development-plan.md 勾选（实际读 iterations 日志）、导出段未提速度 CSV、贡献段仍写只更新 plan 勾选；三处文案按实际流程更新，纯文档改动。
+- [x] S593. 当前迭代号忽略非法 id：latestIterationId 用编号解析，非 S 数字 id 会得 -1 被跳过，补回归锁定「无合法编号返回 null」的边界，13 项计划测试与 tsc 通过。
+- [x] S592. 速度曲线按有效采样绘制：SpeedSparkline 用 samples.length 判断是否够两点连线，暂停期插入 NaN 后会画出一个假低谷；抽出 countFiniteSamples 按有效采样判断并让摘要复用，29 项曲线测试与 tsc 通过。
+- [x] S591. 事件上限常量共享：EVENT_LIMIT 是模块私有常量但测试用硬编码 100 断言，改上限时实现与测试会失配；导出常量与 SPEED_HISTORY_LIMIT 口径一致并让测试引用，24 项模拟器状态测试与 tsc 通过。
+- [x] S590. 事件计数纯函数回归：emptyEventCounts/addEventCounts 是导出 API 但无测试，锁定「每次返回新对象、忽略未跟踪类型、空批次返回原对象」的不变式，防止累计逻辑被改成共享引用，24 项模拟器状态测试与 tsc 通过。
+- [x] S589. 精确转角 Escape 真正取消：转角输入 onKeyDown Escape 只清 draft 就 blur，而 onBlur 闭包捕获的仍是用户草稿值，会把本想放弃的角度提交；用 ref 标记跳过本次 blur 提交并在新输入时清除，tsc 与 88 项状态/快捷键测试通过。
+- [x] S588. 改名取消标志防残留：赛道名输入 Esc 后设取消标志依赖 blur 消费，若浏览器未触发 blur 标志会残留并吞掉下次正常提交；在 onChange 时清除标志，tsc 通过。
+- [x] S587. 快捷键说明同步 Esc 取消改名：S563 给赛道名输入加了 Esc 放弃修改，但快捷键帮助表与 use-editor-shortcuts 注释仍只写「取消选中」，用户看不到该能力；同步两处文案，tsc 与 22 项快捷键测试通过。
+- [x] S586. 图片保存防御缺失 matchMedia：saveTrackImage 直接调 window.matchMedia 判断触摸设备，内嵌 WebView 若不实现该 API 会抛错让整张图片保存失败；加 typeof 检查退化为下载路径，tsc 与 8 项图片/分享测试通过。
+- [x] S585. 剪贴板兼容 iOS Safari：execCommand 回退路径只调 textarea.select()，iOS Safari 部分版本不认隐式选区会复制空内容；补 setSelectionRange 显式选区（不支持时静默跳过），5 项剪贴板测试与 tsc 通过。
+- [x] S584. 文件名纯点号边界回归：safeFileName 已有末尾点裁剪但缺纯点号测试，若未来改动裁剪顺序可能生成 "."/".." 指向目录的文件名；补回归锁定其回退到「赛道」，13 项文件名测试与 tsc 通过。
+- [x] S583. 视图模式防御非法值：setViewMode 不校验 mode，持久化或外部调用传入非法字符串会让渲染分支落到未知视图；对齐 setCamera 的模式只接受 2d/3d/canvas 并补回归，66 项编辑器状态测试与 tsc 通过。
+- [x] S582. 轻推操作防御非有限位移：nudgeSelection 用 dx===0&&dy===0 判断空操作，NaN 时判断为 false 会继续用 NaN 平移让模块坐标污染；加有限值校验并补回归，65 项编辑器状态测试与 tsc 通过。
+- [x] S581. 转角设置防御非有限值：setSelectedTurn 把 turn 直接交给 normalizeAngle，NaN 会被归一成 0 让选中模块转角悄悄归零；非有限输入直接忽略并保持原状态，64 项编辑器状态测试与 tsc 通过。
+- [x] S580. 尺寸文案防御非有限数值：sizeLabel/lengthLabel 直接拼接尺寸数值，损坏数据会在零件详情显示「NaN × NaN cm」；非有限尺寸回退占位符并补回归，12 项格式化测试与 tsc 通过。
+- [x] S579. 高度文案防御非有限数值：heightLabel 对 slope/hump/wave/drop 直接拼接数值，损坏数据会在零件详情显示「NaN mm」「±NaN」；非有限数值回退到中性文案并补回归，11 项格式化测试与 tsc 通过。
+- [x] S578. 横坡文案防御非有限角度：rollLabel 对 {from,to} 形式直接拼接数值，损坏数据里 NaN 会在零件详情显示「横坡 NaN°」；非有限角度回退为无横坡描述，10 项格式化测试与 tsc 通过。
+- [x] S577. 进度页显示当前迭代号：历史日志含重复 S 编号，进度页只显示「完成 N/总 M」看不出迭代到哪一轮；抽出 latestIterationId 取最大 S 编号并在页头展示「当前迭代 S577」，12 项计划测试与 tsc 通过。
+- [x] S576. 新建赛道名称预清理：createTrack 把 options.name 直接交给 schema.parse，调用方传入控制字符或纯空白会抛错中断新建；创建时用 sanitizeTrackName 清理并给空名回退「新建赛道」，7 项工厂测试与 tsc 通过。
+- [x] S575. schema 拒绝孤立代理项：SAFE_TEXT 只排除 Cc/Cf，导入数据里不成对的 UTF-16 代理能通过校验后在界面乱码，S574 只在展示层清理但非法数据仍入库；给正则加 \p{Cs} 排除并确保合法 emoji（成对码点）不受影响，22 项 schema/文件名测试与 tsc 通过。
+- [x] S574. 名称清理移除孤立代理项：sanitizeTrackName/safeFileName 的控制字符正则只排除 Cc/Cf，导入数据里不成对的 UTF-16 代理（emoji 半字符）会残留进文件名与图注产生无效 Unicode；抽出 stripLoneSurrogates 只删孤立代理、保留完整 emoji，13 项文件名测试与 tsc 通过。
+- [x] S573. CSV 导出防御非字符串事件类型：marker.type 是类型联合，但持久化数据可能塞入数字，S572 新增的 replace 调用会抛错中断整次导出；导出前跳过非字符串类型并补回归，11 项导出测试与 tsc 通过。
+- [x] S572. 速度 CSV 事件连接符防混淆：事件类型来自持久化数据可能含竖线，多个事件用 "|" join 后无法区分分隔符与内容；导出前把类型里的 "|" 替换为 "/"，10 项导出测试与 tsc 通过。
+- [x] S571. 迭代去重口径修正：S561 按 S 编号去重，但历史日志有 45 个同编号不同内容的真实迭代会被误删、进度页少算几十条工作；改为按「勾选状态+编号+文案」整条去重，完全重复归档才忽略，10 项计划测试与 tsc 通过。
+- [x] S570. 图鉴分类计数防御原型链键：countGalleryFilters 用 def.category in counts 判断合法类别，损坏数据的 "constructor"/"toString" 会命中 Object.prototype 并污染计数；改用 hasOwnProperty 并补回归，7 项图鉴筛选测试与 tsc 通过。
+- [x] S569. 速度格式化防御非法小数位：formatMetric/formatAverageSpeed 把 digits 直接传给 toFixed，非整数或超范围会抛 RangeError 让 HUD 崩掉；非法位数回退到 1 位并补回归，28 项曲线测试与 tsc 通过。
+- [x] S568. 高度剖面防御非有限采样：heightProfileGeometry 直接把 heightAt 结果写入点串，自定义起伏含 NaN 时 toY 产出 "NaN" 污染整条 polyline 让剖面消失；非有限采样回退到地面并补回归，5 项剖面测试与 tsc 通过。
+- [x] S567. 系统分享能力探测防异常：saveTrackImage 直接在条件里调 navigator.canShare，部分 WebView 实现会抛异常而非返回 false，导致整张图片保存失败；抽出 canShareFiles 吞掉探测异常退化到下载路径，3 项分享测试与 tsc 通过。
+- [x] S566. 物理参数钳制防御未知键：clampPhysicsParam 是导出函数，运行时经 JSON/as 强转传入未知 key 时 PHYSICS_PARAM_LIMITS[key] 为 undefined，解构范围会抛错中断调参；加 hasOwnProperty 防御并返回 null，33 项参数/状态测试与 tsc 通过。
+- [x] S565. 事件标签单一数据源：EVENT_LABEL 与 MARKER_LEGEND 各写一份事件中文名，S562 改统计处后日志处仍可能漂移；从 MARKER_LEGEND 派生 EVENT_LABEL，图例与事件日志共用同一标签，tsc 与 31 项模拟器测试通过。
+- [x] S564. 零件搜索索引口径合一：零件库与图鉴各写一份 Map<id, pieceSearchText> 索引，搜索关键词规则改一处另一处不同步；抽取 pieceSearchIndex 到 piece-format 供两处委托并补回归，19 项格式化/筛选测试与 tsc 通过。
+- [x] S563. 赛道名输入支持 Esc 取消：改名输入框只有回车/失焦提交，输入到一半想放弃只能手动删回原名；新增 Esc 用 ref 标记跳过本次 blur 提交并恢复 store 名称，与选区输入的取消语义一致，tsc 与 22 项快捷键测试通过。
+- [x] S562. 命令面板可用项被截断：filterPaletteCommands 先 slice(0,20) 再找首个可用项，若前 20 个匹配全禁用（如无选区时的编辑动作），回车永远执行不了有效命令；改为先提可用项再截断，12 项命令工具测试与 tsc 通过。
+- [x] S561. 迭代日志重复记录去重：parseIterations 直接累加所有文件的行，合并冲突残留或重复归档同一 S 编号会让进度页计数翻倍；按编号去重保留首次记录并补回归，9 项计划测试与 tsc 通过。
+- [x] S560. 进度页迭代日志数值排序：日志文件名用默认字典序排序，iterations-1001-1100.md 会排到 iterations-101-200.md 前面，进度页到 1000 条后顺序错乱；抽出 sortIterationFiles 按起始编号数值排序并补跨千位回归，8 项计划测试与 tsc 通过。
+- [x] S559. 角度归一负零回归锁定：normalizeAngle 已用 a === 0 ? 0 消除 -360 % 360 产生的 -0，但现有 toBe(0) 断言无法在 Vitest 中稳定区分 ±0；补 Object.is 严格断言覆盖 -360/-720/360000，12 项数学测试与 tsc 通过。
+- [x] S558. 导出画布宽度钳制：imageLayout 的高度已有 4000 上限，宽度只防御非有限值，调用方误传超大 width 会生成上亿像素画布撑爆浏览器内存；统一钳制到 4000 并补回归，19 项导出/截断测试与 tsc 通过。
+- [x] S557. 标签布局防御非法可视区域：bounds 来自视口尺寸，含 NaN 时 inside 全为 false、clampRect 又算出 NaN 坐标，难点标签整片消失；规范化 bounds，非有限或零尺寸时忽略约束并补回归，10 项标签测试与 tsc 通过。
+- [x] S556. 文本截断防御非法宽度：truncateToWidth 遇到 NaN/负宽度时 measure(text) <= maxWidth 恒为 false，会把所有标签截成省略号；改为非法宽度或无法测量时原样返回，6 项截断测试与 tsc 通过。
 - [x] S555. 事件统计标签复用图例文案：本次事件统计用 EVENT_LABEL[type] 取标签、图例用 MARKER_LEGEND.label，同一事件两套标签源改一处会漂移；统计处改用 item.label，tsc 与 31 项模拟器测试通过。
 - [x] S554. 事件标记不伪装零速点：标记渲染已有索引校验，但暂停期空采样（NaN）落入 sparklinePoint 会按比值 0 画在曲线底部，看起来像一次 0 km/h 事件；抽出 markerSparklinePoint 统一校验索引、采样值与颜色并返回可绘制坐标，26 项曲线测试与 tsc 通过。
 - [x] S553. 速度曲线摘要只数有效采样：sparklineSummary 用 samples.length 报「最近 N 个采样」，但暂停期写入的非有限值已被峰值/均值排除，无障碍摘要却把它们算进去误导用户；改为只统计有限采样、全无效时回退「暂无采样」，23 项曲线测试与 tsc 通过。

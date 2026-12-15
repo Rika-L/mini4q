@@ -80,9 +80,10 @@ function makeTriangle(
     rawZ = -rawZ;
   }
   const length = Math.hypot(rawX, rawY, rawZ);
-  const normal: Vec3 = length > 1e-12
-    ? { x: rawX / length, y: rawY / length, z: rawZ / length }
-    : { x: 0, y: 1, z: 0 };
+  // 退化三角形（重复顶点或共线）没有可用法线，且最近点投影会出现 0/0；
+  // 保留它会让墙面求解把 NaN 写进车辆位置。直接从碰撞世界丢弃。
+  if (!(length > 1e-12)) return null;
+  const normal: Vec3 = { x: rawX / length, y: rawY / length, z: rawZ / length };
   if (!Number.isFinite(normal.x + normal.y + normal.z)) return null;
   const area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
   const invArea = Math.abs(area) < 1e-12 ? 0 : 1 / area;
@@ -112,19 +113,34 @@ export class CollisionWorld {
   private readonly corridorWallResult = makeWallResolution();
 
   constructor(scene: KLVisualScene) {
-    const sceneFaces = scene.faces ?? [];
+    // 场景面列表可能来自损坏的导入数据；非数组容器不能参与索引遍历，
+    // 否则读取下标会触发 Proxy getter 抛错，令整个物理世界无法构建。
+    // 顶层场景同样可能为空或损坏；先校验容器再读取面列表，按空世界处理。
+    const sceneFaces = scene && typeof scene === "object" && !Array.isArray(scene) && Array.isArray(scene.faces)
+      ? scene.faces
+      : [];
     for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
       const face = sceneFaces[faceIndex]!;
+      if (!face || typeof face !== "object") continue;
       const kind: Triangle["kind"] | null =
         face.type === "road" ? "road" : face.type === "wall" ? "wall" : null;
       if (!kind) continue;
       if (kind === "road" && face.drivable === false) continue;
-      const sourcePoints = face.points ?? [];
+      const rawPoints: unknown = face.points;
+      if (!Array.isArray(rawPoints)) continue;
+      const sourcePoints = rawPoints;
       const points = new Array<Vec3>(sourcePoints.length);
+      let hasFinitePoints = true;
       for (let pointIndex = 0; pointIndex < sourcePoints.length; pointIndex++) {
-        points[pointIndex] = toWorld(sourcePoints[pointIndex]!);
+        const source = sourcePoints[pointIndex]!;
+        if (!source || typeof source !== "object" ||
+            !Number.isFinite(source.x) || !Number.isFinite(source.y) || !Number.isFinite(source.z)) {
+          hasFinitePoints = false;
+          break;
+        }
+        points[pointIndex] = toWorld(source);
       }
-      if (points.length < 3) continue;
+      if (!hasFinitePoints || points.length < 3) continue;
       const uid = typeof face.moduleId === "string" ? face.moduleId : "";
       const laneIndex = typeof face.laneIndex === "number" ? face.laneIndex : null;
       const crossable = kind === "wall" && face.crossable === true;
@@ -158,6 +174,10 @@ export class CollisionWorld {
   private near(x: number, z: number, radius: number): Triangle[] {
     const result = this.nearScratch;
     result.length = 0;
+    // 查询坐标或半径可能来自数值发散的物理步；Infinity 会让下面的网格区间
+    // 变成 [Infinity, Infinity] 并在 cz++ 时永不前进，直接卡死整个物理线程。
+    // 非有限查询不做任何空间哈希探测，按“附近没有三角形”处理。
+    if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(radius)) return result;
     const seen = this.nearSeen;
     const triangles = this.triangles;
     seen.clear();
@@ -190,6 +210,12 @@ export class CollisionWorld {
    * bridge overhead and makes it fall off the side.
    */
   sampleGround(x: number, z: number, fromY: number, maxDistance = 3, preferredY?: number): { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null {
+    // 目标高度可能来自数值发散的引导状态；非有限值会让每个候选分数变成 NaN，
+    // 导致本可接触的路面被全部丢弃。退化为普通的“最近层”选择。
+    if (preferredY !== undefined && !Number.isFinite(preferredY)) preferredY = undefined;
+    // 查询点同样可能发散；非有限坐标无法落到任何三角面上，直接返回未命中，
+    // 同时避免空间哈希区间退化成 Infinity 造成死循环。
+    if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(fromY)) return null;
     let best: { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null = null;
     let bestScore = Infinity;
     const nearbyRoad = this.near(x, z, CELL_SIZE);

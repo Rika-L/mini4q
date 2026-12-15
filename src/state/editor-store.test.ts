@@ -38,6 +38,8 @@ describe("编辑动作", () => {
     const before = useEditorStore.getState().camera;
     for (const camera of [
       { scale: Number.NaN, x: 0, y: 0 },
+      { scale: 0, x: 0, y: 0 },
+      { scale: -2, x: 0, y: 0 },
       { scale: 1, x: Number.POSITIVE_INFINITY, y: 0 },
       { scale: 1, x: 0, y: Number.NEGATIVE_INFINITY },
     ]) {
@@ -47,6 +49,14 @@ describe("编辑动作", () => {
     const valid = { scale: 2, x: 10, y: -20 };
     useEditorStore.getState().setCamera(valid);
     expect(useEditorStore.getState().camera).toBe(valid);
+  });
+
+  it("setCamera 忽略缺失的相机容器，不抛异常", () => {
+    const before = useEditorStore.getState().camera;
+    for (const bad of [null, undefined, 42, "camera"]) {
+      expect(() => useEditorStore.getState().setCamera(bad as never)).not.toThrow();
+    }
+    expect(useEditorStore.getState().camera).toBe(before);
   });
 
   it("zoomBy 忽略非有限或负倍率", () => {
@@ -117,6 +127,12 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState()).toBe(before);
   });
 
+  it("非法视图模式被忽略", () => {
+    const before = useEditorStore.getState();
+    before.setViewMode("invalid" as never);
+    expect(useEditorStore.getState()).toBe(before);
+  });
+
   it("重复设置同一相机引用不触发状态变化", () => {
     const before = useEditorStore.getState();
     before.setCamera(before.camera);
@@ -132,6 +148,23 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track).toBe(before);
     useEditorStore.getState().setSelectedTurn(45);
     expect(useEditorStore.getState().track.pieces[0]!.turn).toBe(45);
+  });
+
+  it("非有限转角被忽略，不把选中模块偷偷归零", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start", { turn: 90 })] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().select(track.pieces[0]!.uid);
+    useEditorStore.getState().setSelectedTurn(Number.NaN);
+    expect(useEditorStore.getState().track.pieces[0]!.turn).toBe(90);
+  });
+
+  it("非有限轻推被忽略，不污染模块坐标", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start")] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().select(track.pieces[0]!.uid);
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().nudgeSelection(Number.NaN, 10);
+    expect(useEditorStore.getState().track).toBe(before);
   });
 
   it("重复选中同一模块不产生新状态", () => {
@@ -184,6 +217,20 @@ describe("编辑动作", () => {
     useEditorStore.getState().select(null);
     useEditorStore.getState().addPiece("wave");
     expect(useEditorStore.getState().track.pieces[1]?.defId).toBe("wave");
+  });
+
+  it("选中幽灵模块后添加仍能落件，不留失效锚点", () => {
+    const store = useEditorStore.getState();
+    store.select("ghost-uid");
+    expect(useEditorStore.getState().selectedUid).toBeNull();
+    useEditorStore.getState().addPiece("straight-full");
+    expect(useEditorStore.getState().track.pieces.map((piece) => piece.defId)).toEqual(["start", "straight-full"]);
+  });
+
+  it("选中项指向已不存在的模块时追加到末尾而不是丢弃", () => {
+    useEditorStore.setState({ selectedUid: "ghost-uid", selection: null });
+    useEditorStore.getState().addPiece("straight-full");
+    expect(useEditorStore.getState().track.pieces.map((piece) => piece.defId)).toEqual(["start", "straight-full"]);
   });
 
   it("旋转与镜像只作用于选中的模块", () => {
@@ -247,6 +294,17 @@ describe("编辑动作", () => {
     expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
   });
 
+  it("刷新布局会把损坏的自由坐标归零，不把 NaN 留在赛道里", () => {
+    useEditorStore.getState().setTrack({
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("straight-full", { free: { x: Number.NaN, y: Number.POSITIVE_INFINITY, heading: 10 } })],
+    });
+    useEditorStore.temporal.getState().clear();
+    useEditorStore.getState().rebuildLayout();
+    expect(useEditorStore.getState().track.pieces[1]!.free).toEqual({ x: 0, y: 0, heading: 10 });
+    expect(useEditorStore.temporal.getState().pastStates).toHaveLength(0);
+  });
+
   it("自动对齐修复错位模块，并通过撤销还原", () => {
     useEditorStore.getState().setTrack({
       ...useEditorStore.getState().track,
@@ -271,6 +329,21 @@ describe("编辑动作", () => {
     store.toggleFlipSelected();
     store.removeSelected();
     expect(useEditorStore.getState().track).toBe(before);
+  });
+
+  it("选区残留越界索引时编辑动作安全忽略越界项", () => {
+    const start = createPiece("start");
+    const straight = createPiece("straight-full");
+    useEditorStore.getState().setTrack({ ...createTrack(), pieces: [start, straight] });
+    useEditorStore.setState({ selection: { anchor: 0, head: 5, extra: [-3, 99] }, selectedUid: straight.uid });
+    const before = useEditorStore.getState().track;
+    useEditorStore.getState().duplicateSelected();
+    expect(() => useEditorStore.getState().rotateSelection(15)).not.toThrow();
+    expect(() => useEditorStore.getState().nudgeSelection(10, 0)).not.toThrow();
+    const track = useEditorStore.getState().track;
+    expect(track.pieces.length).toBeGreaterThanOrEqual(2);
+    for (const piece of track.pieces) expect(piece).toBeTruthy();
+    expect(before.pieces[0]).toBe(start);
   });
 
   it("起点可以删除，删完后是空画布", () => {
@@ -344,6 +417,20 @@ describe("编辑动作", () => {
 describe("拖动单个模块", () => {
   beforeEach(reset);
 
+  it("按下的指针坐标非有限时不启动拖拽，不污染落盘位姿", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    const track = useEditorStore.getState().track;
+    const uid = track.pieces[1]!.uid;
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      useEditorStore.getState().beginDrag(uid, { x: bad, y: 100 });
+      expect(useEditorStore.getState().drag).toBeNull();
+      useEditorStore.getState().moveDrag({ x: 200, y: 80 });
+      useEditorStore.getState().endDrag();
+      const free = useEditorStore.getState().track.pieces[1]!.free;
+      expect(free === undefined || (Number.isFinite(free.x) && Number.isFinite(free.y))).toBe(true);
+    }
+  });
+
   it("拖动中间模块时，后面的模块留在原位", () => {
     const store = useEditorStore.getState();
     store.addPiece("straight-full");
@@ -405,6 +492,55 @@ describe("拖动单个模块", () => {
     const origin = buildLayout(track).pieces[1]!.entry;
     useEditorStore.getState().beginDrag(track.pieces[1]!.uid, origin);
     expect(useEditorStore.getState().drag?.following).toBeUndefined();
+  });
+
+  it("空白处拖动按当前网格步长吸附", () => {
+    reset();
+    const store = useEditorStore.getState();
+    store.setGridStep(50);
+    const uid = useEditorStore.getState().track.pieces[0]!.uid;
+    const origin = buildLayout(useEditorStore.getState().track).pieces[0]!.entry;
+    // 拖到远离所有端口的位置，只触发网格吸附（不吸附到任何端口）
+    store.beginDrag(uid, origin);
+    useEditorStore.getState().moveDrag({ x: origin.x + 233, y: origin.y + 127 });
+    const pose = useEditorStore.getState().drag!.pose;
+    expect(pose.x % 50).toBeCloseTo(0, 6);
+    expect(pose.y % 50).toBeCloseTo(0, 6);
+    useEditorStore.setState({ gridStep: 10 });
+  });
+
+  it("单块拖拽预览也固定选区下游模块，与松手结果一致", () => {
+    const base = createTrack({ startDefId: "start" });
+    const track: typeof base = {
+      ...base,
+      pieces: [
+        base.pieces[0]!,
+        createPiece("straight-full"),
+        createPiece("straight-full"),
+        createPiece("straight-full"),
+      ],
+    };
+    useEditorStore.getState().setTrack(track);
+    const uid = track.pieces[1]!.uid;
+    const followerUid = track.pieces[3]!.uid;
+    const origin = buildLayout(track).pieces[1]!.entry;
+    useEditorStore.getState().select(uid);
+    useEditorStore.getState().selectRange(track.pieces[2]!.uid);
+    useEditorStore.getState().beginDrag(uid, origin);
+
+    const dragging = useEditorStore.getState();
+    expect(dragging.drag?.followers?.map((item) => item.uid)).toEqual([followerUid]);
+    expect(dragging.drag?.groupPoses).toBeUndefined();
+    useEditorStore.getState().moveDrag({ x: origin.x + 40, y: origin.y + 25 });
+
+    const moved = useEditorStore.getState();
+    const pinnedPose = moved.drag!.followers![0]!.pose;
+    const preview = trackWithDrag(moved.track, moved.drag);
+    expect(preview.pieces.find((piece) => piece.uid === followerUid)!.free).toEqual(pinnedPose);
+
+    useEditorStore.getState().endDrag();
+    const committed = useEditorStore.getState().track;
+    expect(committed.pieces.find((piece) => piece.uid === followerUid)!.free).toEqual(pinnedPose);
   });
 
   it("多选后拖动选区外模块会把选区收缩到被拖模块", () => {

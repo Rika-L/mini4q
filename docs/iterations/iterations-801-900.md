@@ -1,0 +1,100 @@
+- [x] S801. 入口高度溢出时跳过落差校验：checkDrops 已拒绝非有限落差，但极大有限落差累加会把 entry.z 溢出为 Infinity、产生「-Infinity mm」误导文案；当前零件入口高度非有限时跳过落差校验，补 1 项测试、core 2143 项测试与 tsc 通过。
+- [x] S802. 视觉场景容忍缺失标注数组：VisualScene 直接展开 scene.labels/difficultyLabels，损坏场景缺数组时渲染期抛错使 3D 预览失败；新增 collectSceneLabels 校验两数组、缺失按空列表，补 2 项测试、render3d/sim3d 341 项测试与 tsc 通过。
+- [x] S803. 事件日志极大时间保持定点格式：formatRecentEvents 用原始 toFixed(1)，极大有限时间输出科学计数法破坏日志文案；新增 formatEventTime 钳到定点可靠范围并规避负值，补 1 项测试、simulator 64 项测试与 tsc 通过。
+- [x] S804. 预览车道面随零件采样一起抬升：负高度预览抬升主采样时未同步 samples.surfaces，特殊零件渲染错位；抬升各 surface 的 centerline/left/right 与运行时 z 承载 outline，补 2 项测试、core 2144 项测试与 tsc 通过。
+- [x] S805. 多选中的拱形模块保留柔和配色：buildTrackMesh 已按模块保留拱形柔和顶点色，但 TrackModel 只看主 selectedUid 就覆盖扁平蓝，多选时拱形柔和色丢失；新增 shouldFlattenSelectionColor 兼顾多选列表，补 2 项测试、render3d/sim3d 343 项测试与 tsc 通过。
+- [x] S806. 视觉场景取景边界防御溢出：损坏场景极大有限坐标使包围盒跨度溢出为 Infinity，VisualScene 直接用它算相机 span/far/位置导致相机非有限、预览失效；新增 safeVisualBounds 校验有限性与跨度、异常回退单位盒，补 2 项测试、render3d/sim3d 345 项测试与 tsc 通过。
+- [x] S807. 选区最高高度文案防御科学计数法：选区卡用原始 Math.round(maxHeight)，极大有限高度输出科学计数法；formatHeightMm 先钳到 ±1e15 再取整并用于多选卡片，补 1 项测试、editor 101 项测试与 tsc 通过。
+- [x] S808. 折线距离忽略非有限线段：distanceToSegment 遇非有限坐标产出 NaN，经 Math.min 传播污染整条折线距离，与 withinPolylineDistance 忽略坏段不一致；非有限点/端点返回 Infinity，补 2 项测试、core 2145 项测试与 tsc 通过。
+- [x] S809. 闭合状态极大数值保持定点格式：formatClosureOffset/HeightDiff 仅防非有限值，极大有限值经 Math.round 仍输出科学计数法；抽出 formatClosureNumber 先钳到 ±1e15 再取整，补 1 项测试、editor 102 项测试与 tsc 通过。
+- [x] S810. 跳过锚点非有限的视觉场景标注：collectSceneLabels 未校验标注锚点、LabelSprite 只检查 point 存在，损坏场景的 NaN/Infinity 坐标污染 Three.js 变换矩阵；新增 hasRenderablePoint 过滤并在 LabelSprite 防御，补 3 项测试、render3d/sim3d 346 项测试与 tsc 通过。
+- [x] S811. 布局位姿防御非有限自由坐标：buildLayout 已清理 free.heading 却直接使用 free.x/y，损坏赛道坐标产出非有限入口位姿、采样与包围盒；非有限坐标回退当前链式位姿或原点，补 2 项测试、core 2146 项测试与 tsc 通过。
+- [x] S812. 非法轨数回退默认五轨：buildLayout 直接用 TRACK_WIDTH[track.rails]，绕过 schema 的损坏 rails 使宽度为 undefined、包围盒 NaN、几何不可用；非显式 3 的 rails 归一为默认五轨，补 1 项测试、core 2147 项测试与 tsc 通过。
+- [x] S813. 采样数值极大时保持定点格式：formatSample 直接 toFixed，极大有限值输出科学计数法污染 CSV/HUD 文案；格式化前钳到 ±1e15、非有限仍按占位回退，补 1 项测试、simulator 65 项测试与 tsc 通过。
+- [x] S814. 固定视角跳过缺失锚点标注：drawFixedView 的 drawLabels 直接把 label.anchor 传给 project，损坏数据含缺失锚点标注时 dot 读 a[0] 抛 TypeError 中断绘制；投影前校验锚点存在且有限、否则跳过，补 1 项测试、render3d/sim3d 347 项测试与 tsc 通过。
+- [x] S815. 空查询也剔除损坏赛道记录：filterSavedTracks 在空查询时直接返回原数组、绕过已有坏项过滤，本地存储残留 null/基本类型项时列表渲染读 name 抛错；空查询同样过滤非对象项且全有效时保留原引用，补 1 项测试、editor 103 项测试与 tsc 通过。
+- [x] S816. 窄赛道墙厚比例保持有限：buildTrackFacesUncached 用 WALL_THICKNESS*100/(laneWidthCm-LANE_GAP_CM)，极端窄赛道净宽等于墙厚时除零得到 Infinity 污染顶点与包围盒；墙厚先按车道宽 20% 收紧、分母钳至少 1e-6，补 1 项测试、render3d/sim3d 348 项测试与 tsc 通过。
+- [x] S817. 预览采样位姿随抬升同步：负高度预览抬升时更新 piece.entry/exit 却漏改 samples.entry/exit，布局内部不一致；同步回写采样入口/出口位姿，补 1 项测试、core 2148 项测试与 tsc 通过。
+- [x] S818. 速度曲线标记容器损坏时安全渲染：SpeedSparkline 直接 markers.map，持久化数据把 speedMarkers 写成非数组时抛 TypeError 使控制面板崩溃；Array.isArray 归一化、损坏按空标记处理，补 1 项测试、simulator 66 项测试与 tsc 通过。
+- [x] S819. 非法圆弧半径不生成彩虹车道面：rainbow-changer 的 arc 半径非有限时常规路径采样安全回退，但车道面生成仍产出 NaN 中心线/边缘/轮廓；半径非有限时不生成 surfaces，补 1 项测试、core 2149 项测试与 tsc 通过。
+- [x] S820. 跳过缺少采样数据的布局模块：buildTrackFacesUncached 在有限性守卫前直接读 piece.samples.centerline.length，损坏布局模块缺 samples/centerline 时抛 TypeError 使整条赛道几何构建失败；先校验 Array.isArray 安全跳过，补 1 项测试、render3d/sim3d 349 项测试与 tsc 通过。
+- [x] S821. 问题筛选循环防御未知状态：ISSUE_FILTERS.indexOf(current) 遇未知/失效状态返回 -1，倒退循环错误落到 warning；提取独立工具函数、未知状态统一重置 all，补 3 项测试、editor 106 项测试与 tsc 通过。
+- [x] S822. 奇异贝塞尔转角安全回退：有限转角接近整圈（±360°倍数）使半径公式发散、路径坐标达 6.9e17；非有限或整圈转角按零长度路径处理、pathTurn 报 0、bezierControls 避开奇异计算，补 1 项测试、core 2150 项测试与 tsc 通过。
+- [x] S823. 固定视角跳过非数组标注锚点：drawLabels 在缺失锚点守卫后直接 anchor.every，非数组或长度不足 3 的锚点抛 TypeError 中断绘制；投影前校验 Array.isArray且长度与元素有限，补 1 项测试、render3d/sim3d 350 项测试与 tsc 通过。
+- [x] S824. 固定视角规范化非字符串标注文本：drawLabels 把 label.text 原样传给 measureText/fillText，非字符串文本在严格实现下抛错且缓存键不可靠；绘制前统一规范化为字符串，补 1 项测试、render3d/sim3d 351 项测试与 tsc 通过。
+- [x] S825. 损坏内置赛道可安全复制：copyBuiltinTrack 直接把损坏零件字段送入 trackSchema.parse，非有限 turn/自由位姿或非布尔 flip/reverse/autoTurn 会抛 ZodError；复制时清洗这些字段、仍重生成赛道 id 与零件 uid 且不改模板，补 1 项测试、core 2151 项测试与 tsc 通过。
+- [x] S826. 江门接缝混合跳过损坏端口坐标：2D 渲染合并相邻模块接缝时未校验端口坐标/朝向有限性，NaN/Infinity 可穿过距离判断生成非有限像素坐标使 getImageData 失败；接缝识别阶段过滤非有限值，补 1 项测试、render2d 88 项测试与 tsc 通过。
+- [x] S827. 吸附点容器损坏时安全降级：drawTrack 直接对 snapPoints/snapHints 调用 filter，持久化数据写成非数组时抛 TypeError 中断 2D 绘制；新增 finitePoints 校验数组并过滤损坏点，补 2 项测试、render2d 90 项测试与 tsc 通过。
+- [x] S828. 视觉场景标注文本容错：LabelSprite 直接使用 label.text?.trim()，损坏场景的非字符串文本在严格模式下抛错、空文本贴图键不可靠；新增 visualLabelText 统一回退为可读文本，补 1 项测试、visual-scene 10 项与 render3d/sim3d 352 项测试及 tsc 通过。
+- [x] S829. 模块对编码避免下标冲突：encodePair 原以 65536 为步长，下标超过 65535 时 (65536,0) 与 (65535,65536) 编码相同，闭包 joinedPairs 会误判连接；步长改为 2^32 并新增高下标不冲突测试，补 2 项测试、core 2153 项测试与 tsc 通过。
+- [x] S830. 速度曲线采样容器损坏时安全降级：SpeedSparkline 仅防护损坏 markers，samples 为 null/类数组时抛 TypeError 使控制面板崩溃；新增 safeSpeedSamples 降级为空窗口并统一用于曲线计算，补 2 项测试、组件目录 190 项、render2d 90 项测试与 tsc 通过。
+- [x] S831. 自动对齐跳过损坏轮廓：usable() 未校验 samples.outline 为数组，损坏数据使 findMisalignments 抛异常；改为 Array.isArray 校验后跳过不可用模块，补 1 项测试、core 2154 项测试与 tsc 通过。
+- [x] S832. LOD 容忍损坏的面容器：createInteractiveLod 直接把 visual.faces 断为数组，导入场景 faces 为 null/类数组时抛错；改为 Array.isArray 按空列表处理并规范化缓存对象，补 1 项测试、render3d 目录 353 项测试与 tsc 通过。
+- [x] S833. 事件批次容忍非数组输入：addEvents/pushSpeedSample 直接读 events.length/slice，null 或类数组持久化数据会抛 TypeError 中断采样；统一按 Array.isArray 归一化为无事件处理，补 1 项测试、state 169 项测试与 tsc 通过。
+- [x] S834. 文件大小格式化支持超大容量：formatBytes 仅分档到 GB，TB 级以上及极大有限值经 toFixed 仍输出科学计数法挤占界面；新增 TB/PB/EB 分档并在极端值处封顶为 1e6 EB，补 1 项测试、storage 18 项测试与 tsc 通过。
+- [x] S835. 选区最高高度容忍损坏入口与中心线：pieceMaxHeight 直接读 entry.z 与 samples.centerline，损坏布局模块在渲染期抛 TypeError 中断选区卡片；缺失或类型错误按地面 0 处理并跳过坏采样，补 1 项测试、组件目录 191 项与 render2d 90 项测试及 tsc 通过。
+- [x] S836. 自动对齐容忍损坏模块标识：findMisalignments 与 autoAlignTrack 直接对 defId 调 startsWith，损坏的非字符串标识抛 TypeError；新增 isStartId 仅对字符串判断起点，补 1 项测试、core 2155 项测试与 tsc 通过。
+- [x] S837. 安全跳过损坏分层 surface 元素：buildTrackFaces 校验分层采样时 surface 为 null 会解引用抛 TypeError；分层校验拒绝非对象 surface，补 1 项测试、render3d geometry 24 项测试与 tsc 通过。
+- [x] S838. 颜色解析容忍非字符串输入：hexToRgb 直接读 hex.length/charCodeAt，导入 JSON 的非字符串颜色会抛 TypeError；非字符串统一回退黑色，补 1 项测试、lib 72 项与 jiangmen 色板 9 项测试及 tsc 通过。
+- [x] S839. 非法车道数安全返回 broken：solveTrackLayoutTS 在校验 laneCount 前就 new Array(laneCount)，NaN/负数/小数在分配阶段抛 RangeError 而非返回坏布局；校验通过后再分配车道数组，补 1 项测试、geometry 5 项测试与 tsc 通过。
+- [x] S840. 自定义剖面采样容器损坏时安全降级：fallbackProfileHeight 直接读 height.samples.length 与下标，持久化/导入数据 samples 为 null/非数组时抛 TypeError 使零件库缩略图渲染失败；非数组按地面 0 降级，补 2 项测试、组件目录 193 项与 render2d 90 项测试及 tsc 通过。
+- [x] S841. 防护损坏的剖面采样点：heightAt 的 profile 分支直接取 samples.length，非数组/损坏采样抛 TypeError；非数组或不足两点按平坦路面处理，补 1 项测试、core 2156 项测试与 tsc 通过。
+- [x] S842. 视觉几何忽略非数组面线容器：buildVisualGeometry/buildVisualHighlight 用 scene.faces||[]、scene.lines||[]，畸形类数组容器在下标访问时抛错；统一 Array.isArray 校验后忽略，补 1 项测试、visual-geometry 18 项测试与 tsc 通过。
+- [x] S843. 角度差避免极大值相减溢出：angleDelta 先做 to-from，极大有限角相减溢出为 Infinity 使取模得 NaN 污染车身朝向与相机跟随；改为两端各自取模后再相减，补 1 项测试、sim3d 调用方 48 项测试与 tsc 通过。
+- [x] S844. HUD 均速极大值保持定点格式：formatAverageSpeed 直接 toFixed，极大有限里程换算后显示科学计数法；展示值钳到 1e15 定点可靠范围，补 1 项测试、speed-sparkline 39 项与组件目录 194 项测试及 tsc 通过。
+- [x] S845. 防护溢出坐标污染场地统计：computeStats 只校验 minX/maxY 两个边界，极大坐标溢出使 maxX/minY 非有限、footprint 出现 -Infinity；校验全部四边界后回退有效场地，补 1 项测试、layout-stats 8 项与 core 2157 项测试及 tsc 通过。
+- [x] S846. 动力学忽略非有限调参：stepDynamics 读取非有限 drag/grip/brake 等调参会输出 NaN 污染整车状态；新增 sanitizedParams 仅替换非有限项并 WeakMap 缓存复用，补 1 项测试、vehicle-physics 66 项测试与 tsc 通过。
+- [x] S847. 混色容忍非字符串颜色：jiangmen mix 用 from.length 作缓存键，外部注入着色回调返回非字符串颜色时抛 TypeError 中断场景构建；两端非字符串分别回退黑/白，补 1 项测试、colors 10 项与 scene 6 项测试及 tsc 通过。
+- [x] S848. 图片图注容忍损坏的占地容器：imageCaption 假定 stats.footprint 恒为对象，导入数据 footprint 为 null/非对象时图片导出抛 TypeError；损坏容器按 0 处理，补 1 项测试、组件目录 195 项与 render2d 90 项测试及 tsc 通过。
+- [x] S849. 忽略损坏的模块转角补丁：updatePiece/updatePieces 接受非有限 turn 会使 buildLayout 朝向变成 NaN；sanitizePatch 丢弃非数字/非有限转角，补 2 项测试、core 2159 项测试与 tsc 通过。
+- [x] S850. 网格构建跳过损坏面集合：buildTrackMesh 遇非数组 faces 或空/损坏面与顶点会抛错并生成坏网格；统一校验面集合、archUids、颜色与四个有限顶点后安全跳过，补 2 项测试、render3d geometry 26 项测试与 tsc 通过。
+- [x] S851. 缺失路径定义的布局安全降级：solveTrackLayoutTS 只校验 laneCounts，自定义定义缺 localPath/elevation 时 resolvePath 抛错；新增数组长度校验按不支持模块返回 broken 布局，补 1 项测试、geometry 6 项测试与 tsc 通过。
+- [x] S852. 视觉拾取容忍损坏边界与中心线：visual-pick 假定 boundaries/centerline 恒为数组，损坏数据使 hover 命中检测抛 TypeError；非数组容器按空轮廓/空中心线降级，补 1 项测试、render2d 91 项测试与 tsc 通过。
+- [x] S853. 防护损坏的模块模板标志：createPiece 模板中非有限 turn 与损坏 flip/reverse/autoTurn 会进入赛道污染后续编辑，schema 也未拒绝非有限转角；工厂逐字段校验回退默认并强化 turn.finite()，补 1 项测试、core 2160 项测试与 tsc 通过。
+- [x] S854. 重生入口容忍畸形位姿：VehicleSimulation.reset 遇 null 位姿或字符串航向时在解引用/有限性判断处抛错中断仿真；先校验输入形状并逐分量回退上一有效重生点，补 1 项测试、sim3d vehicle 20 项测试与 tsc 通过。
+- [x] S855. 草稿模块容器损坏时安全跳过恢复：hasDraftChanges 直接读 draft.pieces.length/some，损坏草稿抛 TypeError 使恢复流程静默中断；非数组容器按无可恢复编辑处理，补 1 项测试、use-track-persistence 18 项与组件目录 196 项测试及 tsc 通过。
+- [x] S856. 防护高度剖面计算溢出：heightAt 的 slope/wave/profile 在极大有限参数下经乘法/三角运算溢出为 Infinity/NaN；结果非有限时统一按平坦路面降级，补 1 项测试、core 2161 项测试与 tsc 通过。
+- [x] S857. 超大视角归一化保持投影稳定：createProjector 对超大有限 yaw/pitch 的三角函数参数归约漂移会产生退化甚至 NaN 投影；按周期归一到 (-π, π] 后再算基向量，补 1 项测试、render3d isometric 12 项测试与 tsc 通过。
+- [x] S858. 零件分类容忍非字符串标识：angleFamilyFromCatalogId 与 idFlags 直接对 catalogId 调 match/test，导入/调试数据的非字符串标识抛 TypeError；统一 safeId 归一化后按普通零件处理并新建测试文件，补 2 项测试、jiangmen 1514 项测试与 tsc 通过。
+- [x] S859. 平面足迹回退容忍损坏的中心线容器：getPlanPieceGeometry 核心布局回退分支读 centerline.length/下标，损坏数据抛 TypeError 使难点标注渲染中断；非数组按无采样处理并回退包围盒中心，补 1 项测试、render2d 92 项测试与 tsc 通过。
+- [x] S860. 防护损坏的几何顶点：pointInPolygon/distanceToPolyline/withinPolylineDistance 遇 null/原始值顶点直接读 x/y 抛 TypeError；新增 isValidPoint 统一按无效点安全降级，补 1 项测试、core 2162 项测试与 tsc 通过。
+- [x] S861. 碰撞世界跳过畸形点容器：CollisionWorld 遇到 null 顶点或非数组 points 容器在构建时抛 TypeError 中断仿真初始化；统一校验点容器与顶点形状并跳过损坏面，补 1 项测试、sim3d 360 项测试与 tsc 通过。
+- [x] S862. 非有限模块高度回退为 0：jiangmen solveTrackLayoutTS 用 Number(z)||0 使 Infinity 高度穿过，污染中心线/墙面 z 坐标；改为 Number.isFinite 校验后回退 0，补 1 项测试、geometry 7 项测试与 tsc 通过。
+- [x] S863. 标注布局跳过损坏标签项与障碍物：layoutLabels 假定标签项/障碍物均为有效对象，null 或 target:null 在读 .target/.x 时抛 TypeError 中断渲染；跳过坏项并校验对象形状，补 1 项测试、render2d 93 项测试与 tsc 通过。
+- [x] S864. 拾取容忍损坏的采样容器：pickPiece 直接读 samples.outline/centerline.length，null/非数组数据抛 TypeError；缺失轮廓安全跳过并以数组校验中心线，补 1 项测试、core 2163 项测试与 tsc 通过。
+- [x] S865. 走廊引导跳过畸形面点：CorridorGuide.buildNodes 遇非数组 faces/points 或空顶点抛错中断路点构建；统一校验容器与顶点后跳过损坏面，补 1 项测试、sim3d 361 项测试与 tsc 通过。
+- [x] S866. 选区容器损坏时安全降级：extraSelectedUids 的 selection.extra 非数组或 selection 非对象时读 length/锚点抛 TypeError 中断编辑；统一 Array.isArray 与对象校验，补 1 项测试、state 170 项测试与 tsc 通过。
+- [x] S867. 保留可选模板字段的缺省语义：S853 的 createPiece 给所有模块强制写入 reverse/autoTurn:false，使直道凭空多出转向字段并破坏既有测试；改为仅在模板显式提供时写入并净化损坏值，补 core 2162 项与 state 170 项测试及 tsc 通过。
+- [x] S868. 导出取景容忍损坏的统计容器：renderedBounds 在 try/catch 外直接读 layout.stats.bounds，损坏 stats/bounds 抛 TypeError 使整张导出图失败；缺失时按无核心包围盒并用平面足迹取景，补 1 项测试、render2d 94 项测试与 tsc 通过。
+- [x] S869. 防护损坏的横坡定义：rollAt/rollDelta 遇 null 或非对象横坡在读 from/to 时抛 TypeError 并致 samplePiece 崩溃；损坏横坡按水平路面处理，补 1 项测试、core 2164 项测试与 tsc 通过。
+- [x] S870. 出生选址跳过畸形面数据：startPoseForLane/CollisionWorld 遇 null 面、空顶点或非数组 points 抛错中断仿真启动；统一校验面与顶点形状并跳过损坏面，补 1 项测试、sim3d 362 项测试与 tsc 通过。
+- [x] S871. 计划解析容忍损坏的文档输入：parsePlan/parseIterations 直接对 markdown/markdowns 调 split/map，损坏输入抛 TypeError 使进度页解析中断；非字符串文档与非数组列表统一跳过，补 1 项测试、lib plan 16 项测试与 tsc 通过。
+- [x] S872. 图鉴筛选忽略损坏的零件项：filterGalleryDefs/countGalleryFilters 假定目录项为对象，null/基本类型读 def.id 抛 TypeError 中断图鉴列表；跳过坏项，补 1 项测试、组件目录 197 项与 render2d 94 项测试及 tsc 通过。
+- [x] S873. 防护损坏的路径与高度定义：path/height 为 null 或原始值时 pathPoint/pathTurn/heightAt 抛 TypeError 使 samplePiece/buildLayout 崩溃；损坏定义按零长度路径/平坦路面降级，补 1 项测试、core 2165 项测试与 tsc 通过。
+- [x] S874. 渲染位姿忽略非有限位置：writeRenderPose 已防护姿态角但非有限位置仍写入车体坐标，首帧/传送/插值路径污染渲染；统一 finiteOrZero 回退 0，补 1 项测试、sim3d vehicle 21 项测试与 tsc 通过。
+- [x] S875. 路印生成容忍损坏的网格容器：roadPrintFaces 用 meshes?.length 判断，类数组/null 车道项在读取 left/right 时抛 TypeError 中断场景构建；统一 Array.isArray 与车道点校验，补 1 项测试、jiangmen road-print 4 项测试与 tsc 通过。
+- [x] S876. 零件库分组忽略损坏的目录项：groupPiecesByCategory 假定目录项均为对象，null/基本类型读 def.id 抛 TypeError 中断零件库；跳过坏项，补 1 项测试、组件目录 198 项与 render2d 94 项测试及 tsc 通过。
+- [x] S877. 校验容忍缺失的闭合结果：validateLayout 直接读 layout.closure.joinedPairs/closed，损坏数据抛 TypeError；缺失时以空闭合结果降级为未闭合提示，补 1 项测试、core validate 30 项测试与 tsc 通过。
+- [x] S878. 面排序跳过畸形面与顶点：sortFaces 遇 null 面或非数组/含空顶点的 points 抛错中断等轴测绘制；统一校验面与顶点形状并跳过坏项，补 1 项测试、render3d isometric 13 项测试与 tsc 通过。
+- [x] S879. 损坏的车道映射按缺省处理：laneMapOf 直接返回 truthy 的 port.laneMap，非数组/长度不符数据使 laneMapsMatch 的 length/every 抛错或误判连接；仅数组且长度匹配才采用，否则回退恒等映射，补 1 项测试、jiangmen geometry 8 项测试与 tsc 通过。
+- [x] S880. 模块缩略图容忍损坏的贝塞尔控制点：PieceGlyph 兼容画法读 path.out.x，损坏/导入数据 out:null 抛 TypeError 中断零件库渲染；非有限控制点按直线示意降级并新建测试文件，补 1 项测试、组件目录 199 项与 render2d 94 项测试及 tsc 通过。
+- [x] S881. 空赛道统计沿用归一化轨道宽度：computeStats 用原始 track.rails 取宽度，非法轨数时空赛道 bounds/footprint 出现 undefined；改为使用 buildLayout 已归一化的 width，补 1 项测试、core layout-stats 9 项测试与 tsc 通过。
+- [x] S882. 缓存键编码容忍畸形 uid：encodeCanvasStaticKey 对 null/非字符串 uid 读 length 抛错中断 Canvas 渲染；新增 encodeUid 将非字符串编码为占位桶并保留合法 uid 原编码，补 1 项测试、render3d 365 项测试与 tsc 通过。
+- [x] S883. 路径与高度顶点逐项校验：solveTrackLayoutTS 只校验 localPath/elevation 为数组，数组内 null/非有限顶点在 resolvePath 插值时抛错；逐项校验有限坐标，损坏按不支持模块降级，补 1 项测试、jiangmen geometry 9 项测试与 tsc 通过。
+- [x] S884. 命令面板高亮下标钳制容忍异常长度：clampActiveIndex 对非有限/小数 length 钳制产生 NaN 或越界下标；将 length 归一化为整数并保留边界语义，补 1 项测试、components 16 项测试与 tsc 通过。
+- [x] S885. 工厂容忍非对象模板参数：createTrack/createPiece 对 null/非对象模板直接读字段抛 TypeError 中断编辑；非对象模板按空模板降级，补 2 项测试并保留 core 现有语义，补测试与 tsc 通过。
+- [x] S886. 调参状态忽略畸形参数对象：isParamsModified/modifiedParamKeys 遇 null 等畸形 params 直接读字段抛 TypeError；新增对象类型守卫，畸形输入分别返回 false 与 []，补 2 项测试、sim3d 13 项测试与 tsc 通过。
+- [x] S887. 视口偏移忽略非有限值：applyViewportOffset 对非有限 dx/dy 直接累加使平移坐标污染画布；非有限偏移按 0 处理并新增有限坐标校验，补 1 项测试、jiangmen draw-3d-segments 9 项测试与 tsc 通过。
+- [x] S888. 难点标注容忍损坏的赛道统计包围盒：drawChallengeLabels 直接读 layout.stats.bounds，损坏/缺失统计抛 TypeError 中断画布渲染；按无有效包围盒处理并退回相机中心，补 1 项测试、render2d 95 项测试与 tsc 通过。
+- [x] S889. 最高车速容忍损坏的恢复状态：恢复状态中 NaN/负 peakSpeed 永久污染统计，改为在下次有效速度采样时按无峰值恢复；补 1 项测试、state 171 项测试与 tsc 通过。
+- [x] S890. 固定视角预览容忍损坏面与标注数据：drawFixedView/plateFaces 遇 null 面、缺失点数组、null 顶点/标注与非有限包围盒抛 TypeError 或产生 NaN 坐标；统一校验容器并安全跳过，补 4 项测试、render3d 174 项与 sim3d 197 项测试及 tsc 通过。
+- [x] S891. 起跑线箭头容忍畸形边界与顶点：startArrow 对空/单点边界直接解引用抛 TypeError，clipRoadToArrow 顶点不足或非有限时产出无效多边形；新增有限性与退化校验并安全返回空箭头，补 2 项测试、jiangmen 1521 项测试与 tsc 通过。
+- [x] S892. 导出极扁赛道保留最小内容高度：imageLayout 对极宽极扁赛道按宽高比算出的内容高度不足半像素、四舍五入成 0 导出零高内容区；内容高度钳到至少 1 像素，补 1 项测试、render2d 96 项测试与 tsc 通过。
+- [x] S893. 站点路径容忍非字符串输入：withBasePath 遇 null/数字/对象路径调用 startsWith 抛 TypeError 中断整页渲染；非字符串统一降级为空路径，补 1 项测试、lib 76 项测试与 tsc 通过。
+- [x] S894. 视觉场景汇总容忍畸形容器：safeVisualBounds/collectSceneLabels/collectHighlightUids 遇 null 边界、空场景或字符串多选容器抛 TypeError 或误判 uid；非对象按缺省、非数组按空列表处理，补 3 项测试、render3d 与 sim3d 374 项测试及 tsc 通过。
+- [x] S895. 横坡文案容忍畸形容器：rollLabel 遇 null/字符串/数组等非对象横坡时解构抛 TypeError 中断零件库渲染；非对象按无横坡返回 null，补 1 项测试、lib 76 项测试与 tsc 通过。
+- [x] S896. 江门 2D 接缝混合容忍缺失端口容器：joinedSeams 遇 null/缺失 exit/entry 直接读 x 抛 TypeError 中断整张赛道渲染；跳过损坏接缝，补 1 项测试、render2d 97 项与组件 200 项测试及 tsc 通过。
+- [x] S897. 数值钳制拒绝 NaN 输入：clamp/clamp01 遇 NaN 会原样传播污染下游计算，现回退到区间下界并保留 ±Infinity 既有端点语义，补 1 项测试、lib 77 项测试与 tsc 通过。
+- [x] S898. 自由视角视口与指针容忍损坏容器：clamp/pan/zoomCanvasViewport 与 updatePointerRecord 遇 null 视口/指针记录抛 TypeError 或产出 NaN 位移；统一 finiteCoordinate 按 0 降级，补 2 项测试、render3d 与 sim3d 376 项测试及 tsc 通过。
+- [x] S899. 预览平移容忍非有限视口尺寸：clampPreviewViewport 对非有限 width/height 算出 NaN/Infinity 边界污染画布平移；非有限尺寸按零视口钳为原点，补 2 项测试、jiangmen 1523 项测试与 tsc 通过。
+- [x] S900. 图片图注容忍损坏的统计容器：imageCaption 对 null/基本类型 stats 读 totalLength/pieceCount 抛 TypeError 中断图片导出；按零值统计生成图注，补 1 项测试、组件 201 项与 render2d 97 项测试及 tsc 通过。

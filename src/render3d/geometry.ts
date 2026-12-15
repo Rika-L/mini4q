@@ -1,7 +1,9 @@
 import { isStartPiece } from "@/core/catalog";
-import { LANE_GAP_CM, splitLaneSurfaces, type Sample, type TrackLayout } from "@/core/geom";
+import { LANE_GAP_CM, splitLaneSurfaces, type PieceSamples, type Sample, type TrackLayout } from "@/core/geom";
 import type { PieceDef, PieceTone } from "@/core/model/types";
 import { TONE_FILL } from "@/render2d/draw";
+import { byteToHex, hexToRgb } from "@/lib/color";
+import { clamp01 } from "@/lib/math";
 
 /**
  * 3D 建模：把几何内核的采样点拆成一组「面」，再交给渲染器。
@@ -129,27 +131,21 @@ const CLIFF_RED = "#E65459";
 const START_LINE = "#1e293b";
 const BASE_COLOR = HEIGHT_STOPS[0]![1].toLowerCase();
 
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
-const HEX_DIGITS = "0123456789abcdef";
-function byteToHex(value: number): string {
-  const byte = Math.max(0, Math.min(255, Math.round(value)));
-  return HEX_DIGITS[byte >> 4]! + HEX_DIGITS[byte & 15]!;
-}
-
-function hexToRgb(hex: string): RGB {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-}
-
 /** 常用调色板颜色反复参与混色，缓存解析结果避免每次 parseInt 与数组分配。 */
 const RGB_CACHE = new Map<string, RGB>();
 const BASE_GRAY_SIDE = darken(BASE_GRAY, 0.86);
 
+/** 颜色来自导入/调试数据，类型可能不是字符串；与 visual-geometry 的 parseColor 一致回退到空串。 */
+function safeColorKey(hex: string): string {
+  return typeof hex === "string" ? hex : "";
+}
+
 function cachedRgb(hex: string): RGB {
-  let rgb = RGB_CACHE.get(hex);
+  const key = safeColorKey(hex);
+  let rgb = RGB_CACHE.get(key);
   if (!rgb) {
-    rgb = hexToRgb(hex);
-    RGB_CACHE.set(hex, rgb);
+    rgb = hexToRgb(key);
+    RGB_CACHE.set(key, rgb);
   }
   return rgb;
 }
@@ -167,7 +163,7 @@ const MIX_CACHE_LIMIT = 4096;
 const mixCache = new Map<string, string>();
 export function mixColor(a: string, b: string, ratio: number): string {
   const t = Number.isFinite(ratio) ? clamp01(ratio) : 0;
-  const key = `${t}\u0000${a}\u0000${b}`;
+  const key = `${t}\u0000${safeColorKey(a).toLowerCase()}\u0000${safeColorKey(b).toLowerCase()}`;
   const cached = mixCache.get(key);
   if (cached !== undefined) return cached;
   const ca = cachedRgb(a);
@@ -200,7 +196,12 @@ function paletteAt(heightMm: number): string {
 
 /** 起点模块：按车道位置在六色彩虹里取色 */
 export function startLaneColor(lane: number, laneCount: number): string {
-  const position = ((START_LANE_COLORS.length - 1) * lane) / Math.max(1, laneCount - 1);
+  // 赛道数据/调试输入可能给出非有限或越界的车道索引；直接索引颜色表会抛错，
+  // 钳到合法区间后仍返回可渲染的端点色，正常车道取值不变。
+  const rawPosition = ((START_LANE_COLORS.length - 1) * lane) / Math.max(1, laneCount - 1);
+  const position = Number.isFinite(rawPosition)
+    ? Math.max(0, Math.min(START_LANE_COLORS.length - 1, rawPosition))
+    : 0;
   const index = Math.min(START_LANE_COLORS.length - 2, Math.floor(position));
   return mixColor(START_LANE_COLORS[index]!, START_LANE_COLORS[index + 1]!, position - index);
 }
@@ -219,12 +220,18 @@ export function roadColor(
   lane: number,
   laneCount: number,
 ): string {
+  // 模块定义可能来自损坏的导入数据；缺 id/height 时按普通平路取色，不让整条赛道构建中断。
+  const id: string = typeof def?.id === "string" ? def.id : "";
+  const heightKind: unknown = def?.height?.kind;
   // 起点彩虹是语义标识，与 Canvas 一致：家族色模式也不覆盖
-  if (isStartPiece(def.id)) return startLaneColor(lane, laneCount);
-  if (mode === "family") return TONE_FILL[tone];
-  if (def.height.kind === "drop") return CLIFF_RED;
+  if (isStartPiece(id)) return startLaneColor(lane, laneCount);
+  // tone 可能来自损坏的导入数据；直接索引会返回 undefined，原型链键甚至取出函数。
+  if (mode === "family") {
+    return Object.prototype.hasOwnProperty.call(TONE_FILL, tone) ? TONE_FILL[tone as PieceTone]! : TONE_FILL.base;
+  }
+  if (heightKind === "drop") return CLIFF_RED;
   if (peakMm <= 0) return BASE_COLOR;
-  const family = tone === "slope" || tone === "bank" ? "yellow" : def.id === "rainbow-changer" ? "purple" : null;
+  const family = tone === "slope" || tone === "bank" ? "yellow" : id === "rainbow-changer" ? "purple" : null;
   const target = family ? FAMILY_PALETTE[family] : paletteAt(peakMm);
   return mixColor(BASE_COLOR, target, clamp01(heightMm / peakMm));
 }
@@ -232,6 +239,40 @@ export function roadColor(
 // ---------- 采样点 → three.js 坐标 ----------
 
 type EdgeSample = Pick<Sample, "x" | "y" | "z" | "roll" | "lateralOffsetCm">;
+
+/** 采样点参与 3D 顶点计算的字段必须有限；损坏的导入数据不能生成非有限顶点。 */
+function isFiniteSample(sample: Sample): boolean {
+  const lateralOffsetCm = sample.lateralOffsetCm;
+  return (
+    Number.isFinite(sample.x) &&
+    Number.isFinite(sample.y) &&
+    Number.isFinite(sample.z) &&
+    Number.isFinite(sample.roll) &&
+    Number.isFinite(sample.heading) &&
+    (lateralOffsetCm === undefined || Number.isFinite(lateralOffsetCm))
+  );
+}
+
+function hasFiniteSamples(samples: readonly Sample[] | undefined): boolean {
+  return Array.isArray(samples) && samples.every(isFiniteSample);
+}
+
+function hasFinitePieceSamples(samples: PieceSamples): boolean {
+  if (!hasFiniteSamples(samples.centerline) || !hasFiniteSamples(samples.left) || !hasFiniteSamples(samples.right)) {
+    return false;
+  }
+  const surfaces = samples.surfaces;
+  return (
+    surfaces === undefined ||
+    (Array.isArray(surfaces) &&
+      surfaces.every(
+        (surface) =>
+          surface !== null &&
+          typeof surface === "object" &&
+          hasFiniteSamples(surface.centerline) && hasFiniteSamples(surface.left) && hasFiniteSamples(surface.right),
+      ))
+  );
+}
 
 /** 横坡 roll 取值有限；同一角度的弧度换算在整条赛道构建中复用。 */
 const rollSinCache = new Map<number, number>();
@@ -361,6 +402,9 @@ function addPillar(faces: Face[], center: Vec3, headingRad: number, pieceUid: st
 const facesCache = new WeakMap<TrackLayout, Map<MeshColorMode, TrackFaces>>();
 
 export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): TrackFaces {
+  // 布局可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键，
+  // 也不能读取 pieces。返回稳定的空面集合，避免预览构建中断。
+  if (!layout || typeof layout !== "object" || Array.isArray(layout)) return EMPTY_TRACK_FACES;
   let byMode = facesCache.get(layout);
   if (byMode) {
     const cached = byMode.get(mode);
@@ -375,6 +419,14 @@ export function buildTrackFaces(layout: TrackLayout, mode: MeshColorMode): Track
   return built;
 }
 
+/** 畸形布局的共享空面集合：无面、无标注、单位包围盒。 */
+const EMPTY_TRACK_FACES: TrackFaces = {
+  faces: [],
+  labels: [],
+  archUids: new Set<string>(),
+  bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 },
+};
+
 function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): TrackFaces {
   const faces: Face[] = [];
   const labels: FaceLabel[] = [];
@@ -384,20 +436,24 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
   for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
     const piece = layout.pieces[pieceIndex]!;
     const def = piece.def;
-    if (!def || piece.samples.centerline.length < 2) continue;
+    const samples = piece.samples;
+    if (!def || !Array.isArray(samples?.centerline) || samples.centerline.length < 2 || !hasFinitePieceSamples(samples)) continue;
     const uid = piece.piece.uid;
     const tone = def.tone;
     // 特殊零件（彩虹换道器）带自己的分层车道面，不砌墙、不生成落到地面的底座（否则会把拱洞填实）；
     // 其余模块把整块路面按车道拆开并砌墙
-    const custom = piece.samples.surfaces !== undefined;
+    const custom = samples.surfaces !== undefined;
     if (custom) archUids.add(uid);
-    const surfaces = piece.samples.surfaces ?? splitLaneSurfaces(piece.samples, layout.trackWidth);
+    const surfaces = samples.surfaces ?? splitLaneSurfaces(samples, layout.trackWidth);
     const surfaceCount = surfaces.length;
     const laneCount = surfaceCount;
     const laneWidthCm = layout.trackWidth / laneCount;
     const halfWidthCm = laneWidthCm / 2;
-    // 墙厚换算成车道带内的横向比例
-    const wallRatio = WALL_THICKNESS * 100 / (laneWidthCm - LANE_GAP_CM);
+    // 墙厚换算成车道带内的横向比例；车道过窄时固定墙厚会超过车道净宽，
+    // 除数为零会把墙顶点变成 Infinity/NaN。按车道净宽上限收紧墙厚，
+    // 保证比例有限且有界（常规赛道取值不变）。
+    const wallThicknessCm = Math.min(WALL_THICKNESS * 100, laneWidthCm * 0.2);
+    const wallRatio = wallThicknessCm / Math.max(1e-6, laneWidthCm - wallThicknessCm);
 
     // 本模块相对入口的最高抬升（含横坡），决定渐变的终点
     let peakMm = 0;
@@ -502,22 +558,29 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
 
     // 桥形模块（拱、起伏、龙背）在两侧外侧边缘的中点各立一根支柱，从地面撑到桥面
     if (isBridge) {
-      const whole = piece.samples;
+      const whole = samples;
       const mid = Math.floor((whole.centerline.length - 1) / 2);
-      const wholeHalfWidthCm = layout.trackWidth / 2;
-      const leftEdge = pointAt(whole.left[mid]!, whole.right[mid]!, 1, wholeHalfWidthCm, 0);
-      const rightEdge = pointAt(whole.left[mid]!, whole.right[mid]!, 0, wholeHalfWidthCm, 0);
-      const heading = (whole.centerline[mid]!.heading * Math.PI) / 180;
-      bridgeEdgesScratch[0] = leftEdge;
-      bridgeEdgesScratch[1] = rightEdge;
-      for (let edgeIndex = 0; edgeIndex < bridgeEdgesScratch.length; edgeIndex++) {
-        const edge = bridgeEdgesScratch[edgeIndex]!;
-        if (edge[1] > ROAD_THICKNESS + 0.05) addPillar(faces, edge, heading, uid);
+      const centerSample = whole.centerline[mid];
+      const leftSample = whole.left?.[mid];
+      const rightSample = whole.right?.[mid];
+      // 导入/损坏的桥形模块可能缺少边缘采样；没有可靠的中点边缘就不立支柱，
+      // 避免越界读取让整条赛道的几何构建抛错。
+      if (centerSample && leftSample && rightSample) {
+        const wholeHalfWidthCm = layout.trackWidth / 2;
+        const leftEdge = pointAt(leftSample, rightSample, 1, wholeHalfWidthCm, 0);
+        const rightEdge = pointAt(leftSample, rightSample, 0, wholeHalfWidthCm, 0);
+        const heading = (centerSample.heading * Math.PI) / 180;
+        bridgeEdgesScratch[0] = leftEdge;
+        bridgeEdgesScratch[1] = rightEdge;
+        for (let edgeIndex = 0; edgeIndex < bridgeEdgesScratch.length; edgeIndex++) {
+          const edge = bridgeEdgesScratch[edgeIndex]!;
+          if (edge[1] > ROAD_THICKNESS + 0.05) addPillar(faces, edge, heading, uid);
+        }
       }
     }
 
     if (def.challenge && Number.isFinite(pieceMaxY)) {
-      const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
+      const middle = samples.centerline[Math.floor(samples.centerline.length / 2)];
       if (middle) {
         labels.push({ pieceUid: uid, text: def.name, anchor: [middle.x / 100, pieceMaxY + WALL_HEIGHT + 0.06, -middle.y / 100] });
       }
@@ -614,8 +677,13 @@ const keyBuffer: string[] = [];
 
 /** 把面列表按类型合并成几组网格；选中模块的路面与标线单独一组 */
 export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, selectedUids?: readonly string[]): TrackMesh {
+  // 面集合可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键。
+  // 返回稳定的空网格，避免 3D 预览在构建缓存时抛错中断。
+  if (!faces || typeof faces !== "object" || Array.isArray(faces)) return EMPTY_TRACK_MESH;
   const extra = selectedUids?.length ? new Set(selectedUids) : null;
-  const head = selectedUid ? `${selectedUid.length}:${selectedUid}` : "-";
+  // 空字符串是合法的 piece uid；只有 null/undefined 才表示「未选中」。
+  // 用同一个 key 会让先缓存的空选区被空 uid 的选中复用，丢失高亮。
+  const head = selectedUid == null ? "-" : `${selectedUid.length}:${selectedUid}`;
   let key = `${head}|`;
   if (extra) {
     keyBuffer.length = 0;
@@ -645,6 +713,15 @@ export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, s
   return built;
 }
 
+/** 畸形面集合的共享空网格：四个缓冲均为空，无选中高亮。 */
+const EMPTY_TRACK_MESH: TrackMesh = {
+  road: { positions: new Float32Array(0), colors: new Float32Array(0), indices: new Uint32Array(0) },
+  selected: null,
+  walls: { positions: new Float32Array(0), colors: new Float32Array(0), indices: new Uint32Array(0) },
+  rails: { positions: new Float32Array(0), colors: new Float32Array(0), indices: new Uint32Array(0) },
+  paint: { positions: new Float32Array(0), colors: new Float32Array(0), indices: new Uint32Array(0) },
+};
+
 function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, selectedUids?: ReadonlySet<string> | null): TrackMesh {
   const road = new MeshBuilder();
   const selected = new MeshBuilder();
@@ -658,36 +735,41 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
     else extraSelected = new Set<string>().add(selectedUid);
   }
   const selectedSet = extraSelected;
-  let selectedHasArch = false;
-  if (selectedSet) {
-    for (const uid of selectedSet) {
-      if (faces.archUids.has(uid)) {
-        selectedHasArch = true;
+  const sourceFaces = Array.isArray(faces.faces) ? faces.faces : [];
+  for (let faceIndex = 0; faceIndex < sourceFaces.length; faceIndex++) {
+    const face = sourceFaces[faceIndex]!;
+    if (!face || typeof face !== "object" || typeof face.color !== "string") continue;
+    const points = face.points;
+    if (!Array.isArray(points) || points.length < 4) continue;
+    let finitePoints = true;
+    for (let pointIndex = 0; pointIndex < 4; pointIndex++) {
+      const point = points[pointIndex]!;
+      if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || !Number.isFinite(point[2])) {
+        finitePoints = false;
         break;
       }
     }
-  }
-  const sourceFaces = faces.faces;
-  for (let faceIndex = 0; faceIndex < sourceFaces.length; faceIndex++) {
-    const face = sourceFaces[faceIndex]!;
+    if (!finitePoints) continue;
     const isSelected = selectedSet?.has(face.pieceUid) ?? false;
-    const preservePalette = isSelected && selectedHasArch;
+    // Palette preservation is per piece: mixing an arch with a normal piece
+    // must not apply the arch's gentle tint to the normal piece's highlight.
+    const preservePalette = isSelected && faces.archUids instanceof Set && faces.archUids.has(face.pieceUid);
     const color = colorChannels(preservePalette && face.type === "road" ? mixColor(face.color, "#38bdf8", 0.08) : face.color);
     switch (face.type) {
       case "road":
       case "base":
       case "underside":
       case "pillar":
-        (isSelected && face.type === "road" ? selected : road).quadPoints(face.points, color);
+        (isSelected && face.type === "road" ? selected : road).quadPoints(points as [Vec3, Vec3, Vec3, Vec3], color);
         break;
       case "wall":
-        walls.quadPoints(face.points, color);
+        walls.quadPoints(points as [Vec3, Vec3, Vec3, Vec3], color);
         break;
       case "rail":
-        rails.quadPoints(face.points, color);
+        rails.quadPoints(points as [Vec3, Vec3, Vec3, Vec3], color);
         break;
       case "paint":
-        (isSelected ? selected : paint).quadPoints(face.points, color);
+        (isSelected ? selected : paint).quadPoints(points as [Vec3, Vec3, Vec3, Vec3], color);
         break;
     }
   }

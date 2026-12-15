@@ -1,8 +1,65 @@
 import { describe, expect, it } from "vitest";
-import { SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
+import { addEventCounts, emptyEventCounts, EVENT_LIMIT, SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, PHYSICS_PARAM_UI_RANGES } from "@/sim3d/freebody-types";
 
 describe("free body sim store", () => {
+  it("事件计数每次返回新对象并忽略未跟踪的事件类型", () => {
+    const first = emptyEventCounts();
+    const second = emptyEventCounts();
+    expect(first).not.toBe(second);
+    const next = addEventCounts(first, [
+      { type: "wall", t: 1 } as never,
+      { type: "wall", t: 2 } as never,
+      { type: "unknown", t: 3 } as never,
+    ]);
+    expect(next.wall).toBe(2);
+    expect(first.wall).toBe(0);
+    expect(next).not.toBe(first);
+    expect(addEventCounts(first, [])).toBe(first);
+  });
+
+  it("事件批次含 null 或非对象项时安全跳过，不抛异常", () => {
+    const counts = emptyEventCounts();
+    const next = addEventCounts(counts, [null as never, undefined as never, "wall" as never, { type: "wall", t: 1 } as never]);
+    expect(next.wall).toBe(1);
+    expect(counts.wall).toBe(0);
+  });
+
+  it("恢复的损坏计数基线不污染累计统计", () => {
+    const corrupted = { wall: Number.NaN, airborne: -2, landing: undefined, offtrack: 5 } as never;
+    const next = addEventCounts(corrupted, [
+      { type: "wall", t: 1 } as never,
+      { type: "airborne", t: 2 } as never,
+      { type: "landing", t: 3 } as never,
+      { type: "offtrack", t: 4 } as never,
+    ]);
+    expect(next.wall).toBe(1);
+    expect(next.airborne).toBe(1);
+    expect(next.landing).toBe(1);
+    expect(next.offtrack).toBe(6);
+    expect(Number.isFinite(next.wall)).toBe(true);
+  });
+
+  it("损坏的非数组事件批次不改变统计与采样状态", () => {
+    const counts = emptyEventCounts();
+    expect(addEventCounts(counts, null as never)).toBe(counts);
+    expect(addEventCounts(counts, { length: 2 } as never)).toBe(counts);
+
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.getState().pushSpeedSample(30);
+    const before = store.getState();
+    expect(() => store.getState().addEvents(null as never)).not.toThrow();
+    expect(() => store.getState().addEvents({ length: 3 } as never)).not.toThrow();
+    expect(() => store.getState().pushSpeedSample(40, null as never)).not.toThrow();
+    expect(() => store.getState().pushSpeedSample(40, { length: 2 } as never)).not.toThrow();
+    const after = store.getState();
+    expect(after.events).toBe(before.events);
+    expect(after.eventCounts).toBe(before.eventCounts);
+    expect(after.speedHistory).toEqual([30, 40, 40]);
+    expect(after.speedMarkers).toEqual([]);
+  });
+
   it("clears the braking state when the simulation is reset", () => {
     const store = useFreeBodySimStore;
     store.getState().setBraking(true);
@@ -68,6 +125,21 @@ describe("free body sim store", () => {
     expect(store.getState()).toBe(before);
   });
 
+  it("标量设置器忽略畸形布尔与相机模式", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const before = store.getState();
+    store.getState().setPlaying(true);
+    store.getState().setPlaying("yes" as never);
+    expect(store.getState().playing).toBe(true);
+    store.getState().setBraking("yes" as never);
+    expect(store.getState().braking).toBe(false);
+    for (const mode of [null, "bad", 42] as never[]) store.getState().setCameraMode(mode);
+    expect(store.getState().cameraMode).toBe(before.cameraMode);
+    store.getState().setCameraMode("follow");
+    expect(store.getState().cameraMode).toBe("follow");
+  });
+
   it("setLane 忽略非有限车道", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();
@@ -102,6 +174,16 @@ describe("free body sim store", () => {
     expect(store.getState()).toBe(before);
   });
 
+  it("恢复的畸形时间被下一次有效步进修正", () => {
+    const store = useFreeBodySimStore;
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -3]) {
+      store.getState().reset();
+      store.setState({ time: bad });
+      store.getState().advance(2);
+      expect(store.getState().time).toBe(2);
+    }
+  });
+
   it("clamps physics parameter updates to their supported range", () => {
     const store = useFreeBodySimStore;
     store.getState().resetParams();
@@ -131,6 +213,13 @@ describe("free body sim store", () => {
     }
   });
 
+  it("调校面板用到的每个参数都有滑块范围", () => {
+    const tuned = ["maxSpeed", "engineForce", "wheelGrip", "lateralGripMu", "frictionCircleStrength", "wallAssist", "wallFriction", "brakeForce"] as const;
+    for (const key of tuned) {
+      expect(PHYSICS_PARAM_UI_RANGES[key], `${key} 缺少滑块范围`).toBeDefined();
+    }
+  });
+
   it("addEvents 只保留最近 100 条事件", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();
@@ -144,7 +233,7 @@ describe("free body sim store", () => {
     }));
     store.getState().addEvents(events);
     const kept = store.getState().events;
-    expect(kept).toHaveLength(100);
+    expect(kept).toHaveLength(EVENT_LIMIT);
     expect(kept[0]!.t).toBe(50);
     expect(kept[99]!.t).toBe(149);
   });
@@ -161,7 +250,7 @@ describe("free body sim store", () => {
       magnitude: 0,
     }));
     store.getState().addEvents(events);
-    expect(store.getState().events).toHaveLength(100);
+    expect(store.getState().events).toHaveLength(EVENT_LIMIT);
     expect(store.getState().events[0]!.t).toBe(150);
     expect(store.getState().events[99]!.t).toBe(249);
   });
@@ -199,6 +288,16 @@ describe("free body sim store", () => {
     expect(store.getState().speedHistory).toEqual([43.2]);
     expect(store.getState().events).toHaveLength(2);
     expect(store.getState().speedMarkers.filter((marker) => marker.type === "wall")).toHaveLength(2);
+  });
+
+  it("速度采样只为受跟踪的事件类型生成标记", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.getState().pushSpeedSample(12, [
+      { type: "wall", t: 1 } as never,
+      { type: "unknown", t: 2 } as never,
+    ]);
+    expect(store.getState().speedMarkers).toEqual([{ index: 0, type: "wall" }]);
   });
 
   it("速度曲线滚动时事件标记跟随对应采样点", () => {
@@ -260,6 +359,29 @@ describe("free body sim store", () => {
     expect(store.getState().peakSpeed).toBe(42);
     store.getState().reset();
     expect(store.getState().peakSpeed).toBe(0);
+  });
+
+  it("恢复的非有限峰值被下一次有效采样纠正", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -5]) {
+      store.setState({ peakSpeed: bad });
+      store.getState().pushSpeedSample(12);
+      expect(store.getState().peakSpeed).toBe(12);
+    }
+  });
+
+  it("恢复的损坏统计数组不使事件上报抛异常", () => {
+    const store = useFreeBodySimStore;
+    const event = { type: "wall", t: 1, speed: 10, position: { x: 0, y: 0, z: 0 }, uid: "" } as never;
+    for (const bad of [null, undefined, 42, { length: 3 }]) {
+      store.setState({ events: bad as never, speedHistory: bad as never, speedMarkers: bad as never });
+      expect(() => store.getState().addEvents([event])).not.toThrow();
+      expect(() => store.getState().pushSpeedSample(30, [event])).not.toThrow();
+      expect(Array.isArray(store.getState().events)).toBe(true);
+      expect(Array.isArray(store.getState().speedHistory)).toBe(true);
+      expect(Array.isArray(store.getState().speedMarkers)).toBe(true);
+    }
   });
 
   it("累计本次各事件类型次数并随重置清零", () => {

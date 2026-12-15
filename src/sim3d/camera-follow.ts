@@ -1,12 +1,7 @@
-const TWO_PI = Math.PI * 2;
+import { clamp } from "@/lib/math";
+import { angleDelta } from "@/lib/angle";
 
-export function angleDelta(from: number, to: number): number {
-  if (!Number.isFinite(from) || !Number.isFinite(to)) return 0;
-  const raw = ((((to - from) % TWO_PI) + Math.PI * 3) % TWO_PI) - Math.PI;
-  if (raw > Math.PI) return raw - TWO_PI;
-  if (raw < -Math.PI) return raw + TWO_PI;
-  return raw;
-}
+export { angleDelta };
 
 /** Exponential smoothing that is stable when the frame rate changes. */
 export function smoothFactor(delta: number, timeConstant: number): number {
@@ -141,18 +136,28 @@ export function stepFollowCameraYaw(
   delta: number,
   options: FollowCameraOptions = {},
 ): number {
-  if (!Number.isFinite(delta) || delta < 0) return angleDelta(0, state.yaw);
-  const requestedThreshold = options.teleportThreshold ?? Math.PI / 2;
+  // 状态/采样可能来自损坏的调试快照；非对象容器读取 yaw 会抛错。
+  // 与非法帧间隔一致，保持当前朝向（无有效状态时回退 0）并跳过本帧跟随。
+  const safeState: FollowCameraState = state && typeof state === "object" && !Array.isArray(state)
+    ? state
+    : { yaw: 0, ready: false };
+  if (!Number.isFinite(delta) || delta < 0) return angleDelta(0, safeState.yaw);
+  if (!sample || typeof sample !== "object" || Array.isArray(sample)) return angleDelta(0, safeState.yaw);
+  state = safeState;
+  // 调参对象可能来自外部调用；非对象容器按空调参处理，逐字段守卫照常回退默认值。
+  const source: FollowCameraOptions = options && typeof options === "object" ? options : {};
+  const requestedThreshold = source.teleportThreshold ?? Math.PI / 2;
   const teleportThreshold = Number.isFinite(requestedThreshold) && requestedThreshold >= 0 ? requestedThreshold : Math.PI / 2;
-  const yawTimeConstant = options.yawTimeConstant ?? 0.25;
-  const requestedRate = options.maxYawRate ?? 8;
+  const requestedTimeConstant = source.yawTimeConstant ?? 0.25;
+  const yawTimeConstant = Number.isFinite(requestedTimeConstant) && requestedTimeConstant > 0 ? requestedTimeConstant : 0.25;
+  const requestedRate = source.maxYawRate ?? 8;
   const maxYawRate = Number.isFinite(requestedRate) && requestedRate > 0 ? requestedRate : 8;
   const normalizedYaw = angleDelta(0, state.yaw);
   const rawDelta = angleDelta(normalizedYaw, sample.yaw);
   // A faster car rotates the chase offset more quickly for the same target
   // error. Slow the heading follow very slightly at high speed so the wheel
   // does not translate every small guide correction into a visible whip.
-  const effectiveTimeConstant = options.ignoreSpeedLag
+  const effectiveTimeConstant = source.ignoreSpeedLag
     ? yawTimeConstant
     : yawTimeConstant * (1 + Math.min(0.3, Math.max(0, (Number.isFinite(sample.speed) ? Math.max(0, sample.speed!) : 0) - 2) * 0.06));
   if (!state.ready || Math.abs(rawDelta) > teleportThreshold) {
@@ -164,8 +169,4 @@ export function stepFollowCameraYaw(
   const capped = clamp(smoothed, -maxYawRate * delta, maxYawRate * delta);
   state.yaw = angleDelta(0, normalizedYaw + capped);
   return state.yaw;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./factory";
 import { trackSchema } from "./schema";
+import type { Piece } from "./types";
 
 describe("赛道数据校验", () => {
   it("新建赛道是空画布并通过校验", () => {
@@ -21,6 +22,60 @@ describe("赛道数据校验", () => {
     expect(trackSchema.safeParse({ ...track, pieces: [] }).success).toBe(true);
   });
 
+  it("创建赛道时清理非法名称，不因控制字符抛错", () => {
+    expect(createTrack({ name: "赛\n道\u200b" }).name).toBe("赛道");
+    expect(createTrack({ name: "   " }).name).toBe("新建赛道");
+  });
+
+  it("falls back to the default name when the template name is not a string", () => {
+    for (const name of [null, undefined, 123, {}, []] as unknown as string[]) {
+      const track = createTrack({ name });
+      expect(track.name).toBe("新建赛道");
+      expect(trackSchema.safeParse(track).success).toBe(true);
+    }
+  });
+
+  it("非法日期参数回退到当前时间，不抛 RangeError", () => {
+    const track = createTrack({ now: new Date(Number.NaN) });
+    expect(trackSchema.safeParse(track).success).toBe(true);
+    expect(track.createdAt).toBe(track.updatedAt);
+  });
+
+  it("非法轨数回退到默认五轨，不抛 ZodError", () => {
+    for (const rails of [0, 4, 6, Number.NaN, "5", null] as unknown[]) {
+      expect(() => createTrack({ rails: rails as never })).not.toThrow();
+      const track = createTrack({ rails: rails as never });
+      expect(track.rails).toBe(5);
+      expect(trackSchema.safeParse(track).success).toBe(true);
+    }
+    expect(createTrack({ rails: 3 }).rails).toBe(3);
+  });
+
+  it("非 Date 的时间参数回退到当前时间，不抛 TypeError", () => {
+    for (const now of [null, 42, "2026-01-01", {}] as unknown as Date[]) {
+      const fromOptions = createTrack({ now });
+      expect(trackSchema.safeParse(fromOptions).success).toBe(true);
+      expect(fromOptions.createdAt).toBe(fromOptions.updatedAt);
+      const fromDirect = createTrack(now as never);
+      expect(trackSchema.safeParse(fromDirect).success).toBe(true);
+      expect(fromDirect.createdAt).toBe(fromDirect.updatedAt);
+    }
+  });
+
+  it("非对象参数按缺省配置处理", () => {
+    for (const options of [null, undefined, 42, "track"] as unknown as Parameters<typeof createTrack>[0][]) {
+      const track = createTrack(options);
+      expect(trackSchema.safeParse(track).success).toBe(true);
+      expect(track.name).toBe("新建赛道");
+      expect(track.pieces).toEqual([]);
+    }
+    for (const template of [null, undefined, 42, "piece"] as unknown as Partial<Piece>[]) {
+      const piece = createPiece("straight-full", template);
+      expect(trackSchema.safeParse({ ...createTrack(), pieces: [piece] }).success).toBe(true);
+      expect(piece).toMatchObject({ defId: "straight-full", turn: 0, flip: false });
+    }
+  });
+
   it("轨数只能是 3 或 5", () => {
     const track = createTrack();
     expect(trackSchema.safeParse({ ...track, rails: 4 }).success).toBe(false);
@@ -38,5 +93,35 @@ describe("赛道数据校验", () => {
     const b = createPiece("straight-full");
     expect(a.uid).not.toBe(b.uid);
     expect(a).toMatchObject({ defId: "straight-full", turn: 0, flip: false });
+  });
+
+  it("generates a valid uid when the template carries a corrupt one", () => {
+    const corruptUids = [undefined, null, "", 123] as unknown as string[];
+    for (const uid of corruptUids) {
+      const piece = createPiece("straight-full", { uid, turn: 15 } as Partial<Piece>);
+      expect(typeof piece.uid).toBe("string");
+      expect(piece.uid.length).toBeGreaterThan(0);
+      expect(piece.turn).toBe(15);
+    }
+
+    const explicit = createPiece("straight-full", { uid: "explicit-id", turn: 15 });
+    expect(explicit.uid).toBe("explicit-id");
+    expect(explicit.turn).toBe(15);
+  });
+
+  it("creates pieces with safe defaults when template flags are corrupt", () => {
+    const corruptValues = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, "15", null] as unknown as number[];
+    for (const turn of corruptValues) {
+      const piece = createPiece("straight-full", { turn } as Partial<Piece>);
+      expect(piece.turn).toBe(0);
+    }
+    for (const flag of [Number.NaN, "true", null, 1] as unknown as boolean[]) {
+      for (const key of ["flip", "reverse", "autoTurn"] as const) {
+        const piece = createPiece("straight-full", { [key]: flag } as Partial<Piece>);
+        expect(piece[key]).toBe(false);
+      }
+    }
+    const template = { turn: 15, flip: true, reverse: true, autoTurn: true } as Partial<Piece>;
+    expect(createPiece("straight-full", template)).toMatchObject(template);
   });
 });

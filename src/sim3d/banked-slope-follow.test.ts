@@ -16,4 +16,21 @@ describe("banked surface following", () => {
     // or clipping through it.
     expect(surfaceFollowRate(0, surface, 2)).toBeLessThan(-0.15);
   });
+
+  it("非有限速度与坡度回退为零，不给车辆注入 NaN 垂直速度", () => {
+    const flat = surfaceFrame({ x: 0, y: 1, z: 0 }, 0);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(surfaceFollowRate(bad, flat)).toBe(0);
+      expect(surfaceFollowRate(1, flat, bad)).toBe(0);
+      expect(surfaceFollowRate(1, { ...flat, slope: bad })).toBe(0);
+      expect(surfaceFollowRate(1, { ...flat, lateralSlope: bad }, 1)).toBe(0);
+    }
+  });
+
+  it("损坏的路面对象按零坡度处理，不让跟随速度抛错", () => {
+    for (const bad of [null, undefined, 42]) {
+      expect(() => surfaceFollowRate(1, bad as never)).not.toThrow();
+      expect(surfaceFollowRate(1, bad as never)).toBe(0);
+    }
+  });
 });

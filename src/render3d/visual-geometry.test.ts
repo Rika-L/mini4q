@@ -5,7 +5,7 @@ import { createPiece, createTrack } from "@/core/model/factory";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
 import { buildVisualScene } from "@/jiangmen/adapter";
 import type { KLVisualScene } from "@/jiangmen/types";
-import { buildVisualGeometry, VISUAL_UNIT_SCALE, type VisualGeometry, type VisualMeshBuffer } from "./visual-geometry";
+import { buildVisualGeometry, buildVisualHighlight, VISUAL_UNIT_SCALE, type VisualGeometry, type VisualMeshBuffer } from "./visual-geometry";
 
 const PREVIEW_IDS = ["start", "bank-corner-20", "rainbow-changer", "bank-20", "cliff-15"];
 
@@ -196,10 +196,96 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(drop!.depthWrite).toBe(false);
   });
 
+  it("不同 alpha 的 drop-face 分为不同透明网格，不被最后一个面覆盖", () => {
+    const points = [
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 0, z: 10 },
+      { x: 0, y: 0, z: 10 },
+    ];
+    const geometry = buildVisualGeometry(makeScene({
+      faces: [
+        { type: "drop-face", color: "rgba(201,71,76,0.25)", points },
+        { type: "drop-face", color: "rgba(201,71,76,0.75)", points },
+      ],
+    }));
+    const drops = geometry.meshes.filter((mesh) => mesh.key.startsWith("drop-face"));
+    expect(drops).toHaveLength(2);
+    const opacities = drops.map((mesh) => mesh.opacity).sort((a, b) => a! - b!);
+    expect(opacities[0]).toBeCloseTo(0.25, 6);
+    expect(opacities[1]).toBeCloseTo(0.75, 6);
+    for (const drop of drops) {
+      expect(drop.transparent).toBe(true);
+      expect(drop.depthWrite).toBe(false);
+      expect(drop.indices.length).toBeGreaterThan(0);
+    }
+    assertGeometry(geometry);
+  });
+
   it("空场景返回空网格与有限 bounds", () => {
     const geometry = buildVisualGeometry(makeScene());
     expect(geometry.meshes).toHaveLength(0);
     for (const value of Object.values(geometry.bounds)) expect(value).toBe(0);
+  });
+
+  it("面中的空点不会中断场景构建", () => {
+    const geometry = buildVisualGeometry(makeScene({
+      faces: [
+        { type: "road", color: "#ffffff", points: [
+          { x: 0, y: 0, z: 0 },
+          null,
+          { x: 100, y: 100, z: 0 },
+          { x: 0, y: 100, z: 0 },
+        ] } as never,
+        { type: "road", color: "#ffffff", points: [
+          { x: 200, y: 0, z: 0 },
+          { x: 300, y: 0, z: 0 },
+          { x: 300, y: 100, z: 0 },
+        ] },
+      ],
+    }));
+    assertGeometry(geometry);
+    const faces = geometry.meshes.find((mesh) => mesh.key === "faces");
+    expect(faces, "损坏点被跳过后仍生成有效网格").toBeDefined();
+    // 损坏面的 3 个有效点组成一个三角形，后续有效面再贡献一个三角形。
+    expect(faces!.positions.length).toBe(18);
+  });
+
+  it("非有限 paintLayer 回退为 0 层，不产生无限 renderOrder", () => {
+    const points = [
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 10, z: 0 },
+    ];
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const scene = makeScene({
+        faces: [{ type: "road", color: "#ffffff", paintLayer: bad, points }] as never,
+      });
+      const geometry = buildVisualGeometry(scene);
+      const mesh = geometry.meshes.find((item) => item.key === "faces");
+      expect(mesh, `${bad}`).toBeDefined();
+      expect(Number.isFinite(mesh!.renderOrder!), `${bad}`).toBe(true);
+      expect(Number.isFinite(mesh!.polygonOffsetFactor!), `${bad}`).toBe(true);
+      assertGeometry(geometry);
+    }
+  });
+
+  it("原型链同名面类型按未知类型回退到稳定层级", () => {
+    const points = [
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 10, z: 0 },
+    ];
+    for (const type of ["constructor", "__proto__", "toString"]) {
+      const geometry = buildVisualGeometry(makeScene({
+        faces: [{ type, color: "#ffffff", points }] as never,
+      }));
+      const mesh = geometry.meshes.find((item) => item.key === "faces-0-" + type);
+      expect(mesh, type).toBeDefined();
+      expect(mesh!.renderOrder).toBe(3);
+      expect(mesh!.polygonOffsetFactor).toBe(-3);
+      assertGeometry(geometry);
+    }
   });
 
   it("跳过非有限点、退化面与零长度折线", () => {
@@ -235,4 +321,43 @@ describe("Canvas 场景 → three.js 顶点色几何", () => {
     expect(geometry.meshes.find((mesh) => mesh.key === "rail")).toBeDefined();
     expect(geometry.meshes.find((mesh) => mesh.key === "supports")).toBeDefined();
   });
+  it("非数组面与线容器不会中断三维网格构建", () => {
+    const brokenContainer = new Proxy({}, {
+      get: (_target, property) => {
+        if (property === "length") return 1;
+        throw new TypeError(`unexpected access: ${String(property)}`);
+      },
+    });
+    const scene = makeScene({
+      faces: brokenContainer as unknown as KLVisualScene["faces"],
+      lines: brokenContainer as unknown as KLVisualScene["lines"],
+    });
+
+    expect(() => buildVisualGeometry(scene)).not.toThrow();
+    expect(() => buildVisualHighlight(scene, ["piece-1"])).not.toThrow();
+    expect(buildVisualGeometry(scene).meshes).toHaveLength(0);
+    expect(buildVisualHighlight(scene, ["piece-1"])).toBeNull();
+  });
 }, 30000);
+
+describe("选中高亮", () => {
+  it("空字符串 moduleId 作为合法 uid 时仍能生成高亮网格", () => {
+    const scene = makeScene({
+      faces: [{
+        type: "road",
+        color: "#ffffff",
+        moduleId: "",
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: 100, y: 0, z: 0 },
+          { x: 100, y: 100, z: 0 },
+          { x: 0, y: 100, z: 0 },
+        ],
+      }],
+    });
+    const highlight = buildVisualHighlight(scene, [""]);
+    expect(highlight).not.toBeNull();
+    expect(highlight!.positions.length).toBe(12);
+    expect(highlight!.key).toBe("selection-highlight");
+  });
+});

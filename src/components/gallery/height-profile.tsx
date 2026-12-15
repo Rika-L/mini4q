@@ -1,6 +1,6 @@
 import { MUSASABI_T } from "@/core/catalog/musasabi-spec";
 import type { PieceDef } from "@/core/model/types";
-import { heightProfileGeometry, PROFILE_HEIGHT, PROFILE_WIDTH } from "./height-profile-utils";
+import { formatProfileHeightMm, heightProfileGeometry, PROFILE_BASELINE_Y, PROFILE_HEIGHT, PROFILE_WIDTH } from "./height-profile-utils";
 
 const MUSASABI_GAP_START = MUSASABI_T.launchEnd;
 const MUSASABI_GAP_END = MUSASABI_T.landStart;
@@ -34,10 +34,10 @@ export function HeightProfile({ def }: { def: PieceDef }) {
           </>
         )}
         <text x="2" y="88" fontSize="10" fill="#64748b">
-          入口 {Math.round(entryHeight)} mm
+          入口 {Math.round(formatProfileHeightMm(entryHeight))} mm
         </text>
         <text x={PROFILE_WIDTH - 2} y="88" fontSize="10" fill="#64748b" textAnchor="end">
-          出口 {Math.round(exitHeight)} mm
+          出口 {Math.round(formatProfileHeightMm(exitHeight))} mm
         </text>
       </svg>
     </div>

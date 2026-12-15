@@ -35,11 +35,17 @@ const CAPTION_HEIGHT = 96;
 const UI_FONT_FAMILY = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
 /** 导出画布最大高度：极端高宽比的赛道按比例整体缩小，避免生成上亿像素导致浏览器内存溢出 */
 const MAX_IMAGE_HEIGHT = 4000;
+/** 导出画布最大宽度：与非有限回退一样防止异常 width 生成超大画布撑爆内存。 */
+const MAX_IMAGE_WIDTH = 4000;
+/** 图注与水印并排时需要的最小画布宽度，避免极小导出请求生成必然重叠的文字区。 */
+export const MIN_IMAGE_WIDTH = 200;
 
 /** width/padding 统一钳制：imageLayout 与 fitCamera 必须拿到完全一致的尺寸口径。 */
 function safeImageSize(width: number, padding: number): { width: number; padding: number } {
-  const safeWidth = Number.isFinite(width) ? Math.max(1, width) : 1600;
-  const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, safeWidth / 2 - 0.5)) : 0;
+  const safeWidth = Number.isFinite(width) ? Math.max(MIN_IMAGE_WIDTH, Math.min(MAX_IMAGE_WIDTH, width)) : 1600;
+  // 上下留白也计入总高度；再按高度上限留出一个像素内容区，避免总高度突破 MAX_IMAGE_HEIGHT。
+  const maxPadding = Math.max(0, Math.min(safeWidth / 2 - 0.5, (MAX_IMAGE_HEIGHT - CAPTION_HEIGHT - 1) / 2));
+  const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, maxPadding)) : 0;
   return { width: safeWidth, padding: safePadding };
 }
 
@@ -47,8 +53,14 @@ function safeImageSize(width: number, padding: number): { width: number; padding
  * 导出取景边界：江门渲染器用标准平面足迹（PLAN_CATALOG）绘制，部分模块的
  * 实际占地大于核心几何 bounds。取两者并集，避免赛道底部/右侧被画布裁掉。
  */
-function renderedBounds(layout: TrackLayout) {
-  const core = layout.stats.bounds;
+export function renderedBounds(layout: TrackLayout) {
+  // 布局统计可能来自导入/持久化数据；容器缺失或类型错误时按无核心包围盒处理，
+  // 继续用平面足迹取景，避免读 stats.bounds 让整张导出图失败。
+  const core = layout?.stats?.bounds;
+  const coreFinite = !!core && typeof core === "object"
+    && Number.isFinite(core.minX) && Number.isFinite(core.maxX)
+    && Number.isFinite(core.minY) && Number.isFinite(core.maxY);
+  const fallback = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
   try {
     const klLayout = getPlanLayout(layout);
     let minX = Infinity;
@@ -69,15 +81,15 @@ function renderedBounds(layout: TrackLayout) {
         maxY = Math.max(maxY, y);
       }
     }
-    if (!Number.isFinite(minX) || !Number.isFinite(minY)) return core;
+    if (!Number.isFinite(minX) || !Number.isFinite(minY)) return coreFinite ? core : fallback;
     return {
-      minX: Math.min(core.minX, minX),
-      maxX: Math.max(core.maxX, maxX),
-      minY: Math.min(core.minY, minY),
-      maxY: Math.max(core.maxY, maxY),
+      minX: coreFinite ? Math.min(core.minX, minX) : minX,
+      maxX: coreFinite ? Math.max(core.maxX, maxX) : maxX,
+      minY: coreFinite ? Math.min(core.minY, minY) : minY,
+      maxY: coreFinite ? Math.max(core.maxY, maxY) : maxY,
     };
   } catch {
-    return core;
+    return coreFinite ? core : fallback;
   }
 }
 
@@ -92,7 +104,8 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
   let contentW = Math.max(1, safeWidth - safePadding * 2);
   let contentH = finiteBounds ? contentW * (h / w) : contentW;
   // 内容区过高时，按比例缩小内容区（宽度也缩），总高不超过上限
-  const maxContentH = MAX_IMAGE_HEIGHT - captionHeight - safePadding * 2;
+  // 留白接近半宽时可用高度会被扣成负数；至少保留一行内容像素，避免导出负尺寸画布。
+  const maxContentH = Math.max(1, MAX_IMAGE_HEIGHT - captionHeight - safePadding * 2);
   if (contentH > maxContentH) {
     const scale = maxContentH / contentH;
     contentH = maxContentH;
@@ -100,7 +113,8 @@ export function imageLayout(bounds: { minX: number; maxX: number; minY: number; 
   }
   const contentWidth = Math.round(contentW + safePadding * 2);
   // 赛道内容区 + caption 区 + 四周留白；内容区高度明确不含 caption
-  const contentHeight = Math.round(contentH);
+  // 极宽极扁的赛道按宽高比算出的 contentH 可能不足半像素，四舍五入成 0 会导出零高内容区。
+  const contentHeight = Math.max(1, Math.round(contentH));
   const total = contentHeight + captionHeight + safePadding * 2;
   return {
     width: Math.max(1, contentWidth),
@@ -119,7 +133,10 @@ export function fitCaptionFont(ctx: CanvasRenderingContext2D, text: string, maxW
   let size = 28;
   while (size > 14) {
     ctx.font = `600 ${size}px ${fontFamily}`;
-    if (ctx.measureText(text).width <= safeWidth) break;
+    // 测量宽度可能来自损坏的 Canvas/外部 measureText；非有限值无法说明文本超宽，
+    // 不能让 NaN <= safeWidth 恒为 false 把字号误压到下限。
+    const measured = ctx.measureText(text).width;
+    if (!Number.isFinite(measured) || measured <= safeWidth) break;
     size -= 2;
   }
   ctx.font = `600 ${size}px ${fontFamily}`;

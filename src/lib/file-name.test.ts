@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, localDateTimeParts, safeFileName, sanitizeTrackName } from "./file-name";
+import { formatDateTime, localDateTimeParts, safeFileName, sanitizeTrackName, stripLoneSurrogates } from "./file-name";
 
 describe("safeFileName", () => {
   it("替换操作系统不允许的字符", () => {
@@ -8,6 +8,9 @@ describe("safeFileName", () => {
 
   it("空名称回退为默认名", () => {
     expect(safeFileName("   ")).toBe("赛道");
+    // 纯点号会被末尾裁剪清空，不能生成 "." 或 ".." 这类指向目录的文件名
+    expect(safeFileName(".")).toBe("赛道");
+    expect(safeFileName("..")).toBe("赛道");
   });
 
   it("去掉 Windows 会静默裁掉的末尾点与空格", () => {
@@ -39,6 +42,16 @@ describe("formatDateTime", () => {
     expect(formatDateTime("not a date")).toBe("");
   });
 
+  it("损坏的字符串输入安全降级，不让导入数据中断页面", () => {
+    for (const bad of [null, undefined, 42, {}] as unknown as string[]) {
+      expect(stripLoneSurrogates(bad)).toBe("");
+      expect(sanitizeTrackName(bad)).toBe("");
+      expect(safeFileName(bad)).toBe("赛道");
+      expect(localDateTimeParts(bad)).toBeNull();
+      expect(formatDateTime(bad)).toBe("");
+    }
+  });
+
   it("本地时间分量与显示口径一致", () => {
     const parts = localDateTimeParts("2026-12-08T18:30:00");
     expect(parts).toEqual({ year: 2026, month: 12, day: 8, hours: 18, minutes: 30 });
@@ -64,5 +77,12 @@ describe("赛道名称清理", () => {
     const result = sanitizeTrackName("长".repeat(39) + "😀测试");
     expect(result).toHaveLength(39);
     expect(result).toBe("长".repeat(39));
+  });
+
+  it("移除孤立代理项但保留完整 emoji", () => {
+    expect(sanitizeTrackName("赛\uD800道")).toBe("赛道");
+    expect(sanitizeTrackName("赛\uDC00道")).toBe("赛道");
+    expect(sanitizeTrackName("赛道😀")).toBe("赛道😀");
+    expect(safeFileName("赛\uD800道")).toBe("赛道");
   });
 });

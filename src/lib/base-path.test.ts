@@ -55,6 +55,31 @@ describe("withBasePath", () => {
     expect(withBasePath("https://example.com/simulator")).toBe("https://example.com/simulator");
   });
 
+  it("leaves protocol-relative URLs untouched", async () => {
+    const withBasePath = await loadWithBasePath();
+    expect(withBasePath("//cdn.example.com/image.png")).toBe("//cdn.example.com/image.png");
+    expect(withBasePath("//cdn.example.com/page")).toBe("//cdn.example.com/page");
+  });
+
+  it("corrupt path values degrade to an empty path", async () => {
+    const withBasePath = await loadWithBasePath();
+    for (const bad of [null, undefined, 42, {}] as unknown as string[]) {
+      expect(withBasePath(bad)).toBe("");
+    }
+  });
+
+  it("normalizes multiple trailing slashes", async () => {
+    process.env.NEXT_PUBLIC_BASE_PATH = "/mini4q///";
+    const withSlashes = await loadWithBasePath();
+    expect(withSlashes("/editor")).toBe("/mini4q/editor.html");
+  });
+
+  it("normalizes a bare slash base to no base path", async () => {
+    process.env.NEXT_PUBLIC_BASE_PATH = "/";
+    const bare = await loadWithBasePath();
+    expect(bare("/editor")).toBe("/editor");
+  });
+
   it("normalizes a bare base path to the site root", async () => {
     const withBasePath = await loadWithBasePath();
     expect(withBasePath("/mini4q")).toBe("/mini4q/");

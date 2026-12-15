@@ -82,6 +82,90 @@ describe("2D 相机", () => {
       expect(zoomCamera(camera, 2, { x: 600, y: 300 }, size)).toMatchObject({ x: 100, y: -20 });
     }
   });
+
+  it("缩放到上下限被钳制时仍把非有限中心归零", () => {
+    for (const center of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const atMax = { scale: 20, x: center, y: -20 };
+      expect(zoomCamera(atMax, 2, { x: 600, y: 300 }, size)).toMatchObject({ scale: 20, x: 0, y: -20 });
+      const atMin = { scale: 0.05, x: center, y: -20 };
+      expect(zoomCamera(atMin, 0.5, { x: 600, y: 300 }, size)).toMatchObject({ scale: 0.05, x: 0, y: -20 });
+    }
+  });
+
+  it("非法缩放的相机在平移后仍保持有限中心", () => {
+    for (const scale of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      const camera = { scale, x: 10, y: -20 };
+      const next = panCamera(camera, 20, -10);
+      expect(Number.isFinite(next.x)).toBe(true);
+      expect(Number.isFinite(next.y)).toBe(true);
+      expect(next.scale).toBe(0.05);
+    }
+  });
+
+  it("非法基准缩放的相机在缩放后仍保持有限中心", () => {
+    for (const scale of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      const camera = { scale, x: 10, y: -20 };
+      const next = zoomCamera(camera, 2, { x: 600, y: 300 }, size);
+      expect(Number.isFinite(next.x)).toBe(true);
+      expect(Number.isFinite(next.y)).toBe(true);
+      expect(Number.isFinite(next.scale)).toBe(true);
+    }
+  });
+
+  it("非法缩放被钳制时平移仍以有限比例移动相机", () => {
+    for (const scale of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      const camera = { scale, x: 10, y: -20 };
+      const next = panCamera(camera, 20, -10);
+      expect(next.x).toBeCloseTo(-390);
+      expect(next.y).toBeCloseTo(180);
+      expect(next.scale).toBe(0.05);
+    }
+  });
+
+  it("非有限缩放锚点不会污染相机中心", () => {
+    const camera = { scale: 1, x: 10, y: -20 };
+    for (const anchor of [{ x: Number.NaN, y: 300 }, { x: 400, y: Number.POSITIVE_INFINITY }]) {
+      const next = zoomCamera(camera, 2, anchor, size);
+      expect(Number.isFinite(next.x)).toBe(true);
+      expect(Number.isFinite(next.y)).toBe(true);
+    }
+  });
+
+  it("非有限世界点不会产生 NaN 屏幕坐标", () => {
+    const camera = { scale: 1, x: 10, y: -20 };
+    for (const point of [{ x: Number.NaN, y: 50 }, { x: 100, y: Number.POSITIVE_INFINITY }]) {
+      const screen = worldToScreen(camera, point, size);
+      expect(Number.isFinite(screen.x)).toBe(true);
+      expect(Number.isFinite(screen.y)).toBe(true);
+    }
+  });
+
+  it("零或非有限缩放的相机在屏幕/世界互转时仍产生有限坐标", () => {
+    for (const scale of [0, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const camera = { scale, x: 10, y: -20 };
+      const screen = worldToScreen(camera, { x: 33, y: 77 }, size);
+      const world = screenToWorld(camera, { x: 400, y: 300 }, size);
+      for (const value of [screen.x, screen.y, world.x, world.y]) expect(Number.isFinite(value)).toBe(true);
+    }
+  });
+
+  it("缺失或非对象的点/画布容器不抛错，坐标保持有限", () => {
+    const camera = { scale: 1, x: 10, y: -20 };
+    for (const bad of [null, undefined, 42, "point"]) {
+      for (const screen of [worldToScreen(camera, bad as never, size), screenToWorld(camera, bad as never, size)]) {
+        expect(Number.isFinite(screen.x)).toBe(true);
+        expect(Number.isFinite(screen.y)).toBe(true);
+      }
+      for (const badSize of [null, undefined, 42, "size"]) {
+        const screen = worldToScreen(camera, { x: 100, y: 50 }, badSize as never);
+        const world = screenToWorld(camera, { x: 400, y: 300 }, badSize as never);
+        for (const value of [screen.x, screen.y, world.x, world.y]) expect(Number.isFinite(value)).toBe(true);
+      }
+      const zoomed = zoomCamera(camera, 2, bad as never, size);
+      expect(Number.isFinite(zoomed.x)).toBe(true);
+      expect(Number.isFinite(zoomed.y)).toBe(true);
+    }
+  });
 });
 
 describe("相机非法包围盒", () => {
@@ -92,6 +176,15 @@ describe("相机非法包围盒", () => {
     expect(Number.isFinite(camera.y)).toBe(true);
     expect(camera.x).toBe(0);
     expect(camera.y).toBe(0);
+  });
+
+  it("缺失或非对象包围盒回退到原点，不让取景抛 TypeError", () => {
+    for (const bad of [null, undefined, 42, "bounds"]) {
+      let camera: ReturnType<typeof fitCamera> | undefined;
+      expect(() => { camera = fitCamera(bad as never, 800, 600); }).not.toThrow();
+      expect(camera).toMatchObject({ x: 0, y: 0 });
+      expect(Number.isFinite(camera!.scale)).toBe(true);
+    }
   });
 
   it("非有限 maxScale 回退到默认上限", () => {

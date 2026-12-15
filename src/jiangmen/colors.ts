@@ -2,6 +2,8 @@
  * 路面取色表与插值实现。
  * 取色分支、色表和插值顺序保持稳定，行为差异由对比测试约束。
  */
+import { clamp01 } from "@/lib/math";
+import { byteToHex, hexToRgb } from "@/lib/color";
 
 export interface SurfaceShape {
   key?: string;
@@ -30,36 +32,32 @@ const HEIGHT_TABLE: Array<[number, string]> = [
 const LAST_HEIGHT_COLOR = HEIGHT_TABLE[HEIGHT_TABLE.length - 1]![1];
 const HEIGHT_TABLE_COUNT = HEIGHT_TABLE.length;
 
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
-
 /** 十六进制颜色的 RGB 三元组缓存：色板是有限常量集，避免每次插值重复 parseInt */
 const rgbCache = new Map<string, [number, number, number]>();
 function rgbOf(hex: string): [number, number, number] {
   let cached = rgbCache.get(hex);
   if (!cached) {
-    cached = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+    cached = hexToRgb(hex);
     rgbCache.set(hex, cached);
   }
   return cached;
 }
-
-const HEX_DIGITS = "0123456789abcdef";
-const toHex = (value: number) => {
-  const byte = Math.max(0, Math.min(255, Math.round(value)));
-  return HEX_DIGITS[byte >> 4]! + HEX_DIGITS[byte & 15]!;
-};
 
 /** 颜色插值：按 16 进制通道线性插值。缓存解析结果后输出与逐通道 parseInt 版本逐字符一致 */
 const MIX_CACHE_LIMIT = 4096;
 const mixCache = new Map<string, string>();
 export function mix(from: string, to: string, ratio: number): string {
   const safeRatio = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
-  const key = `${from.length}\u0000${from}\u0000${to}\u0000${safeRatio}`;
+  // 颜色可能来自外部注入的高度着色回调；非字符串按黑/白回退，
+  // 否则缓存键里的 .length 与后续 slice 会抛 TypeError 中断场景构建。
+  const safeFrom = typeof from === "string" ? from : "#000000";
+  const safeTo = typeof to === "string" ? to : "#FFFFFF";
+  const key = `${safeFrom.length}\u0000${safeFrom}\u0000${safeTo}\u0000${safeRatio}`;
   const cached = mixCache.get(key);
   if (cached !== undefined) return cached;
-  const a = rgbOf(from);
-  const b = rgbOf(to);
-  const result = `#${toHex(a[0] * (1 - safeRatio) + b[0] * safeRatio)}${toHex(a[1] * (1 - safeRatio) + b[1] * safeRatio)}${toHex(a[2] * (1 - safeRatio) + b[2] * safeRatio)}`;
+  const a = rgbOf(safeFrom);
+  const b = rgbOf(safeTo);
+  const result = `#${byteToHex(a[0] * (1 - safeRatio) + b[0] * safeRatio)}${byteToHex(a[1] * (1 - safeRatio) + b[1] * safeRatio)}${byteToHex(a[2] * (1 - safeRatio) + b[2] * safeRatio)}`;
   if (mixCache.size >= MIX_CACHE_LIMIT) {
     const oldest = mixCache.keys().next().value;
     if (oldest !== undefined) mixCache.delete(oldest);
@@ -96,11 +94,16 @@ const HEIGHT_PALETTE_TARGETS: Record<string, string> = {
  * 注入点作为显式参数提供，调用方无需修改生成文件。
  */
 export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?: ProjectHeightColor | null): string {
-  if (project) return project(z, shape, z, t);
+  const safeZ = Number.isFinite(z) ? z : 0;
+  const safeT = Number.isFinite(t) ? t : 0;
+  // 注入的着色回调可能来自损坏的 props；非函数按未注入处理，走默认取色。
+  if (typeof project === "function") return project(safeZ, shape, safeZ, safeT);
+  // 形状容器可能来自损坏的场景数据；WeakMap 只接受对象，非对象先归一到共享空形状。
+  if (!shape || typeof shape !== "object") shape = EMPTY_SHAPE;
   if (shape.heightColor === false && shape.color) return shape.color;
 
   let bucket = surfaceColorCache.get(shape);
-  const key = `${z}\u0000${t}`;
+  const key = `${safeZ}\u0000${safeT}`;
   let cached: string | undefined;
   if (bucket) {
     cached = bucket.get(key);
@@ -111,14 +114,14 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
   }
 
   if (shape.key === "start") {
-    const position = (START_COLORS.length - 1) * clamp01(t);
+    const position = (START_COLORS.length - 1) * clamp01(safeT);
     const index = Math.min(START_COLORS.length - 2, Math.floor(position));
     cached = mix(START_COLORS[index]!, START_COLORS[index + 1]!, position - index);
   } else if (shape.kind === "cliff") {
     cached = "#E65459";
   } else {
     const peak = shape.peak ?? 0;
-    const ratio = peak > 0 ? clamp01(z / peak) : 0;
+    const ratio = Number.isFinite(peak) && peak > 0 ? clamp01(safeZ / peak) : 0;
     const palette = shape.heightPalette;
     if (palette) {
       // 色板名来自赛道数据（可能是导入的 JSON）；直接索引普通对象会让
@@ -139,4 +142,5 @@ export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?
 }
 
 const SURFACE_COLOR_KEY_LIMIT = 512;
+const EMPTY_SHAPE: SurfaceShape = {};
 const surfaceColorCache = new WeakMap<SurfaceShape, Map<string, string>>();

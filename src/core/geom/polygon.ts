@@ -1,33 +1,58 @@
 import type { Point } from "./sample";
 
+/** 导入或外部传入的几何顶点可能缺失或为原始值；只有有限坐标才能可靠参与几何计算。 */
+function isValidPoint(value: Point | null | undefined): value is Point {
+  return Boolean(value) && Number.isFinite(value!.x) && Number.isFinite(value!.y);
+}
+
 /**
  * 平面多边形的工具函数。多边形用顶点数组表示，首尾不重复。
  */
 
 /** 射线法判断点是否在多边形内部 */
 export function pointInPolygon(p: Point, polygon: Point[]): boolean {
+  // 非有限坐标（导入数据或非法几何）会让射线法的交点计算得到 NaN，
+  // 比较结果不稳定，可能把远处模块误判为命中；与折线距离判定保持一致直接返回 false。
+  if (!isValidPoint(p)) return false;
+  // 多边形容器可能来自缓存或未净化的导入布局；缺失 length 会让循环抛 TypeError。
+  if (!Array.isArray(polygon)) return false;
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i];
     const b = polygon[j];
+    if (!isValidPoint(a) || !isValidPoint(b)) return false;
     if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
   }
   return inside;
 }
 
 /** 点到一条线段的最近距离 */
-export function distanceToSegment(p: Point, a: Point, b: Point): number {
+/**
+ * 点 p 在线段 ab 上的投影参数 t∈[0,1]，重合端点的退化线段取 t=0；投影点通过 out 写回，
+ * 避免热路径 withinPolylineDistance 为每段分配临时对象。
+ */
+function projectOnSegment(p: Point, a: Point, b: Point, out: { x: number; y: number }): void {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const lengthSq = dx * dx + dy * dy;
   const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq));
-  const closestX = a.x + dx * t;
-  const closestY = a.y + dy * t;
-  return Math.hypot(p.x - closestX, p.y - closestY);
+  out.x = a.x + dx * t;
+  out.y = a.y + dy * t;
+}
+
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
+  // 导入数据或非法定向可能把端点写成 NaN/Infinity。与其它几何距离保持一致，
+  // 无法可靠计算时返回无穷远，避免 NaN 进入 Math.min 后污染整条折线的距离。
+  if (!isValidPoint(p) || !isValidPoint(a) || !isValidPoint(b)) return Infinity;
+  const closest = { x: 0, y: 0 };
+  projectOnSegment(p, a, b, closest);
+  return Math.hypot(p.x - closest.x, p.y - closest.y);
 }
 
 /** 点到折线的最近距离 */
 export function distanceToPolyline(p: Point, line: Point[]): number {
+  // 折线容器可能来自损坏的缓存；无法逐段计算时按无穷远处理。
+  if (!Array.isArray(line)) return Infinity;
   let best = Infinity;
   for (let i = 0; i + 1 < line.length; i++) {
     best = Math.min(best, distanceToSegment(p, line[i], line[i + 1]));
@@ -41,16 +66,17 @@ export function distanceToPolyline(p: Point, line: Point[]): number {
  */
 export function withinPolylineDistance(p: Point, line: Point[], range: number): boolean {
   if (range < 0) return false;
+  if (!isValidPoint(p) || !Number.isFinite(range)) return false;
+  if (!Array.isArray(line)) return false;
   const rangeSq = range * range;
+  const closest = { x: 0, y: 0 };
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i]!;
     const b = line[i + 1]!;
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const lengthSq = dx * dx + dy * dy;
-    const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq));
-    const offsetX = p.x - (a.x + dx * t);
-    const offsetY = p.y - (a.y + dy * t);
+    if (!isValidPoint(a) || !isValidPoint(b)) continue;
+    projectOnSegment(p, a, b, closest);
+    const offsetX = p.x - closest.x;
+    const offsetY = p.y - closest.y;
     if (offsetX * offsetX + offsetY * offsetY <= rangeSq) return true;
   }
   return false;

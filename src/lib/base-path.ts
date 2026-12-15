@@ -3,7 +3,10 @@
  * next/link 会自动应用 basePath，但站内普通 <a> 和原生 <img src> 不会，
  * 因此统一用这个 helper 给根相对路径补前缀。
  */
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/\/$/, "") ?? "";
+// 部署配置可能带多个尾斜杠或只填 "/"，逐一剥到规范的 "/xxx" 或空串，
+// 否则会生成以 "//" 开头的协议相对链接，在静态站点里指向外部主机。
+const RAW_BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const BASE_PATH = RAW_BASE_PATH.replace(/\/+$/, "");
 
 /**
  * 给站内根相对路径补上部署子路径；外部链接和已经是子路径的地址原样返回。
@@ -14,7 +17,12 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/\/$/, "") ?? "";
  * WebView 的协议处理器也会自动回退到 `.html`。
  */
 export function withBasePath(path: string): string {
-  if (!path.startsWith("/")) return path;
+  // 导入的赛道元信息与持久化链接可能是 null 或非字符串；统一按空路径处理，
+  // 避免渲染 <a>/<img> 时因 .startsWith 抛错中断整页。
+  if (typeof path !== "string") return "";
+  // 以 // 开头的是协议相对 URL（如 //cdn.example.com/x.png），指向外部主机；
+  // 它虽然以 / 开头但不是站内根相对路径，不能被加上 basePath。
+  if (!path.startsWith("/") || path.startsWith("//")) return path;
 
   const pathnameEnd = path.search(/[?#]/);
   const pathname = pathnameEnd === -1 ? path : path.slice(0, pathnameEnd);

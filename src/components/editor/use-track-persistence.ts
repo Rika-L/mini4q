@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { createId } from "@/core/model/factory";
 import { trackSchema } from "@/core/model/schema";
-import type { Track } from "@/core/model/types";
+import type { Piece, Track } from "@/core/model/types";
 import { renderTrackImage } from "@/render2d/export";
 import { getRepository } from "@/storage/local-repository";
 import { safeFileName } from "@/lib/file-name";
@@ -50,17 +50,36 @@ export function isDraftAlreadySaved(draft: Track, saved: Track): boolean {
   return saved.id === draft.id && saved.name === draft.name && saved.updatedAt === draft.updatedAt;
 }
 
+/** 两块模块的所有编辑字段是否一致 */
+function samePiece(left: Piece, right: Piece): boolean {
+  // 草稿/当前赛道来自本地数据库或外部导入；单个模块项损坏时视为不同，避免读取 uid 抛错中断恢复流程。
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+  return left.uid === right.uid
+    && left.defId === right.defId
+    && left.turn === right.turn
+    && left.flip === right.flip
+    && left.reverse === right.reverse
+    && left.autoTurn === right.autoTurn
+    && left.free?.x === right.free?.x
+    && left.free?.y === right.free?.y
+    && left.free?.heading === right.free?.heading;
+}
+
 /**
  * 草稿与当前赛道是否有实质差异，值得恢复。
  * 不能只看 pieces.length > 1：只有一块模块或仅改名的草稿同样是用户编辑。
  * 空草稿（同一 id、同一名称、零模块）不恢复，避免自动保存的空壳覆盖当前赛道。
  */
 export function hasDraftChanges(draft: Track, current: Track): boolean {
+  // 草稿来自本地数据库/外部导入；模块容器损坏时没有可安全恢复的编辑，按无变化处理，
+  // 避免读取 length/some 时抛错让整个恢复流程静默中断。
+  if (!draft || !Array.isArray(draft.pieces)) return false;
   if (draft.pieces.length === 0 && draft.name === current.name && draft.id === current.id) return false;
   return draft.id !== current.id
     || draft.name !== current.name
+    || draft.rails !== current.rails
     || draft.pieces.length !== current.pieces.length
-    || draft.updatedAt !== current.updatedAt;
+    || draft.pieces.some((piece, index) => !samePiece(piece, current.pieces[index]!));
 }
 
 export function useTrackPersistence() {
@@ -201,7 +220,13 @@ export function stripUtf8Bom(text: string): string {
 /** 从 JSON 文件导入，格式不正确时抛出错误 */
 export async function importTrackFile(file: File): Promise<Track> {
   if (file.size > MAX_IMPORT_BYTES) throw new Error("文件过大，请选择赛道 JSON 文件（小于 5 MB）");
-  const text = await file.text();
+  let text: string;
+  try {
+    text = await file.text();
+  } catch {
+    // 读取可能被浏览器/系统中断；统一成和其他导入失败一致的可读错误，避免弹窗显示原始异常。
+    throw new Error("文件读取失败，请重试");
+  }
   let json: unknown;
   try {
     json = JSON.parse(stripUtf8Bom(text));

@@ -33,6 +33,15 @@ describe("赛道数据层与取色", () => {
     expect(surfaceColor({ color: "#123456", heightColor: false }, 0, 0).toLowerCase()).toBe("#123456");
   });
 
+  it("起跑线取色对非有限横向比例不抛异常并回退到起点色", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(surfaceColor({ key: "start" }, 0, bad).toLowerCase()).toBe("#f7f6f2");
+    }
+    for (const badZ of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(surfaceColor({ key: "start" }, badZ, 0.5)).toBe(surfaceColor({ key: "start" }, 0, 0.5));
+    }
+  });
+
   it("颜色插值把越界比例钳制到端点并共享缓存", () => {
     expect(mix("#000000", "#ffffff", -1)).toBe("#000000");
     expect(mix("#000000", "#ffffff", 2)).toBe("#ffffff");
@@ -48,6 +57,35 @@ describe("赛道数据层与取色", () => {
     expect(second).not.toBe(first);
     expect(mix("#aabbcc", "#ddeeff", 0.25)).toBe(first);
     expect(mix("#aabb", "#ccddeeff", 0.25)).toBe(second);
+  });
+
+  it("混色复用共享颜色解析器，异常颜色按黑色处理", () => {
+    expect(mix("#000000", "#123456", 1)).toBe("#123456");
+    expect(mix("#000000", "#abcdef", 1)).toBe("#abcdef");
+    expect(mix("#000000", "#gg0000", 1)).toBe("#000000");
+    expect(mix("#000000", "#12345", 1)).toBe("#000000");
+  });
+
+  it("混色对非字符串颜色安全回退而不抛错", () => {
+    expect(() => mix(null as never, "#ffffff", 0.5)).not.toThrow();
+    expect(mix(null as never, "#ffffff", 1)).toBe("#ffffff");
+    expect(mix("#000000", undefined as never, 1)).toBe("#ffffff");
+    expect(mix(42 as never, 7 as never, 0.5)).toBe("#808080");
+  });
+
+  it("损坏的路面形状对象回退到默认颜色而不抛错", () => {
+    for (const shape of [null, undefined, 42, "road"] as never[]) {
+      expect(() => surfaceColor(shape, 100, 0.5)).not.toThrow();
+      expect(surfaceColor(shape, 100, 0.5)).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+
+  it("损坏的高度着色回调按普通取色处理而不抛错", () => {
+    const shape: SurfaceShape = { key: "start" };
+    for (const project of [null, undefined, 42, "project", {}] as never[]) {
+      expect(() => surfaceColor(shape, 100, 0.5, project)).not.toThrow();
+      expect(surfaceColor(shape, 100, 0.5, project)).toMatch(/^#[0-9a-f]{6}$/i);
+    }
   });
 
   it("同一形状不同横向位置保留独立取色", () => {

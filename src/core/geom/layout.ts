@@ -2,6 +2,7 @@ import { getPieceDef } from "../catalog";
 import { FIVE_LANE_WIDTH } from "../catalog/five-lane";
 import { isTurningPath, type Piece, type PieceDef, type RailCount, type Track } from "../model/types";
 import { distance, normalizeAngle } from "./math";
+import { decodePair, encodePair } from "./pair-key";
 import { pointInPolygon } from "./polygon";
 import {
   entryZFromExit,
@@ -131,18 +132,37 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
     const cached = layoutCache.get(track);
     if (cached) return cached;
   }
-  const width = TRACK_WIDTH[track.rails];
+  // 导入或旧存档可能绕过 schema 携带非法轨数；回退到默认五轨，避免宽度
+  // undefined 污染采样间距、stats.bounds 与渲染取景。
+  const rails = track.rails === 3 ? 3 : 5;
+  const width = TRACK_WIDTH[rails];
   const pieces: PieceLayout[] = [];
   let pose = originPose();
 
   for (let index = 0; index < track.pieces.length; index++) {
-    const piece = track.pieces[index]!;
+    // 草稿/导入数据可能混入空项或原始值；直接读取 defId 会抛错中断整个布局求解。
+    // 归一成一个最小合法模块（空 defId），让它按「未知零件」走已有降级分支，
+    // 同时保证下游读取 piece.uid / piece.free 等字段时仍然是安全的。
+    const rawPiece = track.pieces[index];
+    const piece: Piece = rawPiece && typeof rawPiece === "object" && !Array.isArray(rawPiece)
+      ? rawPiece as Piece
+      : { uid: `__invalid-${index}`, defId: "", turn: 0, flip: false };
     const def = lookup(piece.defId);
     // 平面位姿：自由摆放的模块用保存的位置，否则接在数组前一个模块的出口上。
     // 这里的 z 只是初值，稍后 propagateHeights 会按实际连接重算。
-    const anchored: Pose = piece.free ? { ...pose, x: piece.free.x, y: piece.free.y, heading: piece.free.heading } : pose;
+    const anchored: Pose = piece.free
+      ? {
+          ...pose,
+          // 导入或旧存档里的自由坐标可能是 NaN/Infinity；沿用上一段轨迹或原点，
+          // 避免把整个模块的入口、采样和包围盒都污染成非有限值。
+          x: Number.isFinite(piece.free.x) ? piece.free.x : pose.x,
+          y: Number.isFinite(piece.free.y) ? piece.free.y : pose.y,
+          heading: Number.isFinite(piece.free.heading) ? piece.free.heading : pose.heading,
+        }
+      : pose;
     // 顺旋、逆旋产生的附加转角作用在模块入口
-    const entry: Pose = { ...anchored, heading: anchored.heading + piece.turn };
+    const turn = Number.isFinite(piece.turn) ? piece.turn : 0;
+    const entry: Pose = { ...anchored, heading: anchored.heading + turn };
     // 与前一个模块的接缝：自由摆放后两者可能分开
     const previousExit = pieces[pieces.length - 1]?.exit;
     const joint = previousExit
@@ -187,7 +207,7 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
   const layout: TrackLayout = {
     pieces,
     closure: checkClosure(pieces, portGraph),
-    stats: computeStats(track, pieces),
+    stats: computeStats(track, pieces, width),
     trackWidth: width,
   };
   if (lookup === getPieceDef) layoutCache.set(track, layout);
@@ -581,6 +601,12 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
     if (entry === undefined || exit === undefined) continue;
     const a = rootOfPort[entry]!;
     const b = rootOfPort[exit]!;
+    // 单个模块入口与出口落在同一节点只是零长度/自接退化，不构成赛道成环。
+    // 仍保留该顶点参与连通分量统计，避免影响由其它模块组成的正常闭环。
+    if (a === b) {
+      vertices.add(a);
+      continue;
+    }
     edges.push({ a, b });
     vertices.add(a);
     vertices.add(b);
@@ -598,7 +624,6 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
 
   // 记录端口接上的模块对：闭合后首尾也许不是首尾相接，不能只跳过第 1 个和最后 1 个
   const joined = new Set<number>();
-  const pairKey = (a: number, b: number) => a * 65536 + b;
   // 同一接合点内的端口才可能接上；按根节点分组后组内比较，避免全局 O(n²) 扫描。
   // 分组只算一次，后面的成环高度差也复用。
   const groupsByRoot = new Map<number, number[]>();
@@ -616,7 +641,7 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
         const a = ports[indices[i]!]!.index;
         const b = ports[indices[j]!]!.index;
         if (a === b) continue;
-        joined.add(pairKey(Math.min(a, b), Math.max(a, b)));
+        joined.add(encodePair(Math.min(a, b), Math.max(a, b)));
       }
     }
   }
@@ -652,7 +677,7 @@ export function checkClosure(pieces: PieceLayout[], graph?: PortGraph): Closure 
   }
 
   const joinedPairs: Array<[number, number]> = [];
-  for (const key of joined) joinedPairs.push([Math.floor(key / 65536), key % 65536]);
+  for (const key of joined) joinedPairs.push(decodePair(key));
 
   return {
     closed: loops === 1,
@@ -703,7 +728,7 @@ class DisjointSet {
   }
 }
 
-function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
+function computeStats(track: Track, pieces: PieceLayout[], width: number): TrackStats {
   let totalLength = 0;
   let centerlineLength = 0;
   let estimatedPieces = 0;
@@ -715,25 +740,29 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
     const p = pieces[pieceIndex]!;
     const def = p.def;
     if (!def) continue;
-    totalLength += def.lapLength;
-    centerlineLength += def.length;
+    // 目录/导入数据里的非法长度会让整场统计变成 NaN（导出说明、性能面板都读它）；
+    // 逐项跳过非有限值，保持其余模块统计可用。
+    if (Number.isFinite(def.lapLength) && def.lapLength > 0) totalLength += def.lapLength;
+    if (Number.isFinite(def.length) && def.length > 0) centerlineLength += def.length;
     if (def.source === "estimate") estimatedPieces += 1;
     if (def.challenge) challengeCount += 1;
     const centerline = p.samples.centerline;
     const sampleCount = centerline.length;
     for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
       const z = centerline[sampleIndex]!.z;
-      if (z > maxHeight) maxHeight = z;
+      // 导入数据里的高度剖面可能含 NaN/Infinity；非有限值不参与最高点，
+      // 否则 maxHeight 会被污染成 NaN，导出说明与性能面板都读到无效数字。
+      if (Number.isFinite(z) && z > maxHeight) maxHeight = z;
     }
-    if (p.bounds.minX < bounds.minX) bounds.minX = p.bounds.minX;
-    if (p.bounds.maxX > bounds.maxX) bounds.maxX = p.bounds.maxX;
-    if (p.bounds.minY < bounds.minY) bounds.minY = p.bounds.minY;
-    if (p.bounds.maxY > bounds.maxY) bounds.maxY = p.bounds.maxY;
+    // 无采样点的模块（未知 id、空轮廓）会用 ±Infinity 占位，直接并入会把整个外接框污染成无效值。
+    if (Number.isFinite(p.bounds.minX) && p.bounds.minX < bounds.minX) bounds.minX = p.bounds.minX;
+    if (Number.isFinite(p.bounds.maxX) && p.bounds.maxX > bounds.maxX) bounds.maxX = p.bounds.maxX;
+    if (Number.isFinite(p.bounds.minY) && p.bounds.minY < bounds.minY) bounds.minY = p.bounds.minY;
+    if (Number.isFinite(p.bounds.maxY) && p.bounds.maxY > bounds.maxY) bounds.maxY = p.bounds.maxY;
   }
 
-  // 没有可识别的模块时，至少给出一个赛道宽度的场地
-  const width = TRACK_WIDTH[track.rails];
-  const final = Number.isFinite(bounds.minX)
+  const final = Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
+    && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY)
     ? bounds
     : { minX: -width / 2, maxX: width / 2, minY: -width / 2, maxY: width / 2 };
 

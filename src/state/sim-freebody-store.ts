@@ -16,11 +16,17 @@ export function emptyEventCounts(): EventCounts {
 /** 在已有计数上累加一批事件，返回新对象；未知类型与空批次返回原对象。 */
 export function addEventCounts(current: EventCounts, events: VehicleEvent[]): EventCounts {
   let next: EventCounts | null = null;
+  if (!Array.isArray(events)) return current;
   for (let index = 0; index < events.length; index++) {
-    const type = events[index]!.type;
+    const event = events[index];
+    if (!event || typeof event !== "object") continue;
+    const type = event.type;
     if (!TRACKED_EVENT_TYPES.includes(type)) continue;
     if (!next) next = { ...current };
-    next[type]++;
+    // 计数基线可能来自恢复的状态；缺键、NaN 或负数会经 ++ 污染统计，
+    // 按「尚未计数」从 0 起算，保证结果始终是非负整数。
+    const base = next[type];
+    next[type] = (typeof base === "number" && Number.isFinite(base) && base >= 0 ? base : 0) + 1;
   }
   return next ?? current;
 }
@@ -68,7 +74,8 @@ export const FREE_BODY_SIM_RATES = SIM_PLAYBACK_RATES;
 /** 速度曲线采样上限：约 12 秒 @100ms，足够观察一次换道或出弯过程。 */
 export const SPEED_HISTORY_LIMIT = 120;
 /** 事件列表上限：控制面板只展示最近几条，保留 100 条足够回溯一次出弯过程。 */
-const EVENT_LIMIT = 100;
+/** 事件列表上限：控制面板只展示最近几条，保留 100 条足够回溯一次出弯过程。 */
+export const EVENT_LIMIT = 100;
 
 /** 事件列表滚动裁剪：addEvents 与速度采样携带事件时共用，保证上限逻辑一致。 */
 function appendEvents(current: VehicleEvent[], incoming: VehicleEvent[]): VehicleEvent[] {
@@ -94,8 +101,8 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   eventCounts: emptyEventCounts(),
   resetKey: 0,
   toggle: () => set((state) => ({ playing: !state.playing })),
-  setPlaying: (playing) => set((state) => state.playing === playing ? state : { playing }),
-  setBraking: (braking) => set((state) => state.braking === braking ? state : { braking }),
+  setPlaying: (playing) => set((state) => typeof playing !== "boolean" || state.playing === playing ? state : { playing }),
+  setBraking: (braking) => set((state) => typeof braking !== "boolean" || state.braking === braking ? state : { braking }),
   reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], peakSpeed: 0, eventCounts: emptyEventCounts(), resetKey: state.resetKey + 1 })),
   // 只清空统计（峰值/事件/曲线），不复位车辆位姿或行驶时长，便于分段比较调参。
   clearStats: () => set((state) => ({
@@ -106,7 +113,11 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     speedMarkers: [],
   })),
   setRate: (rate) => set((state) => FREE_BODY_SIM_RATES.includes(rate as typeof FREE_BODY_SIM_RATES[number]) && state.rate !== rate ? { rate } : state),
-  setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
+  setCameraMode: (cameraMode) => set((state) =>
+    cameraMode !== "orbit" && cameraMode !== "follow" && cameraMode !== "onboard" || state.cameraMode === cameraMode
+      ? state
+      : { cameraMode },
+  ),
   setLane: (lane) => set((state) => {
     if (!Number.isFinite(lane)) return state;
     const next = Math.max(0, Math.min(LANE_COUNT - 1, Math.round(lane)));
@@ -138,25 +149,43 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   }),
   // Callers pass simulated seconds, already scaled by the selected rate.
   // A non-finite or negative step would poison the timer and never recover.
-  advance: (seconds) => set((state) => Number.isFinite(seconds) && seconds >= 0 ? { time: state.time + seconds } : state),
+  // Restored/persisted time can itself be corrupt; treat it as a fresh clock so the next valid step recovers.
+  advance: (seconds) => set((state) => {
+    if (!Number.isFinite(seconds) || seconds < 0) return state;
+    const base = Number.isFinite(state.time) && state.time >= 0 ? state.time : 0;
+    const time = base + seconds;
+    return time === state.time ? state : { time };
+  }),
   addEvents: (events) => set((state) => {
-    if (!events.length) return state;
-    return { events: appendEvents(state.events, events), eventCounts: addEventCounts(state.eventCounts, events) };
+    if (!Array.isArray(events) || !events.length) return state;
+    // 统计数组可能来自恢复的状态；损坏容器会让 slice/length 抛错中断事件上报。
+    const current = Array.isArray(state.events) ? state.events : [];
+    return { events: appendEvents(current, events), eventCounts: addEventCounts(state.eventCounts, events) };
   }),
   pushSpeedSample: (kmh, newEvents) => set((state) => {
-    const hasEvents = !!newEvents?.length;
+    // 事件批次可能来自外部上报或持久化数据；非数组统一按无事件处理，
+    // 避免 .length/.slice 抛错中断速度采样。
+    const incomingEvents = Array.isArray(newEvents) ? newEvents : null;
+    const hasEvents = !!incomingEvents?.length;
     const finite = Number.isFinite(kmh);
     if (!finite && !hasEvents) return state;
-    const peakSpeed = finite && kmh > state.peakSpeed ? kmh : state.peakSpeed;
+    // 外部恢复的状态可能带着损坏的峰值：NaN 会让比较永远失败，负值则会让首个有效采样被漏掉。
+    // 把这样的峰值当作尚未采样，下一次有效速度即可恢复统计。
+    const validPeak = Number.isFinite(state.peakSpeed) && state.peakSpeed >= 0 ? state.peakSpeed : 0;
+    const peakSpeed = finite && kmh > validPeak ? kmh : validPeak;
+    // 与 addEvents 一致，恢复态里的损坏数组按空统计处理，避免 slice/map 抛错。
+    const baseHistory = Array.isArray(state.speedHistory) ? state.speedHistory : [];
+    const baseEvents = Array.isArray(state.events) ? state.events : [];
+    const baseMarkers = Array.isArray(state.speedMarkers) ? state.speedMarkers : [];
     // 只有真正写入了有限采样才滚动历史；非有限采样只携带事件时历史不动，
     // 标记也不应位移，否则会指向错误的曲线采样点。
-    const rolling = finite && state.speedHistory.length >= SPEED_HISTORY_LIMIT;
+    const rolling = finite && baseHistory.length >= SPEED_HISTORY_LIMIT;
     const history = rolling
-      ? state.speedHistory.slice(1)
-      : state.speedHistory.slice();
+      ? baseHistory.slice(1)
+      : baseHistory.slice();
     if (finite) history.push(kmh);
-    let events = state.events;
-    let markers = state.speedMarkers;
+    let events = baseEvents;
+    let markers = baseMarkers;
     let markersChanged = false;
     if (rolling) {
       let firstAlive = 0;
@@ -170,13 +199,19 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       }
     }
     if (hasEvents) {
-      const incoming = newEvents!;
-      events = appendEvents(state.events, incoming);
+      const incoming = incomingEvents!;
+      events = appendEvents(baseEvents, incoming);
       if (!markersChanged) markers = markers.slice();
       // 同一节流窗口的事件都归到刚写入（或最后一个）采样点，与曲线位置一一对应
       const sampleIndex = history.length - 1;
       if (sampleIndex >= 0) {
-        for (let index = 0; index < incoming.length; index++) markers.push({ index: sampleIndex, type: incoming[index]!.type });
+        for (let index = 0; index < incoming.length; index++) {
+          const event = incoming[index];
+          if (!event || typeof event !== "object") continue;
+          const type = event.type;
+          if (!TRACKED_EVENT_TYPES.includes(type)) continue;
+          markers.push({ index: sampleIndex, type });
+        }
       }
       markersChanged = true;
     }
@@ -185,8 +220,8 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       markersChanged = true;
     }
     return {
-      speedHistory: finite ? history : state.speedHistory,
-      speedMarkers: markersChanged ? markers : state.speedMarkers,
+      speedHistory: finite ? history : baseHistory,
+      speedMarkers: markersChanged ? markers : baseMarkers,
       peakSpeed,
       events,
       eventCounts: hasEvents ? addEventCounts(state.eventCounts, newEvents!) : state.eventCounts,

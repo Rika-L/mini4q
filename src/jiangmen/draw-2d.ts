@@ -6,10 +6,11 @@
  */
 import crossoverVisual from "./crossover-visual";
 import { isAngleSlopeCatalogId } from "./runtime";
-import { ROAD_PRINT_LABELS, roadPrintFaces } from "./road-print";
+import { roadPrintLabelsFor, roadPrintFaces } from "./road-print";
 import { difficultyLabelModules } from "./scene";
 import { difficultyLabelText, findVisuallyJoinedCliffPorts } from "./visual-layout";
 import { surfaceColors } from "./surface-colors";
+import { appendReversed } from "./polygon-path";
 import type {
   KLCatalogDef,
   KLDragPreview,
@@ -62,14 +63,6 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-/** 正序拼接 first 与逆序拼接 second，省去 second.slice().reverse() 的中间数组。 */
-function appendReversed<T>(first: T[], second: T[]): T[] {
-  const result: T[] = new Array(first.length + second.length);
-  for (let i = 0; i < first.length; i++) result[i] = first[i]!;
-  for (let i = 0; i < second.length; i++) result[first.length + i] = second[second.length - 1 - i]!;
-  return result;
-}
-
 export function createCanvasTransform(
   width: number,
   height: number,
@@ -78,12 +71,15 @@ export function createCanvasTransform(
   displayScale = 1,
 ): KLTransform {
   const safeScale = isFiniteNumber(displayScale) && displayScale > 0 ? displayScale : 1;
+  const safeWidth = isFiniteNumber(width) && width > 0 ? width : 520;
+  const safeHeight = isFiniteNumber(height) && height > 0 ? height : 460;
+  const safeZoom = isFiniteNumber(zoom) ? Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom)) : 1;
   const scale = Math.max(
     0.05,
-    Math.min(width / 520, height / 460) * Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom || 1)) * safeScale,
+    Math.min(safeWidth / 520, safeHeight / 460) * safeZoom * safeScale,
   );
-  const originX = width / 2 + (viewport.x || 0);
-  const originY = height / 2 + (viewport.y || 0);
+  const originX = safeWidth / 2 + (isFiniteNumber(viewport?.x) ? viewport.x : 0);
+  const originY = safeHeight / 2 + (isFiniteNumber(viewport?.y) ? viewport.y : 0);
   return {
     scale,
     toScreen: (point) => ({ x: originX + point.x * scale, y: originY + point.y * scale }),
@@ -757,6 +753,12 @@ const boxEdgeTo: ScreenPoint = { x: 0, y: 0 };
 
 export function boxIntersectsPolygon(box: Box, polygon: ScreenPoint[] | undefined): boolean {
   if (!polygon || polygon.length < 3) return false;
+  // 多边形可能来自损坏的标注布局数据；过滤掉空项与非有限坐标，避免读 .x/.y 抛错或污染相交判断。
+  const valid = polygon.filter(
+    (point) => !!point && typeof point === "object" && Number.isFinite(point.x) && Number.isFinite(point.y),
+  );
+  if (valid.length < 3) return false;
+  polygon = valid;
   const minX = box.x;
   const maxX = box.x + box.width;
   const minY = box.y;
@@ -886,8 +888,12 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
+    let polygonPointCount = 0;
     for (let pointIndex = 0; pointIndex < polygon.length; pointIndex++) {
       const point = polygon[pointIndex]!;
+      // 路面轮廓可能来自损坏的场景数据；非有限坐标会污染标注中心、包围盒与
+      // 候选代价，使所有难点标签得到 NaN 排序值并丢到画布角落。
+      if (!point || !isFiniteNumber(point.x) || !isFiniteNumber(point.y)) continue;
       if (point.x < minX) minX = point.x;
       if (point.x > maxX) maxX = point.x;
       if (point.y < minY) minY = point.y;
@@ -895,7 +901,9 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
       centerX += point.x;
       centerY += point.y;
       roadPointCount++;
+      polygonPointCount++;
     }
+    if (polygonPointCount < 3) continue;
     roadPolygons.push(polygon);
     polygonBounds.push({ minX, minY, maxX, maxY });
   }
@@ -905,9 +913,18 @@ export function layoutDifficultyLabels(input: DifficultyLabelInput): { labels: P
         y: centerY / roadPointCount,
       }
     : { x: width / 2, y: height / 2 };
-  const entries = new Array<{ label: (typeof labels)[number]; index: number; width: number; height: number }>(labels.length);
+  // 标注锚点可能来自损坏的场景数据；非对象或非有限坐标无法定位，
+  // 直接跳过这类标注，避免候选布局读取 anchor.x/.y 抛错并污染整帧。
+  const validLabels: typeof labels = [];
   for (let index = 0; index < labels.length; index++) {
     const label = labels[index]!;
+    const anchor = label?.point;
+    if (!anchor || !isFiniteNumber(anchor.x) || !isFiniteNumber(anchor.y)) continue;
+    validLabels.push(label);
+  }
+  const entries = new Array<{ label: (typeof labels)[number]; index: number; width: number; height: number }>(validLabels.length);
+  for (let index = 0; index < validLabels.length; index++) {
+    const label = validLabels[index]!;
     entries[index] = {
       label,
       index,
@@ -1542,7 +1559,7 @@ export function drawTrack2DBase(
           segment++;
         }
       }
-      if (ROAD_PRINT_LABELS[piece.catalogId]) {
+      if (roadPrintLabelsFor(piece.catalogId)) {
         ctx.beginPath();
         let cache = roadPrintCache.get(layout);
         if (!cache) {
@@ -2126,6 +2143,9 @@ export function clampPreviewViewport(
 ): ScreenPoint {
   const clampedZoom = Math.max(VIEWPORT_MIN_ZOOM, Math.min(VIEWPORT_MAX_ZOOM, Number(zoom) || VIEWPORT_MIN_ZOOM));
   if (clampedZoom === VIEWPORT_MIN_ZOOM) return { x: 0, y: 0 };
+  // 视口尺寸可能来自损坏的画布状态；非有限尺寸会让 maxX/maxY 变成 NaN/Infinity，
+  // 使平移坐标污染后续绘制。按无可视区域处理，钳为原点。
+  if (!Number.isFinite(width) || !Number.isFinite(height)) return { x: 0, y: 0 };
   const maxX = (width * (clampedZoom - 1)) / 2;
   const maxY = (height * (clampedZoom - 1)) / 2;
   return {
@@ -2164,6 +2184,12 @@ export function orderCrossingFaces(
     overlapFlags.length = ordered.length;
     for (let index = 0; index < ordered.length; index++) {
       const face = ordered[index]!;
+      // 交截面可能来自损坏的场景数据；缺点容器或非有限坐标会让排序读
+      // length/.x 抛错或把 NaN 当成有效区域，跳过这类面保持其余顺序稳定。
+      if (!face || !Array.isArray(face.points)) {
+        overlapFlags[index] = false;
+        continue;
+      }
       const wide = face.points.length === 2;
       const minX = wide ? minX3 : minX0;
       const maxX = wide ? maxX3 : maxX0;
@@ -2172,7 +2198,8 @@ export function orderCrossingFaces(
       let touching = false;
       for (let pointIndex = 0; pointIndex < face.points.length; pointIndex++) {
         const point = face.points[pointIndex]!;
-        if (point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY) {
+        if (point && Number.isFinite(point.x) && Number.isFinite(point.y)
+          && point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY) {
           touching = true;
           break;
         }

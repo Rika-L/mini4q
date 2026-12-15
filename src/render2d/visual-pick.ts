@@ -35,18 +35,25 @@ function planLayout(layout: TrackLayout): KLLayout {
 /** 每条车道由相邻两条边界围成；逐条测试才能覆盖换道器这种车道不共边的外形 */
 function hitPolygons(module: { boundaries: KLPoint[][] }): Point[][] {
   const edges = module.boundaries;
-  if (edges.length < 2) return [];
-  const toCm = (p: KLPoint): Point => ({ x: p.x / CM_TO_UNITS, y: p.y / CM_TO_UNITS });
+  // 求解结果可能来自损坏/旧版数据；边界容器不是数组时按无轮廓处理，
+  // 否则 edges.length / reduce 会让每次 hover 命中检测抛错。
+  if (!Array.isArray(edges) || edges.length < 2) return [];
+  // 求解结果里的单个非有限顶点会让 pointInPolygon 拒绝整条多边形，使可见模块点不到；
+  // 这里先按有限坐标过滤，丢掉坏点后用剩余顶点保持可命中的轮廓。
+  const toCm = (points: KLPoint[]): Point[] => (Array.isArray(points) ? points : []).reduce<Point[]>((result, point) => {
+    if (!point || typeof point !== "object" || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return result;
+    result.push({ x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS });
+    return result;
+  }, []);
   const polygons: Point[][] = [];
   for (let i = 0; i + 1 < edges.length; i++) {
     // 前一条边界正序 + 后一条边界逆序：一次分配、倒填逆序段，省去 map/reverse/spread 中间数组。
-    const left = edges[i]!;
-    const right = edges[i + 1]!;
+    const left = toCm(edges[i]!);
+    const right = toCm(edges[i + 1]!);
+    if (left.length + right.length < 3) continue;
     const polygon: Point[] = new Array(left.length + right.length);
-    for (let index = 0; index < left.length; index++) polygon[index] = toCm(left[index]!);
-    for (let index = 0; index < right.length; index++) {
-      polygon[left.length + index] = toCm(right[right.length - 1 - index]!);
-    }
+    for (let index = 0; index < left.length; index++) polygon[index] = left[index]!;
+    for (let index = 0; index < right.length; index++) polygon[left.length + index] = right[right.length - 1 - index]!;
     polygons.push(polygon);
   }
   return polygons;
@@ -59,41 +66,44 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
   const solved = planLayout(layout);
   const modules = solved.modules;
   const geometry: PickEntry[] = new Array(modules.length);
+  const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  const includePoint = (p: Point): void => {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+    bounds.minX = Math.min(bounds.minX, p.x);
+    bounds.minY = Math.min(bounds.minY, p.y);
+    bounds.maxX = Math.max(bounds.maxX, p.x);
+    bounds.maxY = Math.max(bounds.maxY, p.y);
+  };
   for (let moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
     const module = modules[moduleIndex]!;
     const polygons = hitPolygons(module);
     const sourceCenterline = module.centerline;
-    const centerline: Point[] = new Array(sourceCenterline.length);
-    for (let index = 0; index < sourceCenterline.length; index++) {
-      const point = sourceCenterline[index]!;
-      centerline[index] = { x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS };
+    // 中心线容器可能是 null/非数组；按空线处理，避免拾取时读取 length/索引抛错。
+    const validCenterline = Array.isArray(sourceCenterline) ? sourceCenterline : [];
+    const centerline: Point[] = [];
+    for (let index = 0; index < validCenterline.length; index++) {
+      const point = validCenterline[index]!;
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+      centerline.push({ x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS });
     }
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
+    bounds.minX = Infinity;
+    bounds.minY = Infinity;
+    bounds.maxX = -Infinity;
+    bounds.maxY = -Infinity;
     for (let polyIndex = 0; polyIndex < polygons.length; polyIndex++) {
       const poly = polygons[polyIndex]!;
       for (let pointIndex = 0; pointIndex < poly.length; pointIndex++) {
-        const p = poly[pointIndex]!;
-        minX = Math.min(minX, p.x);
-        minY = Math.min(minY, p.y);
-        maxX = Math.max(maxX, p.x);
-        maxY = Math.max(maxY, p.y);
+        includePoint(poly[pointIndex]!);
       }
     }
     for (let pointIndex = 0; pointIndex < centerline.length; pointIndex++) {
-      const p = centerline[pointIndex]!;
-      minX = Math.min(minX, p.x);
-      minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x);
-      maxY = Math.max(maxY, p.y);
+      includePoint(centerline[pointIndex]!);
     }
-    if (!Number.isFinite(minX)) {
-      minX = maxX = 0;
-      minY = maxY = 0;
+    if (!Number.isFinite(bounds.minX)) {
+      bounds.minX = bounds.maxX = 0;
+      bounds.minY = bounds.maxY = 0;
     }
-    geometry[moduleIndex] = { id: module.id, polygons, centerline, minX, minY, maxX, maxY };
+    geometry[moduleIndex] = { id: module.id, polygons, centerline, ...bounds };
   }
   pickCache.set(layout, geometry);
   return geometry;
@@ -101,7 +111,9 @@ function pickGeometry(layout: TrackLayout): PickEntry[] {
 
 /** 命中时返回模块 uid（即江门 module.id），否则返回 null */
 export function pickVisualPiece(layout: TrackLayout, point: Point, toleranceCm = 4): string | null {
-  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+  // 指针事件可能来自损坏的交互状态；空点或非对象读 .x 会抛 TypeError 中断 hover。
+  if (!point || typeof point !== "object"
+    || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   // 后画的模块优先命中，与内核 pickPiece 的顺序一致
   const geometry = pickGeometry(layout);
   // 非有限容差必须归零：NaN 会让包围盒不等式全部为 false，退化成「任何点都命中第一个模块」。

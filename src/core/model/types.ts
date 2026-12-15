@@ -34,6 +34,9 @@ export type PathSpec =
 
 /** 会改变行进方向的路径；弯道自动转向与转向三态只对这类模块可用 */
 export function isTurningPath(path: PathSpec): path is Extract<PathSpec, { kind: "arc" | "bezier" }> {
+  // 自定义/导入零件定义的路径可能缺失或为原始值；与其它几何辅助函数一致，
+  // 无法可靠读取 kind 时按非转向路径处理，避免自动转向与布局求解抛 TypeError。
+  if (!path || typeof path !== "object") return false;
   return path.kind === "arc" || path.kind === "bezier";
 }
 

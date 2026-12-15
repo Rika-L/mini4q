@@ -1,7 +1,7 @@
 import type { TrackLayout } from "@/core/geom";
 import { kunlunMatch } from "@/core/catalog/kunlun-map";
 import { heightColor } from "@/render2d/height-color";
-import { catalog } from "./catalog";
+import { catalog, getDefinition } from "./catalog";
 import { surfaceColor, type SurfaceShape } from "./colors";
 import { solveTrackLayoutTS } from "./geometry";
 import { buildTrackVisualSceneTS } from "./scene";
@@ -32,8 +32,8 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
     const piece = layout.pieces[pieceIndex]!;
     const mapped = matchOf(piece);
     const id = mapped?.id;
-    if (!id || !catalog[id]) continue;
-    const def = catalog[id]!;
+    const def = getDefinition(id ?? "");
+    if (!def || !id) continue;
     const mirrored = piece.flip;
     const reversed = !!piece.piece.reverse;
     const turn = piece.piece.turn || 0;
@@ -73,7 +73,7 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
       portsReversed: reversed,
     };
     const previous = modules[modules.length - 1];
-    if (previous && catalog[previous.catalogId]?.databaseShape.kind === "cliff") {
+    if (previous && getDefinition(previous.catalogId)?.databaseShape.kind === "cliff") {
       input.detachedFromModuleId = previous.id;
       input.z = 0;
     }

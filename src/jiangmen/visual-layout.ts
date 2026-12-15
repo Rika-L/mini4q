@@ -5,7 +5,7 @@
 import type { KLCatalogDef, KLConnection } from "./types";
 import { catalog } from "./catalog";
 import { solveTrackLayoutTS } from "./geometry";
-import { ROAD_PRINT_LABELS } from "./road-print";
+import { roadPrintLabelsFor } from "./road-print";
 import {
   angleFamilyFromCatalogId,
   isAngleBankCatalogId,
@@ -38,7 +38,13 @@ const BANK_BASE_5: Record<string, string> = {
 const clonePoint = (point: Point) => (point ? { ...point } : point);
 const translatePoint = (point: Point, dx: number, dy: number): Point => ({ ...point, x: point.x + dx, y: point.y + dy });
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
-const distance2 = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const distance2 = (a: Point, b: Point) => {
+  // 端口可能来自损坏的导入数据；缺坐标时按无穷远处理，
+  // 避免多起点挑选锚点时读 .x/.y 抛错或把坏起点选成锚点。
+  if (!a || !b || !Number.isFinite(a.x) || !Number.isFinite(a.y)
+    || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return Infinity;
+  return Math.hypot(a.x - b.x, a.y - b.y);
+};
 const distance2Sq = (a: Point, b: Point) => {
   const dx = a.x - b.x;
   const dy = a.y - b.y;
@@ -600,12 +606,14 @@ function buildFlatLayout(layout: any) {
 
 /** 起跑/跳台模块的 A/B 标注文字：起跑/跳台模块的 A/B 路面标注文字 */
 export function difficultyLabelText(layout: any, module: Module, defs: Record<string, KLCatalogDef> = catalog): string | undefined {
-  const labels = ROAD_PRINT_LABELS[module.catalogId];
+  const labels = roadPrintLabelsFor(module.catalogId);
   if (!labels?.length) return defs[module.catalogId]?.label;
   const moduleMap = new Map<string, Module>();
-  const layoutModules = layout.modules || [];
+  // 标注布局数据可能损坏；非数组容器按空处理，空项跳过，避免读 .id/.connected 抛错。
+  const layoutModules = Array.isArray(layout.modules) ? layout.modules : [];
   for (let index = 0; index < layoutModules.length; index++) {
     const item = layoutModules[index]!;
+    if (!item || typeof item !== "object") continue;
     moduleMap.set(item.id, item);
   }
   const startLetter = labels.some(([text]: [string, number]) => text === "A") ? "A" : "B";
@@ -613,12 +621,13 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const adjacency = new Map<string, any[]>();
   for (let index = 0; index < layoutModules.length; index++) {
     const item = layoutModules[index]!;
+    if (!item || typeof item !== "object") continue;
     adjacency.set(item.id, []);
   }
-  const layoutConnections = layout.connections || [];
+  const layoutConnections = Array.isArray(layout.connections) ? layout.connections : [];
   for (let index = 0; index < layoutConnections.length; index++) {
     const connection = layoutConnections[index]!;
-    if (!connection.connected) continue;
+    if (!connection || typeof connection !== "object" || !connection.connected) continue;
     adjacency.get(connection.from)?.push(connection.to);
     adjacency.get(connection.to)?.push(connection.from);
   }
@@ -638,6 +647,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const componentStarts: Module[] = [];
   for (let startIndex = 0; startIndex < layoutModules.length; startIndex++) {
     const item = layoutModules[startIndex]!;
+    if (!item || typeof item !== "object") continue;
     if (connectedIds.has(item.id) && (item.catalogId === "start" || item.catalogId === "start-120")) componentStarts.push(item);
   }
   const anchor = componentStarts.length === 1
@@ -652,6 +662,7 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const sameKindSet = new Set<string>();
   for (let index = 0; index < layoutModules.length; index++) {
     const item = layoutModules[index]!;
+    if (!item || typeof item !== "object") continue;
     if (item.catalogId !== module.catalogId) continue;
     sameKindIds.push(item.id);
     sameKindSet.add(item.id);
@@ -1126,6 +1137,10 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
   const sourceMeshes = meshes || [];
   for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
     const mesh = sourceMeshes[meshIndex]!;
+    // 网格项可能来自损坏的导入赛道；缺模块归属或空点容器会让断崖视觉连接
+    // 分组时抛错或把坏点当成有效端口，整块画布因此无法显示。
+    if (!mesh || typeof mesh !== "object" || typeof mesh.moduleId !== "string") continue;
+    if (!Array.isArray(mesh.left) || !Array.isArray(mesh.right) || !mesh.left.length || !mesh.right.length) continue;
     if (!groups.has(mesh.moduleId)) groups.set(mesh.moduleId, []);
     groups.get(mesh.moduleId)!.push(mesh);
   }
@@ -1144,10 +1159,15 @@ export function findVisuallyJoinedCliffPorts(modules: Module[], meshes: Mesh[]) 
     const index = port === "inlet" ? 0 : -1;
     const first = list[0]!.left;
     const last = list[list.length - 1]!.right;
-    return [first[index === 0 ? 0 : first.length - 1], last[index === 0 ? 0 : last.length - 1]];
+    const firstPoint = first[index === 0 ? 0 : first.length - 1];
+    const lastPoint = last[index === 0 ? 0 : last.length - 1];
+    if (!firstPoint || !lastPoint) return null;
+    return [firstPoint, lastPoint];
   };
   const sameEdge = (a: Point[] | null, b: Point[] | null) => {
     if (!a || !b) return false;
+    if (!a[0] || !a[1] || !b[0] || !b[1]
+      || ![a[0], a[1], b[0], b[1]].every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) return false;
     return Math.min(Math.max(distance(a[0]!, b[0]!), distance(a[1]!, b[1]!)), Math.max(distance(a[0]!, b[1]!), distance(a[1]!, b[0]!))) < 0.001;
   };
   const result = new Set<string>();
@@ -1246,12 +1266,16 @@ export function findCrossingZones(meshes: Mesh[], connections: any[]) {
   const sourceMeshes = meshes || [];
   for (let meshIndex = 0; meshIndex < sourceMeshes.length; meshIndex++) {
     const mesh = sourceMeshes[meshIndex]!;
+    // 网格可能来自损坏的导入数据；缺少完整点容器时跳过，避免读 .length/.x 抛错。
+    if (!mesh || !Array.isArray(mesh.left) || !Array.isArray(mesh.right) || mesh.left.length < 2 || mesh.right.length < 2) continue;
     const moduleIdx = indexOf(mesh.moduleId);
-    for (let index = 1; index < mesh.left.length; index++) {
+    const segmentCount = Math.min(mesh.left.length, mesh.right.length);
+    for (let index = 1; index < segmentCount; index++) {
       const p0 = mesh.left[index - 1]!;
       const p1 = mesh.left[index]!;
       const p2 = mesh.right[index]!;
       const p3 = mesh.right[index - 1]!;
+      if (!p0 || !p1 || !p2 || !p3) continue;
       const points = [p0, p1, p2, p3];
       const minX = Math.min(p0.x, p1.x, p2.x, p3.x);
       const maxX = Math.max(p0.x, p1.x, p2.x, p3.x);

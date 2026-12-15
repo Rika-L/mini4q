@@ -29,6 +29,8 @@ export const AUTO_ALIGN_HEADING = TURN_STEP * 3;
 
 type End = "entry" | "exit";
 
+const isStartId = (defId: unknown): boolean => typeof defId === "string" && defId.startsWith("start");
+
 /** 把「模块下标 + 端口」压成一个数值键，避免热循环里反复拼 `${index}:${end}` 字符串。 */
 const endKey = (index: number, end: End) => index * 2 + (end === "exit" ? 1 : 0);
 
@@ -82,7 +84,7 @@ function portOf(piece: PieceLayout, end: End) {
 }
 
 function usable(piece: PieceLayout): boolean {
-  return Boolean(piece.def && piece.samples.outline.length > 0);
+  return Boolean(piece.def && Array.isArray(piece.samples?.outline) && piece.samples.outline.length > 0);
 }
 
 /**
@@ -203,7 +205,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
 
   // 起点作锚点，但起点不一定是数组第 0 项（截图里弯道在前、Start 在后就是这种情况）。
   // 没有起点时不设锚点，否则第 0 项弯道永远修不了。
-  const anchorIndex = pieces.findIndex((piece) => piece.piece.defId.startsWith("start"));
+  const anchorIndex = pieces.findIndex((piece) => isStartId(piece.piece.defId));
   // 每个端口复用同一个候选集合，逐端口 clear 后重新填充，省去逐端口分配 Set。
   const candidates = new Set<number>();
   for (let ownIndex = 0; ownIndex < pieces.length; ownIndex++) {
@@ -223,7 +225,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       const free: FreePose = own.piece.free ?? {
         x: own.entry.x,
         y: own.entry.y,
-        heading: normalizeAngle(own.entry.heading - own.piece.turn),
+        heading: normalizeAngle(own.entry.heading - (Number.isFinite(own.piece.turn) ? own.piece.turn : 0)),
       };
       candidates.clear();
       const gx = Math.floor(a.x / cellSize);
@@ -323,8 +325,8 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
   // 下一步又去修入口，来回抵消，最终那段看上去永远修不好。
   const priority = (layout: ReturnType<typeof buildLayout>, item: Misalignment) => {
     const target = layout.pieces[item.targetIndex];
-    if (target?.piece.defId.startsWith("start") && item.targetEnd === "entry") return 0;
-    if (target?.piece.defId.startsWith("start")) return 1;
+    if (isStartId(target?.piece.defId) && item.targetEnd === "entry") return 0;
+    if (isStartId(target?.piece.defId)) return 1;
     return 2;
   };
 
@@ -338,8 +340,14 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
     a.length < bestItems.length ||
     (a.length === bestItems.length && gapSum(a) < bestGapSum - 1e-3);
   /** 用量化后的自由位姿标识状态，阻止两块模块互相追逐时陷入死循环 */
-  const pieceSignature = (piece: Track["pieces"][number]) =>
-    piece.free ? `${piece.free.x.toFixed(2)},${piece.free.y.toFixed(2)},${piece.free.heading.toFixed(2)}` : "-";
+  const pieceSignature = (piece: Track["pieces"][number]) => {
+    // 自由位姿可能来自未净化的持久化/导入状态；非对象或坐标损坏时按「无有效位姿」处理，
+    // 避免 toFixed 抛错中断自动对齐。
+    const free = piece.free;
+    if (!free || typeof free !== "object") return "-";
+    const coord = (value: number) => Number.isFinite(value) ? value.toFixed(2) : "-";
+    return `${coord(free.x)},${coord(free.y)},${coord(free.heading)}`;
+  };
   const signatureOf = (parts: string[]) => parts.join("|");
   // 每步只有一块模块被 updatePiece 改写，维护逐块签名缓存，候选判重不必重算整条赛道。
   const signatureParts: string[] = new Array(next.pieces.length);

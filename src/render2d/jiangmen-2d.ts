@@ -42,7 +42,9 @@ const SEAM_PORT_PAIRS = [[0, 1], [1, 0], [0, 0], [1, 1]] as const;
 function joinedSeams(layout: TrackLayout): JoinedSeam[] {
   const cached = joinedSeamsCache.get(layout);
   if (cached) return cached;
-  const pieces = layout.pieces;
+  // 布局可能来自损坏的导入/持久化数据；模块容器不是数组时按没有接缝处理，
+  // 否则下面的 length/索引会抛 TypeError 中断整张画布重绘。
+  const pieces = Array.isArray(layout?.pieces) ? layout.pieces : [];
   const seams: JoinedSeam[] = [];
   for (let i = 0; i + 1 < pieces.length; i++) {
     const from = pieces[i]!;
@@ -52,6 +54,11 @@ function joinedSeams(layout: TrackLayout): JoinedSeam[] {
       const [fromPort, toPort] = SEAM_PORT_PAIRS[pairIndex]!;
       const a = fromPort === 0 ? from.exit : from.entry;
       const b = toPort === 0 ? to.exit : to.entry;
+      // 损坏/旧版布局可能缺少端口容器；直接读取 a.x 会抛 TypeError 中断整张赛道渲染。
+      if (!a || !b) continue;
+      if (![a.x, a.y, a.heading, b.x, b.y, b.heading].every(Number.isFinite)) continue;
+      // 坐标或朝向被损坏时不能参与接缝混合：非有限值会通过距离判断，
+      // 随后生成 NaN 像素坐标并让 getImageData 抛错，整张赛道渲染失败。
       const seamDx = a.x - b.x;
       const seamDy = a.y - b.y;
       if (seamDx * seamDx + seamDy * seamDy > 0.05 * 0.05) continue;
@@ -85,6 +92,28 @@ export interface PlanPieceGeometry {
 
 const planPieceGeometryCache = new WeakMap<TrackLayout, Map<string, PlanPieceGeometry>>();
 
+function finitePlanPoint(point: { x: number; y: number } | undefined): boolean {
+  return !!point && Number.isFinite(point.x) && Number.isFinite(point.y);
+}
+
+function fallbackPieceGeometry(piece: TrackLayout["pieces"][number]): PlanPieceGeometry {
+  const bounds = { ...piece.bounds };
+  const finiteBounds = Number.isFinite(bounds.minX) && Number.isFinite(bounds.minY)
+    && Number.isFinite(bounds.maxX) && Number.isFinite(bounds.maxY);
+  // 核心布局可能来自损坏/旧版数据；中心线容器非数组时按无采样处理，
+  // 锚点退回包围盒中心，避免读取 length/下标时抛错让难点标注整块渲染失败。
+  const centerline = piece?.samples?.centerline;
+  const middle = Array.isArray(centerline) ? centerline[Math.floor(centerline.length / 2)] : undefined;
+  // 核心布局的中心线采样可能带 z/heading 等扩展字段；只接受几何分量均有限的点，
+  // 否则退回包围盒中心，保证锚点落在有效 bounds 内。
+  const center = finiteBounds && finitePlanPoint(middle) && middle
+    ? { x: middle.x, y: middle.y }
+    : finiteBounds
+      ? { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 }
+      : { x: 0, y: 0 };
+  return { center, bounds };
+}
+
 /**
  * 与 2D 绘制和命中检测共用 plan footprint 几何：中心取中线中点，包围盒取边界与中线。
  * 没有数据库映射的模块回退到核心布局几何，避免标注找不到锚点。
@@ -97,16 +126,21 @@ export function getPlanPieceGeometry(layout: TrackLayout): Map<string, PlanPiece
   const moduleById = new Map(solved.modules.map((module) => [module.id, module]));
   const geometry = new Map<string, PlanPieceGeometry>();
 
-  for (const piece of layout.pieces) {
+  // 损坏的布局容器按没有模块处理，让标注绘制退化为空但不中断整张画布。
+  const pieces = Array.isArray(layout?.pieces) ? layout.pieces : [];
+  for (const piece of pieces) {
     const uid = piece.piece.uid;
     const module = moduleById.get(uid);
-    const planMiddle = module?.centerline[Math.floor(module.centerline.length / 2)];
-    if (module && planMiddle) {
+    // 求解结果可能来自损坏/旧版数据；中心线容器不是数组时按没有中点处理，避免 length/下标抛错。
+    const planCenterline = module && Array.isArray(module.centerline) ? module.centerline : null;
+    const planMiddle = planCenterline?.[Math.floor(planCenterline.length / 2)];
+    if (module && planMiddle && finitePlanPoint(planMiddle)) {
       let minX = Infinity;
       let minY = Infinity;
       let maxX = -Infinity;
       let maxY = -Infinity;
       const include = (point: KLPoint) => {
+        if (!finitePlanPoint(point)) return;
         const x = point.x / CM_TO_UNITS;
         const y = point.y / CM_TO_UNITS;
         minX = Math.min(minX, x);
@@ -114,8 +148,14 @@ export function getPlanPieceGeometry(layout: TrackLayout): Map<string, PlanPiece
         maxX = Math.max(maxX, x);
         maxY = Math.max(maxY, y);
       };
-      for (const point of module.centerline) include(point);
-      for (const boundary of module.boundaries) for (const point of boundary) include(point);
+      for (const point of planCenterline!) include(point);
+      // 边界数组里的单项也可能损坏；忽略坏项，保留其余有限轮廓，避免标注渲染整张失败。
+      if (Array.isArray(module.boundaries)) {
+        for (const boundary of module.boundaries) {
+          if (!Array.isArray(boundary)) continue;
+          for (const point of boundary) include(point);
+        }
+      }
       if (Number.isFinite(minX)) {
         geometry.set(uid, {
           center: { x: planMiddle.x / CM_TO_UNITS, y: planMiddle.y / CM_TO_UNITS },
@@ -124,11 +164,7 @@ export function getPlanPieceGeometry(layout: TrackLayout): Map<string, PlanPiece
         continue;
       }
     }
-    const coreMiddle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
-    geometry.set(uid, {
-      center: coreMiddle ? { x: coreMiddle.x, y: coreMiddle.y } : { x: 0, y: 0 },
-      bounds: { ...piece.bounds },
-    });
+    geometry.set(uid, fallbackPieceGeometry(piece));
   }
 
   planPieceGeometryCache.set(layout, geometry);
@@ -287,8 +323,9 @@ function familyCatalog(layout: TrackLayout): Record<string, KLCatalogDef> {
   const cached = familyCatalogCache.get(layout);
   if (cached) return cached;
   const tones = new Map<string, string>();
-  for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
-    const piece = layout.pieces[pieceIndex]!;
+  const pieces = Array.isArray(layout?.pieces) ? layout.pieces : [];
+  for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
+    const piece = pieces[pieceIndex]!;
     const id = piece.def?.kunlunId ?? (piece.def && kunlunMatch(piece.def.id)?.id);
     if (id && piece.def?.tone) tones.set(id, piece.def.tone);
   }
@@ -421,9 +458,16 @@ const drawOptionsScratch: {
  * 原点偏移必须直接用 px/cm，否则非世界原点的零件会被整体平移并被画布裁掉。
  */
 export function jiangmenOrigin(camera: Camera, size: ScreenSize): { x: number; y: number } {
+  // 相机/视口可能来自异常持久化状态；非有限分量会让原点变成 NaN/Infinity，
+  // 进而把整条赛道平移到画布外。与相机模块保持一致：非法值按安全默认处理。
+  const scale = Number.isFinite(camera?.scale) ? camera.scale : 0;
+  const centerX = Number.isFinite(camera?.x) ? camera.x : 0;
+  const centerY = Number.isFinite(camera?.y) ? camera.y : 0;
+  const width = Number.isFinite(size?.width) ? size.width : 0;
+  const height = Number.isFinite(size?.height) ? size.height : 0;
   return {
-    x: size.width / 2 - camera.x * camera.scale,
-    y: size.height / 2 - camera.y * camera.scale,
+    x: width / 2 - centerX * scale,
+    y: height / 2 - centerY * scale,
   };
 }
 
@@ -460,7 +504,9 @@ export function drawJiangmenTrack2D(
 
   const heightMode = input.colorMode !== "family";
   const gridStepCm = normalizeGridStep(input.gridStep ?? 10);
-  const gridStepPx = (gridStepCm / CM_TO_UNITS) * camera.scale;
+  // 网格步长是厘米、相机 scale 是 px/cm；这里直接乘即可。江门内部单位换算只用于
+  // 几何 transform，网格线是在屏幕像素里画的，再除以 CM_TO_UNITS 会把间距缩小 1.2 倍。
+  const gridStepPx = gridStepCm * camera.scale;
   // 江门绘制器按屏幕像素画装饰网格；这里把仓库的厘米步长换算成当前缩放下的像素间距。
   // 小于 10px 时直接隐藏，避免高密度网格把赛道淹掉。
   const customGrid = input.gridStep !== undefined;

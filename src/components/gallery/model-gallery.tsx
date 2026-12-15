@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import type { PieceDef } from "@/core/model/types";
 import { withBasePath } from "@/lib/base-path";
 import { categoryLabel, heightRollLabel, lengthLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
-import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex, type GalleryFilter } from "./gallery-filter";
+import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex, reconcileGalleryFilter, type GalleryFilter } from "./gallery-filter";
 import { PieceJiangmenCanvas } from "./piece-jiangmen-canvas";
 import { PiecePreview } from "./piece-preview";
 import { PieceVisualThumbnail } from "./piece-visual-thumbnail";
@@ -31,9 +31,12 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
     return countGalleryFilters(defs, query, searchIndex);
   }, [defs, query, searchIndex]);
 
+  // 搜索结果不再包含当前分类时回到全部，避免徽标显示其他分类有结果却停留在空列表。
+  const effectiveFilter = reconcileGalleryFilter(filter, filterCounts);
+
   const shown = useMemo(() => {
-    return filterGalleryDefs(defs, filter, query, searchIndex);
-  }, [defs, filter, query, searchIndex]);
+    return filterGalleryDefs(defs, effectiveFilter, query, searchIndex);
+  }, [defs, effectiveFilter, query, searchIndex]);
 
   return (
     <>
@@ -44,10 +47,10 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
               <button
                 key={item.value}
                 type="button"
-                aria-pressed={filter === item.value}
+                aria-pressed={effectiveFilter === item.value}
                 onClick={() => setFilter(item.value)}
                 className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
-                  filter === item.value ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted"
+                  effectiveFilter === item.value ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted"
                 }`}
               >
                 {item.label} <span className="opacity-60">{filterCounts[item.value]}</span>

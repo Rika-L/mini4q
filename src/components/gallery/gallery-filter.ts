@@ -1,4 +1,4 @@
-import { pieceSearchText } from "@/lib/piece-format";
+import { pieceSearchIndex } from "@/lib/piece-format";
 import type { PieceDef } from "@/core/model/types";
 
 export type GalleryFilter = "all" | PieceDef["category"];
@@ -7,30 +7,45 @@ export type GalleryFilterCounts = Record<GalleryFilter, number>;
 
 /** 预生成图鉴搜索文本：名称、id、家族、类别与高度特征中文/英文都可匹配。 */
 export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
-  return new Map(defs.map((def) => [def.id, pieceSearchText(def)]));
+  return pieceSearchIndex(defs);
+}
+
+/** 持久化状态或外部输入可能把搜索词写成非字符串；统一按空查询处理，避免 trim 抛错。 */
+function normalizeQuery(needle: string): string {
+  return typeof needle === "string" ? needle.trim().toLocaleLowerCase() : "";
 }
 
 /** 按类别与搜索词筛选图鉴；空搜索词保留全部类别项。 */
 export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needle: string, searchIndex: Map<string, string>): PieceDef[] {
-  const normalized = needle.trim().toLocaleLowerCase();
+  const normalized = normalizeQuery(needle);
   return defs.filter((def) => {
+    // 目录/导入数据可能混入空项或基本类型；跳过坏项，避免读取 id/category 中断整个图鉴列表。
+    if (!def || typeof def !== "object") return false;
     if (filter !== "all" && def.category !== filter) return false;
     if (!normalized) return true;
-    return (searchIndex.get(def.id) ?? "").includes(normalized);
+    const indexed = searchIndex.get(def.id);
+    return typeof indexed === "string" && indexed.includes(normalized);
   });
 }
 
 /** 按当前搜索词统计各分类可显示的数量，使分类徽标与点击后的结果数一致。 */
 export function countGalleryFilters(defs: PieceDef[], needle: string, searchIndex: Map<string, string>): GalleryFilterCounts {
   const counts: GalleryFilterCounts = { all: 0, straight: 0, corner: 0, challenge: 0 };
-  const normalized = needle.trim().toLocaleLowerCase();
+  const normalized = normalizeQuery(needle);
   for (let index = 0; index < defs.length; index++) {
     const def = defs[index]!;
-    if (normalized && !(searchIndex.get(def.id) ?? "").includes(normalized)) continue;
-    if (def.category in counts) {
+    if (!def || typeof def !== "object") continue;
+    const indexed = searchIndex.get(def.id);
+    if (normalized && !(typeof indexed === "string" && indexed.includes(normalized))) continue;
+    if (Object.prototype.hasOwnProperty.call(counts, def.category)) {
       counts[def.category]++;
       counts.all++;
     }
   }
   return counts;
+}
+
+/** 搜索词变化后保留仍可命中的分类；当前分类无结果时回到全部，避免徽标有数量却显示空列表。 */
+export function reconcileGalleryFilter(filter: GalleryFilter, counts: GalleryFilterCounts): GalleryFilter {
+  return filter === "all" || counts[filter] > 0 ? filter : "all";
 }

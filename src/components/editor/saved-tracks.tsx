@@ -33,8 +33,8 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
   const savedSnapshot = useEditorStore((state) => state.savedSnapshot);
   const dirty = track !== savedSnapshot;
 
-  const guardLoad = (label: string, run: () => void) => {
-    if (needsDiscardConfirmation(dirty, track.pieces.length)) setPending({ label, run });
+  const guardLoad = (label: string, run: () => void, sameTrack = false) => {
+    if (needsDiscardConfirmation(dirty, track.pieces.length, sameTrack)) setPending({ label, run });
     else run();
   };
 
@@ -220,7 +220,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
                   <button
                     type="button"
                     className="block w-full truncate text-left text-sm font-medium hover:underline"
-                    onClick={() => guardLoad(`载入「${item.name}」`, () => load(item.id))}
+                    onClick={() => guardLoad(`载入「${item.name}」`, () => load(item.id), item.id === currentId)}
                     title="载入这条赛道"
                   >
                     {item.name}

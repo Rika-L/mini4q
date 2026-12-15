@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PHYSICS_PARAMS } from "./freebody-types";
+import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, PHYSICS_PARAM_UI_RANGES } from "./freebody-types";
 import { clampPhysicsParam, isParamsModified, modifiedParamKeys, parsePhysicsParams } from "./physics-params-io";
 
 describe("clampPhysicsParam", () => {
+  it("默认值与 UI 范围都落在安全限值内", () => {
+    for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof typeof DEFAULT_PHYSICS_PARAMS>) {
+      const [min, max] = PHYSICS_PARAM_LIMITS[key];
+      expect(min, key).toBeLessThan(max);
+      const value = DEFAULT_PHYSICS_PARAMS[key];
+      expect(value, key).toBeGreaterThanOrEqual(min);
+      expect(value, key).toBeLessThanOrEqual(max);
+      const ui = PHYSICS_PARAM_UI_RANGES[key];
+      if (!ui) continue;
+      expect(ui[0], key).toBeGreaterThanOrEqual(min);
+      expect(ui[1], key).toBeLessThanOrEqual(max);
+      expect(ui[0], key).toBeLessThanOrEqual(ui[1]);
+    }
+  });
+
   it("非有限值返回 null，供调用方跳过更新", () => {
     expect(clampPhysicsParam("maxSpeed", Number.NaN)).toBeNull();
     expect(clampPhysicsParam("engineForce", Number.POSITIVE_INFINITY)).toBeNull();
+    expect(clampPhysicsParam("unknown" as never, 1)).toBeNull();
   });
 
   it("钳制到该参数的安全范围", () => {
@@ -50,6 +66,13 @@ describe("isParamsModified", () => {
     expect(isParamsModified({ ...DEFAULT_PHYSICS_PARAMS, maxSpeed: 2 })).toBe(true);
     expect(isParamsModified({ ...DEFAULT_PHYSICS_PARAMS, massKg: DEFAULT_PHYSICS_PARAMS.massKg + 0.01 })).toBe(true);
   });
+
+  it("畸形 params 不抛错，按未修改处理", () => {
+    for (const bad of [null, undefined, 42, [], "bad"]) {
+      expect(() => isParamsModified(bad as never)).not.toThrow();
+      expect(isParamsModified(bad as never)).toBe(false);
+    }
+  });
 });
 
 describe("modifiedParamKeys", () => {
@@ -60,5 +83,12 @@ describe("modifiedParamKeys", () => {
   it("列出所有偏离默认值的键", () => {
     expect(modifiedParamKeys({ ...DEFAULT_PHYSICS_PARAMS, maxSpeed: 5, engineForce: 3 }))
       .toEqual(["engineForce", "maxSpeed"]);
+  });
+
+  it("畸形 params 不抛错，返回空列表", () => {
+    for (const bad of [null, undefined, 42, [], "bad"]) {
+      expect(() => modifiedParamKeys(bad as never)).not.toThrow();
+      expect(modifiedParamKeys(bad as never)).toEqual([]);
+    }
   });
 });

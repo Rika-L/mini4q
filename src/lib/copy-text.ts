@@ -3,9 +3,10 @@
  * 里该 API 可能缺失，退回到临时 textarea + execCommand("copy")。
  */
 export async function copyText(text: string): Promise<boolean> {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+  const nav = typeof navigator === "undefined" ? undefined : navigator;
+  if (nav && typeof nav === "object" && nav.clipboard?.writeText) {
     try {
-      await navigator.clipboard.writeText(text);
+      await nav.clipboard.writeText(text);
       return true;
     } catch {
       // 权限被拒时继续尝试兼容路径
@@ -22,6 +23,12 @@ export async function copyText(text: string): Promise<boolean> {
     textarea.style.opacity = "0";
     document.body.appendChild(textarea);
     textarea.select();
+    // iOS Safari 的 execCommand 只认显式选区，单靠 select() 在部分版本里复制为空。
+    try {
+      textarea.setSelectionRange(0, text.length);
+    } catch {
+      // 少数 WebView 不支持对 readonly textarea 设置选区，保留 select() 的结果继续尝试。
+    }
     copied = document.execCommand("copy");
   } catch {
     copied = false;

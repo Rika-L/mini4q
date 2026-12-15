@@ -1,5 +1,5 @@
 import { createId, createPiece } from "./model/factory";
-import type { Piece, Track } from "./model/types";
+import type { FreePose, Piece, Track } from "./model/types";
 import { buildLayout } from "./geom/layout";
 import { normalizeAngle } from "./geom/math";
 
@@ -17,7 +17,12 @@ export interface EditContext {
 export type PiecePatch = Partial<Omit<Piece, "uid">>;
 
 function commit(track: Track, pieces: Piece[], now?: Date): Track {
-  return { ...track, pieces, updatedAt: (now ?? new Date()).toISOString() };
+  // now 来自测试或外部调用；非 Date 原始值没有 getTime 会抛 TypeError，
+  // Invalid Date 则没有可用的 ISO 字符串。与 createTrack 一致，只有有效 Date 实例才使用，
+  // 其余一律回退到当前时间，保证编辑始终能提交。
+  const timestamp = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const updatedAt = timestamp.toISOString();
+  return { ...track, pieces, updatedAt };
 }
 
 function mapPiece(track: Track, uid: string, map: (piece: Piece) => Piece): Piece[] | null {
@@ -29,10 +34,68 @@ function mapPiece(track: Track, uid: string, map: (piece: Piece) => Piece): Piec
       pieces[index] = piece;
       continue;
     }
+    if (found) {
+      pieces[index] = piece;
+      continue;
+    }
     found = true;
     pieces[index] = map(piece);
   }
   return found ? pieces : null;
+}
+
+/** 损坏的自由位姿不能进入新副本，否则复制/粘贴会把 NaN/Infinity 扩散到整条赛道。 */
+function sanitizeFree(pose: FreePose | undefined): FreePose | undefined {
+  if (!pose) return undefined;
+  return {
+    ...pose,
+    x: Number.isFinite(pose.x) ? pose.x : 0,
+    y: Number.isFinite(pose.y) ? pose.y : 0,
+    heading: normalizeAngle(pose.heading),
+  };
+}
+
+/**
+ * 模块身份只能由编辑流程分配；损坏的状态或导入补丁里即使带了 uid 也不能改写它，
+ * 否则选择、撤销与赛道校验都会错位。这里去掉自带的 uid，其余字段原样保留。
+ */
+function sanitizePatch(patch: PiecePatch): PiecePatch {
+  const clean: PiecePatch = {};
+  for (const key in patch) {
+    if (key === "uid" || !Object.prototype.hasOwnProperty.call(patch, key)) continue;
+    const value = (patch as Record<string, unknown>)[key];
+    // 损坏的转角会让 buildLayout 的入口朝向变成 NaN；与自由位姿一样直接丢弃非法补丁。
+    if (key === "turn" && (typeof value !== "number" || !Number.isFinite(value))) continue;
+    // 自由位姿来自拖拽/导入补丁；非空但非对象或坐标非有限会把 NaN/Infinity 写进赛道，
+    // 与转角一致直接丢弃这类补丁。null/undefined 仍允许，用于清除 free。
+    if (key === "free" && value !== null && value !== undefined && (
+      typeof value !== "object" ||
+      !Number.isFinite((value as FreePose).x) ||
+      !Number.isFinite((value as FreePose).y) ||
+      !Number.isFinite((value as FreePose).heading)
+    )) continue;
+    (clean as Record<string, unknown>)[key] = value;
+  }
+  return clean;
+}
+
+function freePoseEqual(a: FreePose | undefined, b: FreePose | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.x === b.x && a.y === b.y && a.heading === b.heading;
+}
+
+/** 补丁是否包含至少一个与当前模块不同的自有属性；两类补丁共用，避免判重口径漂移。 */
+function patchChangesPiece(patch: PiecePatch, piece: Piece): boolean {
+  for (const key in patch) {
+    if (!Object.prototype.hasOwnProperty.call(patch, key)) continue;
+    if (key === "free") {
+      if (!freePoseEqual(patch.free, piece.free)) return true;
+      continue;
+    }
+    if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) return true;
+  }
+  return false;
 }
 
 /**
@@ -47,7 +110,9 @@ export function insertPiece(
   context: EditContext = {},
   where: "before" | "after" = "after",
 ): { track: Track; piece: Piece } | null {
-  const piece = createPiece(defId, partial);
+  // 新模块必须拿到独立 uid；调用方当作模板传入的 partial 里若带 uid，
+  // 直接展开会与现有模块撞号，导致选择/撤销作用于多个模块，赛道也通不过校验。
+  const piece = createPiece(defId, { ...partial, uid: createId() });
   const index = afterUid ? track.pieces.findIndex((p) => p.uid === afterUid) : -1;
   if (afterUid && index < 0) return null;
   // 没有指定锚点时追加到末尾
@@ -78,7 +143,7 @@ export function removePiece(track: Track, uid: string, context: EditContext = {}
         free: {
           x: following.entry.x,
           y: following.entry.y,
-          heading: normalizeAngle(following.entry.heading - piece.turn),
+          heading: normalizeAngle(following.entry.heading - (Number.isFinite(piece.turn) ? piece.turn : 0)),
         },
       };
     }
@@ -93,27 +158,32 @@ export function removePiece(track: Track, uid: string, context: EditContext = {}
  */
 export function removePieces(track: Track, uids: ReadonlySet<string>, context: EditContext = {}): Track {
   if (uids.size === 0) return track;
-  let lastIndex = -1;
+  let removed = 0;
   for (let index = 0; index < track.pieces.length; index++) {
-    if (uids.has(track.pieces[index]!.uid)) lastIndex = index;
+    if (uids.has(track.pieces[index]!.uid)) removed++;
   }
-  if (lastIndex < 0) return track;
-  // 只需固定选区后紧邻的一个模块：它原本接在被删模块上
-  const following = buildLayout(track).pieces[lastIndex + 1];
+  if (removed === 0) return track;
+  const laidOut = buildLayout(track).pieces;
   const pieces = track.pieces.filter((piece) => !uids.has(piece.uid));
-  if (following && !following.piece.free && !uids.has(following.piece.uid)) {
-    const at = pieces.findIndex((piece) => piece.uid === following.piece.uid);
-    const piece = pieces[at];
-    if (piece) {
-      pieces[at] = {
-        ...piece,
-        free: {
-          x: following.entry.x,
-          y: following.entry.y,
-          heading: normalizeAngle(following.entry.heading - (piece.turn ?? 0)),
-        },
-      };
-    }
+  const laidOutByUid = new Map(laidOut.map((row) => [row.piece.uid, row]));
+  const pinned = new Set<string>();
+  for (let index = 0; index < track.pieces.length; index++) {
+    if (!uids.has(track.pieces[index]!.uid)) continue;
+    const successor = laidOut[index + 1];
+    if (successor && !successor.piece.free && !uids.has(successor.piece.uid)) pinned.add(successor.piece.uid);
+  }
+  for (let index = 0; index < pieces.length; index++) {
+    const piece = pieces[index]!;
+    if (!pinned.has(piece.uid)) continue;
+    const laidOutPiece = laidOutByUid.get(piece.uid)!;
+    pieces[index] = {
+      ...piece,
+      free: {
+        x: laidOutPiece.entry.x,
+        y: laidOutPiece.entry.y,
+        heading: normalizeAngle(laidOutPiece.entry.heading - (piece.turn ?? 0)),
+      },
+    };
   }
   return commit(track, pieces, context.now);
 }
@@ -127,13 +197,10 @@ export function updatePiece(
 ): Track {
   const piece = findPiece(track, uid);
   if (!piece) return track;
-  for (const key in patch) {
-    if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
-      const pieces = mapPiece(track, uid, (target) => ({ ...target, ...patch }));
-      return pieces ? commit(track, pieces, context.now) : track;
-    }
-  }
-  return track;
+  const safePatch = sanitizePatch(patch);
+  if (!patchChangesPiece(safePatch, piece)) return track;
+  const pieces = mapPiece(track, uid, (target) => ({ ...target, ...safePatch }));
+  return pieces ? commit(track, pieces, context.now) : track;
 }
 
 /**
@@ -147,8 +214,9 @@ export function updatePieces(
 ): Track {
   const byUid = new Map<string, PiecePatch>();
   for (const [uid, patch] of patches) {
+    const safePatch = sanitizePatch(patch);
     const prev = byUid.get(uid);
-    byUid.set(uid, prev ? { ...prev, ...patch } : patch);
+    byUid.set(uid, prev ? { ...prev, ...safePatch } : safePatch);
   }
   if (byUid.size === 0) return track;
   let changed = false;
@@ -160,14 +228,7 @@ export function updatePieces(
       pieces[index] = piece;
       continue;
     }
-    let patchChanged = false;
-    for (const key in patch) {
-      if (patch[key as keyof PiecePatch] !== piece[key as keyof Piece]) {
-        patchChanged = true;
-        break;
-      }
-    }
-    if (!patchChanged) {
+    if (!patchChangesPiece(patch, piece)) {
       pieces[index] = piece;
       continue;
     }
@@ -209,12 +270,15 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
       continue;
     }
     const { x, y, heading } = piece.free;
+    // 导入或外部写入的非法坐标不能参与旋转，否则整个自由位姿变成 NaN/Infinity。
+    const finiteX = Number.isFinite(x) ? x : 0;
+    const finiteY = Number.isFinite(y) ? y : 0;
     pieces[index] = {
       ...piece,
       free: {
         ...piece.free,
-        x: x * cosine - y * sine,
-        y: x * sine + y * cosine,
+        x: finiteX * cosine - finiteY * sine,
+        y: finiteX * sine + finiteY * cosine,
         heading: normalizeAngle(heading + angle),
       },
     };
@@ -273,12 +337,14 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
     }
     const dx = piece.free.x - pivot.x;
     const dy = piece.free.y - pivot.y;
+    const finiteDx = Number.isFinite(dx) ? dx : 0;
+    const finiteDy = Number.isFinite(dy) ? dy : 0;
     pieces[pieceIndex] = {
       ...piece,
       free: {
         ...piece.free,
-        x: pivot.x + dx * cosine - dy * sine,
-        y: pivot.y + dx * sine + dy * cosine,
+        x: pivot.x + finiteDx * cosine - finiteDy * sine,
+        y: pivot.y + finiteDx * sine + finiteDy * cosine,
         heading: normalizeAngle(piece.free.heading + angle),
       },
     };
@@ -292,6 +358,8 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
  */
 export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: number, dy: number, context: EditContext = {}): Track {
   if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0) || uids.size === 0) return track;
+  // 选区 uid 都不在赛道里时没有可移动的模块，避免提交只改了时间戳的空撤销步。
+  if (!track.pieces.some((piece) => uids.has(piece.uid))) return track;
   const layout = buildLayout(track);
   const byUid = new Map<string, (typeof layout.pieces)[number]>();
   for (let index = 0; index < layout.pieces.length; index++) {
@@ -311,7 +379,14 @@ export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: num
       y: laidOut.entry.y,
       heading: normalizeAngle(laidOut.entry.heading - (piece.turn ?? 0)),
     };
-    pieces[pieceIndex] = { ...piece, autoTurn: false, free: { ...positioned, x: positioned.x + dx, y: positioned.y + dy } };
+    // autoTurn 弯道的实际镜像由布局解析得出；转成自由模块后不再重算转向，
+    // 必须把解析出的 flip 写死，否则丢掉 autoTurn 时会退回 piece.flip 让形状翻转。
+    const resolvedFlip = piece.autoTurn ? laidOut.flip : piece.flip;
+    // 损坏的自由位姿（或上游模块的非有限布局入口）参与平移会把坐标污染成 NaN/Infinity；
+    // 与旋转操作一致，无法使用的坐标按原点处理，保证平移结果始终有限可用。
+    const baseX = Number.isFinite(positioned.x) ? positioned.x : 0;
+    const baseY = Number.isFinite(positioned.y) ? positioned.y : 0;
+    pieces[pieceIndex] = { ...piece, autoTurn: false, flip: resolvedFlip, free: { ...positioned, x: baseX + dx, y: baseY + dy } };
   }
   return commit(track, pieces, context.now);
 }
@@ -338,7 +413,7 @@ export function duplicatePieces(
   for (let cloneIndex = 0; cloneIndex < indices.length; cloneIndex++) {
     const index = indices[cloneIndex]!;
     const source = track.pieces[index]!;
-    const clone: Piece = { ...source, uid: createId(), free: source.free ? { ...source.free } : undefined };
+    const clone: Piece = { ...source, uid: createId(), free: sanitizeFree(source.free) };
     clones[cloneIndex] = clone;
     newUids[cloneIndex] = clone.uid;
   }
@@ -367,7 +442,7 @@ export function pastePieces(
     clones[index] = {
       ...piece,
       uid: createId(),
-      free: piece.free ? { ...piece.free } : undefined,
+      free: sanitizeFree(piece.free),
     };
   }
   const pieces = [...track.pieces];

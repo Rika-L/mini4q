@@ -3,17 +3,61 @@ import { getCatalog } from "@/core/catalog";
 import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
-import { buildTrackLayout, buildVisualScene } from "./adapter";
+import { buildTrackLayout, buildTrackModules, buildVisualScene } from "./adapter";
+import { buildTrackVisualSceneTS } from "./scene";
 import { prepareVisualLayout } from "./visual-layout";
 import { heightColor } from "@/render2d/height-color";
 
 describe("赛道场景构建", () => {
+  it("损坏的网格点整条降级跳过，不中断场景构建", () => {
+    const coreLayout = buildLayout({
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("straight-full")],
+    });
+    const visual = buildVisualScene(coreLayout);
+    expect(visual.faces.length).toBeGreaterThan(0);
+
+    const broken = buildTrackLayout(buildLayout({
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("straight-full")],
+    }));
+    broken.meshes[0]!.left[1] = null as never;
+    const degraded = buildTrackVisualSceneTS(broken);
+    expect(() => buildTrackVisualSceneTS(broken)).not.toThrow();
+    expect(degraded.faces.length).toBeLessThan(visual.faces.length);
+  });
+
+  it("损坏的未建模高度列表按空处理，不中断场景构建", () => {
+    const layout = buildTrackLayout(buildLayout({
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("straight-full")],
+    }));
+    const healthy = buildTrackVisualSceneTS(layout).faces.length;
+    for (const bad of [42, "bad", {}, true]) {
+      (layout as never as { unmodeledElevation: unknown }).unmodeledElevation = bad;
+      expect(() => buildTrackVisualSceneTS(layout)).not.toThrow();
+      expect(buildTrackVisualSceneTS(layout).faces.length).toBe(healthy);
+    }
+  });
+
   it("prepareVisualLayout 对同一布局返回稳定结果，不同布局互不影响", () => {
     const layout = buildTrackLayout(buildLayout({ ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] }));
     const first = prepareVisualLayout(layout);
     expect(prepareVisualLayout(layout)).toBe(first);
     const changed = buildTrackLayout(buildLayout({ ...createTrack(), pieces: [createPiece("start"), createPiece("corner-90")] }));
     expect(prepareVisualLayout(changed)).not.toBe(first);
+  });
+
+  it("导入数据里的原型链 kunlunId 不会误命中目录定义", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start")] };
+    const layout = buildLayout(track);
+    const piece = layout.pieces[0]!;
+    const injected = {
+      ...layout,
+      pieces: [{ ...piece, def: { ...piece.def!, kunlunId: "__proto__" } }],
+    };
+    expect(() => buildTrackLayout(layout)).not.toThrow();
+    expect(buildTrackModules(injected)).toEqual([]);
   });
 
   it("45 个零件都能生成可绘制场景", () => {

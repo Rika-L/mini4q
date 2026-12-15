@@ -4,6 +4,7 @@
  */
 import type { KLPoint } from "./types";
 import glyphs from "./data/road-print-glyphs.json";
+import { clamp01 } from "@/lib/math";
 
 type Point = KLPoint & { x: number; y: number };
 type UV = { t: number; v: number };
@@ -28,8 +29,12 @@ export const ROAD_PRINT_LABELS: Record<string, Array<[string, number]>> = {
   ],
 };
 
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const GLYPHS = glyphs as unknown as Record<string, Glyph[]>;
+
+/** 按模块 id 取路面标注；限定自有键，避免 __proto__ 等原型链键被误判为有效标注。 */
+export function roadPrintLabelsFor(key: string): Array<[string, number]> | undefined {
+  return Object.prototype.hasOwnProperty.call(ROAD_PRINT_LABELS, key) ? ROAD_PRINT_LABELS[key] : undefined;
+}
 
 /** 字形边界只依赖静态字形表；路印面生成时避免每次对数百个矩形重复 reduce。 */
 const glyphBoundsCache = new Map<string, { x0: number; y0: number; x1: number; y1: number }>();
@@ -42,6 +47,7 @@ function glyphBounds(text: string, glyph: Glyph[]): { x0: number; y0: number; x1
   let y1 = 0;
   for (let rectIndex = 0; rectIndex < glyph.length; rectIndex++) {
     const rect = glyph[rectIndex]!;
+    if (!Array.isArray(rect) || rect.length < 4 || rect.some((value) => !Number.isFinite(value))) continue;
     if (rect[0] < x0) x0 = rect[0]!;
     if (rect[1] < y0) y0 = rect[1]!;
     if (rect[2] > x1) x1 = rect[2]!;
@@ -77,11 +83,27 @@ export function roadPrintFaces(
   meshes: Array<{ left: Point[]; right: Point[] }>,
   mode = "2d",
 ): Array<{ text: string; laneIndex: number; color: string; points: Point[] }> {
-  const labels = ROAD_PRINT_LABELS[key];
-  if (!labels || !meshes?.length) return [];
+  const labels = roadPrintLabelsFor(key);
+  // 网格来自布局/导入数据；非数组容器或缺失车道点会让字符裁剪抛错中断场景构建。
+  if (!labels || !Array.isArray(meshes) || meshes.length === 0) return [];
+  const first = meshes[0];
+  const lastMesh = meshes[meshes.length - 1];
+  if (!first || !lastMesh || !Array.isArray(first.left) || first.left.length < 2 || !Array.isArray(lastMesh.right)) return [];
 
   const last = meshes[0]!.left.length - 1;
   if (last < 1) return [];
+
+  // 每条车道的 left/right 必须覆盖与主网格相同的采样段数，否则插值读到 undefined 抛错。
+  for (let meshIndex = 0; meshIndex < meshes.length; meshIndex++) {
+    const mesh = meshes[meshIndex]!;
+    if (!mesh || !Array.isArray(mesh.left) || !Array.isArray(mesh.right)) return [];
+    if (mesh.left.length <= last || mesh.right.length <= last) return [];
+    for (let pointIndex = 0; pointIndex <= last; pointIndex++) {
+      const left = mesh.left[pointIndex]!;
+      const right = mesh.right[pointIndex]!;
+      if (!left || !right || !Number.isFinite(left.x) || !Number.isFinite(left.y) || !Number.isFinite(right.x) || !Number.isFinite(right.y)) return [];
+    }
+  }
 
   const origin = meshes[0]!.left[0]!;
   const end = meshes[0]!.left[last]!;
@@ -150,6 +172,7 @@ export function roadPrintFaces(
 
     for (let rectIndex = 0; rectIndex < glyph.length; rectIndex++) {
       const rect = glyph[rectIndex]!;
+      if (!Array.isArray(rect) || rect.length < 4 || rect.some((value) => !Number.isFinite(value))) continue;
       const outline: UV[] = [
         pointAt(rect[0], rect[1]),
         pointAt(rect[2], rect[1]),

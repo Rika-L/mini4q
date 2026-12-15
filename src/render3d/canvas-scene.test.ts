@@ -11,4 +11,18 @@ describe("encodeCanvasStaticKey", () => {
     expect(encodeCanvasStaticKey("a", ["b", "c"])).not.toBe(encodeCanvasStaticKey("b", ["c", "a"]));
     expect(encodeCanvasStaticKey("a", ["b", "c"])).not.toBe(encodeCanvasStaticKey("a", ["c", "b"]));
   });
+
+  it("空字符串 uid 与未选中编码不同，不复用无选中缓存帧", () => {
+    expect(encodeCanvasStaticKey("")).toBe("0:|");
+    expect(encodeCanvasStaticKey("")).not.toBe(encodeCanvasStaticKey(null));
+    expect(encodeCanvasStaticKey("", ["a"])).not.toBe(encodeCanvasStaticKey(null, ["a"]));
+  });
+
+  it("畸形非字符串 uid 不会让缓存键编码抛错", () => {
+    expect(() => encodeCanvasStaticKey(null, [null, undefined, 42] as never)).not.toThrow();
+    expect(() => encodeCanvasStaticKey(42 as never, ["a"])).not.toThrow();
+    const key = encodeCanvasStaticKey(null, [null, undefined, 42] as never);
+    expect(typeof key).toBe("string");
+    expect(key).toBe(encodeCanvasStaticKey(null, [null, undefined, 42] as never));
+  });
 });

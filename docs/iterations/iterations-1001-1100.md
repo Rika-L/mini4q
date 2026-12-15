@@ -1,0 +1,55 @@
+# 迭代记录 S1001-S1100
+- [x] S1001. 江门原点换算容忍非有限相机与视口：jiangmenOrigin 对非有限相机/视口分量生成 NaN 原点把赛道移出画布；逐项有限化回退，补 2 项测试、组件与 render2d 326 项测试及 tsc 通过。
+- [x] S1002. 事件采样容忍损坏的统计数组：addEvents/pushSpeedSample 对 null/非数组 events/speedHistory/speedMarkers 调用 slice/map 抛 TypeError；统一按空统计规范化并写回，补 1 项测试、core+state 2365 项测试与 tsc 通过。
+- [x] S1003. 赛道网格容忍畸形面集合：buildTrackMesh 把 null/基本类型 TrackFaces 作 WeakMap 键抛 TypeError 中断 3D 预览；非对象回退共享空网格，补 1 项测试、render3d 与 sim3d 420 项测试及 tsc 通过。
+- [x] S1006. 编辑时间戳容忍非 Date 输入：commit 对字符串/数字/对象形式的 now 调 getTime 抛 TypeError 中断编辑；仅接受有效 Date 否则回退当前时间，补 1 项测试、core+state 2366 项测试与 tsc 通过。
+- [x] S1008. 难点标注跳过损坏锚点：layoutDifficultyLabels 对 null/NaN 标注锚点读 x/y 抛 TypeError 中断整帧；过滤非法锚点后仅布局有效标注，补 1 项测试、jiangmen 1542 项测试与 tsc 通过。
+- [x] S1005. 速度曲线摘要避免科学计数法：无障碍摘要对极大遥测采样调 toFixed(0) 仍输出 1.79e+308；改用已钳制的定点格式 formatSample，补 1 项测试、组件与 render2d 327 项测试及 tsc 通过。
+- [x] S1007. 走廊引导容忍畸形场景容器：CorridorGuide.buildNodes 对 null/基本类型场景读 faces 抛 TypeError 使引导无法生成；非对象按无可用面生成空引导，补 1 项测试、render3d 与 sim3d 421 项测试及 tsc 通过。
+- [x] S1009. 标签布局容忍损坏的入参容器：layoutLabels 对 null/非数组 items/obstacles 读 length 抛 TypeError 中断标注渲染；损坏按空集合处理，补 1 项测试、组件与 render2d 328 项测试及 tsc 通过。
+- [x] S1010. 相机设置容忍缺失的容器：setCamera 对 null/原始值 camera 读 scale 抛 TypeError；非对象容器直接忽略，补 1 项测试、core+state 2367 项测试与 tsc 通过。
+- [x] S1011. 出生点选择容忍畸形场景容器：startPoseForLane 对 null/基本类型场景读 faces 抛 TypeError 使仿真无法构造；非对象返回 null 回退默认出生点，补 1 项测试、render3d 与 sim3d 423 项测试及 tsc 通过。
+- [x] S1012. 3D 绘制容忍畸形交叉面：drawTrack3D 对 null/NaN 面点容器在排序与深度计算读 length/.x 抛 TypeError；校验点容器与坐标后按无深度降级，补 1 项测试、jiangmen 1543 项测试与 tsc 通过。
+- [x] S1016. 命中检测容忍损坏的拾取点：pickVisualPiece 对 null/非对象指针点读 x 抛 TypeError 中断 hover；非法点直接返回未命中，补 1 项测试、render2d 112 项测试与 tsc 通过。
+- [x] S1014. 落件入口容忍缺失的落点与选项：addPieceAt 对 null/原始值 point/options 读 x/heading 抛 TypeError；非法落点取消落件、非对象选项回退空，补 1 项测试、core+state 2368 项测试与 tsc 通过。
+- [x] S1013. 拖放提示容忍损坏的模块容器：损坏的 track.pieces 让 dragover 在 findIndex/length 处抛 TypeError；非法容器按空列表处理，补 1 项测试、组件与 render2d 329 项测试及 tsc 通过。
+- [x] S1015. 赛道面构建容忍畸形布局：buildTrackFaces 把 null/基本类型 TrackLayout 作 WeakMap 键抛 TypeError 中断预览；非对象回退共享空面集合，补 1 项测试、render3d 与 sim3d 425 项测试及 tsc 通过。
+- [x] S1018. 新建赛道容忍非法轨数配置：createTrack 把 0/4/6/NaN/字符串轨数原样交给严格 schema 抛 ZodError；仅接受 3/5 否则回退默认五轨，补 1 项测试、core+state 2369 项测试与 tsc 通过。
+- [x] S1017. 水平垂直框选仍提交选区：松手时要求框选宽高都大于 2px，纯水平/垂直拖动永远无法提交；改为任一边超过阈值即提交，补 1 项测试、组件与 render2d 331 项测试及 tsc 通过。
+- [x] S1019. 选中高亮容忍畸形场景：buildVisualHighlight 对 null/基本类型场景读 faces 或作 WeakMap 键抛 TypeError 中断整帧；非对象返回 null 无高亮，补 1 项测试、render3d 与 sim3d 427 项测试及 tsc 通过。
+- [x] S1021. 命令面板容忍损坏的模块容器：track.pieces 为 null/非数组时命令列表读 length/find 抛 TypeError 打不开面板；统一归一为数组并按空赛道处理，补 1 项测试、组件与 render2d 332 项测试及 tsc 通过。
+- [x] S1022. 幽灵选中项不再阻断添加模块：select 接受不存在 uid 后 addPiece 以其为锚点使 insertPiece 返回 null 静默丢件；选中不存在项即清空、加件前校验锚点否则追加末尾，补 2 项测试、core+state 2371 项测试与 tsc 通过。
+- [x] S1023. 相机跟随容忍畸形状态与采样：stepFollowCameraYaw 对畸形 state/sample 读 yaw 抛 TypeError；畸形状态回退临时对象、畸形采样保持朝向，补 1 项测试、render3d 与 sim3d 430 项测试及 tsc 通过。
+- [x] S1024. 自定义网格间距不再多除单位换算：网格步长本是厘米、缩放是 px/cm，绘制前又除以 1.2 使间距缩小且错位；改为步长乘缩放，补 1 项测试、组件与 render2d 333 项测试及 tsc 通过。
+- [x] S1025. 断崖校验区分反接抬升：checkDrops 忽略 piece.reverse 把反接断崖也按下降校验，入口高度 0 时误报 drop-too-high；反接断崖跳过校验，补 1 项测试、core+state 2372 项测试与 tsc 通过。
+- [x] S1026. 半圈角差归一到约定端点：angleDelta 约定范围 (-π, π] 却在半圈边界返回 -π，±π 两方向同值使最短转向不唯一；下端点归一为 +π，补 2 项测试、render3d 与 sim3d 430 项测试及 tsc 通过。
+- [x] S1027. 江门 2D 绘制容忍损坏的模块容器：layout.pieces 为 null/非数组时接缝混合、家族配色与标注几何读 length/迭代抛 TypeError 中断整张画布；三处统一校验为数组并按空模块退化，补 1 项测试、组件与 render2d 334 项测试及 tsc 通过。
+- [x] S1028. 反接落地断崖反推入口高度保持一致：entryZFromExit 无条件把落地断崖入口归零，与 heightDelta 反接高差为 0 的语义互逆不一致；仅正接保留归零、反接走正常反推，补 1 项测试、core+state 2373 项测试与 tsc 通过。
+- [x] S1029. 颜色解析支持三位十六进制：hexToRgb 只认 #rrggbb 把 #rgb 解析为黑色使混色错误；#rgb 按位展开为重复字节并保留非法回退，补 2 项测试、render3d 与 sim3d 430 项测试及 tsc 通过。
+- [x] S1030. 载入当前赛道不再误提示丢弃修改：已保存赛道里点击自己时 load 实为空操作却仍按脏状态弹出丢弃确认；needsDiscardConfirmation 增加 sameTrack 判定，补 1 项测试、组件 221 项测试与 tsc 通过。
+- [x] S1031. 平移自动转向弯道时固定解析镜像：translatePieces 把 autoTurn 弯道转自由模块只清标记不写回解析 flip，弯道形状翻转且出口偏离预览；写死 laidOut.flip 再退出 autoTurn，补 1 项测试、core+state 2374 项测试与 tsc 通过。
+- [x] S1032. 透明面始终最后绘制：排序先比 renderOrder 再比透明度使透明断崖面被后画的高层不透明接缝面覆盖；改为先按 transparentRank 分组再比层级与深度，补 1 项测试、render3d 与 sim3d 431 项测试及 tsc 通过。
+- [x] S1033. 20 度坡道分类与家族识别保持一致：angleFamilyFromCatalogId 认 slope-20 为 20 度家族，但 isAngleSlopeCatalogId 漏掉该 id 使坡面渐变与坡道衔接失效；坡度分类正则补 20，补 2 项测试、jiangmen 1543 项测试与 tsc 通过。
+- [x] S1034. 离开画布时取消挂起的悬停帧：悬停命中按帧合并，pointerleave 清空高亮后挂起帧仍用旧坐标回调把高亮设回；离开时取消 rAF、清待处理点，补 3 项测试、组件 222 项测试与 tsc 通过。
+- [x] S1035. 拖拽吸附使用当前网格步长：moveDrag 调 snapFreePose 未传 grid 使工具栏设置的 gridStep 对无端口落点无效、总按默认 5cm 规整；传入 get().gridStep，补 1 项测试、core+state 2375 项测试与 tsc 通过。
+- [x] S1036. 高处赛道初始取景完整入画：初始相机只按 X/Z 占地算距离且随 maxY 抬高，高坡/拱桥顶部被裁出画面；把高度计入取景半径并同步后撤相机，补 3 项测试、render3d 与 sim3d 433 项测试及 tsc 通过。
+- [x] S1037. 20 度坡道同样提示反接用法：pairingHint 的坡度正则只覆盖 30/45/60，slope-20 缺反接提示；正则补 20 与 ramp-half 一致，补 1 项测试、lib 91 项测试与 tsc 通过。
+- [x] S1038. 图鉴搜索切换分类时清除失效筛选：保留已选分类后搜索只剩其他分类会空列表但徽标仍有数量；派生 effectiveFilter 在无命中时回退全部并统一筛选与高亮，补 1 项测试、组件 223 项测试与 tsc 通过。
+- [x] S1039. 多选切换支持取消区间中间项：Ctrl/⌘ 点击连续选区中间项原只收缩两端、无法取消中间；改为从剩余索引重建选区，补 1 项测试、core+state 2376 项测试与 tsc 通过。
+- [x] S1040. 静止刹车保持力遵守刹车上限：静止保持力只受轮胎抓地上限约束，弱刹车也能固定超过其能力的下坡；保持力上限改为 min(抓地上限, brakeForce×法向力)，补 1 项测试、render3d 与 sim3d 435 项测试及 tsc 通过。
+- [x] S1041. 缩放钳制时仍清理非有限相机中心：zoomCamera 在缩放被上下限钳制时原样返回损坏相机，NaN/Infinity 中心继续污染绘制；无缩放变化时也 sanitize 中心，补 1 项测试、render2d 115 项测试与 tsc 通过。
+- [x] S1042. 问题筛选方向键从失效状态继续循环：cycleIssueFilter 遇未知筛选值时左右键都停在“全部”无法切换；改为以“全部”为基准继续沿方向循环，补 1 项测试、组件 223 项测试与 tsc 通过。
+- [x] S1043. 撤销改动后保留主选中模块：dropMissingSelection 在撤销时把多选主选中项强制改成区间 head，静默切换最后点击项；仅当原选中模块已不存在时回退，补 1 项测试、core+state 2377 项测试与 tsc 通过。
+- [x] S1044. 走廊高度同步在分层换道器上跟随正确层：syncHeight 的 ±40 游标窗口内下层路点会压过车辆所在上层，且未超阈值不触发全扫；补层高失配全扫判定，补 1 项测试、render3d 与 sim3d 436 项测试及 tsc 通过。
+- [x] S1045. 解析开发文档时忽略开头 BOM：readFileSync('utf8') 保留 BOM 使 parsePlan/parseIterations 解析真实 docs 文件得 0 项；解析前剥离开头 BOM，补 1 项测试、lib 92 项测试与 tsc 通过。
+- [x] S1046. 转角输入空白值不再提交为零度：单选/批量转角框回车或失焦时直接 Number(value)，空白字符串变成 0°，静默改写选中模块；新增 parseTurnDraft 只提交有效有限数字，补 1 项测试、组件 225 项测试与 tsc 通过。
+- [x] S1047. 自接模块不再误判成闭环：checkClosure 把单个模块入口与出口重合的零长度自接算作一条环，误报赛道闭合；闭合计数跳过自接边且保留顶点参与连通统计，补 1 项测试、core+state 2378 项测试与 tsc 通过。
+- [x] S1048. 自由车体场景尊重网格透明与深度偏移：freebody StaticMesh 固定用不透明材质，断崖半透明面变实心墙、护墙共面面可能闪烁；抽出 staticMeshMaterialProps 统一映射透明/深度/偏移属性，补 2 项测试、render3d 与 sim3d 438 项测试及 tsc 通过。
+- [x] S1049. 非法缩放下平移仍按钳制比例移动：panCamera 遇到 NaN/Infinity/非正缩放时原样返回相机，拖拽完全失效；改用 clampScale 后的有效比例平移并写回钳制值，补 1 项测试、render2d 116 项测试与 tsc 通过。
+- [x] S1050. 命令面板空查询不再显示禁用命令：filterPaletteCommands 在无常用可用命令时回退前 12 项，把禁用与 searchOnly 命令直接摆到用户面前；空查询只保留可用非搜索专用命令，补 1 项测试、组件 226 项测试与 tsc 通过。
+- [x] S1051. 方向切换从当前主选中模块出发：Ctrl/⌘ 离散多选后 selectRelative 从连续区间 head 起步，方向键跳到与高亮主项不符的模块；优先按 selectedUid 定位起点，补 1 项测试、core+state 2379 项测试与 tsc 通过。
+- [x] S1052. 线条按 paintLayer 分层绘制：buildVisualGeometry 把所有线放进 renderOrder=8 的单一 rail 网格，高层线条被面盖住；按 paintLayer 分组生成 rail 并同步 renderOrder/polygonOffset，补 2 项测试、render3d 与 sim3d 439 项测试及 tsc 通过。
+- [x] S1053. 命令面板重新打开时清空上次搜索：Ctrl/⌘+K 或工具栏再次打开由父组件直接改 open，不走 Dialog 回调，旧搜索词与高亮残留；监听 open 由 false 变 true 时重置 query/active，补 1 文件测试、组件 227 项测试与 tsc 通过。
+- [x] S1054. 撤销删除后恢复原有选中：removeSelected 删除时立即清空选区，撤销恢复模块后选择却永久丢失；删除前按 uid 快照选区，撤销回该 track 版本时重建、重做时再清空，补 1 项测试、core+state 2380 项测试与 tsc 通过。
+- [x] S1055. 指定起点模块不再回退到其他模块：startPoseForLane 在 startUid 模块出生面全无效时，nearest 回退忽略 startUid，把车生成到别处与引导起点不一致；回退同样遵守 startUid 且无面时返回 null，补 1 项测试、render3d 与 sim3d 441 项测试及 tsc 通过。
+- [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。

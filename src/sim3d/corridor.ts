@@ -65,6 +65,7 @@ export class CorridorGuide {
    */
   syncHeight(position: Vec3): void {
     if (this.waypoints.length === 0) return;
+    if (!Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z)) return;
     let bestIndex = this.cursor;
     let bestDistance = Infinity;
     // 只比较相对远近，用平方距离避免每个候选点做三次分量平方再开方。
@@ -73,6 +74,7 @@ export class CorridorGuide {
     const to = Math.min(this.waypoints.length - 1, this.cursor + 40);
     for (let index = from; index <= to; index++) {
       const point = this.waypoints[index]!;
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) continue;
       const dx = point.x - position.x;
       const dy = (point.y - position.y) * 1.5;
       const dz = point.z - position.z;
@@ -82,10 +84,17 @@ export class CorridorGuide {
         bestIndex = index;
       }
     }
-    if (bestDistance > SEARCH_RADIUS_SQ) {
+    // A nearby lower-deck waypoint can win inside the cursor window while the
+    // car is physically on the upper deck of an overlapping changer. The
+    // correct upper waypoint may sit just past the window, so a height
+    // mismatch must trigger the same full scan targetAhead() uses before we
+    // hand this layer guess to ground sampling.
+    const heightMismatch = Math.abs(this.waypoints[bestIndex]!.y - position.y) > 0.3;
+    if (bestDistance > SEARCH_RADIUS_SQ || heightMismatch) {
       bestDistance = Infinity;
       for (let index = 0; index < this.waypoints.length; index++) {
         const point = this.waypoints[index]!;
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) continue;
         const dx = point.x - position.x;
         const dy = (point.y - position.y) * 1.5;
         const dz = point.z - position.z;
@@ -96,7 +105,8 @@ export class CorridorGuide {
         }
       }
     }
-    this.currentTargetY = this.waypoints[bestIndex]!.y;
+    const best = this.waypoints[bestIndex]!;
+    this.currentTargetY = Number.isFinite(best.y) ? best.y : 0;
   }
 
   private constructor(waypoints: Vec3[]) {
@@ -119,16 +129,31 @@ export class CorridorGuide {
       if (bucket) bucket.push(index);
       else ends.set(key, [index]);
     };
-    const sceneFaces = scene.faces ?? [];
+    // 顶层场景可能来自损坏的导入/props；先校验容器再读取面列表，
+    // 畸形输入按无可用面处理，生成空引导而不是抛错中断。
+    const sceneFaces = scene && typeof scene === "object" && !Array.isArray(scene) && Array.isArray(scene.faces)
+      ? scene.faces
+      : [];
     for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
       const face = sceneFaces[faceIndex]!;
-      if (face.type !== "road" || (face.points?.length ?? 0) < 4) continue;
+      if (!face || typeof face !== "object" || face.type !== "road") continue;
+      const raw: unknown = face.points;
+      if (!Array.isArray(raw) || raw.length < 4) continue;
       // Decorative elevated decks (e.g. loop changer canopies) are visible
       // road but are not drivable; they must not become steering waypoints.
       // CollisionWorld applies the same filter for ground sampling.
       if (face.drivable === false) continue;
       if (lane !== undefined && face.laneIndex !== lane) continue;
-      const raw = face.points!;
+      let hasFiniteVertices = true;
+      for (let vertexIndex = 0; vertexIndex < 4; vertexIndex++) {
+        const point = raw[vertexIndex]!;
+        if (!point || typeof point !== "object" ||
+            !Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) {
+          hasFiniteVertices = false;
+          break;
+        }
+      }
+      if (!hasFiniteVertices) continue;
       let centerX = 0;
       let centerY = 0;
       let centerZ = 0;
@@ -139,7 +164,8 @@ export class CorridorGuide {
         centerZ += point.y * 0.01;
       }
       const center: Vec3 = { x: centerX * 0.25, y: centerY * 0.25, z: centerZ * 0.25 };
-      if (startUid && face.moduleId === startUid && (startLane === undefined || face.laneIndex === startLane)) {
+      // 空字符串是合法的 piece uid；只有 undefined 才表示未指定起点。
+      if (startUid !== undefined && face.moduleId === startUid && (startLane === undefined || face.laneIndex === startLane)) {
         startCenters.push(center);
       }
       const first = raw[0]!;
@@ -246,6 +272,12 @@ export class CorridorGuide {
   /** Steering target a short distance ahead of the nearest corridor point. */
   targetAhead(position: Vec3, lookahead = 1.1, heading?: Vec3, carY?: number): Vec3 | null {
     if (this.waypoints.length < 2) return null;
+    // lookahead 可能来自损坏的调参或调试输入；非有限值会让分段比例与
+    // 外推距离变成 NaN/Infinity，把转向目标污染成不可用的坐标。
+    const safeLookahead = Number.isFinite(lookahead) && lookahead > 0 ? lookahead : 1.1;
+    // 位姿可能来自数值发散的物理步；非有限坐标会让所有候选距离变成 NaN、
+    // 选中过期的 cursor 点并把车往错误方向带。整次调用直接放弃引导。
+    if (!Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z)) return null;
     // Score candidates by 3D distance: a multi-layer changer has upper and
     // lower roads sharing the same x/z footprint. Using only x/z let the car
     // on the upper deck latch onto a waypoint on the lower deck, steering
@@ -306,8 +338,8 @@ export class CorridorGuide {
       lastStepX = (point.x - previous.x) / segment;
       lastStepZ = (point.z - previous.z) / segment;
       hasLastStep = true;
-      if (traveled + segment >= lookahead) {
-        const ratio = Math.min(1, (lookahead - traveled) / segment);
+      if (traveled + segment >= safeLookahead) {
+        const ratio = Math.min(1, (safeLookahead - traveled) / segment);
         return {
           x: previous.x + (point.x - previous.x) * ratio,
           y: previous.y + (point.y - previous.y) * ratio,
@@ -327,11 +359,14 @@ export class CorridorGuide {
     // the car to steer into the air and makes it climb instead of flying off.
     // Blend with the real heading when available so the target never points
     // back toward the dead end after an overshoot.
-    const remaining = Math.max(0, lookahead - traveled);
+    const remaining = Math.max(0, safeLookahead - traveled);
+    const safeHeading = heading && Number.isFinite(heading.x) && Number.isFinite(heading.y) && Number.isFinite(heading.z)
+      ? heading
+      : null;
     const direction = hasLastStep
       ? { x: lastStepX, y: 0, z: lastStepZ }
-      : heading
-        ? { x: heading.x, y: 0, z: heading.z }
+      : safeHeading
+        ? { x: safeHeading.x, y: 0, z: safeHeading.z }
         : null;
     if (direction && Math.hypot(direction.x, direction.z) > 1e-6) {
       return {

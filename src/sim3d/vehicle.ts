@@ -10,6 +10,8 @@ import {
   type Vec3,
 } from "./freebody-types";
 import { stepDynamics, surfaceFrame, type DynamicsInput, type DynamicsOutput, type SurfaceFrame } from "./vehicle-dynamics";
+import { clamp } from "@/lib/math";
+import { angleDelta } from "@/lib/angle";
 
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
@@ -94,15 +96,6 @@ const dynamicsOutputScratch: DynamicsOutput = {
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
 
-const TAU = Math.PI * 2;
-
-function angleDelta(from: number, to: number): number {
-  let delta = (to - from) % TAU;
-  if (delta > Math.PI) delta -= TAU;
-  if (delta < -Math.PI) delta += TAU;
-  return delta;
-}
-
 /**
  * Vertical velocity needed to keep the wheels on a sloped road. Both the
  * grounded step and the post-collision landing projection must use the same
@@ -110,16 +103,17 @@ function angleDelta(from: number, to: number): number {
  * climb rate than steady driving over the same ramp.
  */
 export function surfaceFollowRate(forwardSpeed: number, surface: { slope: number; lateralSlope?: number }, lateralSpeed = 0): number {
+  // 路面帧可能来自损坏的导入/遥测数据；非对象按零坡度处理，不注入 NaN 垂直速度。
+  if (!surface || typeof surface !== "object") return 0;
   // surface.slope is n·forward / n.y, positive downhill, so the road's height
   // gradient along travel is -slope. The cap lets a short crest release the
   // car into flight instead of injecting an unbounded vertical velocity.
   const verticalRate = -forwardSpeed * surface.slope + lateralSpeed * (surface.lateralSlope ?? 0);
+  // 速度或坡度可能来自发散的子步/导入数据；非有限值会让垂直速度变 NaN 并污染整车状态。
+  if (!Number.isFinite(verticalRate)) return 0;
   return clamp(verticalRate, -MAX_SURFACE_FOLLOW_RATE, MAX_SURFACE_FOLLOW_RATE);
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
 
 interface RoadFacePose {
   center: Vec3;
@@ -143,8 +137,16 @@ const roadFacePoseScratch: RoadFacePose = {
 };
 
 function roadFacePose(face: KLVisualScene["faces"][number], out: RoadFacePose = roadFacePoseScratch): RoadFacePose | null {
-  if (face.type !== "road" || (face.points?.length ?? 0) < 4) return null;
-  const raw = face.points!;
+  if (!face || typeof face !== "object" || face.type !== "road") return null;
+  const raw: unknown = face.points;
+  if (!Array.isArray(raw) || raw.length < 4) return null;
+  // 出生面可能来自导入/调试数据；非有限顶点会让中心与航向变成 NaN，
+  // 进而把出生位姿永久写成 NaN。跳过这类面，让选面回退到有效候选。
+  for (let index = 0; index < 4; index++) {
+    const point = raw[index]!;
+    if (!point || typeof point !== "object" ||
+        !Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) return null;
+  }
   const p0x = raw[0]!.x * UNIT_SCALE, p0y = (raw[0]!.z ?? 0) * UNIT_SCALE, p0z = raw[0]!.y * UNIT_SCALE;
   const p1x = raw[1]!.x * UNIT_SCALE, p1y = (raw[1]!.z ?? 0) * UNIT_SCALE, p1z = raw[1]!.y * UNIT_SCALE;
   const p2x = raw[2]!.x * UNIT_SCALE, p2y = (raw[2]!.z ?? 0) * UNIT_SCALE, p2z = raw[2]!.y * UNIT_SCALE;
@@ -185,8 +187,16 @@ export function startPoseForLane(
   lane: number,
   options: { startUid?: string; hint?: { x: number; z: number } } = {},
 ): { position: Vec3; yaw: number } | null {
-  const allFaces = scene.faces ?? [];
+  // 场景容器可能来自损坏的导入/props；先校验对象类型再读取面列表，
+  // 畸形输入按无可用出生面处理，让调用方回退到默认出生点。
+  if (!scene || typeof scene !== "object" || Array.isArray(scene)) return null;
+  // 场景面列表可能来自损坏的导入数据；非数组容器不能参与索引遍历，
+  // 否则读取下标会触发 Proxy getter 抛错，令出生点选择中断。
+  const allFaces = Array.isArray(scene.faces) ? scene.faces : [];
   const target = options.hint ?? { x: 0, z: 0 };
+  // hint 可能来自导入/调试面板；非有限坐标会让所有候选距离变成 NaN，
+  // 使第一个出生面被误选为最近面。回退到默认原点保持确定性。
+  const goal = Number.isFinite(target.x) && Number.isFinite(target.z) ? target : { x: 0, z: 0 };
   const startUid = options.startUid;
   const nearest = (accept: (face: KLVisualScene["faces"][number]) => boolean): RoadFacePose | null => {
     // 单趟扫描取最近的出生面，省去 filter/map/filter 中间数组与整表排序。
@@ -197,7 +207,7 @@ export function startPoseForLane(
       const face = allFaces[faceIndex]!;
       if (!accept(face)) continue;
       if (!roadFacePose(face, pose)) continue;
-      const score = Math.hypot(pose.nearSide.x - target.x, pose.nearSide.z - target.z);
+      const score = Math.hypot(pose.nearSide.x - goal.x, pose.nearSide.z - goal.z);
       if (selected === null || score < bestScore) {
         selected = cloneRoadFacePose(pose);
         bestScore = score;
@@ -207,9 +217,10 @@ export function startPoseForLane(
   };
   const selected =
     nearest((face) =>
+      face != null &&
       (face.laneIndex === lane || (face.laneIndex === undefined && lane === 2)) &&
-      (!startUid || face.moduleId === startUid),
-    ) ?? nearest((face) => face.laneIndex === lane);
+      (startUid == null || face.moduleId === startUid),
+    ) ?? nearest((face) => face != null && face.laneIndex === lane && (startUid == null || face.moduleId === startUid));
   if (!selected) return null;
   return {
     position: { x: selected.center.x, y: selected.center.y + RIDE_HEIGHT, z: selected.center.z },
@@ -224,10 +235,17 @@ export function startPoseFromScene(scene: KLVisualScene): { position: Vec3; yaw:
 
 /** Orientation quaternion from yaw/pitch/roll (YXZ order). */
 export function stateQuaternion(state: VehicleState): [number, number, number, number] {
-  const halfYaw = state.yaw / 2;
-  const halfPitch = state.pitch / 2;
-  const halfRoll = state.roll / 2;
+  // 姿态可能来自损坏的反序列化快照；非对象状态容器读取角度会抛错，
+  // 与 writeStateQuaternion 一致按零角度回退到单位四元数。
+  const source = state && typeof state === "object" ? state : null;
+  const halfYaw = (source && Number.isFinite(source.yaw) ? source.yaw : 0) / 2;
+  const halfPitch = (source && Number.isFinite(source.pitch) ? source.pitch : 0) / 2;
+  const halfRoll = (source && Number.isFinite(source.roll) ? source.roll : 0) / 2;
   return orientationQuaternion(halfYaw, halfPitch, halfRoll);
+}
+
+function finiteOrZero(value: number): number {
+  return Number.isFinite(value) ? value : 0;
 }
 
 function orientationQuaternion(halfYaw: number, halfPitch: number, halfRoll: number): [number, number, number, number] {
@@ -252,7 +270,12 @@ function writeOrientationQuaternion(
 }
 
 function writeStateQuaternion(state: VehicleState, out: [number, number, number, number]): void {
-  writeOrientationQuaternion(state.yaw / 2, state.pitch / 2, state.roll / 2, out);
+  // 姿态可能来自数值发散的子步；非有限角度会让四元数全部变成 NaN，
+  // 渲染首帧与传送快照都经过这里。与 stateQuaternion 一致按 0 处理。
+  const halfYaw = (Number.isFinite(state.yaw) ? state.yaw : 0) / 2;
+  const halfPitch = (Number.isFinite(state.pitch) ? state.pitch : 0) / 2;
+  const halfRoll = (Number.isFinite(state.roll) ? state.roll : 0) / 2;
+  writeOrientationQuaternion(halfYaw, halfPitch, halfRoll, out);
 }
 
 export class VehicleSimulation {
@@ -396,12 +419,23 @@ export class VehicleSimulation {
   }
 
   reset(position: Vec3, yaw: number): void {
-    this.spawn = { position: { ...position }, yaw };
+    // 重生位姿可能来自外部传入的调试数据/异常状态；非有限坐标会让整车状态
+    // 永久变成 NaN。先校验输入形状，再逐个分量检查有限性；非法输入回退到
+    // 上一有效重生点，首次则回退到默认原点。
+    const fallback = this.spawn ?? { position: { x: 0, y: RIDE_HEIGHT, z: 0 }, yaw: 0 };
+    const source = position ?? fallback.position;
+    const safePosition: Vec3 = {
+      x: Number.isFinite(source.x) ? source.x : fallback.position.x,
+      y: Number.isFinite(source.y) ? source.y : fallback.position.y,
+      z: Number.isFinite(source.z) ? source.z : fallback.position.z,
+    };
+    const safeYaw = Number.isFinite(yaw as number) ? (yaw as number) : fallback.yaw;
+    this.spawn = { position: { ...safePosition }, yaw: safeYaw };
     this.braking = false;
     this.state = {
-      position: { ...position },
+      position: { ...safePosition },
       velocity: { x: 0, y: 0, z: 0 },
-      yaw,
+      yaw: safeYaw,
       yawRate: 0,
       pitch: 0,
       roll: 0,
@@ -412,7 +446,7 @@ export class VehicleSimulation {
       time: 0,
       uid: null,
       laneIndex: null,
-      surfaceY: position.y - RIDE_HEIGHT,
+      surfaceY: safePosition.y - RIDE_HEIGHT,
       guideYawDelta: 0,
       wallVelocityYawDelta: 0,
       wallTangentYawDelta: 0,
@@ -446,7 +480,8 @@ export class VehicleSimulation {
 
   /** Advance by a real-time delta; physics always runs at a fixed step. */
   update(delta: number): VehicleEvent[] {
-    this.accumulator += clamp(delta, 0, 0.1);
+    // 帧时长可能来自异常计时器；NaN 会污染累加器并让后续物理步永久停止。
+    this.accumulator += Number.isFinite(delta) ? clamp(delta, 0, 0.1) : 0;
     // 复用事件缓冲：调用方（addEvents）同步复制事件到自己的数组，不持有这里返回的引用。
     const events = this.frameEventsScratch;
     events.length = 0;
@@ -526,12 +561,12 @@ export class VehicleSimulation {
     const current = this.state;
     const previous = this.prevStepPose;
     if (!previous) {
-      out.position.x = current.position.x;
-      out.position.y = current.position.y;
-      out.position.z = current.position.z;
+      out.position.x = finiteOrZero(current.position.x);
+      out.position.y = finiteOrZero(current.position.y);
+      out.position.z = finiteOrZero(current.position.z);
       writeStateQuaternion(current, out.quaternion);
-      out.pitch = current.pitch;
-      out.roll = current.roll;
+      out.pitch = Number.isFinite(current.pitch) ? current.pitch : 0;
+      out.roll = Number.isFinite(current.roll) ? current.roll : 0;
       return;
     }
     const jump = Math.hypot(
@@ -540,21 +575,27 @@ export class VehicleSimulation {
       current.position.z - previous.position.z,
     );
     if (jump > 0.25) {
-      out.position.x = current.position.x;
-      out.position.y = current.position.y;
-      out.position.z = current.position.z;
+      out.position.x = finiteOrZero(current.position.x);
+      out.position.y = finiteOrZero(current.position.y);
+      out.position.z = finiteOrZero(current.position.z);
       writeStateQuaternion(current, out.quaternion);
-      out.pitch = current.pitch;
-      out.roll = current.roll;
+      out.pitch = Number.isFinite(current.pitch) ? current.pitch : 0;
+      out.roll = Number.isFinite(current.roll) ? current.roll : 0;
       return;
     }
     const alpha = clamp(this.accumulator / FIXED_STEP, 0, 1);
-    const yaw = previous.yaw + angleDelta(previous.yaw, current.yaw) * alpha;
-    const pitch = previous.pitch + (current.pitch - previous.pitch) * alpha;
-    const roll = previous.roll + (current.roll - previous.roll) * alpha;
-    out.position.x = previous.position.x + (current.position.x - previous.position.x) * alpha;
-    out.position.y = previous.position.y + (current.position.y - previous.position.y) * alpha;
-    out.position.z = previous.position.z + (current.position.z - previous.position.z) * alpha;
+    const previousYaw = Number.isFinite(previous.yaw) ? previous.yaw : Number.isFinite(current.yaw) ? current.yaw : 0;
+    const currentYaw = Number.isFinite(current.yaw) ? current.yaw : Number.isFinite(previousYaw) ? previousYaw : 0;
+    const previousPitch = Number.isFinite(previous.pitch) ? previous.pitch : Number.isFinite(current.pitch) ? current.pitch : 0;
+    const currentPitch = Number.isFinite(current.pitch) ? current.pitch : Number.isFinite(previousPitch) ? previousPitch : 0;
+    const previousRoll = Number.isFinite(previous.roll) ? previous.roll : Number.isFinite(current.roll) ? current.roll : 0;
+    const currentRoll = Number.isFinite(current.roll) ? current.roll : Number.isFinite(previousRoll) ? previousRoll : 0;
+    const yaw = previousYaw + angleDelta(previousYaw, currentYaw) * alpha;
+    const pitch = previousPitch + (currentPitch - previousPitch) * alpha;
+    const roll = previousRoll + (currentRoll - previousRoll) * alpha;
+    out.position.x = finiteOrZero(previous.position.x) + (finiteOrZero(current.position.x) - finiteOrZero(previous.position.x)) * alpha;
+    out.position.y = finiteOrZero(previous.position.y) + (finiteOrZero(current.position.y) - finiteOrZero(previous.position.y)) * alpha;
+    out.position.z = finiteOrZero(previous.position.z) + (finiteOrZero(current.position.z) - finiteOrZero(previous.position.z)) * alpha;
     writeOrientationQuaternion(yaw / 2, pitch / 2, roll / 2, out.quaternion);
     out.pitch = pitch;
     out.roll = roll;

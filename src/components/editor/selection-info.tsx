@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { isPortConnected, type TrackLayout } from "@/core/geom";
 import { isTurningPath } from "@/core/model/types";
@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { turnModeOf, useEditorStore, TURN_MODES, TURN_MODE_LABELS, type TurnMode } from "@/state/editor-store";
 import { clampPieceIndex } from "@/state/selection";
+import { computeSelectionStats, formatHeightMm, formatLapLength, formatSelectionTotalLap, pieceMaxHeight } from "./selection-stats";
+import { parseTurnDraft } from "./turn-draft";
 
 /**
  * 选中模块的信息卡片：名称、尺寸、高度、横坡、转角、摆放状态和数据来源。
@@ -27,6 +29,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const toggleReverseSelected = useEditorStore((state) => state.toggleReverseSelected);
   // 草稿连同所属 uid 一起存；切换模块时 uid 不匹配，草稿自动失效，无需 effect 同步。
   const [turnDraft, setTurnDraft] = useState<{ uid: string; value: string } | null>(null);
+  const turnCancelled = useRef(false);
   const [batchTurnDraft, setBatchTurnDraft] = useState<string | null>(null);
   const [jumpDraft, setJumpDraft] = useState("");
   const piece = layout.pieces.find((p) => p.piece.uid === selectedUid);
@@ -48,26 +51,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const isMulti = selectedIndices.length > 1;
   if (!piece?.def && !isMulti) return null;
   if (isMulti) {
-    const categories = new Map<string, number>();
-    let challenges = 0;
-    let maxHeight = 0;
-    let totalLap = 0;
-    for (let selectedIndex = 0; selectedIndex < selectedIndices.length; selectedIndex++) {
-      const index = selectedIndices[selectedIndex]!;
-      const selectedPiece = layout.pieces[index];
-      if (!selectedPiece?.def) continue;
-      const selectedDef = selectedPiece.def;
-      const category = categoryLabel(selectedDef.category);
-      categories.set(category, (categories.get(category) ?? 0) + 1);
-      if (selectedDef.challenge) challenges += 1;
-      totalLap += selectedDef.lapLength;
-      if (selectedPiece.entry.z > maxHeight) maxHeight = selectedPiece.entry.z;
-      const centerline = selectedPiece.samples.centerline;
-      for (let sampleIndex = 0, sampleCount = centerline.length; sampleIndex < sampleCount; sampleIndex++) {
-        const z = centerline[sampleIndex]!.z;
-        if (z > maxHeight) maxHeight = z;
-      }
-    }
+    const { categories, challenges, maxHeight, totalLap } = computeSelectionStats(layout, selectedIndices);
     return (
       <section
         aria-label="多选统计"
@@ -85,7 +69,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
         <div className="px-3 py-2 text-xs">
           <div className="mb-2 flex items-center gap-2 rounded-md bg-muted px-2 py-1.5">
             <span className="h-3 w-5 shrink-0 rounded-sm border border-black/10" style={{ background: heightColor(maxHeight) }} />
-            <span className="tabular-nums">最高 {Math.round(maxHeight)} mm</span>
+            <span className="tabular-nums">最高 {formatHeightMm(maxHeight)} mm</span>
             <span className="ml-auto shrink-0 text-muted-foreground">{heightBandLabel(maxHeight)}</span>
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -94,7 +78,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
             <dt className="text-muted-foreground">分类</dt>
             <dd className="truncate">{[...categories].map(([name, count]) => `${name}×${count}`).join(" · ")}</dd>
             <dt className="text-muted-foreground">圈长合计</dt>
-            <dd className="tabular-nums">{totalLap.toFixed(2)} m</dd>
+            <dd className="tabular-nums">{formatSelectionTotalLap(totalLap)} m</dd>
             <dt className="text-muted-foreground">难点</dt>
             <dd className="tabular-nums">{challenges} 块</dd>
           </dl>
@@ -116,8 +100,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
               onChange={(event) => setBatchTurnDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
-                  const value = Number(batchTurnDraft);
-                  if (batchTurnDraft && Number.isFinite(value)) setSelectedTurn(value);
+                  const value = parseTurnDraft(batchTurnDraft);
+                  if (value !== null) setSelectedTurn(value);
                   setBatchTurnDraft(null);
                   event.currentTarget.blur();
                 }
@@ -143,14 +127,14 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const isCorner = isTurningPath(def.path);
   const turnValue = turnDraft?.uid === selectedUid ? turnDraft.value : String(Math.round(piece.piece.turn));
 
-  const maxZ = piece.samples.centerline.reduce((max, s) => Math.max(max, s.z), piece.entry.z);
+  const maxZ = pieceMaxHeight(piece);
   // 模块不分头尾：分别显示两端的连接状态，断点一眼可见
   const entryConnected = isPortConnected(layout.pieces, piece.index, "entry");
   const exitConnected = isPortConnected(layout.pieces, piece.index, "exit");
   const rows: { label: string; value: string }[] = [
     { label: "占地", value: sizeLabel(def) },
     { label: "中心线", value: lengthLabel(def) },
-    { label: "圈长", value: `${def.lapLength.toFixed(2)} m` },
+    { label: "圈长", value: `${formatLapLength(def.lapLength)} m` },
     { label: "高度特征", value: heightLabel(def) },
   ];
   const roll = rollLabel(def);
@@ -190,7 +174,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
         <div className="mb-2 flex items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs">
           <span className="h-3 w-5 shrink-0 rounded-sm border border-black/10" style={{ background: heightColor(maxZ) }} />
           <span className="tabular-nums">
-            入口 {Math.round(piece.entry.z)} mm → 出口 {Math.round(piece.exit.z)} mm，最高 {Math.round(maxZ)} mm
+            入口 {formatHeightMm(piece.entry.z)} mm → 出口 {formatHeightMm(piece.exit.z)} mm，最高 {formatHeightMm(maxZ)} mm
           </span>
           <span className="ml-auto shrink-0 text-muted-foreground">{heightBandLabel(maxZ)}</span>
         </div>
@@ -231,16 +215,24 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
             <input
               type="number"
               value={turnValue}
-              onChange={(event) => setTurnDraft({ uid: selectedUid!, value: event.target.value })}
+              onChange={(event) => {
+                turnCancelled.current = false;
+                setTurnDraft({ uid: selectedUid!, value: event.target.value });
+              }}
               onBlur={() => {
-                const value = Number(turnValue);
-                if (Number.isFinite(value)) setSelectedTurn(value);
+                if (turnCancelled.current) {
+                  turnCancelled.current = false;
+                  setTurnDraft(null);
+                  return;
+                }
+                const value = parseTurnDraft(turnValue);
+                if (value !== null) setSelectedTurn(value);
                 setTurnDraft(null);
               }}
               onKeyDown={(event) => {
                 if (event.key === "Enter") event.currentTarget.blur();
                 if (event.key === "Escape") {
-                  setTurnDraft(null);
+                  turnCancelled.current = true;
                   event.currentTarget.blur();
                 }
               }}

@@ -1,8 +1,8 @@
 /** 把 dataURL 作为文件下载（用于 3D 截图等浏览器内生成的图片）。 */
 export function downloadDataUrl(dataUrl: string, fileName: string): void {
   const link = document.createElement("a");
-  link.href = dataUrl;
-  link.download = fileName;
+  link.href = typeof dataUrl === "string" ? dataUrl : "";
+  link.download = typeof fileName === "string" ? fileName : "";
   clickDownloadLink(link);
 }
 
@@ -22,10 +22,10 @@ function clickDownloadLink(link: HTMLAnchorElement): void {
  */
 export function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
   try {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = typeof fileName === "string" ? fileName : "";
     clickDownloadLink(link);
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 0);

@@ -39,18 +39,20 @@ function safeCameraCenter(camera: Camera): Pick<Camera, "x" | "y"> {
  */
 export function fitCamera(bounds: Bounds, width: number, height: number, padding = 32, maxScale = MAX_SCALE): Camera {
   // 空/非法包围盒（例如所有模块都被过滤掉）会算出 NaN 中心，导致画布全白；回退到原点
-  const finite = Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
-    && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
-  const w = finite ? Math.max(1, bounds.maxX - bounds.minX) : 1;
-  const h = finite ? Math.max(1, bounds.maxY - bounds.minY) : 1;
+  // 包围盒来自导入/持久化数据；缺失或非对象时读取 minX 会抛 TypeError 中断取景。
+  const source = bounds && typeof bounds === "object" ? bounds : undefined;
+  const finite = !!source && Number.isFinite(source.minX) && Number.isFinite(source.maxX)
+    && Number.isFinite(source.minY) && Number.isFinite(source.maxY);
+  const w = source && finite ? Math.max(1, source.maxX - source.minX) : 1;
+  const h = source && finite ? Math.max(1, source.maxY - source.minY) : 1;
   const safePadding = Number.isFinite(padding) ? Math.max(0, padding) : 0;
   const availableW = Math.max(1, width - safePadding * 2);
   const availableH = Math.max(1, height - safePadding * 2);
   const limit = Number.isFinite(maxScale) ? maxScale : MAX_SCALE;
   return {
     scale: clampScale(Math.min(availableW / w, availableH / h, limit)),
-    x: finite ? (bounds.minX + bounds.maxX) / 2 : 0,
-    y: finite ? (bounds.minY + bounds.maxY) / 2 : 0,
+    x: source && finite ? (source.minX + source.maxX) / 2 : 0,
+    y: source && finite ? (source.minY + source.maxY) / 2 : 0,
   };
 }
 
@@ -60,16 +62,32 @@ export interface ScreenSize {
 }
 
 export function worldToScreen(camera: Camera, p: Point, size: ScreenSize, out?: Point): Point {
+  const center = safeCameraCenter(camera);
+  const scale = clampScale(camera.scale);
   const target = out ?? { x: 0, y: 0 };
-  target.x = size.width / 2 + (p.x - camera.x) * camera.scale;
-  target.y = size.height / 2 + (p.y - camera.y) * camera.scale;
+  const point = p && typeof p === "object" ? p : undefined;
+  const viewport = size && typeof size === "object" ? size : undefined;
+  const x = point && Number.isFinite(point.x) ? point.x : center.x;
+  const y = point && Number.isFinite(point.y) ? point.y : center.y;
+  const width = viewport && Number.isFinite(viewport.width) ? viewport.width : 0;
+  const height = viewport && Number.isFinite(viewport.height) ? viewport.height : 0;
+  target.x = width / 2 + (x - center.x) * scale;
+  target.y = height / 2 + (y - center.y) * scale;
   return target;
 }
 
 export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point {
+  const center = safeCameraCenter(camera);
+  const scale = clampScale(camera.scale);
+  const point = p && typeof p === "object" ? p : undefined;
+  const viewport = size && typeof size === "object" ? size : undefined;
+  const width = viewport && Number.isFinite(viewport.width) ? viewport.width : 0;
+  const height = viewport && Number.isFinite(viewport.height) ? viewport.height : 0;
+  const x = point && Number.isFinite(point.x) ? point.x : width / 2;
+  const y = point && Number.isFinite(point.y) ? point.y : height / 2;
   return {
-    x: camera.x + (p.x - size.width / 2) / camera.scale,
-    y: camera.y + (p.y - size.height / 2) / camera.scale,
+    x: center.x + (x - width / 2) / scale,
+    y: center.y + (y - height / 2) / scale,
   };
 }
 
@@ -79,15 +97,26 @@ export function screenToWorld(camera: Camera, p: Point, size: ScreenSize): Point
  */
 export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: ScreenSize): Camera {
   const center = safeCameraCenter(camera);
-  const scale = clampScale(camera.scale * factor);
-  if (scale === camera.scale) return camera;
-  const halfWidth = size.width / 2;
-  const halfHeight = size.height / 2;
-  const oldScale = camera.scale;
-  const beforeX = center.x + (anchor.x - halfWidth) / oldScale;
-  const beforeY = center.y + (anchor.y - halfHeight) / oldScale;
-  const afterX = center.x + (anchor.x - halfWidth) / scale;
-  const afterY = center.y + (anchor.y - halfHeight) / scale;
+  const oldScale = clampScale(camera.scale);
+  const scale = clampScale(oldScale * factor);
+  // 缩放被上下限钳制时仍要 sanitize 中心：否则损坏相机（如 NaN/Infinity 中心）
+  // 会被原样返回，后续绘制拿到非有限中心把整张画布画空。
+  if (scale === oldScale) {
+    if (center.x === camera.x && center.y === camera.y) return camera;
+    return { ...camera, ...center };
+  }
+  const viewport = size && typeof size === "object" ? size : undefined;
+  const width = viewport && Number.isFinite(viewport.width) ? viewport.width : 0;
+  const height = viewport && Number.isFinite(viewport.height) ? viewport.height : 0;
+  const halfWidth = width / 2;
+  const halfHeight = height / 2;
+  const point = anchor && typeof anchor === "object" ? anchor : undefined;
+  const anchorX = point && Number.isFinite(point.x) ? point.x : halfWidth;
+  const anchorY = point && Number.isFinite(point.y) ? point.y : halfHeight;
+  const beforeX = center.x + (anchorX - halfWidth) / oldScale;
+  const beforeY = center.y + (anchorY - halfHeight) / oldScale;
+  const afterX = center.x + (anchorX - halfWidth) / scale;
+  const afterY = center.y + (anchorY - halfHeight) / scale;
   return { ...camera, scale, x: center.x + beforeX - afterX, y: center.y + beforeY - afterY };
 }
 
@@ -95,5 +124,6 @@ export function zoomCamera(camera: Camera, factor: number, anchor: Point, size: 
 export function panCamera(camera: Camera, dx: number, dy: number): Camera {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return camera;
   const center = safeCameraCenter(camera);
-  return { ...camera, x: center.x - dx / camera.scale, y: center.y - dy / camera.scale };
+  const scale = clampScale(camera.scale);
+  return { ...camera, scale, x: center.x - dx / scale, y: center.y - dy / scale };
 }

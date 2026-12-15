@@ -3,14 +3,18 @@
  */
 const ANGLE_REGEX = /(?:slope|bank-(?:straight|curve))-(20|30|45|60)$/;
 
+/** catalogId 可能来自导入/调试数据；非字符串按普通零件处理，不进入正则匹配。 */
+const safeId = (id: unknown): string => (typeof id === "string" ? id : "");
+
 const angleFamilyCache = new Map<string, number | null>();
 export function angleFamilyFromCatalogId(id: string): number | null {
-  const cached = angleFamilyCache.get(id);
+  const key = safeId(id);
+  const cached = angleFamilyCache.get(key);
   if (cached !== undefined) return cached;
-  const family = id === "jcjc-bank-approach" || id === "ramp-half"
+  const family = key === "jcjc-bank-approach" || key === "ramp-half"
     ? 20
-    : Number(id.match(ANGLE_REGEX)?.[1]) || null;
-  angleFamilyCache.set(id, family);
+    : Number(key.match(ANGLE_REGEX)?.[1]) || null;
+  angleFamilyCache.set(key, family);
   return family;
 }
 
@@ -22,14 +26,15 @@ export function angleSlopeCatalogId(angle: number | string, laneCount = 3): stri
 
 const idFlagCache = new Map<string, [boolean, boolean, boolean]>();
 function idFlags(id: string): [boolean, boolean, boolean] {
-  const cached = idFlagCache.get(id);
+  const key = safeId(id);
+  const cached = idFlagCache.get(key);
   if (cached) return cached;
   const flags: [boolean, boolean, boolean] = [
-    id === "jcjc-bank-approach" || id === "ramp-half" || /^(?:slope)-(30|45|60)$/.test(id),
-    /^bank-(?:straight|curve)-(20|30|45|60)$/.test(id),
-    /^bank-curve-(20|30|45|60)$/.test(id),
+    key === "jcjc-bank-approach" || key === "ramp-half" || /^(?:slope)-(20|30|45|60)$/.test(key),
+    /^bank-(?:straight|curve)-(20|30|45|60)$/.test(key),
+    /^bank-curve-(20|30|45|60)$/.test(key),
   ];
-  idFlagCache.set(id, flags);
+  idFlagCache.set(key, flags);
   return flags;
 }
 

@@ -18,6 +18,9 @@ export class MemoryTrackRepository implements TrackRepository {
   }
 
   async save(track: Track, thumbnail?: string): Promise<void> {
+    // 赛道可能来自损坏的导入/持久化数据；缺 id 或非对象直接写进 Map 会让 list()
+    // 生成畸形摘要并污染内存仓储，忽略这类无法索引的条目。
+    if (!track || typeof track !== "object" || typeof track.id !== "string") return;
     // 未提供缩略图时保留原值：重命名等场景只改赛道内容，不应清空已有缩略图
     const previous = this.tracks.get(track.id)?.thumbnail;
     this.tracks.set(track.id, { track, thumbnail: thumbnail ?? previous });

@@ -1,0 +1,100 @@
+- [x] S800. 导出取景忽略损坏的核心包围盒：renderedBounds 把 layout.stats.bounds 与渲染足迹取并集时未校验核心值，NaN/Infinity 污染并集使 fitCamera 退化、导出取景失败；核心包围盒非有限时仅用有限足迹、两者皆坏回退零盒，补 1 项测试、render2d 87 项测试与 tsc 通过。
+- [x] S799. 非有限面不打断同色批量填充：固定视角/轴测预览合并连续同色面时，非有限面先切换 batchColor 再跳过，导致此前同色 path 未 fill 而整批消失；切换批次前校验投影点、坏面直接跳过不改批次，补 1 项测试、render3d/sim3d 339 项测试与 tsc 通过。
+- [x] S798. 吸附点数组损坏时回退单点：drawTrack 中 snapPoints 非空但全为非有限值时不再检查有效 snapPoint 兜底、吸附圆环完全不绘制；改为独立判断最终无可用点且单点有效时绘制，补 1 项测试、render2d 86 项测试与 tsc 通过。
+- [x] S797. 等价自由位姿不产生空提交：patchChangesPiece 按对象身份比较 free 位姿，拖拽结束/批量提交时新建但等价的位姿触发无意义赛道更新与撤销步；改为结构化比较 x/y/heading、其他字段仍按引用，补 1 项回归测试、core 2142 项测试与 tsc 通过。
+- [x] S796. 高度剖面极大值文案保持定点格式：图鉴高度剖面用原始 Math.round 格式化出入口高度，极大有限异常值输出科学计数法破坏 mm 文案；新增 formatProfileHeightMm 钳制定点范围、非有限按 0 处理，补 2 项测试、gallery 16 项测试与 tsc 通过。
+- [x] S795. 空 uid 也进入视觉场景高亮：VisualScene 汇总选中模块时用真值判断 selectedUid/Uids，丢弃合法空串 uid 使高亮缺失；抽出 collectHighlightUids 仅忽略 null/undefined/非字符串并去重，补 4 项测试、render3d/sim3d 338 项测试与 tsc 通过。
+- [x] S794. 闭合横滚校验定位真实接口：checkRoll 假定末元素是闭环收尾件，闭合环后追加游离模块会在错误接口评估、漏报真实不平整横滚；改为按 joinedPairs 找与首件入口相连的接口校验、旧末件行为作回退，补 1 项测试、core 2141 项测试与 tsc 通过。
+- [x] S793. 空字符串起点 uid 不再被忽略：模拟器出生面与车道引导起点用真值判断 startUid，把合法空串 uid 当成未指定而选错出生道路；仅 null/undefined 视为未指定、空串精确匹配，补 2 项测试、render3d/sim3d 336 项测试与 tsc 通过。
+- [x] S792. 车道面采样数量对齐：splitLaneSurfaces 按 centerline.length 迭代却索引 left/right，损坏采样数组长度不一会抛 TypeError 或生成不一致几何；改用三者公共可用数量，补 1 项边界测试、core 2140 项测试与 tsc 通过。
+- [x] S791. 闭合状态文案防御非有限数值：损坏坐标使 analyzeTrack 的 closure.offset 变 Infinity，工具栏与状态条直接 round 后显示 Infinitycm/NaNcm；新增 closure-display 统一把非有限值按 0 处理，补 2 项测试、editor 100 项测试与 tsc 通过。
+- [x] S790. 多选圈长合计避免科学计数法：多选卡 totalLap.toFixed(2) 在合计被钳到 Number.MAX_VALUE 时输出科学计数法破坏两位小数口径；新增 formatSelectionTotalLap 复用 formatLapLength 稳定文案，补 1 项测试、editor 98 项测试与 tsc 通过。
+- [x] S789. 空 uid 选中不复用无选中缓存：Canvas 固定视角静态缓存键用真值判断 selectedUid，空字符串合法 uid 被编码成与 null 相同的未选中键使高亮缺失；仅 null/undefined 视为未选中、空串用带长度前缀独立键，补 2 项测试、render3d/sim3d 335 项测试与 tsc 通过。
+- [x] S788. 布局清理非有限自由航向：buildLayout 已把非有限 piece.turn 视为 0 却原样复制 free.heading，损坏导入数据的 NaN/±Infinity 航向会污染出入口位姿与采样；非有限时回退继承位姿航向，补 3 项测试、core 2139 项测试与 tsc 通过。
+- [x] S787. 非有限采样不生成损坏面：导入赛道的采样坐标为 NaN/±Infinity 时仍生成含非有限顶点的 3D 面，包围盒保护因可能保持有限而拦截失败；构建面前校验中心线/边缘/自定义车道面有限性、异常则跳过模块，补 3 项测试、render3d/sim3d 334 项测试与 tsc 通过。
+- [x] S786. 速度曲线导出忽略损坏容器：speedHistoryCsv 能跳过坏标记，但 samples/markers 容器本身为数字/null 时读 length 抛错使导出失败；导出前校验容器、samples 非数组返回仅表头、markers 非数组按空列表，补 2 项测试、simulator 63 项测试与 tsc 通过。
+- [x] S785. uid 编辑仅作用于解析到的零件：导入状态存在重复 uid 时 findPiece 只取首个，但 mapPiece 把补丁应用到所有重复项，单次编辑静默改动多个零件；改为仅映射首个匹配，补 3 项测试、core 2138 项测试与 tsc 通过。
+- [x] S784. 命令面板鼠标高亮跳过禁用项：禁用命令仍响应移入成为高亮项，回车执行被 run 静默拒绝形成「高亮却无反应」；新增 hoverEnabledIndex 仅移入可用项更新高亮，补 5 项测试、editor 97 项测试与 tsc 通过。
+- [x] S783. 空字符串 moduleId 也生成选中高亮：buildVisualHighlight 用真值判断收集 uid 与匹配 moduleId，空字符串是合法 uid 使其选中后无法生成高亮；改用 typeof === "string" 判断保留空串，补 1 项测试、render3d/sim3d 331 项测试与 tsc 通过。
+- [x] S782. 内置赛道非字符串名称可安全复制：copyBuiltinTrack 把 track.name 直接传给 truncateName，损坏模板的非字符串名在 schema 校验前抛 text.slice TypeError；非字符串名回退空基名生成合法副本名，补 1 项测试、core 2137 项测试与 tsc 通过。
+- [x] S781. 桥形模块边缘采样缺失时跳过支柱：生成拱/起伏/龙背支柱时直接取 whole.left/right/centerline[mid]，导入数据中边缘采样短于中线会越界抛错使整条赛道几何构建失败；读取前校验三处采样均存在、缺失则跳过支柱，补 1 项测试、render3d/sim3d 330 项测试与 tsc 通过。
+- [x] S780. 赛道搜索忽略损坏空记录：filterSavedTracks 假定数组每项为对象，本地数据库残留 null/undefined 项时读 item.name 抛错使已保存列表不可用；searchText 对非对象返回空串、过滤时跳过空项，补 2 项测试、editor 96 项测试与 tsc 通过。
+- [x] S779. createTrack 忽略非字符串名称：createTrack 把非字符串 options.name 直接传给仅接受字符串的 sanitizeTrackName，在 schema 校验前抛 TypeError；仅对字符串名清洗、其余回退默认名，补 4 项测试、core 2136 项测试与 tsc 通过。
+- [x] S778. 损坏模板 uid 不覆盖新建零件身份：createPiece 先生成 uid 再展开模板，损坏模板携带 undefined/null/空串/非字符串 uid 会替换唯一 id、破坏选择与撤销；仅保留显式非空字符串 uid、否则重新生成，补 2 项测试、core 2135 项测试与 tsc 通过。
+- [x] S777. 事件日志容器损坏时安全降级：formatRecentEvents 能跳过坏事件项但未校验数组容器，持久化状态写成 null/数字时读 events.length 会抛错使控制面板渲染失败；格式化前加 Array.isArray 校验，补 1 项测试、simulator 62 项测试与 tsc 通过。
+- [x] S776. 交互 LOD 跳过缺失点集线条：createInteractiveLod 直接读 visual.lines 与 points.length，导入场景中缺失/为 null 的点集会抛错中断拖动预览；空 lines 按空数组、点数不足 2 的线条跳过，补 2 项测试、render3d/sim3d 329 项测试与 tsc 通过。
+- [x] S775. 空字符串 uid 选中不复用无选中缓存：buildTrackMesh 缓存键把 selectedUid="" 与 null 都编码为 "-|"，空字符串是合法 uid，先缓存未选中网格后选中空 uid 模块会错误复用导致高亮消失；空字符串改编码为 "0:"，补 1 项测试、render3d/sim3d 328 项测试与 tsc 通过。
+- [x] S774. 单模块赛道未保存修改也确认丢弃：新建/载入/复制的丢弃确认要求模块数 >1，单模块赛道改名/转角/镜像后切换会跳过确认静默丢失编辑；改为非空赛道且有未保存修改即确认，补 4 项测试、editor 95 项测试与 tsc 通过。
+- [x] S773. 目录查询防御非法轨数：getCatalog/getQuickPieces 直接用 rails 索引 CATALOGS，运行时异常值 4/NaN/__proto__/constructor 会抛 TypeError 或误取原型成员；加自有属性守卫、非法轨数返回空数组且不缓存，补 3 项测试、core 2134 项测试与 tsc 通过。
+- [x] S772. 缺失面点不中断几何构建：VisualMeshBuilder.addKlPolygon 直接读 point.x/y/z，导入数据中 null 点会让 buildVisualGeometry 抛错使 3D 预览完全失败；跳过缺失点并与非有限守卫衔接，补 1 项测试、render3d/sim3d 327 项测试与 tsc 通过。
+- [x] S771. 非法模块转角统一按零处理：buildLayout/edit/auto-align 三处直接使用 piece.turn，损坏数据的 undefined/NaN/±Infinity 会让航向变 NaN 污染采样与布局；非有限转角回退 0，补布局与编辑回归测试、core 2133 项测试与 tsc 通过。
+- [x] S770. 按实际内容判断赛道草稿差异：hasDraftChanges 仅比 id/名称/时间戳/模块数，模块形状变化但字段一致时未保存草稿被误判无变化而丢弃；改为逐块比较全部编辑字段并纳入轨数，补 2 项回归测试、editor 94 项测试与 tsc 通过。
+- [x] S769. 多选高亮按模块单独保留拱形配色：buildTrackMeshUncached 用「选中集合是否含拱形模块」统一决定保留调色，普通模块与拱形同选时丢失蓝色高亮；改为逐面按所属模块判断，补 1 项测试、render3d/sim3d 326 项测试与 tsc 通过。
+- [x] S768. 导出画布保留图注最小宽度：imageLayout 允许极小宽度生成 1px 画布，但图注至少 120px、水印预留 190px 必然重叠溢出；safeImageSize 把有限宽度钳到 [200,4000]，补 1 项导出测试、render2d 85 项测试与 tsc 通过。
+- [x] S767. 复制粘贴清理损坏自由位姿：duplicatePieces/pastePieces 浅拷贝 free 位姿，损坏零件的 NaN/Infinity x/y/heading 会传播到副本；新增 sanitizeFree 有限化坐标并归一化航向、应用于两条克隆路径且保持原对象不变，补 1 项回归测试、core/state 2198 项测试与 tsc 通过。
+- [x] S766. 面排序忽略原型链面类型：isometric.sortFaces 用 LAYER_BIAS[type] 取偏移，损坏面类型若为 __proto__/constructor 会取到对象或函数使深度变 NaN、画家算法排序失效；新增 layerBias 仅接受自有属性、未知类型回退 0，补 3 项测试、render3d/sim3d 325 项测试与 tsc 通过。
+- [x] S765. 更新补丁忽略 uid 保持零件身份：updatePiece/updatePieces 虽类型排除 uid，但运行时带 uid 的损坏补丁会覆盖零件身份、破坏选择/撤销并产生重复 uid；新增 sanitizePatch 剥离自有 uid 并接入单/批量路径，补 1 项回归测试、core/state 2197 项测试与 tsc 通过。
+- [x] S764. 系统分享失败区分取消与兜底下载：保存图片时分享错误的内联判断把用户取消与真实失败混淆，且 AbortError 语意跨浏览器不一致、不可测；抽出纯函数 shouldDownloadAfterShareError 明确仅取消不下载，补 4 项测试、editor 92 项测试与 tsc 通过。
+- [x] S763. 退化墙面三角形不污染碰撞求解：makeTriangle 对重复顶点/共线的零面积三角形仍生成碰撞面，墙面投影除以 0 会把 NaN 写入车辆位置与速度；叉积长度 ≤1e-12 时丢弃该三角形，补 2 项测试、render3d/sim3d 324 项测试与 tsc 通过。
+- [x] S762. 事件日志忽略损坏事件项：模拟器日志直接读 event.t.toFixed/type，导入数据中空项或坏字段会让控制面板渲染失败；新增 formatRecentEvents 跳过非法事件、非法时间回退 0 并避免空白行，补 5 项测试、simulator 61 项测试与 tsc 通过。
+- [x] S761. 贝塞尔路径采样防御非有限端点：writePathPoint 的 bezier 分支是最后一个未守卫的路径类型，损坏 def 的 out.x/y 或 turn 为 NaN/±Infinity 会污染控制点、采样点与出口位姿；非有限端点按零长度处理，补 1 项边界测试、core 2129 项测试与 tsc 通过。
+- [x] S760. 出生面非有限顶点不污染出生位姿：roadFacePose 计算面中心/航向时未校验顶点，导入场景中的 NaN/±Infinity 顶点会让 startPoseForLane 返回 NaN 出生点并永久污染整车物理；读取顶点前校验有限性、非法面回退有效候选，补 3 项测试、render3d/sim3d 322 项测试与 tsc 通过。
+- [x] S759. 速度曲线忽略空事件标记：SpeedSparkline 直接读取 marker.index/type，导入数据混入 null/基本类型标记会在渲染时抛 TypeError 使控制面板崩溃（CSV 导出已有同类防御）；标记映射前跳过非对象项，补回归测试、simulator 59 项测试与 tsc 通过。
+- [x] S758. 直线路径采样防御非有限长度：writePathPoint 已守卫 arc/S 路径却漏了 line，损坏 def 的 length 为 NaN/±Infinity 会污染采样点、出口位姿与包围盒；非有限线长按零长度处理，补 1 项边界测试、core 2128 项测试与 tsc 通过。
+- [x] S757. 车载视角隐藏车体模型：Vehicle 组件用 getState().cameraMode 在渲染期读值却未订阅，切到 onboard 视角时只有 CameraRig 重渲染、车体遮挡相机；改用 selectVehicleModelVisible 选择器订阅并绑定 group.visible，补 2 项测试、render3d/sim3d 319 项测试与 tsc 通过。
+- [x] S756. 复制赛道名截断不拆分 emoji：copyBuiltinTrack 用 slice(0,36) 预留副本后缀，边界落在 emoji 中间会产生孤代理、违反 SAFE_TEXT 使 trackSchema 解析抛错；截断后丢弃尾部高位代理，补 1 项回归测试、core 2127 项测试与 tsc 通过。
+- [x] S755. 图鉴忽略损坏的搜索索引：filterGalleryDefs/countGalleryFilters 直接对搜索索引调用 includes，非字符串索引会抛 TypeError 中断图鉴列表与分类计数；两处加 typeof 守卫、非法值按不匹配处理，补 2 项回归测试、gallery 14 项测试与 tsc 通过。
+- [x] S754. 零重力动力学不产生 NaN：stepDynamics 的 bankLoad/loadTransfer 以 gravity 作除数，合法参数 gravity=0 配合横坡会 0/0 产生 NaN 并污染全部动力学输出；两处除数钳到至少 0.1 而抓地预算仍由原重力决定，补 1 项物理测试、render3d/sim3d 317 项测试与 tsc 通过。
+- [x] S753. 平移位姿保持有限坐标：translatePieces 直接把 dx/dy 加到 positioned.x/y，损坏自由坐标中的 NaN/Infinity 会传播到平移结果；加数前对基础坐标做有限化回退（与旋转操作一致），补 1 项编辑回归测试、core/state 2193 项测试与 tsc 通过。
+- [x] S752. 零件库忽略损坏的搜索索引：groupPiecesByCategory 直接对搜索索引调用 includes，索引混入数字/对象等非字符串时会抛 TypeError 使零件库渲染失败；匹配前加 typeof 守卫、非法值视为不匹配，补 1 项回归测试、editor 90 项测试与 tsc 通过。
+- [x] S751. 断崖透明面按 alpha 分组：buildVisualGeometry 把不同 alpha 的 drop-face 合并到单材质网格，最后一个面的透明度覆盖全部面，使 WebGL 与 2D 预览渲染错误；按 alpha 分组并保留首组网格键兼容，补 1 项测试、render3d/sim3d 316 项测试与 tsc 通过。
+- [x] S750. 插入零件始终生成唯一 uid：insertPiece 用含 uid 的模板 partial 调 createPiece 会覆盖新生成 uid，造成重复 uid、schema 校验失败且选择/撤销影响多个零件；展开 partial 后强制写入新 uid，补 1 项编辑回归测试、core/state 2192 项测试与 tsc 通过。
+- [x] S749. 速度 CSV 导出跳过空标记项：speedHistoryCsv 直接读取 marker.index，持久化/导入数据混入 null/undefined 标记会抛 TypeError 使整张 CSV 导出失败；遍历前跳过空值及非对象项，补 1 项回归测试、simulator 58 项测试与 tsc 通过。
+- [x] S748. 视觉场景忽略非法预览视角：visual-scene 把 previewYaw 直接传给 initialCamera 做 sin/cos，导入数据的 NaN/±Infinity 会让相机坐标变 NaN 并破坏 3D 视图；新增 resolveSceneYaw 仅保留有限角度、其余回退默认视角，补 2 项测试、render3d/sim3d 315 项测试与 tsc 通过。
+- [x] S747. 非连续批量删除保持保留零件原位：removePieces 只固定最后一个删除项后的零件，非连续多选（如删 1、3）会让中间保留零件重新吸附前驱而左移；改为固定每个前驱被删除的保留零件，补 4 项编辑测试、core 2124 项测试与 tsc 通过。
+- [x] S746. 零件剖面越界比例钳制到端点：fallbackProfileHeight 只做非有限归零，越界 t 会沿折线外推出 -8.4 等畸形高度并让图标出现尖刺；对 t 统一 clamp 到 [0,1]，补 2 项组件测试、editor 89 项测试与 tsc 通过。
+- [x] S745. 旋转操作防御非有限自由坐标：rotateTrack/rotatePieces 直接把含 NaN/Infinity 的自由坐标代入三角变换，写出 NaN 位置污染赛道数据；旋转前有限化坐标与枢轴偏移，补 2 项编辑测试、core 2120 项测试与 tsc 通过。
+- [x] S744. 颜色缓存忽略非字符串输入：colorChannels/mixColor 直接对颜色参数调用 toLowerCase/hexToRgb，非字符串导入值会抛 TypeError 中断 3D 几何构建；新增 safeColorKey 统一回退空串，补 1 项颜色缓存测试、render3d/sim3d 313 项测试与 tsc 通过。
+- [x] S743. 圈长文案防御非法数值：selection-info 与 piece-library 直接用 lapLength.toFixed(2)，导入/损坏数据的 NaN/Infinity/负值会显示「NaN m」「Infinity m」或科学计数法；新增 formatLapLength 统一回退「—」并钳制极大值，补 2 项组件测试、editor 88 项测试与 tsc 通过。
+- [x] S742. 起点车道配色忽略非法索引：startLaneColor 对 NaN/±Infinity/负数车道或非有限 laneCount 会算出非法索引、mixColor(undefined) 抛 TypeError 使 3D 赛道构建失败；position 有限化并钳到合法区间，补 17 项 render3d 测试与 tsc 通过。
+- [x] S741. 图片图注极大统计值保持定点格式：imageCaption 只防 NaN/Infinity，极大有限值经 toFixed(2) 会变科学计数法「e+308」破坏两位小数口径；展示值额外钳到 1e15，补 6 项组件测试与 tsc 通过。
+- [x] S740. 断崖校验跳过非有限落差：checkDrops 对 Infinity 落差仍报 drop-too-high 并显示「落差 Infinity mm」，NaN 比较也不稳定；非有限落差直接跳过，补 27 项校验测试与 tsc 通过。
+- [x] S739. 渲染位姿快照忽略非有限姿态：writeRenderPose 首帧/传送快照分支直接写原始 yaw/pitch/roll，非有限值让四元数与姿态全变 NaN（此前只修了插值分支）；快照分支同步有限化回退，补 19 项 sim3d 测试与 tsc 通过。
+- [x] S738. 几何数学工具防御非有限输入：degToRad/radToDeg/rotate/distance 遇 NaN/Infinity 会产生 NaN 坐标或把非法距离当接缝命中；角度换算回退 0、rotate 回退 [0,0]、distance 回退 Infinity，补 15 项几何测试与 tsc 通过。
+- [x] S737. 难点标签防御非有限赛道包围盒：drawChallengeLabels 用非有限 bounds 算中心/外方向会让 layoutLabels 丢弃全部难点标签；中心仅在两端有限时取包围盒中心、否则回退相机中心，补 1 项回归测试与 tsc 通过。
+- [x] S736. 动力学忽略非有限路面参数：stepDynamics 信任传入的 SurfaceFrame，normal.y/slope/lateralNormal 非有限会让法向载荷、坡度力、侧倾载荷全变 NaN 且求解器无法恢复；入口校验并回退平地帧，补 64 项物理测试与 tsc 通过。
+- [x] S735. 命令面板忽略非字符串搜索文本：filterPaletteCommands 直接用 searchText.includes，非字符串值会抛 TypeError 使面板搜索崩溃；加 typeof 守卫、非法值不匹配，补 14 项组件测试与 tsc 通过。
+- [x] S734. 平移空选区不产生空撤销步：translatePieces 在选区 uid 均不在赛道中时仍提交新赛道并改写 updatedAt，制造内容无变化的空撤销步；提交前确认选区命中实际模块，补 39 项编辑测试与 tsc 通过。
+- [x] S733. 重置时忽略非有限重生位姿：VehicleSimulation.reset 直接复制重生坐标/航向，NaN/±Infinity 会污染整车状态并让 sampleGround 失效永久卡死；逐分量校验、非法回退上一有效点或默认原点，补 18 项 sim3d 测试与 tsc 通过。
+- [x] S732. 动力学忽略非有限速度输入：stepDynamics 直接用上一子步的 forward/lateral/yawRate，数值发散为 NaN 会让摩擦圆与侧滑衰减全变 NaN；非有限速度按 0 输入，补 20 项物理测试与 tsc 通过。
+- [x] S731. 闭合提示过滤非有限数值：自由摆放坐标或导入几何含 NaN/Infinity 时 describeClosure 会展示「末端距离起点 NaN cm」；展示边界把非有限值按 0 处理、保留提示级别，补 26 项校验测试与 tsc 通过。
+- [x] S730. 视觉拾取忽略非有限边界顶点：hitPolygons 直接把 plan footprint 边界转成命中多边形，一个 NaN 顶点会让 pointInPolygon 拒绝整条多边形、可见模块点不到；构造前过滤非有限顶点、不足 3 个跳过，补 1 项回归测试与 tsc 通过。
+- [x] S729. 尺寸长度标签拒绝非正值：sizeLabel/lengthLabel 只校验有限性，负数尺寸与负长度会显示「-5 × 10 cm」「-20 cm」等无效文案；非正值回退占位符，补 15 项 lib 测试与 tsc 通过。
+- [x] S728. 零向量方向下标签仍避开目标：layoutLabels 的 outward 为零向量时方向塌成 (0,0)，候选角度重合成一个、标签盖住难点目标；零向量/非法长度回退固定向上，补 15 项 render2d 测试与 tsc 通过。
+- [x] S727. 固定视角跳过非有限标注锚点：drawFixedView 直接投影 label.anchor，NaN/±Infinity 会把非有限坐标写进 Canvas 路径破坏整张预览；投影后校验屏幕坐标、非法标注跳过，补 7 项 render3d 测试与 tsc 通过。
+- [x] S726. 内置赛道复制截断超长名称：copyBuiltinTrack 直接给名称加「（副本）」，接近 40 字上限时会超 schema 限制抛 ZodError、复制失败；追加前先截断基名保留完整后缀，补 7 项预设测试与 tsc 通过。
+- [x] S725. plan footprint 几何忽略非有限坐标：getPlanPieceGeometry 汇总中线/边界时单个 NaN/Infinity 会污染整块包围盒与标注锚点；包围盒只纳有限点、非法中点回退核心布局几何，补 2 项 render2d 测试与 tsc 通过。
+- [x] S724. 缩放视口忽略非有限锚点：zoomCanvasViewport 直接用指针坐标算缩放锚点，NaN/±Infinity 会让中间视口非有限、被钳到 0 致视口跳边界；非有限逐轴回退画布中心，补 12 项 render3d 测试与 tsc 通过。
+- [x] S723. 编辑操作容忍非法时间戳：core/edit 的 commit 直接对 now 调 toISOString，Invalid Date 会让插入/删除/更新/清空全部抛 RangeError；非法时间回退当前时间，补 38 项编辑测试与 tsc 通过。
+- [x] S722. 面排序忽略空顶点深度：sortFaces 用 sum/face.points.length 算平均深度，空顶点面得 NaN 破坏比较器、路面远近顺序错乱；空面及非有限均值按 0，补 10 项 render3d 测试与 tsc 通过。
+- [x] S721. 零件目录返回深拷贝防止全局定义被污染：getCatalog/getQuickPieces 只做浅拷贝，嵌套 size/path/height/roll 与全局共享，改副本会污染 getPieceDef 定义并影响布局渲染校验；逐层深拷贝，补 4 项目录测试与 tsc 通过。
+- [x] S720. 相机坐标互转防御非法缩放：screenToWorld/worldToScreen 已防非有限中心却直用原始 scale，零/NaN/无穷会让 screenToWorld 除零产生无穷坐标；两处统一 clampScale，补 17 项 render2d 测试与 tsc 通过。
+- [x] S719. 事件批次容忍非对象项：sim-freebody-store 累加事件计数与生成速度标记时直接读 events[i].type，持久化数据含 null/字符串会抛 TypeError；先校验对象类型再取 type，补 27 项状态测试与 tsc 通过。
+- [x] S718. 交互 LOD 容忍空配置：createInteractiveLod 声明了默认 options 但传 null 时读取 lineStep 抛 TypeError、交互预览生成失败；读取前用默认配置兜底，补 7 项 render3d 测试与 tsc 通过。
+- [x] S717. 导出留白钳制遵守画布高度上限：imageLayout 留白只按宽度限制，接近半宽的上下留白叠加后总高达 4096、突破 4000px 内存安全上限；按高度预算同步钳制每侧留白，补 15 项导出测试与 tsc 通过。
+- [x] S716. 吸附拖动位姿防御非有限坐标：snapFreePose 只校验 grid，拖动 entry/exit 含 NaN/±Infinity 会污染分桶、距离比较与返回位姿；对坐标与朝向有限化 sanitize，补 19 项几何测试与 tsc 通过。
+- [x] S715. 绘制耗时均值防御求和溢出：perf-store.summarize 直接累加绘制耗时，极大有限值会溢出成 Infinity 让均值失真；改用增量均值口径保持有限，补 15 项状态测试与 tsc 通过。
+- [x] S714. 可视化几何忽略非有限图层：buildVisualGeometry 把 face.paintLayer 直接 Number()||0 当图层，NaN/±Infinity 会生成非有限 mesh key 和 renderOrder/polygonOffset 破坏渲染；非有限回退 0，补 14 项 render3d 测试与 tsc 通过。
+- [x] S713. 文本截断清洗孤立代理项：truncateToWidth 只在截断切口处理代理对，末尾孤立高代理在未截断时会原样写入导出文案形成无效 UTF-16；入口复用 stripLoneSurrogates 清洗，补 7 项 render2d 测试与 tsc 通过。
+- [x] S712. 赛道统计外接框防御非有限坐标：computeStats 只用 minX 判断边界有效性，模块 y 坐标全非有限时仍写出含 ±Infinity 的场地框与尺寸；同时校验 minX/maxY、退化时回退赛道宽度占位，补 5 项几何测试与 tsc 通过。
+- [x] S711. 路径转角防御非有限值：pathTurn 直接返回 arc.angle/bezier.turn，导入数据含 NaN/Infinity 时会污染 advance 的出口朝向；非有限转角按直行 0 处理，补 14 项几何边界测试与 tsc 通过。
+- [x] S710. 物理更新忽略非有限帧时长：VehicleSimulation.update 把 NaN delta 经 clamp 累加后累加器永久变 NaN、物理步全部停摆；累加前校验有限性、非有限按 0，补 17 项 sim3d 测试与 tsc 通过。
+- [x] S709. 速度趋势半窗求和溢出防御：speedTrend 前后半窗遇极大有限采样会双双溢出为 Infinity、差值为 NaN，把上升/下降曲线误判为持平；溢出时改用增量均值比较，补 34 项组件测试与 tsc 通过。
+- [x] S708. 碰撞世界跳过非有限面：CollisionWorld 构造时未校验路面/墙面顶点有限性，NaN/±Infinity 会生成非有限包围盒三角形并污染空间哈希索引；构建面前校验四分量、非法面跳过，补 16 项 sim3d 测试与 tsc 通过。
+- [x] S707. 高度剖面防御非有限参数：heightAt 的坡度/驼峰/波浪/落差/自定义剖面遇 NaN/±Infinity 参数会产生 NaN 几何；非有限按平坦路面回退 0，补 13 项几何边界测试与 tsc 通过。
+- [x] S706. 窗口均速采样求和控制溢出：windowAverage 对有限但极大的采样直接求和会溢出成 Infinity，速度摘要出现无穷均速；溢出时切换增量均值口径保持有限，补 33 项组件测试与 tsc 通过。
+- [x] S705. 走廊引导跳过非有限路面：CorridorGuide.buildNodes 未校验路面顶点，NaN/±Infinity 会生成 NaN 航点并污染引导高度/目标选择；构建前校验四顶点各轴有限性，非法路面跳过，补 5 项 sim3d 测试与 tsc 通过。
+- [x] S704. 速度曲线点坐标防御非有限步进：sparklinePoint 未校验横向 step，异常取景/持久化数据会让 SVG 点坐标变 NaN；非有限 step 按 0 处理，补 32 项组件测试与 tsc 通过。
+- [x] S703. 圆弧路径防御非有限参数：writePathPoint 的 arc 分支未校验 radius/angle，NaN/Infinity 会写入采样坐标与切线污染整条赛道；非有限回退零长度，补 12 项几何边界测试与 tsc 通过。
+- [x] S702. 路面取色防御非有限坐标与比例：surfaceColor 的 start 形状遇 NaN/±Infinity 横向比例会因越界索引取到 undefined 抛 TypeError；入口统一规整非有限 z/t 与 peak，补 9 项 jiangmen 取色测试与 tsc 通过。
+- [x] S701. 走廊引导忽略非有限航向：CorridorGuide.targetAhead 在无可用路段方向时回退到调用方传入的 heading，非有限分量会让外推目标变 NaN 并丢失前向引导；回退前校验各轴有限性，非法时等同未传 heading，补 4 项 sim3d 测试与 tsc 通过。

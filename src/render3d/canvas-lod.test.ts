@@ -69,4 +69,33 @@ describe("createInteractiveLod", () => {
     expect(lod.lines[0]!.points).toHaveLength(7);
     expect(lod.faces.length).toBeLessThanOrEqual(200);
   });
+
+  it("空 options 回退到默认配置而不是抛错", () => {
+    const original = scene(Array.from({ length: 600 }, (_, i) => face("seam-cover", i)));
+    const expected = createInteractiveLod(scene(original.faces.slice()), CANVAS_INTERACTIVE_LOD);
+    const lod = createInteractiveLod(original, null as never);
+    expect(lod.faces.length).toBeLessThanOrEqual(CANVAS_INTERACTIVE_LOD.maxFaces);
+    expect(lod.lines[0]!.points.map((point) => point.x)).toEqual(expected.lines[0]!.points.map((point) => point.x));
+  });
+
+  it("线条缺失点集时跳过该线而不是抛错", () => {
+    const base = scene(Array.from({ length: 600 }, (_, index) => face("seam-cover", index)));
+    for (const bad of [undefined, null] as const) {
+      const original = { ...base, lines: [{ color: "#fff", points: bad }] } as unknown as KLVisualScene;
+      const lod = createInteractiveLod(original, { maxFaces: 10, lineStep: 2 });
+      expect(lod.lines).toHaveLength(0);
+      expect(lod.faces.length).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it("损坏的面容器按空列表处理而不是抛错", () => {
+    const base = scene(Array.from({ length: 600 }, (_, index) => face("seam-cover", index)));
+    for (const bad of [null, undefined, "bad", { length: 10 }] as const) {
+      const original = { ...base, faces: bad } as unknown as KLVisualScene;
+      expect(() => createInteractiveLod(original, { maxFaces: 10, lineStep: 2 })).not.toThrow();
+      const lod = createInteractiveLod(original, { maxFaces: 10, lineStep: 2 });
+      expect(Array.isArray(lod.faces)).toBe(true);
+      expect(lod.faces.length).toBeLessThanOrEqual(10);
+    }
+  });
 });

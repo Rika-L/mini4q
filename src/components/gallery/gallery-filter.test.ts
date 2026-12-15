@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { getCatalog } from "@/core/catalog";
 import { heightLabel } from "@/lib/piece-format";
-import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex } from "./gallery-filter";
+import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex, reconcileGalleryFilter } from "./gallery-filter";
 
 const defs = getCatalog(5);
 const index = gallerySearchIndex(defs);
 
 describe("gallery filter", () => {
+  it("搜索结果不含当前分类时回到全部，避免徽标有数量但列表为空", () => {
+    const subset = defs.filter((def) => def.category === "straight");
+    const index = gallerySearchIndex(subset);
+    const counts = countGalleryFilters(subset, "", index);
+    expect(reconcileGalleryFilter("corner", counts)).toBe("all");
+    expect(reconcileGalleryFilter("straight", counts)).toBe("straight");
+    expect(reconcileGalleryFilter("all", counts)).toBe("all");
+  });
+
   it("空搜索词保留全部，类别筛选生效", () => {
     expect(filterGalleryDefs(defs, "all", "  ", index)).toHaveLength(defs.length);
     const corners = filterGalleryDefs(defs, "corner", "", index);
@@ -47,6 +56,44 @@ describe("gallery filter", () => {
       for (const category of ["all", "straight", "corner", "challenge"] as const) {
         expect(filterGalleryDefs(defs, category, needle, index)).toHaveLength(counts[category]);
       }
+    }
+  });
+
+  it("损坏数据里的原型链类别不计入统计", () => {
+    const broken = [{ ...defs[0]!, id: "broken", category: "constructor" }] as never;
+    const counts = countGalleryFilters(broken, "", new Map([["broken", "broken"]]));
+    expect(counts.all).toBe(0);
+  });
+
+  it("非字符串搜索索引被忽略，不中断图鉴筛选与计数", () => {
+    const subset = defs.slice(0, 2);
+    const damaged = new Map<string, string>([
+      [subset[0]!.id, 42 as never],
+      [subset[1]!.id, "valid search text"],
+    ]);
+    expect(() => filterGalleryDefs(subset, "all", "search", damaged)).not.toThrow();
+    expect(() => countGalleryFilters(subset, "search", damaged)).not.toThrow();
+    expect(filterGalleryDefs(subset, "all", "search", damaged).map((def) => def.id)).toEqual([subset[1]!.id]);
+    expect(countGalleryFilters(subset, "search", damaged).all).toBe(1);
+  });
+
+  it("损坏的空项被忽略，不中断图鉴筛选与计数", () => {
+    const valid = defs[0]!;
+    const damaged = [null, undefined, 42, valid] as never;
+    const index = gallerySearchIndex([valid]);
+    expect(() => filterGalleryDefs(damaged, "all", "", index)).not.toThrow();
+    expect(() => countGalleryFilters(damaged, "", index)).not.toThrow();
+    expect(() => filterGalleryDefs(damaged, "all", valid.name, index)).not.toThrow();
+    expect(filterGalleryDefs(damaged, "all", "", index)).toEqual([valid]);
+    expect(countGalleryFilters(damaged, "", index).all).toBe(1);
+  });
+
+  it("损坏的搜索词按空查询处理，不中断图鉴筛选与计数", () => {
+    for (const bad of [null, undefined, 42, {}, { trim: 1 }]) {
+      expect(() => filterGalleryDefs(defs, "all", bad as never, index)).not.toThrow();
+      expect(() => countGalleryFilters(defs, bad as never, index)).not.toThrow();
+      expect(filterGalleryDefs(defs, "all", bad as never, index)).toEqual(defs);
+      expect(countGalleryFilters(defs, bad as never, index).all).toBe(defs.length);
     }
   });
 });

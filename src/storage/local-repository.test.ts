@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTrack } from "@/core/model/factory";
-import { getRepository, LocalTrackRepository, setRepository } from "./local-repository";
+import { getRepository, LocalTrackRepository, setRepository, toTrackMeta } from "./local-repository";
 
 afterEach(() => {
   setRepository(undefined);
@@ -31,5 +31,14 @@ describe("IndexedDB 不可用时的降级", () => {
     await expect(repository.save(createTrack())).rejects.toThrow(/IndexedDB 不可用/);
     await expect(repository.saveDraft(createTrack())).rejects.toThrow(/IndexedDB 不可用/);
     await expect(repository.clearDraft()).rejects.toThrow(/IndexedDB 不可用/);
+  });
+});
+
+describe("赛道记录转摘要", () => {
+  it("损坏的记录被忽略，保留其余有效摘要", () => {
+    const good = { id: "ok", name: "赛道", updatedAt: "2026-12-01T00:00:00Z", thumbnail: "data:img" };
+    const rows = [null, undefined, good, 42, { id: "bad" }, "text"] as never[];
+    expect(() => toTrackMeta(rows)).not.toThrow();
+    expect(toTrackMeta(rows)).toEqual([{ id: "ok", name: "赛道", updatedAt: "2026-12-01T00:00:00Z", thumbnail: "data:img" }]);
   });
 });
