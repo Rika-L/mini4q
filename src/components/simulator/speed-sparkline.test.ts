@@ -38,6 +38,21 @@ describe("safeSpeedSamples", () => {
   });
 });
 
+describe("peakSpeed / windowAverage 坏容器", () => {
+  it("非数组采样按空窗口处理，不让 HUD 汇总抛 TypeError", () => {
+    for (const bad of [null, undefined, 42, {}, { length: 2 }]) {
+      expect(() => peakSpeed(bad as never)).not.toThrow();
+      expect(() => windowAverage(bad as never)).not.toThrow();
+      expect(() => countFiniteSamples(bad as never)).not.toThrow();
+      expect(() => speedTrend(bad as never)).not.toThrow();
+      expect(peakSpeed(bad as never)).toBe(0);
+      expect(windowAverage(bad as never)).toBe(0);
+      expect(countFiniteSamples(bad as never)).toBe(0);
+      expect(speedTrend(bad as never)).toBe("持平");
+    }
+  });
+});
+
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
     expect(sparklineScale([1, 2], 320).max).toBe(SPARKLINE_MIN_MAX);
@@ -227,6 +242,13 @@ describe("markerSparklinePoint", () => {
 });
 
 describe("sparklineSummary", () => {
+  it("损坏的采样容器按空窗口给出摘要而不抛错", () => {
+    for (const bad of [null, undefined, 42, {}, { length: 2 }]) {
+      expect(() => sparklineSummary(bad as never)).not.toThrow();
+      expect(sparklineSummary(bad as never)).toContain("暂无采样");
+    }
+  });
+
   it("空采样给出占位摘要", () => {
     expect(sparklineSummary([])).toContain("暂无采样");
   });

@@ -75,6 +75,8 @@ export function sparklinePath(samples: number[], width: number, height: number, 
 /** 曲线窗口内的最高车速，供调参时观察峰值。 */
 export function peakSpeed(samples: number[]): number {
   let peak = 0;
+  // 持久化状态里的采样容器可能被写坏；按空窗口处理，避免 HUD 汇总时抛 TypeError。
+  if (!Array.isArray(samples)) return 0;
   for (const value of samples) if (Number.isFinite(value) && value > peak) peak = value;
   return peak;
 }
@@ -104,6 +106,7 @@ export function formatMetric(value: number, digits: number, fallback = "—"): s
 export function windowAverage(samples: number[]): number {
   let sum = 0;
   let count = 0;
+  if (!Array.isArray(samples)) return 0;
   for (const value of samples) {
     if (!Number.isFinite(value)) continue;
     sum += value;
@@ -113,6 +116,7 @@ export function windowAverage(samples: number[]): number {
   // 单项有限但求和溢出时，改用按数量缩放的增量均值，保持结果有限且口径一致。
   let average = 0;
   let seen = 0;
+  // 上面已经确认是数组；这里直接逐项累加，避免再构造临时数组。
   for (const value of samples) {
     if (!Number.isFinite(value)) continue;
     seen++;
@@ -124,13 +128,14 @@ export function windowAverage(samples: number[]): number {
 /** 窗口内有限采样的数量，供绘制前判断是否足够连成曲线。 */
 export function countFiniteSamples(samples: number[]): number {
   let count = 0;
+  if (!Array.isArray(samples)) return 0;
   for (const value of samples) if (Number.isFinite(value)) count++;
   return count;
 }
 
 /** 速度曲线整体趋势：比较窗口前后各一半的均值，差在 1 km/h 内视为持平。 */
 export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
-  if (samples.length < MIN_SPARKLINE_SAMPLES) return "持平";
+  if (!Array.isArray(samples) || samples.length < MIN_SPARKLINE_SAMPLES) return "持平";
   const middle = Math.floor(samples.length / 2);
   // sparklineSummary 在模拟器每次更新时都会调用，直接在原数组上分段累加，
   // 避免 slice 出两个临时数组造成逐帧分配。口径与 windowAverage 一致：只计有限采样。
