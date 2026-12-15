@@ -564,3 +564,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S505. 命令面板高亮下标防御非整数：clampActiveIndex 对 NaN 直接返回 NaN、小数原样透传，写入 aria-activedescendant 与数组下标会异常；现在非有限回退 0、小数向下取整后再钳制，7 项工具测试与 tsc 通过。
 - [x] S506. 名称截断不拆散 emoji：sanitizeTrackName 截到 40 字时若边界正好落在 emoji 代理对中间会留下孤立高代理、保存后名称乱码；现在截断后回退一个码元到完整字符边界，11 项文件名测试与 tsc 通过。
 - [x] S507. 网格步长循环防御非法方向：cycleGridStep 收到 NaN/小数/大负数时数组下标越界会把 gridStep 设为 undefined，污染吸附与渲染；现在只接受 ±1，其余方向忽略，62 项编辑器测试与 tsc 通过。
+- [x] S508. 拖放落点防御非有限坐标：addPieceAt 收到 NaN/Infinity 的落点会把模块 free 位姿写成 NaN、污染布局且无法再选中修复；现在入口直接忽略非法落点，63 项编辑器测试与 tsc 通过。

@@ -96,6 +96,20 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().gridStep).toBe(before.gridStep);
   });
 
+  it("addPieceAt 忽略非有限落点，不写入 NaN 位姿", () => {
+    const store = useEditorStore.getState();
+    store.setTrack(createTrack({ startDefId: "start" }));
+    const before = useEditorStore.getState().track;
+    for (const point of [
+      { x: Number.NaN, y: 0 },
+      { x: 0, y: Number.POSITIVE_INFINITY },
+      { x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_INFINITY },
+    ]) {
+      store.addPieceAt("straight-full", point);
+    }
+    expect(useEditorStore.getState().track).toBe(before);
+  });
+
   it("重复设置同一配色和视图不触发状态变化", () => {
     const before = useEditorStore.getState();
     before.setColorMode(before.colorMode);

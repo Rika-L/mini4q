@@ -1042,6 +1042,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       addPieceAt: (defId, point, options = {}) => {
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
         const { track } = get();
         const def = getPieceDef(defId);
         if (!def) return;
