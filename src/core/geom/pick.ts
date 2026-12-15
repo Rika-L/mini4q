@@ -29,10 +29,15 @@ export function pickPiece(layout: TrackLayout, point: Point, options: PickOption
     // 轮廓包围盒外扩容差后仍不包含该点，就不可能落在轮廓或中心线容差内，
     // 先用包围盒排除远处模块，避免逐块跑多边形与折线判定。
     const bounds = piece.bounds;
-    if (
+    // 外部缓存/导入的布局可能带损坏的包围盒；此时无法用它排除远处模块，
+    // 但轮廓与中心线仍可用，跳过包围盒直接做精确判定，不让读取 minX 抛错。
+    const boundsValid = Boolean(bounds) && typeof bounds === "object"
+      && Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
+      && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
+    if (boundsValid && (
       point.x < bounds.minX - slack || point.x > bounds.maxX + slack ||
       point.y < bounds.minY - slack || point.y > bounds.maxY + slack
-    ) continue;
+    )) continue;
     if (pointInPolygon(point, outline)) return piece;
     if (tolerance > 0 && Array.isArray(piece.samples.centerline)
       && withinPolylineDistance(point, piece.samples.centerline, slack)) return piece;
