@@ -21,4 +21,5 @@
 - [x] S1022. 幽灵选中项不再阻断添加模块：select 接受不存在 uid 后 addPiece 以其为锚点使 insertPiece 返回 null 静默丢件；选中不存在项即清空、加件前校验锚点否则追加末尾，补 2 项测试、core+state 2371 项测试与 tsc 通过。
 - [x] S1023. 相机跟随容忍畸形状态与采样：stepFollowCameraYaw 对畸形 state/sample 读 yaw 抛 TypeError；畸形状态回退临时对象、畸形采样保持朝向，补 1 项测试、render3d 与 sim3d 430 项测试及 tsc 通过。
 - [x] S1024. 自定义网格间距不再多除单位换算：网格步长本是厘米、缩放是 px/cm，绘制前又除以 1.2 使间距缩小且错位；改为步长乘缩放，补 1 项测试、组件与 render2d 333 项测试及 tsc 通过。
+- [x] S1025. 断崖校验区分反接抬升：checkDrops 忽略 piece.reverse 把反接断崖也按下降校验，入口高度 0 时误报 drop-too-high；反接断崖跳过校验，补 1 项测试、core+state 2372 项测试与 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。
