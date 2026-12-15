@@ -1,3 +1,4 @@
+- [x] S744. 颜色缓存忽略非字符串输入：colorChannels/mixColor 直接对颜色参数调用 toLowerCase/hexToRgb，非字符串导入值会抛 TypeError 中断 3D 几何构建；新增 safeColorKey 统一回退空串，补 1 项颜色缓存测试、render3d/sim3d 313 项测试与 tsc 通过。
 - [x] S743. 圈长文案防御非法数值：selection-info 与 piece-library 直接用 lapLength.toFixed(2)，导入/损坏数据的 NaN/Infinity/负值会显示「NaN m」「Infinity m」或科学计数法；新增 formatLapLength 统一回退「—」并钳制极大值，补 2 项组件测试、editor 88 项测试与 tsc 通过。
 - [x] S742. 起点车道配色忽略非法索引：startLaneColor 对 NaN/±Infinity/负数车道或非有限 laneCount 会算出非法索引、mixColor(undefined) 抛 TypeError 使 3D 赛道构建失败；position 有限化并钳到合法区间，补 17 项 render3d 测试与 tsc 通过。
 - [x] S741. 图片图注极大统计值保持定点格式：imageCaption 只防 NaN/Infinity，极大有限值经 toFixed(2) 会变科学计数法「e+308」破坏两位小数口径；展示值额外钳到 1e15，补 6 项组件测试与 tsc 通过。
