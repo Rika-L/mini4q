@@ -4,8 +4,9 @@
  */
 export function clampActiveIndex(active: number, length: number): number {
   if (length <= 0) return 0;
-  if (active < 0) return 0;
-  return active >= length ? length - 1 : active;
+  if (!Number.isFinite(active) || active < 0) return 0;
+  const index = Math.floor(active);
+  return index >= length ? length - 1 : index;
 }
 
 export interface PaletteCommand {

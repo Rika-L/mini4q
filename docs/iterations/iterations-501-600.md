@@ -52,3 +52,4 @@
 - [x] S502. 导出说明模块数防御非法值：imageCaption 对 length/footprint 已做非法回退，但 pieceCount 为 NaN/Infinity/负数时会把「NaN 个模块」写进导出图片；现在非法回退 0、小数四舍五入，3 项说明测试与 tsc 通过。
 - [x] S503. 平滑系数防御非有限帧间隔：smoothFactor 只校验 timeConstant，delta 为 NaN/Infinity 时会返回 NaN 污染跟随朝向；现在非有限帧间隔返回 0（本帧不推进），27 项相机跟随测试与 tsc 通过。
 - [x] S504. 赛道名称统一截断到 schema 上限：store.rename 走 sanitizeTrackName 但不限制长度，程序化改名超过 40 字会让赛道在保存时 schema 校验失败；现在清理函数统一截到 40 字（与输入框 maxLength 一致），71 项名称/编辑器测试与 tsc 通过。
+- [x] S505. 命令面板高亮下标防御非整数：clampActiveIndex 对 NaN 直接返回 NaN、小数原样透传，写入 aria-activedescendant 与数组下标会异常；现在非有限回退 0、小数向下取整后再钳制，7 项工具测试与 tsc 通过。

@@ -13,6 +13,13 @@ describe("clampActiveIndex", () => {
     expect(clampActiveIndex(-1, 5)).toBe(0);
     expect(clampActiveIndex(3, 0)).toBe(0);
   });
+
+  it("非有限与小数下标回退为合法整数", () => {
+    expect(clampActiveIndex(Number.NaN, 5)).toBe(0);
+    expect(clampActiveIndex(Number.POSITIVE_INFINITY, 5)).toBe(0);
+    expect(clampActiveIndex(Number.NEGATIVE_INFINITY, 5)).toBe(0);
+    expect(clampActiveIndex(2.7, 5)).toBe(2);
+  });
 });
 
 describe("filterPaletteCommands", () => {
