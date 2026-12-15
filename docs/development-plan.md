@@ -1,3 +1,4 @@
+- [x] S800. 导出取景忽略损坏的核心包围盒：renderedBounds 把 layout.stats.bounds 与渲染足迹取并集时未校验核心值，NaN/Infinity 污染并集使 fitCamera 退化、导出取景失败；核心包围盒非有限时仅用有限足迹、两者皆坏回退零盒，补 1 项测试、render2d 87 项测试与 tsc 通过。
 - [x] S799. 非有限面不打断同色批量填充：固定视角/轴测预览合并连续同色面时，非有限面先切换 batchColor 再跳过，导致此前同色 path 未 fill 而整批消失；切换批次前校验投影点、坏面直接跳过不改批次，补 1 项测试、render3d/sim3d 339 项测试与 tsc 通过。
 - [x] S798. 吸附点数组损坏时回退单点：drawTrack 中 snapPoints 非空但全为非有限值时不再检查有效 snapPoint 兜底、吸附圆环完全不绘制；改为独立判断最终无可用点且单点有效时绘制，补 1 项测试、render2d 86 项测试与 tsc 通过。
 - [x] S797. 等价自由位姿不产生空提交：patchChangesPiece 按对象身份比较 free 位姿，拖拽结束/批量提交时新建但等价的位姿触发无意义赛道更新与撤销步；改为结构化比较 x/y/heading、其他字段仍按引用，补 1 项回归测试、core 2142 项测试与 tsc 通过。
