@@ -45,10 +45,11 @@ export default function ProgressPage() {
       </section>
 
       <ol className="flex flex-col gap-3">
-        {plan.items.map((item) => {
+        {plan.items.map((item, itemIndex) => {
           const Icon = item.done ? CircleCheck : CircleDashed;
           return (
-            <li key={item.id}>
+            // 历史日志存在重复 S 编号（早期并行工作树合并），用序号保证 React key 唯一。
+            <li key={`${itemIndex}-${item.id}`}>
               <Card>
                 <CardContent
                   className={cn(

@@ -479,3 +479,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S420. 下载临时资源可靠清理：download helpers 原先在 click 抛错时可能留下 DOM 链接或不释放 object URL；抽出 clickDownloadLink 用 try/finally 移除节点，并在 downloadBlob 的 finally 中安排 revoke。新增 2 项 DOM 契约测试，tsc 通过。
 - [x] S421. 标签测量非法值退化为最小宽度：layoutLabels 直接信任 measure(text) 的结果，NaN/Infinity/负值会生成无法放置的矩形；现在把非法宽度钳为 0（最小标签宽 16px），并新增三种异常测量回归。7 项标签测试与 tsc 通过。
 - [x] S422. 迭代日志分文件：把 development-plan.md 的逐次迭代记录拆分到 docs/iterations/（每 100 条一个文件），新增 parseIterations 让 /progress 从分文件日志读取进度，补充 DOM/解析回归并更新 README。相关 12 项测试、tsc 与生产构建通过。
+- [x] S423. 进度页容忍重复编号：历史迭代日志里 S193–S236、S309 等编号有重复（早期并行工作树合并遗留），`/progress` 直接以 S 编号作 React key 会碰撞；改为按「序号-S 编号」组合键，保持显示不变。生产构建通过。
