@@ -19,6 +19,22 @@ const KEEP_FIRST = new Set(["road", "wall", "base", "underside", "ground"]);
 const lodCache = new WeakMap<KLVisualScene, Map<string, KLVisualScene>>();
 const pickedFaces: KLVisualFace[] = [];
 
+/** 固定空场景：损坏的场景容器不能作为 WeakMap 键，返回稳定的空场景供渲染路径直接使用。 */
+const EMPTY_SCENE: KLVisualScene = {
+  faces: [],
+  lines: [],
+  ground: [],
+  supports: [],
+  labels: [],
+  difficultyLabels: [],
+  roadPrints: [],
+  bounds: { minX: 0, maxX: 0, minY: 0, maxY: 0 },
+  extents: {},
+  moduleCount: 0,
+  crossings: [],
+  cliffCuts: [],
+} as KLVisualScene;
+
 /**
  * 生成交互期间的简化场景。
  *
@@ -29,6 +45,9 @@ const pickedFaces: KLVisualFace[] = [];
  * 不修改传入的 visual，避免影响固定视角的完整缓存。
  */
 export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOptions = CANVAS_INTERACTIVE_LOD): KLVisualScene {
+  // 场景可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键，
+  // 直接回退到固定空场景，避免交互渲染抛错中断。
+  if (!visual || typeof visual !== "object" || Array.isArray(visual)) return EMPTY_SCENE;
   const requested = options ?? CANVAS_INTERACTIVE_LOD;
   const lineStep = Number.isFinite(requested.lineStep) && requested.lineStep > 0 ? Math.max(1, Math.floor(requested.lineStep)) : 1;
   const maxFaces = Number.isFinite(requested.maxFaces) && requested.maxFaces > 0 ? Math.max(1, Math.floor(requested.maxFaces)) : CANVAS_INTERACTIVE_LOD.maxFaces;
