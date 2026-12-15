@@ -1,3 +1,4 @@
+- [x] S662. 横坡校验跳过非有限角度：checkRoll 在闭合赛道回水平校验时对 NaN/Infinity 取模仍是非有限值，会被误判成路面没转回水平并弹误导性警告；非法角度跳过校验，补 25 项验证测试与 tsc 通过。
 - [x] S661. 相机缩放防御非法基准比例：zoomCamera 用原始 camera.scale 作为 oldScale，NaN/Infinity/非正值会让 before/after 世界坐标变 NaN 并污染相机中心；基准比例先钳制再计算，非法输入回退安全比例，补 14 项相机测试与 tsc 通过。
 - [x] S660. 相机平移防御非法缩放：panCamera 信任 camera.scale，NaN/Infinity/非正值会让中心坐标变成非有限值、画布空白且难以恢复；非法缩放直接保持相机不变，补 27 项 2D 渲染测试与 tsc 通过。
 - [x] S659. 赛道导入读取失败给出可读提示：importTrackFile 把 file.text() 的原始 DOMException 直接抛给导入弹窗，用户只看到英文底层错误；统一转换为「文件读取失败，请重试」，保留文件大小/JSON/schema 错误口径，补 15 项持久化测试与 tsc 通过。
