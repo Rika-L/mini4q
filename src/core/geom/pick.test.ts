@@ -93,6 +93,20 @@ describe("pickPiece", () => {
     }
   });
 
+  it("损坏的采样容器不会让拾取抛异常", () => {
+    const layout = layoutOf("start", "straight-full");
+    const piece = layout.pieces[1]!;
+    const samples = piece.samples as unknown as Record<string, unknown>;
+    samples.outline = null;
+    expect(() => pickPiece(layout, { x: 120, y: 10 })).not.toThrow();
+    expect(pickPiece(layout, { x: 120, y: 10 })).toBeNull();
+
+    samples.outline = [];
+    samples.centerline = null;
+    expect(() => pickPiece(layout, { x: 120, y: 10 })).not.toThrow();
+    expect(pickPiece(layout, { x: 120, y: 10 }, { tolerance: 1000 })?.piece.uid).not.toBe(piece.piece.uid);
+  });
+
   it("模块重叠时优先返回序列中靠后的模块", () => {
     const layout = layoutOf("start", "straight-full", "straight-full");
     // 第二条直道接在第一条后面，起点处只有第一条
