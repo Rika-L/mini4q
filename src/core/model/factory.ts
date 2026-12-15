@@ -40,9 +40,10 @@ export interface CreateTrackOptions {
 export function createTrack(options: CreateTrackOptions = {}): Track {
   const config: CreateTrackOptions = options && typeof options === "object" ? options : {};
   // 调用方传入 Invalid Date 时 toISOString 会抛 RangeError，连空赛道都建不出来；
-  // 与缺省参数一致回退到当前时间，保证工厂函数始终返回合法赛道。
-  const timestamp = config.now ?? new Date();
-  const now = (Number.isNaN(timestamp.getTime()) ? new Date() : timestamp).toISOString();
+  // 导入/持久化数据里的 now 还可能是字符串、数字等原始值；只有有效的 Date 实例才使用，
+  // 其余一律与缺省参数一致回退到当前时间，保证工厂函数始终返回合法赛道。
+  const timestamp = config.now instanceof Date && !Number.isNaN(config.now.getTime()) ? config.now : new Date();
+  const now = timestamp.toISOString();
   const pieces = config.startDefId ? [createPiece(config.startDefId)] : [];
   const name = typeof config.name === "string" ? sanitizeTrackName(config.name) : "";
   return trackSchema.parse({

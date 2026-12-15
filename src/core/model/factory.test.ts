@@ -41,6 +41,17 @@ describe("赛道数据校验", () => {
     expect(track.createdAt).toBe(track.updatedAt);
   });
 
+  it("非 Date 的时间参数回退到当前时间，不抛 TypeError", () => {
+    for (const now of [null, 42, "2026-01-01", {}] as unknown as Date[]) {
+      const fromOptions = createTrack({ now });
+      expect(trackSchema.safeParse(fromOptions).success).toBe(true);
+      expect(fromOptions.createdAt).toBe(fromOptions.updatedAt);
+      const fromDirect = createTrack(now as never);
+      expect(trackSchema.safeParse(fromDirect).success).toBe(true);
+      expect(fromDirect.createdAt).toBe(fromDirect.updatedAt);
+    }
+  });
+
   it("非对象参数按缺省配置处理", () => {
     for (const options of [null, undefined, 42, "track"] as unknown as Parameters<typeof createTrack>[0][]) {
       const track = createTrack(options);
