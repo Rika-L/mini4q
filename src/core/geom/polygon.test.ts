@@ -54,6 +54,16 @@ describe("点在多边形内", () => {
     const broken = [...square.slice(0, 2), { x: Number.NaN, y: 10 }, square[3]!];
     expect(pointInPolygon({ x: 5, y: 5 }, broken)).toBe(false);
   });
+
+  it("损坏的几何顶点不会抛异常", () => {
+    const broken = [null, undefined, 42, "x", { x: 0, y: 0 }, { x: 10, y: 10 }] as unknown as Point[];
+    expect(pointInPolygon({ x: 5, y: 5 }, broken)).toBe(false);
+    expect(distanceToPolyline({ x: 5, y: 5 }, broken)).toBe(0);
+    expect(withinPolylineDistance({ x: 5, y: 5 }, broken, 100)).toBe(true);
+    expect(distanceToSegment({ x: 5, y: 5 }, null as never, { x: 10, y: 10 })).toBe(Infinity);
+    expect(pointInPolygon(null as never, square)).toBe(false);
+    expect(withinPolylineDistance(null as never, square, 100)).toBe(false);
+  });
 });
 
 describe("点到线段距离", () => {

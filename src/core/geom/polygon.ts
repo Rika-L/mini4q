@@ -1,5 +1,10 @@
 import type { Point } from "./sample";
 
+/** 导入或外部传入的几何顶点可能缺失或为原始值；只有有限坐标才能可靠参与几何计算。 */
+function isValidPoint(value: Point | null | undefined): value is Point {
+  return Boolean(value) && Number.isFinite(value!.x) && Number.isFinite(value!.y);
+}
+
 /**
  * 平面多边形的工具函数。多边形用顶点数组表示，首尾不重复。
  */
@@ -8,12 +13,12 @@ import type { Point } from "./sample";
 export function pointInPolygon(p: Point, polygon: Point[]): boolean {
   // 非有限坐标（导入数据或非法几何）会让射线法的交点计算得到 NaN，
   // 比较结果不稳定，可能把远处模块误判为命中；与折线距离判定保持一致直接返回 false。
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
+  if (!isValidPoint(p)) return false;
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i];
     const b = polygon[j];
-    if (!Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return false;
+    if (!isValidPoint(a) || !isValidPoint(b)) return false;
     if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
   }
   return inside;
@@ -36,11 +41,7 @@ function projectOnSegment(p: Point, a: Point, b: Point, out: { x: number; y: num
 export function distanceToSegment(p: Point, a: Point, b: Point): number {
   // 导入数据或非法定向可能把端点写成 NaN/Infinity。与其它几何距离保持一致，
   // 无法可靠计算时返回无穷远，避免 NaN 进入 Math.min 后污染整条折线的距离。
-  if (
-    !Number.isFinite(p.x) || !Number.isFinite(p.y) ||
-    !Number.isFinite(a.x) || !Number.isFinite(a.y) ||
-    !Number.isFinite(b.x) || !Number.isFinite(b.y)
-  ) return Infinity;
+  if (!isValidPoint(p) || !isValidPoint(a) || !isValidPoint(b)) return Infinity;
   const closest = { x: 0, y: 0 };
   projectOnSegment(p, a, b, closest);
   return Math.hypot(p.x - closest.x, p.y - closest.y);
@@ -61,13 +62,13 @@ export function distanceToPolyline(p: Point, line: Point[]): number {
  */
 export function withinPolylineDistance(p: Point, line: Point[], range: number): boolean {
   if (range < 0) return false;
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(range)) return false;
+  if (!isValidPoint(p) || !Number.isFinite(range)) return false;
   const rangeSq = range * range;
   const closest = { x: 0, y: 0 };
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i]!;
     const b = line[i + 1]!;
-    if (!Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+    if (!isValidPoint(a) || !isValidPoint(b)) continue;
     projectOnSegment(p, a, b, closest);
     const offsetX = p.x - closest.x;
     const offsetY = p.y - closest.y;
