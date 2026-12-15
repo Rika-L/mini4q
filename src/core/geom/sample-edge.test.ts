@@ -212,6 +212,12 @@ describe("几何采样边界", () => {
     expect(heightAt({ kind: "profile", samples: [Number.POSITIVE_INFINITY, 10] }, 0.5, 0)).toBe(0);
   });
 
+  it("高度剖面计算溢出时按平坦路面处理", () => {
+    expect(heightAt({ kind: "slope", rise: Number.MAX_VALUE }, 2, 0)).toBe(0);
+    expect(heightAt({ kind: "hump", height: Number.MAX_VALUE, peaks: 1 }, 0.5, 0)).toBe(Number.MAX_VALUE);
+    expect(heightAt({ kind: "wave", amplitude: 100, cycles: Number.MAX_VALUE }, 1, 0)).toBe(0);
+  });
+
   it("reverseHeightAt 正反向", () => {
     const slope: HeightSpec = { kind: "slope", rise: 100 };
     // reverseHeightAt(slope,t) = heightAt(1-t) - heightAt(1) = -100*t

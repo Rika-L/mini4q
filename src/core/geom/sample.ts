@@ -300,23 +300,27 @@ export function pathTurn(path: PathSpec): number {
 
 /** 高度剖面在比例 t 处的相对高度（毫米） */
 export function heightAt(height: HeightSpec, t: number, entryZ: number): number {
+  let value: number;
   switch (height.kind) {
     case "flat":
       return 0;
     case "slope":
       if (!Number.isFinite(height.rise)) return 0;
-      return height.rise * t;
+      value = height.rise * t;
+      break;
     case "hump":
       if (!Number.isFinite(height.height) || !Number.isFinite(height.peaks)) return 0;
-      return height.height * Math.sin(Math.PI * height.peaks * t) ** 2;
+      value = height.height * Math.sin(Math.PI * height.peaks * t) ** 2;
+      break;
     case "wave":
       if (!Number.isFinite(height.amplitude) || !Number.isFinite(height.cycles)) return 0;
-      return height.amplitude * Math.sin(TAU * height.cycles * t);
+      value = height.amplitude * Math.sin(TAU * height.cycles * t);
+      break;
     case "drop":
       // 落差发生在模块末端；height 为 0 时表示直接落到地面
       if (t < 1) return 0;
       const drop = height.height > 0 ? height.height : entryZ;
-      return Number.isFinite(drop) ? -drop : 0;
+      return Number.isFinite(drop) && Number.isFinite(-drop) ? -drop : 0;
     case "profile": {
       // 自定义/导入定义可能携带损坏的采样点；与其余剖面类型一致，无法插值时按平坦路面处理。
       if (!Array.isArray(height.samples) || height.samples.length < 2) return 0;
@@ -329,9 +333,12 @@ export function heightAt(height: HeightSpec, t: number, entryZ: number): number 
       const lower = height.samples[i]!;
       const upper = height.samples[i + 1]!;
       if (!Number.isFinite(lower) || !Number.isFinite(upper)) return 0;
-      return lower + (upper - lower) * (p - i);
+      value = lower + (upper - lower) * (p - i);
+      break;
     }
   }
+  // 有限参数也可能经乘法/三角运算溢出；与其余非法剖面一致，按平坦路面降级。
+  return Number.isFinite(value) ? value : 0;
 }
 
 /**
