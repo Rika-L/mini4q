@@ -393,7 +393,8 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
     const custom = piece.samples.surfaces !== undefined;
     if (custom) archUids.add(uid);
     const surfaces = piece.samples.surfaces ?? splitLaneSurfaces(piece.samples, layout.trackWidth);
-    const laneCount = surfaces.length;
+    const surfaceCount = surfaces.length;
+    const laneCount = surfaceCount;
     const laneWidthCm = layout.trackWidth / laneCount;
     const halfWidthCm = laneWidthCm / 2;
     // 墙厚换算成车道带内的横向比例
@@ -401,9 +402,10 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
 
     // 本模块相对入口的最高抬升（含横坡），决定渐变的终点
     let peakMm = 0;
-    for (let surfaceIndex = 0; surfaceIndex < surfaces.length; surfaceIndex++) {
+    for (let surfaceIndex = 0; surfaceIndex < surfaceCount; surfaceIndex++) {
       const centerline = surfaces[surfaceIndex]!.centerline;
-      for (let sampleIndex = 0; sampleIndex < centerline.length; sampleIndex++) {
+      const sampleCount = centerline.length;
+      for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
         const sample = centerline[sampleIndex]!;
         peakMm = Math.max(peakMm, sample.z - piece.entry.z + Math.max(0, bankMmAt(sample)));
       }
@@ -412,14 +414,15 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
     const isBridge = def.height.kind === "hump" || def.height.kind === "wave" || def.height.kind === "profile";
     let pieceMaxY = -Infinity;
 
-    for (let lane = 0; lane < surfaces.length; lane++) {
+    for (let lane = 0; lane < surfaceCount; lane++) {
       const surface = surfaces[lane]!;
       const { centerline, left, right } = surface;
       // 右侧墙每条车道都有（外侧墙在车道 0 的右侧）；最左侧车道的左墙是赛道另一侧的外侧墙。
       const spans: WallSpan[] = [{ r0: -wallRatio, r1: 0, outer: lane === 0, outerSide: 0 }];
       if (lane === laneCount - 1) spans.push({ r0: 1, r1: 1 + wallRatio, outer: true, outerSide: 1 });
 
-      for (let i = 0; i < centerline.length - 1; i++) {
+      const segmentCount = centerline.length - 1;
+      for (let i = 0; i < segmentCount; i++) {
         const li = left[i]!;
         const ri = right[i]!;
         const lj = left[i + 1]!;
