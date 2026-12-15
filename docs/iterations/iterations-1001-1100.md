@@ -18,4 +18,6 @@
 - [x] S1017. 水平垂直框选仍提交选区：松手时要求框选宽高都大于 2px，纯水平/垂直拖动永远无法提交；改为任一边超过阈值即提交，补 1 项测试、组件与 render2d 331 项测试及 tsc 通过。
 - [x] S1019. 选中高亮容忍畸形场景：buildVisualHighlight 对 null/基本类型场景读 faces 或作 WeakMap 键抛 TypeError 中断整帧；非对象返回 null 无高亮，补 1 项测试、render3d 与 sim3d 427 项测试及 tsc 通过。
 - [x] S1021. 命令面板容忍损坏的模块容器：track.pieces 为 null/非数组时命令列表读 length/find 抛 TypeError 打不开面板；统一归一为数组并按空赛道处理，补 1 项测试、组件与 render2d 332 项测试及 tsc 通过。
+- [x] S1022. 幽灵选中项不再阻断添加模块：select 接受不存在 uid 后 addPiece 以其为锚点使 insertPiece 返回 null 静默丢件；选中不存在项即清空、加件前校验锚点否则追加末尾，补 2 项测试、core+state 2371 项测试与 tsc 通过。
+- [x] S1023. 相机跟随容忍畸形状态与采样：stepFollowCameraYaw 对畸形 state/sample 读 yaw 抛 TypeError；畸形状态回退临时对象、畸形采样保持朝向，补 1 项测试、render3d 与 sim3d 430 项测试及 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。

@@ -38,6 +38,8 @@
 - [x] S1017. 水平垂直框选仍提交选区：松手时要求框选宽高都大于 2px，纯水平/垂直拖动永远无法提交；改为任一边超过阈值即提交，补 1 项测试、组件与 render2d 331 项测试及 tsc 通过。
 - [x] S1019. 选中高亮容忍畸形场景：buildVisualHighlight 对 null/基本类型场景读 faces 或作 WeakMap 键抛 TypeError 中断整帧；非对象返回 null 无高亮，补 1 项测试、render3d 与 sim3d 427 项测试及 tsc 通过。
 - [x] S1021. 命令面板容忍损坏的模块容器：track.pieces 为 null/非数组时命令列表读 length/find 抛 TypeError 打不开面板；统一归一为数组并按空赛道处理，补 1 项测试、组件与 render2d 332 项测试及 tsc 通过。
+- [x] S1022. 幽灵选中项不再阻断添加模块：select 接受不存在 uid 后 addPiece 以其为锚点使 insertPiece 返回 null 静默丢件；选中不存在项即清空、加件前校验锚点否则追加末尾，补 2 项测试、core+state 2371 项测试与 tsc 通过。
+- [x] S1023. 相机跟随容忍畸形状态与采样：stepFollowCameraYaw 对畸形 state/sample 读 yaw 抛 TypeError；畸形状态回退临时对象、畸形采样保持朝向，补 1 项测试、render3d 与 sim3d 430 项测试及 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
