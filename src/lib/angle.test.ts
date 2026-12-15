@@ -20,4 +20,13 @@ describe("角度差", () => {
     expect(angleDelta(0, Number.POSITIVE_INFINITY)).toBe(0);
     expect(angleDelta(Number.NEGATIVE_INFINITY, 1)).toBe(0);
   });
+
+  it("极大有限角度先取模再相减，不溢出为 NaN", () => {
+    for (const [from, to] of [[-1e308, 1e308], [1e308, -1e308], [1e16, -1e16]] as const) {
+      const delta = angleDelta(from, to);
+      expect(Number.isFinite(delta)).toBe(true);
+      expect(delta).toBeGreaterThan(-Math.PI);
+      expect(delta).toBeLessThanOrEqual(Math.PI);
+    }
+  });
 });
