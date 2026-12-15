@@ -98,6 +98,11 @@ describe("导出画布尺寸上限", () => {
     expect(hugePadding.width).toBeGreaterThan(0);
     expect(hugePadding.height).toBeGreaterThan(0);
   });
+
+  it("超大宽度被钳制到内存安全范围", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    expect(imageLayout(bounds, 1e9, 60, true).width).toBeLessThanOrEqual(4000);
+  });
 });
 
 describe("导出图片底部说明文字的位置", () => {

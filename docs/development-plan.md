@@ -1,3 +1,4 @@
+- [x] S558. 导出画布宽度钳制：imageLayout 的高度已有 4000 上限，宽度只防御非有限值，调用方误传超大 width 会生成上亿像素画布撑爆浏览器内存；统一钳制到 4000 并补回归，19 项导出/截断测试与 tsc 通过。
 - [x] S557. 标签布局防御非法可视区域：bounds 来自视口尺寸，含 NaN 时 inside 全为 false、clampRect 又算出 NaN 坐标，难点标签整片消失；规范化 bounds，非有限或零尺寸时忽略约束并补回归，10 项标签测试与 tsc 通过。
 - [x] S556. 文本截断防御非法宽度：truncateToWidth 遇到 NaN/负宽度时 measure(text) <= maxWidth 恒为 false，会把所有标签截成省略号；改为非法宽度或无法测量时原样返回，6 项截断测试与 tsc 通过。
 - [x] S555. 事件统计标签复用图例文案：本次事件统计用 EVENT_LABEL[type] 取标签、图例用 MARKER_LEGEND.label，同一事件两套标签源改一处会漂移；统计处改用 item.label，tsc 与 31 项模拟器测试通过。

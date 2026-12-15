@@ -35,10 +35,12 @@ const CAPTION_HEIGHT = 96;
 const UI_FONT_FAMILY = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
 /** 导出画布最大高度：极端高宽比的赛道按比例整体缩小，避免生成上亿像素导致浏览器内存溢出 */
 const MAX_IMAGE_HEIGHT = 4000;
+/** 导出画布最大宽度：与非有限回退一样防止异常 width 生成超大画布撑爆内存。 */
+const MAX_IMAGE_WIDTH = 4000;
 
 /** width/padding 统一钳制：imageLayout 与 fitCamera 必须拿到完全一致的尺寸口径。 */
 function safeImageSize(width: number, padding: number): { width: number; padding: number } {
-  const safeWidth = Number.isFinite(width) ? Math.max(1, width) : 1600;
+  const safeWidth = Number.isFinite(width) ? Math.max(1, Math.min(MAX_IMAGE_WIDTH, width)) : 1600;
   const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, safeWidth / 2 - 0.5)) : 0;
   return { width: safeWidth, padding: safePadding };
 }
