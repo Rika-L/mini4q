@@ -93,7 +93,7 @@ function sortedTriangles(triangles: VisualTriangle[]): VisualTriangle[] {
   let sorted = drawOrderCache.get(triangles);
   if (!sorted) {
     sorted = triangles.slice().sort(
-      (a, b) => a.renderOrder - b.renderOrder || a.transparentRank - b.transparentRank || a.depth - b.depth,
+      (a, b) => a.transparentRank - b.transparentRank || a.renderOrder - b.renderOrder || a.depth - b.depth,
     );
     drawOrderCache.set(triangles, sorted);
   }
