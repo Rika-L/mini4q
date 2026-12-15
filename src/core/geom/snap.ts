@@ -111,7 +111,6 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
   // 端口按提示范围分桶：两个端口距离 ≤ SNAP_HINT_DISTANCE 时必在相邻桶，
   // 每个查询端只需检查 3×3 邻域；分桶按布局+下标缓存，拖动时无需每帧重建。
   const portBuckets = snapPortBuckets(layout, index);
-  const bucketAt = (gx: number, gy: number): PieceLayout[] | undefined => portBuckets.get(gx)?.get(gy);
 
   const consider = (distance: number, end: "entry" | "exit", other: PieceLayout, otherEnd: "entry" | "exit") => {
     const port = otherEnd === "entry" ? other.entry : other.exit;
@@ -140,8 +139,10 @@ export function snapFreePose(layout: TrackLayout, input: SnapInput, grid = SNAP_
     const gy = Math.floor(point.y / SNAP_HINT_DISTANCE);
     nearby.clear();
     for (let dx = -1; dx <= 1; dx++) {
+      const column = portBuckets.get(gx + dx);
+      if (!column) continue;
       for (let dy = -1; dy <= 1; dy++) {
-        const bucket = bucketAt(gx + dx, gy + dy);
+        const bucket = column.get(gy + dy);
         if (!bucket) continue;
         for (let pieceIndex = 0; pieceIndex < bucket.length; pieceIndex++) nearby.add(bucket[pieceIndex]!);
       }
