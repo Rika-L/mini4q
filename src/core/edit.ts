@@ -17,7 +17,11 @@ export interface EditContext {
 export type PiecePatch = Partial<Omit<Piece, "uid">>;
 
 function commit(track: Track, pieces: Piece[], now?: Date): Track {
-  return { ...track, pieces, updatedAt: (now ?? new Date()).toISOString() };
+  const timestamp = now ?? new Date();
+  // Invalid Date 没有可用的 ISO 字符串；与 createTrack 一致回退到当前时间，
+  // 避免一次编辑因为测试或调用方传入的非法时间戳直接抛 RangeError。
+  const updatedAt = (Number.isNaN(timestamp.getTime()) ? new Date() : timestamp).toISOString();
+  return { ...track, pieces, updatedAt };
 }
 
 function mapPiece(track: Track, uid: string, map: (piece: Piece) => Piece): Piece[] | null {

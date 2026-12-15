@@ -248,6 +248,19 @@ describe("clearTrack", () => {
   it("只有起点时清空也会删除起点", () => {
     expect(clearTrack(build(), context).pieces).toEqual([]);
   });
+
+  it("非法时间戳回退到当前时间，不抛 RangeError", () => {
+    const track = build("straight-full");
+    const invalid = new Date(Number.NaN);
+    for (const result of [
+      insertPiece(track, "corner-90", null, {}, { now: invalid })!.track,
+      removePiece(track, track.pieces[1].uid, { now: invalid }),
+      updatePiece(track, track.pieces[1].uid, { turn: 45 }, { now: invalid }),
+      clearTrack(track, { now: invalid }),
+    ]) {
+      expect(Number.isNaN(Date.parse(result.updatedAt))).toBe(false);
+    }
+  });
 });
 
 describe("rotateTrack", () => {
