@@ -105,6 +105,8 @@ describe("零件文字格式化", () => {
     for (const id of ["bank-20", "bank-30", "bank-45", "bank-60"]) {
       expect(pairingHint(getPieceDef(id)!)).toContain("反接");
     }
+    // slope-20 与 ramp-half 同属 20 度坡道家族，也应有反接提示。
+    expect(pairingHint({ kunlunId: "slope-20" } as never)).toContain("反接");
   });
 
   it("有昆仑 id 的坡道优先给反接提示，不重复给横坡配对提示", () => {
