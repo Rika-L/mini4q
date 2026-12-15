@@ -47,6 +47,7 @@ function glyphBounds(text: string, glyph: Glyph[]): { x0: number; y0: number; x1
   let y1 = 0;
   for (let rectIndex = 0; rectIndex < glyph.length; rectIndex++) {
     const rect = glyph[rectIndex]!;
+    if (!Array.isArray(rect) || rect.length < 4 || rect.some((value) => !Number.isFinite(value))) continue;
     if (rect[0] < x0) x0 = rect[0]!;
     if (rect[1] < y0) y0 = rect[1]!;
     if (rect[2] > x1) x1 = rect[2]!;
@@ -155,6 +156,7 @@ export function roadPrintFaces(
 
     for (let rectIndex = 0; rectIndex < glyph.length; rectIndex++) {
       const rect = glyph[rectIndex]!;
+      if (!Array.isArray(rect) || rect.length < 4 || rect.some((value) => !Number.isFinite(value))) continue;
       const outline: UV[] = [
         pointAt(rect[0], rect[1]),
         pointAt(rect[2], rect[1]),
