@@ -80,9 +80,10 @@ function makeTriangle(
     rawZ = -rawZ;
   }
   const length = Math.hypot(rawX, rawY, rawZ);
-  const normal: Vec3 = length > 1e-12
-    ? { x: rawX / length, y: rawY / length, z: rawZ / length }
-    : { x: 0, y: 1, z: 0 };
+  // 退化三角形（重复顶点或共线）没有可用法线，且最近点投影会出现 0/0；
+  // 保留它会让墙面求解把 NaN 写进车辆位置。直接从碰撞世界丢弃。
+  if (!(length > 1e-12)) return null;
+  const normal: Vec3 = { x: rawX / length, y: rawY / length, z: rawZ / length };
   if (!Number.isFinite(normal.x + normal.y + normal.z)) return null;
   const area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
   const invArea = Math.abs(area) < 1e-12 ? 0 : 1 / area;
