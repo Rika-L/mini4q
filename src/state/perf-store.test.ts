@@ -95,6 +95,15 @@ describe("绘制耗时滑窗", () => {
     expect(usePerfStore.getState().frameMs).toBe(17);
   });
 
+  it("上报数量超过数组长度时按实际元素数统计", () => {
+    usePerfStore.getState().reset();
+    reportFrameIntervals([16, 20], 120);
+    const state = usePerfStore.getState();
+    expect(state.frameMs).toBe(20);
+    expect(state.avgFrameMs).toBeCloseTo(18);
+    expect(state.fps).toBeCloseTo(1000 / 18);
+  });
+
   it("超过窗口时只校验最近的帧，旧区间的非法值不影响统计", () => {
     const buffer = new Array<number>(120).fill(16);
     buffer[0] = Number.NaN;

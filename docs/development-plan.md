@@ -1,3 +1,4 @@
+- [x] S609. 帧间隔上报数量防越界：reportFrames 信任外部传入的 count，超过 intervals 长度时 recentWindowStart 算出越界起点、summarize 绕回读到错误元素，均值与 fps 失真；先把 count 夹到数组实际长度再统计，补回归测试，14 项性能 store 测试与 tsc 通过。
 - [x] S608. 路面标注查找防御原型链键：roadPrintFaces/difficultyLabelText/scene/draw-2d 直接以 catalogId 索引 ROAD_PRINT_LABELS 普通对象，__proto__ 会取到 Object.prototype 并被当成有标注；加 hasOwnProperty 的 roadPrintLabelsFor 统一查找并补回归，14 项路面/渲染测试与 tsc 通过。
 - [x] S607. 江门模块适配防御原型链 kunlunId：buildTrackModules 直接以 catalog[id] 判定并取定义，导入数据里 kunlunId 为 __proto__ 时会取到 Object.prototype 并生成缺字段模块；改用已加固的 getDefinition（cliff 前序判定同样替换）并补场景回归，8 项测试与 tsc 通过。
 - [x] S606. 江门目录查找防御原型链键：getDefinition 直接索引 JSON 反序列化的 catalog 普通对象，id 为 __proto__/constructor 时会取到 Object.prototype 上的继承成员、伪装成有效定义；加 hasOwnProperty 限定自有键并补回归，9 项目录/取色测试与 tsc 通过。

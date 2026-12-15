@@ -173,7 +173,10 @@ export const usePerfStore = create<PerfState>((set) => ({
   /** 批量上报 rAF 帧间隔，由采样器节流调用 */
   reportFrames: (intervals, count) =>
     set((state) => {
-      const { start, length } = recentWindowStart(count, FRAME_WINDOW);
+      // count 可能来自外部上报（非 rAF 采样器），超过数组长度时 recentWindowStart
+      // 会算出越界起点，summarize 绕回读到错误元素；先把 count 夹到实际元素数。
+      const safeCount = Math.min(count, intervals.length);
+      const { start, length } = recentWindowStart(safeCount, FRAME_WINDOW);
       if (length <= 0) return state;
       // 单个非法帧间隔会污染均值/P95，进而让 fps 变成 NaN 或 0；整批忽略，等下一批干净数据。
       const end = start + length;
