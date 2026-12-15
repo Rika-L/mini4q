@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { turnModeOf, useEditorStore, TURN_MODES, TURN_MODE_LABELS, type TurnMode } from "@/state/editor-store";
 import { clampPieceIndex } from "@/state/selection";
-import { computeSelectionStats, pieceMaxHeight } from "./selection-stats";
+import { computeSelectionStats, formatHeightMm, pieceMaxHeight } from "./selection-stats";
 
 /**
  * 选中模块的信息卡片：名称、尺寸、高度、横坡、转角、摆放状态和数据来源。
@@ -173,7 +173,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
         <div className="mb-2 flex items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs">
           <span className="h-3 w-5 shrink-0 rounded-sm border border-black/10" style={{ background: heightColor(maxZ) }} />
           <span className="tabular-nums">
-            入口 {Math.round(piece.entry.z)} mm → 出口 {Math.round(piece.exit.z)} mm，最高 {Math.round(maxZ)} mm
+            入口 {formatHeightMm(piece.entry.z)} mm → 出口 {formatHeightMm(piece.exit.z)} mm，最高 {formatHeightMm(maxZ)} mm
           </span>
           <span className="ml-auto shrink-0 text-muted-foreground">{heightBandLabel(maxZ)}</span>
         </div>

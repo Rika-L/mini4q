@@ -17,6 +17,11 @@ export function pieceMaxHeight(piece: Pick<PieceLayout, "entry" | "samples">): n
   return max;
 }
 
+/** 高度文案用的整数毫米值；非有限值按地面 0 处理，避免出现「NaN mm」。 */
+export function formatHeightMm(z: number): number {
+  return Number.isFinite(z) ? Math.round(z) : 0;
+}
+
 /** 多模块选区的统计：跳过非有限圈长/高度，避免导出说明出现 NaN 文案。 */
 export function computeSelectionStats(layout: TrackLayout, indices: readonly number[]): SelectionStats {
   const categories = new Map<string, number>();

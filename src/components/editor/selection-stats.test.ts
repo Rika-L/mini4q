@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeTrack } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
-import { computeSelectionStats, pieceMaxHeight } from "./selection-stats";
+import { computeSelectionStats, formatHeightMm, pieceMaxHeight } from "./selection-stats";
 
 function layout() {
   return analyzeTrack({ ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] }).layout;
@@ -49,5 +49,18 @@ describe("pieceMaxHeight", () => {
     const piece = { entry: { z: 10 }, samples: { centerline } } as never;
     expect(centerline.reduce((max, sample) => Math.max(max, sample.z), 10)).toBeNaN();
     expect(pieceMaxHeight(piece)).toBe(80);
+  });
+});
+
+describe("formatHeightMm", () => {
+  it("有限高度四舍五入到整数毫米", () => {
+    expect(formatHeightMm(12.6)).toBe(13);
+    expect(formatHeightMm(-12.6)).toBe(-13);
+  });
+
+  it("非有限高度回退到 0，不渲染 NaN/Infinity 文案", () => {
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(formatHeightMm(value)).toBe(0);
+    }
   });
 });
