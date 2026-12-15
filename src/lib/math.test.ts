@@ -8,6 +8,15 @@ describe("数值工具", () => {
     expect(clamp(15, 0, 10)).toBe(10);
   });
 
+  it("NaN 钳制回退到下界，Infinity 保持原有端点语义", () => {
+    expect(clamp(Number.NaN, -5, 10)).toBe(-5);
+    expect(clamp01(Number.NaN)).toBe(0);
+    expect(clamp(Number.POSITIVE_INFINITY, -5, 10)).toBe(10);
+    expect(clamp(Number.NEGATIVE_INFINITY, -5, 10)).toBe(-5);
+    expect(clamp01(Number.POSITIVE_INFINITY)).toBe(1);
+    expect(clamp01(Number.NEGATIVE_INFINITY)).toBe(0);
+  });
+
   it("clamp01 钳制到 0～1", () => {
     expect(clamp01(-1)).toBe(0);
     expect(clamp01(0.4)).toBe(0.4);
