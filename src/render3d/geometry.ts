@@ -666,6 +666,9 @@ const keyBuffer: string[] = [];
 
 /** 把面列表按类型合并成几组网格；选中模块的路面与标线单独一组 */
 export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, selectedUids?: readonly string[]): TrackMesh {
+  // 面集合可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键。
+  // 返回稳定的空网格，避免 3D 预览在构建缓存时抛错中断。
+  if (!faces || typeof faces !== "object" || Array.isArray(faces)) return EMPTY_TRACK_MESH;
   const extra = selectedUids?.length ? new Set(selectedUids) : null;
   // 空字符串是合法的 piece uid；只有 null/undefined 才表示「未选中」。
   // 用同一个 key 会让先缓存的空选区被空 uid 的选中复用，丢失高亮。
@@ -698,6 +701,15 @@ export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, s
   byUid.set(key, built);
   return built;
 }
+
+/** 畸形面集合的共享空网格：四个缓冲均为空，无选中高亮。 */
+const EMPTY_TRACK_MESH: TrackMesh = {
+  road: { positions: new Float32Array(0), colors: new Float32Array(0), indices: new Uint32Array(0) },
+  selected: null,
+  walls: { positions: new Float32Array(0), colors: new Float32Array(0), indices: new Uint32Array(0) },
+  rails: { positions: new Float32Array(0), colors: new Float32Array(0), indices: new Uint32Array(0) },
+  paint: { positions: new Float32Array(0), colors: new Float32Array(0), indices: new Uint32Array(0) },
+};
 
 function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, selectedUids?: ReadonlySet<string> | null): TrackMesh {
   const road = new MeshBuilder();
