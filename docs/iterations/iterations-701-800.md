@@ -1,3 +1,4 @@
+- [x] S719. 事件批次容忍非对象项：sim-freebody-store 累加事件计数与生成速度标记时直接读 events[i].type，持久化数据含 null/字符串会抛 TypeError；先校验对象类型再取 type，补 27 项状态测试与 tsc 通过。
 - [x] S718. 交互 LOD 容忍空配置：createInteractiveLod 声明了默认 options 但传 null 时读取 lineStep 抛 TypeError、交互预览生成失败；读取前用默认配置兜底，补 7 项 render3d 测试与 tsc 通过。
 - [x] S717. 导出留白钳制遵守画布高度上限：imageLayout 留白只按宽度限制，接近半宽的上下留白叠加后总高达 4096、突破 4000px 内存安全上限；按高度预算同步钳制每侧留白，补 15 项导出测试与 tsc 通过。
 - [x] S716. 吸附拖动位姿防御非有限坐标：snapFreePose 只校验 grid，拖动 entry/exit 含 NaN/±Infinity 会污染分桶、距离比较与返回位姿；对坐标与朝向有限化 sanitize，补 19 项几何测试与 tsc 通过。
