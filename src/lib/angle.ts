@@ -9,6 +9,7 @@ export function angleDelta(from: number, to: number): number {
   const toWrapped = to % TWO_PI;
   const raw = ((((toWrapped - fromWrapped) % TWO_PI) + Math.PI * 3) % TWO_PI) - Math.PI;
   if (raw > Math.PI) return raw - TWO_PI;
-  if (raw < -Math.PI) return raw + TWO_PI;
+  // -PI 与 +PI 表示同一半圈；区间约定为 (-PI, PI]，因此把下端点归一到 +PI。
+  if (raw <= -Math.PI) return raw + TWO_PI;
   return raw;
 }
