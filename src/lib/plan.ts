@@ -73,10 +73,14 @@ export function parsePlan(markdown: string): Plan {
 export function parseIterations(markdowns: string[]): Plan {
   const items: PlanItem[] = [];
   let doneCount = 0;
+  const seen = new Set<string>();
   for (const markdown of markdowns) {
     for (const line of markdown.split(/\r?\n/)) {
-    const match = ITEM_PATTERN.exec(line);
+      const match = ITEM_PATTERN.exec(line);
       if (!match) continue;
+      // 同一迭代可能同时出现在多份日志里（合并冲突残留、重复归档）；只计首次出现，避免进度翻倍。
+      if (seen.has(match[2]!)) continue;
+      seen.add(match[2]!);
       const done = match[1] === "x";
       if (done) doneCount++;
       items.push({ id: match[2], title: match[3].trim(), done });

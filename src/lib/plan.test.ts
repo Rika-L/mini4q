@@ -62,6 +62,17 @@ describe("parseIterations", () => {
     const line = "- [x] S42. 共用格式";
     expect(parsePlan(`## 开发计划\n${line}`).items).toEqual(parseIterations([line]).items);
   });
+
+  it("重复归档的同一迭代只计一次，避免进度翻倍", () => {
+    const first = "- [x] S7. 首次记录\n";
+    const duplicate = "- [x] S7. 重复归档\n- [x] S8. 另一条\n";
+    const plan = parseIterations([first, duplicate]);
+    expect(plan.items).toEqual([
+      { id: "S7", title: "首次记录", done: true },
+      { id: "S8", title: "另一条", done: true },
+    ]);
+    expect(plan.totalCount).toBe(2);
+  });
 });
 
 describe("sortIterationFiles", () => {
