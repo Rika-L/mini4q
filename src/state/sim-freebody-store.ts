@@ -104,22 +104,37 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       : state.speedHistory.slice();
     if (Number.isFinite(kmh)) history.push(kmh);
     let events = state.events;
-    let markers = rolling
-      ? state.speedMarkers.map((marker) => ({ index: marker.index - 1, type: marker.type })).filter((marker) => marker.index >= 0)
-      : state.speedMarkers.slice();
+    let markers = state.speedMarkers;
+    let markersChanged = false;
+    if (rolling) {
+      let firstAlive = 0;
+      while (firstAlive < markers.length && markers[firstAlive]!.index === 0) firstAlive++;
+      if (firstAlive > 0) {
+        markers = markers.slice(firstAlive).map((marker) => ({ index: marker.index - 1, type: marker.type }));
+        markersChanged = true;
+      } else if (markers.length > 0) {
+        markers = markers.map((marker) => ({ index: marker.index - 1, type: marker.type }));
+        markersChanged = true;
+      }
+    }
     if (hasEvents) {
       const incoming = newEvents!;
       events = appendEvents(state.events, incoming);
+      if (!markersChanged) markers = markers.slice();
       // 同一节流窗口的事件都归到刚写入（或最后一个）采样点，与曲线位置一一对应
       const sampleIndex = history.length - 1;
       if (sampleIndex >= 0) {
         for (let index = 0; index < incoming.length; index++) markers.push({ index: sampleIndex, type: incoming[index]!.type });
       }
+      markersChanged = true;
     }
-    if (markers.length > EVENT_LIMIT) markers = markers.slice(-EVENT_LIMIT);
+    if (markers.length > EVENT_LIMIT) {
+      markers = markers.slice(-EVENT_LIMIT);
+      markersChanged = true;
+    }
     return {
       speedHistory: Number.isFinite(kmh) ? history : state.speedHistory,
-      speedMarkers: markers,
+      speedMarkers: markersChanged ? markers : state.speedMarkers,
       events,
     };
   }),

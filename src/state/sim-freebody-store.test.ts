@@ -154,4 +154,14 @@ describe("free body sim store", () => {
     store.getState().pushSpeedSample(22);
     expect(store.getState().speedMarkers).toEqual([{ index: SPEED_HISTORY_LIMIT - 2, type: "offtrack" }]);
   });
+
+  it("滚动且无事件时复用空的速度标记数组", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (let index = 0; index < SPEED_HISTORY_LIMIT; index++) store.getState().pushSpeedSample(index);
+    const markers = store.getState().speedMarkers;
+    expect(markers).toHaveLength(0);
+    store.getState().pushSpeedSample(22);
+    expect(store.getState().speedMarkers).toBe(markers);
+  });
 });
