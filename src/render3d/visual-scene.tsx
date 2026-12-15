@@ -17,7 +17,7 @@ import {
 export const VISUAL_SCENE_BACKGROUND = "#101B2B";
 
 /** 未指定 previewYaw 时的默认方位角（Canvas 单零件同款） */
-const DEFAULT_YAW = Math.PI / 5;
+export const DEFAULT_YAW = Math.PI / 5;
 /** 俯角约 30°，与 Canvas 单零件默认取景一致 */
 const PITCH = Math.PI / 6;
 /** 透视相机 FOV */
@@ -43,6 +43,11 @@ function boundsCenter(bounds: VisualBounds): Vec3 {
     (bounds.minY + bounds.maxY) / 2,
     (bounds.minZ + bounds.maxZ) / 2,
   ];
+}
+
+/** 非有限的 previewYaw 会让 initialCamera 的 sin/cos 产生 NaN，回退到默认方位角 */
+export function resolveSceneYaw(previewYaw: number | undefined): number {
+  return previewYaw != null && Number.isFinite(previewYaw) ? previewYaw : DEFAULT_YAW;
 }
 
 /** 按包围盒对角线取景：整件模型完整进入画面并留出约 20% 边距 */
@@ -328,7 +333,7 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
         <CameraRig
           bounds={bounds}
           controls={controls}
-          yaw={scene.previewYaw ?? DEFAULT_YAW}
+          yaw={resolveSceneYaw(scene.previewYaw)}
           frameKey={trackId ?? scene}
         />
       </Canvas>
