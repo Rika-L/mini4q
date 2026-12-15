@@ -453,3 +453,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S396. 速度曲线叠加事件位置标记（S16 部分）：freebody store 新增与 speedHistory 同步滚动的 speedMarkers，pushSpeedSample 把同批事件归到对应采样点并共享上限；控制面板速度曲线用圆点标出飞出（红）/腾空（橙）/落地（绿），避免按模拟时间匹配在 0.5x/2x 下错位。修复遥测 quaternion 直接引用跨帧复用 scratch 数组的问题，改为写入时快照。新增 2 项标记滚动/同批回归，12 项 store 与相关 23 项测试、tsc 通过。
 - [x] S397. 模拟遥测增加行驶里程：控制面板速度行显示 telemetry.distance（米），与速度、道次、位置并列，方便观察逐段速度（S16）。相关 13 项测试与 tsc 通过。
 - [x] S398. 模拟器代码清理：移除未被调用的 cachedFollowCameraOptions 死代码及其常驻 Map；把 addEvents 与 pushSpeedSample 中重复的事件列表裁剪逻辑抽成共享 appendEvents，上限行为不变。29 项相关测试与 tsc 通过。
+- [x] S399. 混色缓存键归一化：mixColor 的缓存键此前使用原始 ratio，越界值（-1/2）与 0.5/0.5000001 等实际夹紧后相同的输入无法共享缓存；改为按 clamp01 后的比例做键，输出不变并增加边界/命中回归。20 项相关测试与 tsc 通过。

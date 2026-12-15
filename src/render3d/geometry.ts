@@ -166,12 +166,12 @@ function mixToHex(a: RGB, b: RGB, ratio: number): string {
 const MIX_CACHE_LIMIT = 4096;
 const mixCache = new Map<string, string>();
 export function mixColor(a: string, b: string, ratio: number): string {
-  const key = `${ratio}\u0000${a}\u0000${b}`;
+  const t = clamp01(ratio);
+  const key = `${t}\u0000${a}\u0000${b}`;
   const cached = mixCache.get(key);
   if (cached !== undefined) return cached;
   const ca = cachedRgb(a);
   const cb = cachedRgb(b);
-  const t = clamp01(ratio);
   const mixed = mixToHex(ca, cb, t);
   if (mixCache.size >= MIX_CACHE_LIMIT) {
     const oldest = mixCache.keys().next().value;
