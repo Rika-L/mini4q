@@ -57,4 +57,9 @@ describe("parseIterations", () => {
     const plan = parseIterations([markdown]);
     expect(plan.items).toEqual([{ id: "S9", title: "某次迭代", done: true }]);
   });
+
+  it("与开发计划共用同一行格式", () => {
+    const line = "- [x] S42. 共用格式";
+    expect(parsePlan(`## 开发计划\n${line}`).items).toEqual(parseIterations([line]).items);
+  });
 });
