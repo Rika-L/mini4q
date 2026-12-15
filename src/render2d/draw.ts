@@ -177,8 +177,15 @@ function drawChallengeLabels(
 ) {
   // 缩得太小时标签会挤成一团，不画
   if (scale < LABEL_MIN_SCALE) return;
-  const centerX = (layout.stats.bounds.minX + layout.stats.bounds.maxX) / 2;
-  const centerY = (layout.stats.bounds.minY + layout.stats.bounds.maxY) / 2;
+  // 统计包围盒来自导入/估算数据；非有限分量会让中心与外方向变成 NaN/Infinity，
+  // layoutLabels 随后丢弃所有标签。取有限分量的中心，缺失时退回相机中心。
+  const trackBounds = layout.stats.bounds;
+  const finiteCenterX = Number.isFinite(trackBounds.minX) && Number.isFinite(trackBounds.maxX)
+    ? (trackBounds.minX + trackBounds.maxX) / 2
+    : camera.x;
+  const finiteCenterY = Number.isFinite(trackBounds.minY) && Number.isFinite(trackBounds.maxY)
+    ? (trackBounds.minY + trackBounds.maxY) / 2
+    : camera.y;
   const halfW = size.width / 2;
   const halfH = size.height / 2;
   const cameraScale = camera.scale;
@@ -200,8 +207,8 @@ function drawChallengeLabels(
     target.x = halfW + (middle.x - cameraX) * cameraScale;
     target.y = halfH + (middle.y - cameraY) * cameraScale;
     const outward = labelOutwardScratch[slot] ?? (labelOutwardScratch[slot] = { x: 0, y: 0 });
-    outward.x = middle.x - centerX;
-    outward.y = middle.y - centerY;
+    outward.x = middle.x - finiteCenterX;
+    outward.y = middle.y - finiteCenterY;
     const item = labelItemPool[slot] ?? (labelItemPool[slot] = { text: "", target, outward });
     item.text = piece.def?.name ?? "";
     item.target = target;
