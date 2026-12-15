@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, windowAverage } from "./speed-sparkline";
+import { averageSpeedKmh, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, SPARKLINE_MIN_MAX, speedTrend, windowAverage } from "./speed-sparkline";
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
@@ -92,5 +92,25 @@ describe("sparklineSummary", () => {
     expect(summary).toContain("3 个采样");
     expect(summary).toContain("最高 30");
     expect(summary).toContain("平均 20");
+  });
+
+  it("摘要包含整体趋势", () => {
+    expect(sparklineSummary([10, 20, 30])).toContain("整体上升");
+    expect(sparklineSummary([30, 20, 10])).toContain("整体下降");
+    expect(sparklineSummary([20, 21, 20])).toContain("整体持平");
+  });
+});
+
+describe("speedTrend", () => {
+  it("比较窗口前后两半的均值", () => {
+    expect(speedTrend([1, 2, 30, 40])).toBe("上升");
+    expect(speedTrend([40, 30, 2, 1])).toBe("下降");
+    expect(speedTrend([10, 10, 10, 10])).toBe("持平");
+  });
+
+  it("采样不足或非有限值不误报趋势", () => {
+    expect(speedTrend([])).toBe("持平");
+    expect(speedTrend([10])).toBe("持平");
+    expect(speedTrend([10, Number.NaN, 10, Number.POSITIVE_INFINITY])).toBe("持平");
   });
 });
