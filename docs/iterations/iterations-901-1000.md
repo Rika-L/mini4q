@@ -38,5 +38,6 @@
 - [x] S938. 高度文案容忍缺失的高度定义：heightLabel 对 null/非对象或未知 kind 的 def.height 直接读 h.kind 抛 TypeError 中断零件库与详情面板渲染；统一按「自定义起伏」降级，补 1 项测试、lib 82 项、storage 18 项测试与 tsc 通过。
 - [x] S939. 求解器容忍损坏的端口定义：solveTrackLayoutTS 未校验自定义定义的 inlet/outlet，空端口抛 TypeError、非有限坐标/朝向污染布局；端口校验失败按不支持模块降级，补 1 项测试、jiangmen 1534 项测试与 tsc 通过。
 - [x] S940. 难点标注忽略非字符串文本：layoutLabels 未校验文本字段，损坏的非字符串文本让测宽回调抛 TypeError 并污染 fillText；非字符串标签跳过，补 1 项测试、组件与 render2d 308 项测试及 tsc 通过。
+- [x] S941. 动力学时间步忽略非有限值：stepDynamics 未校验 dt，NaN/±Infinity 让制动上限、速度积分与摩擦圆输出全部非有限；非有限步长按零时长处理，补 3 项测试、render3d 与 sim3d 392 项测试及 tsc 通过。
 - [x] S942. 采样时忽略非有限的固定横坡：samplePiece 把 NaN/Infinity 数值横坡当固定横坡写入采样点使 roll 非有限且与 exit 不一致；仅有限数值走固定路径、非法值交给 rollAt 降级，补 1 项测试、单文件 25 项、core+state 2347 项测试与 tsc 通过。
 - [x] S943. 尺寸文案容忍缺失的尺寸容器：sizeLabel 对 null/非对象的 def.size 直接解构抛 TypeError 中断零件库与详情面板渲染；统一按占位符降级，补 1 项测试、lib 83 项测试与 tsc 通过。
