@@ -1,3 +1,4 @@
+- [x] S808. 折线距离忽略非有限线段：distanceToSegment 遇非有限坐标产出 NaN，经 Math.min 传播污染整条折线距离，与 withinPolylineDistance 忽略坏段不一致；非有限点/端点返回 Infinity，补 2 项测试、core 2145 项测试与 tsc 通过。
 - [x] S807. 选区最高高度文案防御科学计数法：选区卡用原始 Math.round(maxHeight)，极大有限高度输出科学计数法；formatHeightMm 先钳到 ±1e15 再取整并用于多选卡片，补 1 项测试、editor 101 项测试与 tsc 通过。
 - [x] S806. 视觉场景取景边界防御溢出：损坏场景极大有限坐标使包围盒跨度溢出为 Infinity，VisualScene 直接用它算相机 span/far/位置导致相机非有限、预览失效；新增 safeVisualBounds 校验有限性与跨度、异常回退单位盒，补 2 项测试、render3d/sim3d 345 项测试与 tsc 通过。
 - [x] S805. 多选中的拱形模块保留柔和配色：buildTrackMesh 已按模块保留拱形柔和顶点色，但 TrackModel 只看主 selectedUid 就覆盖扁平蓝，多选时拱形柔和色丢失；新增 shouldFlattenSelectionColor 兼顾多选列表，补 2 项测试、render3d/sim3d 343 项测试与 tsc 通过。
