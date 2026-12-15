@@ -36,17 +36,22 @@ function planLayout(layout: TrackLayout): KLLayout {
 function hitPolygons(module: { boundaries: KLPoint[][] }): Point[][] {
   const edges = module.boundaries;
   if (edges.length < 2) return [];
-  const toCm = (p: KLPoint): Point => ({ x: p.x / CM_TO_UNITS, y: p.y / CM_TO_UNITS });
+  // 求解结果里的单个非有限顶点会让 pointInPolygon 拒绝整条多边形，使可见模块点不到；
+  // 这里先按有限坐标过滤，丢掉坏点后用剩余顶点保持可命中的轮廓。
+  const toCm = (points: KLPoint[]): Point[] => points.reduce<Point[]>((result, point) => {
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return result;
+    result.push({ x: point.x / CM_TO_UNITS, y: point.y / CM_TO_UNITS });
+    return result;
+  }, []);
   const polygons: Point[][] = [];
   for (let i = 0; i + 1 < edges.length; i++) {
     // 前一条边界正序 + 后一条边界逆序：一次分配、倒填逆序段，省去 map/reverse/spread 中间数组。
-    const left = edges[i]!;
-    const right = edges[i + 1]!;
+    const left = toCm(edges[i]!);
+    const right = toCm(edges[i + 1]!);
+    if (left.length + right.length < 3) continue;
     const polygon: Point[] = new Array(left.length + right.length);
-    for (let index = 0; index < left.length; index++) polygon[index] = toCm(left[index]!);
-    for (let index = 0; index < right.length; index++) {
-      polygon[left.length + index] = toCm(right[right.length - 1 - index]!);
-    }
+    for (let index = 0; index < left.length; index++) polygon[index] = left[index]!;
+    for (let index = 0; index < right.length; index++) polygon[left.length + index] = right[right.length - 1 - index]!;
     polygons.push(polygon);
   }
   return polygons;
