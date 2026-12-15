@@ -8,6 +8,15 @@ const center = (box: { rect: { x: number; y: number; w: number; h: number } }) =
 });
 
 describe("难点说明标签布局", () => {
+  it("跳过非有限目标或方向的标签", () => {
+    const boxes = layoutLabels([
+      { text: "合法", target: { x: 100, y: 100 }, outward: { x: 0, y: -1 } },
+      { text: "坏坐标", target: { x: Number.NaN, y: 100 }, outward: { x: 0, y: -1 } },
+      { text: "坏方向", target: { x: 100, y: 100 }, outward: { x: Number.POSITIVE_INFINITY, y: 0 } },
+    ], measure, []);
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0].text).toBe("合法");
+  });
   it("标签放在赛道外侧，引线起点在标签边上", () => {
     const [box] = layoutLabels([{ text: "坡头", target: { x: 300, y: 100 }, outward: { x: 0, y: -1 } }], measure, []);
     const c = center(box);

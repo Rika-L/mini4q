@@ -86,6 +86,9 @@ export function layoutLabels(
     const item = items[itemIndex]!;
     const target = item.target;
     const text = item.text;
+    // 非法坐标会让标签矩形与引线变成 NaN，进而在 SVG/Canvas 上画出不可见或异常图形。
+    if (!Number.isFinite(target.x) || !Number.isFinite(target.y)
+      || !Number.isFinite(item.outward.x) || !Number.isFinite(item.outward.y)) continue;
     let textWidth = measuredWidths.get(text);
     if (textWidth === undefined) {
       textWidth = measure(text);
