@@ -29,6 +29,19 @@ function rectangle(): Track {
 }
 
 describe("模块摆放", () => {
+  it("模块转角为 undefined/非有限值时按 0 处理，不污染布局朝向", () => {
+    for (const turn of [undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const track: Track = {
+        ...createTrack(),
+        pieces: [createPiece("start"), createPiece("straight-full", { turn })],
+      };
+      const row = buildLayout(track).pieces[1]!;
+      expect(row.entry.heading).toBe(0);
+      expect(row.exit.heading).toBe(0);
+      expect(row.samples.centerline.every((s) => Number.isFinite(s.heading))).toBe(true);
+    }
+  });
+
   it("矩形赛道可以闭合", () => {
     const layout = buildLayout(rectangle());
     expect(layout.closure.closed).toBe(true);

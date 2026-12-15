@@ -143,7 +143,8 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
     // 这里的 z 只是初值，稍后 propagateHeights 会按实际连接重算。
     const anchored: Pose = piece.free ? { ...pose, x: piece.free.x, y: piece.free.y, heading: piece.free.heading } : pose;
     // 顺旋、逆旋产生的附加转角作用在模块入口
-    const entry: Pose = { ...anchored, heading: anchored.heading + piece.turn };
+    const turn = Number.isFinite(piece.turn) ? piece.turn : 0;
+    const entry: Pose = { ...anchored, heading: anchored.heading + turn };
     // 与前一个模块的接缝：自由摆放后两者可能分开
     const previousExit = pieces[pieces.length - 1]?.exit;
     const joint = previousExit

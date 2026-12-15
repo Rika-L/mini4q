@@ -86,6 +86,17 @@ describe("removePiece", () => {
     expect(result.pieces[1].free).toBeDefined();
   });
 
+  it("被固定模块的转角为 undefined/非有限值时，落位朝向保持有限", () => {
+    for (const turn of [undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const track = build("straight-full", "straight-full", "straight-full");
+      track.pieces[2] = { ...track.pieces[2]!, turn } as typeof track.pieces[number];
+      const result = removePiece(track, track.pieces[1]!.uid, context);
+      const free = result.pieces[1]!.free!;
+      expect(Number.isFinite(free.heading)).toBe(true);
+      expect(buildLayout(result).pieces[1]!.entry.heading).toBeCloseTo(0, 6);
+    }
+  });
+
   it("删除后缺口两侧留有明显间隙", () => {
     const track = build("straight-full", "straight-full", "straight-full");
     const result = removePiece(track, track.pieces[1].uid, context);

@@ -118,7 +118,7 @@ export function removePiece(track: Track, uid: string, context: EditContext = {}
         free: {
           x: following.entry.x,
           y: following.entry.y,
-          heading: normalizeAngle(following.entry.heading - piece.turn),
+          heading: normalizeAngle(following.entry.heading - (Number.isFinite(piece.turn) ? piece.turn : 0)),
         },
       };
     }

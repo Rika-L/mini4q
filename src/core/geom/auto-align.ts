@@ -223,7 +223,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
       const free: FreePose = own.piece.free ?? {
         x: own.entry.x,
         y: own.entry.y,
-        heading: normalizeAngle(own.entry.heading - own.piece.turn),
+        heading: normalizeAngle(own.entry.heading - (Number.isFinite(own.piece.turn) ? own.piece.turn : 0)),
       };
       candidates.clear();
       const gx = Math.floor(a.x / cellSize);
