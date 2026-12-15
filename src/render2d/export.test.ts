@@ -56,6 +56,15 @@ describe("导出画布的内容区与说明区分段", () => {
     expect(image.captionHeight).toBe(0);
     expect(image.contentHeight).toBe(image.height - 120);
   });
+
+  it("非有限取景边界仍生成完整画布尺寸", () => {
+    const bad = { minX: Number.NaN, maxX: Number.NaN, minY: Number.POSITIVE_INFINITY, maxY: Number.NEGATIVE_INFINITY };
+    const image = imageLayout(bad, 1600, 60, true);
+    expect(Number.isFinite(image.width)).toBe(true);
+    expect(Number.isFinite(image.height)).toBe(true);
+    expect(Number.isFinite(image.contentHeight)).toBe(true);
+    expect(image.height).toBeGreaterThan(0);
+  });
 });
 
 describe("导出画布尺寸上限", () => {

@@ -83,12 +83,14 @@ function renderedBounds(layout: TrackLayout) {
 
 /** 导出画布的尺寸分段：赛道内容区 + 底部说明区 */
 export function imageLayout(bounds: { minX: number; maxX: number; minY: number; maxY: number }, width: number, padding: number, hasCaption: boolean) {
-  const w = Math.max(1, bounds.maxX - bounds.minX);
-  const h = Math.max(1, bounds.maxY - bounds.minY);
+  const finiteBounds = Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
+    && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
+  const w = finiteBounds ? Math.max(1, bounds.maxX - bounds.minX) : 1;
+  const h = finiteBounds ? Math.max(1, bounds.maxY - bounds.minY) : 1;
   const captionHeight = hasCaption ? CAPTION_HEIGHT : 0;
   const { width: safeWidth, padding: safePadding } = safeImageSize(width, padding);
   let contentW = Math.max(1, safeWidth - safePadding * 2);
-  let contentH = contentW * (h / w);
+  let contentH = finiteBounds ? contentW * (h / w) : contentW;
   // 内容区过高时，按比例缩小内容区（宽度也缩），总高不超过上限
   const maxContentH = MAX_IMAGE_HEIGHT - captionHeight - safePadding * 2;
   if (contentH > maxContentH) {
