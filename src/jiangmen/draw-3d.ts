@@ -161,7 +161,7 @@ function resolveAutoYaw(scene: KLVisualScene, points: KLPoint[], width: number, 
     }
   }
   const target = entry ?? new Map<string, number>();
-  target.set(key, yaw);
+  cacheAngleEntry(target, key, yaw);
   if (!entry) autoYawCache.set(scene, target);
   return yaw;
 }

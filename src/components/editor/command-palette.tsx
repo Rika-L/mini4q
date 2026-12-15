@@ -23,6 +23,20 @@ interface Command {
   run: () => void;
 }
 
+const ADD_PIECE_COMMANDS: Command[] = FIVE_LANE_PIECES.map((def: PieceDef) => {
+  const label = `添加 ${def.name}`;
+  const detail = `${categoryLabel(def.category)} · ${def.id}`;
+  const keywords = `${def.id} ${def.name}`;
+  return {
+    id: `add-${def.id}`,
+    label,
+    detail,
+    keywords,
+    searchText: `${label} ${detail} ${keywords}`.toLocaleLowerCase(),
+    run: () => useEditorStore.getState().addPiece(def.id),
+  };
+});
+
 export interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -112,14 +126,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
         { id: "rotate-ccw-90", label: "逆时针 90°", detail: "Shift+E", keywords: "rotate ccw 90", run: () => store.rotateSelected(90) },
       );
     }
-    const pieces: Command[] = FIVE_LANE_PIECES.map((def: PieceDef) => ({
-      id: `add-${def.id}`,
-      label: `添加 ${def.name}`,
-      detail: `${categoryLabel(def.category)} · ${def.id}`,
-      keywords: `${def.id} ${def.name}`,
-      run: () => useEditorStore.getState().addPiece(def.id),
-    }));
-    const all = [...actions, ...pieces];
+    const all = [...actions, ...ADD_PIECE_COMMANDS];
     for (const command of all) {
       command.searchText = `${command.label} ${command.detail} ${command.keywords ?? ""}`.toLocaleLowerCase();
     }
