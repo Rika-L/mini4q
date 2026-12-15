@@ -96,10 +96,13 @@ function fallbackPieceGeometry(piece: TrackLayout["pieces"][number]): PlanPieceG
   const bounds = { ...piece.bounds };
   const finiteBounds = Number.isFinite(bounds.minX) && Number.isFinite(bounds.minY)
     && Number.isFinite(bounds.maxX) && Number.isFinite(bounds.maxY);
-  const middle = piece.samples.centerline[Math.floor(piece.samples.centerline.length / 2)];
+  // 核心布局可能来自损坏/旧版数据；中心线容器非数组时按无采样处理，
+  // 锚点退回包围盒中心，避免读取 length/下标时抛错让难点标注整块渲染失败。
+  const centerline = piece?.samples?.centerline;
+  const middle = Array.isArray(centerline) ? centerline[Math.floor(centerline.length / 2)] : undefined;
   // 核心布局的中心线采样可能带 z/heading 等扩展字段；只接受几何分量均有限的点，
   // 否则退回包围盒中心，保证锚点落在有效 bounds 内。
-  const center = finiteBounds && finitePlanPoint(middle)
+  const center = finiteBounds && finitePlanPoint(middle) && middle
     ? { x: middle.x, y: middle.y }
     : finiteBounds
       ? { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 }

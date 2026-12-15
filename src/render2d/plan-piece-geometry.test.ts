@@ -49,4 +49,20 @@ describe("plan footprint 几何防御非有限坐标", () => {
     expect(entry.center.y).toBeGreaterThanOrEqual(entry.bounds.minY - 1e-6);
     expect(entry.center.y).toBeLessThanOrEqual(entry.bounds.maxY + 1e-6);
   });
+
+  it("核心布局的中心线容器损坏时回退到包围盒中心，不让标注渲染抛错", () => {
+    const piece = createPiece("rainbow-changer", { uid: "bad-centerline" });
+    const layout = buildLayout({ ...createTrack(), pieces: [piece] });
+    (layout.pieces[0]!.samples as unknown as { centerline: unknown }).centerline = null;
+    // 破坏 plan footprint 的中点，迫使 getPlanPieceGeometry 走核心布局回退分支。
+    const module = getPlanLayout(layout).modules[0]!;
+    module.centerline[Math.floor(module.centerline.length / 2)] = { x: Number.NaN, y: Number.NaN };
+
+    let entry: { center: { x: number; y: number }; bounds: { minX: number; maxX: number; minY: number; maxY: number } } | undefined;
+    expect(() => { entry = getPlanPieceGeometry(layout).get(piece.uid); }).not.toThrow();
+    expect(entry).toBeDefined();
+    for (const value of [entry!.center.x, entry!.center.y, entry!.bounds.minX, entry!.bounds.maxX, entry!.bounds.minY, entry!.bounds.maxY]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+  });
 });
