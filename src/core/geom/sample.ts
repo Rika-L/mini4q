@@ -429,7 +429,7 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     right[i] = edgePoint(p, normalCos, normalSin, -half, entry, sign, z, roll, heading, t, headingCos, headingSin);
   }
 
-  const surfaces = def.special === "rainbow" && def.path.kind === "arc"
+  const surfaces = def.special === "rainbow" && def.path.kind === "arc" && Number.isFinite(def.path.radius)
     ? sampleRainbowSurfaces(entry, flip, trackWidth, def.path.radius)
     : undefined;
 

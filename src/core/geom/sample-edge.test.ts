@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { advance, heightAt, pathPoint, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, entryZFromExit, originPose, splitLaneSurfaces } from "./sample";
-import type { HeightSpec } from "../model/types";
+import { advance, heightAt, pathPoint, pathTurn, reverseHeightAt, rollAt, rollDelta, sampleCount, samplePiece, entryZFromExit, originPose, splitLaneSurfaces } from "./sample";
+import type { HeightSpec, PieceDef } from "../model/types";
 import { getPieceDef } from "../catalog";
 
 describe("几何采样边界", () => {
@@ -204,5 +204,18 @@ describe("几何采样边界", () => {
     expect(result.x).toBeGreaterThan(0);
     expect(result.y).toBe(0);
     expect(result.heading).toBe(0);
+  });
+
+  it("彩虹零件弧形半径非法时不生成损坏的车道面", () => {
+    const base = getPieceDef("rainbow-changer")!;
+    for (const radius of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const def: PieceDef = { ...base, path: { kind: "arc", radius, angle: 180 } };
+      const samples = samplePiece(def, originPose(), false, 59);
+      expect(samples.surfaces).toBeUndefined();
+      for (const sample of samples.centerline) {
+        expect(Number.isFinite(sample.x)).toBe(true);
+        expect(Number.isFinite(sample.y)).toBe(true);
+      }
+    }
   });
 });
