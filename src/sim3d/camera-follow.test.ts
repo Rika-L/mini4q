@@ -130,6 +130,16 @@ describe("follow camera heading", () => {
     }
   });
 
+  it("非法传送阈值回退为默认值，不把正常转向误判为传送", () => {
+    for (const badThreshold of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      const state = { yaw: 0, ready: true };
+      const yaw = stepFollowCameraYaw(state, { yaw: 0.05 }, 1 / 60, { teleportThreshold: badThreshold });
+      // 默认阈值远大于 0.05，应平滑跟随而不是直接跳到 0.05。
+      expect(yaw).toBeGreaterThan(0);
+      expect(yaw).toBeLessThan(0.05);
+    }
+  });
+
   it("takes the shortest path across the -PI/+PI seam", () => {
     expect(angleDelta(Math.PI - 0.1, -Math.PI + 0.1)).toBeCloseTo(0.2, 6);
     const state = { yaw: Math.PI - 0.1, ready: true };
