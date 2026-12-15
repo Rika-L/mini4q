@@ -190,6 +190,9 @@ export class CollisionWorld {
    * bridge overhead and makes it fall off the side.
    */
   sampleGround(x: number, z: number, fromY: number, maxDistance = 3, preferredY?: number): { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null {
+    // 目标高度可能来自数值发散的引导状态；非有限值会让每个候选分数变成 NaN，
+    // 导致本可接触的路面被全部丢弃。退化为普通的“最近层”选择。
+    if (preferredY !== undefined && !Number.isFinite(preferredY)) preferredY = undefined;
     let best: { y: number; normal: Vec3; uid: string; laneIndex: number | null } | null = null;
     let bestScore = Infinity;
     const nearbyRoad = this.near(x, z, CELL_SIZE);
