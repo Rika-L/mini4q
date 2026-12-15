@@ -210,7 +210,7 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
       {eventCounts.wall + eventCounts.airborne + eventCounts.landing + eventCounts.offtrack > 0 && (
         <div className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] tabular-nums text-muted-foreground" aria-label="本次事件统计">
           {MARKER_LEGEND.map((item) => (
-            <span key={item.type}>{EVENT_LABEL[item.type]} {eventCounts[item.type]}</span>
+            <span key={item.type}>{item.label} {eventCounts[item.type]}</span>
           ))}
         </div>
       )}
