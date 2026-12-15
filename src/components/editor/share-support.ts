@@ -14,3 +14,11 @@ export function canShareFiles(
     return false;
   }
 }
+
+/**
+ * 系统分享失败后是否仍应下载文件作为兜底。
+ * 用户主动取消分享不能重复下载；其它失败仍需保证用户能保存图片。
+ */
+export function shouldDownloadAfterShareError(error: unknown): boolean {
+  return !(error instanceof DOMException && error.name === "AbortError");
+}

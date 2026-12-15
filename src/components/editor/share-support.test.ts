@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { canShareFiles } from "./share-support";
+import { canShareFiles, shouldDownloadAfterShareError } from "./share-support";
 
 const file = new File(["x"], "track.png", { type: "image/png" });
 
@@ -21,5 +21,17 @@ describe("canShareFiles", () => {
     const canShare = vi.fn(() => { throw new Error("WebView 不支持能力探测"); });
     expect(canShareFiles({ share, canShare }, file)).toBe(false);
     expect(canShare).toHaveBeenCalledOnce();
+  });
+});
+
+describe("shouldDownloadAfterShareError", () => {
+  it("用户取消分享时不重复下载", () => {
+    expect(shouldDownloadAfterShareError(new DOMException("cancelled", "AbortError"))).toBe(false);
+  });
+
+  it("其它分享失败仍需下载兜底", () => {
+    expect(shouldDownloadAfterShareError(new Error("share failed"))).toBe(true);
+    expect(shouldDownloadAfterShareError(new DOMException("invalid", "NotAllowedError"))).toBe(true);
+    expect(shouldDownloadAfterShareError("unknown failure")).toBe(true);
   });
 });

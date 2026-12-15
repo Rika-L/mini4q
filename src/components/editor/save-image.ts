@@ -7,7 +7,7 @@ import { safeFileName } from "@/lib/file-name";
 import { buildLayout } from "@/core/geom";
 import { downloadBlob } from "@/lib/download-data-url";
 import { imageCaption } from "./save-image-caption";
-import { canShareFiles } from "./share-support";
+import { canShareFiles, shouldDownloadAfterShareError } from "./share-support";
 
 /**
  * 保存图片：把当前 2D 画布导出为带水印的 PNG。
@@ -52,8 +52,8 @@ export async function saveTrackImage(track: Track, options: SaveImageOptions = {
       await navigator.share({ files: [file], title: track.name });
       return "shared";
     } catch (error) {
-      // 用户取消分享时不下载
-      if (error instanceof DOMException && error.name === "AbortError") return "shared";
+      // 用户取消分享时不下载；其它失败继续走下载兜底。
+      if (!shouldDownloadAfterShareError(error)) return "shared";
     }
   }
 
