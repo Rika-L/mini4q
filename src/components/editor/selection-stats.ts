@@ -49,8 +49,12 @@ export function computeSelectionStats(layout: TrackLayout, indices: readonly num
   let challenges = 0;
   let maxHeight = 0;
   let totalLap = 0;
+  // 选区与布局来自编辑器状态和持久化数据；损坏的容器不能让渲染期的统计抛 TypeError。
+  if (!Array.isArray(indices)) return { categories, challenges, maxHeight, totalLap };
+  const pieces = layout && Array.isArray(layout.pieces) ? layout.pieces : null;
+  if (!pieces) return { categories, challenges, maxHeight, totalLap };
   for (const index of indices) {
-    const piece = layout.pieces[index];
+    const piece = pieces[index];
     if (!piece?.def) continue;
     const category = categoryLabel(piece.def.category);
     categories.set(category, (categories.get(category) ?? 0) + 1);

@@ -35,6 +35,23 @@ describe("多选统计", () => {
     expect(Number.isFinite(result.totalLap)).toBe(true);
     expect(Number.isFinite(result.maxHeight)).toBe(true);
   });
+
+  it("损坏的选区下标或模块容器不抛错，不让多选卡片渲染中断", () => {
+    const target = layout();
+    for (const badIndices of [null, undefined, 42, { length: 2 }]) {
+      let result: ReturnType<typeof computeSelectionStats> | undefined;
+      expect(() => { result = computeSelectionStats(target, badIndices as never); }).not.toThrow();
+      expect(result).toBeDefined();
+      expect(result!.categories.size).toBe(0);
+      expect(result!.totalLap).toBe(0);
+    }
+    for (const badPieces of [null, undefined, 42]) {
+      let result: ReturnType<typeof computeSelectionStats> | undefined;
+      expect(() => { result = computeSelectionStats({ ...target, pieces: badPieces } as never, [0, 1]); }).not.toThrow();
+      expect(result).toBeDefined();
+      expect(result!.categories.size).toBe(0);
+    }
+  });
 });
 
 describe("pieceMaxHeight", () => {
