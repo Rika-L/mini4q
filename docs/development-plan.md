@@ -1,3 +1,7 @@
+- [x] S843. 角度差避免极大值相减溢出：angleDelta 先做 to-from，极大有限角相减溢出为 Infinity 使取模得 NaN 污染车身朝向与相机跟随；改为两端各自取模后再相减，补 1 项测试、sim3d 调用方 48 项测试与 tsc 通过。
+- [x] S842. 视觉几何忽略非数组面线容器：buildVisualGeometry/buildVisualHighlight 用 scene.faces||[]、scene.lines||[]，畸形类数组容器在下标访问时抛错；统一 Array.isArray 校验后忽略，补 1 项测试、visual-geometry 18 项测试与 tsc 通过。
+- [x] S841. 防护损坏的剖面采样点：heightAt 的 profile 分支直接取 samples.length，非数组/损坏采样抛 TypeError；非数组或不足两点按平坦路面处理，补 1 项测试、core 2156 项测试与 tsc 通过。
+- [x] S840. 自定义剖面采样容器损坏时安全降级：fallbackProfileHeight 直接读 height.samples.length 与下标，持久化/导入数据 samples 为 null/非数组时抛 TypeError 使零件库缩略图渲染失败；非数组按地面 0 降级，补 2 项测试、组件目录 193 项与 render2d 90 项测试及 tsc 通过。
 - [x] S839. 非法车道数安全返回 broken：solveTrackLayoutTS 在校验 laneCount 前就 new Array(laneCount)，NaN/负数/小数在分配阶段抛 RangeError 而非返回坏布局；校验通过后再分配车道数组，补 1 项测试、geometry 5 项测试与 tsc 通过。
 - [x] S838. 颜色解析容忍非字符串输入：hexToRgb 直接读 hex.length/charCodeAt，导入 JSON 的非字符串颜色会抛 TypeError；非字符串统一回退黑色，补 1 项测试、lib 72 项与 jiangmen 色板 9 项测试及 tsc 通过。
 - [x] S837. 安全跳过损坏分层 surface 元素：buildTrackFaces 校验分层采样时 surface 为 null 会解引用抛 TypeError；分层校验拒绝非对象 surface，补 1 项测试、render3d geometry 24 项测试与 tsc 通过。
