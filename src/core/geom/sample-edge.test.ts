@@ -35,6 +35,24 @@ describe("几何采样边界", () => {
     }
   });
 
+  it("splitLaneSurfaces 对损坏的采样容器返回空列表而不抛异常", () => {
+    const point = (x: number, y: number) => ({ x, y, z: 0, roll: 0, heading: 0, t: 0 });
+    const valid = { centerline: [point(0, 0)], left: [point(0, 1)], right: [point(0, -1)] };
+    const broken = [
+      null,
+      undefined,
+      42,
+      "bad",
+      { ...valid, centerline: null },
+      { ...valid, left: undefined },
+      { ...valid, right: "bad" },
+    ];
+    for (const samples of broken) {
+      expect(() => splitLaneSurfaces(samples as never, 59)).not.toThrow();
+      expect(splitLaneSurfaces(samples as never, 59)).toEqual([]);
+    }
+  });
+
   it("sampleCount 在极端长度下有限制", () => {
     expect(sampleCount(0)).toBe(8);
     expect(sampleCount(1)).toBe(8);

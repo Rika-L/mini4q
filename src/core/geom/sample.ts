@@ -555,6 +555,10 @@ export function splitLaneSurfaces(
   // 宽度或车道数非法（导入数据/默认参数缺失）会让车道比例变成 NaN、污染整块路面几何；
   // 没有合法路面可生成时返回空列表，由调用方按「无车道面」处理。
   if (!Number.isFinite(trackWidth) || trackWidth <= 0 || !Number.isInteger(laneCount) || laneCount < 1) return [];
+  // 采样容器可能来自损坏的布局缓存/导入数据；缺失或非法边线数组会在读取 length 时抛错。
+  // 与非法宽度一致按「无车道面」降级，由调用方复用其它几何。
+  if (!samples || typeof samples !== "object"
+    || !Array.isArray(samples.centerline) || !Array.isArray(samples.left) || !Array.isArray(samples.right)) return [];
   const laneWidth = trackWidth / laneCount;
   const gap = Number.isFinite(gapCm) ? Math.min(Math.max(0, gapCm), laneWidth * 0.2) : 0;
   const surfaces: LaneSurface[] = [];
