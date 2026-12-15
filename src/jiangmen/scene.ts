@@ -159,6 +159,22 @@ export function difficultyLabelModules(layout: any, defs: Record<string, any> = 
   return kept;
 }
 
+/** 网格必须两侧成对、点坐标有限，才不会在后续几何与颜色插值里生成 NaN 或抛错。 */
+function hasValidMeshPoints(mesh: Mesh): boolean {
+  if (!mesh || typeof mesh !== "object") return false;
+  const left = mesh.left;
+  const right = mesh.right;
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length < 2 || left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index++) {
+    const from = left[index];
+    const to = right[index];
+    if (!from || !to || typeof from !== "object" || typeof to !== "object") return false;
+    if (!Number.isFinite(from.x) || !Number.isFinite(from.y) || !Number.isFinite(from.z)) return false;
+    if (!Number.isFinite(to.x) || !Number.isFinite(to.y) || !Number.isFinite(to.z)) return false;
+  }
+  return true;
+}
+
 /** 把求解结果转成可绘制的场景数据 */
 export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, options: SceneOptions = {}): KLVisualScene {
   const moduleDefs = _catalog;
@@ -193,6 +209,9 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   for (let meshIndex = 0; meshIndex < visual.meshes.length; meshIndex++) {
     const mesh = visual.meshes[meshIndex]!;
     if (!drawn.has(mesh.moduleId)) continue;
+    // 导入赛道的网格点可能缺失或为畸形坐标；这类网格会在包围盒、墙面与
+    // 颜色插值等多处生成 NaN 或抛 TypeError，整条网格降级跳过以保住场景。
+    if (!hasValidMeshPoints(mesh)) continue;
     solidMeshes.push(mesh);
     const bucket = solidMeshesByModule.get(mesh.moduleId);
     if (bucket) bucket.push(mesh);
@@ -211,19 +230,25 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   const extents = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: 0, maxZ: 0 };
   let hasGeometryPoint = false;
   const includeExtentPoint = (point: Point) => {
+    // 网格点可能来自损坏的导入赛道；非对象或非有限坐标会让 Math.min/max
+    // 污染出 NaN 包围盒，甚至读 null.x 抛错中断整个场景构建。
+    if (!point || typeof point !== "object"
+      || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
     hasGeometryPoint = true;
     extents.minX = Math.min(extents.minX, point.x);
     extents.maxX = Math.max(extents.maxX, point.x);
     extents.minY = Math.min(extents.minY, point.y);
     extents.maxY = Math.max(extents.maxY, point.y);
-    const z = point.z || 0;
+    const z = Number.isFinite(point.z) ? point.z : 0;
     extents.minZ = Math.min(extents.minZ, z);
     extents.maxZ = Math.max(extents.maxZ, z);
   };
   for (let meshIndex = 0; meshIndex < solidMeshes.length; meshIndex++) {
     const mesh = solidMeshes[meshIndex]!;
-    for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) includeExtentPoint(mesh.left[pointIndex]!);
-    for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) includeExtentPoint(mesh.right[pointIndex]!);
+    const left = Array.isArray(mesh.left) ? mesh.left : [];
+    const right = Array.isArray(mesh.right) ? mesh.right : [];
+    for (let pointIndex = 0; pointIndex < left.length; pointIndex++) includeExtentPoint(left[pointIndex]!);
+    for (let pointIndex = 0; pointIndex < right.length; pointIndex++) includeExtentPoint(right[pointIndex]!);
   }
   if (!hasGeometryPoint) {
     includeExtentPoint({ x: -40, y: -40, z: 0 });

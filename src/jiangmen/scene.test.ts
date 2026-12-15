@@ -4,10 +4,29 @@ import { buildLayout } from "@/core/geom";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { buildPiecePreviewLayout } from "@/core/piece-preview";
 import { buildTrackLayout, buildTrackModules, buildVisualScene } from "./adapter";
+import { buildTrackVisualSceneTS } from "./scene";
 import { prepareVisualLayout } from "./visual-layout";
 import { heightColor } from "@/render2d/height-color";
 
 describe("赛道场景构建", () => {
+  it("损坏的网格点整条降级跳过，不中断场景构建", () => {
+    const coreLayout = buildLayout({
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("straight-full")],
+    });
+    const visual = buildVisualScene(coreLayout);
+    expect(visual.faces.length).toBeGreaterThan(0);
+
+    const broken = buildTrackLayout(buildLayout({
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("straight-full")],
+    }));
+    broken.meshes[0]!.left[1] = null as never;
+    const degraded = buildTrackVisualSceneTS(broken);
+    expect(() => buildTrackVisualSceneTS(broken)).not.toThrow();
+    expect(degraded.faces.length).toBeLessThan(visual.faces.length);
+  });
+
   it("prepareVisualLayout 对同一布局返回稳定结果，不同布局互不影响", () => {
     const layout = buildTrackLayout(buildLayout({ ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] }));
     const first = prepareVisualLayout(layout);
