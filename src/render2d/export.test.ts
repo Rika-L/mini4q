@@ -116,6 +116,12 @@ describe("导出画布尺寸上限", () => {
     const image = imageLayout(bounds, 4000, 1999.5, true);
     expect(image.height).toBeLessThanOrEqual(4000);
   });
+
+  it("请求 1px 宽度时仍保留水印与图注所需的画布宽度", () => {
+    const bounds = { minX: 0, maxX: 100, minY: 0, maxY: 50 };
+    const image = imageLayout(bounds, 1, 0, true);
+    expect(image.width).toBeGreaterThanOrEqual(200);
+  });
 });
 
 describe("导出图片底部说明文字的位置", () => {

@@ -37,10 +37,12 @@ const UI_FONT_FAMILY = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Pi
 const MAX_IMAGE_HEIGHT = 4000;
 /** 导出画布最大宽度：与非有限回退一样防止异常 width 生成超大画布撑爆内存。 */
 const MAX_IMAGE_WIDTH = 4000;
+/** 图注与水印并排时需要的最小画布宽度，避免极小导出请求生成必然重叠的文字区。 */
+export const MIN_IMAGE_WIDTH = 200;
 
 /** width/padding 统一钳制：imageLayout 与 fitCamera 必须拿到完全一致的尺寸口径。 */
 function safeImageSize(width: number, padding: number): { width: number; padding: number } {
-  const safeWidth = Number.isFinite(width) ? Math.max(1, Math.min(MAX_IMAGE_WIDTH, width)) : 1600;
+  const safeWidth = Number.isFinite(width) ? Math.max(MIN_IMAGE_WIDTH, Math.min(MAX_IMAGE_WIDTH, width)) : 1600;
   // 上下留白也计入总高度；再按高度上限留出一个像素内容区，避免总高度突破 MAX_IMAGE_HEIGHT。
   const maxPadding = Math.max(0, Math.min(safeWidth / 2 - 0.5, (MAX_IMAGE_HEIGHT - CAPTION_HEIGHT - 1) / 2));
   const safePadding = Number.isFinite(padding) ? Math.max(0, Math.min(padding, maxPadding)) : 0;
