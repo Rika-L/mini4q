@@ -18,4 +18,9 @@ describe("needsDiscardConfirmation", () => {
     expect(needsDiscardConfirmation(true, 2)).toBe(true);
     expect(needsDiscardConfirmation(true, 40)).toBe(true);
   });
+
+  it("载入当前已打开的赛道不会替换内容，即使有未保存编辑也不该提示丢弃", () => {
+    expect(needsDiscardConfirmation(true, 5, true)).toBe(false);
+    expect(needsDiscardConfirmation(true, 5, false)).toBe(true);
+  });
 });

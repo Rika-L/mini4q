@@ -6,6 +6,9 @@
  * 与快照引用不同也没有可丢失的内容，不打扰用户。只要还有模块，改名或
  * 修改单个模块都属于真实编辑，同样需要确认，不能按模块数量豁免。
  */
-export function needsDiscardConfirmation(dirty: boolean, pieceCount: number): boolean {
+export function needsDiscardConfirmation(dirty: boolean, pieceCount: number, sameTrack = false): boolean {
+  // 载入当前已打开的赛道是空操作（调用方会直接关闭抽屉，不清空撤销历史/选区），
+  // 不会丢弃任何编辑，因此无需打断用户确认。
+  if (sameTrack) return false;
   return dirty && pieceCount > 0;
 }
