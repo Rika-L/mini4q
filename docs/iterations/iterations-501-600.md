@@ -17,3 +17,4 @@
 - [x] S467. 统一网格步长口径：GRID_STEPS 在 editor-store 与 jiangmen-2d 各定义一份，改一处会静默漂移；提取到 core/model/grid 并新增 normalizeGridStep（非法值回退 10cm），editor-store 继续重导出保持兼容，63 项相关测试与 tsc 通过。
 - [x] S468. 导出图片说明防御非法统计：save-image 拼接 caption 时直接对统计值 toFixed，若布局统计出现 NaN/Infinity 会导出带 NaN 的图片说明；新增 imageCaption 纯函数（非法长度/尺寸回退 0）并接入，2 项测试与 tsc 通过。
 - [x] S469. 已保存赛道支持搜索：赛道多时在列表里逐条找很费劲；新增 filterSavedTracks 纯函数（名称子串、大小写不敏感、空查询返回原数组）并在已保存赛道抽屉加搜索框与无结果提示，3 项测试与 tsc 通过。
+- [x] S470. 图片说明截断改二分查找：renderTrackImage 对放不下的长说明逐字符调用 measureText，极长文本会做 O(n²) 次画布测量；新增 truncateToWidth 纯函数用二分查找最大可容纳长度，保持原有『至少留一字符+省略号』语义，14 项导出相关测试与 tsc 通过。

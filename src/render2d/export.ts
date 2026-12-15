@@ -6,6 +6,7 @@ import { getPlanLayout } from "./jiangmen-2d";
 import { fitCamera } from "./camera";
 import { drawTrack } from "./draw";
 import { DEFAULT_COLOR_MODE } from "./height-color";
+import { truncateToWidth } from "./truncate-text";
 
 /**
  * 把整条赛道画到一张离屏画布上，用于导出图片和生成缩略图。
@@ -159,13 +160,9 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
     ctx.fillStyle = "#0f172a";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    // 字号降到最小时仍放不下的极长文本，按像素宽度截断并加省略号
-    let text = options.caption;
-    if (ctx.measureText(text).width > captionMaxWidth) {
-      while (text.length > 1 && ctx.measureText(`${text}…`).width > captionMaxWidth) text = text.slice(0, -1);
-      text += "…";
-    }
-    ctx.fillText(text, safePadding, captionCenterY);
+      // 字号降到最小时仍放不下的极长文本，按像素宽度截断并加省略号（二分查找，避免逐字符测量）
+      const text = truncateToWidth(options.caption, captionMaxWidth, (value) => ctx.measureText(value).width);
+      ctx.fillText(text, safePadding, captionCenterY);
   }
 
   // 水印放在说明区右上角，与赛道本体和说明文字分离，避免贴边/重叠
