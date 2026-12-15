@@ -1,4 +1,5 @@
 ﻿- [x] S967. 内存仓储忽略损坏的赛道条目：MemoryTrackRepository.save 对 null/缺 id 赛道直接写入 Map 抛 TypeError 并污染列表；无效条目忽略，补 1 项测试、storage 22 项测试与 tsc 通过。
+- [x] S966. 出生点选择容忍畸形面容器：startPoseForLane 用 scene.faces ?? []，非数组容器索引访问抛 TypeError 并连带 VehicleSimulation 构造失败；改用 Array.isArray 按空列表处理，补 1 项测试、render3d 与 sim3d 402 项测试及 tsc 通过。
 - [x] S965. 编辑补丁忽略非有限的自由位姿：updatePiece/updatePieces 的 sanitizePatch 只校验 turn，畸形/非有限 free 补丁写入 NaN/Infinity；丢弃非法 free 并保留 null 清除语义，补 1 项测试、单文件 55 项、core+state 2354 项测试与 tsc 通过。
 - [x] S963. 迭代文件排序容忍溢出编号：sortIterationFiles 的超长编号前缀解析成 Infinity 使该文件永远沉底；非法数值回退起始编号 0，补 1 项测试、lib 85 项测试与 tsc 通过。
 - [x] S962. 碰撞世界容忍畸形面容器：CollisionWorld 构造用 scene.faces ?? []，非数组容器索引访问抛 TypeError；改用 Array.isArray 按空列表处理，补 1 项测试、render3d 与 sim3d 401 项测试及 tsc 通过。
