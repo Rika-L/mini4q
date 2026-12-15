@@ -1,6 +1,8 @@
 /** 速度曲线采样至少需要两个点才能连成线段。 */
 export const MIN_SPARKLINE_SAMPLES = 2;
 
+import { formatSample } from "./sample-format";
+
 /** toFixed 接受 0～100 位小数，非法位数回退到默认的 1 位（否则会抛 RangeError）。 */
 function safeToFixedDigits(digits: number): number {
   return Number.isInteger(digits) && digits >= 0 && digits <= 100 ? digits : 1;
@@ -79,8 +81,7 @@ export function formatAverageSpeed(distanceMeters: number, seconds: number, digi
 
 /** 固定小数位显示；非有限值回退到占位符，避免 HUD 上出现 NaN/Infinity 文本。 */
 export function formatMetric(value: number, digits: number, fallback = "—"): string {
-  if (!Number.isFinite(value)) return fallback;
-  return value.toFixed(safeToFixedDigits(digits));
+  return formatSample(value, safeToFixedDigits(digits), fallback);
 }
 
 /** 速度曲线窗口内的算术平均；只计入有限采样，空窗口返回 0。 */

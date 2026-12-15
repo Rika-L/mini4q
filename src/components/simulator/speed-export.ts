@@ -1,5 +1,6 @@
 import type { SpeedMarker } from "@/state/sim-freebody-store";
 import { safeFileName } from "@/lib/file-name";
+import { formatSample } from "./sample-format";
 
 /** 速度曲线导出文件名：带赛道名以避免多条赛道互相覆盖，统一走文件名安全清理。 */
 export function speedCsvFileName(trackName: string): string {
@@ -33,7 +34,7 @@ export function speedHistoryCsv(samples: number[], markers: SpeedMarker[]): stri
   }
   const lines = ["采样序号,车速(km/h),事件"];
   for (let index = 0; index < samples.length; index++) {
-    const speed = Number.isFinite(samples[index]) ? samples[index]!.toFixed(2) : "";
+    const speed = formatSample(samples[index]!, 2);
     const events = escapeCsvCell(eventsByIndex.get(index)?.join("|") ?? "");
     lines.push(`${index},${speed},${events}`);
   }
