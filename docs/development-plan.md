@@ -1,3 +1,6 @@
+- [x] S611. updatePieces 补丁忽略原型链属性：updatePiece 已过滤 for...in 的继承键，但批量 updatePieces 仍会把 Object.create 构造的补丁里的原型属性写进模块；补 hasOwnProperty 过滤与回归，36 项编辑测试通过。
+- [x] S612. 零件标签查找防御原型链键：categoryLabel/toneLabel 直接索引静态标签对象，非法类别为 __proto__/constructor 时会取到 Object.prototype 上的函数并渲染成乱码；加 hasOwnProperty 限定自有键并补回归，13 项格式测试通过。
+- [x] S613. 多选下标防御非法选区：selectedIndices 信任持久化数据里的 anchor/head/extra，非有限或小数下标会让整数循环落空或在 selectedUids 读到 undefined 抛错；统一钳制成合法整数并补回归，160 项状态测试通过。
 - [x] S610. 模拟器事件图例合一：freebody-controls 把颜色、中文标签、展示顺序拆成 MARKER_COLORS/MARKER_LEGEND 两张平行表，新增事件类型时易漏配导致无颜色或无中文；抽出 event-legend 单一数据源并补测试锁定覆盖 TRACKED_EVENT_TYPES，37 项模拟器测试与 tsc 通过。
 - [x] S609. 帧间隔上报数量防越界：reportFrames 信任外部传入的 count，超过 intervals 长度时 recentWindowStart 算出越界起点、summarize 绕回读到错误元素，均值与 fps 失真；先把 count 夹到数组实际长度再统计，补回归测试，14 项性能 store 测试与 tsc 通过。
 - [x] S608. 路面标注查找防御原型链键：roadPrintFaces/difficultyLabelText/scene/draw-2d 直接以 catalogId 索引 ROAD_PRINT_LABELS 普通对象，__proto__ 会取到 Object.prototype 并被当成有标注；加 hasOwnProperty 的 roadPrintLabelsFor 统一查找并补回归，14 项路面/渲染测试与 tsc 通过。
