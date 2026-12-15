@@ -13,6 +13,7 @@ import { CorridorGuide } from "./corridor";
 import { cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followPositionTimeConstant, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
 import { LANE_COUNT, type SimCameraMode, type VehicleState, type VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
+import { selectVehicleModelVisible } from "./vehicle-visibility";
 
 /** E2E 报告里的车道索引按 LaneCount 生成一次，避免每帧重建数组。 */
 const LANE_INDICES = Array.from({ length: LANE_COUNT }, (_, index) => index);
@@ -369,6 +370,7 @@ function CameraRig({ controls, center, span, resetKey, lane }: {
 
 function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; resetKey: number; lane: number; startUid?: string }) {
   const meshRef = useRef<THREE.Group>(null);
+  const modelVisible = useFreeBodySimStore(selectVehicleModelVisible);
   const vehicle = useMemo(() => new VehicleSimulation(scene, {}, CorridorGuide.buildFromStartFace(scene, startUid, lane)), [scene, lane, startUid]);
   const lastEmit = useRef(0);
 
@@ -475,7 +477,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
   });
 
   return (
-    <group ref={meshRef} visible={useFreeBodySimStore.getState().cameraMode !== "onboard"}>
+    <group ref={meshRef} visible={modelVisible}>
       <MiniCarModel />
     </group>
   );
