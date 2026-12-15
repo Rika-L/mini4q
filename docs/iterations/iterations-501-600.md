@@ -1,3 +1,4 @@
+- [x] S525. 多选辅助 uid 防御非法选区端点：选区 anchor/head 为小数、越界或非有限值时，连续区间循环会读到 pieces 之外的 undefined 并在取 uid 时抛错；现在端点统一向下取整并钳到合法范围，4 项选区测试与 tsc 通过。
 - [x] S524. Canvas 滚轮非法 delta 防御：deltaY 为 NaN/无穷时缩放倍率变 NaN，clampCanvasZoom 回退到最小缩放导致视角突然跳远；新增 wheelZoomFactor 非法值返回 1（不缩放）并统一限幅，8 项视角测试与 tsc 通过。
 - [x] S523. 零件库筛选逻辑提取为纯函数：分组与搜索内联在组件中难以覆盖，且只匹配名称/id/高度；抽出 pieceSearchIndex 与 groupPiecesByCategory 并加入类别/家族关键词匹配，3 项筛选测试与 tsc 通过。
 - [x] S522. Windows 保留文件名防御点前空格：Windows 会忽略扩展名前的空格，"CON .txt" 仍指向保留设备 CON；现在保留名检测时先剔除点前空格，检测命中仍给原文件名加下划线，11 项文件名测试与 tsc 通过。

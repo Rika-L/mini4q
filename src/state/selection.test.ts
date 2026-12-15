@@ -16,4 +16,10 @@ describe("extraSelectedUids", () => {
     const selection = { anchor: 0, head: 0, extra: [2, Number.NaN, 1.5, Number.POSITIVE_INFINITY] };
     expect(extraSelectedUids(selection as never, pieces, "a")).toEqual(["c"]);
   });
+
+  it("连续区间端点非法或越界时钳制到模块范围，不读取空项", () => {
+    expect(extraSelectedUids({ anchor: -50, head: 2.8 }, pieces, null)).toEqual(["a", "b", "c"]);
+    expect(extraSelectedUids({ anchor: 1.2, head: 99 }, pieces, null)).toEqual(["b", "c", "d"]);
+    expect(extraSelectedUids({ anchor: Number.NaN, head: Number.POSITIVE_INFINITY, extra: [2] }, pieces, "a")).toEqual(["c"]);
+  });
 });
