@@ -147,6 +147,14 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
     if (open) requestAnimationFrame(() => inputRef.current?.focus());
   }, [open]);
 
+  // 通过 Ctrl/⌘+K 或工具栏按钮再次打开时，父组件直接改 open，不走 Dialog 的 onOpenChange。
+  // 这里同步清空上次的搜索词与高亮，避免重新打开还停留在旧结果。
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    setActive(0);
+  }, [open]);
+
   useEffect(() => {
     if (importRequest > 0) fileInputRef.current?.click();
   }, [importRequest]);
