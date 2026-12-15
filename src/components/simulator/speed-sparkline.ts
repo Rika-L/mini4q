@@ -131,19 +131,24 @@ export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
   let firstCount = 0;
   let secondSum = 0;
   let secondCount = 0;
+  // 极大采样会让任一半求和溢出：同时维护增量均值，溢出时用它比较趋势。
+  let firstAverage = 0;
+  let secondAverage = 0;
   for (let index = 0; index < samples.length; index++) {
     const value = samples[index]!;
     if (!Number.isFinite(value)) continue;
     if (index < middle) {
       firstSum += value;
       firstCount++;
+      firstAverage = firstAverage * ((firstCount - 1) / firstCount) + value / firstCount;
     } else {
       secondSum += value;
       secondCount++;
+      secondAverage = secondAverage * ((secondCount - 1) / secondCount) + value / secondCount;
     }
   }
-  const firstAverage = firstCount > 0 ? firstSum / firstCount : 0;
-  const secondAverage = secondCount > 0 ? secondSum / secondCount : 0;
+  if (Number.isFinite(firstSum)) firstAverage = firstCount > 0 ? firstSum / firstCount : 0;
+  if (Number.isFinite(secondSum)) secondAverage = secondCount > 0 ? secondSum / secondCount : 0;
   const delta = secondAverage - firstAverage;
   if (delta > 1) return "上升";
   if (delta < -1) return "下降";

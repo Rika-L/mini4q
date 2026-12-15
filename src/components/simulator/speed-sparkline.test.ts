@@ -228,4 +228,12 @@ describe("speedTrend", () => {
     // 前半全是非法值视为 0，后半接近 0 仍持平
     expect(speedTrend([Number.NaN, Number.NaN, 0.5])).toBe("持平");
   });
+
+  it("极大采样让半窗求和溢出时趋势仍按真实均值判断", () => {
+    const max = Number.MAX_VALUE;
+    // 前半 [MAX, MAX]，后半 [0.9MAX, 0.9MAX]：两段求和均溢出为 Infinity，
+    // 但真实均值后半更小，应判为下降而不是 NaN 导致的持平。
+    expect(speedTrend([max, max, max * 0.9, max * 0.9])).toBe("下降");
+    expect(speedTrend([max * 0.9, max * 0.9, max, max])).toBe("上升");
+  });
 });
