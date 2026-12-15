@@ -136,6 +136,34 @@ describe("withinPolylineDistance", () => {
     }
   });
 
+  it("non-finite coordinates produce infinity distances and never look nearby", () => {
+    const point: Point = { x: 5, y: 5 };
+    const bad: Point = { x: Number.NaN, y: 5 };
+    const segmentCases: Array<[Point, Point, Point]> = [
+      [{ x: Number.NaN, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 0 }],
+      [point, bad, { x: 10, y: 0 }],
+      [point, { x: 0, y: 0 }, { x: 10, y: Number.POSITIVE_INFINITY }],
+    ];
+    for (const args of segmentCases) {
+      expect(distanceToSegment(...args)).toBe(Infinity);
+    }
+
+    const broken = [
+      { x: 0, y: 0 },
+      bad,
+      { x: 10, y: 10 },
+    ];
+    expect(distanceToPolyline(point, broken)).toBe(Infinity);
+    expect(withinPolylineDistance(point, broken, 100)).toBe(false);
+
+    const partlyBroken = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      bad,
+    ];
+    expect(distanceToPolyline({ x: 5, y: 2 }, partlyBroken)).toBe(2);
+  });
+
   it("折线含非有限坐标时返回 false 而不污染距离判定", () => {
     const broken: Point[] = [
       { x: 0, y: 0 },

@@ -34,6 +34,13 @@ function projectOnSegment(p: Point, a: Point, b: Point, out: { x: number; y: num
 }
 
 export function distanceToSegment(p: Point, a: Point, b: Point): number {
+  // 导入数据或非法定向可能把端点写成 NaN/Infinity。与其它几何距离保持一致，
+  // 无法可靠计算时返回无穷远，避免 NaN 进入 Math.min 后污染整条折线的距离。
+  if (
+    !Number.isFinite(p.x) || !Number.isFinite(p.y) ||
+    !Number.isFinite(a.x) || !Number.isFinite(a.y) ||
+    !Number.isFinite(b.x) || !Number.isFinite(b.y)
+  ) return Infinity;
   const closest = { x: 0, y: 0 };
   projectOnSegment(p, a, b, closest);
   return Math.hypot(p.x - closest.x, p.y - closest.y);
