@@ -32,6 +32,7 @@ describe("speed sparkline helpers", () => {
   it("uses a finite zero step for empty or single-sample windows", () => {
     expect(sparklineScale([], 320).step).toBe(0);
     expect(sparklineScale([42], 320).step).toBe(0);
+    expect(sparklineScale([], 320).maxIndex).toBe(0);
   });
 
   it("非有限或负宽度不会产生 NaN/负的横向步进", () => {

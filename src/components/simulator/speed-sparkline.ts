@@ -13,7 +13,7 @@ export function sparklineScale(samples: number[], width: number): { max: number;
   const divisor = samples.length - 1;
   const finiteWidth = Number.isFinite(width) ? Math.max(0, width) : 0;
   const step = divisor > 0 ? finiteWidth / divisor : 0;
-  return { max, step, maxIndex: samples.length - 1 };
+  return { max, step, maxIndex: Math.max(0, samples.length - 1) };
 }
 
 /** 单个采样点在 viewBox 内的坐标。 */
