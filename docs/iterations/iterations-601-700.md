@@ -1,3 +1,4 @@
+- [x] S667. 布局外接框忽略非有限边界：computeStats 合并模块 bounds 时信任边界值，几何非法模块的 NaN/Infinity 会污染整体 bounds 与占地尺寸；跳过非法边界并保留其余有效模块范围，补 4 项布局统计测试与 tsc 通过。
 - [x] S666. 面类型层级查找防御原型链键：visual-geometry 直接用面类型索引 FACE_TYPE_ORDER，导入场景里 constructor/__proto__/toString 会取到 Object.prototype 继承值、打乱层级与配色；改为自有属性查找并回退未知类型层级，补 60 项 3D 测试与 tsc 通过。
 - [x] S665. 空采样曲线索引回退 0：sparklineScale 在空采样时返回 maxIndex=-1，下游按该值定位标记或摘要会得到非法下标；空窗口钳到 0 并与横向步进口径一致，补 29 项曲线测试与 tsc 通过。
 - [x] S664. 选区入口出口高度文案防御非有限值：selection-info 直接渲染 entry.z/exit.z，NaN/Infinity 会显示「NaN mm」等文案；抽出 formatHeightMm 统一四舍五入并回退 0，与最高高度口径一致，补 7 项选择统计测试与 tsc 通过。
