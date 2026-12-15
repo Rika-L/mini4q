@@ -34,6 +34,7 @@
 - [x] S1014. 落件入口容忍缺失的落点与选项：addPieceAt 对 null/原始值 point/options 读 x/heading 抛 TypeError；非法落点取消落件、非对象选项回退空，补 1 项测试、core+state 2368 项测试与 tsc 通过。
 - [x] S1013. 拖放提示容忍损坏的模块容器：损坏的 track.pieces 让 dragover 在 findIndex/length 处抛 TypeError；非法容器按空列表处理，补 1 项测试、组件与 render2d 329 项测试及 tsc 通过。
 - [x] S1015. 赛道面构建容忍畸形布局：buildTrackFaces 把 null/基本类型 TrackLayout 作 WeakMap 键抛 TypeError 中断预览；非对象回退共享空面集合，补 1 项测试、render3d 与 sim3d 425 项测试及 tsc 通过。
+- [x] S1018. 新建赛道容忍非法轨数配置：createTrack 把 0/4/6/NaN/字符串轨数原样交给严格 schema 抛 ZodError；仅接受 3/5 否则回退默认五轨，补 1 项测试、core+state 2369 项测试与 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。

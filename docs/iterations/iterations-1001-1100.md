@@ -14,4 +14,5 @@
 - [x] S1014. 落件入口容忍缺失的落点与选项：addPieceAt 对 null/原始值 point/options 读 x/heading 抛 TypeError；非法落点取消落件、非对象选项回退空，补 1 项测试、core+state 2368 项测试与 tsc 通过。
 - [x] S1013. 拖放提示容忍损坏的模块容器：损坏的 track.pieces 让 dragover 在 findIndex/length 处抛 TypeError；非法容器按空列表处理，补 1 项测试、组件与 render2d 329 项测试及 tsc 通过。
 - [x] S1015. 赛道面构建容忍畸形布局：buildTrackFaces 把 null/基本类型 TrackLayout 作 WeakMap 键抛 TypeError 中断预览；非对象回退共享空面集合，补 1 项测试、render3d 与 sim3d 425 项测试及 tsc 通过。
+- [x] S1018. 新建赛道容忍非法轨数配置：createTrack 把 0/4/6/NaN/字符串轨数原样交给严格 schema 抛 ZodError；仅接受 3/5 否则回退默认五轨，补 1 项测试、core+state 2369 项测试与 tsc 通过。
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。
