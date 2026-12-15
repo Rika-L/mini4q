@@ -1,3 +1,4 @@
+- [x] S803. 事件日志极大时间保持定点格式：formatRecentEvents 用原始 toFixed(1)，极大有限时间输出科学计数法破坏日志文案；新增 formatEventTime 钳到定点可靠范围并规避负值，补 1 项测试、simulator 64 项测试与 tsc 通过。
 - [x] S802. 视觉场景容忍缺失标注数组：VisualScene 直接展开 scene.labels/difficultyLabels，损坏场景缺数组时渲染期抛错使 3D 预览失败；新增 collectSceneLabels 校验两数组、缺失按空列表，补 2 项测试、render3d/sim3d 341 项测试与 tsc 通过。
 - [x] S801. 入口高度溢出时跳过落差校验：checkDrops 已拒绝非有限落差，但极大有限落差累加会把 entry.z 溢出为 Infinity、产生「-Infinity mm」误导文案；当前零件入口高度非有限时跳过落差校验，补 1 项测试、core 2143 项测试与 tsc 通过。
 - [x] S800. 导出取景忽略损坏的核心包围盒：renderedBounds 把 layout.stats.bounds 与渲染足迹取并集时未校验核心值，NaN/Infinity 污染并集使 fitCamera 退化、导出取景失败；核心包围盒非有限时仅用有限足迹、两者皆坏回退零盒，补 1 项测试、render2d 87 项测试与 tsc 通过。
