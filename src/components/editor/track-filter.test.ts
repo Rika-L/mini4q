@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import type { SavedTrackMeta } from "@/storage/repository";
+import { filterSavedTracks } from "./track-filter";
+
+const items: SavedTrackMeta[] = [
+  { id: "1", name: "霓虹回廊", updatedAt: "2026-01-01T00:00:00Z" },
+  { id: "2", name: "星轨 Speedway", updatedAt: "2026-01-02T00:00:00Z" },
+  { id: "3", name: "沙漠赛道", updatedAt: "2026-01-03T00:00:00Z" },
+];
+
+describe("filterSavedTracks", () => {
+  it("空查询返回原数组", () => {
+    expect(filterSavedTracks(items, "  ")).toBe(items);
+  });
+
+  it("按名称子串匹配且大小写不敏感", () => {
+    expect(filterSavedTracks(items, "speedway").map((item) => item.id)).toEqual(["2"]);
+    expect(filterSavedTracks(items, "SPEED").map((item) => item.id)).toEqual(["2"]);
+  });
+
+  it("中文名称匹配，无结果返回空数组", () => {
+    expect(filterSavedTracks(items, "赛道").map((item) => item.id)).toEqual(["3"]);
+    expect(filterSavedTracks(items, "不存在")).toEqual([]);
+  });
+});
