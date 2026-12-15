@@ -239,7 +239,6 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
   // 二维嵌套 Map：按整数格坐标分桶，不用字符串键，避免每个端口 9 次邻域查询各分配一个字符串；
   // 整数直接作键不存在编码碰撞问题（不同于把两维压进一个 number）。
   const buckets = new Map<number, Map<number, number[]>>();
-  const bucketAt = (gx: number, gy: number): number[] | undefined => buckets.get(gx)?.get(gy);
   for (let id = 0; id < ports.length; id++) {
     const port = ports[id]!;
     const gx = Math.floor(port.x / PORT_JOIN_DISTANCE);
@@ -261,8 +260,10 @@ function buildPortGraph(pieces: PieceLayout[]): PortGraph {
     const gx = Math.floor(a.x / PORT_JOIN_DISTANCE);
     const gy = Math.floor(a.y / PORT_JOIN_DISTANCE);
     for (let dx = -1; dx <= 1; dx++) {
+      const bucketColumn = buckets.get(gx + dx);
+      if (!bucketColumn) continue;
       for (let dy = -1; dy <= 1; dy++) {
-        const bucket = bucketAt(gx + dx, gy + dy);
+        const bucket = bucketColumn.get(gy + dy);
         if (!bucket) continue;
         for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
           const j = bucket[bucketIndex]!;
@@ -512,7 +513,6 @@ export function isPortConnected(pieces: PieceLayout[], index: number, end: "entr
 export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
   const connected = new Set<number>();
   const buckets = new Map<number, Map<number, Array<{ index: number; pose: Pose }>>>();
-  const bucketAt = (gx: number, gy: number): Array<{ index: number; pose: Pose }> | undefined => buckets.get(gx)?.get(gy);
   const addPort = (gx: number, gy: number, entry: { index: number; pose: Pose }) => {
     let column = buckets.get(gx);
     if (!column) {
@@ -543,8 +543,10 @@ export function connectedEntryIndices(pieces: PieceLayout[]): Set<number> {
     const gy = Math.floor(entry.y / PORT_JOIN_DISTANCE);
     let found = false;
     for (let dx = -1; dx <= 1 && !found; dx++) {
+      const bucketColumn = buckets.get(gx + dx);
+      if (!bucketColumn) continue;
       for (let dy = -1; dy <= 1 && !found; dy++) {
-        const bucket = bucketAt(gx + dx, gy + dy);
+        const bucket = bucketColumn.get(gy + dy);
         if (!bucket) continue;
         for (let portIndex = 0; portIndex < bucket.length; portIndex++) {
           const port = bucket[portIndex]!;
