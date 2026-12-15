@@ -53,4 +53,23 @@ describe("3D 多选高亮", () => {
     // 多选的高亮缓冲应更大（包含两个模块的路面）
     expect(multi.selected!.positions.length).toBeGreaterThan(single.selected!.positions.length);
   });
+
+  it("同时选中拱形与普通模块时普通模块保留自己的高亮色", () => {
+    const layout = buildLayout(BUILTIN_TRACKS[0]!);
+    const faces = buildTrackFaces(layout, "height");
+    const archUid = [...faces.archUids][0]!;
+    const normalUid = layout.pieces.find((piece) => !faces.archUids.has(piece.piece.uid))!.piece.uid;
+
+    const colorSet = (buffer: { colors: Float32Array }): Set<string> => {
+      const colors = new Set<string>();
+      for (let index = 0; index < buffer.colors.length; index += 3) {
+        colors.add(`${buffer.colors[index]!.toFixed(4)},${buffer.colors[index + 1]!.toFixed(4)},${buffer.colors[index + 2]!.toFixed(4)}`);
+      }
+      return colors;
+    };
+
+    const normalOnly = colorSet(buildTrackMesh(faces, null, [normalUid]).selected!);
+    const mixed = colorSet(buildTrackMesh(faces, null, [archUid, normalUid]).selected!);
+    for (const color of normalOnly) expect(mixed.has(color), `mixed selection lost ${color}`).toBe(true);
+  });
 });
