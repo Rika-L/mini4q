@@ -87,6 +87,17 @@ describe("自由摆放", () => {
 describe("吸附", () => {
   const layout = buildLayout(track({ id: "start" }, { id: "straight-full" }));
 
+  it("非有限网格间距退化为不吸附网格，不产生 NaN 位姿", () => {
+    const input = { index: 1, turn: 0, entry: { x: 237, y: 113, heading: 0, z: 0, roll: 0 }, exit: { x: 357, y: 113, heading: 0, z: 0, roll: 0 } };
+    for (const grid of [Number.NaN, Number.POSITIVE_INFINITY, 0, -5]) {
+      const pose = snapFreePose(layout, input, grid).pose;
+      expect(Number.isFinite(pose.x)).toBe(true);
+      expect(Number.isFinite(pose.y)).toBe(true);
+      expect(pose.x).toBe(237);
+      expect(pose.y).toBe(113);
+    }
+  });
+
   it("跨网格边界的近邻端口仍然给出吸附提示", () => {
     // 起点出口在 (60, 0)，把入口放在 x=60+17.5：落在另一个网格桶，
     // 但仍在 18cm 提示范围内，空间哈希必须检查相邻桶才不会漏掉提示。

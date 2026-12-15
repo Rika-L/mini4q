@@ -9,3 +9,4 @@
 - [x] S459. 模拟器分段清统计：重置车辆会一并清掉峰值与事件，无法在保留当前位姿/时长的情况下对比下一段调参；新增 clearStats 只清峰值、事件计数与速度曲线，保留车辆位姿与时长，并在控制栏加「清统计」按钮，22 项 store 测试与 tsc 通过。
 - [x] S460. HUD 数值格式化防御非有限值：控制栏直接用 toFixed，物理状态一旦出现 NaN/Infinity 就会在面板显示 NaN 文本；新增 formatMetric（固定小数位、非法值回退占位符）并统一套用时间/车速/里程/坐标/峰值显示，10 项 sparkline 测试与 tsc 通过。
 - [x] S461. 复制回退清理临时节点：copyText 的兼容路径在 try 之外调用 textarea.select()，若它抛错，临时节点会永久留在 DOM 且原焦点不恢复；现在 select 与 execCommand 一并放进 try/finally 清理，4 项复制测试通过。
+- [x] S462. 自由吸附防御非法网格间距：snapFreePose 对 NaN/Infinity/负数 grid 会用 Math.round(value/grid)*grid 算出 NaN 位姿并破坏布局；现在非法间距退化为不吸附网格（保留原始坐标），新增回归，17 项吸附测试通过。
