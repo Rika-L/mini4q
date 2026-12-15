@@ -88,6 +88,11 @@ describe("averageSpeedKmh", () => {
     expect(averageSpeedKmh(Number.NaN, 10)).toBe(0);
     expect(averageSpeedKmh(10, Number.POSITIVE_INFINITY)).toBe(0);
   });
+
+  it("有限输入换算溢出时返回 0，不显示无穷速度", () => {
+    expect(averageSpeedKmh(Number.MAX_VALUE, 1e-300)).toBe(0);
+    expect(formatAverageSpeed(Number.MAX_VALUE, 1e-300)).toBe("0.0");
+  });
 });
 
 describe("formatMetric", () => {

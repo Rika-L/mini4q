@@ -76,7 +76,9 @@ export function peakSpeed(samples: number[]): number {
 export function averageSpeedKmh(distanceMeters: number, seconds: number): number {
   if (!Number.isFinite(distanceMeters) || !Number.isFinite(seconds)) return 0;
   if (distanceMeters < 0 || seconds <= 0) return 0;
-  return (distanceMeters / seconds) * 3.6;
+  const speed = (distanceMeters / seconds) * 3.6;
+  // 距离/时长本身有限也可能在换算时溢出；无穷速度不是有效遥测，按 0 处理。
+  return Number.isFinite(speed) ? speed : 0;
 }
 
 /** HUD 均速显示：无有效里程/时长时按 0 显示，避免刚进入模拟器就出现破折号。 */
