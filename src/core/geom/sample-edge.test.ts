@@ -39,6 +39,15 @@ describe("几何采样边界", () => {
     expect(rollAt(roll, 0.5, true)).toBe(15);
   });
 
+  it("横坡数值非有限时按水平处理，不产生 NaN/Infinity 几何", () => {
+    for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(rollAt(invalid, 0.5)).toBe(0);
+      expect(rollDelta(invalid)).toBe(0);
+      expect(rollAt({ from: invalid, to: 30 }, 0.5)).toBe(0);
+      expect(rollDelta({ from: 0, to: invalid })).toBe(0);
+    }
+  });
+
   it("heightAt 各类型在端点", () => {
     expect(heightAt({ kind: "flat" }, 0.5, 0)).toBe(0);
     expect(heightAt({ kind: "slope", rise: 100 }, 1, 0)).toBe(100);

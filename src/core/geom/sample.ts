@@ -294,13 +294,19 @@ export function reverseHeightAt(height: HeightSpec, t: number, entryZ: number): 
 /** 横坡角在比例 t 处的值（度）；reverse 表示从出口向入口采样 */
 export function rollAt(roll: RollSpec | undefined, t: number, reverse = false): number {
   if (roll === undefined) return 0;
+  if (typeof roll === "number") return Number.isFinite(roll) ? roll : 0;
+  // 渐变横坡的端点若被导入数据污染为 NaN/Infinity，插值会把整条赛道的横坡带成非法值；
+  // 无法可靠的插值时按水平路面处理。
+  if (!Number.isFinite(roll.from) || !Number.isFinite(roll.to)) return 0;
   const u = reverse ? 1 - t : t;
-  return typeof roll === "number" ? roll : roll.from + (roll.to - roll.from) * u;
+  return roll.from + (roll.to - roll.from) * u;
 }
 
 /** 渐变横坡在出口处累计的翻滚角；固定横坡不累计 */
 export function rollDelta(roll: RollSpec | undefined, reverse = false): number {
-  if (!roll || typeof roll === "number") return 0;
+  // 固定横坡不累计；数值是否有限对累计量无影响，非法值一律按 0 处理。
+  if (typeof roll === "number" || !roll) return 0;
+  if (!Number.isFinite(roll.from) || !Number.isFinite(roll.to)) return 0;
   return reverse ? roll.from - roll.to : roll.to - roll.from;
 }
 
