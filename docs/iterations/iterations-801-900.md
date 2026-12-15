@@ -1,3 +1,4 @@
 - [x] S781. 桥形模块边缘采样缺失时跳过支柱：生成拱/起伏/龙背支柱时直接取 whole.left/right/centerline[mid]，导入数据中边缘采样短于中线会越界抛错使整条赛道几何构建失败；读取前校验三处采样均存在、缺失则跳过支柱，补 1 项测试、render3d/sim3d 330 项测试与 tsc 通过。
 - [x] S782. 内置赛道非字符串名称可安全复制：copyBuiltinTrack 把 track.name 直接传给 truncateName，损坏模板的非字符串名在 schema 校验前抛 text.slice TypeError；非字符串名回退空基名生成合法副本名，补 1 项测试、core 2137 项测试与 tsc 通过。
 - [x] S783. 空字符串 moduleId 也生成选中高亮：buildVisualHighlight 用真值判断收集 uid 与匹配 moduleId，空字符串是合法 uid 使其选中后无法生成高亮；改用 typeof === "string" 判断保留空串，补 1 项测试、render3d/sim3d 331 项测试与 tsc 通过。
+- [x] S784. 命令面板鼠标高亮跳过禁用项：禁用命令仍响应移入成为高亮项，回车执行被 run 静默拒绝形成「高亮却无反应」；新增 hoverEnabledIndex 仅移入可用项更新高亮，补 5 项测试、editor 97 项测试与 tsc 通过。
