@@ -75,6 +75,9 @@
 - [x] S1056. 单采样事件也显示在速度曲线：SpeedSparkline 要求至少两个有限采样才渲染 SVG，单个有效采样上的事件圆点也被隐藏；无有效采样才显示占位，有一个即可绘制路径和标记，补 1 项测试、组件 228 项测试与 tsc 通过。
 - [x] S1057. 自动对齐修复数量按最终赛道统计：autoAlignTrack 把中途尝试的写入累计进 count，UI 会报比实际更多的修复处数；改为比较输入与最终赛道逐模块统计，补 1 项测试、core+state 2381 项测试与 tsc 通过。
 - [x] S1058. 排序面时跳过非法顶点：sortFaces 计算平均深度跳过非有限顶点却仍除以总顶点数，使畸形面深度偏向相机、绘制顺序错误；改为除以实际参与求和的有限顶点数，补 1 项测试、render3d 与 sim3d 442 项测试及 tsc 通过。
+- [x] S1059. 高度图例边界刻度保持在色带内：0 刻度以中线定位使上半截落在色带外、900+ 封顶值又单独 top 对齐；新增 tickPosition 统一边界/内部/封顶定位并钳制非法高度，补 1 文件测试、组件 232 项测试与 tsc 通过。
+- [x] S1060. 反接支持更多高度剖面：toggleReverseSelected 只认 profile/slope，拱形与断崖这些几何上可反接的模块被忽略；改为允许所有已定义且非 flat 的高度类型，补 1 项测试、core+state 2382 项测试与 tsc 通过。
+- [x] S1061. 解析四位十六进制颜色透明度：visual-geometry 的 expandHex 不认合法 #RGBA，alpha 被当 1 使简写透明面变实心；支持 4 位展开并按末尾 nibble 还原透明度，补 1 项测试、render3d 与 sim3d 444 项测试及 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
