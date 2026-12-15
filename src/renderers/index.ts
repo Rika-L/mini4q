@@ -9,7 +9,8 @@ export const RENDERERS: Record<RendererId, TrackRenderer<unknown>> = {
 export const RENDERER_IDS: RendererId[] = ["jiangmen"];
 
 export function getRenderer(id: RendererId | undefined): TrackRenderer<unknown> {
-  return RENDERERS[id ?? "jiangmen"] ?? RENDERERS.jiangmen;
+  const key = id ?? "jiangmen";
+  return Object.prototype.hasOwnProperty.call(RENDERERS, key) ? RENDERERS[key] : RENDERERS.jiangmen;
 }
 
 export type {
