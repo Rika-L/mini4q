@@ -424,6 +424,19 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
     if (hoverFrame.current) cancelAnimationFrame(hoverFrame.current);
     if (frame.current) cancelAnimationFrame(frame.current);
     if (boxFrame.current) cancelAnimationFrame(boxFrame.current);
+    // 多指切换或取消时可能还没有对应的 pointerup/cancel；不释放会让浏览器
+    // 继续持有隐式捕获，把后续指针事件错误地送给已卸载画布。
+    const canvas = canvasRef.current;
+    if (canvas) {
+      for (const pointerId of pointers.current.keys()) {
+        try {
+          canvas.releasePointerCapture(pointerId);
+        } catch {
+          // 指针可能已由浏览器隐式释放；重复释放会抛错，直接忽略。
+        }
+      }
+    }
+    pointers.current.clear();
   }, []);
 
   // 滚轮缩放要以鼠标所在位置为中心，并且阻止页面滚动，所以用原生事件监听
