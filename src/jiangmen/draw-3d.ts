@@ -235,14 +235,17 @@ function sortedDrawables(scene: KLVisualScene, yaw: number, pitch: number): Draw
   const depthOf = (item: Drawable) => {
     const hit = depths.get(item);
     if (hit !== undefined) return hit;
-    const points = item.points;
+    const points = Array.isArray(item.points) ? item.points : [];
     let total = 0;
+    let counted = 0;
     for (let index = 0; index < points.length; index++) {
       const point = points[index]!;
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
       total += depthCoefX * point.x + depthCoefY * point.y + sinPitch * zOf(point);
+      counted++;
     }
     const depthBias = item.depthBias || 0;
-    const value = total / points.length + depthBias;
+    const value = counted ? total / counted + depthBias : depthBias;
     depths.set(item, value);
     return value;
   };
@@ -298,9 +301,16 @@ function orderCrossingFaces(faces: Drawable[], crossings: unknown[]): Drawable[]
       const face = result[index]!;
       let touchingThis = false;
       const points = face.points;
+      // 面可能来自损坏的场景数据；缺点容器或非有限坐标不能参与交叉判定，
+      // 否则读 length/.x 抛错或把 NaN 区域当成有效交叉区。
+      if (!Array.isArray(points)) {
+        crossingTouching[index] = 0;
+        continue;
+      }
       for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
         const point = points[pointIndex]!;
-        if (point.x >= zoneMinX && point.x <= zoneMaxX && point.y >= zoneMinY && point.y <= zoneMaxY) {
+        if (point && Number.isFinite(point.x) && Number.isFinite(point.y)
+          && point.x >= zoneMinX && point.x <= zoneMaxX && point.y >= zoneMinY && point.y <= zoneMaxY) {
           touchingThis = true;
           break;
         }
