@@ -20,6 +20,14 @@ describe("free body sim store", () => {
     expect(store.getState().params.wheelGrip).toBe(DEFAULT_PHYSICS_PARAMS.wheelGrip);
   });
 
+  it("ignores unknown physics parameter keys", () => {
+    const store = useFreeBodySimStore;
+    store.getState().resetParams();
+    const before = store.getState().params;
+    store.getState().setParams({ bogus: 42 } as never);
+    expect(store.getState().params).toBe(before);
+  });
+
   it("setParams 无有效变化时保留参数引用，避免唤醒订阅者", () => {
     const store = useFreeBodySimStore;
     store.getState().resetParams();

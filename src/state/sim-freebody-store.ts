@@ -109,6 +109,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       const value = patch[paramKey];
       if (typeof value !== "number" || !Number.isFinite(value)) continue;
       const limits = PHYSICS_PARAM_LIMITS[paramKey];
+      if (!limits) continue;
       const clamped = Math.max(limits[0], Math.min(limits[1], value));
       if (clamped === state.params[paramKey]) continue;
       if (!params) params = { ...state.params };
