@@ -51,6 +51,14 @@ describe("speedHistoryCsv", () => {
     expect(escapeCsvCell("\t@外部链接")).toBe("'\t@外部链接");
   });
 
+  it("前导 Unicode 格式字符后的公式也被中和，普通文本不受影响", () => {
+    for (const prefix of ["\u200B", "\u2060", "\uFEFF", "\u200E"]) {
+      const value = `${prefix}=SUM(1+1)`;
+      expect(escapeCsvCell(value)).toBe(`'${value}`);
+    }
+    expect(escapeCsvCell("\u200B普通文本")).toBe("\u200B普通文本");
+  });
+
   it("事件类型中的逗号不会破坏导出的列结构", () => {
     const csv = speedHistoryCsv([5], [{ index: 0, type: "wall,landing" as never }]);
     expect(csv.split("\r\n")[1]).toBe('0,5.00,"wall,landing"');
