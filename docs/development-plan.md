@@ -1,3 +1,4 @@
+- [x] S706. 窗口均速采样求和控制溢出：windowAverage 对有限但极大的采样直接求和会溢出成 Infinity，速度摘要出现无穷均速；溢出时切换增量均值口径保持有限，补 33 项组件测试与 tsc 通过。
 - [x] S705. 走廊引导跳过非有限路面：CorridorGuide.buildNodes 未校验路面顶点，NaN/±Infinity 会生成 NaN 航点并污染引导高度/目标选择；构建前校验四顶点各轴有限性，非法路面跳过，补 5 项 sim3d 测试与 tsc 通过。
 - [x] S704. 速度曲线点坐标防御非有限步进：sparklinePoint 未校验横向 step，异常取景/持久化数据会让 SVG 点坐标变 NaN；非有限 step 按 0 处理，补 32 项组件测试与 tsc 通过。
 - [x] S703. 圆弧路径防御非有限参数：writePathPoint 的 arc 分支未校验 radius/angle，NaN/Infinity 会写入采样坐标与切线污染整条赛道；非有限回退零长度，补 12 项几何边界测试与 tsc 通过。
