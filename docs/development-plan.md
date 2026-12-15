@@ -1,3 +1,5 @@
+- [x] S738. 几何数学工具防御非有限输入：degToRad/radToDeg/rotate/distance 遇 NaN/Infinity 会产生 NaN 坐标或把非法距离当接缝命中；角度换算回退 0、rotate 回退 [0,0]、distance 回退 Infinity，补 15 项几何测试与 tsc 通过。
+- [x] S737. 难点标签防御非有限赛道包围盒：drawChallengeLabels 用非有限 bounds 算中心/外方向会让 layoutLabels 丢弃全部难点标签；中心仅在两端有限时取包围盒中心、否则回退相机中心，补 1 项回归测试与 tsc 通过。
 - [x] S736. 动力学忽略非有限路面参数：stepDynamics 信任传入的 SurfaceFrame，normal.y/slope/lateralNormal 非有限会让法向载荷、坡度力、侧倾载荷全变 NaN 且求解器无法恢复；入口校验并回退平地帧，补 64 项物理测试与 tsc 通过。
 - [x] S735. 命令面板忽略非字符串搜索文本：filterPaletteCommands 直接用 searchText.includes，非字符串值会抛 TypeError 使面板搜索崩溃；加 typeof 守卫、非法值不匹配，补 14 项组件测试与 tsc 通过。
 - [x] S734. 平移空选区不产生空撤销步：translatePieces 在选区 uid 均不在赛道中时仍提交新赛道并改写 updatedAt，制造内容无变化的空撤销步；提交前确认选区命中实际模块，补 39 项编辑测试与 tsc 通过。
