@@ -32,3 +32,4 @@
 - [x] S812. 非法轨数回退默认五轨：buildLayout 直接用 TRACK_WIDTH[track.rails]，绕过 schema 的损坏 rails 使宽度为 undefined、包围盒 NaN、几何不可用；非显式 3 的 rails 归一为默认五轨，补 1 项测试、core 2147 项测试与 tsc 通过。
 - [x] S813. 采样数值极大时保持定点格式：formatSample 直接 toFixed，极大有限值输出科学计数法污染 CSV/HUD 文案；格式化前钳到 ±1e15、非有限仍按占位回退，补 1 项测试、simulator 65 项测试与 tsc 通过。
 - [x] S814. 固定视角跳过缺失锚点标注：drawFixedView 的 drawLabels 直接把 label.anchor 传给 project，损坏数据含缺失锚点标注时 dot 读 a[0] 抛 TypeError 中断绘制；投影前校验锚点存在且有限、否则跳过，补 1 项测试、render3d/sim3d 347 项测试与 tsc 通过。
+- [x] S815. 空查询也剔除损坏赛道记录：filterSavedTracks 在空查询时直接返回原数组、绕过已有坏项过滤，本地存储残留 null/基本类型项时列表渲染读 name 抛错；空查询同样过滤非对象项且全有效时保留原引用，补 1 项测试、editor 103 项测试与 tsc 通过。
