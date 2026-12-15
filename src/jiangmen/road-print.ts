@@ -123,6 +123,7 @@ export function roadPrintFaces(
   };
 
   const result: Array<{ text: string; laneIndex: number; color: string; points: Point[] }> = [];
+  const meshCount = meshes.length;
 
   for (let labelIndex = 0; labelIndex < labels.length; labelIndex++) {
     const [text, labelPosition] = labels[labelIndex]!;
@@ -162,8 +163,8 @@ export function roadPrintFaces(
 
       const fromSegment = Math.max(0, Math.floor(minT * last));
       const toSegment = Math.min(last, Math.ceil(maxT * last));
-      const fromLane = Math.max(0, Math.floor(minV * meshes.length));
-      const toLane = Math.min(meshes.length, Math.ceil(maxV * meshes.length));
+    const fromLane = Math.max(0, Math.floor(minV * meshCount));
+    const toLane = Math.min(meshCount, Math.ceil(maxV * meshCount));
 
       for (let segment = fromSegment; segment < toSegment; segment++) {
         const alongBand = clipAxis(
@@ -174,9 +175,9 @@ export function roadPrintFaces(
         );
         for (let lane = fromLane; lane < toLane; lane++) {
           const cell = clipAxis(
-            clipAxis(alongBand, "v", lane / meshes.length, true),
+            clipAxis(alongBand, "v", lane / meshCount, true),
             "v",
-            (lane + 1) / meshes.length,
+            (lane + 1) / meshCount,
             false,
           );
           if (cell.length > 2) {
