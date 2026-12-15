@@ -288,7 +288,7 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
  * 顺序拼接模块会被转成自由摆放（记录其当前入口），从而脱离上游、整组一起移动。
  */
 export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: number, dy: number, context: EditContext = {}): Track {
-  if ((dx === 0 && dy === 0) || uids.size === 0) return track;
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0) || uids.size === 0) return track;
   const layout = buildLayout(track);
   const byUid = new Map<string, (typeof layout.pieces)[number]>();
   for (let index = 0; index < layout.pieces.length; index++) {
