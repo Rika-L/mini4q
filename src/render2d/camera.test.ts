@@ -74,6 +74,14 @@ describe("2D 相机", () => {
       expect(panCamera(camera, 0, delta)).toBe(camera);
     }
   });
+
+  it("非有限相机中心在缩放与平移后回到原点", () => {
+    for (const center of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const camera = { scale: 1, x: center, y: -20 };
+      expect(panCamera(camera, 10, 0)).toMatchObject({ x: -10, y: -20 });
+      expect(zoomCamera(camera, 2, { x: 600, y: 300 }, size)).toMatchObject({ x: 100, y: -20 });
+    }
+  });
 });
 
 describe("相机非法包围盒", () => {
