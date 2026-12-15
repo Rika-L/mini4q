@@ -1,3 +1,4 @@
+- [x] S583. 视图模式防御非法值：setViewMode 不校验 mode，持久化或外部调用传入非法字符串会让渲染分支落到未知视图；对齐 setCamera 的模式只接受 2d/3d/canvas 并补回归，66 项编辑器状态测试与 tsc 通过。
 - [x] S582. 轻推操作防御非有限位移：nudgeSelection 用 dx===0&&dy===0 判断空操作，NaN 时判断为 false 会继续用 NaN 平移让模块坐标污染；加有限值校验并补回归，65 项编辑器状态测试与 tsc 通过。
 - [x] S581. 转角设置防御非有限值：setSelectedTurn 把 turn 直接交给 normalizeAngle，NaN 会被归一成 0 让选中模块转角悄悄归零；非有限输入直接忽略并保持原状态，64 项编辑器状态测试与 tsc 通过。
 - [x] S580. 尺寸文案防御非有限数值：sizeLabel/lengthLabel 直接拼接尺寸数值，损坏数据会在零件详情显示「NaN × NaN cm」；非有限尺寸回退占位符并补回归，12 项格式化测试与 tsc 通过。

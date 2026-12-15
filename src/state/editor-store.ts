@@ -453,6 +453,7 @@ export const useEditorStore = create<EditorState>()(
         if (get().rendererId !== saved) set({ rendererId: saved });
       },
       setViewMode: (viewMode) => {
+        if (viewMode !== "2d" && viewMode !== "3d" && viewMode !== "canvas") return;
         if (get().viewMode !== viewMode) set({ viewMode });
       },
       toggleCanvasFreeView: () => set((state) => ({ canvasFreeView: !state.canvasFreeView })),
