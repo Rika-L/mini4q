@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { angleDelta, cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followCameraOptions, followPositionTimeConstant, onboardCameraOptions, stepFollowCameraYaw } from "./camera-follow";
 
 describe("cached camera options", () => {
+  it("angleDelta 对非有限角度回退为 0", () => {
+    expect(angleDelta(Number.NaN, 1)).toBe(0);
+    expect(angleDelta(0, Number.POSITIVE_INFINITY)).toBe(0);
+    expect(angleDelta(Number.NEGATIVE_INFINITY, 1)).toBe(0);
+  });
+
   it("returns the same object for repeated rate and realigning pairs", () => {
     for (const rate of [0.5, 1, 2]) {
       for (const realigning of [false, true]) {
