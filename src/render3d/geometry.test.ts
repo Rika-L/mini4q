@@ -336,6 +336,38 @@ describe("损坏采样数据的几何构建", () => {
       expect(faces.bounds).toEqual({ minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
     },
   );
+
+  it("损坏的分层 surface 元素会被安全跳过", () => {
+    const sample = (y: number) => ({
+      x: 0,
+      y,
+      z: 0,
+      roll: 0,
+      lateralOffsetCm: 0,
+      heading: 0,
+      bank: 0,
+      distance: y,
+      lateralOffset: 0,
+    });
+    const centerline = [sample(0), sample(100), sample(200)];
+    const def = {
+      id: "straight-full", tone: "flat", name: "损坏分层", challenge: false,
+      height: { kind: "flat" },
+    };
+    const piece = {
+      piece: { uid: "bad-surface" },
+      def,
+      samples: { centerline, left: centerline, right: centerline, surfaces: [null] },
+      entry: { x: 0, y: 0, z: 0, heading: 0 },
+    };
+    const layout = { pieces: [piece], trackWidth: 50 } as unknown as TrackLayout;
+
+    expect(() => buildTrackFaces(layout, "height")).not.toThrow();
+    const result = buildTrackFaces(layout, "height");
+    expect(result.faces).toEqual([]);
+    expect(result.labels).toEqual([]);
+    expect(result.bounds).toEqual({ minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
+  });
 });
 
 describe("损坏布局数据的几何构建", () => {

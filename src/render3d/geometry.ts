@@ -261,6 +261,8 @@ function hasFinitePieceSamples(samples: PieceSamples): boolean {
     (Array.isArray(surfaces) &&
       surfaces.every(
         (surface) =>
+          surface !== null &&
+          typeof surface === "object" &&
           hasFiniteSamples(surface.centerline) && hasFiniteSamples(surface.left) && hasFiniteSamples(surface.right),
       ))
   );
