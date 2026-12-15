@@ -228,6 +228,10 @@ export function stateQuaternion(state: VehicleState): [number, number, number, n
   return orientationQuaternion(halfYaw, halfPitch, halfRoll);
 }
 
+function finiteOrZero(value: number): number {
+  return Number.isFinite(value) ? value : 0;
+}
+
 function orientationQuaternion(halfYaw: number, halfPitch: number, halfRoll: number): [number, number, number, number] {
   const out: [number, number, number, number] = [0, 0, 0, 0];
   writeOrientationQuaternion(halfYaw, halfPitch, halfRoll, out);
@@ -533,9 +537,9 @@ export class VehicleSimulation {
     const current = this.state;
     const previous = this.prevStepPose;
     if (!previous) {
-      out.position.x = current.position.x;
-      out.position.y = current.position.y;
-      out.position.z = current.position.z;
+      out.position.x = finiteOrZero(current.position.x);
+      out.position.y = finiteOrZero(current.position.y);
+      out.position.z = finiteOrZero(current.position.z);
       writeStateQuaternion(current, out.quaternion);
       out.pitch = Number.isFinite(current.pitch) ? current.pitch : 0;
       out.roll = Number.isFinite(current.roll) ? current.roll : 0;
@@ -547,9 +551,9 @@ export class VehicleSimulation {
       current.position.z - previous.position.z,
     );
     if (jump > 0.25) {
-      out.position.x = current.position.x;
-      out.position.y = current.position.y;
-      out.position.z = current.position.z;
+      out.position.x = finiteOrZero(current.position.x);
+      out.position.y = finiteOrZero(current.position.y);
+      out.position.z = finiteOrZero(current.position.z);
       writeStateQuaternion(current, out.quaternion);
       out.pitch = Number.isFinite(current.pitch) ? current.pitch : 0;
       out.roll = Number.isFinite(current.roll) ? current.roll : 0;
@@ -565,9 +569,9 @@ export class VehicleSimulation {
     const yaw = previousYaw + angleDelta(previousYaw, currentYaw) * alpha;
     const pitch = previousPitch + (currentPitch - previousPitch) * alpha;
     const roll = previousRoll + (currentRoll - previousRoll) * alpha;
-    out.position.x = previous.position.x + (current.position.x - previous.position.x) * alpha;
-    out.position.y = previous.position.y + (current.position.y - previous.position.y) * alpha;
-    out.position.z = previous.position.z + (current.position.z - previous.position.z) * alpha;
+    out.position.x = finiteOrZero(previous.position.x) + (finiteOrZero(current.position.x) - finiteOrZero(previous.position.x)) * alpha;
+    out.position.y = finiteOrZero(previous.position.y) + (finiteOrZero(current.position.y) - finiteOrZero(previous.position.y)) * alpha;
+    out.position.z = finiteOrZero(previous.position.z) + (finiteOrZero(current.position.z) - finiteOrZero(previous.position.z)) * alpha;
     writeOrientationQuaternion(yaw / 2, pitch / 2, roll / 2, out.quaternion);
     out.pitch = pitch;
     out.roll = roll;

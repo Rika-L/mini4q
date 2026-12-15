@@ -121,6 +121,29 @@ describe("lane-free vehicle physics", () => {
     }
   });
 
+  it("渲染位姿快照忽略非有限位置，不让 NaN/Infinity 污染车体坐标", () => {
+    const badValues = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    for (const bad of badValues) {
+      const fresh = new VehicleSimulation(boxScene());
+      const freshInternals = fresh as unknown as { state: { position: { x: number; y: number; z: number } } };
+      freshInternals.state.position.x = bad;
+      const firstPose = fresh.getRenderPose();
+      for (const value of [firstPose.position.x, firstPose.position.y, firstPose.position.z]) {
+        expect(Number.isFinite(value), `first frame ${bad}`).toBe(true);
+      }
+
+      const interpolated = new VehicleSimulation(boxScene());
+      interpolated.reset({ x: 0, y: 0.045, z: 0 }, 0);
+      interpolated.update(1 / 240);
+      const internals = interpolated as unknown as { state: { position: { x: number; y: number; z: number } } };
+      internals.state.position.y = bad;
+      const pose = interpolated.getRenderPose();
+      for (const value of [pose.position.x, pose.position.y, pose.position.z]) {
+        expect(Number.isFinite(value), `interpolated ${bad}`).toBe(true);
+      }
+    }
+  });
+
   it("非有限出生提示回退到原点最近面而不是第一个面", () => {
     const road = (id: string, x: number) => ({
       type: "road", moduleId: id, laneIndex: 2, color: "#fff",
