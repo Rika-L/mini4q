@@ -427,7 +427,8 @@ export class VehicleSimulation {
 
   /** Advance by a real-time delta; physics always runs at a fixed step. */
   update(delta: number): VehicleEvent[] {
-    this.accumulator += clamp(delta, 0, 0.1);
+    // 帧时长可能来自异常计时器；NaN 会污染累加器并让后续物理步永久停止。
+    this.accumulator += Number.isFinite(delta) ? clamp(delta, 0, 0.1) : 0;
     // 复用事件缓冲：调用方（addEvents）同步复制事件到自己的数组，不持有这里返回的引用。
     const events = this.frameEventsScratch;
     events.length = 0;

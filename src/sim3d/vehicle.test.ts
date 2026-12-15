@@ -36,6 +36,22 @@ function boxScene(): KLVisualScene {
 }
 
 describe("lane-free vehicle physics", () => {
+  it("update 忽略非有限帧时长并保持物理累加器可用", () => {
+    const vehicle = new VehicleSimulation(boxScene());
+    vehicle.reset({ x: 0, y: 0.045, z: 0 }, 0);
+    vehicle.setPlaying(true);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      vehicle.update(bad);
+    }
+    const internals = vehicle as unknown as { accumulator: number };
+    expect(Number.isFinite(internals.accumulator)).toBe(true);
+    for (let frame = 0; frame < 60; frame++) vehicle.update(1 / 60);
+    const state = vehicle.getState();
+    expect(Number.isFinite(state.distance)).toBe(true);
+    expect(Number.isFinite(state.position.x + state.position.y + state.position.z)).toBe(true);
+    expect(state.distance).toBeGreaterThan(0);
+  });
+
   it("插值渲染姿态时非有限朝向不会污染四元数", () => {
     const vehicle = new VehicleSimulation(boxScene());
     vehicle.reset({ x: 0, y: 0.045, z: 0 }, 0);
