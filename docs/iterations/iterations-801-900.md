@@ -69,3 +69,7 @@
 - [x] S869. 防护损坏的横坡定义：rollAt/rollDelta 遇 null 或非对象横坡在读 from/to 时抛 TypeError 并致 samplePiece 崩溃；损坏横坡按水平路面处理，补 1 项测试、core 2164 项测试与 tsc 通过。
 - [x] S870. 出生选址跳过畸形面数据：startPoseForLane/CollisionWorld 遇 null 面、空顶点或非数组 points 抛错中断仿真启动；统一校验面与顶点形状并跳过损坏面，补 1 项测试、sim3d 362 项测试与 tsc 通过。
 - [x] S871. 计划解析容忍损坏的文档输入：parsePlan/parseIterations 直接对 markdown/markdowns 调 split/map，损坏输入抛 TypeError 使进度页解析中断；非字符串文档与非数组列表统一跳过，补 1 项测试、lib plan 16 项测试与 tsc 通过。
+- [x] S872. 图鉴筛选忽略损坏的零件项：filterGalleryDefs/countGalleryFilters 假定目录项为对象，null/基本类型读 def.id 抛 TypeError 中断图鉴列表；跳过坏项，补 1 项测试、组件目录 197 项与 render2d 94 项测试及 tsc 通过。
+- [x] S873. 防护损坏的路径与高度定义：path/height 为 null 或原始值时 pathPoint/pathTurn/heightAt 抛 TypeError 使 samplePiece/buildLayout 崩溃；损坏定义按零长度路径/平坦路面降级，补 1 项测试、core 2165 项测试与 tsc 通过。
+- [x] S874. 渲染位姿忽略非有限位置：writeRenderPose 已防护姿态角但非有限位置仍写入车体坐标，首帧/传送/插值路径污染渲染；统一 finiteOrZero 回退 0，补 1 项测试、sim3d vehicle 21 项测试与 tsc 通过。
+- [x] S875. 路印生成容忍损坏的网格容器：roadPrintFaces 用 meshes?.length 判断，类数组/null 车道项在读取 left/right 时抛 TypeError 中断场景构建；统一 Array.isArray 与车道点校验，补 1 项测试、jiangmen road-print 4 项测试与 tsc 通过。
