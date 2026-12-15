@@ -1,5 +1,5 @@
 import { getPieceDef } from "./catalog";
-import { buildLayout, type TrackLayout } from "./geom";
+import { buildLayout, type Sample, type TrackLayout } from "./geom";
 import type { PieceDef, Track } from "./model/types";
 
 /**
@@ -54,6 +54,13 @@ export function buildPiecePreviewLayout(def: PieceDef, flip = false): TrackLayou
         centerline: shiftZ(piece.samples.centerline, lift),
         left: shiftZ(piece.samples.left, lift),
         right: shiftZ(piece.samples.right, lift),
+        surfaces: piece.samples.surfaces?.map((surface) => ({
+          ...surface,
+          centerline: shiftZ(surface.centerline, lift),
+          left: shiftZ(surface.left, lift),
+          right: shiftZ(surface.right, lift),
+          outline: shiftZ(surface.outline as Sample[], lift),
+        })),
       };
     }
   }
