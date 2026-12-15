@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./factory";
 import { trackSchema } from "./schema";
+import type { Piece } from "./types";
 
 describe("赛道数据校验", () => {
   it("新建赛道是空画布并通过校验", () => {
@@ -49,5 +50,19 @@ describe("赛道数据校验", () => {
     const b = createPiece("straight-full");
     expect(a.uid).not.toBe(b.uid);
     expect(a).toMatchObject({ defId: "straight-full", turn: 0, flip: false });
+  });
+
+  it("generates a valid uid when the template carries a corrupt one", () => {
+    const corruptUids = [undefined, null, "", 123] as unknown as string[];
+    for (const uid of corruptUids) {
+      const piece = createPiece("straight-full", { uid, turn: 15 } as Partial<Piece>);
+      expect(typeof piece.uid).toBe("string");
+      expect(piece.uid.length).toBeGreaterThan(0);
+      expect(piece.turn).toBe(15);
+    }
+
+    const explicit = createPiece("straight-full", { uid: "explicit-id", turn: 15 });
+    expect(explicit.uid).toBe("explicit-id");
+    expect(explicit.turn).toBe(15);
   });
 });

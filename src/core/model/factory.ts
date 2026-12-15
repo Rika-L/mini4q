@@ -12,7 +12,10 @@ export function createId(): string {
 }
 
 export function createPiece(defId: string, partial: Partial<Piece> = {}): Piece {
-  return { uid: createId(), defId, turn: 0, flip: false, ...partial };
+  const uid = typeof partial.uid === "string" && partial.uid ? partial.uid : createId();
+  const piece = { uid, defId, turn: 0, flip: false, ...partial };
+  piece.uid = uid;
+  return piece;
 }
 
 export interface CreateTrackOptions {
