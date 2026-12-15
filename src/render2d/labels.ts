@@ -83,7 +83,9 @@ export function layoutLabels(
 
   for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
     const item = items[itemIndex]!;
-    const w = measure(item.text) + 16;
+    const target = item.target;
+    const text = item.text;
+    const w = measure(text) + 16;
     const length = Math.hypot(item.outward.x, item.outward.y) || 1;
     const baseX = item.outward.x / length;
     const baseY = item.outward.y / length;
@@ -97,8 +99,8 @@ export function layoutLabels(
       // 标签中心离目标的距离：近端留出 gap
       const reach = gap + Math.max((Math.abs(dir.x) * w) / 2, (Math.abs(dir.y) * height) / 2) + (w + height) / 4;
       const center = candidateCenterScratch;
-      center.x = item.target.x + dir.x * reach;
-      center.y = item.target.y + dir.y * reach;
+      center.x = target.x + dir.x * reach;
+      center.y = target.y + dir.y * reach;
       const rect = candidateRectScratch;
       rect.x = center.x - w / 2;
       rect.y = center.y - height / 2;
@@ -106,7 +108,7 @@ export function layoutLabels(
       rect.h = height;
       if (options.bounds && !inside(rect, options.bounds)) continue;
       if (blockedBy(rect, obstacles, padding) || blockedBy(rect, placedRects, padding)) continue;
-      chosen = { text: item.text, rect: { ...rect }, anchor: edgePoint(center, rect, item.target), target: item.target };
+      chosen = { text, rect: { ...rect }, anchor: edgePoint(center, rect, target), target };
       break;
     }
 
@@ -114,10 +116,10 @@ export function layoutLabels(
       // 所有方向都被挡住时，放到更远的外侧，保证标签一定可见
       const reach = gap + 60 + w / 2;
       const center = candidateCenterScratch;
-      center.x = item.target.x + baseX * reach;
-      center.y = item.target.y + baseY * reach;
+      center.x = target.x + baseX * reach;
+      center.y = target.y + baseY * reach;
       const rect = { x: center.x - w / 2, y: center.y - height / 2, w, h: height };
-      chosen = { text: item.text, rect, anchor: edgePoint(center, rect, item.target), target: item.target };
+      chosen = { text, rect, anchor: edgePoint(center, rect, target), target };
     }
     placed.push(chosen);
     placedRects.push(chosen.rect);
