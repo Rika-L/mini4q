@@ -17,6 +17,14 @@ export interface HeightProfileGeometry {
   exitHeight: number;
 }
 
+const MAX_HEIGHT_TEXT_VALUE = 1e15;
+
+/** 剖面文字中的毫米值先钳到定点格式可靠范围，避免极大有限值输出科学计数法；非有限值按地面 0 处理。 */
+export function formatProfileHeightMm(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(Math.max(value, -MAX_HEIGHT_TEXT_VALUE), MAX_HEIGHT_TEXT_VALUE);
+}
+
 /** 按 heightAt 采样并映射到剖面图的屏幕坐标；地面参考线按 z=0 定位而非最低点。 */
 export function heightProfileGeometry(def: PieceDef): HeightProfileGeometry {
   const values: number[] = new Array(PROFILE_STEPS + 1);

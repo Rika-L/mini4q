@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PieceDef } from "@/core/model/types";
-import { heightProfileGeometry, PROFILE_BASELINE_Y, PROFILE_HEIGHT, PROFILE_STEPS } from "./height-profile-utils";
+import { formatProfileHeightMm, heightProfileGeometry, PROFILE_BASELINE_Y, PROFILE_HEIGHT, PROFILE_STEPS } from "./height-profile-utils";
 
 const def = (height: PieceDef["height"]): PieceDef => ({
   id: "test",
@@ -54,5 +54,21 @@ describe("heightProfileGeometry", () => {
       expect(Number.isFinite(y)).toBe(true);
     }
     expect(result.groundY).toBe(PROFILE_BASELINE_Y);
+  });
+});
+
+describe("formatProfileHeightMm", () => {
+  it("极大有限高度钳到定点格式可靠范围，不输出科学计数法", () => {
+    const text = String(Math.round(formatProfileHeightMm(Number.MAX_VALUE)));
+    expect(text).not.toContain("e");
+    expect(Number.isFinite(Number(text))).toBe(true);
+  });
+
+  it("普通高度保持不变，非有限高度按地面处理", () => {
+    expect(formatProfileHeightMm(123.4)).toBeCloseTo(123.4);
+    expect(formatProfileHeightMm(-42)).toBe(-42);
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(formatProfileHeightMm(value)).toBe(0);
+    }
   });
 });

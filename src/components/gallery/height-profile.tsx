@@ -1,5 +1,5 @@
 import type { PieceDef } from "@/core/model/types";
-import { heightProfileGeometry, PROFILE_BASELINE_Y, PROFILE_HEIGHT, PROFILE_WIDTH } from "./height-profile-utils";
+import { formatProfileHeightMm, heightProfileGeometry, PROFILE_BASELINE_Y, PROFILE_HEIGHT, PROFILE_WIDTH } from "./height-profile-utils";
 
 /** 高度剖面曲线：和编辑器共用 heightAt，直接反映预览模型的高差 */
 export function HeightProfile({ def }: { def: PieceDef }) {
@@ -12,10 +12,10 @@ export function HeightProfile({ def }: { def: PieceDef }) {
         {showGround && <line x1="0" y1={groundY} x2={PROFILE_WIDTH} y2={groundY} stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 4" />}
         <polyline points={points} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" />
         <text x="2" y="88" fontSize="10" fill="#64748b">
-          入口 {Math.round(entryHeight)} mm
+          入口 {Math.round(formatProfileHeightMm(entryHeight))} mm
         </text>
         <text x={PROFILE_WIDTH - 2} y="88" fontSize="10" fill="#64748b" textAnchor="end">
-          出口 {Math.round(exitHeight)} mm
+          出口 {Math.round(formatProfileHeightMm(exitHeight))} mm
         </text>
       </svg>
     </div>
