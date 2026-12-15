@@ -267,6 +267,25 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(updatePiece(track, uid, { free: { x: 10, y: 20, heading: 31 } }, context)).not.toBe(track);
   });
 
+  it("updatePiece/updatePieces 忽略非有限或畸形 free 补丁", () => {
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("start", { free: { x: 10, y: 20, heading: 30 } })],
+    };
+    const uid = track.pieces[0]!.uid;
+    const badFree = [
+      { x: Number.NaN, y: 20, heading: 30 },
+      { x: 10, y: Number.POSITIVE_INFINITY, heading: 30 },
+      { x: 10, y: 20, heading: Number.NEGATIVE_INFINITY },
+      42,
+      "bad",
+    ];
+    for (const free of badFree) {
+      expect(updatePiece(track, uid, { free } as never, context)).toBe(track);
+      expect(updatePieces(track, [[uid, { free } as never]], context)).toBe(track);
+    }
+  });
+
   it("duplicate uid edits only affect the piece findPiece resolves", () => {
     const base = createTrack({ startDefId: "start" });
     const duplicateUid = "duplicate-uid";

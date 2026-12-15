@@ -65,6 +65,14 @@ function sanitizePatch(patch: PiecePatch): PiecePatch {
     const value = (patch as Record<string, unknown>)[key];
     // 损坏的转角会让 buildLayout 的入口朝向变成 NaN；与自由位姿一样直接丢弃非法补丁。
     if (key === "turn" && (typeof value !== "number" || !Number.isFinite(value))) continue;
+    // 自由位姿来自拖拽/导入补丁；非空但非对象或坐标非有限会把 NaN/Infinity 写进赛道，
+    // 与转角一致直接丢弃这类补丁。null/undefined 仍允许，用于清除 free。
+    if (key === "free" && value !== null && value !== undefined && (
+      typeof value !== "object" ||
+      !Number.isFinite((value as FreePose).x) ||
+      !Number.isFinite((value as FreePose).y) ||
+      !Number.isFinite((value as FreePose).heading)
+    )) continue;
     (clean as Record<string, unknown>)[key] = value;
   }
   return clean;
