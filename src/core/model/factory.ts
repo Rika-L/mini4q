@@ -24,7 +24,10 @@ export interface CreateTrackOptions {
 
 /** 新建赛道：默认空画布；显式指定 startDefId 时才预置起点（供测试与特殊入口使用） */
 export function createTrack(options: CreateTrackOptions = {}): Track {
-  const now = (options.now ?? new Date()).toISOString();
+  // 调用方传入 Invalid Date 时 toISOString 会抛 RangeError，连空赛道都建不出来；
+  // 与缺省参数一致回退到当前时间，保证工厂函数始终返回合法赛道。
+  const timestamp = options.now ?? new Date();
+  const now = (Number.isNaN(timestamp.getTime()) ? new Date() : timestamp).toISOString();
   const pieces = options.startDefId ? [createPiece(options.startDefId)] : [];
   return trackSchema.parse({
     version: 1,

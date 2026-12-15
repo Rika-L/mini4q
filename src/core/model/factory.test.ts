@@ -26,6 +26,12 @@ describe("赛道数据校验", () => {
     expect(createTrack({ name: "   " }).name).toBe("新建赛道");
   });
 
+  it("非法日期参数回退到当前时间，不抛 RangeError", () => {
+    const track = createTrack({ now: new Date(Number.NaN) });
+    expect(trackSchema.safeParse(track).success).toBe(true);
+    expect(track.createdAt).toBe(track.updatedAt);
+  });
+
   it("轨数只能是 3 或 5", () => {
     const track = createTrack();
     expect(trackSchema.safeParse({ ...track, rails: 4 }).success).toBe(false);
