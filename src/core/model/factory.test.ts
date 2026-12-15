@@ -73,4 +73,20 @@ describe("赛道数据校验", () => {
     expect(explicit.uid).toBe("explicit-id");
     expect(explicit.turn).toBe(15);
   });
+
+  it("creates pieces with safe defaults when template flags are corrupt", () => {
+    const corruptValues = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, "15", null] as unknown as number[];
+    for (const turn of corruptValues) {
+      const piece = createPiece("straight-full", { turn } as Partial<Piece>);
+      expect(piece.turn).toBe(0);
+    }
+    for (const flag of [Number.NaN, "true", null, 1] as unknown as boolean[]) {
+      for (const key of ["flip", "reverse", "autoTurn"] as const) {
+        const piece = createPiece("straight-full", { [key]: flag } as Partial<Piece>);
+        expect(piece[key]).toBe(false);
+      }
+    }
+    const template = { turn: 15, flip: true, reverse: true, autoTurn: true } as Partial<Piece>;
+    expect(createPiece("straight-full", template)).toMatchObject(template);
+  });
 });

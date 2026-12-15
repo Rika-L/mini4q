@@ -48,7 +48,7 @@ const safeResourceRef = (value: string): boolean => !/^\s*(?:javascript|data|vbs
 const pieceSchema = z.object({
   uid: z.string().min(1).regex(SAFE_TEXT, "标识不能包含控制字符"),
   defId: z.string().min(1),
-  turn: z.number().int(),
+  turn: z.number().int().finite(),
   flip: z.boolean(),
   reverse: z.boolean().optional(),
   autoTurn: z.boolean().optional(),

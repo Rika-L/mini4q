@@ -13,7 +13,11 @@ export function createId(): string {
 
 export function createPiece(defId: string, partial: Partial<Piece> = {}): Piece {
   const uid = typeof partial.uid === "string" && partial.uid ? partial.uid : createId();
-  const piece = { uid, defId, turn: 0, flip: false, ...partial };
+  const turn = typeof partial.turn === "number" && Number.isFinite(partial.turn) ? Math.trunc(partial.turn) : 0;
+  const flip = typeof partial.flip === "boolean" && !Number.isNaN(partial.flip) ? partial.flip : false;
+  const reverse = typeof partial.reverse === "boolean" && !Number.isNaN(partial.reverse) ? partial.reverse : false;
+  const autoTurn = typeof partial.autoTurn === "boolean" && !Number.isNaN(partial.autoTurn) ? partial.autoTurn : false;
+  const piece = { uid, defId, ...partial, turn, flip, reverse, autoTurn };
   piece.uid = uid;
   return piece;
 }
