@@ -1,3 +1,7 @@
+- [x] S851. 缺失路径定义的布局安全降级：solveTrackLayoutTS 只校验 laneCounts，自定义定义缺 localPath/elevation 时 resolvePath 抛错；新增数组长度校验按不支持模块返回 broken 布局，补 1 项测试、geometry 6 项测试与 tsc 通过。
+- [x] S850. 网格构建跳过损坏面集合：buildTrackMesh 遇非数组 faces 或空/损坏面与顶点会抛错并生成坏网格；统一校验面集合、archUids、颜色与四个有限顶点后安全跳过，补 2 项测试、render3d geometry 26 项测试与 tsc 通过。
+- [x] S849. 忽略损坏的模块转角补丁：updatePiece/updatePieces 接受非有限 turn 会使 buildLayout 朝向变成 NaN；sanitizePatch 丢弃非数字/非有限转角，补 2 项测试、core 2159 项测试与 tsc 通过。
+- [x] S848. 图片图注容忍损坏的占地容器：imageCaption 假定 stats.footprint 恒为对象，导入数据 footprint 为 null/非对象时图片导出抛 TypeError；损坏容器按 0 处理，补 1 项测试、组件目录 195 项与 render2d 90 项测试及 tsc 通过。
 - [x] S847. 混色容忍非字符串颜色：jiangmen mix 用 from.length 作缓存键，外部注入着色回调返回非字符串颜色时抛 TypeError 中断场景构建；两端非字符串分别回退黑/白，补 1 项测试、colors 10 项与 scene 6 项测试及 tsc 通过。
 - [x] S846. 动力学忽略非有限调参：stepDynamics 读取非有限 drag/grip/brake 等调参会输出 NaN 污染整车状态；新增 sanitizedParams 仅替换非有限项并 WeakMap 缓存复用，补 1 项测试、vehicle-physics 66 项测试与 tsc 通过。
 - [x] S845. 防护溢出坐标污染场地统计：computeStats 只校验 minX/maxY 两个边界，极大坐标溢出使 maxX/minY 非有限、footprint 出现 -Infinity；校验全部四边界后回退有效场地，补 1 项测试、layout-stats 8 项与 core 2157 项测试及 tsc 通过。
