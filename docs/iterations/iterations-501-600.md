@@ -30,3 +30,4 @@
 - [x] S480. 镜像不存在的模块不提交空变更：toggleFlip 直接 mapPiece 后无条件 commit，uid 已失效时仍生成新赛道与撤销记录；现在复用 updatePiece 的查找与差异判断，未知 uid 返回原引用，34 项编辑测试与 tsc 通过。
 - [x] S481. 速度曲线摘要增加整体趋势：读屏用户只能听到采样数/峰值/均值，无法判断车速在窗口内是升是降；新增 speedTrend 纯函数比较前后半窗均值（1 km/h 内视为持平，忽略非有限采样）并并入 aria-label，17 项 sparkline 测试与 tsc 通过。
 - [x] S482. 相机取景防御负边距：fitCamera 用 width-padding*2 算可用区域，负 padding 会把可用尺寸放大到超出画布导致取景裁切，NaN/Infinity 边距则让缩放变成 NaN；现在边距统一钳制为有限非负值（非法值回退 0），11 项相机测试与 tsc 通过。
+- [x] S483. 容量格式化补齐 GB 分档：formatBytes 超过 1 MB 一律显示 MB，本地数据量增大后会出现几千 MB 的冗长文本；现在 1 GB 起改用 GB 显示并保留一位小数，7 项存储测试与 tsc 通过。
