@@ -1,12 +1,8 @@
 /** 速度曲线采样至少需要两个点才能连成线段。 */
 export const MIN_SPARKLINE_SAMPLES = 2;
 
-import { formatSample } from "./sample-format";
+import { formatSample, safeToFixedDigits } from "./sample-format";
 
-/** toFixed 接受 0～100 位小数，非法位数回退到默认的 1 位（否则会抛 RangeError）。 */
-function safeToFixedDigits(digits: number): number {
-  return Number.isInteger(digits) && digits >= 0 && digits <= 100 ? digits : 1;
-}
 /** 量程下限，避免低速时把少量采样放大成剧烈波动。 */
 export const SPARKLINE_MIN_MAX = 20;
 

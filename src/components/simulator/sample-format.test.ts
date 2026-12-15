@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSample } from "./sample-format";
+import { formatSample, safeToFixedDigits } from "./sample-format";
 
 describe("formatSample", () => {
   it("按小数位格式化有限值", () => {
@@ -12,5 +12,14 @@ describe("formatSample", () => {
       expect(formatSample(value, 2)).toBe("");
       expect(formatSample(value, 2, "—")).toBe("—");
     }
+  });
+
+  it("非法小数位回退到 1 位，不抛 RangeError", () => {
+    for (const digits of [Number.NaN, Number.POSITIVE_INFINITY, -1, 101, 1.5]) {
+      expect(formatSample(12.34, digits)).toBe("12.3");
+      expect(safeToFixedDigits(digits)).toBe(1);
+    }
+    expect(safeToFixedDigits(0)).toBe(0);
+    expect(safeToFixedDigits(100)).toBe(100);
   });
 });
