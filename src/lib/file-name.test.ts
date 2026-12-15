@@ -8,6 +8,9 @@ describe("safeFileName", () => {
 
   it("空名称回退为默认名", () => {
     expect(safeFileName("   ")).toBe("赛道");
+    // 纯点号会被末尾裁剪清空，不能生成 "." 或 ".." 这类指向目录的文件名
+    expect(safeFileName(".")).toBe("赛道");
+    expect(safeFileName("..")).toBe("赛道");
   });
 
   it("去掉 Windows 会静默裁掉的末尾点与空格", () => {
