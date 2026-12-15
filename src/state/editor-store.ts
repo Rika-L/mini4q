@@ -628,10 +628,13 @@ export const useEditorStore = create<EditorState>()(
           set({ selectedUid: uid, selection: { anchor: index, head: index } });
           return;
         }
+        // 选区可能来自未净化的持久化状态：extra 里混入越界/非整数下标时，
+        // 下面把它当作合法 piece 下标读取 .uid 会抛错，或让 collapse 后的选区指向错误模块。
+        const last = track.pieces.length - 1;
+        const extra = (selection.extra ?? []).filter((value) => Number.isInteger(value) && value >= 0 && value <= last);
         const from = Math.min(selection.anchor, selection.head);
         const to = Math.max(selection.anchor, selection.head);
         const inRange = index >= from && index <= to;
-        const extra = selection.extra ?? [];
         if (inRange) {
           // 点在连续区间内：只收缩连续区间时保留区间外的离散选择
           if (from === to) {

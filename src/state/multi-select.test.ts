@@ -38,6 +38,33 @@ describe("连续多选", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([2]);
   });
 
+  it("toggle off range drops out-of-range extra indices", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[2]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    useEditorStore.setState({
+      selection: { anchor: 2, head: 3, extra: [99, -2, Number.NaN, 1.5] },
+    });
+
+    expect(() => useEditorStore.getState().toggleSelected(uids[3]!)).not.toThrow();
+    expect(useEditorStore.getState().selection).toMatchObject({ anchor: 2, head: 2 });
+    expect(useEditorStore.getState().selectedIndices()).toEqual([2]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[2]);
+  });
+
+  it("toggle off last range item ignores invalid extra fallback", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[2]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    useEditorStore.setState({
+      selection: { anchor: 3, head: 3, extra: [99] },
+    });
+
+    expect(() => useEditorStore.getState().toggleSelected(uids[3]!)).not.toThrow();
+    expect(useEditorStore.getState().selectedUid).toBeNull();
+    expect(useEditorStore.getState().selection).toBeNull();
+  });
+
   it("选区端点或额外下标非法时钳制到有效整数下标", () => {
     const store = useEditorStore.getState();
     useEditorStore.setState({
