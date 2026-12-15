@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
+import { trackSchema } from "./model/schema";
 import { buildLayout } from "./geom/layout";
 import { clearTrack, insertPiece, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
 
@@ -38,6 +39,15 @@ describe("insertPiece", () => {
     const track = build("straight-full");
     insertPiece(track, "corner-90");
     expect(track.pieces).toHaveLength(2);
+  });
+
+  it("模板 partial 自带 uid 时新模块仍获得独立标识", () => {
+    const track = build("straight-full");
+    const templateUid = track.pieces[1]!.uid;
+    const result = insertPiece(track, "corner-90", null, { uid: templateUid }, context)!;
+    expect(result.piece.uid).not.toBe(templateUid);
+    expect(new Set(result.track.pieces.map((piece) => piece.uid)).size).toBe(result.track.pieces.length);
+    expect(trackSchema.safeParse(result.track).success).toBe(true);
   });
 });
 
