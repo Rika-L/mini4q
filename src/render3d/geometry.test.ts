@@ -297,3 +297,43 @@ describe("损坏桥形模块的几何构建", () => {
     expect(faces.faces.filter((face) => face.type === "pillar")).toHaveLength(0);
   });
 });
+
+describe("损坏采样数据的几何构建", () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "中心线高度为非有限值 %s 时跳过该模块，不生成损坏面",
+    (badZ) => {
+      const sample = (y: number, z = 0) => ({
+        x: 0,
+        y,
+        z,
+        roll: 0,
+        lateralOffsetCm: 0,
+        heading: 0,
+        bank: 0,
+        distance: y,
+        lateralOffset: 0,
+      });
+      const centerline = [sample(0), sample(100, badZ), sample(200)];
+      const def = {
+        id: "straight-full",
+        tone: "flat",
+        name: "测试直道",
+        challenge: false,
+        height: { kind: "flat" },
+      };
+      const piece = {
+        piece: { uid: "non-finite-sample" },
+        def,
+        samples: { centerline, left: centerline, right: centerline },
+        entry: { x: 0, y: 0, z: 0, heading: 0 },
+      };
+      const layout = { pieces: [piece], trackWidth: 50 } as unknown as TrackLayout;
+
+      const faces = buildTrackFaces(layout, "height");
+
+      expect(faces.faces).toHaveLength(0);
+      expect(faces.labels).toHaveLength(0);
+      expect(faces.bounds).toEqual({ minX: 0, maxX: 0, minZ: 0, maxZ: 0, maxY: 0 });
+    },
+  );
+});

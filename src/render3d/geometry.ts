@@ -1,5 +1,5 @@
 import { isStartPiece } from "@/core/catalog";
-import { LANE_GAP_CM, splitLaneSurfaces, type Sample, type TrackLayout } from "@/core/geom";
+import { LANE_GAP_CM, splitLaneSurfaces, type PieceSamples, type Sample, type TrackLayout } from "@/core/geom";
 import type { PieceDef, PieceTone } from "@/core/model/types";
 import { TONE_FILL } from "@/render2d/draw";
 import { byteToHex, hexToRgb } from "@/lib/color";
@@ -234,6 +234,38 @@ export function roadColor(
 
 type EdgeSample = Pick<Sample, "x" | "y" | "z" | "roll" | "lateralOffsetCm">;
 
+/** 采样点参与 3D 顶点计算的字段必须有限；损坏的导入数据不能生成非有限顶点。 */
+function isFiniteSample(sample: Sample): boolean {
+  const lateralOffsetCm = sample.lateralOffsetCm;
+  return (
+    Number.isFinite(sample.x) &&
+    Number.isFinite(sample.y) &&
+    Number.isFinite(sample.z) &&
+    Number.isFinite(sample.roll) &&
+    Number.isFinite(sample.heading) &&
+    (lateralOffsetCm === undefined || Number.isFinite(lateralOffsetCm))
+  );
+}
+
+function hasFiniteSamples(samples: readonly Sample[] | undefined): boolean {
+  return Array.isArray(samples) && samples.every(isFiniteSample);
+}
+
+function hasFinitePieceSamples(samples: PieceSamples): boolean {
+  if (!hasFiniteSamples(samples.centerline) || !hasFiniteSamples(samples.left) || !hasFiniteSamples(samples.right)) {
+    return false;
+  }
+  const surfaces = samples.surfaces;
+  return (
+    surfaces === undefined ||
+    (Array.isArray(surfaces) &&
+      surfaces.every(
+        (surface) =>
+          hasFiniteSamples(surface.centerline) && hasFiniteSamples(surface.left) && hasFiniteSamples(surface.right),
+      ))
+  );
+}
+
 /** 横坡 roll 取值有限；同一角度的弧度换算在整条赛道构建中复用。 */
 const rollSinCache = new Map<number, number>();
 function rollSin(roll: number): number {
@@ -385,7 +417,7 @@ function buildTrackFacesUncached(layout: TrackLayout, mode: MeshColorMode): Trac
   for (let pieceIndex = 0; pieceIndex < layout.pieces.length; pieceIndex++) {
     const piece = layout.pieces[pieceIndex]!;
     const def = piece.def;
-    if (!def || piece.samples.centerline.length < 2) continue;
+    if (!def || piece.samples.centerline.length < 2 || !hasFinitePieceSamples(piece.samples)) continue;
     const uid = piece.piece.uid;
     const tone = def.tone;
     // 特殊零件（彩虹换道器）带自己的分层车道面，不砌墙、不生成落到地面的底座（否则会把拱洞填实）；
