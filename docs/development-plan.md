@@ -54,6 +54,10 @@
 - [x] S1035. 拖拽吸附使用当前网格步长：moveDrag 调 snapFreePose 未传 grid 使工具栏设置的 gridStep 对无端口落点无效、总按默认 5cm 规整；传入 get().gridStep，补 1 项测试、core+state 2375 项测试与 tsc 通过。
 - [x] S1036. 高处赛道初始取景完整入画：初始相机只按 X/Z 占地算距离且随 maxY 抬高，高坡/拱桥顶部被裁出画面；把高度计入取景半径并同步后撤相机，补 3 项测试、render3d 与 sim3d 433 项测试及 tsc 通过。
 - [x] S1037. 20 度坡道同样提示反接用法：pairingHint 的坡度正则只覆盖 30/45/60，slope-20 缺反接提示；正则补 20 与 ramp-half 一致，补 1 项测试、lib 91 项测试与 tsc 通过。
+- [x] S1038. 图鉴搜索切换分类时清除失效筛选：保留已选分类后搜索只剩其他分类会空列表但徽标仍有数量；派生 effectiveFilter 在无命中时回退全部并统一筛选与高亮，补 1 项测试、组件 223 项测试与 tsc 通过。
+- [x] S1039. 多选切换支持取消区间中间项：Ctrl/⌘ 点击连续选区中间项原只收缩两端、无法取消中间；改为从剩余索引重建选区，补 1 项测试、core+state 2376 项测试与 tsc 通过。
+- [x] S1040. 静止刹车保持力遵守刹车上限：静止保持力只受轮胎抓地上限约束，弱刹车也能固定超过其能力的下坡；保持力上限改为 min(抓地上限, brakeForce×法向力)，补 1 项测试、render3d 与 sim3d 435 项测试及 tsc 通过。
+- [x] S1041. 缩放钳制时仍清理非有限相机中心：zoomCamera 在缩放被上下限钳制时原样返回损坏相机，NaN/Infinity 中心继续污染绘制；无缩放变化时也 sanitize 中心，补 1 项测试、render2d 115 项测试与 tsc 通过。
 - [x] S984. 断崖视觉连接容忍损坏网格项：findVisuallyJoinedCliffPorts 对 null 网格读 moduleId 或畸形端口点抛 TypeError 中断场景构建；跳过非法网格/点并校验端口坐标，补 1 项测试、jiangmen 1535 项测试与 tsc 通过。
 - [x] S983. 动力学容忍畸形调参容器：stepDynamics 的 sanitizedParams 对 null/基本类型参数读属性抛 TypeError；非对象参数回退默认物理参数，补 1 项测试、render3d 与 sim3d 411 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
