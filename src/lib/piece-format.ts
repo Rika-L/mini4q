@@ -51,7 +51,9 @@ export function heightLabel(def: PieceDef): string {
 export function rollLabel(def: PieceDef): string | null {
   if (def.roll === undefined) return null;
   if (typeof def.roll === "number") return `横坡 ${def.roll}°`;
-  return `横坡 ${def.roll.from}° → ${def.roll.to}°`;
+  const { from, to } = def.roll;
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
+  return `横坡 ${from}° → ${to}°`;
 }
 
 /** 高度与横坡的合并描述；横坡缺失时只返回高度。 */

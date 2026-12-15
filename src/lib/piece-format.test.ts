@@ -33,6 +33,7 @@ describe("零件文字格式化", () => {
     expect(rollLabel(getPieceDef("bank-straight-30")!)).toBe("横坡 30°");
     expect(rollLabel(getPieceDef("bank-30")!)).toContain("→");
     expect(rollLabel(getPieceDef("straight-full")!)).toBeNull();
+    expect(rollLabel({ roll: { from: Number.NaN, to: 30 } } as never)).toBeNull();
   });
 
   it("高度与横坡合并按分隔符拼接，横坡缺失时只保留高度", () => {
