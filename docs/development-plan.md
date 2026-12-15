@@ -1,3 +1,6 @@
+- [x] S829. 模块对编码避免下标冲突：encodePair 原以 65536 为步长，下标超过 65535 时 (65536,0) 与 (65535,65536) 编码相同，闭包 joinedPairs 会误判连接；步长改为 2^32 并新增高下标不冲突测试，补 2 项测试、core 2153 项测试与 tsc 通过。
+- [x] S828. 视觉场景标注文本容错：LabelSprite 直接使用 label.text?.trim()，损坏场景的非字符串文本在严格模式下抛错、空文本贴图键不可靠；新增 visualLabelText 统一回退为可读文本，补 1 项测试、visual-scene 10 项与 render3d/sim3d 352 项测试及 tsc 通过。
+- [x] S827. 吸附点容器损坏时安全降级：drawTrack 直接对 snapPoints/snapHints 调用 filter，持久化数据写成非数组时抛 TypeError 中断 2D 绘制；新增 finitePoints 校验数组并过滤损坏点，补 2 项测试、render2d 90 项测试与 tsc 通过。
 - [x] S826. 江门接缝混合跳过损坏端口坐标：2D 渲染合并相邻模块接缝时未校验端口坐标/朝向有限性，NaN/Infinity 可穿过距离判断生成非有限像素坐标使 getImageData 失败；接缝识别阶段过滤非有限值，补 1 项测试、render2d 88 项测试与 tsc 通过。
 - [x] S825. 损坏内置赛道可安全复制：copyBuiltinTrack 直接把损坏零件字段送入 trackSchema.parse，非有限 turn/自由位姿或非布尔 flip/reverse/autoTurn 会抛 ZodError；复制时清洗这些字段、仍重生成赛道 id 与零件 uid 且不改模板，补 1 项测试、core 2151 项测试与 tsc 通过。
 - [x] S824. 固定视角规范化非字符串标注文本：drawLabels 把 label.text 原样传给 measureText/fillText，非字符串文本在严格实现下抛错且缓存键不可靠；绘制前统一规范化为字符串，补 1 项测试、render3d/sim3d 351 项测试与 tsc 通过。
