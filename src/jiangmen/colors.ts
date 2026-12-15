@@ -96,7 +96,8 @@ const HEIGHT_PALETTE_TARGETS: Record<string, string> = {
 export function surfaceColor(shape: SurfaceShape, z: number, t: number, project?: ProjectHeightColor | null): string {
   const safeZ = Number.isFinite(z) ? z : 0;
   const safeT = Number.isFinite(t) ? t : 0;
-  if (project) return project(safeZ, shape, safeZ, safeT);
+  // 注入的着色回调可能来自损坏的 props；非函数按未注入处理，走默认取色。
+  if (typeof project === "function") return project(safeZ, shape, safeZ, safeT);
   // 形状容器可能来自损坏的场景数据；WeakMap 只接受对象，非对象先归一到共享空形状。
   if (!shape || typeof shape !== "object") shape = EMPTY_SHAPE;
   if (shape.heightColor === false && shape.color) return shape.color;

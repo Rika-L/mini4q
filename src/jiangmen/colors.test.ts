@@ -80,6 +80,14 @@ describe("赛道数据层与取色", () => {
     }
   });
 
+  it("损坏的高度着色回调按普通取色处理而不抛错", () => {
+    const shape: SurfaceShape = { key: "start" };
+    for (const project of [null, undefined, 42, "project", {}] as never[]) {
+      expect(() => surfaceColor(shape, 100, 0.5, project)).not.toThrow();
+      expect(surfaceColor(shape, 100, 0.5, project)).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+
   it("同一形状不同横向位置保留独立取色", () => {
     const shape: SurfaceShape = { key: "start" };
     const colors = [0, 0.25, 0.5, 0.75, 1].map((t) => surfaceColor(shape, 0, t));
