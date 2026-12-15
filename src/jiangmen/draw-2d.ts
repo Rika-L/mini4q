@@ -6,7 +6,7 @@
  */
 import crossoverVisual from "./crossover-visual";
 import { isAngleSlopeCatalogId } from "./runtime";
-import { ROAD_PRINT_LABELS, roadPrintFaces } from "./road-print";
+import { roadPrintLabelsFor, roadPrintFaces } from "./road-print";
 import { difficultyLabelModules } from "./scene";
 import { difficultyLabelText, findVisuallyJoinedCliffPorts } from "./visual-layout";
 import { surfaceColors } from "./surface-colors";
@@ -1539,7 +1539,7 @@ export function drawTrack2DBase(
           segment++;
         }
       }
-      if (ROAD_PRINT_LABELS[piece.catalogId]) {
+      if (roadPrintLabelsFor(piece.catalogId)) {
         ctx.beginPath();
         let cache = roadPrintCache.get(layout);
         if (!cache) {

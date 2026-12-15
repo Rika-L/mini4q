@@ -5,7 +5,7 @@
 import type { KLCatalogDef, KLConnection } from "./types";
 import { catalog } from "./catalog";
 import { solveTrackLayoutTS } from "./geometry";
-import { ROAD_PRINT_LABELS } from "./road-print";
+import { roadPrintLabelsFor } from "./road-print";
 import {
   angleFamilyFromCatalogId,
   isAngleBankCatalogId,
@@ -600,7 +600,7 @@ function buildFlatLayout(layout: any) {
 
 /** 起跑/跳台模块的 A/B 标注文字：起跑/跳台模块的 A/B 路面标注文字 */
 export function difficultyLabelText(layout: any, module: Module, defs: Record<string, KLCatalogDef> = catalog): string | undefined {
-  const labels = ROAD_PRINT_LABELS[module.catalogId];
+  const labels = roadPrintLabelsFor(module.catalogId);
   if (!labels?.length) return defs[module.catalogId]?.label;
   const moduleMap = new Map<string, Module>();
   const layoutModules = layout.modules || [];

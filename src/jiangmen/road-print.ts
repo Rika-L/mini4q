@@ -31,6 +31,11 @@ export const ROAD_PRINT_LABELS: Record<string, Array<[string, number]>> = {
 
 const GLYPHS = glyphs as unknown as Record<string, Glyph[]>;
 
+/** 按模块 id 取路面标注；限定自有键，避免 __proto__ 等原型链键被误判为有效标注。 */
+export function roadPrintLabelsFor(key: string): Array<[string, number]> | undefined {
+  return Object.prototype.hasOwnProperty.call(ROAD_PRINT_LABELS, key) ? ROAD_PRINT_LABELS[key] : undefined;
+}
+
 /** 字形边界只依赖静态字形表；路印面生成时避免每次对数百个矩形重复 reduce。 */
 const glyphBoundsCache = new Map<string, { x0: number; y0: number; x1: number; y1: number }>();
 function glyphBounds(text: string, glyph: Glyph[]): { x0: number; y0: number; x1: number; y1: number } {
@@ -77,7 +82,7 @@ export function roadPrintFaces(
   meshes: Array<{ left: Point[]; right: Point[] }>,
   mode = "2d",
 ): Array<{ text: string; laneIndex: number; color: string; points: Point[] }> {
-  const labels = ROAD_PRINT_LABELS[key];
+  const labels = roadPrintLabelsFor(key);
   if (!labels || !meshes?.length) return [];
 
   const last = meshes[0]!.left.length - 1;

@@ -6,7 +6,7 @@
 import type { KLLayout, KLVisualScene } from "./types";
 import { catalog } from "./catalog";
 import { mix, surfaceColor, type SurfaceShape } from "./colors";
-import { ROAD_PRINT_LABELS, roadPrintFaces } from "./road-print";
+import { roadPrintLabelsFor, roadPrintFaces } from "./road-print";
 import {
   angleFamilyFromCatalogId,
   angleSlopeCatalogId,
@@ -891,7 +891,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
   for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
     const piece = visual.modules[pieceIndex]!;
-    if (!drawn.has(piece.id) || !ROAD_PRINT_LABELS[piece.catalogId]) continue;
+    if (!drawn.has(piece.id) || !roadPrintLabelsFor(piece.catalogId)) continue;
     const meshes = meshesByModuleSorted(piece.id);
     const printFaces = roadPrintFaces(piece.catalogId, meshes, "3d");
     for (let faceIndex = 0; faceIndex < printFaces.length; faceIndex++) {
