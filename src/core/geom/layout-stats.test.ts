@@ -30,4 +30,22 @@ describe("布局统计非法长度", () => {
     expect(Number.isFinite(layout.stats.maxHeight)).toBe(true);
     expect(layout.stats.maxHeight).toBe(120);
   });
+
+  it("几何非法的模块不污染有效模块的外接框", () => {
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("broken")],
+    };
+    const brokenDef = {
+      ...getPieceDef("start")!,
+      path: { kind: "line" as const, length: Number.NaN },
+    };
+    const layout = buildLayout(track, (id) => (id === "broken" ? brokenDef : getPieceDef(id)));
+    const bounds = layout.stats.bounds;
+    for (const value of [bounds.minX, bounds.maxX, bounds.minY, bounds.maxY]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+    expect(layout.stats.footprint.w).toBeGreaterThan(0);
+    expect(layout.stats.footprint.h).toBeGreaterThan(0);
+  });
 });

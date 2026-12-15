@@ -729,10 +729,11 @@ function computeStats(track: Track, pieces: PieceLayout[]): TrackStats {
       // 否则 maxHeight 会被污染成 NaN，导出说明与性能面板都读到无效数字。
       if (Number.isFinite(z) && z > maxHeight) maxHeight = z;
     }
-    if (p.bounds.minX < bounds.minX) bounds.minX = p.bounds.minX;
-    if (p.bounds.maxX > bounds.maxX) bounds.maxX = p.bounds.maxX;
-    if (p.bounds.minY < bounds.minY) bounds.minY = p.bounds.minY;
-    if (p.bounds.maxY > bounds.maxY) bounds.maxY = p.bounds.maxY;
+    // 无采样点的模块（未知 id、空轮廓）会用 ±Infinity 占位，直接并入会把整个外接框污染成无效值。
+    if (Number.isFinite(p.bounds.minX) && p.bounds.minX < bounds.minX) bounds.minX = p.bounds.minX;
+    if (Number.isFinite(p.bounds.maxX) && p.bounds.maxX > bounds.maxX) bounds.maxX = p.bounds.maxX;
+    if (Number.isFinite(p.bounds.minY) && p.bounds.minY < bounds.minY) bounds.minY = p.bounds.minY;
+    if (Number.isFinite(p.bounds.maxY) && p.bounds.maxY > bounds.maxY) bounds.maxY = p.bounds.maxY;
   }
 
   // 没有可识别的模块时，至少给出一个赛道宽度的场地
