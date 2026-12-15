@@ -1,4 +1,5 @@
-﻿- [x] S546. 速度曲线导出文件名带赛道名：不同赛道导出的 CSV 都叫「速度曲线.csv」，下载目录里互相覆盖无法离线对比；新增 speedCsvFileName 复用 safeFileName 清理并带赛道名，控制栏传入当前赛道，9 项导出测试与 tsc 通过。
+- [x] S547. 模拟器快捷键拒绝 Shift：文档声明「不带修饰键」但 mods 只校验 ctrl/meta/alt，Shift+P 仍触发播放切换且会改写大小写；把 shift 纳入修饰键校验并补回归，5 项快捷键测试与 tsc 通过。
+- [x] S546. 速度曲线导出文件名带赛道名：不同赛道导出的 CSV 都叫「速度曲线.csv」，下载目录里互相覆盖无法离线对比；新增 speedCsvFileName 复用 safeFileName 清理并带赛道名，控制栏传入当前赛道，9 项导出测试与 tsc 通过。
 - [x] S545. 速度曲线标记防御非有限索引：事件标记索引来自持久化/导入数据时可能是 NaN，渲染守卫的两个比较都为 false，sparklinePoint 算出 cx=NaN 让 SVG 圆点丢失；标记渲染先校验整数下标，坐标函数对非有限索引/量程回退，22 项曲线测试与 tsc 通过。
 - [x] S544. 丢弃确认判据提取为共享纯函数：顶栏「新建」与已保存列表「载入/复制」各写一份 dirty && pieceCount>1，改一处就会行为漂移；抽出 needsDiscardConfirmation 供两处复用并加边界回归，3 项测试与 tsc 通过。
 - [x] S543. 相机调参缓存键碰撞：optionsCacheKey 用 rate*2+flag 编码，0.5× 正校准与 1× 常态同为 key 2，S 键新增 0.5× 后慢放校准会拿到错误的 1× 时间常数、跟随手感突变；改为按 realigning 拆分两个 Map 并把 rate 作键，28 项相机跟随测试与 tsc 通过。

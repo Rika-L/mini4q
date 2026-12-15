@@ -101,7 +101,7 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
       const target = event.target as HTMLElement | null;
       const inTextField = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       const action = resolveSimulatorAction(event.key, "keydown", event.repeat, inTextField, {
-        ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey,
+        ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey, shift: event.shiftKey,
       });
       if (!action) return;
       event.preventDefault();

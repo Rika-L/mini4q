@@ -27,16 +27,17 @@ export function cyclePlaybackRate(current: number): number {
  * - V：循环切换视角（环绕 → 跟随 → 小车视角）
  * - S：循环切换播放倍率（0.5× → 1× → 2×）
  * 仅在 keydown 且非重复、不在输入框、不带修饰键时触发。
+ * Shift 会改写 key 的大小写、破坏映射，也一并视为修饰键。
  */
 export function resolveSimulatorAction(
   key: string,
   type: "keydown" | "keyup",
   repeat: boolean,
   inTextField: boolean,
-  modifiers: { ctrl: boolean; meta: boolean; alt: boolean },
+  modifiers: { ctrl: boolean; meta: boolean; alt: boolean; shift: boolean },
 ): SimulatorAction {
   if (inTextField || type !== "keydown" || repeat) return null;
-  if (modifiers.ctrl || modifiers.meta || modifiers.alt) return null;
+  if (modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift) return null;
   switch (key.toLowerCase()) {
     case "p": return "toggle";
     case "r": return "reset";
