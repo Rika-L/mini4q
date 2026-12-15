@@ -13,7 +13,7 @@ import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/st
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
-import { speedHistoryCsv } from "./speed-export";
+import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
 import { formatAverageSpeed, formatMetric, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
@@ -64,7 +64,7 @@ function SpeedSparkline({ samples, markers }: { samples: number[]; markers: Spee
   );
 }
 
-export function FreeBodyControls() {
+export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { trackName?: string } = {}) {
   const playing = useFreeBodySimStore((state) => state.playing);
   const braking = useFreeBodySimStore((state) => state.braking);
   const time = useFreeBodySimStore((state) => state.time);
@@ -150,7 +150,7 @@ export function FreeBodyControls() {
       return;
     }
     const csv = speedHistoryCsv(speedHistory, speedMarkers);
-    downloadBlob(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }), "速度曲线.csv");
+    downloadBlob(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }), speedCsvFileName(trackName));
     toast.success("已导出速度曲线");
   };
 

@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { escapeCsvCell, speedHistoryCsv } from "./speed-export";
+import { escapeCsvCell, speedCsvFileName, speedHistoryCsv } from "./speed-export";
+
+describe("speedCsvFileName", () => {
+  it("带赛道名以便区分不同赛道的导出", () => {
+    expect(speedCsvFileName("星轨杯")).toBe("星轨杯 · 速度曲线.csv");
+    expect(speedCsvFileName("赛道A")).not.toBe(speedCsvFileName("赛道B"));
+  });
+
+  it("赛道名中的非法字符会按文件名规则清理", () => {
+    expect(speedCsvFileName("A/B:C")).toBe("A_B_C · 速度曲线.csv");
+  });
+});
 
 describe("speedHistoryCsv", () => {
   it("输出表头并逐采样写出车速与事件", () => {

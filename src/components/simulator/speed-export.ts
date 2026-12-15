@@ -1,4 +1,11 @@
 import type { SpeedMarker } from "@/state/sim-freebody-store";
+import { safeFileName } from "@/lib/file-name";
+
+/** 速度曲线导出文件名：带赛道名以避免多条赛道互相覆盖，统一走文件名安全清理。 */
+export function speedCsvFileName(trackName: string): string {
+  const safe = safeFileName(trackName);
+  return `${safe} · 速度曲线.csv`;
+}
 
 /** CSV 单元格转义：含逗号/引号/换行时加引号，并阻止表格软件把首字符当公式。 */
 export function escapeCsvCell(value: string): string {

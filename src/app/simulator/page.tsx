@@ -86,7 +86,7 @@ export default function SimulatorPage() {
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-[#101B2B]">
       <FreeBodySimScene scene={scene} trackId={activeTrack.id} resetKey={resetKey} lane={lane} startUid={startUid} />
-      <FreeBodyControls />
+      <FreeBodyControls trackName={activeTrack.id === TRACK.id ? "111 · 基线刷新测试" : activeTrack.name} />
       <div className="pointer-events-auto absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center gap-1.5 rounded-lg border bg-card/95 px-2 py-1.5 text-xs shadow-sm backdrop-blur-sm sm:right-auto">
         <div className="mr-1 max-w-[180px] flex-1 sm:flex-none">
           <div className="truncate font-medium">{activeTrack.id === TRACK.id ? "111 · 基线刷新测试" : activeTrack.name}</div>
