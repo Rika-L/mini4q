@@ -113,6 +113,14 @@ describe("rotatePiece", () => {
     expect(result.pieces[1].turn).toBe(0);
     expect(result.pieces[2].turn).toBe(15);
   });
+
+  it("整圈旋转不产生新赛道，与批量旋转口径一致", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1].uid;
+    expect(rotatePiece(track, uid, 360)).toBe(track);
+    expect(rotatePiece(track, uid, -720)).toBe(track);
+    expect(rotatePiece(track, uid, 375).pieces[1].turn).toBe(15);
+  });
 });
 
 describe("toggleFlip 与 updatePiece", () => {

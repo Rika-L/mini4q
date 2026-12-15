@@ -179,8 +179,9 @@ export function updatePieces(
 
 /** 调整模块入口处的附加转角。delta 为正数逆时针（逆旋），为负数顺时针（顺旋） */
 export function rotatePiece(track: Track, uid: string, delta: number, context: EditContext = {}): Track {
-  if (delta === 0) return track;
-  return updatePiece(track, uid, { turn: normalizeAngle((findPiece(track, uid)?.turn ?? 0) + delta) }, context);
+  const angle = normalizeAngle(delta);
+  if (!angle) return track;
+  return updatePiece(track, uid, { turn: normalizeAngle((findPiece(track, uid)?.turn ?? 0) + angle) }, context);
 }
 
 /**
