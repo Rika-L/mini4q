@@ -1,3 +1,4 @@
+- [x] S821. 问题筛选循环防御未知状态：ISSUE_FILTERS.indexOf(current) 遇未知/失效状态返回 -1，倒退循环错误落到 warning；提取独立工具函数、未知状态统一重置 all，补 3 项测试、editor 106 项测试与 tsc 通过。
 - [x] S820. 跳过缺少采样数据的布局模块：buildTrackFacesUncached 在有限性守卫前直接读 piece.samples.centerline.length，损坏布局模块缺 samples/centerline 时抛 TypeError 使整条赛道几何构建失败；先校验 Array.isArray 安全跳过，补 1 项测试、render3d/sim3d 349 项测试与 tsc 通过。
 - [x] S819. 非法圆弧半径不生成彩虹车道面：rainbow-changer 的 arc 半径非有限时常规路径采样安全回退，但车道面生成仍产出 NaN 中心线/边缘/轮廓；半径非有限时不生成 surfaces，补 1 项测试、core 2149 项测试与 tsc 通过。
 - [x] S818. 速度曲线标记容器损坏时安全渲染：SpeedSparkline 直接 markers.map，持久化数据把 speedMarkers 写成非数组时抛 TypeError 使控制面板崩溃；Array.isArray 归一化、损坏按空标记处理，补 1 项测试、simulator 66 项测试与 tsc 通过。
