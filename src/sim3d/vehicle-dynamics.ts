@@ -334,6 +334,9 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
 const paramsSanitizeCache = new WeakMap<PhysicsParams, PhysicsParams>();
 
 function sanitizedParams(requested: PhysicsParams): PhysicsParams {
+  // 调参对象可能来自损坏的存档/遥测 JSON；非对象容器读取字段会抛错，
+  // 按缺省物理参数处理，保持求解器可用。
+  if (!requested || typeof requested !== "object") return DEFAULT_PHYSICS_PARAMS;
   const cached = paramsSanitizeCache.get(requested);
   if (cached) return cached;
   const keys = Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>;
