@@ -324,6 +324,21 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("stepDynamics 在 gravity 取安全下限时仍输出有限动力学", () => {
+    const surface = surfaceFrame({ x: 0.2, y: 0.98, z: 0.1 }, 0.7);
+    const result = stepDynamics({
+      forwardSpeed: 2, lateralSpeed: 0.5, yawRate: 0.3, wheelbase: 0.09,
+      powered: true, braking: false, surface,
+      params: { ...DEFAULT_PHYSICS_PARAMS, gravity: 0 }, dt: 1 / 240,
+    });
+    for (const [key, value] of Object.entries(result)) {
+      if (typeof value === "number") {
+        expect(Number.isFinite(value), key).toBe(true);
+      }
+    }
+    expect(result.lateralGripLimit).toBe(0);
+  });
+
   it("matches the geometric slope of the ramp scene", () => {
     const world = new CollisionWorld(rampScene(0.05));
     const ground = world.sampleGround(0, 0, 0.5, 2);

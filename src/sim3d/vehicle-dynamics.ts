@@ -134,6 +134,11 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   const surfaceSlope = Number.isFinite(sourceSurface.slope) ? sourceSurface.slope : 0;
   const mass = Math.max(0.01, params.massKg);
   const gravityForce = mass * params.gravity;
+  // gravity 允许取 0（调参 JSON 的合法下限）；直接作除数会得到 0/0=NaN 并
+  // 污染银行载荷与载荷转移。零重力下没有重量产生的额外载荷，用正的下限
+  // 参与这两处除法；正常重力下与原来完全一致。法向载荷仍由 gravityForce
+  // 决定，零重力时抓地力自然为 0，不会凭空产生抓地。
+  const gravityDivisor = Math.max(0.1, params.gravity);
   // Tyre load is the component of weight perpendicular to the road. On a
   // slope that is mg*cos(theta), so both rolling resistance and available
   // grip fall as the road gets steeper. The downhill gravity component below
@@ -143,7 +148,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // never manufacture unlimited grip, and keep the existing model unchanged
   // on flat roads where lateralNormal is zero.
   const corneringAcceleration = -lateralSpeed * params.wheelGrip + speed * yawRate;
-  const bankLoad = clamp(surfaceLateralNormal * corneringAcceleration / params.gravity, 0, 1);
+  const bankLoad = clamp(surfaceLateralNormal * corneringAcceleration / gravityDivisor, 0, 1);
   const normalLoad = gravityForce * (surfaceNormalY + 0.3 * bankLoad);
   const peakGripForce = PEAK_GRIP_FACTOR * params.lateralGripMu * normalLoad;
 
@@ -203,7 +208,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // transfer under acceleration shifts grip rearward, which also stabilises
   // corner exit (rear-biased drive) without faking a steering input.
   const tireLongitudinalAcceleration = (Math.abs(tractionForce) + Math.abs(brake)) / mass;
-  const loadTransfer = clamp(tireLongitudinalAcceleration / params.gravity, 0, 1) * params.driveBias;
+  const loadTransfer = clamp(tireLongitudinalAcceleration / gravityDivisor, 0, 1) * params.driveBias;
   const gripMu = Math.max(0.05, params.lateralGripMu * (1 - 0.35 * loadTransfer));
   // Use the same normal load as the longitudinal forces above: on a banked
   // corner centripetal force presses the car into the road, which raises the
