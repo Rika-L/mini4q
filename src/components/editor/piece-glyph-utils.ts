@@ -12,7 +12,10 @@ function finiteOrZero(value: number): number {
 
 /** 兼容画法在比例 t 处的相对高度，缩放到 -1～1.5 之间。 */
 export function fallbackProfileHeight(height: HeightSpec, t: number): number {
-  const ratio = finiteOrZero(t);
+  const rawRatio = finiteOrZero(t);
+  // 比例来自采样规范化，正常在 [0,1]；持久化/调用方传入越界值时外推会画出畸形
+  // 剖面（例如 t=-3 时 extrapolate 出 -8.4），统一钳制到端点。
+  const ratio = Math.min(1, Math.max(0, rawRatio));
   let result: number;
   switch (height.kind) {
     case "flat":

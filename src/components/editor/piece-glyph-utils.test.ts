@@ -33,6 +33,12 @@ describe("fallbackProfileHeight", () => {
   it("有效采样仍按线性插值输出", () => {
     expect(fallbackProfileHeight({ kind: "profile", samples: [0, 100, 0] }, 0.5)).toBeCloseTo(1.4);
   });
+
+  it("自定义剖面的越界比例钳制到端点，不外推出畸形高度", () => {
+    const height = { kind: "profile" as const, samples: [0, 100, 0] };
+    expect(fallbackProfileHeight(height, -3)).toBeCloseTo(fallbackProfileHeight(height, 0));
+    expect(fallbackProfileHeight(height, 4)).toBeCloseTo(fallbackProfileHeight(height, 1));
+  });
 });
 
 describe("fallbackProfilePoints", () => {
