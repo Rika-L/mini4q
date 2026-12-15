@@ -54,8 +54,11 @@ function safeImageSize(width: number, padding: number): { width: number; padding
  * 实际占地大于核心几何 bounds。取两者并集，避免赛道底部/右侧被画布裁掉。
  */
 export function renderedBounds(layout: TrackLayout) {
-  const core = layout.stats.bounds;
-  const coreFinite = Number.isFinite(core.minX) && Number.isFinite(core.maxX)
+  // 布局统计可能来自导入/持久化数据；容器缺失或类型错误时按无核心包围盒处理，
+  // 继续用平面足迹取景，避免读 stats.bounds 让整张导出图失败。
+  const core = layout?.stats?.bounds;
+  const coreFinite = !!core && typeof core === "object"
+    && Number.isFinite(core.minX) && Number.isFinite(core.maxX)
     && Number.isFinite(core.minY) && Number.isFinite(core.maxY);
   const fallback = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
   try {

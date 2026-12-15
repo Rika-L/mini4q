@@ -66,4 +66,20 @@ describe("renderedBounds", () => {
     expect(bounds.maxX).toBeGreaterThan(bounds.minX);
     expect(bounds.maxY).toBeGreaterThan(bounds.minY);
   });
+
+  it("损坏的统计或包围盒容器不会让导出取景抛错", () => {
+    const layout = analyzeTrack(track).layout;
+    const corrupted = [
+      { ...layout, stats: null },
+      { ...layout, stats: { ...layout.stats, bounds: null } },
+    ];
+    for (const candidate of corrupted) {
+      let bounds: ReturnType<typeof renderedBounds> | undefined;
+      expect(() => { bounds = renderedBounds(candidate as never); }).not.toThrow();
+      expect(bounds).toBeDefined();
+      for (const value of [bounds!.minX, bounds!.maxX, bounds!.minY, bounds!.maxY]) {
+        expect(Number.isFinite(value)).toBe(true);
+      }
+    }
+  });
 });
