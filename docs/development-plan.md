@@ -1,3 +1,5 @@
+- [x] S639. 混色缓存键忽略颜色大小写：mixColor 把原始十六进制字符串直接拼进缓存键，#FFFFFF 与 #ffffff 会占两个 4096 容量槽位并做重复解析；缓存键统一 toLowerCase，补等价颜色共享缓存回归，21 项几何/颜色测试与 tsc 通过。
+- [x] S638. 吸附提示绘制跳过非有限坐标：drawTrack 信任 snapPoints/snapPoint/snapHints，NaN/Infinity 进入 ctx.arc/fillText 会抛 IndexSizeError 并让编辑画布空白；绘制前过滤非有限点，补 mock context 回归，70 项 render2d 测试与 tsc 通过。
 - [x] S637. 开发计划标题防御正文误认：parsePlan 用 indexOf 搜索 "## 开发计划"，正文提及或 "### 开发计划" 子标题会被当成章节起点，导致进度统计读到错误条目；改为整行锚定匹配、逐行解析并在下一个二级标题截断，补回归测试，14 项 lib 测试与 tsc 通过。
 - [x] S636. 物理参数限值不变式回归：PHYSICS_PARAM_LIMITS / UI_RANGES 与 DEFAULT_PARAMS 是三份平行数据，新增或改值时若默认值越界或滑块范围超出安全限值，钳制逻辑会静默改写用户设置；补测试锁定默认值与 UI 范围都在安全限值内，11 项参数测试与 tsc 通过。
 - [x] S635. 模拟运行时倍率防御非法值：syncRuntime 信任外部传入的 rate，NaN/非正值会让 elapsedSeconds 产生 NaN 或负时长、污染计时显示；非法倍率回退 1× 并补 3 项运行时测试，tsc 通过。
