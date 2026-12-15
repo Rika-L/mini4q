@@ -1,6 +1,6 @@
 import type { TrackLayout } from "@/core/geom";
 import type { PieceTone } from "@/core/model/types";
-import { worldToScreen, type Camera, type ScreenSize } from "./camera";
+import { clampScale, worldToScreen, type Camera, type ScreenSize } from "./camera";
 import { DEFAULT_COLOR_MODE } from "./height-color";
 import { layoutLabels, type LabelBox, type LabelItem, type Rect } from "./labels";
 import { getRenderer, type RendererId } from "@/renderers";
@@ -184,17 +184,21 @@ function drawChallengeLabels(
   // layoutLabels 随后丢弃所有标签。取有限分量的中心，缺失时退回相机中心。
   const trackBounds = layout?.stats?.bounds;
   const safeBounds = trackBounds && typeof trackBounds === "object" ? trackBounds : null;
+  // 相机中心可能来自异常持久化状态；非有限值不能作为标签外方向的回落中心，
+  // 否则 target/outward 全部变成 NaN，layoutLabels 会跳过所有难点标注。
+  const safeCameraX = Number.isFinite(camera.x) ? camera.x : 0;
+  const safeCameraY = Number.isFinite(camera.y) ? camera.y : 0;
   const finiteCenterX = safeBounds && Number.isFinite(safeBounds.minX) && Number.isFinite(safeBounds.maxX)
     ? (safeBounds.minX + safeBounds.maxX) / 2
-    : camera.x;
+    : safeCameraX;
   const finiteCenterY = safeBounds && Number.isFinite(safeBounds.minY) && Number.isFinite(safeBounds.maxY)
     ? (safeBounds.minY + safeBounds.maxY) / 2
-    : camera.y;
+    : safeCameraY;
   const halfW = size.width / 2;
   const halfH = size.height / 2;
-  const cameraScale = camera.scale;
-  const cameraX = camera.x;
-  const cameraY = camera.y;
+  const cameraScale = clampScale(camera.scale);
+  const cameraX = safeCameraX;
+  const cameraY = safeCameraY;
   const items = labelItems;
   items.length = 0;
   const planGeometry = getPlanPieceGeometry(layout);
