@@ -11,11 +11,11 @@ import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, type RenderPose } from "./vehicle";
 import { CorridorGuide } from "./corridor";
 import { cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followPositionTimeConstant, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
-import type { SimCameraMode, VehicleState, VehicleTelemetry } from "./freebody-types";
+import { LANE_COUNT, type SimCameraMode, type VehicleState, type VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
 
-/** E2E 报告里的车道索引固定为五条，避免每帧重建数组。 */
-const LANE_INDICES = Array.from({ length: 5 }, (_, index) => index);
+/** E2E 报告里的车道索引按 LaneCount 生成一次，避免每帧重建数组。 */
+const LANE_INDICES = Array.from({ length: LANE_COUNT }, (_, index) => index);
 
 /** 遥测朝向计算每帧复用同一组向量/四元数，避免高频 GC 抖动。 */
 const telemetryForwardScratch = new THREE.Vector3();

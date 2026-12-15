@@ -1,5 +1,8 @@
 ﻿/** Units are three.js world units: 1 unit = 1 m, +Y is up. */
 
+/** 可选车道总数（索引 0～LANE_COUNT-1），场景与状态共用。 */
+export const LANE_COUNT = 5;
+
 export interface Vec3 {
   x: number;
   y: number;
