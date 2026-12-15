@@ -1,6 +1,7 @@
 import type { KLVisualScene } from "@/jiangmen/types";
 import { CollisionWorld, UNIT_SCALE } from "./collision";
 import { CorridorGuide } from "./corridor";
+import { findMusasabiFlightZones, type FlightZone } from "./musasabi-flight";
 import {
   DEFAULT_PHYSICS_PARAMS,
   type PhysicsParams,
@@ -30,6 +31,11 @@ const CORNER_WALL_ASSIST_GAIN = 1.6;
 /** Faster acceleration only while the post-impact recovery window is active. */
 const CORNER_WALL_RECOVERY_GAIN = 4;
 const GROUND_SNAP = 0.055;
+/** 飞鼠飞行：车速低于该值无法起跳（掉坑），高于该值飞过头。 */
+const MUSASABI_MIN_LAUNCH_SPEED = 2.0;
+const MUSASABI_MAX_LAUNCH_SPEED = 5.5;
+/** 起跳坡顶端到落地的最大滞空，超过按出界处理。 */
+const MUSASABI_MAX_FLIGHT_TIME = 1.5;
 /** Cap on vertical velocity injected by following a slope, both on the ground
  * and when landing. A short steep changer ramp is a guide feature, not a
  * launch ramp; an uncapped projection threw the car metres into the air. */
@@ -273,6 +279,12 @@ export class VehicleSimulation {
   private nextWallIntentRefresh = -Infinity;
   private frameWallContacts = 0;
   private frameWallImpulse = 0;
+  /** 飞鼠段飞行状态：null 表示正常贴地行驶。 */
+  private flight: {
+    zone: FlightZone;
+    phase: "air" | "landing";
+  } | null = null;
+  private readonly flightZones: FlightZone[];
   /** 复用每帧事件缓冲，避免 update() 逐帧分配数组。 */
   private readonly frameEventsScratch: VehicleEvent[] = [];
   private prevStepPose: { position: Vec3; yaw: number; pitch: number; roll: number } | null = null;
@@ -289,6 +301,7 @@ export class VehicleSimulation {
 
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
     this.world = new CollisionWorld(scene);
+    this.flightZones = findMusasabiFlightZones(scene);
     this.guide = guide ?? CorridorGuide.build(scene);
     this.params = { ...DEFAULT_PHYSICS_PARAMS, ...params };
     const start = startPoseFromScene(scene);
@@ -411,6 +424,7 @@ export class VehicleSimulation {
       braking: this.braking,
     };
     this.accumulator = 0;
+    this.flight = null;
     this.lowSpeedTime = 0;
     this.prevStepPose = null;
     // These timers are absolute values compared against state.time, which
@@ -546,9 +560,186 @@ export class VehicleSimulation {
     out.roll = roll;
   }
 
+  /**
+   * 飞鼠飞行子步。两段状态：
+   * - air：纯弹道积分，起跳初速按引擎离散阻力/重力反解，车轮自然接触坡顶高度；
+   * - landing：沿落地坡自身高度剖面下坡并锁定坡道中心线，避免被下层主车道抢走。
+   * 飞过落地坡或滞空超时按出界处理（回到起点），保留「速度窗口」的失败语义。
+   */
+  private stepFlight(dt: number, events: VehicleEvent[]): void {
+    const state = this.state;
+    const params = this.params;
+    const flight = this.flight!;
+    const { zone } = flight;
+    const previousX = state.position.x;
+    const previousZ = state.position.z;
+    const advanceFlightTelemetry = (): void => {
+      state.speed = Math.hypot(state.velocity.x, state.velocity.y, state.velocity.z);
+      state.distance += Math.hypot(state.position.x - previousX, state.position.z - previousZ);
+      state.time += dt;
+    };
+
+    if (flight.phase === "air") {
+      state.velocity.y -= params.gravity * dt;
+      const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
+      if (horizontalSpeed > 0.1) {
+        const dragAccel = params.dragCoefficient * horizontalSpeed * horizontalSpeed / Math.max(0.01, params.massKg);
+        const factor = Math.max(0, 1 - dragAccel * dt / horizontalSpeed);
+        state.velocity.x *= factor;
+        state.velocity.z *= factor;
+        // 腾空时车身朝向必须贴合实际速度方向，否则斜向飞越会侧滑。
+        const velocityYaw = Math.atan2(state.velocity.x, state.velocity.z);
+        state.yaw += clamp(angleDelta(state.yaw, velocityYaw), -MAX_YAW_STEP, MAX_YAW_STEP);
+      }
+      state.position.x += state.velocity.x * dt;
+      state.position.y += state.velocity.y * dt;
+      state.position.z += state.velocity.z * dt;
+      state.airborneTime += dt;
+
+      const targetY = zone.rampTopY + RIDE_HEIGHT;
+      const inLandingX = state.position.x >= zone.land.x && state.position.x <= zone.landEnd.x + 0.05;
+      const inLandingZ =
+        state.position.z >= Math.min(zone.land.z, zone.landEnd.z) - 0.35 &&
+        state.position.z <= Math.max(zone.land.z, zone.landEnd.z) + 0.35;
+
+      if (inLandingX && inLandingZ && state.position.y <= targetY + 0.005 && state.velocity.y <= 0) {
+        state.position.y = targetY;
+        state.velocity.y = 0;
+        state.grounded = true;
+        state.airborneTime = 0;
+        state.uid = zone.moduleId;
+        state.laneIndex = zone.landLane;
+        state.surfaceY = zone.rampTopY;
+        flight.phase = "landing";
+        this.lastLandingEvent = state.time;
+        advanceFlightTelemetry();
+        events.push({ type: "landing", t: state.time, speed: Math.hypot(state.velocity.x, state.velocity.z), position: { ...state.position }, uid: zone.moduleId });
+        return;
+      }
+
+      // 出界：飞过落地区、掉到地面以下，或滞空超时。
+      if (state.position.y < -0.6 || state.position.x > zone.landEnd.x + 0.4 || state.airborneTime > MUSASABI_MAX_FLIGHT_TIME) {
+        this.flight = null;
+        if (this.spawn) this.reset(this.spawn.position, this.spawn.yaw);
+        return;
+      }
+      advanceFlightTelemetry();
+      return;
+    }
+
+    // 落地坡下坡：把引导目标锁定在落地坡路径上，再用该层高度采样地面。
+    const path = zone.landPath;
+    const surfaceY = this.landingSurfaceY(path, state.position.x, zone.rampTopY);
+    const target = this.landingTarget(path, state.position.x);
+    if (target) {
+      const dx = target.x - state.position.x;
+      const dz = target.z - state.position.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance > 1e-4) {
+        const desiredYaw = Math.atan2(dx, dz);
+        state.yaw += clamp(angleDelta(state.yaw, desiredYaw), -MAX_YAW_STEP, MAX_YAW_STEP);
+        state.velocity.x = Math.sin(state.yaw) * state.speed;
+        state.velocity.z = Math.cos(state.yaw) * state.speed;
+      }
+    }
+    state.position.x += state.velocity.x * dt;
+    state.position.z += state.velocity.z * dt;
+    state.position.y = surfaceY + RIDE_HEIGHT;
+    state.uid = zone.moduleId;
+    state.laneIndex = zone.landLane;
+    state.surfaceY = surfaceY;
+    state.grounded = true;
+    advanceFlightTelemetry();
+    // 下坡阶段不重复记 landing 事件，彻底离开落地坡后回到普通物理。
+    if (state.position.x > zone.landEnd.x + 0.15) this.flight = null;
+  }
+
+  private musasabiFlightSteps(speed: number, distance: number, dt: number, dragCoefficient: number, massKg: number): number {
+    let currentSpeed = speed;
+    let traveled = 0;
+    const maxSteps = Math.floor(MUSASABI_MAX_FLIGHT_TIME / dt);
+    for (let step = 1; step <= maxSteps; step++) {
+      const dragAccel = dragCoefficient * currentSpeed * currentSpeed / Math.max(0.01, massKg);
+      currentSpeed *= Math.max(0, 1 - dragAccel * dt / currentSpeed);
+      traveled += currentSpeed * dt;
+      if (traveled >= distance) return step;
+    }
+    return maxSteps;
+  }
+
+  private landingSurfaceY(path: Vec3[], x: number, fallbackY: number): number {
+    if (path.length === 0) return fallbackY;
+    if (x <= path[0]!.x) return path[0]!.y;
+    for (let index = 1; index < path.length; index++) {
+      const previous = path[index - 1]!;
+      const current = path[index]!;
+      if (x <= current.x) {
+        const ratio = (x - previous.x) / (current.x - previous.x || 1);
+        return previous.y + (current.y - previous.y) * ratio;
+      }
+    }
+    return path.at(-1)!.y;
+  }
+
+  private landingTarget(path: Vec3[], x: number): Vec3 | null {
+    if (path.length === 0) return null;
+    for (let index = 0; index < path.length; index++) {
+      const point = path[index]!;
+      if (point.x > x + 0.06) return point;
+    }
+    return path.at(-1)!;
+  }
+
   private step(dt: number, events: VehicleEvent[]): void {
     const state = this.state;
     const params = this.params;
+
+    // 飞鼠换道器：车在起跳坡顶端且速度合适时，锁定飞行状态。
+    // 一旦飞行，禁用下层平地吸附，按弹道飞向落地坡。
+    if (!this.flight) {
+      for (const zone of this.flightZones) {
+        if (state.uid !== zone.moduleId) continue;
+        const nearLaunch =
+          Math.abs(state.position.x - zone.launch.x) < 0.18 &&
+          Math.abs(state.position.z - zone.launch.z) < 0.45 &&
+          state.position.y >= zone.rampTopY + RIDE_HEIGHT - 0.02;
+        const speed = Math.hypot(state.velocity.x, state.velocity.z);
+        if (nearLaunch && speed >= MUSASABI_MIN_LAUNCH_SPEED && speed <= MUSASABI_MAX_LAUNCH_SPEED) {
+          this.flight = { zone, phase: "air" };
+          state.grounded = false;
+          // 起跳初速：从车当前实际位置（不是坡顶标称点）指向落地坡高端。
+          // 用引擎相同的离散步长逐子步推进水平阻力，求出抵达落点的步数 n，
+          // 再按离散重力反解竖直初速，使第 n 步车高恰好等于坡道面高度——
+          // 车轮自然接触坡面，不会在接触帧被向上硬拉。
+          const dx = zone.land.x - state.position.x;
+          const dz = zone.land.z - state.position.z;
+          const horizontalDistance = Math.hypot(dx, dz);
+          const launchY = state.position.y;
+          const landY = zone.rampTopY + RIDE_HEIGHT;
+          state.velocity.x = (dx / horizontalDistance) * speed;
+          state.velocity.z = (dz / horizontalDistance) * speed;
+          const steps = this.musasabiFlightSteps(speed, horizontalDistance, FIXED_STEP, params.dragCoefficient, params.massKg);
+          if (steps > 1) {
+            const flightTime = steps * FIXED_STEP;
+            // 离散积分下 y_n = y0 + n*vy - g*dt²*n(n+1)/2。
+            // 落地检测在 n-1 步触发（第 n 步才走完水平距离），
+            // 故按 n-1 步解 vy，使接触帧高度恰好等于坡顶高度。
+            const contactSteps = steps - 1;
+            state.velocity.y = (landY - launchY + 0.5 * params.gravity * FIXED_STEP * FIXED_STEP * contactSteps * (contactSteps + 1)) / (contactSteps * FIXED_STEP);
+          } else {
+            state.velocity.y = 0.9;
+          }
+          events.push({ type: "airborne", t: state.time, speed, position: { ...state.position }, uid: zone.moduleId });
+        }
+        break;
+      }
+    }
+
+    if (this.flight) {
+      this.stepFlight(dt, events);
+      return;
+    }
+
     const previousPositionX = state.position.x;
     const previousPositionZ = state.position.z;
     const previousYaw = state.yaw;

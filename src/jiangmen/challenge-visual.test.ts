@@ -34,6 +34,6 @@ describe("难点零件 2D 足迹两两拼接", () => {
   );
 
   it("覆盖全部难点零件", () => {
-    expect(defs).toHaveLength(38);
+    expect(defs).toHaveLength(39);
   });
 });

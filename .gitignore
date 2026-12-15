@@ -72,3 +72,8 @@ tools/e2e/trustworthy-report.json
 tools/e2e/user-pov/*.png
 tools/e2e/user-pov/*.json
 tools/e2e/traces/
+# accidental local artifacts
+/-1000000000
+/24
+/PawnIO_setup.exe
+/.merge-backup/

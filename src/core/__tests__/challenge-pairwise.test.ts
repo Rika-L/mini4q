@@ -4,7 +4,7 @@ import { analyzeTrack, isPortConnected, PORT_JOIN_DISTANCE } from "../geom";
 import { createPiece, createTrack } from "../model/factory";
 
 /**
- * 难点零件两两相接的全量回归：38 × 38 种前后组合。
+ * 难点零件两两相接的全量回归：39 × 39 种前后组合。
  *
  * 顺序拼接是最常用的搭建方式，任何两个难点前后相接都必须：
  * 1. 端口位置重合（接缝 ≤ 容差）；
@@ -38,6 +38,6 @@ describe("难点零件两两拼接", () => {
   );
 
   it("覆盖全部难点零件", () => {
-    expect(defs).toHaveLength(38);
+    expect(defs).toHaveLength(39);
   });
 });

@@ -1,5 +1,6 @@
-﻿import type { KLVisualScene } from "@/jiangmen/types";
+import type { KLVisualScene } from "@/jiangmen/types";
 import type { Vec3 } from "./freebody-types";
+import { findMusasabiFlightZones } from "./musasabi-flight";
 
 /**
  * Geometric corridor guide built ONLY from shared edges of visible road faces.
@@ -220,7 +221,26 @@ export class CorridorGuide {
         }
       }
     }
-    return new CorridorGuide(walk(nodes, start));
+    const waypoints = walk(nodes, start);
+    // 飞鼠换道器：普通引导线按共享面端点连接，够不到叠在主车道上方的两段坡道。
+    // 把起跳坡、落地坡的面中心按其 x 区间插进引导线，让引导线的高度和转向
+    // 在坡道上都指向高架层；断口处的腾空由 VehicleSimulation 的飞行状态机接管。
+    for (const zone of findMusasabiFlightZones(scene)) {
+      const spliceRamp = (path: Vec3[]): void => {
+        if (path.length < 2) return;
+        const from = path[0]!.x;
+        const to = path.at(-1)!.x;
+        const insertion = waypoints.findIndex((point) => point.x >= from);
+        if (insertion < 0) return;
+        let end = insertion;
+        while (end < waypoints.length && waypoints[end]!.x <= to) end++;
+        waypoints.splice(insertion, end - insertion, ...path);
+      };
+      spliceRamp(zone.launchPath);
+      spliceRamp(zone.landPath);
+      break;
+    }
+    return new CorridorGuide(waypoints);
   }
 
   /** Steering target a short distance ahead of the nearest corridor point. */

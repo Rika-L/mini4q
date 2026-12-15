@@ -29,7 +29,7 @@ describe("难点零件连接", () => {
   const target = targetLayout.pieces[1]!;
 
   it("目录中的难点零件数量符合预期", () => {
-    expect(defs.length).toBe(38);
+    expect(defs.length).toBe(39);
     expect(variants).toHaveLength(defs.length * 4);
   });
 

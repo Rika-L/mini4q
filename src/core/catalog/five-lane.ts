@@ -1,5 +1,6 @@
 import type { HeightSpec, PathSpec, PieceCategory, PieceDef, PieceTone, RollSpec } from "../model/types";
 import { KUNLUN_PIECES, kunlunMatch } from "./kunlun-map";
+import { MUSASABI, musasabiElevationSamples } from "./musasabi-spec";
 
 /**
  * 五轨零件目录，严格以昆仑四驱「赛道数据库正式版 V2」为尺寸基准。
@@ -74,6 +75,7 @@ const META: Record<string, PieceMeta> = {
 
   "overpass-changer": { category: "challenge", tone: "changer", challenge: true },
   "rainbow-changer": { category: "challenge", tone: "changer", challenge: true, special: "rainbow" },
+  "musasabi-changer": { category: "challenge", tone: "changer", challenge: true, special: "musasabi" },
   "lightning-dragon-changer": { category: "challenge", tone: "changer", challenge: true },
   "small-ab": { category: "challenge", tone: "changer", challenge: true },
   "big-ab": { category: "challenge", tone: "changer", challenge: true },
@@ -130,7 +132,34 @@ function pathFromKunlun(defId: string, kind: string, out: [number, number, numbe
   return { kind: "bezier", out: { x, y }, turn };
 }
 
+/**
+ * 飞鼠换道器：日本杯五轨自制赛段，不在昆仑零售零件数据库里。
+ * 长度按 3 个标准直道块（每块 120 cm，共 360 cm）；高度剖面由自定义几何按官方俯视图提供。
+ * 逐车道几何由江门场景内核的自定义零件定义提供，这里只描述路径/高度元数据。
+ */
+function buildMusasabiChanger(meta: PieceMeta): PieceDef {
+  const lengthCm = MUSASABI.lengthMm / 10;
+  const lapLength = round2((lengthCm * 5) / 100);
+  return {
+    id: "musasabi-changer",
+    name: "飞鼠换道器",
+    category: meta.category,
+    size: { w: lengthCm, h: FIVE_LANE_WIDTH },
+    length: lengthCm,
+    lapLength,
+    source: "estimate",
+    path: { kind: "line", length: lengthCm },
+    height: { kind: "profile", samples: musasabiElevationSamples(round2) },
+    tone: meta.tone,
+    challenge: meta.challenge,
+    special: meta.special,
+    note:
+      "日本杯五轨自制赛段，非田宫零售零件；长度等于 3 个标准直道块（360 cm）。按田宫官方俯视图逐像素还原：两段坡道同向斜跨、中间错位断开，起跳段末端腾空飞越落到上方车道完成换道。高度剖面双端起伏（起跳升、落地降），坡道低矮且不使用可见支撑，逐车道几何由自定义场景内核生成。",
+  };
+}
+
 function buildPiece(defId: string, meta: PieceMeta): PieceDef {
+  if (defId === "musasabi-changer") return buildMusasabiChanger(meta);
   const match = kunlunMatch(defId);
   if (!match) throw new Error(`零件 ${defId} 没有昆仑对应关系`);
   const spec = KUNLUN_PIECES[match.id];

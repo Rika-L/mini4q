@@ -1,8 +1,12 @@
 import raw from "./data/catalog.json";
+import { CUSTOM_CATALOG } from "./custom-pieces";
 import type { KLCatalogDef } from "./types";
 
-/** 45 个五轨定义 + 1 个编辑器扩展起点（start-120），字段保持原样 */
-export const catalog = raw as unknown as Record<string, KLCatalogDef>;
+/** 昆仑数据库零件 + 程序化自定义零件（日本杯自制赛段） */
+export const catalog = {
+  ...(raw as unknown as Record<string, KLCatalogDef>),
+  ...CUSTOM_CATALOG,
+};
 
 export function getDefinition(id: string): KLCatalogDef | undefined {
   return catalog[id];

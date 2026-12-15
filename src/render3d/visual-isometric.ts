@@ -46,8 +46,8 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
       scratchPoint[0] = positions[index]!;
       scratchPoint[1] = positions[index + 1]!;
       scratchPoint[2] = positions[index + 2]!;
-      const point = project(scratchPoint);
-      projected.push(point);
+      projected[index / 3] = project(scratchPoint);
+      const point = projected[index / 3]!;
       if (point.x < bounds.minX) bounds.minX = point.x;
       if (point.x > bounds.maxX) bounds.maxX = point.x;
       if (point.y < bounds.minY) bounds.minY = point.y;

@@ -82,8 +82,13 @@ const MATCHES: Record<string, KunlunMatch> = {
 export function kunlunMatch(defId: string): KunlunMatch | undefined {
   const match = MATCHES[defId];
   if (match) return match;
+  // 程序化自定义零件（日本杯自制赛段）在江门内核里注册为同名模块
+  if (CUSTOM_PIECE_IDS.has(defId)) return { id: defId };
   return KUNLUN_PIECES[defId] ? { id: defId } : undefined;
 }
+
+/** 不在昆仑零售数据库、由江门内核程序化生成的零件 id */
+const CUSTOM_PIECE_IDS = new Set(["musasabi-changer"]);
 
 /** 所有映射的目标都必须存在于昆仑五轨目录里 */
 export function kunlunMatchIssues(): string[] {

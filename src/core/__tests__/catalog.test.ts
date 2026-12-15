@@ -14,11 +14,11 @@ describe("五轨零件目录", () => {
     return KUNLUN_PIECES[def.kunlunId!]!;
   };
 
-  it("覆盖昆仑五轨数据库的 45 个模块及 1 个扩展起点", () => {
+  it("覆盖昆仑五轨数据库的 45 个模块、1 个扩展起点与 1 个日本杯自制赛段", () => {
     const names = new Set(catalog.map((def) => def.name));
     const missing = Object.values(KUNLUN_PIECES).map((spec) => spec.label).filter((name) => !names.has(name));
     expect(missing).toEqual([]);
-    expect(catalog).toHaveLength(46);
+    expect(catalog).toHaveLength(47);
   });
 
   it("每个模块定义都符合数据结构", () => {
@@ -34,6 +34,7 @@ describe("五轨零件目录", () => {
 
   it("占地尺寸、中心线长度和圈长逐项取自昆仑原始数据", () => {
     for (const def of catalog) {
+      if (def.id === "musasabi-changer") continue;
       const spec = KUNLUN_PIECES[def.kunlunId!]!;
       // 同名横坡弯道在显示层加「横坡」标识以区分，几何与源数据仍来自昆仑
       const expectedName = def.id === "bank-corner-45" ? spec.label.replace("弯道", "横坡弯") : spec.label;
@@ -48,6 +49,7 @@ describe("五轨零件目录", () => {
 
   it("每个模块的入口到出口位移与昆仑 out 一致", () => {
     for (const def of catalog) {
+      if (def.id === "musasabi-changer") continue;
       const spec = KUNLUN_PIECES[def.kunlunId!]!;
       const exit = advance(originPose(), def, false);
       expect(exit.x, def.id).toBeCloseTo(spec.out[0] / 10, 1);
@@ -58,6 +60,7 @@ describe("五轨零件目录", () => {
 
   it("昆仑给出 elev 剖面的模块逐点采用原始数据", () => {
     for (const def of catalog) {
+      if (def.id === "musasabi-changer") continue;
       const spec = KUNLUN_PIECES[def.kunlunId!]!;
       if (!spec.elev.some((value) => Math.abs(value) > 1e-6) || def.id === "rainbow-changer") continue;
       expect(def.height.kind, def.id).toBe("profile");
@@ -109,6 +112,10 @@ describe("五轨零件目录", () => {
 
   it("每个零件都对应一个昆仑五轨模块", () => {
     for (const def of catalog) {
+      if (def.id === "musasabi-changer") {
+        expect(def.kunlunId).toBeUndefined();
+        continue;
+      }
       expect(def.kunlunId, def.id).toBeTruthy();
       expect(knownKunlunIds.has(def.kunlunId!)).toBe(true);
     }
@@ -125,6 +132,15 @@ describe("五轨零件目录", () => {
     expect(rainbow?.path).toEqual({ kind: "arc", radius: 60, angle: 180 });
     expect(rainbow?.height).toEqual({ kind: "flat" });
     expect(rainbow?.special).toBe("rainbow");
+  });
+
+  it("飞鼠换道器：日本杯自制赛段，长度为 3 个标准块", () => {
+    const musasabi = getPieceDef("musasabi-changer");
+    expect(musasabi?.name).toBe("飞鼠换道器");
+    expect(musasabi?.source).toBe("estimate");
+    expect(musasabi?.special).toBe("musasabi");
+    expect(musasabi?.size).toEqual({ w: 360, h: 59 });
+    expect(musasabi?.note).toContain("360 cm");
   });
 });
 

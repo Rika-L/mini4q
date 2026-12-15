@@ -58,7 +58,7 @@ export type HeightSpec =
 export type RollSpec = number | { from: number; to: number };
 
 /** 需要按车道单独生成几何的特殊零件（常规 path/height/roll 只有一条路面） */
-export type PieceSpecial = "rainbow";
+export type PieceSpecial = "rainbow" | "musasabi";
 
 export interface PieceDef {
   /** 目录内唯一，如 corner-90 */

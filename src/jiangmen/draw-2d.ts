@@ -187,6 +187,9 @@ function traceMeshOutline(
   first = 0,
   lastExclusive = left.length,
 ): void {
+  const usableLastExclusive = Math.min(lastExclusive, left.length, right.length);
+  if (first >= usableLastExclusive) return;
+  lastExclusive = usableLastExclusive;
   ctx.beginPath();
   const leftCount = lastExclusive - first;
   const count = leftCount * 2;

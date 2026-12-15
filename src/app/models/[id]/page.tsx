@@ -92,15 +92,29 @@ async function PieceDetail({ params }: Params) {
             <PieceScene defId={def.id} />
           </div>
         </div>
-        <div className="overflow-hidden rounded-lg border">
-          <div className="flex items-center justify-between border-b bg-card px-4 py-2.5 text-sm font-medium">
-            <span>江门四驱联盟画法 Canvas</span>
-            <span className="text-xs font-normal text-muted-foreground">编辑器同款画法</span>
+        {def.id === "musasabi-changer" ? (
+          <div className="overflow-hidden rounded-lg border">
+            <div className="flex items-center justify-between border-b bg-card px-4 py-2.5 text-sm font-medium">
+              <span>飞鼠换道器 · 跳跃换道说明</span>
+              <span className="text-xs font-normal text-muted-foreground">日本杯自制赛段</span>
+            </div>
+            <div className="flex h-72 flex-col justify-center gap-3 bg-[#101B2B] px-5 text-sm leading-relaxed text-slate-200 sm:h-80">
+              <p className="text-base font-semibold text-amber-300">断桥起跳 · 空中换道</p>
+              <p>按田宫官方俯视图与立体图逐像素还原：长度等于 3 个标准直道块（360 cm）。两段坡道同向斜跨、中间错位断开，赛车从起跳段末端腾空飞越，落到上方车道完成换道。高度剖面双端起伏（起跳抬升、落地回落），坡道低矮且不使用可见支撑，其余车道平地通过。</p>
+              <p className="text-slate-400">长 360 cm（3 标准块）· 坡顶约 100 mm · 速度窗口窄，过快飞过头、过慢掉坑。</p>
+            </div>
           </div>
-          <div className="relative h-72 bg-[#101B2B] sm:h-80">
-            <PieceCanvasScene defId={def.id} />
+        ) : (
+          <div className="overflow-hidden rounded-lg border">
+            <div className="flex items-center justify-between border-b bg-card px-4 py-2.5 text-sm font-medium">
+              <span>江门四驱联盟画法 Canvas</span>
+              <span className="text-xs font-normal text-muted-foreground">编辑器同款画法</span>
+            </div>
+            <div className="relative h-72 bg-[#101B2B] sm:h-80">
+              <PieceCanvasScene defId={def.id} />
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       <section className="mt-6 grid gap-6 lg:grid-cols-3">

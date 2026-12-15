@@ -1,4 +1,4 @@
-/**
+﻿/**
  * buildTrackVisualScene 的轨道场景构建实现。
  * 依次生成路面、墙面、底座、护栏、接缝、端盖、路印与标注；
  * 高度色通过显式 projectHeightColor 参数注入，不再修改生成文件。
@@ -6,6 +6,7 @@
 import type { KLLayout, KLVisualScene } from "./types";
 import { catalog } from "./catalog";
 import { mix, surfaceColor, type SurfaceShape } from "./colors";
+import { rampVisualFor } from "./ramp-visual";
 import { ROAD_PRINT_LABELS, roadPrintFaces } from "./road-print";
 import {
   angleFamilyFromCatalogId,
@@ -28,23 +29,6 @@ type Mesh = any;
 type Module = any;
 type Face = any;
 type Line = any;
-const LOOP_LIKE_SHAPE_KINDS = new Set(["crossover", "rainbow", "loop"]);
-const CROSSOVER_RAINBOW_SHAPE_KINDS = new Set(["crossover", "rainbow"]);
-const SUPPORT_RATIOS = [0.22, 0.78] as const;
-const PORT_NAMES = ["inlet", "outlet"] as const;
-/** 每条网格的两侧边只在单次遍历内使用，跨网格复用避免逐条分配数组。 */
-const sidePairScratch: Point[][] = [];
-const cliffRailSidesScratch: Point[][] = [];
-const noWallEnds: Array<{ face: Face; bottom: Point; top: Point; topIndex: number }> = [];
-const emptyFaceGroups = new Map<string, Face[]>();
-const wallEndsScratch = new Map<string, Array<{ face: Face; bottom: Point; top: Point; topIndex: number }>>();
-/** 边端点索引表固定，跨面复用避免每次配对分配小数组。 */
-const EDGE_PAIRS_UNDERSIDE_INLET = [[0, 1], [3, 2]] as const;
-const EDGE_PAIRS_UNDERSIDE_OUTLET = [[3, 2], [0, 1]] as const;
-const EDGE_PAIRS_SHORTEN_INLET = [[0, 1], [3, 2]] as const;
-const EDGE_PAIRS_SHORTEN_OUTLET = [[1, 0], [2, 3]] as const;
-const EDGE_PAIRS_INLET = [[0, 3], [1, 2]] as const;
-const EDGE_PAIRS_OUTLET = [[1, 2], [0, 3]] as const;
 
 const clone = (point: Point) => ({ ...point });
 const midpoint = (a: Point, b: Point): Point => ({
@@ -52,37 +36,34 @@ const midpoint = (a: Point, b: Point): Point => ({
   y: (a.y + b.y) / 2,
   z: (a.z + b.z) / 2,
 });
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
-const distanceSq = (a: Point, b: Point) => {
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
-  const dz = (a.z || 0) - (b.z || 0);
-  return dx * dx + dy * dy + dz * dz;
+const centerOf = (points: Point[]): Point => {
+  let x = 0;
+  let y = 0;
+  let z = 0;
+  for (const point of points) {
+    x += (point.x || 0) / points.length;
+    y += (point.y || 0) / points.length;
+    z += (point.z || 0) / points.length;
+  }
+  return { x, y, z };
 };
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+const cross = (a: Point, b: Point): Point => ({
+  x: a.y * b.z - a.z * b.y,
+  y: a.z * b.x - a.x * b.z,
+  z: a.x * b.y - a.y * b.x,
+});
 const rotateAxis = (point: Point, frame: Point): Point => {
   const axis = frame.axis;
   const dot = point.x * axis.x + point.y * axis.y + point.z * axis.z;
-  const rotatedX = axis.y * point.z - axis.z * point.y;
-  const rotatedY = axis.z * point.x - axis.x * point.z;
-  const rotatedZ = axis.x * point.y - axis.y * point.x;
-  const inverseCos = 1 - frame.cosine;
-
+  const rotated = cross(axis, point);
   return {
-    x: point.x * frame.cosine + rotatedX * frame.sine + axis.x * dot * inverseCos,
-    y: point.y * frame.cosine + rotatedY * frame.sine + axis.y * dot * inverseCos,
-    z: point.z * frame.cosine + rotatedZ * frame.sine + axis.z * dot * inverseCos,
+    x: point.x * frame.cosine + rotated.x * frame.sine + axis.x * dot * (1 - frame.cosine),
+    y: point.y * frame.cosine + rotated.y * frame.sine + axis.y * dot * (1 - frame.cosine),
+    z: point.z * frame.cosine + rotated.z * frame.sine + axis.z * dot * (1 - frame.cosine),
   };
 };
-/** 生成去重后的采样索引：0、切割范围、末点各保留一次。 */
-const buildCutIndices = (cutStart: number, cutEnd: number, lastIndex: number): number[] => {
-  const indices: number[] = [];
-  if (cutStart > 0) indices.push(0);
-  for (let index = cutStart; index <= cutEnd; index++) {
-    indices.push(index);
-  }
-  if (cutEnd < lastIndex) indices.push(lastIndex);
-  return indices;
-};
+const dedupe = (values: number[]) => [...new Set(values)];
 
 /** strokeEdges/undersideEdges 只有 inlet/outlet 两个布尔量的 4 种组合，全局共享只读数组避免每面分配。 */
 const STROKE_EDGES = [
@@ -106,98 +87,56 @@ export interface SceneOptions {
 
 /** 连续同类弯道标注：连续同类弯道只保留一节标注 */
 export function difficultyLabelModules(layout: any, defs: Record<string, any> = catalog) {
-  const candidates: Module[] = [];
-  const byId = new Map<string, Module>();
-  const adjacency = new Map<string, string[]>();
-  const modules = (layout.modules || []) as Module[];
-  for (let moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
-    const module = modules[moduleIndex]!;
-    const def = defs[module.catalogId];
-    if (def?.category !== "难点" || !def.label) continue;
-    candidates.push(module);
-    byId.set(module.id, module);
-    adjacency.set(module.id, []);
-  }
-  const connections = layout.connections || [];
-  for (let connectionIndex = 0; connectionIndex < connections.length; connectionIndex++) {
-    const connection = connections[connectionIndex]!;
-    if (!connection.connected) continue;
+  const candidates: Module[] = (layout.modules || []).filter((module: Module) => defs[module.catalogId]?.category === "难点" && defs[module.catalogId]?.label);
+  const byId = new Map<string, Module>(candidates.map((module: Module) => [module.id, module]));
+  const adjacency = new Map<string, string[]>(candidates.map((module: Module) => [module.id, [] as string[]]));
+  for (const connection of (layout.connections || []).filter((item: any) => item.connected)) {
     const first = byId.get(connection.from);
     const second = byId.get(connection.to);
     if (!first || !second || first.catalogId !== second.catalogId || !isAngleCurveCatalogId(first.catalogId)) continue;
-    const firstAdjacency = adjacency.get(first.id)!;
-    const secondAdjacency = adjacency.get(second.id)!;
-    firstAdjacency.push(second.id);
-    secondAdjacency.push(first.id);
+    adjacency.get(first.id)!.push(second.id);
+    adjacency.get(second.id)!.push(first.id);
   }
   const visited = new Set<string>();
   const duplicates = new Set<string>();
-  for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
-    const piece = candidates[candidateIndex]!;
-    if (!isAngleCurveCatalogId(piece.catalogId) || visited.has(piece.id)) continue;
-    const group = [piece.id];
-    visited.add(piece.id);
+  for (const module of candidates) {
+    if (!isAngleCurveCatalogId(module.catalogId) || visited.has(module.id)) continue;
+    const group = [module.id];
+    visited.add(module.id);
     for (let index = 0; index < group.length; index++) {
-      const neighbors = adjacency.get(group[index]!);
-      if (!neighbors) continue;
-      for (let neighborIndex = 0; neighborIndex < neighbors.length; neighborIndex++) {
-        const next = neighbors[neighborIndex]!;
+      for (const next of adjacency.get(group[index]!) || []) {
         if (visited.has(next)) continue;
         visited.add(next);
         group.push(next);
       }
     }
-    for (let index = 1; index < group.length; index++) duplicates.add(group[index]!);
+    group.slice(1).forEach((id) => duplicates.add(id));
   }
-  const kept: Module[] = [];
-  for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
-    const piece = candidates[candidateIndex]!;
-    if (!duplicates.has(piece.id)) kept.push(piece);
-  }
-  return kept;
+  return candidates.filter((module: Module) => !duplicates.has(module.id));
 }
 
 /** 把求解结果转成可绘制的场景数据 */
 export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, options: SceneOptions = {}): KLVisualScene {
   const moduleDefs = _catalog;
   const visual = prepareVisualLayout(layout);
-  const moduleById = new Map<string, Module>();
-  for (let moduleIndex = 0; moduleIndex < visual.modules.length; moduleIndex++) {
-    const module = visual.modules[moduleIndex]!;
-    moduleById.set(module.id, module);
-  }
+  const moduleById = new Map<string, Module>(visual.modules.map((module: Module) => [module.id, module]));
 
   const unmodeled = new Set(layout.unmodeledElevation || []);
-  let unmodeledIndex = -1;
-  for (let index = 0; index < layout.modules.length; index++) {
-    if (unmodeled.has(layout.modules[index]!.id)) {
-      unmodeledIndex = index;
-      break;
-    }
-  }
-  const drawn = new Set<string>();
-  const drawnCount = unmodeledIndex < 0 ? layout.modules.length : unmodeledIndex;
-  for (let index = 0; index < drawnCount; index++) drawn.add(layout.modules[index]!.id);
-  const solidMeshes: Mesh[] = [];
-  const connectedConnections: any[] = [];
-  const allConnections = layout.connections || [];
-  for (let connectionIndex = 0; connectionIndex < allConnections.length; connectionIndex++) {
-    const connection = allConnections[connectionIndex]!;
-    if (connection.connected) connectedConnections.push(connection);
-  }
+  const unmodeledIndex = layout.modules.findIndex((module) => unmodeled.has(module.id));
+  const drawn = new Set(
+    layout.modules.slice(0, unmodeledIndex < 0 ? undefined : unmodeledIndex).map((module) => module.id),
+  );
+  const solidMeshes = visual.meshes.filter((mesh: Mesh) => drawn.has(mesh.moduleId));
+  const connectedConnections = (layout.connections || []).filter((connection: any) => connection.connected);
   const solidMeshesByModule = new Map<string, Mesh[]>();
-  const emptyMeshes: Mesh[] = [];
   const meshesByModuleSortedCache = new Map<string, Mesh[]>();
-  for (let meshIndex = 0; meshIndex < visual.meshes.length; meshIndex++) {
-    const mesh = visual.meshes[meshIndex]!;
-    if (!drawn.has(mesh.moduleId)) continue;
-    solidMeshes.push(mesh);
+  for (const mesh of solidMeshes) {
     const bucket = solidMeshesByModule.get(mesh.moduleId);
     if (bucket) bucket.push(mesh);
     else solidMeshesByModule.set(mesh.moduleId, [mesh]);
   }
   const meshesByModuleSorted = (moduleId: string): Mesh[] => {
-    const meshes = solidMeshesByModule.get(moduleId) ?? emptyMeshes;
+    const meshes = solidMeshesByModule.get(moduleId) || [];
     if (meshes.length <= 1) return meshes;
     let sorted = meshesByModuleSortedCache.get(moduleId);
     if (!sorted) {
@@ -214,14 +153,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     extents.maxX = Math.max(extents.maxX, point.x);
     extents.minY = Math.min(extents.minY, point.y);
     extents.maxY = Math.max(extents.maxY, point.y);
-    const z = point.z || 0;
-    extents.minZ = Math.min(extents.minZ, z);
-    extents.maxZ = Math.max(extents.maxZ, z);
+    extents.minZ = Math.min(extents.minZ, point.z || 0);
+    extents.maxZ = Math.max(extents.maxZ, point.z || 0);
   };
-  for (let meshIndex = 0; meshIndex < solidMeshes.length; meshIndex++) {
-    const mesh = solidMeshes[meshIndex]!;
-    for (let pointIndex = 0; pointIndex < mesh.left.length; pointIndex++) includeExtentPoint(mesh.left[pointIndex]!);
-    for (let pointIndex = 0; pointIndex < mesh.right.length; pointIndex++) includeExtentPoint(mesh.right[pointIndex]!);
+  for (const mesh of solidMeshes) {
+    for (const point of mesh.left) includeExtentPoint(point);
+    for (const point of mesh.right) includeExtentPoint(point);
   }
   if (!hasGeometryPoint) {
     includeExtentPoint({ x: -40, y: -40, z: 0 });
@@ -242,196 +179,126 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
   const faces: Face[] = [];
   const lines: Line[] = [];
-  const supports: KLVisualScene["supports"] = [];
-  const labels: KLVisualScene["labels"] = [];
-  const difficultyLabels: KLVisualScene["difficultyLabels"] = [];
-  const roadPrints: KLVisualScene["roadPrints"] = [];
+  const supports: any[] = [];
+  const labels: any[] = [];
+  const difficultyLabels: any[] = [];
+  const roadPrints: any[] = [];
   const cliffCuts = visual.cliffCuts as Point[];
   const crossings = findCrossingZones(solidMeshes, layout.connections);
-  const noCrossings: any[] = [];
-  const crossingModuleIds = new Set<string>();
-  const crossingsByModule = new Map<string, any[]>();
-  for (let zoneIndex = 0; zoneIndex < crossings.length; zoneIndex++) {
-    const zone = crossings[zoneIndex]!;
-    crossingModuleIds.add(zone.upper);
-    crossingModuleIds.add(zone.lower);
-    let upperZones = crossingsByModule.get(zone.upper);
-    if (!upperZones) crossingsByModule.set(zone.upper, (upperZones = []));
-    upperZones.push(zone);
-    if (zone.lower !== zone.upper) {
-      let lowerZones = crossingsByModule.get(zone.lower);
-      if (!lowerZones) crossingsByModule.set(zone.lower, (lowerZones = []));
-      lowerZones.push(zone);
-    }
-  }
-  const connectedPorts = new Set<string>();
-  for (let connectionIndex = 0; connectionIndex < connectedConnections.length; connectionIndex++) {
-    const connection = connectedConnections[connectionIndex]!;
-    connectedPorts.add(`${connection.from}:${connection.fromPort || "outlet"}`);
-    connectedPorts.add(`${connection.to}:${connection.toPort || "inlet"}`);
-  }
+  const connectedPorts = new Set(
+    connectedConnections.flatMap((connection: any) => [
+      `${connection.from}:${connection.fromPort || "outlet"}`,
+      `${connection.to}:${connection.toPort || "inlet"}`,
+    ]),
+  );
   const visuallyJoinedCliffPorts = findVisuallyJoinedCliffPorts(visual.modules, solidMeshes);
-  const inletPortKeys = new Map<string, string>();
-  const outletPortKeys = new Map<string, string>();
-  for (let moduleIndex = 0; moduleIndex < visual.modules.length; moduleIndex++) {
-    const piece = visual.modules[moduleIndex]!;
-    inletPortKeys.set(piece.id, `${piece.id}:inlet`);
-    outletPortKeys.set(piece.id, `${piece.id}:outlet`);
-  }
 
-  for (let meshIndex = 0; meshIndex < solidMeshes.length; meshIndex++) {
-    const mesh = solidMeshes[meshIndex]!;
-    const piece = moduleById.get(mesh.moduleId)!;
-    const def = moduleDefs[piece.catalogId] as any;
+  for (const mesh of solidMeshes) {
+    const module = moduleById.get(mesh.moduleId)!;
+    const def = moduleDefs[module.catalogId] as any;
     if (!def?.databaseShape) continue;
 
     const shape = def.databaseShape as SurfaceShape & any;
     const laneShape = shape.lanes[mesh.laneIndex];
     if (!laneShape) continue;
     const isRainbowCenter = shape.key === "rainbow-changer" && shape.lanes.length === 3 && mesh.laneIndex === 0;
-    const angleBankColor = isAngleBankCatalogId(piece.catalogId) ? shape.color : null;
+    const angleBankColor = isAngleBankCatalogId(module.catalogId) ? shape.color : null;
     const wallHeight = mesh.wallHeight;
     const paintLayer = isRainbowCenter ? 1 : 0;
     const unitsPerMm = Number(def.physical?.unitsPerMm) || 1;
     const shell = (Number(shape.shellThickness) || 5) * unitsPerMm;
-    const angleSlope = isAngleSlopeCatalogId(piece.catalogId);
-    const slopeBaseZ = angleSlope
+    const slopeBaseZ = isAngleSlopeCatalogId(module.catalogId)
       ? -shell
-      : (piece.visualBank ? piece.visualBank.baseZ : piece.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
-    const raisedUnderside = shape.intentionalClearance || piece.visualBank || piece.catalogId === "ramp-half" || shape.kind === "spiral";
+      : (module.visualBank ? module.visualBank.baseZ : module.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
+    const raisedUnderside = shape.intentionalClearance || module.visualBank || module.catalogId === "ramp-half" || shape.kind === "spiral";
     const lower = (point: Point): Point =>
       raisedUnderside ? { ...point, z: point.z - shell } : { ...point, z: slopeBaseZ };
-    const loopLike = LOOP_LIKE_SHAPE_KINDS.has(shape.kind);
-    const baseZ = piece.inlet.z - MM_TO_UNITS * (shape.originZ || 0) - 0.6;
-    const poseAngleRad = (piece.pose.angle * Math.PI) / 180;
-    const poseCos = Math.cos(poseAngleRad);
-    const poseSin = Math.sin(poseAngleRad);
-    const isCrossableRail = shape.kind === "loop";
+    const loopLike = ["crossover", "rainbow", "loop"].includes(shape.kind);
+    const angleSlope = isAngleSlopeCatalogId(module.catalogId);
+    const ramp = rampVisualFor(shape, module.inlet.z);
+    const baseZ = module.inlet.z - MM_TO_UNITS * (shape.originZ || 0) - 0.6;
     const baseLower = (point: Point): Point => {
       if (shape.closedMesh) return lower(point);
       if (angleSlope) return { ...point, z: slopeBaseZ };
       if (!loopLike && (shape.peak || 0) > 0) return { ...point, z: baseZ };
       return { ...point, z: point.z - 0.6 };
     };
+    const isRampLane = ramp?.laneIndices.includes(mesh.laneIndex) ?? false;
+    const rampGround = (point: Point): Point => ({ ...point, z: ramp!.groundZ });
 
-    const meshLastIndex = mesh.left.length - 1;
-    const bankNormalFor = (bank: { heading: number; bank: number; frame?: Point }): Point => {
-      const heading = bank.heading;
-      const bankAngle = bank.bank;
-      let normal = {
-        x: -Math.cos(heading) * Math.sin(bankAngle) * wallHeight,
-        y: -Math.sin(heading) * Math.sin(bankAngle) * wallHeight,
-        z: Math.cos(bankAngle) * wallHeight,
-      };
-      if (bank.frame) normal = rotateAxis(normal, bank.frame);
-      return normal;
-    };
-    const visualBankNormal = piece.visualBank ? bankNormalFor(piece.visualBank) : null;
-    const seamBankInletNormal = piece.visualSeamBank?.inlet ? bankNormalFor(piece.visualSeamBank.inlet) : null;
-    const seamBankOutletNormal = piece.visualSeamBank?.outlet ? bankNormalFor(piece.visualSeamBank.outlet) : null;
-    // 坡道的墙顶偏移只取决于索引与网格几何，与传入的 point/laneSide 无关；每段墙面与护栏会按同一索引重复取用，预先算好。
-    let angleSlopeOffsets: Point[] | null = null;
-    if (angleSlope) {
-      const slopePoints = mesh.left;
-      const slopeLastIndex = slopePoints.length - 1;
-      const offsets: Point[] = new Array(slopePoints.length);
-      for (let index = 0; index < slopePoints.length; index++) {
-          const previous = mesh.left[Math.max(0, index - 1)]!;
-          const next = slopePoints[Math.min(slopeLastIndex, index + 1)]!;
-          const tangent = { x: next.x - previous.x, y: next.y - previous.y, z: next.z - previous.z };
-          const across = {
-            x: mesh.right[index]!.x - mesh.left[index]!.x,
-            y: mesh.right[index]!.y - mesh.left[index]!.y,
-            z: mesh.right[index]!.z - mesh.left[index]!.z,
-          };
-          const normalX = tangent.y * across.z - tangent.z * across.y;
-          const normalY = tangent.z * across.x - tangent.x * across.z;
-          const normalZ = tangent.x * across.y - tangent.y * across.x;
-          const length = Math.hypot(normalX, normalY, normalZ) || 1;
-          offsets[index] = { x: (normalX / length) * wallHeight, y: (normalY / length) * wallHeight, z: (normalZ / length) * wallHeight };
-      }
-      angleSlopeOffsets = offsets;
-    }
     const wallTop = (point: Point, laneSide: Point, index: number): Point => {
+      const lastIndex = mesh.left.length - 1;
       const seamBank =
-        piece.visualSeamBank && (index === 0 ? piece.visualSeamBank.inlet : index === meshLastIndex ? piece.visualSeamBank.outlet : null);
-      if (piece.visualBank || seamBank) {
-        const normal = seamBank
-          ? (index === 0 ? seamBankInletNormal : seamBankOutletNormal)!
-          : visualBankNormal!;
+        module.visualSeamBank && (index === 0 ? module.visualSeamBank.inlet : index === lastIndex ? module.visualSeamBank.outlet : null);
+      if (module.visualBank || seamBank) {
+        const bank = seamBank || module.visualBank;
+        const heading = bank.heading;
+        const bankAngle = bank.bank;
+        let normal = {
+          x: -Math.cos(heading) * Math.sin(bankAngle) * wallHeight,
+          y: -Math.sin(heading) * Math.sin(bankAngle) * wallHeight,
+          z: Math.cos(bankAngle) * wallHeight,
+        };
+        if (bank.frame) normal = rotateAxis(normal, bank.frame);
         return { ...point, x: point.x + normal.x, y: point.y + normal.y, z: point.z + normal.z };
       }
       if (angleSlope) {
-        const offset = angleSlopeOffsets![index]!;
+        const previous = mesh.left[Math.max(0, index - 1)]!;
+        const next = mesh.left[Math.min(mesh.left.length - 1, index + 1)]!;
+        const tangent = { x: next.x - previous.x, y: next.y - previous.y, z: next.z - previous.z };
+        const across = {
+          x: mesh.right[index]!.x - mesh.left[index]!.x,
+          y: mesh.right[index]!.y - mesh.left[index]!.y,
+          z: mesh.right[index]!.z - mesh.left[index]!.z,
+        };
+        const normal = cross(tangent, across);
+        const length = Math.hypot(normal.x, normal.y, normal.z) || 1;
         return {
           ...point,
-          x: point.x + offset.x,
-          y: point.y + offset.y,
-          z: point.z + offset.z,
+          x: point.x + (normal.x / length) * wallHeight,
+          y: point.y + (normal.y / length) * wallHeight,
+          z: point.z + (normal.z / length) * wallHeight,
         };
       }
+      const angle = (module.pose.angle * Math.PI) / 180;
       const normalX = (laneSide.nx || 0) * wallHeight;
       const normalZ = (laneSide.nz ?? 1) * wallHeight;
-      let offset = { x: normalX * poseCos, y: normalX * poseSin, z: normalZ };
-      if (piece.visualFrame) offset = rotateAxis(offset, piece.visualFrame);
+      let offset = { x: normalX * Math.cos(angle), y: normalX * Math.sin(angle), z: normalZ };
+      if (module.visualFrame) offset = rotateAxis(offset, module.visualFrame);
       return { ...point, x: point.x + offset.x, y: point.y + offset.y, z: point.z + offset.z };
     };
 
-    let flatStraight = shape.kind === "straight" && shape.key !== "start";
-    if (flatStraight) {
-      const meshLeft = mesh.left;
-      const meshRight = mesh.right;
-      const leftZ = meshLeft[0]!.z;
-      const rightZ = meshRight[0]!.z;
-      for (let index = 0; index < meshLeft.length && flatStraight; index++) {
-        if (Math.abs(meshLeft[index]!.z - leftZ) >= 1e-9) flatStraight = false;
-      }
-      for (let index = 0; index < meshRight.length && flatStraight; index++) {
-        if (Math.abs(meshRight[index]!.z - rightZ) >= 1e-9) flatStraight = false;
-      }
-    }
+    const flatStraight =
+      shape.kind === "straight" &&
+      shape.key !== "start" &&
+      [mesh.left, mesh.right].every((line: Point[]) => line.every((point: Point) => Math.abs(point.z - line[0]!.z) < 1e-9));
     const lastIndex = mesh.left.length - 1;
     let indices: number[] = [];
     if (flatStraight) {
-      const localCrossings = crossingsByModule.get(piece.id) ?? noCrossings;
+      const localCrossings = crossings.filter((zone: any) => zone.upper === module.id || zone.lower === module.id);
       let cutStart = Infinity;
       let cutEnd = -Infinity;
       for (let index = 1; index <= lastIndex; index++) {
-        const quadLeft0 = mesh.left[index - 1]!;
-        const quadLeft1 = mesh.left[index]!;
-        const quadRight0 = mesh.right[index - 1]!;
-        const quadRight1 = mesh.right[index]!;
-        let crossingHit = false;
-        for (let zoneIndex = 0; zoneIndex < localCrossings.length; zoneIndex++) {
-          const zone = localCrossings[zoneIndex]!;
-          if (
-            (quadLeft0.x >= zone.minX && quadLeft0.x <= zone.maxX && quadLeft0.y >= zone.minY && quadLeft0.y <= zone.maxY) ||
-            (quadLeft1.x >= zone.minX && quadLeft1.x <= zone.maxX && quadLeft1.y >= zone.minY && quadLeft1.y <= zone.maxY) ||
-            (quadRight0.x >= zone.minX && quadRight0.x <= zone.maxX && quadRight0.y >= zone.minY && quadRight0.y <= zone.maxY) ||
-            (quadRight1.x >= zone.minX && quadRight1.x <= zone.maxX && quadRight1.y >= zone.minY && quadRight1.y <= zone.maxY)
-          ) {
-            crossingHit = true;
-            break;
-          }
-        }
-        if (crossingHit) {
+        const quad = [mesh.left[index - 1]!, mesh.left[index]!, mesh.right[index]!, mesh.right[index - 1]!];
+        if (
+          localCrossings.some((zone: any) =>
+            quad.some((point: Point) => point.x >= zone.minX && point.x <= zone.maxX && point.y >= zone.minY && point.y <= zone.maxY),
+          )
+        ) {
           cutStart = Math.min(cutStart, index - 1);
           cutEnd = Math.max(cutEnd, index);
         }
       }
       indices =
         cutStart <= cutEnd
-          ? buildCutIndices(cutStart, cutEnd, lastIndex)
+          ? dedupe([0, cutStart, ...Array.from({ length: cutEnd - cutStart + 1 }, (_, index) => cutStart + index), lastIndex])
           : [0, lastIndex];
     } else {
-      indices = new Array(lastIndex + 1);
-      for (let index = 0; index <= lastIndex; index++) indices[index] = index;
+      indices = Array.from({ length: lastIndex + 1 }, (_, index) => index);
     }
 
-    const inletConnected = connectedPorts.has(inletPortKeys.get(piece.id)!);
-    const outletConnected = connectedPorts.has(outletPortKeys.get(piece.id)!);
-    const worldBaseZ = Math.max(0, piece.inlet.z / MM_TO_UNITS - (shape.originZ || 0));
-    const startBand = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : null;
+    const inletConnected = connectedPorts.has(`${module.id}:inlet`);
+    const outletConnected = connectedPorts.has(`${module.id}:outlet`);
     for (let segment = 1; segment < indices.length; segment++) {
       const from = indices[segment - 1]!;
       const to = indices[segment]!;
@@ -441,7 +308,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       const strokeEdges = STROKE_EDGES[edgeKey] as unknown as boolean[];
       const undersideEdges = UNDERSIDE_EDGES[edgeKey] as unknown as boolean[];
       const quad = [mesh.left[from]!, mesh.left[to]!, mesh.right[to]!, mesh.right[from]!];
-      // Loop-style changers route a lane over the top of the piece. That
+      // Loop-style changers route a lane over the top of the module. That
       // elevated surface is real road, not decoration: the car must be able to
       // climb it via sampleGround(). Downward ray sampling already ignores
       // surfaces above the car (gap < -0.02), so a car driving underneath is
@@ -455,12 +322,18 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       // 高于求解层高度（发夹弯中间的直道标称 106 mm、几何却在 412 mm）。旧逻辑只给
       // 横坡件按 quad 真实高度取色，普通直道仍用求解层高度，于是同一段赛道 2D/3D
       // 颜色不连续。现在所有路面统一取 quad 顶点的真实高度，颜色随实际高度渐变。
+      const worldBaseZ = Math.max(0, module.inlet.z / MM_TO_UNITS - (shape.originZ || 0));
+      const visualBankZ =
+        options.projectHeightColor && module.visualBank && isAngleBankCatalogId(module.catalogId)
+          ? (quad[0]!.z + quad[1]!.z + quad[2]!.z + quad[3]!.z) / 4 / MM_TO_UNITS
+          : null;
       // 普通面同样取 quad 的真实高度：quad 已含视觉层变换后的世界高度。
       const realWorldZ = (quad[0]!.z + quad[1]!.z + quad[2]!.z + quad[3]!.z) / 4 / MM_TO_UNITS;
-      const colorLocalZ = realWorldZ - worldBaseZ;
+      const colorLocalZ = visualBankZ === null ? realWorldZ - worldBaseZ : visualBankZ - worldBaseZ;
       const colorT = (to - 0.5) / lastIndex;
       // 起点不再画箭头：整块按车道铺彩虹色带。t 取车道在赛道宽度中的位置，
       // surfaceColor 的 start 分支据此映射为「红→蓝」的纯色，各车道沿行进方向颜色一致。
+      const startBand = shape.key === "start" ? mesh.laneIndex / Math.max(1, shape.lanes.length - 1) : null;
       const roadColor =
         startBand !== null
           ? surfaceColor(shape, dbLocalZ, startBand)
@@ -472,7 +345,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
 
       faces.push({
         type: "road",
-        moduleId: piece.id,
+        moduleId: module.id,
         laneIndex: mesh.laneIndex,
         drivable: !elevatedDeck,
         points: quad,
@@ -484,7 +357,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       if (shape.closedMesh) {
         faces.push({
           type: "underside",
-          moduleId: piece.id,
+          moduleId: module.id,
           laneIndex: mesh.laneIndex,
           paintLayer,
           points: [lower(mesh.left[from]!), lower(mesh.right[from]!), lower(mesh.right[to]!), lower(mesh.left[to]!)],
@@ -493,10 +366,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         });
       }
 
-      sidePairScratch[0] = mesh.left;
-      sidePairScratch[1] = mesh.right;
-      for (let sideIndex = 0; sideIndex < 2; sideIndex++) {
-        const side = sidePairScratch[sideIndex]!;
+      for (const side of [mesh.left, mesh.right] as Point[][]) {
         const isLeft = side === mesh.left;
         if (shape.kind === "cliff" && !((mesh.laneIndex === 0 && isLeft) || (mesh.laneIndex === layout.lanes.length - 1 && !isLeft))) continue;
         // Loop-style changers route lanes across each other. Their internal
@@ -506,15 +376,18 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         // changer: lanes cross and bank through the piece, so any low guide
         // rail is something a chassis can ride over. Only collision walls of
         // ordinary track pieces remain hard barriers.
+        // 飞鼠的两条坡道斜跨在五条主车道之上；其侧墙是底盘可跨越的导向护栏，
+        // 不是把主车道封死的硬障碍。与 loop 换道器同理，仅放宽物理碰撞，外观仍保留墙线。
+        const isCrossableRail = shape.kind === "loop" || isRampLane;
         const laneSide = isLeft ? laneShape.left : laneShape.right;
         let color = "#D1D5D5";
         if (shape.key === "start") color = "#F7F6F2";
         else if (isRainbowCenter) color = "#9B790D";
         else if (angleBankColor) color = angleBankColor;
-        else if (shape.heightColor && !angleSlope) color = mix(roadColor, "#D1D5D5", 0.35);
+        else if (shape.heightColor && !isAngleSlopeCatalogId(module.catalogId)) color = mix(roadColor, "#D1D5D5", 0.35);
         faces.push({
           type: "wall",
-          moduleId: piece.id,
+          moduleId: module.id,
           laneIndex: mesh.laneIndex,
           wallSide: isLeft ? "left" : "right",
           crossable: isCrossableRail,
@@ -524,10 +397,24 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           strokeEdges,
         });
 
+        // 跳台两侧是从路面垂直落到地面的实体坡体侧壁；不生成门形支柱。
+        if (isRampLane) {
+          faces.push({
+            type: "base",
+            moduleId: module.id,
+            laneIndex: mesh.laneIndex,
+            wallSide: isLeft ? "left" : "right",
+            paintLayer,
+            points: [side[from]!, side[to]!, rampGround(side[to]!), rampGround(side[from]!)],
+            color: "#B8C0C2",
+            strokeEdges,
+          });
+        }
+
         if ((mesh.laneIndex === 0 && isLeft) || (mesh.laneIndex === layout.lanes.length - 1 && !isLeft)) {
           faces.push({
             type: "base",
-            moduleId: piece.id,
+            moduleId: module.id,
             laneIndex: mesh.laneIndex,
             wallSide: isLeft ? "left" : "right",
             paintLayer,
@@ -539,46 +426,35 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
       }
     }
 
-    let railSides = sidePairScratch;
-    if (shape.kind === "cliff" && layout.lanes.length === 5) {
-      railSides = cliffRailSidesScratch;
-      cliffRailSidesScratch.length = 0;
-      if (mesh.laneIndex === 0) railSides.push(mesh.left);
-      if (mesh.laneIndex === 4) railSides.push(mesh.right);
-    } else {
-      sidePairScratch[0] = mesh.left;
-      sidePairScratch[1] = mesh.right;
-    }
-    const hasCrossing = crossingModuleIds.has(piece.id);
-    for (let sideIndex = 0; sideIndex < railSides.length; sideIndex++) {
-      const side = railSides[sideIndex]!;
+    const railSides = (shape.kind === "cliff" && layout.lanes.length === 5
+      ? [
+          ...(mesh.laneIndex === 0 ? [mesh.left] : []),
+          ...(mesh.laneIndex === 4 ? [mesh.right] : []),
+        ]
+      : [mesh.left, mesh.right]) as Point[][];
+    const hasCrossing = crossings.some((zone: any) => zone.upper === module.id || zone.lower === module.id);
+    for (const side of railSides) {
       const laneSide = side === mesh.left ? laneShape.left : laneShape.right;
-      const railPoints: Point[] = new Array(side.length);
-      for (let pointIndex = 0; pointIndex < side.length; pointIndex++) {
-        railPoints[pointIndex] = wallTop(side[pointIndex]!, laneSide[pointIndex]!, pointIndex);
-      }
       lines.push({
         type: "rail",
-        moduleId: piece.id,
+        moduleId: module.id,
         paintLayer: shape.key === "start" ? 2 : paintLayer,
         depthBias: hasCrossing ? 4 : 0,
         color: isRainbowCenter ? "#D7A700" : "#ffffff",
-        points: railPoints,
+        points: side.map((point: Point, index: number) => wallTop(point, laneSide[index]!, index)),
       });
     }
 
-    if (CROSSOVER_RAINBOW_SHAPE_KINDS.has(shape.kind) && mesh.laneIndex === layout.lanes.length - 1) {
-      for (let ratioIndex = 0; ratioIndex < SUPPORT_RATIOS.length; ratioIndex++) {
-        const ratio = SUPPORT_RATIOS[ratioIndex]!;
+    if (["crossover", "rainbow"].includes(shape.kind) && mesh.laneIndex === layout.lanes.length - 1) {
+      for (const ratio of [0.22, 0.78]) {
         const point = mesh.left[Math.round(ratio * lastIndex)]!;
-        if (point.z > 3) supports.push({ moduleId: piece.id, from: { x: point.x, y: point.y, z: 0 }, to: point, visualOnly: true });
+        if (point.z > 3) supports.push({ moduleId: module.id, from: { x: point.x, y: point.y, z: 0 }, to: point, visualOnly: true });
       }
     }
   }
 
   const wallGroupsByModule = new Map<string, Map<string, Face[]>>();
-  for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
-    const face = faces[faceIndex]!;
+  for (const face of faces) {
     if (face.type !== "wall") continue;
     let moduleGroups = wallGroupsByModule.get(face.moduleId);
     if (!moduleGroups) {
@@ -592,200 +468,113 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
   const wallEnds = (moduleId: string, port: string) => {
     const groups = wallGroupsByModule.get(moduleId);
-    if (!groups) return noWallEnds;
-    const atInlet = port === "inlet";
-    const bottomIndex = atInlet ? 0 : 1;
-    const topIndex = atInlet ? 3 : 2;
-    const key = `${moduleId}:${port}`;
-    let ends = wallEndsScratch.get(key);
-    if (!ends) {
-      ends = [];
-      wallEndsScratch.set(key, ends);
-    } else ends.length = 0;
-    for (const group of groups.values()) {
-      const face = atInlet ? group[0]! : group[group.length - 1]!;
-      ends.push({ face, bottom: face.points[bottomIndex]!, top: face.points[topIndex]!, topIndex });
-    }
-    return ends;
+    if (!groups) return [];
+    const bottomIndex = port === "inlet" ? 0 : 1;
+    const topIndex = port === "inlet" ? 3 : 2;
+    return [...groups.values()].map((group) => {
+      const face = port === "inlet" ? group[0]! : group.at(-1)!;
+      return { face, bottom: face.points[bottomIndex]!, top: face.points[topIndex]!, topIndex };
+    });
   };
   const railLinesByModule = new Map<string, Line[]>();
-  const emptyLines: readonly Line[] = Object.freeze([]);
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    const line = lines[lineIndex]!;
+  for (const line of lines) {
     if (line.type !== "rail" || !line.moduleId) continue;
     const bucket = railLinesByModule.get(line.moduleId);
     if (bucket) bucket.push(line);
     else railLinesByModule.set(line.moduleId, [line]);
   }
 
-  const handledScratch = new Set<any>();
-  for (let connectionIndex = 0; connectionIndex < connectedConnections.length; connectionIndex++) {
-    const connection = connectedConnections[connectionIndex]!;
+  for (const connection of connectedConnections) {
     const fromPort = connection.fromPort || "outlet";
     const toPort = connection.toPort || "inlet";
     const fromEnds = wallEnds(connection.from, fromPort);
     const toEnds = wallEnds(connection.to, toPort);
-    handledScratch.clear();
-    const handled = handledScratch;
-    const matchingFrom: typeof fromEnds = [];
-    const matchingTo: typeof fromEnds = [];
-    const combined: typeof fromEnds = [];
-    for (let fromEndIndex = 0; fromEndIndex < fromEnds.length; fromEndIndex++) {
-      const fromEnd = fromEnds[fromEndIndex]!;
+    const handled = new Set<any>();
+    for (const fromEnd of fromEnds) {
       if (handled.has(fromEnd)) continue;
-      matchingFrom.length = 0;
-      matchingTo.length = 0;
-      for (let itemIndex = 0; itemIndex < fromEnds.length; itemIndex++) {
-        const item = fromEnds[itemIndex]!;
-        if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingFrom.push(item);
-      }
-      for (let itemIndex = 0; itemIndex < toEnds.length; itemIndex++) {
-        const item = toEnds[itemIndex]!;
-        if (distanceSq(item.bottom, fromEnd.bottom) < 1e-6) matchingTo.push(item);
-      }
-      for (let itemIndex = 0; itemIndex < matchingFrom.length; itemIndex++) handled.add(matchingFrom[itemIndex]!);
+      const matchingFrom = fromEnds.filter((item) => distance(item.bottom, fromEnd.bottom) < 0.001);
+      const matchingTo = toEnds.filter((item) => distance(item.bottom, fromEnd.bottom) < 0.001);
+      matchingFrom.forEach((item) => handled.add(item));
       if (!matchingTo.length) continue;
-      combined.length = 0;
-      for (let itemIndex = 0; itemIndex < matchingFrom.length; itemIndex++) combined.push(matchingFrom[itemIndex]!);
-      for (let itemIndex = 0; itemIndex < matchingTo.length; itemIndex++) combined.push(matchingTo[itemIndex]!);
-      let topX = 0;
-      let topY = 0;
-      let topZ = 0;
-      for (let itemIndex = 0; itemIndex < combined.length; itemIndex++) {
-        const item = combined[itemIndex]!;
-        topX += item.top.x || 0;
-        topY += item.top.y || 0;
-        topZ += item.top.z || 0;
-      }
-      const invCount = 1 / combined.length;
-      const top = { x: topX * invCount, y: topY * invCount, z: topZ * invCount };
-      for (let itemIndex = 0; itemIndex < combined.length; itemIndex++) {
-        const item = combined[itemIndex]!;
+      const combined = matchingFrom.concat(matchingTo);
+      const top = centerOf(combined.map((item) => item.top));
+      for (const item of combined) {
         item.face.points[item.topIndex] = top;
-        const railLines = railLinesByModule.get(item.face.moduleId) ?? emptyLines;
-        for (let lineIndex = 0; lineIndex < railLines.length; lineIndex++) {
-          const line = railLines[lineIndex]!;
+        for (const line of railLinesByModule.get(item.face.moduleId) ?? []) {
           const port = matchingFrom.includes(item) ? fromPort : toPort;
           const index = port === "inlet" ? 0 : line.points.length - 1;
-          if (distanceSq(line.points[index]!, item.top) < 1e-6) line.points[index] = top;
+          if (distance(line.points[index]!, item.top) < 0.001) line.points[index] = top;
         }
       }
     }
   }
 
   const edgePairs = (face: Face, port: string, forShorten = false): Point[][] => {
-    let pairs: ReadonlyArray<readonly [number, number]>;
+    let pairs: Array<[number, number]>;
     if (face.type === "underside") {
-      pairs = port === "inlet" ? EDGE_PAIRS_UNDERSIDE_INLET : EDGE_PAIRS_UNDERSIDE_OUTLET;
+      pairs = port === "inlet" ? [[0, 1], [3, 2]] : [[3, 2], [0, 1]];
     } else if (forShorten) {
-      pairs = port === "inlet" ? EDGE_PAIRS_SHORTEN_INLET : EDGE_PAIRS_SHORTEN_OUTLET;
-    } else pairs = port === "inlet" ? EDGE_PAIRS_INLET : EDGE_PAIRS_OUTLET;
-    const result: Point[][] = new Array(pairs.length);
-    for (let pairIndex = 0; pairIndex < pairs.length; pairIndex++) {
-      const [a, b] = pairs[pairIndex]!;
-      result[pairIndex] = [face.points[a]!, face.points[b]!];
-    }
-    return result;
+      pairs = port === "inlet" ? [[0, 1], [3, 2]] : [[1, 0], [2, 3]];
+    } else pairs = port === "inlet" ? [[0, 3], [1, 2]] : [[1, 2], [0, 3]];
+    return pairs.map(([a, b]) => [face.points[a]!, face.points[b]!]);
   };
-  const shortenedEdgeInto = (face: Face, port: string, out: Point[]): void => {
-    const pairs = face.type === "underside"
-      ? (port === "inlet" ? EDGE_PAIRS_UNDERSIDE_INLET : EDGE_PAIRS_UNDERSIDE_OUTLET)
-      : (port === "inlet" ? EDGE_PAIRS_SHORTEN_INLET : EDGE_PAIRS_SHORTEN_OUTLET);
-    for (let index = 0; index < pairs.length; index++) {
-      const pair = pairs[index]!;
-      const a = face.points[pair[0]]!;
-      const b = face.points[pair[1]]!;
+  const shortenedEdge = (face: Face, port: string): Point[] =>
+    edgePairs(face, port, true).map(([a, b]) => {
       const length = distance(a, b) || 1;
       const ratio = Math.min(0.75, 0.35 * length) / length;
-      out[index] = { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, z: a.z + (b.z - a.z) * ratio };
-    }
-  };
-  const shortenedA: Point[] = [];
-  const shortenedB: Point[] = [];
+      return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio, z: a.z + (b.z - a.z) * ratio };
+    });
   // 在生成任何盖片前先固定分组，后续新增的 seam-cover 不参与配对。
   const coverGroups = new Map<string, Map<string, Face[]>>();
-  for (let faceIndex = 0; faceIndex < faces.length; faceIndex++) {
-    const face = faces[faceIndex]!;
+  for (const face of faces) {
     const key = `${face.moduleId}:${face.type}`;
-    let group = coverGroups.get(key);
-    if (!group) coverGroups.set(key, (group = new Map()));
+    if (!coverGroups.has(key)) coverGroups.set(key, new Map());
+    const group = coverGroups.get(key)!;
     const laneKey = `${face.laneIndex ?? ""}:${face.wallSide || ""}`;
-    let bucket = group.get(laneKey);
-    if (!bucket) group.set(laneKey, (bucket = []));
-    bucket.push(face);
+    if (!group.has(laneKey)) group.set(laneKey, []);
+    group.get(laneKey)!.push(face);
   }
   const facesAtEdges = (type: string, moduleId: string, port: string) => {
-    const groups = coverGroups.get(`${moduleId}:${type}`) || emptyFaceGroups;
-    const edges: Face[] = [];
-    for (const group of groups.values()) edges.push(port === "inlet" ? group[0]! : group[group.length - 1]!);
-    return edges;
+    const groups = coverGroups.get(`${moduleId}:${type}`) || new Map<string, Face[]>();
+    return [...groups.values()].map((group) => (port === "inlet" ? group[0]! : group.at(-1)!));
   };
-  const edgeCenter = (face: Face, port: string) => {
-    let first: number;
-    let second: number;
-    if (face.type === "underside") {
-      first = port === "inlet" ? 0 : 3;
-      second = port === "inlet" ? 1 : 2;
-    } else {
-      first = port === "inlet" ? 0 : 1;
-      second = port === "inlet" ? 3 : 2;
-    }
-    return midpoint(face.points[first]!, face.points[second]!);
-  };
+  const edgeCenter = (face: Face, port: string) => midpoint(...(edgePairs(face, port)[0] as [Point, Point]));
 
-  for (let connectionIndex = 0; connectionIndex < connectedConnections.length; connectionIndex++) {
-    const connection = connectedConnections[connectionIndex]!;
+  for (const connection of connectedConnections) {
     const fromPort = connection.fromPort || "outlet";
     const toPort = connection.toPort || "inlet";
     const isJump =
-      moduleById.get(connection.from)?.databaseShape?.kind === "single-side-jump" ||
-      moduleById.get(connection.to)?.databaseShape?.kind === "single-side-jump";
-    // 跳台出口朝向的三角值按模块缓存：四种盖片会反复用同一模块的同一端口。
-    const jumpOutletCache = new Map<string, { x: number; y: number; cos: number; sin: number }>();
-    const jumpOutletOf = (moduleId: string) => {
-      let entry = jumpOutletCache.get(moduleId);
-      if (!entry) {
-        const outlet = moduleById.get(moduleId)!.outlet;
-        const heading = (outlet.heading * Math.PI) / 180;
-        entry = { x: outlet.x, y: outlet.y, cos: Math.cos(heading), sin: Math.sin(heading) };
-        jumpOutletCache.set(moduleId, entry);
-      }
-      return entry;
-    };
+      [connection.from, connection.to].some((id) => moduleById.get(id)?.databaseShape?.kind === "single-side-jump");
 
     const relevantFaces = (moduleId: string, port: string, type: string) => {
       let list = facesAtEdges(type, moduleId, port);
-      const piece = moduleById.get(moduleId)!;
-      if (!isJump || port !== "outlet" || !piece) return list;
-      const outlet = jumpOutletOf(moduleId);
+      const module = moduleById.get(moduleId)!;
+      if (!isJump || port !== "outlet" || !module) return list;
+      const heading = (module.outlet.heading * Math.PI) / 180;
       list = list.filter((face) => {
         const center = edgeCenter(face, port);
-        return Math.abs((center.x - outlet.x) * outlet.cos + (center.y - outlet.y) * outlet.sin) < 0.001;
+        return Math.abs((center.x - module.outlet.x) * Math.cos(heading) + (center.y - module.outlet.y) * Math.sin(heading)) < 0.001;
       });
       return list;
     };
 
     const addCovers = (type: string, coverType: string, layer: number) => {
       const fromList = relevantFaces(connection.from, fromPort, type);
-      const toList = relevantFaces(connection.to, toPort, type);
-      const toCenters: Array<ReturnType<typeof edgeCenter>> = new Array(toList.length);
-      for (let centerIndex = 0; centerIndex < toList.length; centerIndex++) {
-        toCenters[centerIndex] = edgeCenter(toList[centerIndex]!, toPort);
-      }
-      for (let fromIndex = 0; fromIndex < fromList.length; fromIndex++) {
-        const fromFace = fromList[fromIndex]!;
+      const toList = relevantFaces(connection.to, toPort, type).slice();
+      const toCenters = toList.map((face) => edgeCenter(face, toPort));
+      for (const fromFace of fromList) {
         if (!toList.length) break;
         const center = edgeCenter(fromFace, fromPort);
         let nearest = 0;
-        let nearestDistanceSq = distanceSq(center, toCenters[0]!);
+        let nearestDistance = distance(center, toCenters[0]!);
         for (let index = 1; index < toList.length; index++) {
-          const valueSq = distanceSq(center, toCenters[index]!);
-          if (valueSq < nearestDistanceSq) {
-            nearestDistanceSq = valueSq;
+          const value = distance(center, toCenters[index]!);
+          if (value < nearestDistance) {
+            nearestDistance = value;
             nearest = index;
           }
         }
-        if (isJump && nearestDistanceSq > 1) continue;
+        if (isJump && nearestDistance > 1) continue;
         const toFace = toList.splice(nearest, 1)[0]!;
         toCenters.splice(nearest, 1);
         if (type === "base" || type === "underside") {
@@ -795,12 +584,10 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           const crossed = Math.max(distance(fromEdge[0]![0]!, toEdge[0]![1]!), distance(fromEdge[0]![1]!, toEdge[0]![0]!));
           if (Math.min(same, crossed) > 1) continue;
         }
-        shortenedEdgeInto(fromFace, fromPort, shortenedA);
-        shortenedEdgeInto(toFace, toPort, shortenedB);
-        const bSwapped = distance(shortenedA[0]!, shortenedB[1]!) + distance(shortenedA[1]!, shortenedB[0]!)
-          < distance(shortenedA[0]!, shortenedB[0]!) + distance(shortenedA[1]!, shortenedB[1]!);
-        const b0 = bSwapped ? shortenedB[1]! : shortenedB[0]!;
-        const b1 = bSwapped ? shortenedB[0]! : shortenedB[1]!;
+        let [a, b] = [shortenedEdge(fromFace, fromPort), shortenedEdge(toFace, toPort)];
+        if (distance(a[0]!, b[1]!) + distance(a[1]!, b[0]!) < distance(a[0]!, b[0]!) + distance(a[1]!, b[1]!)) {
+          b = [b[1]!, b[0]!];
+        }
         faces.push({
           type: coverType,
           moduleId: connection.to,
@@ -809,7 +596,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           laneIndex: toFace.laneIndex,
           wallSide: toFace.wallSide,
           paintLayer: layer,
-          points: [shortenedA[0]!, b0, b1, shortenedA[1]!],
+          points: [a[0]!, b[0]!, b[1]!, a[1]!],
           color: toFace.color,
           strokeEdges: [false, false, false, false],
         });
@@ -821,35 +608,55 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     addCovers("wall", "seam-wall-cover", 4);
   }
 
-  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
-    const piece = visual.modules[pieceIndex]!;
-    if (!drawn.has(piece.id)) continue;
-    const def = moduleDefs[piece.catalogId] as any;
+  for (const module of visual.modules) {
+    if (!drawn.has(module.id)) continue;
+    const def = moduleDefs[module.catalogId] as any;
     const shape = def?.databaseShape;
-    if (!shape || (!shape.closedMesh && shape.kind !== "cliff" && !def.label?.includes("马鞍"))) continue;
+    const ramp = rampVisualFor(shape, module.inlet.z);
+    if (!shape || (!shape.closedMesh && shape.kind !== "cliff" && !ramp && !def.label?.includes("马鞍"))) continue;
     const unitsPerMm = Number(def.physical?.unitsPerMm) || 1;
     const shell = (Number(shape.shellThickness) || 5) * unitsPerMm;
-    const fallbackZ = (piece.visualBank ? piece.visualBank.baseZ : piece.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
-    const lowerCap = (point: Point): Point => (shape.intentionalClearance || piece.visualBank ? { ...point, z: point.z - shell } : { ...point, z: fallbackZ });
-    const perLane = shape.kind === "cliff" || shape.kind === "single-side-jump" ? meshesByModuleSorted(piece.id) : null;
-    for (let portIndex = 0; portIndex < PORT_NAMES.length; portIndex++) {
-      const port = PORT_NAMES[portIndex]!;
-      const portKey = `${piece.id}:${port}`;
+    const fallbackZ = (module.visualBank ? module.visualBank.baseZ : module.inlet.z - (shape.originZ || 0) * unitsPerMm) - shell;
+    const lowerCap = (point: Point): Point => (shape.intentionalClearance || module.visualBank ? { ...point, z: point.z - shell } : { ...point, z: fallbackZ });
+    const perLane =
+      shape.kind === "cliff" || shape.kind === "single-side-jump" || ramp
+        ? meshesByModuleSorted(module.id)
+        : null;
+
+    // 跳台类零件的断口两端补落地垂直切面，让两条坡顶视觉上正对；不生成门形支柱。
+    if (ramp) {
+      const toGround = (point: Point): Point => ({ ...point, z: ramp.groundZ });
+      for (const cap of ramp.caps) {
+        const rampMesh = perLane?.find((mesh: Mesh) => mesh.laneIndex === cap.laneIndex);
+        if (!rampMesh) continue;
+        const left = rampMesh.left.at(cap.index)!;
+        const right = rampMesh.right.at(cap.index)!;
+        faces.push({
+          type: "end-cap",
+          moduleId: module.id,
+          portName: cap.port,
+          laneIndex: rampMesh.laneIndex,
+          points: [left, right, toGround(right), toGround(left)],
+          color: "#9AA5A8",
+        });
+      }
+      continue;
+    }
+    for (const port of ["inlet", "outlet"]) {
+      const portKey = `${module.id}:${port}`;
       if (connectedPorts.has(portKey) || visuallyJoinedCliffPorts.has(portKey)) continue;
       if (shape.kind === "single-side-jump" && port === "outlet") {
-        const angle = (piece.outlet.heading * Math.PI) / 180;
+        const angle = (module.outlet.heading * Math.PI) / 180;
         const forward = { x: Math.cos(angle), y: Math.sin(angle) };
-        const laneMeshes = perLane || [];
-        for (let meshIndex = 0; meshIndex < laneMeshes.length; meshIndex++) {
-          const mesh = laneMeshes[meshIndex]!;
+        for (const mesh of perLane || []) {
           const left = mesh.left.at(-1)!;
           const right = mesh.right.at(-1)!;
           const center = midpoint(left, right);
-          const projection = (center.x - piece.outlet.x) * forward.x + (center.y - piece.outlet.y) * forward.y;
+          const projection = (center.x - module.outlet.x) * forward.x + (center.y - module.outlet.y) * forward.y;
           if (Math.abs(projection) > 0.001) continue;
           faces.push({
             type: "end-cap",
-            moduleId: piece.id,
+            moduleId: module.id,
             portName: port,
             laneIndex: mesh.laneIndex,
             points: [left, right, lowerCap(right), lowerCap(left)],
@@ -858,13 +665,12 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
         }
       } else {
         const index = port === "inlet" ? 0 : -1;
-        const endpoint = (points: Point[] | undefined) => points?.[index === 0 ? 0 : points.length - 1] as Point | undefined;
-        const first = endpoint(perLane?.[0]?.left) ?? endpoint(piece.boundaries[0]);
-        const last = endpoint(perLane?.[perLane.length - 1]?.right) ?? endpoint(piece.boundaries[piece.boundaries.length - 1]);
+        const first = (perLane?.[0]?.left.at(index) ?? module.boundaries[0]?.at(index)) as Point | undefined;
+        const last = (perLane?.at(-1)?.right.at(index) ?? module.boundaries.at(-1)?.at(index)) as Point | undefined;
         if (!first || !last) continue;
         faces.push({
           type: "end-cap",
-          moduleId: piece.id,
+          moduleId: module.id,
           portName: port,
           points: [first, last, lowerCap(last), lowerCap(first)],
           color: "#9AA5A8",
@@ -873,59 +679,48 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     }
   }
 
-  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
-    const piece = visual.modules[pieceIndex]!;
-    if (!drawn.has(piece.id)) continue;
-    const def = moduleDefs[piece.catalogId] as any;
+  for (const module of visual.modules) {
+    if (!drawn.has(module.id)) continue;
+    const def = moduleDefs[module.catalogId] as any;
     if (def?.family !== "ramp") continue;
-    const meshes = solidMeshesByModule.get(piece.id) ?? emptyMeshes;
+    const meshes = solidMeshesByModule.get(module.id) || [];
     const point = meshes[Math.floor(meshes.length / 2)]?.points;
     if (point?.length) {
       labels.push({
-        moduleId: piece.id,
+        moduleId: module.id,
         text: (def.label as string).replace(/^JCJC\s*/, ""),
         point: point[Math.floor(point.length / 2)],
       });
     }
   }
 
-  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
-    const piece = visual.modules[pieceIndex]!;
-    if (!drawn.has(piece.id) || !ROAD_PRINT_LABELS[piece.catalogId]) continue;
-    const meshes = meshesByModuleSorted(piece.id);
-    const printFaces = roadPrintFaces(piece.catalogId, meshes, "3d");
-    for (let faceIndex = 0; faceIndex < printFaces.length; faceIndex++) {
-      const face = printFaces[faceIndex]!;
-      roadPrints.push({ ...face, moduleId: piece.id });
-    }
+  for (const module of visual.modules) {
+    if (!drawn.has(module.id) || !ROAD_PRINT_LABELS[module.catalogId]) continue;
+    const meshes = meshesByModuleSorted(module.id);
+    roadPrints.push(...roadPrintFaces(module.catalogId, meshes, "3d").map((face) => ({ ...face, moduleId: module.id })));
   }
 
-  const labelIds = new Set<string>();
-  const difficultyModules = difficultyLabelModules(layout, moduleDefs);
-  for (let labelIndex = 0; labelIndex < difficultyModules.length; labelIndex++) labelIds.add(difficultyModules[labelIndex]!.id);
-  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
-    const piece = visual.modules[pieceIndex]!;
-    if (!drawn.has(piece.id) || !labelIds.has(piece.id)) continue;
-    const meshes = solidMeshesByModule.get(piece.id) ?? emptyMeshes;
+  const labelIds = new Set(difficultyLabelModules(layout, moduleDefs).map((module: Module) => module.id));
+  for (const module of visual.modules) {
+    if (!drawn.has(module.id) || !labelIds.has(module.id)) continue;
+    const meshes = solidMeshesByModule.get(module.id) || [];
     const point = meshes[Math.floor(meshes.length / 2)]?.points;
     if (point?.length) {
       difficultyLabels.push({
-        moduleId: piece.id,
-        text: difficultyLabelText(layout, piece, moduleDefs),
+        moduleId: module.id,
+        text: difficultyLabelText(layout, module, moduleDefs),
         point: point[Math.floor(point.length / 2)],
       });
     }
   }
 
-  for (let connectionIndex = 0; connectionIndex < connectedConnections.length; connectionIndex++) {
-    const connection = connectedConnections[connectionIndex]!;
+  for (const connection of connectedConnections) {
     const port = connection.toPort || "inlet";
     const index = port === "inlet" ? 0 : -1;
-    for (let meshIndex = 0; meshIndex < solidMeshes.length; meshIndex++) {
-      const mesh = solidMeshes[meshIndex]!;
+    for (const mesh of solidMeshes) {
       if (mesh.moduleId !== connection.to) continue;
-      const left = mesh.left[index === 0 ? 0 : mesh.left.length - 1]!;
-      const right = mesh.right[index === 0 ? 0 : mesh.right.length - 1]!;
+      const left = mesh.left.at(index)!;
+      const right = mesh.right.at(index)!;
       lines.push({
         type: "seam",
         moduleId: mesh.moduleId,
@@ -938,81 +733,50 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
   }
 
   const cliffCandidates = [...cliffCuts];
-  for (let pieceIndex = 0; pieceIndex < visual.modules.length; pieceIndex++) {
-    const piece = visual.modules[pieceIndex]!;
-    if (drawn.has(piece.id) && piece.databaseShape?.kind === "cliff") cliffCandidates.push(piece.inlet, piece.outlet);
+  for (const module of visual.modules) {
+    if (drawn.has(module.id) && module.databaseShape?.kind === "cliff") cliffCandidates.push(module.inlet, module.outlet);
   }
   const dropHandled = new Set<string>();
-  for (let cutIndex = 0; cutIndex < cliffCandidates.length; cutIndex++) {
-    const cut = cliffCandidates[cutIndex]!;
+  for (const cut of cliffCandidates) {
     if (!cut) continue;
-    for (let moduleIndex = 0; moduleIndex < visual.modules.length; moduleIndex++) {
-      const piece = visual.modules[moduleIndex]!;
-      if (!drawn.has(piece.id)) continue;
-      for (let portIndex = 0; portIndex < PORT_NAMES.length; portIndex++) {
-        const port = PORT_NAMES[portIndex]!;
-        const point = piece[port];
-        const key = `${piece.id}:${port}`;
-        if (!point || distanceSq(point, cut) >= 0.0001 || point.z <= cut.z + 1 || dropHandled.has(key)) continue;
+    for (const module of visual.modules) {
+      if (!drawn.has(module.id)) continue;
+      for (const port of ["inlet", "outlet"]) {
+        const point = module[port];
+        const key = `${module.id}:${port}`;
+        if (!point || distance(point, cut) >= 0.01 || point.z <= cut.z + 1 || dropHandled.has(key)) continue;
         dropHandled.add(key);
-        const meshes = meshesByModuleSorted(piece.id);
+        const meshes = meshesByModuleSorted(module.id);
         if (!meshes.length) continue;
         const index = port === "inlet" ? 0 : -1;
-        const upperLeft = meshes[0]!.left[index === 0 ? 0 : meshes[0]!.left.length - 1]!;
-        const upperRight = meshes[meshes.length - 1]!.right[index === 0 ? 0 : meshes[meshes.length - 1]!.right.length - 1]!;
-        const leftEdge = clone(upperLeft);
-        const rightEdge = clone(upperRight);
-        const edge = [leftEdge, rightEdge];
+        const upperLeft = meshes[0]!.left.at(index)!;
+        const upperRight = meshes.at(-1)!.right.at(index)!;
+        const edge = [clone(upperLeft), clone(upperRight)];
         faces.push({
           type: "drop-face",
-          moduleId: piece.id,
-          points: [leftEdge, rightEdge, { ...rightEdge, z: cut.z }, { ...leftEdge, z: cut.z }],
+          moduleId: module.id,
+          points: [...edge, { ...clone(upperRight), z: cut.z }, { ...clone(upperLeft), z: cut.z }],
           color: "rgba(201,71,76,0.55)",
           paintLayer: 0,
           strokeEdges: [true, true, true, true],
         });
-        lines.push({ type: "rail", moduleId: piece.id, color: "#F08A8E", points: edge, depthBias: 0.5 });
+        lines.push({ type: "rail", moduleId: module.id, color: "#F08A8E", points: edge, depthBias: 0.5 });
       }
     }
   }
 
-  let rainbowTilt: any;
-  let curveModule: any;
-  let bankStraight: any;
-  for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
-    const module = layout.modules[moduleIndex]!;
-    if (!rainbowTilt && moduleDefs[module.catalogId]?.databaseShape?.rainbowRoundedTiltDeg) rainbowTilt = module;
-    if (!curveModule && isAngleCurveCatalogId(module.catalogId)) curveModule = module;
-    if (!bankStraight && /^bank-straight-(20|30|45|60)$/.test(module.catalogId)) bankStraight = module;
-    if (rainbowTilt && curveModule && bankStraight) break;
-  }
+  const rainbowTilt = layout.modules.find((module) => moduleDefs[module.catalogId]?.databaseShape?.rainbowRoundedTiltDeg);
+  const curveModule = layout.modules.find((module) => isAngleCurveCatalogId(module.catalogId));
+  const bankStraight = layout.modules.find((module) => /^bank-straight-(20|30|45|60)$/.test(module.catalogId));
   const family = angleFamilyFromCatalogId(curveModule?.catalogId ?? "");
-  const familyNumber = Number(family);
-  const slopeCatalogId = angleSlopeCatalogId(familyNumber, 5);
-  let matchingBank = bankStraight?.catalogId === `bank-straight-${family}` ? bankStraight : undefined;
-  if (!matchingBank) {
-    for (let moduleIndex = 0; moduleIndex < layout.modules.length; moduleIndex++) {
-      const module = layout.modules[moduleIndex]!;
-      if ((familyNumber === 3 || familyNumber === 5) && module.catalogId === slopeCatalogId) {
-        matchingBank = module;
-        break;
-      }
-    }
-  }
-  let pairing: any = null;
-  if (layout.modules.length === 2 && curveModule && matchingBank) {
-    for (let connectionIndex = 0; connectionIndex < layout.connections.length; connectionIndex++) {
-      const connection = layout.connections[connectionIndex]!;
-      if (
-        connection.connected &&
-        (connection.from === curveModule.id || connection.to === curveModule.id) &&
-        (connection.from === matchingBank.id || connection.to === matchingBank.id)
-      ) {
-        pairing = connection;
-        break;
-      }
-    }
-  }
+  const matchingBank = bankStraight?.catalogId === `bank-straight-${family}`
+    ? bankStraight
+    : layout.modules.find((module) => [3, 5].includes(Number(family)) && module.catalogId === angleSlopeCatalogId(Number(family), 5));
+  const pairing = layout.modules.length === 2 && curveModule && matchingBank
+    ? layout.connections.find(
+        (connection) => connection.connected && [connection.from, connection.to].includes(curveModule.id) && [connection.from, connection.to].includes(matchingBank.id),
+      )
+    : null;
   const curvePort = pairing ? (pairing.from === curveModule!.id ? pairing.fromPort || "outlet" : pairing.toPort || "inlet") : null;
   const entry = curvePort ? (curveModule![curvePort] as Point) : null;
   const exit = curvePort ? (curveModule![curvePort === "inlet" ? "outlet" : "inlet"] as Point) : null;
@@ -1021,13 +785,6 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
     entry && exit && (exit.x - entry.x) * -Math.sin(bankAngle) + (exit.y - entry.y) * Math.cos(bankAngle) < -1e-6;
   const tiltBase = matchingBank?.catalogId.startsWith("bank-straight-") ? Math.PI / 6 : -0.42 * Math.PI;
   const previewYaw = reversed ? Math.PI - 2 * bankAngle - tiltBase : undefined;
-
-  const hiddenAfterUnknownIds: string[] = [];
-  if (unmodeledIndex >= 0) {
-    for (let index = unmodeledIndex + 1; index < layout.modules.length; index++) {
-      hiddenAfterUnknownIds.push(layout.modules[index]!.id);
-    }
-  }
 
   return {
     bounds,
@@ -1052,7 +809,7 @@ export function buildTrackVisualSceneTS(layout: KLLayout, _catalog = catalog, op
           ? (-70 * Math.PI) / 180 + (layout.modules[0]!.pose.angle * Math.PI) / 180
           : undefined),
     unknownModuleIds: [...unmodeled],
-    hiddenAfterUnknownIds,
+    hiddenAfterUnknownIds: unmodeledIndex < 0 ? [] : layout.modules.slice(unmodeledIndex + 1).map((module) => module.id),
     visualSupportsOnly: true,
   } as unknown as KLVisualScene;
 }
