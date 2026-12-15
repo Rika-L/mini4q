@@ -53,12 +53,13 @@ const toHex = (value: number) => {
 const MIX_CACHE_LIMIT = 4096;
 const mixCache = new Map<string, string>();
 export function mix(from: string, to: string, ratio: number): string {
-  const key = `${ratio}\u0000${from}\u0000${to}`;
+  const safeRatio = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+  const key = `${from.length}\u0000${from}\u0000${to}\u0000${safeRatio}`;
   const cached = mixCache.get(key);
   if (cached !== undefined) return cached;
   const a = rgbOf(from);
   const b = rgbOf(to);
-  const result = `#${toHex(a[0] * (1 - ratio) + b[0] * ratio)}${toHex(a[1] * (1 - ratio) + b[1] * ratio)}${toHex(a[2] * (1 - ratio) + b[2] * ratio)}`;
+  const result = `#${toHex(a[0] * (1 - safeRatio) + b[0] * safeRatio)}${toHex(a[1] * (1 - safeRatio) + b[1] * safeRatio)}${toHex(a[2] * (1 - safeRatio) + b[2] * safeRatio)}`;
   if (mixCache.size >= MIX_CACHE_LIMIT) {
     const oldest = mixCache.keys().next().value;
     if (oldest !== undefined) mixCache.delete(oldest);
