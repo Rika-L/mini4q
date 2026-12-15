@@ -11,7 +11,8 @@ export function byteToHex(value: number): string {
 
 /** 解析 #rrggbb 十六进制颜色为 RGB 三元组。 */
 export function hexToRgb(hex: string): [number, number, number] {
-  if (hex.length !== 7 || hex.charCodeAt(0) !== 35) return [0, 0, 0];
+  // 颜色值可能来自导入的赛道 JSON；非字符串按非法颜色回退黑色，避免 .length/.charCodeAt 抛错。
+  if (typeof hex !== "string" || hex.length !== 7 || hex.charCodeAt(0) !== 35) return [0, 0, 0];
   const red = hexDigit(hex.charCodeAt(1));
   const green = hexDigit(hex.charCodeAt(3));
   const blue = hexDigit(hex.charCodeAt(5));

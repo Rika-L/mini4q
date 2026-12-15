@@ -25,4 +25,11 @@ describe("颜色工具", () => {
       expect(hexToRgb(hex)).toEqual([0, 0, 0]);
     }
   });
+
+  it("hexToRgb 对非字符串输入回退黑色而不抛错", () => {
+    for (const hex of [null, undefined, 42, {}, ["#1e293b"]]) {
+      expect(() => hexToRgb(hex as never)).not.toThrow();
+      expect(hexToRgb(hex as never)).toEqual([0, 0, 0]);
+    }
+  });
 });
