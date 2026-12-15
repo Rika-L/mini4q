@@ -99,4 +99,16 @@ describe("nextEnabledIndex", () => {
     const allDisabled = items.map((item) => ({ ...item, disabled: true }));
     expect(nextEnabledIndex(0, 1, allDisabled)).toBe(0);
   });
+
+  it("非有限步长按向下处理，不依赖 NaN 索引的偶然回绕", () => {
+    const mixed = [
+      { id: "first", disabled: true },
+      { id: "second" },
+      { id: "third", disabled: true },
+      { id: "fourth" },
+    ];
+    expect(nextEnabledIndex(0, Number.NaN, mixed)).toBe(1);
+    expect(nextEnabledIndex(0, Number.POSITIVE_INFINITY, mixed)).toBe(1);
+    expect(nextEnabledIndex(0, Number.NEGATIVE_INFINITY, mixed)).toBe(1);
+  });
 });

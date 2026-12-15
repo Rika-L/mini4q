@@ -20,7 +20,7 @@ export function clampActiveIndex(active: number, length: number): number {
 export function nextEnabledIndex<T extends { disabled?: boolean }>(current: number, step: number, items: T[]): number {
   const length = items.length;
   if (length === 0) return 0;
-  const direction = step >= 0 ? 1 : -1;
+  const direction = Number.isFinite(step) && step < 0 ? -1 : 1;
   const start = clampActiveIndex(current, length);
   for (let offset = 1; offset <= length; offset++) {
     const next = ((start + direction * offset) % length + length) % length;
