@@ -53,4 +53,10 @@ describe("赛道名称清理", () => {
   it("超长名称截断到 schema 上限 40 字", () => {
     expect(sanitizeTrackName("长".repeat(50))).toBe("长".repeat(40));
   });
+
+  it("截断不拆散 emoji 代理对", () => {
+    const result = sanitizeTrackName("长".repeat(39) + "😀测试");
+    expect(result).toHaveLength(39);
+    expect(result).toBe("长".repeat(39));
+  });
 });

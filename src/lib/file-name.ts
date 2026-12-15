@@ -8,7 +8,12 @@ const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
 export function sanitizeTrackName(name: string): string {
   // 赛道名在 trackSchema 中上限 40 字，统一在这里截断，避免程序化改名/粘贴
   // 绕过输入框的 maxLength 后保存时校验失败。
-  return name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, 40);
+  const cleaned = name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
+  let cut = cleaned.slice(0, 40);
+  // 40 恰好落在 emoji 代理对中间时，回退一个码元，避免留下孤立的高代理。
+  const last = cut.charCodeAt(cut.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
+  return cut;
 }
 
 /** 从文件名里去掉操作系统不允许的字符，并避开 Windows 保留设备名 */
