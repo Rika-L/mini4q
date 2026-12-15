@@ -168,6 +168,25 @@ describe("appendProjectedPolygon", () => {
 });
 
 describe("drawPieceIsometric", () => {
+  it("畸形 layout 返回 false 而不抛错，也不触碰画布", () => {
+    const ctx = {
+      setTransform: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      fillStyle: "",
+    } as unknown as CanvasRenderingContext2D;
+    for (const bad of [null, undefined, 42, "layout", {}, { pieces: null }]) {
+      expect(() => drawPieceIsometric(ctx, bad as never, 200, 160, 1)).not.toThrow();
+      expect(drawPieceIsometric(ctx, bad as never, 200, 160, 1)).toBe(false);
+    }
+    expect(ctx.setTransform).not.toHaveBeenCalled();
+    expect(ctx.moveTo).not.toHaveBeenCalled();
+  });
+
   it("非法画布尺寸或 dpr 不触碰画布", () => {
     const layout = buildPiecePreviewLayout(getPieceDef("straight-full")!);
     const ctx = {

@@ -207,6 +207,8 @@ export function drawPieceIsometric(
 ): boolean {
   if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(dpr)) return false;
   if (width <= 0 || height <= 0 || dpr <= 0) return false;
+  // 布局可能来自损坏的导入数据；非对象既不能作为 WeakMap 键，也会让面构建抛错。
+  if (!layout || typeof layout !== "object" || !Array.isArray(layout.pieces)) return false;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = SCENE_BACKGROUND;
   ctx.fillRect(0, 0, width, height);
