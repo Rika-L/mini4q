@@ -69,12 +69,16 @@ export function averageSpeedKmh(distanceMeters: number, seconds: number): number
 
 /** HUD 均速显示：无有效里程/时长时按 0 显示，避免刚进入模拟器就出现破折号。 */
 export function formatAverageSpeed(distanceMeters: number, seconds: number, digits = 1): string {
-  return averageSpeedKmh(distanceMeters, seconds).toFixed(digits);
+  // toFixed 对非 0～100 的整数会抛 RangeError；非法位数回退到默认的 1 位。
+  const safeDigits = Number.isInteger(digits) && digits >= 0 && digits <= 100 ? digits : 1;
+  return averageSpeedKmh(distanceMeters, seconds).toFixed(safeDigits);
 }
 
 /** 固定小数位显示；非有限值回退到占位符，避免 HUD 上出现 NaN/Infinity 文本。 */
 export function formatMetric(value: number, digits: number, fallback = "—"): string {
-  return Number.isFinite(value) ? value.toFixed(digits) : fallback;
+  if (!Number.isFinite(value)) return fallback;
+  const safeDigits = Number.isInteger(digits) && digits >= 0 && digits <= 100 ? digits : 1;
+  return value.toFixed(safeDigits);
 }
 
 /** 速度曲线窗口内的算术平均；只计入有限采样，空窗口返回 0。 */

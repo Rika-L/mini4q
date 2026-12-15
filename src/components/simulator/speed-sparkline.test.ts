@@ -87,6 +87,11 @@ describe("formatMetric", () => {
       expect(formatMetric(value, 1, "0.0")).toBe("0.0");
     }
   });
+
+  it("非法小数位回退到 1 位，不抛 RangeError", () => {
+    expect(formatMetric(12.34, Number.NaN)).toBe("12.3");
+    expect(formatMetric(12.34, -1)).toBe("12.3");
+  });
 });
 
 describe("formatAverageSpeed", () => {
@@ -98,6 +103,10 @@ describe("formatAverageSpeed", () => {
     expect(formatAverageSpeed(0, 0)).toBe("0.0");
     expect(formatAverageSpeed(0, 12)).toBe("0.0");
     expect(formatAverageSpeed(Number.NaN, 5)).toBe("0.0");
+  });
+
+  it("非法小数位回退到 1 位", () => {
+    expect(formatAverageSpeed(100, 10, -1)).toBe("36.0");
   });
 });
 
