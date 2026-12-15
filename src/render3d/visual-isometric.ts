@@ -121,6 +121,8 @@ export function drawVisualIsometric(
 ): boolean {
   if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(dpr)) return false;
   if (width <= 0 || height <= 0 || dpr <= 0) return false;
+  // 场景可能来自损坏的导入数据；非对象既不能作为 WeakMap 键，也会让几何构建抛错。
+  if (!scene || typeof scene !== "object") return false;
 
   let renderCache = renderCacheByScene.get(scene);
   if (!renderCache) {
