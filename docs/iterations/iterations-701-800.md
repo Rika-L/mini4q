@@ -1,3 +1,4 @@
+- [x] S757. 车载视角隐藏车体模型：Vehicle 组件用 getState().cameraMode 在渲染期读值却未订阅，切到 onboard 视角时只有 CameraRig 重渲染、车体遮挡相机；改用 selectVehicleModelVisible 选择器订阅并绑定 group.visible，补 2 项测试、render3d/sim3d 319 项测试与 tsc 通过。
 - [x] S756. 复制赛道名截断不拆分 emoji：copyBuiltinTrack 用 slice(0,36) 预留副本后缀，边界落在 emoji 中间会产生孤代理、违反 SAFE_TEXT 使 trackSchema 解析抛错；截断后丢弃尾部高位代理，补 1 项回归测试、core 2127 项测试与 tsc 通过。
 - [x] S755. 图鉴忽略损坏的搜索索引：filterGalleryDefs/countGalleryFilters 直接对搜索索引调用 includes，非字符串索引会抛 TypeError 中断图鉴列表与分类计数；两处加 typeof 守卫、非法值按不匹配处理，补 2 项回归测试、gallery 14 项测试与 tsc 通过。
 - [x] S754. 零重力动力学不产生 NaN：stepDynamics 的 bankLoad/loadTransfer 以 gravity 作除数，合法参数 gravity=0 配合横坡会 0/0 产生 NaN 并污染全部动力学输出；两处除数钳到至少 0.1 而抓地预算仍由原重力决定，补 1 项物理测试、render3d/sim3d 317 项测试与 tsc 通过。
