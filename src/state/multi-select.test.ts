@@ -140,6 +140,32 @@ describe("连续多选", () => {
     expect(after[0]!.x).toBeCloseTo(before[0]!.x, 3);
     expect(after[3]!.x).toBeCloseTo(before[3]!.x, 3);
   });
+
+  it("整体拖动忽略非有限指针坐标，不污染赛道", () => {
+    const store = useEditorStore.getState();
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.selectRange(uids[2]!);
+
+    store.beginDrag(uids[1]!, { x: 100, y: 100 });
+    for (const world of [
+      { x: Number.NaN, y: 150 },
+      { x: 150, y: Number.POSITIVE_INFINITY },
+      { x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_INFINITY },
+    ]) {
+      store.moveDrag(world);
+    }
+    store.endDrag();
+
+    const after = useEditorStore.getState().track;
+    for (const piece of after.pieces) {
+      if (!piece.free) continue;
+      expect(Number.isFinite(piece.free.x)).toBe(true);
+      expect(Number.isFinite(piece.free.y)).toBe(true);
+      expect(Number.isFinite(piece.free.heading)).toBe(true);
+    }
+    expect(useEditorStore.getState().drag).toBeNull();
+  });
 });
 
 describe("非连续多选", () => {

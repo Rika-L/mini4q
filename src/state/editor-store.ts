@@ -520,6 +520,9 @@ export const useEditorStore = create<EditorState>()(
       moveDrag: (world) => {
         const drag = get().drag;
         if (!drag) return;
+        // 指针坐标来自外部事件/持久化回放；非有限值会让整组平移位姿和松手后的赛道变成 NaN/Infinity。
+        // 无法可靠换算时忽略这一帧，保留上一次有效拖拽位姿。
+        if (!Number.isFinite(world.x) || !Number.isFinite(world.y)) return;
         // 多选整组拖动：按指针位移平移所有选中模块，落盘 pose 供 endDrag 使用
         if (drag.groupOrigins) {
           const dx = world.x - drag.origin.x;
