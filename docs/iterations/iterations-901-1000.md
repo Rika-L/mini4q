@@ -74,5 +74,7 @@
 - [x] S974. 兼容缩略图容忍损坏的弯道角度：bandPath 对非有限/越界 arc 角度生成 NaN SVG 坐标；角度钳制到 0～180，补 1 项测试、组件与 render2d 318 项测试及 tsc 通过。
 - [x] S975. 车道拆分容忍损坏的采样容器：splitLaneSurfaces 未校验 samples 与边线数组，损坏缓存/导入数据读 centerline.length 抛 TypeError；按无车道面降级，补 1 项测试、单文件 26 项、core+state 2357 项测试与 tsc 通过。
 - [x] S976. 表面帧容忍畸形法线：surfaceFrame 未校验 normal 容器，非对象或畸形输入抛 TypeError 或写 NaN 坡度；按平地法线回退，补 1 项测试、render3d 与 sim3d 407 项测试及 tsc 通过。
+- [x] S977. 剖面高度文案取整到整数毫米：formatProfileHeightMm 保留小数毫米使图鉴剖面文案与整数口径不一致；钳制后四舍五入，补 1 项测试、组件与 render2d 319 项测试及 tsc 通过。
 - [x] S978. 帧间隔上报容忍非法采样容器：reportFrames/reportFrameIntervals 对 null/畸形 intervals 读 length 抛 TypeError；校验容器与 length 后整批忽略，补 1 项测试、单文件 16 项、core+state 2358 项测试与 tsc 通过。
+- [x] S979. 姿态四元数容忍畸形状态：stateQuaternion 直接读 state.yaw/pitch/roll，畸形状态容器抛 TypeError；非对象状态回退单位四元数，补 1 项测试、render3d 与 sim3d 409 项测试及 tsc 通过。
 - [x] S980. 当前迭代号忽略溢出编号：latestIterationId 把超长 S 编号解析成 Infinity 使进度页显示畸形迭代号；只接受安全整数编号，补 1 项测试、lib 86 项测试与 tsc 通过。
