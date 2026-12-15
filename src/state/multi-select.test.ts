@@ -64,6 +64,19 @@ describe("连续多选", () => {
     expect(useEditorStore.getState().selectedUid).toBe(uids[2]);
   });
 
+  it("普通点击当前主模块会清掉碎片选区中的额外项", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().toggleSelected(uids[3]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 3]);
+    useEditorStore.getState().keepOnlySelected();
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 3]);
+    expect(useEditorStore.getState().selectedUid).toBe(uids[1]);
+
+    useEditorStore.getState().select(uids[1]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1]);
+  });
+
   it("toggle off last range item ignores invalid extra fallback", () => {
     const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
     useEditorStore.getState().select(uids[2]!);

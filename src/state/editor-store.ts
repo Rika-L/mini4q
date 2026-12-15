@@ -643,7 +643,12 @@ export const useEditorStore = create<EditorState>()(
           return;
         }
         const selection = { anchor: index, head: index };
-        if (state.selectedUid === uid && state.selection?.anchor === selection?.anchor && state.selection?.head === selection?.head) return;
+        if (
+          state.selectedUid === uid
+          && state.selection?.anchor === selection.anchor
+          && state.selection?.head === selection.head
+          && (state.selection?.extra?.length ?? 0) === 0
+        ) return;
         set({ selectedUid: uid, selection });
       },
 
