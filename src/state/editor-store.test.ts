@@ -13,6 +13,17 @@ function reset() {
 describe("编辑动作", () => {
   beforeEach(reset);
 
+  it("setViewport 忽略非有限或负尺寸", () => {
+    useEditorStore.setState({ viewport: { width: 800, height: 600 } });
+    const before = useEditorStore.getState().viewport;
+    for (const [width, height] of [[Number.NaN, 600], [800, Number.POSITIVE_INFINITY], [-1, 600]]) {
+      useEditorStore.getState().setViewport(width, height);
+    }
+    expect(useEditorStore.getState().viewport).toBe(before);
+    useEditorStore.getState().setViewport(1024, 768);
+    expect(useEditorStore.getState().viewport).toEqual({ width: 1024, height: 768 });
+  });
+
   it("切换赛道或清空后重置粘贴计数，避免沿用旧偏移", () => {
     const store = useEditorStore.getState();
     useEditorStore.setState({ clipboardPastes: 5 });

@@ -958,6 +958,7 @@ export const useEditorStore = create<EditorState>()(
       },
       toggleLabels: () => set((state) => ({ showLabels: !state.showLabels })),
       setViewport: (width, height) => {
+        if (!Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) return;
         const prev = get().viewport;
         if (prev.width === width && prev.height === height) return;
         set({ viewport: { width, height } });
