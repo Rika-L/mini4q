@@ -1,5 +1,12 @@
 import type { SpeedMarker } from "@/state/sim-freebody-store";
 
+/** CSV 单元格转义：含逗号/引号/换行时加引号，并阻止表格软件把首字符当公式。 */
+export function escapeCsvCell(value: string): string {
+  const needsQuotes = /[",\r\n]/.test(value);
+  const quoted = needsQuotes ? `"${value.replace(/"/g, '""')}"` : value;
+  return /^[=+\-@\t\r]/.test(quoted) ? `'${quoted}` : quoted;
+}
+
 /**
  * 把速度曲线采样导出成 CSV：每行一个采样，携带该点上的事件类型。
  * 非有限采样留空（例如暂停期间的无意义值），事件类型用「|」连接。
@@ -16,7 +23,7 @@ export function speedHistoryCsv(samples: number[], markers: SpeedMarker[]): stri
   const lines = ["采样序号,车速(km/h),事件"];
   for (let index = 0; index < samples.length; index++) {
     const speed = Number.isFinite(samples[index]) ? samples[index]!.toFixed(2) : "";
-    const events = eventsByIndex.get(index)?.join("|") ?? "";
+    const events = escapeCsvCell(eventsByIndex.get(index)?.join("|") ?? "");
     lines.push(`${index},${speed},${events}`);
   }
   return lines.join("\r\n");

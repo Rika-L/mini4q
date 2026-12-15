@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { speedHistoryCsv } from "./speed-export";
+import { escapeCsvCell, speedHistoryCsv } from "./speed-export";
 
 describe("speedHistoryCsv", () => {
   it("输出表头并逐采样写出车速与事件", () => {
@@ -24,5 +24,21 @@ describe("speedHistoryCsv", () => {
 
   it("空窗口只有表头", () => {
     expect(speedHistoryCsv([], [])).toBe("采样序号,车速(km/h),事件");
+  });
+
+  it("CSV 单元格转义逗号、引号与换行", () => {
+    expect(escapeCsvCell("wall,landing")).toBe('"wall,landing"');
+    expect(escapeCsvCell('a"b')).toBe('"a""b"');
+    expect(escapeCsvCell("a\r\nb")).toBe('"a\r\nb"');
+  });
+
+  it("CSV 单元格阻止首字符被当成公式", () => {
+    expect(escapeCsvCell("=SUM(1+1)")).toBe("'=SUM(1+1)");
+    expect(escapeCsvCell("@外部链接")).toBe("'@外部链接");
+  });
+
+  it("事件类型中的逗号不会破坏导出的列结构", () => {
+    const csv = speedHistoryCsv([5], [{ index: 0, type: "wall,landing" as never }]);
+    expect(csv.split("\r\n")[1]).toBe('0,5.00,"wall,landing"');
   });
 });
