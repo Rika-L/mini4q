@@ -44,8 +44,11 @@ function JiangmenGlyph({ def, flip }: { def: PieceDef; flip: boolean }) {
 
 /** 无数据库映射时的兼容画法：按路径、高度剖面和家族色画一个简单示意图 */
 function FallbackGlyph({ def, flip = false }: { def: PieceDef; flip?: boolean }) {
-  const fill = TONE_FILL[def.tone];
-  const line = TONE_LINE[def.tone];
+  // 兼容画法读取外部/持久化目录；家族色缺失或类型错误时退回基础配色，避免渲染 undefined 样式。
+  const tone = def.tone;
+  const safeTone = typeof tone === "string" && Object.prototype.hasOwnProperty.call(TONE_FILL, tone) ? tone : "base";
+  const fill = TONE_FILL[safeTone];
+  const line = TONE_LINE[safeTone];
   const mirror = flip ? "scale(-1,1) translate(-48,0)" : undefined;
   return (
     <svg
@@ -55,7 +58,7 @@ function FallbackGlyph({ def, flip = false }: { def: PieceDef; flip?: boolean })
       style={{ transform: mirror }}
     >
       <Band d={bandPath(def)} fill={fill} line={line} />
-      {def.height.kind !== "flat" && <Profile def={def} />}
+      {def.height && typeof def.height === "object" && def.height.kind !== "flat" && <Profile def={def} />}
       {def.roll !== undefined && <BankMark roll={def.roll} />}
     </svg>
   );

@@ -36,4 +36,22 @@ describe("PieceGlyph 兼容画法", () => {
       expect(html).not.toContain("NaN");
     }
   });
+
+  it("缺失的家族色与高度定义按安全的默认值绘制兼容缩略图", () => {
+    const malformed = [
+      { tone: undefined, height: undefined },
+      { tone: 42, height: null },
+      { tone: "unknown", height: {} },
+      { tone: "constructor", height: {} },
+      { tone: "__proto__", height: {} },
+    ];
+    for (const patch of malformed) {
+      const def = { ...fallbackDef({ kind: "line", length: 10 }), ...patch } as never;
+      let html = "";
+      expect(() => { html = renderToStaticMarkup(PieceGlyph({ def })); }).not.toThrow();
+      expect(html).toContain("<svg");
+      expect(html).not.toContain("undefined");
+      expect(html).not.toContain("NaN");
+    }
+  });
 });
