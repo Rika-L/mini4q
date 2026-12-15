@@ -130,9 +130,28 @@ describe("free body sim store", () => {
     store.getState().pushSpeedSample(43.2, [event]);
     expect(store.getState().speedHistory).toEqual([43.2]);
     expect(store.getState().events).toEqual([event]);
+    expect(store.getState().speedMarkers).toEqual([{ index: 0, type: "wall" }]);
 
     store.getState().pushSpeedSample(Number.NaN, [event]);
     expect(store.getState().speedHistory).toEqual([43.2]);
     expect(store.getState().events).toHaveLength(2);
+    expect(store.getState().speedMarkers.filter((marker) => marker.type === "wall")).toHaveLength(2);
+  });
+
+  it("速度曲线滚动时事件标记跟随对应采样点", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (let index = 0; index < SPEED_HISTORY_LIMIT; index++) store.getState().pushSpeedSample(index);
+    const offtrack = {
+      type: "offtrack" as const,
+      t: 12,
+      speed: 20,
+      position: { x: 0, y: 0, z: 0 },
+      uid: "piece-9",
+    };
+    store.getState().pushSpeedSample(21, [offtrack]);
+    expect(store.getState().speedMarkers).toEqual([{ index: SPEED_HISTORY_LIMIT - 1, type: "offtrack" }]);
+    store.getState().pushSpeedSample(22);
+    expect(store.getState().speedMarkers).toEqual([{ index: SPEED_HISTORY_LIMIT - 2, type: "offtrack" }]);
   });
 });

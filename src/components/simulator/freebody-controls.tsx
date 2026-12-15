@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { cn } from "@/lib/utils";
 import { copyText } from "@/lib/copy-text";
-import { FREE_BODY_SIM_RATES, useFreeBodySimStore } from "@/state/sim-freebody-store";
+import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
 
 const EVENT_LABEL: Record<string, string> = {
@@ -20,7 +20,13 @@ const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "onboard", label: "小车视角" },
 ];
 
-function SpeedSparkline({ samples }: { samples: number[] }) {
+const MARKER_COLORS: Partial<Record<SpeedMarker["type"], string>> = {
+  offtrack: "#dc2626",
+  airborne: "#d97706",
+  landing: "#059669",
+};
+
+function SpeedSparkline({ samples, markers }: { samples: number[]; markers: SpeedMarker[] }) {
   const width = 320;
   const height = 32;
   if (samples.length < 2) {
@@ -30,6 +36,7 @@ function SpeedSparkline({ samples }: { samples: number[] }) {
   let max = 20;
   for (const value of samples) if (value > max) max = value;
   const step = width / (samples.length - 1);
+  const maxIndex = samples.length - 1;
   const segments = new Array<string>(samples.length);
   for (let index = 0; index < samples.length; index++) {
     const x = index * step;
@@ -41,6 +48,15 @@ function SpeedSparkline({ samples }: { samples: number[] }) {
     <svg className="mt-1.5 h-8 w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
       role="img" aria-label="最近速度曲线">
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-red-600" vectorEffect="non-scaling-stroke" />
+      {markers.map((marker, index) => {
+        if (marker.index < 0 || marker.index > maxIndex) return null;
+        const color = MARKER_COLORS[marker.type];
+        if (!color) return null;
+        const value = samples[marker.index]!;
+        const x = marker.index * step;
+        const y = height - (value / max) * (height - 2) - 1;
+        return <circle key={`${marker.index}-${marker.type}-${index}`} cx={x} cy={y} r={2} fill={color} vectorEffect="non-scaling-stroke" />;
+      })}
     </svg>
   );
 }
@@ -54,6 +70,7 @@ export function FreeBodyControls() {
   const lane = useFreeBodySimStore((state) => state.lane);
   const telemetry = useFreeBodySimStore((state) => state.telemetry);
   const speedHistory = useFreeBodySimStore((state) => state.speedHistory);
+  const speedMarkers = useFreeBodySimStore((state) => state.speedMarkers);
   const events = useFreeBodySimStore((state) => state.events);
   const params = useFreeBodySimStore((state) => state.params);
   const toggle = useFreeBodySimStore((state) => state.toggle);
@@ -131,7 +148,7 @@ export function FreeBodyControls() {
           {telemetry ? `${telemetry.position[0].toFixed(2)},${telemetry.position[1].toFixed(2)},${telemetry.position[2].toFixed(2)}` : "—"}
         </span>
       </div>
-      <SpeedSparkline samples={speedHistory} />
+      <SpeedSparkline samples={speedHistory} markers={speedMarkers} />
 
       <div className="mt-2 flex items-center gap-1.5">
         <span className="text-xs text-muted-foreground">起点车道</span>

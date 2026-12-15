@@ -456,7 +456,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
       lastEmit.current = now;
       const telemetry: VehicleTelemetry = {
         position: [state.position.x, state.position.y, state.position.z],
-        quaternion: renderQuaternion,
+        quaternion: [...renderQuaternion] as [number, number, number, number],
         speed: state.speed,
         grounded: state.grounded,
         braking: state.braking,

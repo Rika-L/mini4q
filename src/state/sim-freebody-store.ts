@@ -1,7 +1,13 @@
 "use client";
 
 import { create } from "zustand";
-import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleTelemetry } from "@/sim3d/freebody-types";
+import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, type PhysicsParams, type SimCameraMode, type VehicleEvent, type VehicleEventType, type VehicleTelemetry } from "@/sim3d/freebody-types";
+
+/** 速度曲线上的事件标记：index 为其在当前 speedHistory 窗口内的位置。 */
+export interface SpeedMarker {
+  index: number;
+  type: VehicleEventType;
+}
 
 export interface FreeBodySimState {
   playing: boolean;
@@ -14,6 +20,7 @@ export interface FreeBodySimState {
   telemetry: VehicleTelemetry | null;
   events: VehicleEvent[];
   speedHistory: number[];
+  speedMarkers: SpeedMarker[];
   resetKey: number;
   toggle: () => void;
   setPlaying: (playing: boolean) => void;
@@ -46,11 +53,12 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   telemetry: null,
   events: [],
   speedHistory: [],
+  speedMarkers: [],
   resetKey: 0,
   toggle: () => set((state) => ({ playing: !state.playing })),
   setPlaying: (playing) => set((state) => state.playing === playing ? state : { playing }),
   setBraking: (braking) => set((state) => state.braking === braking ? state : { braking }),
-  reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], resetKey: state.resetKey + 1 })),
+  reset: () => set((state) => ({ playing: false, braking: false, time: 0, telemetry: null, events: [], speedHistory: [], speedMarkers: [], resetKey: state.resetKey + 1 })),
   setRate: (rate) => set((state) => state.rate === rate ? state : { rate }),
   setCameraMode: (cameraMode) => set((state) => state.cameraMode === cameraMode ? state : { cameraMode }),
   setLane: (lane) => set((state) => {
@@ -85,17 +93,31 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   pushSpeedSample: (kmh, newEvents) => set((state) => {
     const hasEvents = !!newEvents?.length;
     if (!Number.isFinite(kmh) && !hasEvents) return state;
-    const history = state.speedHistory.length >= SPEED_HISTORY_LIMIT
+    const rolling = state.speedHistory.length >= SPEED_HISTORY_LIMIT;
+    const history = rolling
       ? state.speedHistory.slice(1)
       : state.speedHistory.slice();
     if (Number.isFinite(kmh)) history.push(kmh);
     let events = state.events;
+    let markers = rolling
+      ? state.speedMarkers.map((marker) => ({ index: marker.index - 1, type: marker.type })).filter((marker) => marker.index >= 0)
+      : state.speedMarkers.slice();
     if (hasEvents) {
       const incoming = newEvents!;
       const kept = Math.max(0, EVENT_LIMIT - incoming.length);
       events = kept > 0 ? state.events.slice(-kept) : [];
       for (let index = Math.max(0, incoming.length - EVENT_LIMIT); index < incoming.length; index++) events.push(incoming[index]!);
+      // 同一节流窗口的事件都归到刚写入（或最后一个）采样点，与曲线位置一一对应
+      const sampleIndex = history.length - 1;
+      if (sampleIndex >= 0) {
+        for (let index = 0; index < incoming.length; index++) markers.push({ index: sampleIndex, type: incoming[index]!.type });
+      }
     }
-    return { speedHistory: Number.isFinite(kmh) ? history : state.speedHistory, events };
+    if (markers.length > EVENT_LIMIT) markers = markers.slice(-EVENT_LIMIT);
+    return {
+      speedHistory: Number.isFinite(kmh) ? history : state.speedHistory,
+      speedMarkers: markers,
+      events,
+    };
   }),
 }));
