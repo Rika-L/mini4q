@@ -52,6 +52,8 @@ export function isDraftAlreadySaved(draft: Track, saved: Track): boolean {
 
 /** 两块模块的所有编辑字段是否一致 */
 function samePiece(left: Piece, right: Piece): boolean {
+  // 草稿/当前赛道来自本地数据库或外部导入；单个模块项损坏时视为不同，避免读取 uid 抛错中断恢复流程。
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
   return left.uid === right.uid
     && left.defId === right.defId
     && left.turn === right.turn

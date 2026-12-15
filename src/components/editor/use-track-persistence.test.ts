@@ -96,6 +96,17 @@ describe("hasDraftChanges", () => {
       expect(hasDraftChanges(draft, current)).toBe(false);
     }
   });
+
+  it("草稿中的单个坏模块项不抛错，且被视为有变化需要恢复", () => {
+    const good = { uid: "u1", defId: "start", turn: 0, flip: false };
+    const good2 = { uid: "u2", defId: "straight-full", turn: 0, flip: false };
+    const withCurrent = { ...current, pieces: [good, good2] };
+    for (const bad of [null, undefined, 42, "piece"]) {
+      const draft = { ...withCurrent, pieces: [good, bad] } as never;
+      expect(() => hasDraftChanges(draft, withCurrent)).not.toThrow();
+      expect(hasDraftChanges(draft, withCurrent)).toBe(true);
+    }
+  });
 });
 
 describe("importTrackFile", () => {
