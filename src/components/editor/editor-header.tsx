@@ -1,7 +1,7 @@
 "use client";
 
 import { FolderOpen, MoreHorizontal, Save } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -151,8 +151,15 @@ function MenuButton({ onClick, children }: { onClick: () => void; children: Reac
 /** 赛道名称输入框：回车或失焦时生效。切换赛道时随 key 重新挂载，显示新的名称 */
 function TrackNameInput() {
   const rename = useEditorStore((state) => state.rename);
-  const [name, setName] = useState(useEditorStore.getState().track.name);
+  const savedName = useEditorStore.getState().track.name;
+  const [name, setName] = useState(savedName);
+  const cancelled = useRef(false);
   const commit = () => {
+    if (cancelled.current) {
+      cancelled.current = false;
+      setName(useEditorStore.getState().track.name);
+      return;
+    }
     rename(name);
     // rename 可能拒绝（空名/仅空白/未变化），从 store 读回实际名称保持一致
     setName(useEditorStore.getState().track.name);
@@ -168,6 +175,11 @@ function TrackNameInput() {
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
+        // Esc 放弃本次改名：恢复 store 中的实际名称并失焦，避免 blur 时又把草稿提交
+        if (event.key === "Escape") {
+          cancelled.current = true;
+          event.currentTarget.blur();
+        }
       }}
     />
   );
