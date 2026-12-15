@@ -29,6 +29,9 @@ export function toneLabel(tone: PieceTone): string {
 /** 高度特征的文字描述，如「上坡 75 mm」「落差 150 mm」 */
 export function heightLabel(def: PieceDef): string {
   const h = def.height;
+  // 导入赛道或自定义零件可能携带缺失/非对象的 height；直接读 h.kind 会抛 TypeError
+  // 中断零件库与详情面板渲染，统一按「自定义起伏」降级。
+  if (!h || typeof h !== "object") return "自定义起伏";
   switch (h.kind) {
     case "flat":
       return "平";
@@ -47,6 +50,8 @@ export function heightLabel(def: PieceDef): string {
       if (!Number.isFinite(h.height)) return "落到地面";
       return h.height === 0 ? "落到地面" : `落差 ${h.height} mm`;
     case "profile":
+      return "自定义起伏";
+    default:
       return "自定义起伏";
   }
 }

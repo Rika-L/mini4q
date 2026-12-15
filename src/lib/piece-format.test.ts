@@ -76,6 +76,13 @@ describe("零件文字格式化", () => {
     }
   });
 
+  it("高度特征缺失或非对象时降级为自定义起伏而不抛错", () => {
+    for (const height of [null, undefined, 42, "flat", []] as never[]) {
+      expect(() => heightLabel({ height } as never)).not.toThrow();
+      expect(heightLabel({ height } as never)).toBe("自定义起伏");
+    }
+  });
+
   it("尺寸与长度里的非有限数值回退占位符", () => {
     expect(sizeLabel({ size: { w: Number.NaN, h: 10 } } as never)).toBe("—");
     expect(lengthLabel({ length: Number.POSITIVE_INFINITY } as never)).toBe("—");
