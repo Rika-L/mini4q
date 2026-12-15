@@ -191,15 +191,16 @@ export function rotatePiece(track: Track, uid: string, delta: number, context: E
  * 各模块之间的相对关系与高度保持不变。
  */
 export function rotateTrack(track: Track, delta: number, context: EditContext = {}): Track {
-  if (!delta || track.pieces.length === 0) return track;
-  const radians = (delta * Math.PI) / 180;
+  const angle = normalizeAngle(delta);
+  if (!angle || track.pieces.length === 0) return track;
+  const radians = (angle * Math.PI) / 180;
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
   const pieces: Piece[] = new Array(track.pieces.length);
   for (let index = 0; index < track.pieces.length; index++) {
     const piece = track.pieces[index]!;
     if (index === 0 && !piece.free) {
-      pieces[index] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + delta) };
+      pieces[index] = { ...piece, turn: normalizeAngle((piece.turn ?? 0) + angle) };
       continue;
     }
     if (!piece.free) {
@@ -213,7 +214,7 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
         ...piece.free,
         x: x * cosine - y * sine,
         y: x * sine + y * cosine,
-        heading: normalizeAngle(heading + delta),
+        heading: normalizeAngle(heading + angle),
       },
     };
   }

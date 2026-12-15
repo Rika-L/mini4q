@@ -259,6 +259,8 @@ describe("rotateTrack", () => {
   it("零度不产生新赛道", () => {
     const track = build("straight-full");
     expect(rotateTrack(track, 0)).toBe(track);
+    expect(rotateTrack(track, 360)).toBe(track);
+    expect(rotateTrack(track, -720)).toBe(track);
   });
 });
 
