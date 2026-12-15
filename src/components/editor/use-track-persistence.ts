@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { createId } from "@/core/model/factory";
 import { trackSchema } from "@/core/model/schema";
-import type { Track } from "@/core/model/types";
+import type { Piece, Track } from "@/core/model/types";
 import { renderTrackImage } from "@/render2d/export";
 import { getRepository } from "@/storage/local-repository";
 import { safeFileName } from "@/lib/file-name";
@@ -50,6 +50,19 @@ export function isDraftAlreadySaved(draft: Track, saved: Track): boolean {
   return saved.id === draft.id && saved.name === draft.name && saved.updatedAt === draft.updatedAt;
 }
 
+/** 两块模块的所有编辑字段是否一致 */
+function samePiece(left: Piece, right: Piece): boolean {
+  return left.uid === right.uid
+    && left.defId === right.defId
+    && left.turn === right.turn
+    && left.flip === right.flip
+    && left.reverse === right.reverse
+    && left.autoTurn === right.autoTurn
+    && left.free?.x === right.free?.x
+    && left.free?.y === right.free?.y
+    && left.free?.heading === right.free?.heading;
+}
+
 /**
  * 草稿与当前赛道是否有实质差异，值得恢复。
  * 不能只看 pieces.length > 1：只有一块模块或仅改名的草稿同样是用户编辑。
@@ -59,8 +72,9 @@ export function hasDraftChanges(draft: Track, current: Track): boolean {
   if (draft.pieces.length === 0 && draft.name === current.name && draft.id === current.id) return false;
   return draft.id !== current.id
     || draft.name !== current.name
+    || draft.rails !== current.rails
     || draft.pieces.length !== current.pieces.length
-    || draft.updatedAt !== current.updatedAt;
+    || draft.pieces.some((piece, index) => !samePiece(piece, current.pieces[index]!));
 }
 
 export function useTrackPersistence() {

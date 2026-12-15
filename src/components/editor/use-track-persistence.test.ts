@@ -64,6 +64,30 @@ describe("hasDraftChanges", () => {
   it("内容完全相同的草稿不恢复", () => {
     expect(hasDraftChanges({ ...current }, current)).toBe(false);
   });
+
+  it("模块名称不变但形状不同的草稿需要恢复，即使 id、时间戳和模块数都相同", () => {
+    const saved = {
+      ...current,
+      pieces: [{ uid: "u1", defId: "start", turn: 0, flip: false }],
+    };
+    const draft = {
+      ...saved,
+      pieces: [{ uid: "u1", defId: "corner-90", turn: 15, flip: true }],
+    };
+    expect(hasDraftChanges(draft, saved)).toBe(true);
+  });
+
+  it("仅时间戳不同但内容相同的草稿不恢复", () => {
+    const saved = {
+      ...current,
+      pieces: [
+        { uid: "u1", defId: "start", turn: 15, flip: true, reverse: true, autoTurn: true },
+        { uid: "u2", defId: "corner-90", turn: -15, flip: false, free: { x: 10, y: 20, heading: 30 } },
+      ],
+    };
+    const draft = { ...saved, updatedAt: "2026-12-11T00:00:00.000Z" };
+    expect(hasDraftChanges(draft, saved)).toBe(false);
+  });
 });
 
 describe("importTrackFile", () => {
