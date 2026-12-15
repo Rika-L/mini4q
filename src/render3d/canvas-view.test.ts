@@ -81,4 +81,14 @@ describe("Canvas 自由视角", () => {
     expect(record).toEqual({ x: 25, y: 12 });
     expect(updatePointerRecord(record, 25, 12)).toEqual({ dx: 0, dy: 0 });
   });
+
+  it("非有限指针坐标不会污染指针记录与后续位移", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const record = { x: 10, y: 20 };
+      expect(updatePointerRecord(record, bad, 30)).toEqual({ dx: 0, dy: 10 });
+      expect(record).toEqual({ x: 10, y: 30 });
+      expect(updatePointerRecord(record, 14, bad)).toEqual({ dx: 4, dy: 0 });
+      expect(record).toEqual({ x: 14, y: 30 });
+    }
+  });
 });

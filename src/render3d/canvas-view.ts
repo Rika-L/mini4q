@@ -100,10 +100,12 @@ export function panCanvasViewport(
 
 /** 原地更新指针记录，返回本帧相对上一帧的位移。传入 out 可复用结果对象。 */
 export function updatePointerRecord(record: { x: number; y: number }, x: number, y: number, out: { dx: number; dy: number } = { dx: 0, dy: 0 }): { dx: number; dy: number } {
-  const dx = x - record.x;
-  const dy = y - record.y;
-  record.x = x;
-  record.y = y;
+  const nextX = Number.isFinite(x) ? x : record.x;
+  const nextY = Number.isFinite(y) ? y : record.y;
+  const dx = nextX - record.x;
+  const dy = nextY - record.y;
+  record.x = nextX;
+  record.y = nextY;
   out.dx = dx;
   out.dy = dy;
   return out;
