@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getCatalog } from "@/core/catalog";
 import { heightLabel } from "@/lib/piece-format";
-import { filterGalleryDefs, gallerySearchIndex } from "./gallery-filter";
+import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex } from "./gallery-filter";
 
 const defs = getCatalog(5);
 const index = gallerySearchIndex(defs);
@@ -37,5 +37,16 @@ describe("gallery filter", () => {
     const sample = defs.find((def) => def.category === "straight")!;
     expect(filterGalleryDefs(defs, "straight", sample.name, index)).toContain(sample);
     expect(filterGalleryDefs(defs, "corner", sample.name, index)).toEqual([]);
+  });
+
+  it("分类计数跟随搜索词，与筛选结果数一致", () => {
+    expect(countGalleryFilters(defs, "", index).all).toBe(defs.length);
+    for (const needle of ["弯道", "corner", "波浪", "不存在的零件"]) {
+      const counts = countGalleryFilters(defs, needle, index);
+      expect(counts.all).toBe(counts.straight + counts.corner + counts.challenge);
+      for (const category of ["all", "straight", "corner", "challenge"] as const) {
+        expect(filterGalleryDefs(defs, category, needle, index)).toHaveLength(counts[category]);
+      }
+    }
   });
 });
