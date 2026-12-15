@@ -1,3 +1,4 @@
+- [x] S728. 零向量方向下标签仍避开目标：layoutLabels 的 outward 为零向量时方向塌成 (0,0)，候选角度重合成一个、标签盖住难点目标；零向量/非法长度回退固定向上，补 15 项 render2d 测试与 tsc 通过。
 - [x] S727. 固定视角跳过非有限标注锚点：drawFixedView 直接投影 label.anchor，NaN/±Infinity 会把非有限坐标写进 Canvas 路径破坏整张预览；投影后校验屏幕坐标、非法标注跳过，补 7 项 render3d 测试与 tsc 通过。
 - [x] S726. 内置赛道复制截断超长名称：copyBuiltinTrack 直接给名称加「（副本）」，接近 40 字上限时会超 schema 限制抛 ZodError、复制失败；追加前先截断基名保留完整后缀，补 7 项预设测试与 tsc 通过。
 - [x] S725. plan footprint 几何忽略非有限坐标：getPlanPieceGeometry 汇总中线/边界时单个 NaN/Infinity 会污染整块包围盒与标注锚点；包围盒只纳有限点、非法中点回退核心布局几何，补 2 项 render2d 测试与 tsc 通过。
