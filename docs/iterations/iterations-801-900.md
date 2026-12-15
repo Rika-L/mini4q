@@ -93,3 +93,7 @@
 - [x] S893. 站点路径容忍非字符串输入：withBasePath 遇 null/数字/对象路径调用 startsWith 抛 TypeError 中断整页渲染；非字符串统一降级为空路径，补 1 项测试、lib 76 项测试与 tsc 通过。
 - [x] S894. 视觉场景汇总容忍畸形容器：safeVisualBounds/collectSceneLabels/collectHighlightUids 遇 null 边界、空场景或字符串多选容器抛 TypeError 或误判 uid；非对象按缺省、非数组按空列表处理，补 3 项测试、render3d 与 sim3d 374 项测试及 tsc 通过。
 - [x] S895. 横坡文案容忍畸形容器：rollLabel 遇 null/字符串/数组等非对象横坡时解构抛 TypeError 中断零件库渲染；非对象按无横坡返回 null，补 1 项测试、lib 76 项测试与 tsc 通过。
+- [x] S896. 江门 2D 接缝混合容忍缺失端口容器：joinedSeams 遇 null/缺失 exit/entry 直接读 x 抛 TypeError 中断整张赛道渲染；跳过损坏接缝，补 1 项测试、render2d 97 项与组件 200 项测试及 tsc 通过。
+- [x] S897. 数值钳制拒绝 NaN 输入：clamp/clamp01 遇 NaN 会原样传播污染下游计算，现回退到区间下界并保留 ±Infinity 既有端点语义，补 1 项测试、lib 77 项测试与 tsc 通过。
+- [x] S898. 自由视角视口与指针容忍损坏容器：clamp/pan/zoomCanvasViewport 与 updatePointerRecord 遇 null 视口/指针记录抛 TypeError 或产出 NaN 位移；统一 finiteCoordinate 按 0 降级，补 2 项测试、render3d 与 sim3d 376 项测试及 tsc 通过。
+- [x] S899. 预览平移容忍非有限视口尺寸：clampPreviewViewport 对非有限 width/height 算出 NaN/Infinity 边界污染画布平移；非有限尺寸按零视口钳为原点，补 2 项测试、jiangmen 1523 项测试与 tsc 通过。
