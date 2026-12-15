@@ -629,7 +629,13 @@ export const useEditorStore = create<EditorState>()(
           return;
         }
         const index = trackPieceIndex(state.track).get(uid) ?? -1;
-        const selection = index >= 0 ? { anchor: index, head: index } : null;
+        // uid 可能来自已删除模块或外部持久化状态；不在赛道里就按清空选中处理，
+        // 不留下幽灵锚点让后续 addPiece 等锚点操作静默失败。
+        if (index < 0) {
+          if (state.selectedUid !== null || state.selection !== null) set({ selectedUid: null, selection: null });
+          return;
+        }
+        const selection = { anchor: index, head: index };
         if (state.selectedUid === uid && state.selection?.anchor === selection?.anchor && state.selection?.head === selection?.head) return;
         set({ selectedUid: uid, selection });
       },
@@ -1035,6 +1041,9 @@ export const useEditorStore = create<EditorState>()(
 
       addPiece: (defId, partial = {}) => {
         const { track, selectedUid } = get();
+        // 选中项可能指向已删除模块（幽灵锚点）；此时按无锚点追加到末尾，
+        // 否则 insertPiece 找不到锚点会返回 null，让本次添加静默失败。
+        const anchorUid = selectedUid && trackPieceIndex(track).has(selectedUid) ? selectedUid : null;
         // 新加入的弯道默认自动转向，用户可以在工具栏里改成固定向左或向右
         const def = getPieceDef(defId);
         const auto = def && isTurningPath(def.path) ? { autoTurn: true } : {};
@@ -1042,9 +1051,9 @@ export const useEditorStore = create<EditorState>()(
         // 「前端/后端」按赛道行进方向，不看数组顺序。两端状态不明时默认后端。
         let where: "before" | "after" = "after";
         let freePose: FreePose | undefined;
-        if (selectedUid) {
+        if (anchorUid) {
           const layout = buildLayout(track);
-          const index = trackPieceIndex(track).get(selectedUid) ?? -1;
+          const index = trackPieceIndex(track).get(anchorUid) ?? -1;
           const entryConnected = index >= 0 && isPortConnected(layout.pieces, index, "entry");
           const exitConnected = index >= 0 && isPortConnected(layout.pieces, index, "exit");
           // 首件（通常是起点）前端没有意义，插到它前面会破坏起点作为第一块的约定；
@@ -1073,7 +1082,7 @@ export const useEditorStore = create<EditorState>()(
           piecePartial.autoTurn = false;
           piecePartial.flip = partial.flip ?? false;
         }
-        const result = insertPiece(track, defId, selectedUid, piecePartial, {}, where);
+        const result = insertPiece(track, defId, anchorUid, piecePartial, {}, where);
         if (!result) return;
         // 插到前端会让旧选区下标整体偏移；按新 uid 重新定位，避免 selectedUid 与 selection 指向不同模块
         const addedIndex = result.track.pieces.findIndex((piece) => piece.uid === result.piece.uid);

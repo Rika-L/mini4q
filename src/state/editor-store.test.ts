@@ -219,6 +219,20 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track.pieces[1]?.defId).toBe("wave");
   });
 
+  it("选中幽灵模块后添加仍能落件，不留失效锚点", () => {
+    const store = useEditorStore.getState();
+    store.select("ghost-uid");
+    expect(useEditorStore.getState().selectedUid).toBeNull();
+    useEditorStore.getState().addPiece("straight-full");
+    expect(useEditorStore.getState().track.pieces.map((piece) => piece.defId)).toEqual(["start", "straight-full"]);
+  });
+
+  it("选中项指向已不存在的模块时追加到末尾而不是丢弃", () => {
+    useEditorStore.setState({ selectedUid: "ghost-uid", selection: null });
+    useEditorStore.getState().addPiece("straight-full");
+    expect(useEditorStore.getState().track.pieces.map((piece) => piece.defId)).toEqual(["start", "straight-full"]);
+  });
+
   it("旋转与镜像只作用于选中的模块", () => {
     useEditorStore.getState().addPiece("straight-full");
     useEditorStore.getState().rotateSelected(15);
