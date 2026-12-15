@@ -348,13 +348,14 @@ class VisualMeshBuilder {
 }
 
 function mergeBounds(target: VisualBounds, source: VisualBounds): void {
-  if (!Number.isFinite(source.minX)) return;
-  target.minX = Math.min(target.minX, source.minX);
-  target.maxX = Math.max(target.maxX, source.maxX);
-  target.minY = Math.min(target.minY, source.minY);
-  target.maxY = Math.max(target.maxY, source.maxY);
-  target.minZ = Math.min(target.minZ, source.minZ);
-  target.maxZ = Math.max(target.maxZ, source.maxZ);
+  const { minX, maxX, minY, maxY, minZ, maxZ } = source;
+  if (!Number.isFinite(minX)) return;
+  target.minX = Math.min(target.minX, minX);
+  target.maxX = Math.max(target.maxX, maxX);
+  target.minY = Math.min(target.minY, minY);
+  target.maxY = Math.max(target.maxY, maxY);
+  target.minZ = Math.min(target.minZ, minZ);
+  target.maxZ = Math.max(target.maxZ, maxZ);
 }
 
 const supportAxisScratch: Vec3 = [0, 0, 0];
