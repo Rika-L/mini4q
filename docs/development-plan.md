@@ -1,3 +1,8 @@
+- [x] S839. 非法车道数安全返回 broken：solveTrackLayoutTS 在校验 laneCount 前就 new Array(laneCount)，NaN/负数/小数在分配阶段抛 RangeError 而非返回坏布局；校验通过后再分配车道数组，补 1 项测试、geometry 5 项测试与 tsc 通过。
+- [x] S838. 颜色解析容忍非字符串输入：hexToRgb 直接读 hex.length/charCodeAt，导入 JSON 的非字符串颜色会抛 TypeError；非字符串统一回退黑色，补 1 项测试、lib 72 项与 jiangmen 色板 9 项测试及 tsc 通过。
+- [x] S837. 安全跳过损坏分层 surface 元素：buildTrackFaces 校验分层采样时 surface 为 null 会解引用抛 TypeError；分层校验拒绝非对象 surface，补 1 项测试、render3d geometry 24 项测试与 tsc 通过。
+- [x] S836. 自动对齐容忍损坏模块标识：findMisalignments 与 autoAlignTrack 直接对 defId 调 startsWith，损坏的非字符串标识抛 TypeError；新增 isStartId 仅对字符串判断起点，补 1 项测试、core 2155 项测试与 tsc 通过。
+- [x] S835. 选区最高高度容忍损坏入口与中心线：pieceMaxHeight 直接读 entry.z 与 samples.centerline，损坏布局模块在渲染期抛 TypeError 中断选区卡片；缺失或类型错误按地面 0 处理并跳过坏采样，补 1 项测试、组件目录 191 项与 render2d 90 项测试及 tsc 通过。
 - [x] S834. 文件大小格式化支持超大容量：formatBytes 仅分档到 GB，TB 级以上及极大有限值经 toFixed 仍输出科学计数法挤占界面；新增 TB/PB/EB 分档并在极端值处封顶为 1e6 EB，补 1 项测试、storage 18 项测试与 tsc 通过。
 - [x] S833. 事件批次容忍非数组输入：addEvents/pushSpeedSample 直接读 events.length/slice，null 或类数组持久化数据会抛 TypeError 中断采样；统一按 Array.isArray 归一化为无事件处理，补 1 项测试、state 169 项测试与 tsc 通过。
 - [x] S832. LOD 容忍损坏的面容器：createInteractiveLod 直接把 visual.faces 断为数组，导入场景 faces 为 null/类数组时抛错；改为 Array.isArray 按空列表处理并规范化缓存对象，补 1 项测试、render3d 目录 353 项测试与 tsc 通过。
