@@ -1,3 +1,6 @@
+- [x] S793. 空字符串起点 uid 不再被忽略：模拟器出生面与车道引导起点用真值判断 startUid，把合法空串 uid 当成未指定而选错出生道路；仅 null/undefined 视为未指定、空串精确匹配，补 2 项测试、render3d/sim3d 336 项测试与 tsc 通过。
+- [x] S792. 车道面采样数量对齐：splitLaneSurfaces 按 centerline.length 迭代却索引 left/right，损坏采样数组长度不一会抛 TypeError 或生成不一致几何；改用三者公共可用数量，补 1 项边界测试、core 2140 项测试与 tsc 通过。
+- [x] S791. 闭合状态文案防御非有限数值：损坏坐标使 analyzeTrack 的 closure.offset 变 Infinity，工具栏与状态条直接 round 后显示 Infinitycm/NaNcm；新增 closure-display 统一把非有限值按 0 处理，补 2 项测试、editor 100 项测试与 tsc 通过。
 - [x] S790. 多选圈长合计避免科学计数法：多选卡 totalLap.toFixed(2) 在合计被钳到 Number.MAX_VALUE 时输出科学计数法破坏两位小数口径；新增 formatSelectionTotalLap 复用 formatLapLength 稳定文案，补 1 项测试、editor 98 项测试与 tsc 通过。
 - [x] S789. 空 uid 选中不复用无选中缓存：Canvas 固定视角静态缓存键用真值判断 selectedUid，空字符串合法 uid 被编码成与 null 相同的未选中键使高亮缺失；仅 null/undefined 视为未选中、空串用带长度前缀独立键，补 2 项测试、render3d/sim3d 335 项测试与 tsc 通过。
 - [x] S788. 布局清理非有限自由航向：buildLayout 已把非有限 piece.turn 视为 0 却原样复制 free.heading，损坏导入数据的 NaN/±Infinity 航向会污染出入口位姿与采样；非有限时回退继承位姿航向，补 3 项测试、core 2139 项测试与 tsc 通过。
