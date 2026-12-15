@@ -554,3 +554,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S495. 模拟器新增视角切换快捷键：相机模式只能点按钮切换，观察不同视角时手要离开赛道；新增 V 键按环绕→跟随→小车视角循环，cycleCameraMode 纯函数与控制栏按钮共用顺序，4 项快捷键测试与 tsc 通过。
 - [x] S496. 场景构建指标防御非法值：setPrepare 原样写入 ms 与面数，NaN/Infinity/负数会让性能面板显示 NaN 文本；现在非有限或负值回退 0、面数取整，13 项性能 store 测试与 tsc 通过。
 - [x] S497. 位置平滑时间常数防御非法基值：followPositionTimeConstant 只校验 rate，baseSeconds 为 NaN/Infinity/负数时会算出非法时间常数并让跟随相机位置插值失效；现在非法基值返回 0（立即跟随），24 项相机跟随测试与 tsc 通过。
+- [x] S498. 跟随相机角速度上限防御非法值：stepFollowCameraYaw 信任 options.maxYawRate，NaN/负数会让 clamp 的 min>max 返回反向边界、朝向突变；现在非法值回退默认 8 rad/s，25 项相机跟随测试与 tsc 通过。

@@ -120,6 +120,16 @@ describe("follow camera heading", () => {
     }
   });
 
+  it("非法最大角速度回退为默认值，不反向翻转朝向", () => {
+    for (const badRate of [Number.NaN, Number.POSITIVE_INFINITY, 0, -4]) {
+      const state = { yaw: 0, ready: true };
+      const yaw = stepFollowCameraYaw(state, { yaw: 0.5 }, 1 / 60, { maxYawRate: badRate });
+      expect(Number.isFinite(yaw)).toBe(true);
+      expect(yaw).toBeGreaterThan(0);
+      expect(yaw).toBeLessThanOrEqual(0.5);
+    }
+  });
+
   it("takes the shortest path across the -PI/+PI seam", () => {
     expect(angleDelta(Math.PI - 0.1, -Math.PI + 0.1)).toBeCloseTo(0.2, 6);
     const state = { yaw: Math.PI - 0.1, ready: true };

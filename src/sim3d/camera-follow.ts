@@ -134,7 +134,8 @@ export function stepFollowCameraYaw(
   if (!Number.isFinite(delta) || delta < 0) return angleDelta(0, state.yaw);
   const teleportThreshold = options.teleportThreshold ?? Math.PI / 2;
   const yawTimeConstant = options.yawTimeConstant ?? 0.25;
-  const maxYawRate = options.maxYawRate ?? 8;
+  const requestedRate = options.maxYawRate ?? 8;
+  const maxYawRate = Number.isFinite(requestedRate) && requestedRate > 0 ? requestedRate : 8;
   const normalizedYaw = angleDelta(0, state.yaw);
   const rawDelta = angleDelta(normalizedYaw, sample.yaw);
   // A faster car rotates the chase offset more quickly for the same target
