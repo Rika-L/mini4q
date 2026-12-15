@@ -1,3 +1,4 @@
+- [x] S715. 绘制耗时均值防御求和溢出：perf-store.summarize 直接累加绘制耗时，极大有限值会溢出成 Infinity 让均值失真；改用增量均值口径保持有限，补 15 项状态测试与 tsc 通过。
 - [x] S714. 可视化几何忽略非有限图层：buildVisualGeometry 把 face.paintLayer 直接 Number()||0 当图层，NaN/±Infinity 会生成非有限 mesh key 和 renderOrder/polygonOffset 破坏渲染；非有限回退 0，补 14 项 render3d 测试与 tsc 通过。
 - [x] S713. 文本截断清洗孤立代理项：truncateToWidth 只在截断切口处理代理对，末尾孤立高代理在未截断时会原样写入导出文案形成无效 UTF-16；入口复用 stripLoneSurrogates 清洗，补 7 项 render2d 测试与 tsc 通过。
 - [x] S712. 赛道统计外接框防御非有限坐标：computeStats 只用 minX 判断边界有效性，模块 y 坐标全非有限时仍写出含 ±Infinity 的场地框与尺寸；同时校验 minX/maxY、退化时回退赛道宽度占位，补 5 项几何测试与 tsc 通过。
