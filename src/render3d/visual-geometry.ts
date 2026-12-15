@@ -478,7 +478,20 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     }
     return builder;
   };
-  const rails = new VisualMeshBuilder("rail", { renderOrder: 8, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
+  const railBuilders = new Map<number, VisualMeshBuilder>();
+  const railBuilderFor = (layer: number): VisualMeshBuilder => {
+    let builder = railBuilders.get(layer);
+    if (!builder) {
+      const order = layer * 10 + 8;
+      builder = new VisualMeshBuilder(railBuilders.size === 0 ? "rail" : `rail-${layer}`, {
+        renderOrder: order,
+        polygonOffsetFactor: -order,
+        polygonOffsetUnits: -order,
+      });
+      railBuilders.set(layer, builder);
+    }
+    return builder;
+  };
   const supports = new VisualMeshBuilder("supports", { renderOrder: 1 });
 
   const groundPoints: Vec3[] = [];
@@ -513,13 +526,15 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     const line = sceneLines[lineIndex]!;
     if (!line || typeof line !== "object") continue;
     const { rgb } = parseColor(line.color, "#ffffff");
+    const rawLayer = Number(line.paintLayer);
+    const railBuilder = railBuilderFor(Number.isFinite(rawLayer) ? rawLayer : 0);
     const points = Array.isArray(line.points) ? line.points : [];
     const from = lineFromScratch;
     const to = lineToScratch;
     for (let index = 1; index < points.length; index++) {
       if (!writeWorld(points[index - 1], from) || !writeWorld(points[index], to)) continue;
       const ribbonPoints = ribbon(from, to);
-      if (ribbonPoints) rails.addPolygon(ribbonPoints, rgb);
+      if (ribbonPoints) railBuilder.addPolygon(ribbonPoints, rgb);
     }
   }
 
@@ -536,7 +551,8 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   const builders: VisualMeshBuilder[] = [ground];
   for (const byType of faceBuilders.values()) for (const builder of byType.values()) builders.push(builder);
   for (const dropBuilder of dropFaceBuilders.values()) builders.push(dropBuilder);
-  builders.push(rails, supports);
+  for (const railBuilder of railBuilders.values()) builders.push(railBuilder);
+  builders.push(supports);
   const meshes: VisualMeshBuffer[] = [];
   for (let builderIndex = 0; builderIndex < builders.length; builderIndex++) {
     const builder = builders[builderIndex]!;
