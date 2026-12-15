@@ -45,5 +45,6 @@
 - [x] S945. 拾取容忍损坏的模块包围盒：pickPiece 对 null/非有限 bounds 读 minX 抛 TypeError；包围盒无效时跳过粗筛仍按轮廓精确拾取，补 1 项测试、单文件 12 项、core+state 2348 项测试与 tsc 通过。
 - [x] S946. 交互简化容忍空面项：createInteractiveLod 超限路径直接读 face.type，null/非对象项抛 TypeError；分类前过滤畸形项且全有效时保留原数组引用，补 1 项测试、render3d 与 sim3d 393 项测试及 tsc 通过。
 - [x] S947. 赛道排序跳过损坏的列表条目：sortByNewest 对 null/基本类型条目读 updatedAt 抛 TypeError 中断整个赛道列表；先过滤非对象项再解析时间，补 1 项测试、storage 19 项测试与 tsc 通过。
+- [x] S948. 平面几何忽略损坏的边界容器：getPlanPieceGeometry 遍历 centerline/boundaries 时未校验容器，损坏边界项抛 TypeError；跳过非数组项并保留其余有效几何，补 1 项测试、组件与 render2d 310 项测试及 tsc 通过。
 - [x] S949. 选区读取容忍损坏的非数组 extra：持久化选区里的非数组 extra 在 toggleSelected/selectedIndices/beginDrag/dropMissingSelection 调用 filter/includes 抛 TypeError；统一数组校验后降级为空，补 2 项测试、单文件 39 项、core+state 2350 项测试与 tsc 通过。
 - [x] S951. 复制文本容忍畸形 navigator：copyText 仅判断 typeof navigator !== undefined，navigator 为 null/非对象时读 clipboard 抛 TypeError；先做对象守卫再探测 Clipboard API，补 1 项测试、lib 84 项测试与 tsc 通过。
