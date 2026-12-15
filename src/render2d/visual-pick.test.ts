@@ -89,6 +89,19 @@ describe("visual-pick", () => {
     expect(pickVisualPiece(layout, world, 4)).not.toBeNull();
   });
 
+  it("边界数组里的单个空点被忽略，不让 hover 命中检测抛错", () => {
+    const layout = buildLayout({ ...createTrack(), pieces: [createPiece("straight-full")] });
+    const module = getPlanLayout(layout).modules[0]!;
+    const edges = module.boundaries;
+    expect(edges.length).toBeGreaterThanOrEqual(2);
+    const good = { ...edges[0]![0]! };
+    // 第一条边界里混入一个空点；其余轮廓仍应可命中。
+    edges[0]![0] = null as never;
+    edges[0]![1] = good;
+
+    expect(() => pickVisualPiece(layout, { x: good.x / CM_TO_UNITS, y: good.y / CM_TO_UNITS }, 4)).not.toThrow();
+  });
+
   it("repeated picks on the same layout stay stable", () => {
     const layout = buildLayout({ ...createTrack(), pieces: [createPiece("rainbow-changer")] });
     // 命中几何按 layout 缓存；重复拾取必须给出与首次一致的结果。
