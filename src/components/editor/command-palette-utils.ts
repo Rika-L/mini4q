@@ -58,7 +58,8 @@ export function filterPaletteCommands<T extends PaletteCommand>(commands: T[], q
   const normalized = query.trim().toLocaleLowerCase();
   if (!normalized) {
     const enabled = commands.filter((command) => !command.disabled && !command.searchOnly);
-    return enabled.length > 0 ? enabled.slice(0, 12) : commands.slice(0, 12);
+    // 没有常用可用命令时保持空列表：回退到禁用/搜索专用命令会让面板一打开就显示不可用项。
+    return enabled.slice(0, 12);
   }
   const matches = commands.filter((command) => typeof command.searchText === "string" && command.searchText.includes(normalized));
   const firstEnabled = matches.findIndex((command) => !command.disabled);

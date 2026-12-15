@@ -60,6 +60,14 @@ describe("filterPaletteCommands", () => {
     expect(filterPaletteCommands(commands, "").map((command) => command.id)).toEqual(["enabled", "other"]);
   });
 
+  it("空查询且常用命令全禁用时不回退到禁用或搜索专用命令", () => {
+    const unavailable = [
+      { id: "disabled", searchText: "undo", disabled: true },
+      { id: "searchOnly", searchText: "export", searchOnly: true },
+    ];
+    expect(filterPaletteCommands(unavailable, "")).toEqual([]);
+  });
+
   it("搜索时把首个可用项提到最前", () => {
     expect(filterPaletteCommands(commands, "save").map((command) => command.id)).toEqual(["enabled", "disabled"]);
   });
