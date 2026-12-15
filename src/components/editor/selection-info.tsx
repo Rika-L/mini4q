@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { turnModeOf, useEditorStore, TURN_MODES, TURN_MODE_LABELS, type TurnMode } from "@/state/editor-store";
 import { clampPieceIndex } from "@/state/selection";
+import { computeSelectionStats } from "./selection-stats";
 
 /**
  * 选中模块的信息卡片：名称、尺寸、高度、横坡、转角、摆放状态和数据来源。
@@ -49,26 +50,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const isMulti = selectedIndices.length > 1;
   if (!piece?.def && !isMulti) return null;
   if (isMulti) {
-    const categories = new Map<string, number>();
-    let challenges = 0;
-    let maxHeight = 0;
-    let totalLap = 0;
-    for (let selectedIndex = 0; selectedIndex < selectedIndices.length; selectedIndex++) {
-      const index = selectedIndices[selectedIndex]!;
-      const selectedPiece = layout.pieces[index];
-      if (!selectedPiece?.def) continue;
-      const selectedDef = selectedPiece.def;
-      const category = categoryLabel(selectedDef.category);
-      categories.set(category, (categories.get(category) ?? 0) + 1);
-      if (selectedDef.challenge) challenges += 1;
-      totalLap += selectedDef.lapLength;
-      if (selectedPiece.entry.z > maxHeight) maxHeight = selectedPiece.entry.z;
-      const centerline = selectedPiece.samples.centerline;
-      for (let sampleIndex = 0, sampleCount = centerline.length; sampleIndex < sampleCount; sampleIndex++) {
-        const z = centerline[sampleIndex]!.z;
-        if (z > maxHeight) maxHeight = z;
-      }
-    }
+    const { categories, challenges, maxHeight, totalLap } = computeSelectionStats(layout, selectedIndices);
     return (
       <section
         aria-label="多选统计"
