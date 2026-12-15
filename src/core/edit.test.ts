@@ -435,6 +435,19 @@ describe("clearTrack", () => {
       expect(Number.isNaN(Date.parse(result.updatedAt))).toBe(false);
     }
   });
+
+  it("非 Date 时间戳回退到当前时间，不抛 TypeError", () => {
+    const track = build("straight-full");
+    for (const bad of ["2026-12-08T08:00:00.000Z", 1234567890, {}, []]) {
+      const context = { now: bad as never };
+      expect(() => insertPiece(track, "corner-90", null, {}, context)).not.toThrow();
+      expect(() => removePiece(track, track.pieces[1].uid, context)).not.toThrow();
+      expect(() => updatePiece(track, track.pieces[1].uid, { turn: 45 }, context)).not.toThrow();
+      expect(() => clearTrack(track, context)).not.toThrow();
+      const result = clearTrack(track, context);
+      expect(Number.isNaN(Date.parse(result.updatedAt))).toBe(false);
+    }
+  });
 });
 
 describe("rotateTrack", () => {
