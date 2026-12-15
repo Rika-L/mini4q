@@ -232,6 +232,13 @@ describe("vehicle dynamics", () => {
     }
   });
 
+  it("motorForce 对非有限速度按静止处理，不产生 NaN 动力", () => {
+    const params = { ...DEFAULT_PHYSICS_PARAMS };
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(motorForce(params, bad, true)).toBeCloseTo(motorForce(params, 0, true), 6);
+    }
+  });
+
   it("matches the geometric slope of the ramp scene", () => {
     const world = new CollisionWorld(rampScene(0.05));
     const ground = world.sampleGround(0, 0, 0.5, 2);

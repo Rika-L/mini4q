@@ -90,7 +90,9 @@ export function surfaceFrame(
 /** Motor force curve: strong from rest, tapering to the rated force near top speed. */
 export function motorForce(params: PhysicsParams, speed: number, powered: boolean): number {
   if (!powered) return 0;
-  const ratio = clamp(Math.abs(speed) / Math.max(0.1, params.maxSpeed), 0, 1);
+  // 速度可能来自上一子步的数值发散；非有限值会让倍率变 NaN 并污染整车动力步进。
+  const safeSpeed = Number.isFinite(speed) ? Math.abs(speed) : 0;
+  const ratio = clamp(safeSpeed / Math.max(0.1, params.maxSpeed), 0, 1);
   // stallForce is a launch multiplier over engineForce, so tuning engineForce
   // always changes the whole curve. With a fixed absolute stall value the
   // motor slider was dead below that value.

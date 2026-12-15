@@ -1,3 +1,4 @@
+- [x] S626. 动力曲线防御非有限速度：motorForce 用 Math.abs(speed) 计算倍率，上一子步数值发散出 NaN/Infinity 时会让动力变 NaN 并污染整车状态；非有限速度按静止处理并补回归，73 项物理测试与 tsc 通过。
 - [x] S624. 多边形距离投影合一：distanceToSegment 与 withinPolylineDistance 各写一份「投影参数 t + 重合端点处理」，热路径逐段重复且易漂移；抽出 projectOnSegment 共用并通过 out 参数保持零分配，2 项回归测试通过。
 - [x] S625. 高度剖面坐标防御非有限值：heightProfileGeometry 的 toY 遇到极大高度采样会算出 Infinity/NaN 并污染整条折线（地面参考线按有限坐标裁剪）；非有限 y 回退基线并补回归，6 项剖面测试与 tsc 通过。
 - [x] S623. 跟随相机时间常数防御非法值：stepFollowCameraYaw 校验了 maxYawRate/teleportThreshold 却信任 yawTimeConstant，NaN/负数会让 smoothFactor 回退瞬移、逐帧硬跳朝向；非法值回退默认 0.25s 并补回归，88 项相机/物理测试与 tsc 通过。
