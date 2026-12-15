@@ -636,8 +636,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
     if (nexts) for (let nextIndex = 0; nextIndex < nexts.length; nextIndex++) componentQueue.push(nexts[nextIndex]!);
   }
   const componentStarts: Module[] = [];
-  for (let startIndex = 0; startIndex < (layout.modules || []).length; startIndex++) {
-    const item = layout.modules[startIndex]!;
+  for (let startIndex = 0; startIndex < layoutModules.length; startIndex++) {
+    const item = layoutModules[startIndex]!;
     if (connectedIds.has(item.id) && (item.catalogId === "start" || item.catalogId === "start-120")) componentStarts.push(item);
   }
   const anchor = componentStarts.length === 1
@@ -650,8 +650,8 @@ export function difficultyLabelText(layout: any, module: Module, defs: Record<st
   const sameKind = (item: Module) => item.catalogId === module.catalogId;
   const sameKindIds: string[] = [];
   const sameKindSet = new Set<string>();
-  for (let index = 0; index < (layout.modules || []).length; index++) {
-    const item = layout.modules[index]!;
+  for (let index = 0; index < layoutModules.length; index++) {
+    const item = layoutModules[index]!;
     if (item.catalogId !== module.catalogId) continue;
     sameKindIds.push(item.id);
     sameKindSet.add(item.id);
