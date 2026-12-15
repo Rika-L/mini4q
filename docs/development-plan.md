@@ -1,4 +1,8 @@
-﻿- [x] S922. 路面跟随速度容忍损坏的路面对象：surfaceFollowRate 遇 null/非对象 surface 读 slope 抛 TypeError 中断物理跟随；非对象按零坡度返回 0，补 1 项测试、render3d 与 sim3d 384 项测试及 tsc 通过。
+﻿- [x] S926. A/B 标注文字容忍损坏模块与连接：difficultyLabelText 对 null 模块/连接读 id/connected 抛 TypeError；非数组容器按空、空项跳过，补 1 项测试、jiangmen 1531 项测试与 tsc 通过。
+- [x] S925. 零件缩略图容忍畸形布局对象：drawPieceIsometric 遇 null/非对象或缺 pieces 的 layout 作 WeakMap 键或构建面抛 TypeError；先校验对象与 pieces 数组，非法输入返回 false 且不触碰画布，补 1 项测试、render3d 与 sim3d 385 项测试及 tsc 通过。
+- [x] S924. 迭代记录与文件列表容忍畸形输入：sortIterationFiles/latestIterationId 遇 null 或畸形元素读 id 抛 TypeError；过滤非法输入并返回安全结果，补 2 项测试、lib 81 项测试与 tsc 通过。
+- [x] S923. 坐标变换容忍缺失的点与画布容器：worldToScreen/screenToWorld/zoomCamera 对非对象点或画布读 x/y/width/height 抛 TypeError；按有限回退处理，补 1 项测试、render2d 101 项与组件 203 项测试及 tsc 通过。
+- [x] S922. 路面跟随速度容忍损坏的路面对象：surfaceFollowRate 遇 null/非对象 surface 读 slope 抛 TypeError 中断物理跟随；非对象按零坡度返回 0，补 1 项测试、render3d 与 sim3d 384 项测试及 tsc 通过。
 - [x] S921. 文件名与日期工具容忍非字符串输入：stripLoneSurrogates/sanitizeTrackName/safeFileName/localDateTimeParts 遇 null/数字输入抛 TypeError；统一降级为空串/默认名/null，补 1 项测试、lib 79 项测试与 tsc 通过。
 - [x] S920. 文本截断容忍非字符串文案：truncateToWidth 把非字符串文案交给 stripLoneSurrogates 的 replace 抛 TypeError 中断图片导出；非字符串回退空串，补 1 项测试、render2d 100 项与组件 203 项测试及 tsc 通过。
 - [x] S919. 难点标注去重容忍损坏模块与连接：difficultyLabelModules 对 null 连接项读 connected 抛 TypeError；非数组模块/连接按空、空项跳过，补 1 项测试、jiangmen 1530 项测试与 tsc 通过。
