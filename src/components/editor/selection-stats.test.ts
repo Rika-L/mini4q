@@ -60,6 +60,13 @@ describe("pieceMaxHeight", () => {
     expect(centerline.reduce((max, sample) => Math.max(max, sample.z), 10)).toBeNaN();
     expect(pieceMaxHeight(piece)).toBe(80);
   });
+
+  it("损坏的入口/中心线容器按地面处理，不让选区卡片渲染抛错", () => {
+    expect(pieceMaxHeight({ entry: null, samples: { centerline: [{ z: 40 }] } } as never)).toBe(40);
+    expect(pieceMaxHeight({ entry: { z: 10 }, samples: null } as never)).toBe(10);
+    expect(pieceMaxHeight({ entry: { z: 10 }, samples: { centerline: 42 } } as never)).toBe(10);
+    expect(pieceMaxHeight({ entry: { z: 10 }, samples: { centerline: [null, { z: 25 }] } } as never)).toBe(25);
+  });
 });
 
 describe("formatHeightMm", () => {

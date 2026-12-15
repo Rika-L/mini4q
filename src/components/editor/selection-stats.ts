@@ -13,9 +13,15 @@ const MAX_HEIGHT_TEXT_VALUE = 1e15;
 
 /** 取模块入口与中心线采样的最高有限高度；非有限采样不应污染高度文案/配色。 */
 export function pieceMaxHeight(piece: Pick<PieceLayout, "entry" | "samples">): number {
-  let max = Number.isFinite(piece.entry.z) ? piece.entry.z : 0;
-  for (const sample of piece.samples.centerline) {
-    if (Number.isFinite(sample.z) && sample.z > max) max = sample.z;
+  // 选区卡片会在渲染期对损坏的布局模块取高度；入口/采样容器可能来自旧版或外部导入数据。
+  // 缺失或类型错误时按地面 0 处理，单项异常不能让整块选区卡片渲染失败。
+  const entryZ = piece?.entry?.z;
+  let max = Number.isFinite(entryZ) ? entryZ : 0;
+  const centerline = piece?.samples?.centerline;
+  if (!Array.isArray(centerline)) return max;
+  for (const sample of centerline) {
+    const z = sample?.z;
+    if (Number.isFinite(z) && z > max) max = z;
   }
   return max;
 }
