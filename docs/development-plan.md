@@ -506,3 +506,4 @@ ealignFramesLeft，换道后切回驾驶视角会有残留 window 引发镜头�
 - [x] S447. 车道选择防御非有限值：setLane 对 NaN/Infinity 经 round+clamp 后仍存入 NaN，污染起点车道与 UI 高亮；现在非有限输入直接保留原状态，新增回归，19 项 store 测试通过。
 - [x] S448. 播放倍率校验：setRate 此前接受任意数值，程序化调用传入 NaN/0/负数会污染倍率按钮高亮与仿真时长；现在只接受 FREE_BODY_SIM_RATES 预设值且重复设置保留状态引用，新增回归，25 项相关测试通过。
 - [x] S449. 画布拾取防御非法容差：pickPiece 的 tolerance 为 NaN/Infinity/负数时，包围盒扩容变 NaN 导致所有模块都被跳过、点击永远拾取不到；现在非法容差按 0 处理仅关闭宽容匹配，9 项拾取测试通过。
+- [x] S450. 导出文字留白口径统一：renderTrackImage 用 imageLayout 钳制后的 padding 计算画布，却用原始 padding 定位说明文字与水印，传入超大/非法 padding 时文字会画到画布外；现在全部改用同一钳制值，11 项导出测试与 tsc 通过。

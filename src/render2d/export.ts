@@ -150,11 +150,11 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
   });
 
   // caption 区紧接内容区与 padding 之后；中心留在说明区内，距底边至少 padding
-  const captionCenterY = contentAreaHeight + padding + CAPTION_HEIGHT / 2;
+  const captionCenterY = contentAreaHeight + safePadding + CAPTION_HEIGHT / 2;
   if (options.caption) {
     // 说明区预留水印位置，避免长赛道说明与水印重叠
     const watermarkWidth = options.watermark ? 190 : 0;
-    const captionMaxWidth = Math.max(120, imageWidth - padding * 2 - watermarkWidth);
+    const captionMaxWidth = Math.max(120, imageWidth - safePadding * 2 - watermarkWidth);
     fitCaptionFont(ctx, options.caption, captionMaxWidth, UI_FONT_FAMILY);
     ctx.fillStyle = "#0f172a";
     ctx.textAlign = "left";
@@ -165,7 +165,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
       while (text.length > 1 && ctx.measureText(`${text}…`).width > captionMaxWidth) text = text.slice(0, -1);
       text += "…";
     }
-    ctx.fillText(text, padding, captionCenterY);
+    ctx.fillText(text, safePadding, captionCenterY);
   }
 
   // 水印放在说明区右上角，与赛道本体和说明文字分离，避免贴边/重叠
@@ -177,7 +177,7 @@ export function renderTrackImage(track: Track, options: RenderImageOptions = {})
     const watermarkY = options.caption
       ? captionCenterY
       : height - 16;
-    ctx.fillText(options.watermark, imageWidth - padding, watermarkY);
+    ctx.fillText(options.watermark, imageWidth - safePadding, watermarkY);
   }
 
   return canvas;
