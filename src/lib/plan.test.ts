@@ -91,6 +91,14 @@ describe("parseIterations", () => {
     expect(plan.totalCount).toBe(2);
   });
 
+  it("损坏的文档输入被忽略，不让进度页解析抛错", () => {
+    expect(() => parsePlan(null as never)).not.toThrow();
+    expect(parsePlan(null as never)).toEqual({ items: [], doneCount: 0, totalCount: 0 });
+    expect(() => parseIterations(null as never)).not.toThrow();
+    const plan = parseIterations([null as never, "- [x] S1. 有效", 42 as never] as never);
+    expect(plan.items).toEqual([{ id: "S1", title: "有效", done: true }]);
+  });
+
   it("同编号但内容不同的历史迭代都保留", () => {
     const markdown = "- [x] S7. 第一次工作\n- [x] S7. 另一次工作\n";
     const plan = parseIterations([markdown]);

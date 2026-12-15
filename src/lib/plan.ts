@@ -46,6 +46,7 @@ export function sortIterationFiles(names: string[]): string[] {
 const startCache = new Map<string, number>();
 
 export function parsePlan(markdown: string): Plan {
+  if (typeof markdown !== "string") return { items: [], doneCount: 0, totalCount: 0 };
   const lines = markdown.split(/\r?\n/);
   const start = lines.findIndex((line) => SECTION_HEADING_PATTERN.test(line));
   if (start === -1) {
@@ -79,7 +80,9 @@ export function parseIterations(markdowns: string[]): Plan {
   const items: PlanItem[] = [];
   let doneCount = 0;
   const seen = new Set<string>();
+  if (!Array.isArray(markdowns)) return { items, doneCount, totalCount: 0 };
   for (const markdown of markdowns) {
+    if (typeof markdown !== "string") continue;
     for (const line of markdown.split(/\r?\n/)) {
       const match = ITEM_PATTERN.exec(line);
       if (!match) continue;
