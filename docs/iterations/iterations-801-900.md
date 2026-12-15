@@ -2,3 +2,4 @@
 - [x] S782. 内置赛道非字符串名称可安全复制：copyBuiltinTrack 把 track.name 直接传给 truncateName，损坏模板的非字符串名在 schema 校验前抛 text.slice TypeError；非字符串名回退空基名生成合法副本名，补 1 项测试、core 2137 项测试与 tsc 通过。
 - [x] S783. 空字符串 moduleId 也生成选中高亮：buildVisualHighlight 用真值判断收集 uid 与匹配 moduleId，空字符串是合法 uid 使其选中后无法生成高亮；改用 typeof === "string" 判断保留空串，补 1 项测试、render3d/sim3d 331 项测试与 tsc 通过。
 - [x] S784. 命令面板鼠标高亮跳过禁用项：禁用命令仍响应移入成为高亮项，回车执行被 run 静默拒绝形成「高亮却无反应」；新增 hoverEnabledIndex 仅移入可用项更新高亮，补 5 项测试、editor 97 项测试与 tsc 通过。
+- [x] S785. uid 编辑仅作用于解析到的零件：导入状态存在重复 uid 时 findPiece 只取首个，但 mapPiece 把补丁应用到所有重复项，单次编辑静默改动多个零件；改为仅映射首个匹配，补 3 项测试、core 2138 项测试与 tsc 通过。
