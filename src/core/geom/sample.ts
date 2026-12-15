@@ -452,7 +452,9 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   // 反接到地面断崖时高度恒为 0；判据与 t 无关，循环外解析一次。
   const reverseDropToGround = reverse && isGroundDrop(height);
   // 固定横坡与 t 无关，循环外解析一次；只有渐变横坡才逐点插值。
-  const fixedRoll = typeof def.roll === "number" ? def.roll : null;
+  // 非有限的数值横坡必须交给 rollAt 按水平路面降级，否则整条采样线的 roll 会变成 NaN/Infinity，
+  // 而 exit 仍由 rollDelta 回退为 0，导致预览与几何数据不一致。
+  const fixedRoll = typeof def.roll === "number" && Number.isFinite(def.roll) ? def.roll : null;
 
   for (let i = 0; i <= count; i++) {
     const t = i / count;

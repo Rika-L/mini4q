@@ -182,6 +182,22 @@ describe("几何采样边界", () => {
     }
   });
 
+  it("固定横坡数值非有限时采样按水平处理，exit 与中心线保持一致", () => {
+    const base = getPieceDef("straight-full")!;
+    for (const roll of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY] as never[]) {
+      const def: PieceDef = { ...base, roll };
+      const samples = samplePiece(def, originPose(), false, 59);
+      for (const sample of samples.centerline) {
+        expect(Number.isFinite(sample.roll)).toBe(true);
+        expect(sample.roll).toBe(0);
+      }
+      expect(samples.exit.roll).toBe(0);
+      for (const edge of [samples.left, samples.right]) {
+        for (const sample of edge) expect(Number.isFinite(sample.roll)).toBe(true);
+      }
+    }
+  });
+
   it("路径与高度定义损坏时采样和布局不抛异常", () => {
     const base = getPieceDef("straight-full")!;
     for (const bad of [null, undefined, 42, "bad"] as never[]) {
