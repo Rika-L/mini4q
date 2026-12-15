@@ -44,6 +44,20 @@ describe("视觉场景标注汇总", () => {
     expect(collectSceneLabels(scene, true)).toEqual([label, difficulty]);
     expect(collectSceneLabels(scene, false)).toEqual([]);
   });
+
+  it("跳过锚点缺失或坐标非有限的标注，正常标注仍然保留", () => {
+    const valid = { text: "正常", point: { x: 2, y: 3, z: 4 } };
+    const validWithoutZ = { text: "无高度", point: { x: 5, y: 6 } };
+    const missingPoint = { text: "无锚点" };
+    const nanX = { text: "NaN-X", point: { x: Number.NaN, y: 0, z: 0 } };
+    const infY = { text: "Infinity-Y", point: { x: 0, y: Number.POSITIVE_INFINITY, z: 0 } };
+    const nanZ = { text: "NaN-Z", point: { x: 0, y: 0, z: Number.NaN } };
+    const scene = {
+      labels: [missingPoint, nanX, valid],
+      difficultyLabels: [infY, nanZ, validWithoutZ],
+    } as unknown as KLVisualScene;
+    expect(collectSceneLabels(scene, true)).toEqual([valid, validWithoutZ]);
+  });
 });
 
 describe("视觉场景取景边界", () => {

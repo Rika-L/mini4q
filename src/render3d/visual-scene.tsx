@@ -75,12 +75,20 @@ export function collectHighlightUids(selectedUid?: string | null, selectedUids?:
   return [...ids];
 }
 
+/** 标注锚点坐标必须有限，否则会污染 Three.js 变换矩阵。 */
+function hasRenderablePoint(label: KLVisualLabel): boolean {
+  const point = label?.point;
+  if (!point) return false;
+  const z = point.z ?? 0;
+  return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(z);
+}
+
 /** 标注数组可能来自导入/损坏场景；缺失时按空列表处理，避免展开 undefined。 */
 export function collectSceneLabels(scene: KLVisualScene, showLabels: boolean): readonly KLVisualLabel[] {
   if (!showLabels) return EMPTY_LABELS;
   const labels = Array.isArray(scene.labels) ? scene.labels : [];
   const difficultyLabels = Array.isArray(scene.difficultyLabels) ? scene.difficultyLabels : [];
-  return [...labels, ...difficultyLabels];
+  return [...labels, ...difficultyLabels].filter(hasRenderablePoint);
 }
 
 /** 按包围盒对角线取景：整件模型完整进入画面并留出约 20% 边距 */
@@ -224,6 +232,7 @@ function LabelSprite({ label, span }: { label: KLVisualLabel; span: number }) {
 
   const point = label.point;
   if (!point) return null;
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z ?? 0)) return null;
 
   const [x, y, z] = scenePointToWorld(point);
   // 长赛道用 span 限制相对尺寸，单零件也不会因固定像素比例把标签撑得过大。
