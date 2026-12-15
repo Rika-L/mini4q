@@ -1,3 +1,4 @@
+- [x] S666. 面类型层级查找防御原型链键：visual-geometry 直接用面类型索引 FACE_TYPE_ORDER，导入场景里 constructor/__proto__/toString 会取到 Object.prototype 继承值、打乱层级与配色；改为自有属性查找并回退未知类型层级，补 60 项 3D 测试与 tsc 通过。
 - [x] S665. 空采样曲线索引回退 0：sparklineScale 在空采样时返回 maxIndex=-1，下游按该值定位标记或摘要会得到非法下标；空窗口钳到 0 并与横向步进口径一致，补 29 项曲线测试与 tsc 通过。
 - [x] S664. 选区入口出口高度文案防御非有限值：selection-info 直接渲染 entry.z/exit.z，NaN/Infinity 会显示「NaN mm」等文案；抽出 formatHeightMm 统一四舍五入并回退 0，与最高高度口径一致，补 7 项选择统计测试与 tsc 通过。
 - [x] S663. 姿态四元数防御非有限角度：stateQuaternion 用 yaw/pitch/roll 直接算三角函数，NaN/Infinity 会让遥测和渲染链路拿到全 NaN 四元数；三个角度非有限时回退 0，保证输出有限且单位长度，补 16 项 sim3d 测试与 tsc 通过。
