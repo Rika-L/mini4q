@@ -1,3 +1,4 @@
+- [x] S663. 姿态四元数防御非有限角度：stateQuaternion 用 yaw/pitch/roll 直接算三角函数，NaN/Infinity 会让遥测和渲染链路拿到全 NaN 四元数；三个角度非有限时回退 0，保证输出有限且单位长度，补 16 项 sim3d 测试与 tsc 通过。
 - [x] S662. 横坡校验跳过非有限角度：checkRoll 在闭合赛道回水平校验时对 NaN/Infinity 取模仍是非有限值，会被误判成路面没转回水平并弹误导性警告；非法角度跳过校验，补 25 项验证测试与 tsc 通过。
 - [x] S661. 相机缩放防御非法基准比例：zoomCamera 用原始 camera.scale 作为 oldScale，NaN/Infinity/非正值会让 before/after 世界坐标变 NaN 并污染相机中心；基准比例先钳制再计算，非法输入回退安全比例，补 14 项相机测试与 tsc 通过。
 - [x] S660. 相机平移防御非法缩放：panCamera 信任 camera.scale，NaN/Infinity/非正值会让中心坐标变成非有限值、画布空白且难以恢复；非法缩放直接保持相机不变，补 27 项 2D 渲染测试与 tsc 通过。
