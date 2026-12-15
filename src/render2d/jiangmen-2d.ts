@@ -52,6 +52,9 @@ function joinedSeams(layout: TrackLayout): JoinedSeam[] {
       const [fromPort, toPort] = SEAM_PORT_PAIRS[pairIndex]!;
       const a = fromPort === 0 ? from.exit : from.entry;
       const b = toPort === 0 ? to.exit : to.entry;
+      if (![a.x, a.y, a.heading, b.x, b.y, b.heading].every(Number.isFinite)) continue;
+      // 坐标或朝向被损坏时不能参与接缝混合：非有限值会通过距离判断，
+      // 随后生成 NaN 像素坐标并让 getImageData 抛错，整张赛道渲染失败。
       const seamDx = a.x - b.x;
       const seamDy = a.y - b.y;
       if (seamDx * seamDx + seamDy * seamDy > 0.05 * 0.05) continue;
