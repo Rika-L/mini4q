@@ -57,17 +57,25 @@ export function onboardCameraOptions(rate: number, realigning: boolean): FollowC
 
 function optionsCacheKey(rate: number, realigning: boolean): number {
   const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
-  return safeRate * 2 + (realigning ? 1 : 0);
+  return safeRate;
 }
 
-const onboardOptionsCache = new Map<number, FollowCameraOptions>();
+/**
+ * 按 realigning 维度拆成两个缓存：原先 rate*2+flag 的编码会把
+ * 0.5× 正校准 (key 2) 与 1× 非校准 (key 2) 撞到同一项，让 0.5× 校准期间
+ * 拿到错误的跟随调参。分开存储后任意 rate 都不会因布尔维度串味。
+ */
+type OptionsCache = { normal: Map<number, FollowCameraOptions>; realigning: Map<number, FollowCameraOptions> };
+const newOptionsCache = (): OptionsCache => ({ normal: new Map(), realigning: new Map() });
+const onboardOptionsCache = newOptionsCache();
 /** 逐帧相机跟随复用调参对象；rate/realigning 取值有限，缓存命中即可免去每帧分配。 */
 export function cachedOnboardCameraOptions(rate: number, realigning: boolean): FollowCameraOptions {
   const key = optionsCacheKey(rate, realigning);
-  const cached = onboardOptionsCache.get(key);
+  const cache = realigning ? onboardOptionsCache.realigning : onboardOptionsCache.normal;
+  const cached = cache.get(key);
   if (cached) return cached;
   const built = onboardCameraOptions(rate, realigning);
-  onboardOptionsCache.set(key, built);
+  cache.set(key, built);
   return built;
 }
 
@@ -92,14 +100,15 @@ export function followCameraOptions(rate: number, realigning: boolean): FollowCa
   };
 }
 
-const teleportFollowOptionsCache = new Map<number, FollowCameraOptions>();
+const teleportFollowOptionsCache = newOptionsCache();
 /** 带 teleport 阈值的跟随调参，供每帧追尾相机复用。 */
 export function cachedTeleportFollowCameraOptions(rate: number, realigning: boolean): FollowCameraOptions {
   const key = optionsCacheKey(rate, realigning);
-  const cached = teleportFollowOptionsCache.get(key);
+  const cache = realigning ? teleportFollowOptionsCache.realigning : teleportFollowOptionsCache.normal;
+  const cached = cache.get(key);
   if (cached) return cached;
   const built: FollowCameraOptions = { teleportThreshold: Math.PI, ...followCameraOptions(rate, realigning) };
-  teleportFollowOptionsCache.set(key, built);
+  cache.set(key, built);
   return built;
 }
 

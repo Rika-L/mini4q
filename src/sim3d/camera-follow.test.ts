@@ -47,6 +47,21 @@ describe("cached camera options", () => {
     expect(cachedOnboardCameraOptions(1, false)).not.toBe(cachedOnboardCameraOptions(1, true));
     expect(cachedTeleportFollowCameraOptions(1, false)).not.toBe(cachedTeleportFollowCameraOptions(1, true));
   });
+
+  it("0.5× 正校准不与 1× 非校准串用同一份调参", () => {
+    // 旧编码 rate*2+flag 让这两组 key 都等于 2，导致 0.5× 校准拿到 1× 常态的 yaw 时间常数。
+    const slowRealign = cachedOnboardCameraOptions(0.5, true);
+    const normalCruise = cachedOnboardCameraOptions(1, false);
+    expect(slowRealign).not.toBe(normalCruise);
+    expect(slowRealign.yawTimeConstant).toBeCloseTo(0.04, 6);
+    expect(normalCruise.yawTimeConstant).toBeCloseTo(0.02, 6);
+
+    const teleportSlow = cachedTeleportFollowCameraOptions(0.5, true);
+    const teleportNormal = cachedTeleportFollowCameraOptions(1, false);
+    expect(teleportSlow).not.toBe(teleportNormal);
+    expect(teleportSlow.yawTimeConstant).toBeCloseTo(followCameraOptions(0.5, true).yawTimeConstant!, 6);
+    expect(teleportNormal.yawTimeConstant).toBeCloseTo(followCameraOptions(1, false).yawTimeConstant!, 6);
+  });
 });
 
 describe("onboard camera options", () => {
