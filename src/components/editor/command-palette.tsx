@@ -2,7 +2,7 @@
 
 import { CornerDownLeft, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getCatalog } from "@/core/catalog";
+import { FIVE_LANE_PIECES } from "@/core/catalog/five-lane";
 import type { PieceDef } from "@/core/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TURN_MODES, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
@@ -112,7 +112,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
         { id: "rotate-ccw-90", label: "逆时针 90°", detail: "Shift+E", keywords: "rotate ccw 90", run: () => store.rotateSelected(90) },
       );
     }
-    const pieces: Command[] = getCatalog(5).map((def: PieceDef) => ({
+    const pieces: Command[] = FIVE_LANE_PIECES.map((def: PieceDef) => ({
       id: `add-${def.id}`,
       label: `添加 ${def.name}`,
       detail: `${categoryLabel(def.category)} · ${def.id}`,
