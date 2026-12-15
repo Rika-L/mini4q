@@ -32,4 +32,11 @@ describe("赛道数据层与取色", () => {
     expect(surfaceColor({ kind: "cliff" }, 0, 0).toLowerCase()).toBe("#e65459");
     expect(surfaceColor({ color: "#123456", heightColor: false }, 0, 0).toLowerCase()).toBe("#123456");
   });
+
+  it("同一形状不同横向位置保留独立取色", () => {
+    const shape: SurfaceShape = { key: "start" };
+    const colors = [0, 0.25, 0.5, 0.75, 1].map((t) => surfaceColor(shape, 0, t));
+    expect(new Set(colors).size).toBe(colors.length);
+    expect(colors.map((color) => surfaceColor(shape, 0, 0.75))).toEqual(colors.map(() => colors[3]));
+  });
 });
