@@ -1,3 +1,5 @@
+- [x] S733. 重置时忽略非有限重生位姿：VehicleSimulation.reset 直接复制重生坐标/航向，NaN/±Infinity 会污染整车状态并让 sampleGround 失效永久卡死；逐分量校验、非法回退上一有效点或默认原点，补 18 项 sim3d 测试与 tsc 通过。
+- [x] S732. 动力学忽略非有限速度输入：stepDynamics 直接用上一子步的 forward/lateral/yawRate，数值发散为 NaN 会让摩擦圆与侧滑衰减全变 NaN；非有限速度按 0 输入，补 20 项物理测试与 tsc 通过。
 - [x] S731. 闭合提示过滤非有限数值：自由摆放坐标或导入几何含 NaN/Infinity 时 describeClosure 会展示「末端距离起点 NaN cm」；展示边界把非有限值按 0 处理、保留提示级别，补 26 项校验测试与 tsc 通过。
 - [x] S730. 视觉拾取忽略非有限边界顶点：hitPolygons 直接把 plan footprint 边界转成命中多边形，一个 NaN 顶点会让 pointInPolygon 拒绝整条多边形、可见模块点不到；构造前过滤非有限顶点、不足 3 个跳过，补 1 项回归测试与 tsc 通过。
 - [x] S729. 尺寸长度标签拒绝非正值：sizeLabel/lengthLabel 只校验有限性，负数尺寸与负长度会显示「-5 × 10 cm」「-20 cm」等无效文案；非正值回退占位符，补 15 项 lib 测试与 tsc 通过。
