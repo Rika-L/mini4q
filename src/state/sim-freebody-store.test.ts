@@ -67,6 +67,23 @@ describe("free body sim store", () => {
     expect(kept[99]!.t).toBe(149);
   });
 
+  it("addEvents 单批超过上限时只保留最后 100 条", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const events = Array.from({ length: 250 }, (_, index) => ({
+      type: "wall" as const,
+      t: index,
+      speed: 0,
+      position: { x: 0, y: 0, z: 0 },
+      uid: "",
+      magnitude: 0,
+    }));
+    store.getState().addEvents(events);
+    expect(store.getState().events).toHaveLength(100);
+    expect(store.getState().events[0]!.t).toBe(150);
+    expect(store.getState().events[99]!.t).toBe(249);
+  });
+
   it("speedHistory 按上限滚动并忽略非有限值", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();

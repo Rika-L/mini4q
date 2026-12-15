@@ -32,6 +32,8 @@ export interface FreeBodySimState {
 export const FREE_BODY_SIM_RATES = [0.5, 1, 2] as const;
 /** 速度曲线采样上限：约 12 秒 @100ms，足够观察一次换道或出弯过程。 */
 export const SPEED_HISTORY_LIMIT = 120;
+/** 事件列表上限：控制面板只展示最近几条，保留 100 条足够回溯一次出弯过程。 */
+const EVENT_LIMIT = 100;
 
 export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   playing: false,
@@ -69,9 +71,9 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   advance: (seconds) => set((state) => ({ time: state.time + seconds })),
   addEvents: (events) => set((state) => {
     if (!events.length) return state;
-    const kept = Math.max(0, 100 - events.length);
+    const kept = Math.max(0, EVENT_LIMIT - events.length);
     const next = kept > 0 ? state.events.slice(-kept) : [];
-    for (let index = Math.max(0, events.length - 100); index < events.length; index++) next.push(events[index]!);
+    for (let index = Math.max(0, events.length - EVENT_LIMIT); index < events.length; index++) next.push(events[index]!);
     return { events: next };
   }),
   pushSpeedSample: (kmh) => set((state) => {
