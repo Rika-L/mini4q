@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { isPortConnected, type TrackLayout } from "@/core/geom";
 import { isTurningPath } from "@/core/model/types";
@@ -27,6 +27,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   const toggleReverseSelected = useEditorStore((state) => state.toggleReverseSelected);
   // 草稿连同所属 uid 一起存；切换模块时 uid 不匹配，草稿自动失效，无需 effect 同步。
   const [turnDraft, setTurnDraft] = useState<{ uid: string; value: string } | null>(null);
+  const turnCancelled = useRef(false);
   const [batchTurnDraft, setBatchTurnDraft] = useState<string | null>(null);
   const [jumpDraft, setJumpDraft] = useState("");
   const piece = layout.pieces.find((p) => p.piece.uid === selectedUid);
@@ -231,8 +232,16 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
             <input
               type="number"
               value={turnValue}
-              onChange={(event) => setTurnDraft({ uid: selectedUid!, value: event.target.value })}
+              onChange={(event) => {
+                turnCancelled.current = false;
+                setTurnDraft({ uid: selectedUid!, value: event.target.value });
+              }}
               onBlur={() => {
+                if (turnCancelled.current) {
+                  turnCancelled.current = false;
+                  setTurnDraft(null);
+                  return;
+                }
                 const value = Number(turnValue);
                 if (Number.isFinite(value)) setSelectedTurn(value);
                 setTurnDraft(null);
@@ -240,7 +249,7 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
               onKeyDown={(event) => {
                 if (event.key === "Enter") event.currentTarget.blur();
                 if (event.key === "Escape") {
-                  setTurnDraft(null);
+                  turnCancelled.current = true;
                   event.currentTarget.blur();
                 }
               }}
