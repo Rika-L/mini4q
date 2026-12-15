@@ -169,8 +169,8 @@ export const usePerfStore = create<PerfState>((set) => ({
       };
     }),
 
-  setViewMode: (viewMode) => set({ viewMode }),
-  setRendererId: (rendererId) => set({ rendererId }),
+  setViewMode: (viewMode) => set((state) => state.viewMode === viewMode ? state : { viewMode }),
+  setRendererId: (rendererId) => set((state) => state.rendererId === rendererId ? state : { rendererId }),
   reset: () => {
     drawRingStart = 0;
     drawRingCount = 0;
