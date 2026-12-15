@@ -1,3 +1,4 @@
+- [x] S701. 走廊引导忽略非有限航向：CorridorGuide.targetAhead 在无可用路段方向时回退到调用方传入的 heading，非有限分量会让外推目标变 NaN 并丢失前向引导；回退前校验各轴有限性，非法时等同未传 heading，补 4 项 sim3d 测试与 tsc 通过。
 - [x] S700. 命令面板非有限步长按向下处理：nextEnabledIndex 用 step>=0 判方向，NaN 被误判为反向、高亮跳到上一个可用项；改为仅有限负数才反向，补 13 项组件测试与 tsc 通过。
 - [x] S699. S 形路径防御非有限参数：writePathPoint 的 s 路径分支未校验 length/shift，NaN/±Infinity 会写入采样几何并污染赛道；非有限回退零长度，补 11 项几何边界测试与 tsc 通过。
 - [x] S698. 地面采样忽略非法目标高度：CollisionWorld.sampleGround 的 preferredY 为 NaN/±Infinity 时所有候选层评分变 NaN、重叠桥面/路面采样全部失败并误判离地；非有限时退化为最近可达层选择，补 62 项物理测试与 tsc 通过。

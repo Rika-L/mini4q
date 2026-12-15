@@ -1,0 +1,1 @@
+- [x] S701. 走廊引导忽略非有限航向：CorridorGuide.targetAhead 在无可用路段方向时回退到调用方传入的 heading，非有限分量会让外推目标变 NaN 并丢失前向引导；回退前校验各轴有限性，非法时等同未传 heading，补 4 项 sim3d 测试与 tsc 通过。
