@@ -976,6 +976,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       zoomBy: (factor) => {
+        if (!Number.isFinite(factor) || factor <= 0) return;
         const { camera, viewport } = get();
         if (viewport.width === 0 || viewport.height === 0) return;
         const center = { x: viewport.width / 2, y: viewport.height / 2 };

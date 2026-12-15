@@ -48,6 +48,15 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().camera).toBe(valid);
   });
 
+  it("zoomBy 忽略非有限或负倍率", () => {
+    useEditorStore.setState({ viewport: { width: 800, height: 600 }, camera: { scale: 1, x: 0, y: 0 } });
+    const before = useEditorStore.getState().camera;
+    for (const factor of [Number.NaN, Number.POSITIVE_INFINITY, 0, -2]) useEditorStore.getState().zoomBy(factor);
+    expect(useEditorStore.getState().camera).toBe(before);
+    useEditorStore.getState().zoomBy(2);
+    expect(useEditorStore.getState().camera.scale).toBe(2);
+  });
+
   it("切换赛道或清空后重置粘贴计数，避免沿用旧偏移", () => {
     const store = useEditorStore.getState();
     useEditorStore.setState({ clipboardPastes: 5 });
