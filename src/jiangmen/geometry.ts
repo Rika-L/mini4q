@@ -230,7 +230,8 @@ export function solveTrackLayoutTS(
       return { x: rotated.x + moduleInput.x, y: rotated.y + moduleInput.y };
     };
     const { path, heights } = resolvePath(def);
-    const baseZ = Number(moduleInput.z) || 0;
+    // 模块高度来自布局数据；非有限 z 会让所有采样点/墙面高度污染成 NaN/Infinity。
+    const baseZ = Number.isFinite(moduleInput.z) ? Number(moduleInput.z) : 0;
     const localHeights = new Array<number>(heights.length);
     for (let index = 0; index < heights.length; index++) {
       localHeights[index] = heights[index]! - heights[0]! + baseZ;

@@ -94,4 +94,21 @@ describe("赛道几何求解", () => {
       for (const value of Object.values(module.aabb!)) expect(Number.isFinite(value)).toBe(true);
     }
   });
+
+  it("非有限模块高度回退为 0，不污染采样点高度", () => {
+    const valid = buildTrackModules(buildPiecePreviewLayout(getPieceDef("straight-full")!))[0]!;
+    for (const z of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, "bad"]) {
+      const solved = solveTrackLayoutTS({
+        laneCount: 5,
+        modules: [{ ...valid, z } as never],
+      });
+      const module = solved.modules[0]!;
+      for (const point of module.centerline) expect(Number.isFinite(point.z)).toBe(true);
+      for (const point of module.inlet ? [module.inlet, module.outlet] : []) expect(Number.isFinite(point.z)).toBe(true);
+      for (const mesh of solved.meshes) {
+        for (const point of mesh.left) expect(Number.isFinite(point.z)).toBe(true);
+        for (const point of mesh.right) expect(Number.isFinite(point.z)).toBe(true);
+      }
+    }
+  });
 });
