@@ -39,3 +39,4 @@
 - [x] S489. 导出画布防御非有限边界：imageLayout 对 NaN/Infinity 的 bounds 会算出 NaN 内容高度，赋值给 canvas.height 后导出 1px 坏图；现在边界非法时回退到 1×1 宽高比，画布尺寸与说明区均保持有限正整数，11 项导出测试与 tsc 通过。
 - [x] S490. 图鉴搜索支持类别关键词：模型图鉴只能按名称/id/家族搜索，输入「直道」「弯道」或 straight/corner 无结果；抽取出 gallerySearchIndex/filterGalleryDefs 纯函数并补充类别中文与英文关键词，接入图鉴后保留原筛选逻辑，4 项筛选测试与 tsc 通过。
 - [x] S491. 几何拾取防御非有限坐标：pickPiece 与视觉拾取一样，NaN/Infinity 指针会让包围盒预筛全部通过并误命中；现在入口直接拒绝非法坐标，与 pickVisualPiece 行为一致，10 项几何拾取测试与 tsc 通过。
+- [x] S492. 命令面板筛选逻辑提取为纯函数：filterPaletteCommands 统一空查询/搜索匹配/可用项置顶逻辑，原来 normalized 在 useMemo 外计算却不在依赖里、且逻辑散落在组件内难测试；现在抽到 command-palette-utils 并补 4 项筛选回归，6 项工具测试与 tsc 通过。

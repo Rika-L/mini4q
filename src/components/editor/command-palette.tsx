@@ -7,7 +7,7 @@ import type { PieceDef } from "@/core/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TURN_MODES, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
 import { categoryLabel } from "@/lib/piece-format";
-import { clampActiveIndex } from "./command-palette-utils";
+import { clampActiveIndex, filterPaletteCommands } from "./command-palette-utils";
 
 interface Command {
   id: string;
@@ -133,18 +133,9 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
     return [...actions, ...ADD_PIECE_COMMANDS];
   }, [selectedUid, clipboardCount, multiSelectMode, colorMode, gridStep, track, canUndo, canRedo, onClearTrack, onSave, onSaveImage, onExportFile, onImportFile, onToggleIssues, onNextIssue, onToggleHelp]);
 
-  const normalized = query.trim().toLocaleLowerCase();
   const results = useMemo(() => {
-    if (!normalized) {
-      const enabled = commands.filter((command) => !command.disabled && !command.searchOnly);
-      return enabled.length > 0 ? enabled.slice(0, 12) : commands.slice(0, 12);
-    }
-    const matches = commands
-      .filter((command) => command.searchText!.includes(normalized))
-      .slice(0, 20);
-    const firstEnabled = matches.findIndex((command) => !command.disabled);
-    return firstEnabled > 0 ? [matches[firstEnabled]!, ...matches.slice(0, firstEnabled), ...matches.slice(firstEnabled + 1)] : matches;
-  }, [commands, normalized]);
+    return filterPaletteCommands(commands, query);
+  }, [commands, query]);
 
   // 命令数量随编辑状态变化；钳制高亮下标，避免 Enter 取到越界项
   const safeActive = clampActiveIndex(active, results.length);
