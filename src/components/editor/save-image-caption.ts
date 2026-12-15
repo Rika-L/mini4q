@@ -5,5 +5,6 @@ export function imageCaption(name: string, stats: Pick<TrackStats, "pieceCount" 
   const length = Number.isFinite(stats.totalLength) ? stats.totalLength : 0;
   const width = Number.isFinite(stats.footprint.w) ? stats.footprint.w : 0;
   const height = Number.isFinite(stats.footprint.h) ? stats.footprint.h : 0;
-  return `${name} · ${stats.pieceCount} 个模块 · 总长 ${length.toFixed(2)} m · 场地 ${(width / 100).toFixed(2)} × ${(height / 100).toFixed(2)} m`;
+  const pieceCount = Number.isFinite(stats.pieceCount) ? Math.max(0, Math.round(stats.pieceCount)) : 0;
+  return `${name} · ${pieceCount} 个模块 · 总长 ${length.toFixed(2)} m · 场地 ${(width / 100).toFixed(2)} × ${(height / 100).toFixed(2)} m`;
 }

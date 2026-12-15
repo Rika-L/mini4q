@@ -15,4 +15,13 @@ describe("imageCaption", () => {
     expect(caption).toContain("总长 0.00 m");
     expect(caption).toContain("场地 0.00 × 6.00 m");
   });
+
+  it("非法模块数回退为 0", () => {
+    for (const count of [Number.NaN, Number.POSITIVE_INFINITY, -3]) {
+      const caption = imageCaption("赛道", { ...stats, pieceCount: count });
+      expect(caption).not.toContain("NaN");
+      expect(caption).toContain("0 个模块");
+    }
+    expect(imageCaption("赛道", { ...stats, pieceCount: 2.7 })).toContain("3 个模块");
+  });
 });
