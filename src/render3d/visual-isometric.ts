@@ -41,13 +41,14 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
     const mesh = meshes[meshIndex]!;
     const { positions, colors, indices, transparent } = mesh;
     const opacity = mesh.opacity ?? 0.55;
-    const projected: Projected[] = new Array(positions.length / 3);
+    const vertexCount = positions.length / 3;
+    const projected: Projected[] = new Array(vertexCount);
     for (let index = 0; index < positions.length; index += 3) {
       scratchPoint[0] = positions[index]!;
       scratchPoint[1] = positions[index + 1]!;
       scratchPoint[2] = positions[index + 2]!;
       const point = project(scratchPoint);
-      projected.push(point);
+      projected[index / 3] = point;
       if (point.x < bounds.minX) bounds.minX = point.x;
       if (point.x > bounds.maxX) bounds.maxX = point.x;
       if (point.y < bounds.minY) bounds.minY = point.y;
@@ -57,6 +58,7 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
       const ia = indices[index]!;
       const ib = indices[index + 1]!;
       const ic = indices[index + 2]!;
+      if (ia >= vertexCount || ib >= vertexCount || ic >= vertexCount) continue;
       const a = projected[ia];
       const b = projected[ib];
       const c = projected[ic];
