@@ -101,6 +101,28 @@ describe("drawFixedView 缓存", () => {
     expect(result.calls.filter(([name]) => name === "moveTo").length).toBeGreaterThan(0);
   });
 
+  it("跳过非有限面不会丢掉它前面同色面已经累积的批量 path", () => {
+    const track = sampleTrack();
+    const validFace = track.faces[0]!;
+    const validColor = validFace.color;
+    const sameColorValid: Face = { ...validFace, pieceUid: "before", points: validFace.points.map(([x, y, z]) => [x + 0.01, y, z]) as Face["points"] };
+    const invalidFace: Face = {
+      ...validFace,
+      pieceUid: "invalid",
+      color: "#123456",
+      points: [[Number.NaN, 0, 0], ...validFace.points.slice(1)] as Face["points"],
+    };
+    const withInvalid: TrackFaces = { ...track, faces: [sameColorValid, invalidFace] };
+
+    const broken = recordingContext();
+    drawFixedView(broken.ctx, withInvalid, viewport, { selectedUid: null, showLabels: false });
+    const fills = broken.calls.filter(([name]) => name === "fill");
+    expect(fills.length).toBeGreaterThan(0);
+    expect(broken.calls.some(([name, value]) => name === "set:fillStyle" && value === validColor)).toBe(true);
+    const numbers = broken.calls.flatMap((call) => call.filter((arg): arg is number => typeof arg === "number"));
+    expect(numbers.every(Number.isFinite)).toBe(true);
+  });
+
   it("非有限标注锚点会被跳过且不影响正常标注", () => {
     const track = sampleTrack();
     const withLabels: TrackFaces = {

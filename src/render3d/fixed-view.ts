@@ -224,27 +224,36 @@ export function drawFixedView(
   // 与 drawPieceIsometric/drawVisualIsometric 共用同一套取景公式，避免两处漂移。
   const fit = fitProjection(null, width, height, VIEW_PADDING, { minX, maxX, minY, maxY });
   const { scale: fitScale, offsetX: fitOffsetX, offsetY: fitOffsetY } = fit;
-  const fill = (index: number, color: string) => {
+  for (let index = 0; index < plate.length; index++) {
     const points = projected[index]!;
     ctx.beginPath();
-    if (!appendProjectedPolygon(ctx, points, fitScale, fitOffsetX, fitOffsetY)) return;
-    ctx.fillStyle = color;
+    if (!appendProjectedPolygon(ctx, points, fitScale, fitOffsetX, fitOffsetY)) continue;
+    ctx.fillStyle = plate[index]!.color;
     ctx.fill();
-  };
-  for (let index = 0; index < plate.length; index++) {
-    fill(index, plate[index]!.color);
   }
 
   // 选中的模块：路面染上高亮色；分层零件（彩虹换道器）保留原本的配色，只轻微提亮
   const { selectedUid } = options;
   const selectedHasArch = selectedUid !== null && track.archUids.has(selectedUid);
   const plateCount = plate.length;
+  let batchColor: string | null = null;
   for (let orderIndex = 0; orderIndex < order.length; orderIndex++) {
     const index = order[orderIndex]!;
     const face = track.faces[index]!;
     const isSelected = face.pieceUid === selectedUid && face.type === "road";
-    fill(plateCount + index, isSelected ? selectColor(face.color, selectedHasArch ? 0.08 : 0.6) : face.color);
+    const color = isSelected ? selectColor(face.color, selectedHasArch ? 0.08 : 0.6) : face.color;
+    const points = projected[plateCount + index]!;
+    // 导入/损坏面的投影点非有限时不能参与批量 path；否则提前换色会丢掉上一批已累积的面。
+    if (!points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) continue;
+    if (color !== batchColor) {
+      if (batchColor !== null) ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      batchColor = color;
+    }
+    appendProjectedPolygon(ctx, points, fitScale, fitOffsetX, fitOffsetY);
   }
+  if (batchColor !== null) ctx.fill();
 
   if (options.showLabels) {
     const toScreen = (point: Projected) => ({ x: point.x * fitScale + fitOffsetX, y: point.y * fitScale + fitOffsetY });

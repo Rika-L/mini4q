@@ -233,13 +233,15 @@ export function drawPieceIsometric(
   for (let orderIndex = 0; orderIndex < order.length; orderIndex++) {
     const index = order[orderIndex]!;
     const color = faces[index]!.color;
+    const points = projected[index]!;
+    // 非有限投影点既不能入当前 path，也不能先切换 batchColor 丢掉已累积的可见面。
+    if (!points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) continue;
     if (color !== batchColor) {
       if (batchColor !== null) ctx.fill();
       ctx.beginPath();
       ctx.fillStyle = color;
       batchColor = color;
     }
-    const points = projected[index]!;
     appendProjectedPolygon(ctx, points, scale, offsetX, offsetY);
   }
   if (batchColor !== null) ctx.fill();
