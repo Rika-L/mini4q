@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { copyText } from "@/lib/copy-text";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
 import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
-import { MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
+import { averageSpeedKmh, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale } from "./speed-sparkline";
 
 const EVENT_LABEL: Record<string, string> = {
   wall: "蹭墙", airborne: "腾空", landing: "落地", offtrack: "飞出",
@@ -161,6 +161,7 @@ export function FreeBodyControls() {
       )}
       {speedHistory.length > 0 && (
         <div className="mt-0.5 flex justify-end gap-3 text-[10px] tabular-nums text-muted-foreground">
+          <span>均速 {averageSpeedKmh(telemetry?.distance ?? 0, time).toFixed(1)} km/h</span>
           <span>窗口峰值 {peakSpeed(speedHistory).toFixed(1)} km/h</span>
           <span>本次峰值 {sessionPeak.toFixed(1)} km/h</span>
         </div>

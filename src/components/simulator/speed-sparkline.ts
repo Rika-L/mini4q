@@ -32,3 +32,10 @@ export function peakSpeed(samples: number[]): number {
   for (const value of samples) if (Number.isFinite(value) && value > peak) peak = value;
   return peak;
 }
+
+/** 由累计里程（米）与行驶时长（秒）计算平均车速（km/h）；非法输入返回 0。 */
+export function averageSpeedKmh(distanceMeters: number, seconds: number): number {
+  if (!Number.isFinite(distanceMeters) || !Number.isFinite(seconds)) return 0;
+  if (distanceMeters < 0 || seconds <= 0) return 0;
+  return (distanceMeters / seconds) * 3.6;
+}

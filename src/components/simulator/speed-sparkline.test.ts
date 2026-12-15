@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX } from "./speed-sparkline";
+import { averageSpeedKmh, MIN_SPARKLINE_SAMPLES, peakSpeed, sparklinePath, sparklinePoint, sparklineScale, SPARKLINE_MIN_MAX } from "./speed-sparkline";
 
 describe("speed sparkline helpers", () => {
   it("keeps a minimum axis range at low speed and grows for fast samples", () => {
@@ -33,5 +33,20 @@ describe("speed sparkline helpers", () => {
     expect(sparklinePoint(0, -10, 32, 20, 10).y).toBe(31);
     expect(sparklinePoint(0, 100, 32, 20, 10).y).toBe(1);
     expect(sparklinePoint(0, Number.NaN, 32, 20, 10).y).toBe(31);
+  });
+});
+
+describe("averageSpeedKmh", () => {
+  it("把米每秒换算为千米每小时", () => {
+    expect(averageSpeedKmh(100, 10)).toBe(36);
+    expect(averageSpeedKmh(50, 20)).toBe(9);
+  });
+
+  it("里程或时长非法时返回 0", () => {
+    expect(averageSpeedKmh(10, 0)).toBe(0);
+    expect(averageSpeedKmh(10, -1)).toBe(0);
+    expect(averageSpeedKmh(-1, 10)).toBe(0);
+    expect(averageSpeedKmh(Number.NaN, 10)).toBe(0);
+    expect(averageSpeedKmh(10, Number.POSITIVE_INFINITY)).toBe(0);
   });
 });
