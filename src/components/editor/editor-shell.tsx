@@ -444,7 +444,7 @@ export function EditorShell() {
                 <dt className="font-mono text-muted-foreground">Ctrl/⌘ + Z</dt><dd>撤销（Shift 重做）</dd>
                 <dt className="font-mono text-muted-foreground">Ctrl/⌘ + Y</dt><dd>重做</dd>
                 <dt className="font-mono text-muted-foreground">Ctrl/⌘ + S</dt><dd>保存赛道</dd>
-                <dt className="font-mono text-muted-foreground">Esc</dt><dd>取消选中</dd>
+                <dt className="font-mono text-muted-foreground">Esc</dt><dd>取消选中；改名时放弃本次修改</dd>
                 <dt className="font-mono text-muted-foreground">? / Ctrl/⌘ + /</dt><dd>显示本说明</dd>
                 <dt className="font-mono text-muted-foreground">Ctrl/⌘ + K</dt><dd>命令面板（动作与添加零件）</dd>
               </dl>
