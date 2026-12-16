@@ -20,6 +20,14 @@ function physicsParamsPatchEqual(
   return keys.every((key) => a[key] === b[key]);
 }
 
+function safePhysicsParamValue(patch: object, key: keyof PhysicsParams): unknown {
+  try {
+    return (patch as Record<string, unknown>)[key];
+  } catch {
+    return undefined;
+  }
+}
+
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
 const WHEELBASE = 0.09;
@@ -419,7 +427,20 @@ export class VehicleSimulation {
     if (!patch || typeof patch !== "object" || Array.isArray(patch)) return;
     // 每帧都传入 store 里的同一个 params 对象；引用未变时无需重新合并。
     if (this.lastParamsPatch && physicsParamsPatchEqual(this.lastParamsPatch, patch)) return;
-    const snapshot = { ...patch };
+    try {
+      Object.keys(patch);
+    } catch {
+      return;
+    }
+    // 不使用对象展开：存档/调试传入的 Proxy 可能在 ownKeys/get 上抛错。
+    // 只逐项读取已知参数，未知或损坏字段按缺失处理，保持上次有效补丁不变。
+    const snapshot: Partial<PhysicsParams> = {};
+    for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>) {
+      const value = safePhysicsParamValue(patch, key);
+      if (typeof value === "number" && Number.isFinite(value)) {
+        snapshot[key] = value as PhysicsParams[typeof key];
+      }
+    }
     this.lastParamsPatch = snapshot;
     this.params = { ...this.params, ...snapshot };
   }
