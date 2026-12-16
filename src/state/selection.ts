@@ -13,10 +13,11 @@ export function extraSelectedUids(selection: Selection | null, pieces: Track["pi
   // 选区来自持久化/导入状态；损坏的锚点或离散集合不能让编辑操作在读取 length/下标时抛错。
   if (typeof selection !== "object") return [];
   if (!Array.isArray(pieces)) return [];
-  // 选区端点来自键盘/指针与持久化状态；非整数或越界时钳到合法范围，
-  // 否则下面的闭区间循环会读取 pieces 之外的 undefined 并在 .uid 处抛错。
+  // 选区端点来自键盘/指针与持久化状态；与 store 的 selectedIndices 共用 clampPieceIndex
+  // 的四舍五入与越界钳制规则，避免高亮集合与编辑集合错位。
+  // 非法端点保持 -1，下面的闭区间循环自然为空。
   const clamp = (value: number) => Number.isFinite(value)
-    ? Math.min(pieces.length - 1, Math.max(0, Math.floor(value)))
+    ? clampPieceIndex(value, pieces.length)
     : -1;
   // 选区端点没有方向语义：store 的 selectedIndices/selectedIndicesOf 都按 min/max 处理，
   // 这里也必须一致，否则 anchor>head 的反向区间会一个都不选，导致高亮与编辑不同步。

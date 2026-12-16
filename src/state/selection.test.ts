@@ -41,7 +41,7 @@ describe("extraSelectedUids", () => {
   });
 
   it("连续区间端点非法或越界时钳制到模块范围，不读取空项", () => {
-    expect(extraSelectedUids({ anchor: -50, head: 2.8 }, pieces, null)).toEqual(["a", "b", "c"]);
+    expect(extraSelectedUids({ anchor: -50, head: 2.4 }, pieces, null)).toEqual(["a", "b", "c"]);
     expect(extraSelectedUids({ anchor: 1.2, head: 99 }, pieces, null)).toEqual(["b", "c", "d"]);
     expect(extraSelectedUids({ anchor: Number.NaN, head: Number.POSITIVE_INFINITY, extra: [2] }, pieces, "a")).toEqual(["c"]);
   });
@@ -50,6 +50,11 @@ describe("extraSelectedUids", () => {
     expect(extraSelectedUids({ anchor: 3, head: 1 }, pieces, null)).toEqual(["b", "c", "d"]);
     expect(extraSelectedUids({ anchor: 2, head: -5 }, pieces, "b")).toEqual(["a", "c"]);
     expect(extraSelectedUids({ anchor: 99, head: 1 }, pieces, null)).toEqual(["b", "c", "d"]);
+  });
+
+  it("小数选区端点与 clampPieceIndex 的四舍五入口径一致，不让高亮与编辑集合错位", () => {
+    expect(extraSelectedUids({ anchor: 0.6, head: 2.4 }, pieces, null)).toEqual(["b", "c"]);
+    expect(extraSelectedUids({ anchor: 2.4, head: 0.6 }, pieces, null)).toEqual(["b", "c"]);
   });
 
   it("损坏的选区容器安全降级，不让编辑操作抛错", () => {
