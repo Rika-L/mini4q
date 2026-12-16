@@ -23,7 +23,7 @@ export function syncRuntime(playing: boolean, speed: number, rate: number): void
   if (playing && !simRuntime.playing) simRuntime.startedAt = performance.now();
   if (!playing) simRuntime.startedAt = 0;
   simRuntime.playing = playing;
-  simRuntime.speed = speed;
+  simRuntime.speed = Number.isFinite(speed) ? speed : 0;
   // rate 可能来自外部调用；非有限或非正值会让 elapsedSeconds 变成 NaN/负值，
   // 回退到 1× 保持计时可用。
   simRuntime.rate = Number.isFinite(rate) && rate > 0 ? rate : 1;
