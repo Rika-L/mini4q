@@ -39,6 +39,7 @@ import { PieceDropLayer } from "./piece-drop-layer";
 import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
 import { formatClosureOffset } from "./closure-display";
+import { formatZoomPercent } from "./zoom-display";
 import { ISSUE_FILTERS, cycleIssueFilter } from "./issue-filter";
 import { isLocatableIssue, locatableIssueIndexes, nextIssueIndex } from "./issue-navigation";
 import { formatStatusCentimetersAsMeters, formatStatusInteger, formatStatusMeters } from "./status-bar-format";
@@ -59,7 +60,7 @@ const CanvasTrackScene = dynamic(() => import("@/render3d/canvas-scene").then((m
 export function EditorShell() {
   const capture3dRef = useRef<(() => string | null) | null>(null);
   const track = useEditorStore((state) => state.track);
-  const zoom = useEditorStore((state) => Math.round(state.camera.scale * 100));
+  const zoom = useEditorStore((state) => formatZoomPercent(state.camera.scale));
   const zoomBy = useEditorStore((state) => state.zoomBy);
   const fitToView = useEditorStore((state) => state.fitToView);
   const showGrid = useEditorStore((state) => state.showGrid);
@@ -225,35 +226,13 @@ export function EditorShell() {
             ))}
           </ButtonGroup>
           {is2d && (
-            <ButtonGroup className="max-sm:hidden">
-              <Button size="icon-xs" variant="ghost" aria-label="缩小" title="缩小" onClick={() => zoomBy(1 / 1.25)}>
-                <ZoomOut className="size-3.5" />
-              </Button>
-              <span className="w-10 text-center text-[11px] tabular-nums text-muted-foreground">{zoom}%</span>
-              <Button size="icon-xs" variant="ghost" aria-label="放大" title="放大" onClick={() => zoomBy(1.25)}>
-                <ZoomIn className="size-3.5" />
-              </Button>
-              <Button size="icon-xs" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
-                <Maximize className="size-3.5" />
-              </Button>
-            </ButtonGroup>
+            <ZoomControls zoom={zoom} zoomBy={zoomBy} fitToView={fitToView} className="max-sm:hidden" labelClassName="w-10 text-[11px]" />
           )}
         </div>
 
         <div className="flex items-center gap-1">
           {is2d && (
-            <div className="flex items-center gap-0.5 sm:hidden">
-              <Button size="icon-xs" variant="ghost" aria-label="缩小" title="缩小" onClick={() => zoomBy(1 / 1.25)}>
-                <ZoomOut className="size-3.5" />
-              </Button>
-              <span className="w-9 text-center text-[10px] tabular-nums text-muted-foreground">{zoom}%</span>
-              <Button size="icon-xs" variant="ghost" aria-label="放大" title="放大" onClick={() => zoomBy(1.25)}>
-                <ZoomIn className="size-3.5" />
-              </Button>
-              <Button size="icon-xs" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
-                <Maximize className="size-3.5" />
-              </Button>
-            </div>
+            <ZoomControls zoom={zoom} zoomBy={zoomBy} fitToView={fitToView} className="items-center gap-0.5 sm:hidden" labelClassName="w-9 text-[10px]" />
           )}
           {viewMode === "3d" && (
             <Button size="icon-xs" variant="ghost" aria-label="3D 截图" title="保存当前 3D 画面为 PNG" onClick={capture3d}>
@@ -575,5 +554,22 @@ export function EditorShell() {
         {is2d && <span className="shrink-0 text-muted-foreground">步长 <span className="font-medium tabular-nums text-foreground">{gridStep}cm</span></span>}
       </footer>
     </div>
+  );
+}
+
+function ZoomControls({ zoom, zoomBy, fitToView, className, labelClassName }: { zoom: number; zoomBy: (factor: number) => void; fitToView: () => void; className?: string; labelClassName: string }) {
+  return (
+    <ButtonGroup className={className}>
+      <Button size="icon-xs" variant="ghost" aria-label="缩小" title="缩小" onClick={() => zoomBy(1 / 1.25)}>
+        <ZoomOut className="size-3.5" />
+      </Button>
+      <span className={`text-center tabular-nums text-muted-foreground ${labelClassName}`}>{zoom}%</span>
+      <Button size="icon-xs" variant="ghost" aria-label="放大" title="放大" onClick={() => zoomBy(1.25)}>
+        <ZoomIn className="size-3.5" />
+      </Button>
+      <Button size="icon-xs" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
+        <Maximize className="size-3.5" />
+      </Button>
+    </ButtonGroup>
   );
 }
