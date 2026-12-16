@@ -755,7 +755,9 @@ export class VehicleSimulation {
       // frictionless projectile rather than a light plastic mini car.
       const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
       if (horizontalSpeed > 0.1) {
-        const dragAccel = params.dragCoefficient * horizontalSpeed * horizontalSpeed / Math.max(0.01, params.massKg);
+        const dragCoefficient = Number.isFinite(params.dragCoefficient) ? Math.max(0, params.dragCoefficient) : DEFAULT_PHYSICS_PARAMS.dragCoefficient;
+        const massKg = Number.isFinite(params.massKg) ? Math.max(0.01, params.massKg) : DEFAULT_PHYSICS_PARAMS.massKg;
+        const dragAccel = dragCoefficient * horizontalSpeed * horizontalSpeed / massKg;
         const factor = Math.max(0, 1 - dragAccel * dt / horizontalSpeed);
         state.velocity.x *= factor;
         state.velocity.z *= factor;
