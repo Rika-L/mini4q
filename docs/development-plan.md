@@ -1,4 +1,7 @@
-﻿- [x] S1196. 可视几何跳过不可转换坐标：visual-geometry 直接用 Number() 转换坐标，Symbol/抛错 valueOf 的数据中断场景构建；安全转换失败按非有限跳过，补 1 项测试、render3d 与 sim3d 505 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1199. 极端碰撞三角面避免遍历无限网格：CollisionWorld.addTriangle 对极端有限 min/max 枚举空间哈希单元导致无界迭代 RangeError；超大跨度三角面跳过网格单列 oversized 列表并保留查询，补 2 项测试、render3d 与 sim3d 506 项测试（5 跳过）及 tsc 通过。
+- [x] S1198. 车道插值容忍极端有限边线：splitLaneSurfaces 的 lerpSample 用右+差*ratio，极大正负边线相减溢出 Infinity 产生非有限车道；改用加权求和并加有限守卫，补 1 项测试、core 与 state 2436 项测试及 tsc 通过。
+- [x] S1197. 统一毫米文案取整逻辑：抽出 clampedRoundedNumber 统一闭合状态/选区统计/高度剖面三处有限检查+钳制+取整，行为不变，补 3 项测试、components 318 项测试及 tsc 通过。
+- [x] S1196. 可视几何跳过不可转换坐标：visual-geometry 直接用 Number() 转换坐标，Symbol/抛错 valueOf 的数据中断场景构建；安全转换失败按非有限跳过，补 1 项测试、render3d 与 sim3d 505 项测试（5 跳过）及 tsc 通过。
 - [x] S1195. 选区重建忽略非法下标：selectionFromIndices 把 NaN/小数/负数/Infinity 当有效下标写进 anchor/head 破坏高亮；过滤非负整数，全非法回退 0，补 1 项测试、core 与 state 2435 项测试及 tsc 通过。
 - [x] S1194. 导出图注区分负模块数：负模块计数被显示成 0 个模块让损坏统计看似空赛道；负有限计数显示 — 个模块，非数值/无穷仍回退 0，补 1 项测试、components 316 项测试及 tsc 通过。
 - [x] S1193. 文本缓存拒绝无效容量：cachedByText 容量为 0/负数/NaN 时仍写入缓存导致无法淘汰或无界增长；无效容量跳过缓存直接创建，补 1 项测试、render3d 与 sim3d 504 项测试（5 跳过）及 tsc 通过。
