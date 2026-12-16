@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1219. 赛道导入校验文件大小：importTrackFile 只判 size>5MB，size 为 NaN/Infinity/缺失时比较为 false 绕过上限；导入前要求 size 为有限数字否则按过大拒绝，补回归。components 334 项测试及 tsc 通过。
+- [x] S1219. 批量旋转钳制极端坐标：rotatePieces 直接写旋转坐标，极端有限坐标相乘相加溢出 Infinity；用 finiteRotationCoordinate 与 addFiniteCoordinate 钳制旋转偏移和轴心累加，补回归。core 与 state 2452 项测试及 tsc 通过。
+- [x] S1219. 出生面选择容忍损坏属性读取：startPoseForLane 直读出出生面 type/points/laneIndex/moduleId/顶点，损坏 getter 抛错中断整个选择；安全读取属性，异常按缺失跳过坏面回退合法候选，补回归。render3d 与 sim3d 535 项测试（5 跳过）及 tsc 通过。
 - [x] S1218. 分享能力探测容忍属性异常：canShareFiles 只捕获 canShare() 调用异常，读取 share/canShare 属性本身抛错仍中断保存；整个能力探测纳入 try/catch 异常退化不可用走下载兜底，补回归。components 333 项测试及 tsc 通过。
 - [x] S1218. 选区端点统一四舍五入钳制：extraSelectedUids 用 floor 钳制小数端点，而 store 的 selectedIndices 用 round，导致高亮与编辑集合错位；复用 clampPieceIndex 统一规则，补回归。core 与 state 2451 项测试及 tsc 通过。
 - [x] S1218. 固定视角容忍损坏实体读取：drawFixedView 直读面/标注 color/pieceUid/type/anchor/text，损坏 getter 抛错中断预览；安全读取属性，异常按缺失处理跳过坏实体，补回归。render3d 与 sim3d 531 项测试（5 跳过）及 tsc 通过。
