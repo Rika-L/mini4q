@@ -38,6 +38,27 @@ function projectOnSegment(p: Point, a: Point, b: Point, out: { x: number; y: num
   const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq));
   out.x = a.x + dx * t;
   out.y = a.y + dy * t;
+  if (Number.isFinite(out.x) && Number.isFinite(out.y)) return;
+  // 端点坐标虽有限，极大正负值相减/平方会让差值与投影溢出成 NaN；
+  // 在归一化坐标系里重算投影，避免 NaN 进入 Math.min 污染整条折线的距离判定。
+  const scale = Math.max(
+    Math.abs(a.x), Math.abs(a.y), Math.abs(b.x), Math.abs(b.y),
+    Math.abs(p.x), Math.abs(p.y), 1,
+  );
+  const ax = a.x / scale;
+  const ay = a.y / scale;
+  const bx = b.x / scale;
+  const by = b.y / scale;
+  const px = p.x / scale;
+  const py = p.y / scale;
+  const ndx = bx - ax;
+  const ndy = by - ay;
+  const nLengthSq = ndx * ndx + ndy * ndy;
+  const nt = nLengthSq === 0
+    ? 0
+    : Math.max(0, Math.min(1, ((px - ax) * ndx + (py - ay) * ndy) / nLengthSq));
+  out.x = (ax + ndx * nt) * scale;
+  out.y = (ay + ndy * nt) * scale;
 }
 
 export function distanceToSegment(p: Point, a: Point, b: Point): number {

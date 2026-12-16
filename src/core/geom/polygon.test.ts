@@ -185,6 +185,18 @@ describe("withinPolylineDistance", () => {
     expect(distanceToPolyline({ x: 5, y: 2 }, partlyBroken)).toBe(2);
   });
 
+  it("extreme finite segments do not poison polyline distance with NaN", () => {
+    const max = Number.MAX_VALUE;
+    const a: Point = { x: -max, y: 0 };
+    const b: Point = { x: max, y: 0 };
+    const p: Point = { x: 0, y: 1 };
+    expect(Number.isFinite(distanceToSegment(p, a, b))).toBe(true);
+
+    const polyline = [a, b, { x: max, y: 10 }];
+    expect(Number.isFinite(distanceToPolyline(p, polyline))).toBe(true);
+    expect(withinPolylineDistance(p, polyline, 5)).toBe(true);
+  });
+
   it("折线含非有限坐标时返回 false 而不污染距离判定", () => {
     const broken: Point[] = [
       { x: 0, y: 0 },
