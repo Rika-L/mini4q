@@ -66,6 +66,13 @@ describe("speedHistoryCsv", () => {
     expect(escapeCsvCell("\u200B普通文本")).toBe("\u200B普通文本");
   });
 
+  it("前导控制字符后的公式也被中和，避免表格软件忽略控制字符后执行公式", () => {
+    for (const prefix of ["\u0000", "\u0001", "\u001F", "\u0085"]) {
+      const value = `${prefix}=SUM(1+1)`;
+      expect(escapeCsvCell(value)).toBe(`'${value}`);
+    }
+  });
+
   it("事件类型中的逗号不会破坏导出的列结构", () => {
     const csv = speedHistoryCsv([5], [{ index: 0, type: "wall,landing" as never }]);
     expect(csv.split("\r\n")[1]).toBe('0,5.00,"wall,landing"');
