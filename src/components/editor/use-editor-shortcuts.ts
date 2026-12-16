@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { normalizeGridStep } from "@/core/model/grid";
 import { TURN_STEP } from "@/core/model/types";
 import { TURN_MODES, turnModeOf, useEditorStore } from "@/state/editor-store";
 import { modalPresenceSelector } from "./modal-presence";
@@ -248,7 +249,7 @@ export function useEditorShortcuts({ onSave, onToggleHelp, onCommandPalette, onC
         return;
       }
       if (store.selectedUid && store.viewMode === "2d" && event.key.startsWith("Arrow")) {
-        const step = event.shiftKey ? (store.gridStep ?? 10) : 1;
+        const step = event.shiftKey ? normalizeGridStep(store.gridStep) : 1;
         const delta: Record<string, [number, number]> = {
           ArrowLeft: [-step, 0],
           ArrowRight: [step, 0],
