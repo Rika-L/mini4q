@@ -59,7 +59,7 @@ function sanitizeFree(pose: FreePose | undefined): FreePose | undefined {
  * 模块身份只能由编辑流程分配；损坏的状态或导入补丁里即使带了 uid 也不能改写它，
  * 否则选择、撤销与赛道校验都会错位。这里去掉自带的 uid，其余字段原样保留。
  */
-function sanitizePatch(patch: PiecePatch): PiecePatch {
+export function sanitizePiecePatch(patch: PiecePatch): PiecePatch {
   const clean: PiecePatch = {};
   for (const key in patch) {
     if (key === "uid" || !Object.prototype.hasOwnProperty.call(patch, key)) continue;
@@ -93,7 +93,7 @@ function freePoseEqual(a: FreePose | undefined, b: FreePose | undefined): boolea
 export function mergePiecePatches(patches: Iterable<PiecePatch>): PiecePatch {
   const merged: PiecePatch = {};
   for (const patch of patches) {
-    Object.assign(merged, sanitizePatch(patch));
+    Object.assign(merged, sanitizePiecePatch(patch));
   }
   return merged;
 }
@@ -210,7 +210,7 @@ export function updatePiece(
 ): Track {
   const piece = findPiece(track, uid);
   if (!piece) return track;
-  const safePatch = sanitizePatch(patch);
+  const safePatch = sanitizePiecePatch(patch);
   if (!patchChangesPiece(safePatch, piece)) return track;
   const pieces = mapPiece(track, uid, (target) => ({ ...target, ...safePatch }));
   return pieces ? commit(track, pieces, context.now) : track;

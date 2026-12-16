@@ -3,12 +3,41 @@ import { createPiece, createTrack } from "./model/factory";
 import type { Piece } from "./model/types";
 import { trackSchema } from "./model/schema";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, duplicatePieces, findPiece, insertPiece, mergePiecePatches, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
+import { clearTrack, duplicatePieces, findPiece, insertPiece, mergePiecePatches, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, sanitizePiecePatch, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
 
 describe("mergePiecePatches", () => {
+  it("sanitizePiecePatch 丢弃会污染编辑状态的非法字段", () => {
+    expect(sanitizePiecePatch({
+      uid: "caller-uid",
+      turn: Number.NaN,
+      defId: "",
+      flip: 1,
+      reverse: "yes",
+      autoTurn: null,
+      free: { x: 1, y: Number.POSITIVE_INFINITY, heading: 0 },
+    } as never)).toEqual({});
+
+    expect(sanitizePiecePatch({
+      uid: "caller-uid",
+      turn: 15,
+      defId: "corner-90",
+      flip: true,
+      reverse: false,
+      autoTurn: true,
+      free: { x: 1, y: 2, heading: 30 },
+    } as never)).toEqual({
+      turn: 15,
+      defId: "corner-90",
+      flip: true,
+      reverse: false,
+      autoTurn: true,
+      free: { x: 1, y: 2, heading: 30 },
+    });
+  });
+
   it("merges sanitized patches in order and keeps the last valid value", () => {
     expect(mergePiecePatches([
       { turn: 10, uid: "ignored", flip: false } as never,
