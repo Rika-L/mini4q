@@ -221,7 +221,9 @@ export function stripUtf8Bom(text: string): string {
 
 /** 从 JSON 文件导入，格式不正确时抛出错误 */
 export async function importTrackFile(file: File): Promise<Track> {
-  if (file.size > MAX_IMPORT_BYTES) throw new Error("文件过大，请选择赛道 JSON 文件（小于 5 MB）");
+  if (typeof file?.size !== "number" || !Number.isFinite(file.size) || file.size > MAX_IMPORT_BYTES) {
+    throw new Error("文件过大，请选择赛道 JSON 文件（小于 5 MB）");
+  }
   let text: string;
   try {
     text = await file.text();

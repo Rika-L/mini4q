@@ -119,6 +119,15 @@ describe("hasDraftChanges", () => {
 });
 
 describe("importTrackFile", () => {
+  it("文件大小非有限时拒绝导入，不绕过 5 MB 上限", async () => {
+    const read = vi.fn(() => Promise.resolve("{}"));
+    for (const size of [Number.NaN, Number.POSITIVE_INFINITY, undefined, null]) {
+      const badFile = { size, text: read } as unknown as File;
+      await expect(importTrackFile(badFile)).rejects.toThrow("文件过大");
+    }
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it("文本读取失败时抛出可读错误，而非泄漏原始异常", async () => {
     const badFile = { size: 10, text: () => Promise.reject(new DOMException("read failed")) } as unknown as File;
     await expect(importTrackFile(badFile)).rejects.toThrow("文件读取失败，请重试");
