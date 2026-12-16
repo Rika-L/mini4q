@@ -117,10 +117,16 @@ function selectNth(values: number[], length: number, k: number): number {
 
 /** 统计滑窗的均值与 P95；times 长度即有效窗口，sortScratch 按需要增长。 */
 function summarize(times: ArrayLike<number>, length: number, start = 0) {
+  const summary = summarizeWindow(times, length, start);
+  summaryScratch.avg = summary.avg;
+  summaryScratch.p95 = summary.p95;
+  return summaryScratch;
+}
+
+/** 统计窗口的平均值与 P95；返回独立结果，不修改输入，也不复用调用方持有的对象。 */
+export function summarizeWindow(times: ArrayLike<number>, length: number, start = 0): { avg: number; p95: number } {
   if (length === 0) {
-    summaryScratch.avg = 0;
-    summaryScratch.p95 = 0;
-    return summaryScratch;
+    return { avg: 0, p95: 0 };
   }
   // 增量均值：直接累加在极大有限值（异常计时/时钟跳变）下会溢出成 Infinity，
   // 让均值与 fps 失真。采样值均为非负，差值不会溢出。
@@ -134,9 +140,8 @@ function summarize(times: ArrayLike<number>, length: number, start = 0) {
     avg += (value - avg) / (index + 1);
     sortScratch[index] = value;
   }
-  summaryScratch.avg = avg;
-  summaryScratch.p95 = selectNth(sortScratch, length, Math.min(length - 1, Math.floor(length * 0.95)));
-  return summaryScratch;
+  const p95 = selectNth(sortScratch, length, Math.min(length - 1, Math.floor(length * 0.95)));
+  return { avg, p95 };
 }
 
 export const usePerfStore = create<PerfState>((set) => ({

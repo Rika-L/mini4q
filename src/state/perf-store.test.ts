@@ -1,8 +1,23 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { measurePrepare, recentWindowStart, recordDraw, reportFrameIntervals, usePerfStore } from "./perf-store";
+import { measurePrepare, recentWindowStart, recordDraw, reportFrameIntervals, summarizeWindow, usePerfStore } from "./perf-store";
 
 describe("绘制耗时滑窗", () => {
   beforeEach(() => usePerfStore.getState().reset());
+
+  it("summarizeWindow returns an independent summary without mutating the source", () => {
+    const values = [10, 30, 20, 50, 40];
+    const source = [...values];
+    const summary = summarizeWindow(values, values.length);
+
+    expect(summary).toEqual({ avg: 30, p95: 50 });
+    expect(values).toEqual(source);
+    expect(summarizeWindow([], 0)).toEqual({ avg: 0, p95: 0 });
+  });
+
+  it("summarizeWindow follows the ring-buffer start offset", () => {
+    const ring = [50, 40, 10, 20, 30];
+    expect(summarizeWindow(ring, 3, 2)).toEqual({ avg: 20, p95: 30 });
+  });
 
   it("重复设置同一视图和渲染器不触发状态变化", () => {
     const before = usePerfStore.getState();
