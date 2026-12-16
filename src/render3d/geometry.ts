@@ -277,9 +277,12 @@ function hasFinitePieceSamples(samples: PieceSamples): boolean {
 /** 横坡 roll 取值有限；同一角度的弧度换算在整条赛道构建中复用。 */
 const rollSinCache = new Map<number, number>();
 function rollSin(roll: number): number {
+  if (!Number.isFinite(roll)) return 0;
+  const radians = (roll * Math.PI) / 180;
+  if (!Number.isFinite(radians)) return 0;
   let value = rollSinCache.get(roll);
   if (value === undefined) {
-    value = Math.sin((roll * Math.PI) / 180);
+    value = Math.sin(radians);
     if (rollSinCache.size < 512) rollSinCache.set(roll, value);
   }
   return value;
