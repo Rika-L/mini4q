@@ -181,6 +181,19 @@ describe("重叠检测", () => {
     expect(found).not.toContain("clearance");
   });
 
+  it("缓存布局的轨宽损坏时仍按默认宽度报告净空警告", () => {
+    const { track, lookup } = overpass(40);
+    const layout = buildLayout(track, lookup);
+    for (const width of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const damaged: TrackLayout = { ...layout, trackWidth: width };
+      const issues = validateLayout(damaged);
+      expect(issues).toContainEqual(
+        expect.objectContaining({ code: "clearance", level: "warning", pieceIndex: 0, otherIndex: 2 }),
+      );
+      expect(issues.every((issue) => !/NaN|Infinity/.test(issue.message))).toBe(true);
+    }
+  });
+
   it("相邻模块共用边界不算重叠", () => {
     expect(codes(withPieces("start", "straight-full", "corner-90", "straight-full"))).not.toContain("overlap");
   });
