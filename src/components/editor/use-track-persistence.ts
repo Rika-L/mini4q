@@ -74,6 +74,8 @@ export function hasDraftChanges(draft: Track, current: Track): boolean {
   // 草稿来自本地数据库/外部导入；模块容器损坏时没有可安全恢复的编辑，按无变化处理，
   // 避免读取 length/some 时抛错让整个恢复流程静默中断。
   if (!draft || !Array.isArray(draft.pieces)) return false;
+  // 当前赛道同样可能损坏；此时草稿与之对比必然不同，视为可恢复，避免读取 length 抛错。
+  if (!current || !Array.isArray(current.pieces)) return true;
   if (draft.pieces.length === 0 && draft.name === current.name && draft.id === current.id) return false;
   return draft.id !== current.id
     || draft.name !== current.name

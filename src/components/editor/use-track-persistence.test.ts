@@ -107,6 +107,15 @@ describe("hasDraftChanges", () => {
       expect(hasDraftChanges(draft, withCurrent)).toBe(true);
     }
   });
+
+  it("当前赛道的模块容器损坏时不抛错，草稿仍被视为可恢复", () => {
+    const draft = { ...current, pieces: [{ uid: "u1", defId: "start", turn: 0, flip: false }] };
+    for (const pieces of [null, undefined, 42, { length: 1 }]) {
+      const broken = { ...current, pieces } as never;
+      expect(() => hasDraftChanges(draft, broken)).not.toThrow();
+      expect(hasDraftChanges(draft, broken)).toBe(true);
+    }
+  });
 });
 
 describe("importTrackFile", () => {
