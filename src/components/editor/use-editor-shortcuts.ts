@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
+import { normalizeGridStep } from "@/core/model/grid";
 import { TURN_STEP } from "@/core/model/types";
 import { TURN_MODES, turnModeOf, useEditorStore } from "@/state/editor-store";
+import { modalPresenceSelector } from "./modal-presence";
 
 /**
  * 编辑器的键盘快捷键：
@@ -39,9 +41,7 @@ export function useEditorShortcuts({ onSave, onToggleHelp, onCommandPalette, onC
       const target = event.target as HTMLElement | null;
       const inTextField = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       // 模态对话框与右键菜单打开时，不响应赛道编辑快捷键
-      const inModal = !!document.querySelector(
-        '[role="dialog"][data-open], [role="alertdialog"][data-open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"]',
-      );
+      const inModal = !!document.querySelector(modalPresenceSelector());
 
       const store = useEditorStore.getState();
       const key = event.key.toLowerCase();
@@ -249,7 +249,7 @@ export function useEditorShortcuts({ onSave, onToggleHelp, onCommandPalette, onC
         return;
       }
       if (store.selectedUid && store.viewMode === "2d" && event.key.startsWith("Arrow")) {
-        const step = event.shiftKey ? (store.gridStep ?? 10) : 1;
+        const step = event.shiftKey ? normalizeGridStep(store.gridStep) : 1;
         const delta: Record<string, [number, number]> = {
           ArrowLeft: [-step, 0],
           ArrowRight: [step, 0],

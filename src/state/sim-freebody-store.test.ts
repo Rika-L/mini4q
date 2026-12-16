@@ -1,8 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { addEventCounts, emptyEventCounts, EVENT_LIMIT, SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
+import { addEventCounts, appendTrackedEvents, emptyEventCounts, EVENT_LIMIT, SPEED_HISTORY_LIMIT, trackedVehicleEvents, useFreeBodySimStore } from "./sim-freebody-store";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, PHYSICS_PARAM_UI_RANGES } from "@/sim3d/freebody-types";
 
 describe("free body sim store", () => {
+  it("trackedVehicleEvents keeps only valid registered events and preserves order", () => {
+    const wall = { type: "wall", t: 1 } as never;
+    const landing = { type: "landing", t: 2 } as never;
+    const events = [null as never, wall, undefined as never, { type: "unknown", t: 3 } as never, "wall" as never, landing];
+    expect(trackedVehicleEvents(events)).toEqual([wall, landing]);
+  });
+
+  it("appendTrackedEvents keeps the newest events within the shared limit", () => {
+    const current = Array.from({ length: EVENT_LIMIT }, (_, index) => ({ type: "wall", t: index }) as never);
+    const incoming = [{ type: "landing", t: 1000 }, { type: "offtrack", t: 1001 }] as never[];
+    const next = appendTrackedEvents(current, incoming);
+
+    expect(next).toHaveLength(EVENT_LIMIT);
+    expect(next.slice(-2)).toEqual(incoming);
+    expect(current).toHaveLength(EVENT_LIMIT);
+    expect(current.at(-1)).toMatchObject({ t: EVENT_LIMIT - 1 });
+  });
+
+  it("appendTrackedEvents returns only the newest batch when it exceeds the limit", () => {
+    const incoming = Array.from({ length: EVENT_LIMIT + 3 }, (_, index) => ({ type: "wall", t: index }) as never);
+    expect(appendTrackedEvents([], incoming)).toEqual(incoming.slice(-EVENT_LIMIT));
+  });
+
+  it("event-only samples before any speed do not churn the marker array", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const before = store.getState();
+
+    store.getState().pushSpeedSample(Number.NaN, [{ type: "wall", t: 1 } as never]);
+
+    const after = store.getState();
+    expect(after.speedMarkers).toBe(before.speedMarkers);
+    expect(after.events).not.toBe(before.events);
+    expect(after.eventCounts.wall).toBe(before.eventCounts.wall + 1);
+  });
+
   it("事件计数每次返回新对象并忽略未跟踪的事件类型", () => {
     const first = emptyEventCounts();
     const second = emptyEventCounts();

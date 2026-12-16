@@ -60,6 +60,23 @@ describe("几何采样边界", () => {
     expect(sampleCount(Number.NaN)).toBe(8); // Math.ceil(NaN) => NaN, Math.max(8,NaN) => NaN
   });
 
+  it("splitLaneSurfaces 对极大有限边线不产生非有限车道坐标", () => {
+    const point = (x: number, y: number) => ({ x, y, z: 0, roll: 0, heading: 0, t: 0 });
+    const huge = Number.MAX_VALUE;
+    const samples = {
+      centerline: [point(0, 0)],
+      left: [point(huge, huge)],
+      right: [point(-huge, -huge)],
+    };
+    const surfaces = splitLaneSurfaces(samples as never, 59);
+    for (const surface of surfaces) {
+      for (const sample of [...surface.centerline, ...surface.left, ...surface.right, ...surface.outline]) {
+        expect(Number.isFinite(sample.x)).toBe(true);
+        expect(Number.isFinite(sample.y)).toBe(true);
+      }
+    }
+  });
+
   it("pathTurn 对各路径类型", () => {
     expect(pathTurn({ kind: "line", length: 10 })).toBe(0);
     expect(pathTurn({ kind: "arc", radius: 10, angle: 45 })).toBe(45);
@@ -184,6 +201,13 @@ describe("几何采样边界", () => {
       expect(rollAt({ from: invalid, to: 30 }, 0.5)).toBe(0);
       expect(rollDelta({ from: 0, to: invalid })).toBe(0);
     }
+  });
+
+  it("端点有限但差值溢出时横坡按水平处理，不产生非有限值", () => {
+    const roll = { from: -Number.MAX_VALUE, to: Number.MAX_VALUE };
+    expect(Number.isFinite(rollAt(roll, 0.5))).toBe(true);
+    expect(Number.isFinite(rollDelta(roll))).toBe(true);
+    expect(Number.isFinite(rollDelta(roll, true))).toBe(true);
   });
 
   it("横坡容器损坏时按水平处理，不影响采样", () => {

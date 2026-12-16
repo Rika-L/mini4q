@@ -39,7 +39,9 @@ import { PieceDropLayer } from "./piece-drop-layer";
 import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
 import { formatClosureOffset } from "./closure-display";
+import { formatZoomPercent } from "./zoom-display";
 import { ISSUE_FILTERS, cycleIssueFilter } from "./issue-filter";
+import { isLocatableIssue, locatableIssueIndexes, nextIssueIndex } from "./issue-navigation";
 import { formatStatusCentimetersAsMeters, formatStatusInteger, formatStatusMeters } from "./status-bar-format";
 
 /** 3D 场景依赖 WebGL，只在浏览器端加载；与闸门 Canvas 同源，不再使用旧的简化建模 */
@@ -58,7 +60,7 @@ const CanvasTrackScene = dynamic(() => import("@/render3d/canvas-scene").then((m
 export function EditorShell() {
   const capture3dRef = useRef<(() => string | null) | null>(null);
   const track = useEditorStore((state) => state.track);
-  const zoom = useEditorStore((state) => Math.round(state.camera.scale * 100));
+  const zoom = useEditorStore((state) => formatZoomPercent(state.camera.scale));
   const zoomBy = useEditorStore((state) => state.zoomBy);
   const fitToView = useEditorStore((state) => state.fitToView);
   const showGrid = useEditorStore((state) => state.showGrid);
@@ -152,40 +154,22 @@ export function EditorShell() {
     for (let index = 0; index < warnings.length; index++) actionableIssues[errors.length + index] = warnings[index]!;
     return { errors, warnings, actionableIssues };
   }, [issues]);
-  // 只有带有效模块下标的问题才能点击定位；闭环整体问题没有归属模块，不能错误定位到第一块。
-  const focusableIssue = actionableIssues.find((issue) => issue.pieceIndex !== undefined && issue.pieceIndex >= 0);
-  const locatableIssues = () => {
-    // 同一模块可能有多条问题，按模块下标去重后只需定位一次。
-    const seen = new Set<number>();
-    const locatable: typeof actionableIssues = [];
-    for (let issueIndex = 0; issueIndex < actionableIssues.length; issueIndex++) {
-      const issue = actionableIssues[issueIndex]!;
-      if (issueFilter !== "all" && issue.level !== issueFilter) continue;
-      if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) continue;
-      seen.add(issue.pieceIndex);
-      locatable.push(issue);
-    }
-    return locatable;
-  };
+  // 只有非负整数下标可定位；-1 是 focusPiece 的“末块”哨兵，不能分配给整体问题。
+  const focusableIssue = actionableIssues.find(isLocatableIssue);
+  const locatableIssueIndices = () => locatableIssueIndexes(actionableIssues, issueFilter);
   const nextIssue = useCallback(() => {
-    const locatable = locatableIssues();
-    if (locatable.length === 0) return;
-    const current = useEditorStore.getState().selectedUid;
-    const currentIndex = locatable.findIndex((issue) => {
-      const uid = track.pieces[issue.pieceIndex!]?.uid;
-      return uid === current;
-    });
-    const next = locatable[(currentIndex + 1) % locatable.length]!;
-    focusPiece(next.pieceIndex!);
+    const locatable = locatableIssueIndices();
+    const currentUid = useEditorStore.getState().selectedUid;
+    const currentIndex = track.pieces.findIndex((piece) => piece.uid === currentUid);
+    const next = nextIssueIndex(locatable, currentIndex, 1);
+    if (next !== null) focusPiece(next);
   }, [actionableIssues, issueFilter, focusPiece, track.pieces]);
   const navigateIssue = useCallback((direction: -1 | 1) => {
-    const locatable = locatableIssues();
-    if (locatable.length === 0) return;
-    const current = useEditorStore.getState().selectedUid;
-    const currentIndex = locatable.findIndex((issue) => track.pieces[issue.pieceIndex!]?.uid === current);
-    const base = currentIndex < 0 ? (direction > 0 ? -1 : 0) : currentIndex;
-    const next = locatable[(base + direction + locatable.length) % locatable.length]!;
-    focusPiece(next.pieceIndex!);
+    const locatable = locatableIssueIndices();
+    const currentUid = useEditorStore.getState().selectedUid;
+    const currentIndex = track.pieces.findIndex((piece) => piece.uid === currentUid);
+    const next = nextIssueIndex(locatable, currentIndex, direction);
+    if (next !== null) focusPiece(next);
   }, [actionableIssues, issueFilter, focusPiece, track.pieces]);
   useEditorShortcuts({ onSave: handleSaveShortcut, onToggleHelp: toggleShortcuts, onCommandPalette: toggleCommandPalette, onClearTrack: requestClearTrack, onToggleIssues: toggleIssues, onNextIssue: nextIssue, onEscape: handleEscape, onCycleIssueFilter: issuesOpen ? cycleFilter : undefined, onNavigateIssue: issuesOpen ? navigateIssue : undefined });
 
@@ -242,35 +226,13 @@ export function EditorShell() {
             ))}
           </ButtonGroup>
           {is2d && (
-            <ButtonGroup className="max-sm:hidden">
-              <Button size="icon-xs" variant="ghost" aria-label="缩小" title="缩小" onClick={() => zoomBy(1 / 1.25)}>
-                <ZoomOut className="size-3.5" />
-              </Button>
-              <span className="w-10 text-center text-[11px] tabular-nums text-muted-foreground">{zoom}%</span>
-              <Button size="icon-xs" variant="ghost" aria-label="放大" title="放大" onClick={() => zoomBy(1.25)}>
-                <ZoomIn className="size-3.5" />
-              </Button>
-              <Button size="icon-xs" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
-                <Maximize className="size-3.5" />
-              </Button>
-            </ButtonGroup>
+            <ZoomControls zoom={zoom} zoomBy={zoomBy} fitToView={fitToView} className="max-sm:hidden" labelClassName="w-10 text-[11px]" />
           )}
         </div>
 
         <div className="flex items-center gap-1">
           {is2d && (
-            <div className="flex items-center gap-0.5 sm:hidden">
-              <Button size="icon-xs" variant="ghost" aria-label="缩小" title="缩小" onClick={() => zoomBy(1 / 1.25)}>
-                <ZoomOut className="size-3.5" />
-              </Button>
-              <span className="w-9 text-center text-[10px] tabular-nums text-muted-foreground">{zoom}%</span>
-              <Button size="icon-xs" variant="ghost" aria-label="放大" title="放大" onClick={() => zoomBy(1.25)}>
-                <ZoomIn className="size-3.5" />
-              </Button>
-              <Button size="icon-xs" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
-                <Maximize className="size-3.5" />
-              </Button>
-            </div>
+            <ZoomControls zoom={zoom} zoomBy={zoomBy} fitToView={fitToView} className="items-center gap-0.5 sm:hidden" labelClassName="w-9 text-[10px]" />
           )}
           {viewMode === "3d" && (
             <Button size="icon-xs" variant="ghost" aria-label="3D 截图" title="保存当前 3D 画面为 PNG" onClick={capture3d}>
@@ -566,12 +528,12 @@ export function EditorShell() {
               <button
                 key={`${issue.code}-${issue.pieceIndex ?? -1}-${issue.otherIndex ?? -1}-${index}`}
                 type="button"
-                disabled={issue.pieceIndex === undefined}
-                aria-label={`${issue.level === "error" ? "错误" : "警告"}：${issue.message}${issue.pieceIndex === undefined ? "（整体）" : `（第 ${issue.pieceIndex + 1} 块）`}`}
+                disabled={!isLocatableIssue(issue)}
+                aria-label={`${issue.level === "error" ? "错误" : "警告"}：${issue.message}${isLocatableIssue(issue) ? `（第 ${issue.pieceIndex! + 1} 块）` : "（整体）"}`}
                 className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-accent disabled:cursor-default disabled:opacity-60"
                 onClick={() => {
-                  if (issue.pieceIndex === undefined) return;
-                  focusPiece(issue.pieceIndex);
+                  if (!isLocatableIssue(issue)) return;
+                  focusPiece(issue.pieceIndex!);
                   setIssuesOpen(false);
                 }}
               >
@@ -579,7 +541,7 @@ export function EditorShell() {
                   {issue.level === "error" ? "错误" : "警告"}
                 </span>
                 <span className="min-w-0 flex-1">{issue.message}</span>
-                <span className="shrink-0 text-muted-foreground">{issue.pieceIndex === undefined ? "整体" : `第 ${issue.pieceIndex + 1} 块`}</span>
+                <span className="shrink-0 text-muted-foreground">{isLocatableIssue(issue) ? `第 ${issue.pieceIndex! + 1} 块` : "整体"}</span>
               </button>
             ))}
           </div>
@@ -592,5 +554,22 @@ export function EditorShell() {
         {is2d && <span className="shrink-0 text-muted-foreground">步长 <span className="font-medium tabular-nums text-foreground">{gridStep}cm</span></span>}
       </footer>
     </div>
+  );
+}
+
+function ZoomControls({ zoom, zoomBy, fitToView, className, labelClassName }: { zoom: number; zoomBy: (factor: number) => void; fitToView: () => void; className?: string; labelClassName: string }) {
+  return (
+    <ButtonGroup className={className}>
+      <Button size="icon-xs" variant="ghost" aria-label="缩小" title="缩小" onClick={() => zoomBy(1 / 1.25)}>
+        <ZoomOut className="size-3.5" />
+      </Button>
+      <span className={`text-center tabular-nums text-muted-foreground ${labelClassName}`}>{zoom}%</span>
+      <Button size="icon-xs" variant="ghost" aria-label="放大" title="放大" onClick={() => zoomBy(1.25)}>
+        <ZoomIn className="size-3.5" />
+      </Button>
+      <Button size="icon-xs" variant="ghost" aria-label="适应窗口" title="适应窗口" onClick={fitToView}>
+        <Maximize className="size-3.5" />
+      </Button>
+    </ButtonGroup>
   );
 }

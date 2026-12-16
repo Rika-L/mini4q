@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, type ElementRef } from "react";
 import * as THREE from "three";
 import type { KLVisualScene } from "@/jiangmen/types";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
-import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
+import { buildVisualGeometry, type VisualBounds, type VisualMeshBuffer } from "@/render3d/visual-geometry";
+import { finiteMidpoint } from "@/render3d/geometry";
 import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, type RenderPose } from "./vehicle";
 import { CorridorGuide } from "./corridor";
@@ -89,6 +90,26 @@ export function simulationDeltaFor(rawDelta: number, rate: number): number {
   return safeDelta * safeRate;
 }
 
+/** Camera target for the freebody scene; safe for large finite bounds. */
+export function freebodyBoundsCenter(bounds: VisualBounds): [number, number, number] {
+  if (!bounds || !Number.isFinite(bounds.minX)) return [0, 0, 0];
+  return [
+    finiteMidpoint(bounds.minX, bounds.maxX),
+    finiteMidpoint(bounds.minY, bounds.maxY),
+    finiteMidpoint(bounds.minZ, bounds.maxZ),
+  ];
+}
+
+/** Camera span for the freebody scene; avoids Infinity from subtracting extreme finite bounds. */
+export function freebodyBoundsSpan(bounds: VisualBounds): number {
+  if (!bounds || !Number.isFinite(bounds.minX)) return 1;
+  const horizontal = Math.max(
+    bounds.maxX - bounds.minX,
+    bounds.maxZ - bounds.minZ,
+  );
+  return Number.isFinite(horizontal) ? Math.max(1, horizontal) : Number.MAX_VALUE;
+}
+
 const livePose = {
   x: 0, y: 0, z: 0,
   qx: 0, qy: 0, qz: 0, qw: 1,
@@ -114,13 +135,19 @@ export interface StaticMeshMaterialProps {
  * coplanar rails keep their depth bias instead of rendering fully opaque.
  */
 export function staticMeshMaterialProps(buffer: VisualMeshBuffer): StaticMeshMaterialProps {
+  const requestedOpacity = buffer.opacity;
+  const requestedFactor = buffer.polygonOffsetFactor;
+  const requestedUnits = buffer.polygonOffsetUnits;
+  const opacity = Number.isFinite(requestedOpacity) ? Math.max(0, Math.min(1, requestedOpacity!)) : 1;
+  const polygonOffsetFactor = Number.isFinite(requestedFactor) ? requestedFactor! : 0;
+  const polygonOffsetUnits = Number.isFinite(requestedUnits) ? requestedUnits! : 0;
   return {
     transparent: buffer.transparent ?? false,
-    opacity: buffer.opacity ?? 1,
+    opacity,
     depthWrite: buffer.depthWrite ?? true,
-    polygonOffset: (buffer.polygonOffsetFactor ?? 0) !== 0 || (buffer.polygonOffsetUnits ?? 0) !== 0,
-    polygonOffsetFactor: buffer.polygonOffsetFactor ?? 0,
-    polygonOffsetUnits: buffer.polygonOffsetUnits ?? 0,
+    polygonOffset: polygonOffsetFactor !== 0 || polygonOffsetUnits !== 0,
+    polygonOffsetFactor,
+    polygonOffsetUnits,
   };
 }
 function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
@@ -522,15 +549,8 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
 function SceneContents({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; resetKey: number; lane: number; startUid?: string }) {
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
   const controls = useRef<ControlsRef>(null);
-  const center = useMemo<[number, number, number]>(() => {
-    const bounds = geometry.bounds;
-    if (!Number.isFinite(bounds.minX)) return [0, 0, 0];
-    return [(bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2, (bounds.minZ + bounds.maxZ) / 2];
-  }, [geometry.bounds]);
-  const span = useMemo(() => {
-    const bounds = geometry.bounds;
-    return Math.max(1, bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
-  }, [geometry.bounds]);
+  const center = useMemo<[number, number, number]>(() => freebodyBoundsCenter(geometry.bounds), [geometry.bounds]);
+  const span = useMemo(() => freebodyBoundsSpan(geometry.bounds), [geometry.bounds]);
 
   return (
     <>

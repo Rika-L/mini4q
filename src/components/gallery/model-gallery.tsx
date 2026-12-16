@@ -7,6 +7,7 @@ import type { PieceDef } from "@/core/model/types";
 import { withBasePath } from "@/lib/base-path";
 import { categoryLabel, heightRollLabel, lengthLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
 import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex, reconcileGalleryFilter, type GalleryFilter } from "./gallery-filter";
+import { galleryResultAnnouncement } from "./gallery-result-announcement";
 import { PieceJiangmenCanvas } from "./piece-jiangmen-canvas";
 import { PiecePreview } from "./piece-preview";
 import { PieceVisualThumbnail } from "./piece-visual-thumbnail";
@@ -70,6 +71,9 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
 
       <p className="mb-3 text-xs text-muted-foreground">
         显示 {shown.length} / {defs.length} 个零件 · 点击卡片查看放大模型与参数
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {galleryResultAnnouncement(shown.length, defs.length)}
       </p>
 
       {shown.length === 0 ? (

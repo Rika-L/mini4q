@@ -1,14 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "../catalog";
 import { createPiece, createTrack } from "../model/factory";
-import { buildLayout, TRACK_WIDTH } from "./layout";
+import { buildLayout, computeTrackStats, TRACK_WIDTH } from "./layout";
 
 describe("布局统计非法长度", () => {
+  it("computeTrackStats 可从已有布局复算统计并保留有限值", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start")] };
+    const layout = buildLayout(track);
+
+    expect(computeTrackStats(track, layout.pieces, TRACK_WIDTH[5])).toEqual(layout.stats);
+  });
+
   it("跳过非有限圈长与中心线长度，统计仍为有限值", () => {
     const track = { ...createTrack(), pieces: [createPiece("start")] };
     const def = getPieceDef("start")!;
     const badDef = { ...def, lapLength: Number.NaN, length: Number.POSITIVE_INFINITY };
     const layout = buildLayout(track, (id) => (id === "start" ? badDef : getPieceDef(id)));
+    expect(Number.isFinite(layout.stats.totalLength)).toBe(true);
+    expect(Number.isFinite(layout.stats.centerlineLength)).toBe(true);
+  });
+
+  it("极大有限长度累加后统计仍为有限值", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("start-120")] };
+    const huge = Number.MAX_VALUE / 2;
+    const hugeDef = { ...getPieceDef("start")!, lapLength: huge, length: huge };
+    const layout = buildLayout(track, (id) => (id === "start" ? hugeDef : getPieceDef(id)));
     expect(Number.isFinite(layout.stats.totalLength)).toBe(true);
     expect(Number.isFinite(layout.stats.centerlineLength)).toBe(true);
   });

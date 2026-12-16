@@ -10,5 +10,7 @@ export function needsDiscardConfirmation(dirty: boolean, pieceCount: number, sam
   // 载入当前已打开的赛道是空操作（调用方会直接关闭抽屉，不清空撤销历史/选区），
   // 不会丢弃任何编辑，因此无需打断用户确认。
   if (sameTrack) return false;
+  // 模块计数可能来自损坏的赛道容器；未知或负数数量不能当作空赛道，避免载入/新建静默丢弃未保存编辑。
+  if (!Number.isFinite(pieceCount) || pieceCount < 0) return dirty;
   return dirty && pieceCount > 0;
 }

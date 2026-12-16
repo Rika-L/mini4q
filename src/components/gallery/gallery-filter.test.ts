@@ -76,6 +76,17 @@ describe("gallery filter", () => {
     expect(counts.all).toBe(0);
   });
 
+  it("unknown categories are not displayed in the all gallery filter", () => {
+    const valid = defs.find((def) => def.category === "straight")!;
+    const broken = { ...valid, id: "broken", category: "constructor" } as never;
+    const localIndex = new Map([
+      [valid.id, valid.id],
+      ["broken", "broken"],
+    ]);
+    const shown = filterGalleryDefs([valid, broken], "all", "", localIndex);
+    expect(shown.map((def) => def.id)).toEqual([valid.id]);
+  });
+
   it("非字符串搜索索引被忽略，不中断图鉴筛选与计数", () => {
     const subset = defs.slice(0, 2);
     const damaged = new Map<string, string>([
@@ -105,6 +116,17 @@ describe("gallery filter", () => {
       expect(() => countGalleryFilters(defs, bad as never, index)).not.toThrow();
       expect(filterGalleryDefs(defs, "all", bad as never, index)).toEqual(defs);
       expect(countGalleryFilters(defs, bad as never, index).all).toBe(defs.length);
+    }
+  });
+
+  it("损坏的零件目录容器按空列表处理，不中断图鉴搜索与计数", () => {
+    for (const bad of [null, undefined, 42, "catalog"]) {
+      expect(() => gallerySearchIndex(bad as never)).not.toThrow();
+      expect(() => filterGalleryDefs(bad as never, "all", "", index)).not.toThrow();
+      expect(() => countGalleryFilters(bad as never, "", index)).not.toThrow();
+      expect(gallerySearchIndex(bad as never)).toEqual(new Map());
+      expect(filterGalleryDefs(bad as never, "all", "", index)).toEqual([]);
+      expect(countGalleryFilters(bad as never, "", index).all).toBe(0);
     }
   });
 });

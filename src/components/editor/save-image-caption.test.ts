@@ -17,12 +17,18 @@ describe("imageCaption", () => {
   });
 
   it("非法模块数回退为 0", () => {
-    for (const count of [Number.NaN, Number.POSITIVE_INFINITY, -3]) {
+    for (const count of [Number.NaN, Number.POSITIVE_INFINITY]) {
       const caption = imageCaption("赛道", { ...stats, pieceCount: count });
       expect(caption).not.toContain("NaN");
       expect(caption).toContain("0 个模块");
     }
     expect(imageCaption("赛道", { ...stats, pieceCount: 2.7 })).toContain("3 个模块");
+  });
+
+  it("负模块数按未知值处理，为导出图注显示占位符", () => {
+    const caption = imageCaption("赛道", { ...stats, pieceCount: -3 });
+    expect(caption).toContain("— 个模块");
+    expect(caption).not.toContain("-3 个模块");
   });
 
   it("负长度与负占地回退为 0，不出现负的统计值", () => {

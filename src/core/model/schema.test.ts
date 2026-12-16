@@ -14,6 +14,20 @@ describe("赛道数据校验", () => {
     const track = { ...base, pieces: [base.pieces[0]!, createPiece("straight-full")] };
     expect(trackSchema.safeParse(track).success).toBe(true);
   });
+
+  it("拒绝自由位姿中的非有限坐标与朝向", () => {
+    const base = createTrack({ startDefId: "start" });
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const source = createPiece("straight-full");
+      for (const free of [
+        { x: bad, y: 0, heading: 0 },
+        { x: 0, y: bad, heading: 0 },
+        { x: 0, y: 0, heading: bad },
+      ]) {
+        expect(trackSchema.safeParse({ ...base, pieces: [{ ...source, free }] }).success).toBe(false);
+      }
+    }
+  });
 });
 
 describe("控制字符校验", () => {

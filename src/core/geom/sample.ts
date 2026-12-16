@@ -469,7 +469,9 @@ export function rollAt(roll: RollSpec | undefined, t: number, reverse = false): 
   // 渐变横坡的端点若被导入数据污染为 NaN/Infinity，插值会把整条赛道的横坡带成非法值；
   // 无法可靠的插值时按水平路面处理。
   const u = reverse ? 1 - t : t;
-  return roll.from + (roll.to - roll.from) * u;
+  const value = roll.from + (roll.to - roll.from) * u;
+  // 端点虽有限，极大正负值相减仍可能溢出；与非法端点一致按水平路面处理。
+  return Number.isFinite(value) ? value : 0;
 }
 
 /** 渐变横坡在出口处累计的翻滚角；固定横坡不累计 */
@@ -477,7 +479,9 @@ export function rollDelta(roll: RollSpec | undefined, reverse = false): number {
   // 固定横坡不累计；数值是否有限对累计量无影响，非法值一律按 0 处理。
   if (typeof roll === "number" || roll === undefined || roll === null) return 0;
   if (typeof roll !== "object" || !Number.isFinite(roll.from) || !Number.isFinite(roll.to)) return 0;
-  return reverse ? roll.from - roll.to : roll.to - roll.from;
+  const delta = reverse ? roll.from - roll.to : roll.to - roll.from;
+  // 极大有限端点相减也可能溢出；累计量非有限时按 0 处理，避免污染出口姿态。
+  return Number.isFinite(delta) ? delta : 0;
 }
 
 /** 模块出口相对入口的高度变化（毫米） */
@@ -634,14 +638,20 @@ function toPoint(s: Sample): Point {
 export const LANE_GAP_CM = 0.5;
 
 function lerpSample(right: Sample, left: Sample, ratio: number, lateralOffsetCm: number): Sample {
-  const roll = right.roll + (left.roll - right.roll) * ratio;
+  // 加权求和形式的插值：right + (left-right)*ratio 在极大正负端点相减时会溢出，
+  // 拆成两项各自缩放后相加可保住有限结果；极端同向值相加仍溢出时回退到 0。
+  const safeLerp = (from: number, to: number) => {
+    const value = from * (1 - ratio) + to * ratio;
+    return Number.isFinite(value) ? value : 0;
+  };
+  const roll = safeLerp(right.roll, left.roll);
   return {
-    x: right.x + (left.x - right.x) * ratio,
-    y: right.y + (left.y - right.y) * ratio,
-    z: right.z + (left.z - right.z) * ratio,
+    x: safeLerp(right.x, left.x),
+    y: safeLerp(right.y, left.y),
+    z: safeLerp(right.z, left.z),
     roll,
-    heading: right.heading + (left.heading - right.heading) * ratio,
-    t: right.t + (left.t - right.t) * ratio,
+    heading: safeLerp(right.heading, left.heading),
+    t: safeLerp(right.t, left.t),
     // 记录车道中心在整块赛道里的横向位置，横坡高差由渲染器按真实比例换算
     lateralOffsetCm,
   };

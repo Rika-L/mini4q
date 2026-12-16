@@ -5,7 +5,8 @@ import { Line, OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, type ElementRef } from "react";
 import * as THREE from "three";
 import type { TrackLayout } from "@/core/geom";
-import { buildTrackFaces, buildTrackMesh, HEIGHT_SCALE, ROAD_THICKNESS, type FaceBounds, type FaceLabel, type MeshBuffers, type MeshColorMode } from "./geometry";
+import { buildTrackFaces, buildTrackMesh, finiteMidpoint, HEIGHT_SCALE, ROAD_THICKNESS, type FaceBounds, type FaceLabel, type MeshBuffers, type MeshColorMode } from "./geometry";
+import { cachedByText } from "./visual-scene";
 
 /** 仅当所有选中模块都不是拱形时才覆盖为蓝色；多选中的拱形模块要保留自身柔和配色。 */
 export function shouldFlattenSelectionColor(
@@ -43,32 +44,39 @@ type Vec3 = [number, number, number];
 
 /** 包围盒中心（地台与相机的注视点） */
 export function boundsCenter(bounds: FaceBounds): Vec3 {
-  return [(bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2];
+  return [finiteMidpoint(bounds.minX, bounds.maxX), 0, finiteMidpoint(bounds.minZ, bounds.maxZ)];
 }
 
 /** 根据赛道占地计算相机初始位置：整条赛道完整进入画面 */
 export function initialCamera(bounds: FaceBounds, target: Vec3, archHeading?: number): Vec3 {
-  const width = Math.max(1.2, bounds.maxX - bounds.minX);
-  const depth = Math.max(1.2, bounds.maxZ - bounds.minZ);
+  const cameraLimit = Number.MAX_VALUE / 8;
+  const rawWidth = bounds.maxX - bounds.minX;
+  const rawDepth = bounds.maxZ - bounds.minZ;
+  const width = Number.isFinite(rawWidth) ? Math.max(1.2, Math.min(rawWidth, cameraLimit)) : cameraLimit;
+  const depth = Number.isFinite(rawDepth) ? Math.max(1.2, Math.min(rawDepth, cameraLimit)) : cameraLimit;
   // 高度也计入取景半径：高坡/拱桥的顶点原本落在 45° FOV 之外。
   // 水平占地仍决定主要距离；额外抬高相机后，沿同一视线后退相同高度，
   // 保证垂直取景不会随赛道变高而收紧。
-  const height = Math.max(0, bounds.maxY);
+  const height = Number.isFinite(bounds.maxY) ? Math.max(0, Math.min(bounds.maxY, cameraLimit)) : 0;
   const distance = (Math.hypot(width, depth, height) / 2 / Math.tan((45 * Math.PI) / 360)) * 1.2 + height;
   const [cx, cy, cz] = target;
+  const finiteCoordinate = (base: number, delta: number): number => {
+    const value = base + delta;
+    return Number.isFinite(value) ? value : delta >= 0 ? Number.MAX_VALUE : -Number.MAX_VALUE;
+  };
   if (archHeading !== undefined) {
     // 圆拱朝向两个端口所在的一面。从拱脚外侧取景，能同时看见拱面和后方贴地车道。
     const angle = (archHeading * Math.PI) / 180 + Math.PI / 8;
     return [
-      cx - Math.cos(angle) * Math.cos(PITCH) * distance,
-      cy + Math.sin(PITCH) * distance,
-      cz + Math.sin(angle) * Math.cos(PITCH) * distance,
+      finiteCoordinate(cx, -Math.cos(angle) * Math.cos(PITCH) * distance),
+      finiteCoordinate(cy, Math.sin(PITCH) * distance),
+      finiteCoordinate(cz, Math.sin(angle) * Math.cos(PITCH) * distance),
     ];
   }
   return [
-    cx + Math.sin(YAW) * Math.cos(PITCH) * distance,
-    Math.sin(PITCH) * distance + bounds.maxY * 0.5,
-    cz + Math.cos(YAW) * Math.cos(PITCH) * distance,
+    finiteCoordinate(cx, Math.sin(YAW) * Math.cos(PITCH) * distance),
+    finiteCoordinate(0, Math.sin(PITCH) * distance + height * 0.5),
+    finiteCoordinate(cz, Math.cos(YAW) * Math.cos(PITCH) * distance),
   ];
 }
 
@@ -135,12 +143,7 @@ interface LabelTexture {
 const labelTextureCache = new Map<string, LabelTexture>();
 
 function labelTexture(text: string): LabelTexture {
-  let image = labelTextureCache.get(text);
-  if (!image) {
-    image = createLabelTexture(text);
-    labelTextureCache.set(text, image);
-  }
-  return image;
+  return cachedByText(labelTextureCache, text, () => createLabelTexture(text));
 }
 
 /** 世界单位 / 标签像素；文字仍保持清晰，但不会随相机距离改变大小 */

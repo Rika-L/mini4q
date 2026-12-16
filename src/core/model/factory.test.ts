@@ -17,6 +17,15 @@ describe("赛道数据校验", () => {
     expect(track.pieces[0].defId).toBe("start");
   });
 
+  it("损坏的起点定义回退到空画布，不抛 ZodError", () => {
+    for (const startDefId of [null, undefined, 42, "", {}, []] as unknown as string[]) {
+      expect(() => createTrack({ startDefId })).not.toThrow();
+      const track = createTrack({ startDefId });
+      expect(track.pieces).toEqual([]);
+      expect(trackSchema.safeParse(track).success).toBe(true);
+    }
+  });
+
   it("空画布赛道合法", () => {
     const track = createTrack();
     expect(trackSchema.safeParse({ ...track, pieces: [] }).success).toBe(true);
@@ -136,5 +145,34 @@ describe("赛道数据校验", () => {
 
     const explicit = createPiece("straight-full", { defId: "corner-90" } as Partial<Piece>);
     expect(explicit.defId).toBe("corner-90");
+  });
+
+  it("creates pieces with a finite free pose when the template pose is corrupt", () => {
+    const missingPoses = [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      42,
+      "free",
+    ] as unknown as Array<Piece["free"]>;
+    for (const free of missingPoses) {
+      const piece = createPiece("straight-full", { free } as Partial<Piece>);
+      expect(trackSchema.safeParse({ ...createTrack(), pieces: [piece] }).success).toBe(true);
+      expect(piece.free).toBeUndefined();
+    }
+
+    const corruptPoses: Array<{ input: unknown; expected: { x: number; y: number; heading: number } }> = [
+      { input: { x: Number.NaN, y: 0, heading: 0 }, expected: { x: 0, y: 0, heading: 0 } },
+      { input: { x: 0, y: Number.POSITIVE_INFINITY, heading: 0 }, expected: { x: 0, y: 0, heading: 0 } },
+      { input: { x: 0, y: 0, heading: Number.NEGATIVE_INFINITY }, expected: { x: 0, y: 0, heading: 0 } },
+      { input: { x: 10, y: 20 }, expected: { x: 10, y: 20, heading: 0 } },
+    ];
+    for (const { input, expected } of corruptPoses) {
+      const piece = createPiece("straight-full", { free: input } as Partial<Piece>);
+      expect(trackSchema.safeParse({ ...createTrack(), pieces: [piece] }).success).toBe(true);
+      expect(piece.free).toEqual(expected);
+    }
+
+    const explicit = createPiece("straight-full", { free: { x: 10, y: 20, heading: 45 } });
+    expect(explicit.free).toEqual({ x: 10, y: 20, heading: 45 });
   });
 });

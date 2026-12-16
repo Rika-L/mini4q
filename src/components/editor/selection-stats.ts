@@ -1,4 +1,5 @@
 import type { PieceLayout, TrackLayout } from "@/core/geom";
+import { clampedRoundedNumber } from "@/components/finite-number";
 import { categoryLabel } from "@/lib/piece-format";
 
 export interface SelectionStats {
@@ -28,8 +29,7 @@ export function pieceMaxHeight(piece: Pick<PieceLayout, "entry" | "samples">): n
 
 /** 高度文案用的整数毫米值；非有限值按地面 0 处理，避免出现「NaN mm」。 */
 export function formatHeightMm(z: number): number {
-  if (!Number.isFinite(z)) return 0;
-  return Math.round(Math.min(Math.max(z, -MAX_HEIGHT_TEXT_VALUE), MAX_HEIGHT_TEXT_VALUE));
+  return clampedRoundedNumber(z, MAX_HEIGHT_TEXT_VALUE);
 }
 
 /** 圈长文案：非正/非有限值回退占位符；极大有限值钳到定点可靠范围，避免出现 NaN/Infinity/科学计数法。 */

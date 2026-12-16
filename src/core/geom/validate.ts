@@ -1,7 +1,7 @@
 import { TURN_STEP, type Track } from "../model/types";
 import { isStartPiece } from "../catalog";
-import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, PORT_JOIN_DISTANCE, type Closure, type PieceLookup, type TrackLayout } from "./layout";
-import { encodePair } from "./pair-key";
+import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, PORT_JOIN_DISTANCE, TRACK_WIDTH, type Closure, type PieceLookup, type TrackLayout } from "./layout";
+import { encodePair, isPairIndex } from "./pair-key";
 import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";
 
@@ -32,6 +32,8 @@ export type IssueCode =
 export const CLEARANCE = 75;
 /** 高度差小于此值视为同一高度重叠 */
 export const SAME_HEIGHT = 25;
+/** 缓存布局里的轨宽损坏时回退到五轨默认宽度，与 buildLayout 保持一致。 */
+const DEFAULT_TRACK_WIDTH = TRACK_WIDTH[5];
 
 /** 摆放并校验 */
 export function analyzeTrack(track: Track, lookup?: PieceLookup) {
@@ -44,6 +46,10 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   const issues: Issue[] = [];
   const pieces = layout.pieces;
   const closure = layout.closure ?? emptyClosure();
+  // 布局可能来自外部缓存；轨宽非有限会让重叠高度差变成 NaN，进而漏报净空或误报重叠。
+  const trackWidth = Number.isFinite(layout.trackWidth) && layout.trackWidth >= 0
+    ? layout.trackWidth
+    : DEFAULT_TRACK_WIDTH;
   // 闭合结果可能来自导入/持久化的损坏布局；接合表本身也要校验，
   // 否则 checkOverlaps / checkRoll 在读取长度或解构表项时会抛错。
   const joinedPairs = safeJoinedPairs(closure.joinedPairs);
@@ -61,8 +67,10 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   }
 
   if (pieces.length > 1) {
+    // 闭合缓存可能来自导入/持久化数据；非有限高度差无从判断，跳过提示而不是显示 Infinity mm。
+    const finiteHeightDiff = Number.isFinite(closure.heightDiff);
     // 闭合只看是否成环；高度不一致降级为提示，不再否定闭合状态
-    if (closure.loops === 1 && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
+    if (finiteHeightDiff && closure.loops === 1 && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
       issues.push({
         code: "height-not-zero",
         level: "warning",
@@ -79,7 +87,7 @@ export function validateLayout(layout: TrackLayout): Issue[] {
 
   issues.push(...checkJoints(pieces));
   issues.push(...checkDrops(pieces));
-  issues.push(...checkOverlaps(pieces, joinedPairs, layout.trackWidth));
+  issues.push(...checkOverlaps(pieces, joinedPairs, trackWidth));
   issues.push(...checkRoll(pieces, closure, joinedPairs));
 
   return issues;
@@ -90,13 +98,13 @@ function emptyClosure(): Closure {
 }
 
 /** 只保留真正是「两个整数下标」的接合对，损坏条目按不存在处理。 */
-function safeJoinedPairs(value: Closure["joinedPairs"] | null | undefined): Array<[number, number]> {
+export function safeJoinedPairs(value: Closure["joinedPairs"] | null | undefined): Array<[number, number]> {
   if (!Array.isArray(value)) return [];
   const result: Array<[number, number]> = [];
   for (let index = 0; index < value.length; index++) {
     const pair = value[index];
     if (Array.isArray(pair) && pair.length >= 2
-      && Number.isInteger(pair[0]) && Number.isInteger(pair[1])) {
+      && isPairIndex(pair[0]) && isPairIndex(pair[1])) {
       result.push([pair[0]!, pair[1]!]);
     }
   }

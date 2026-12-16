@@ -207,7 +207,7 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
   const layout: TrackLayout = {
     pieces,
     closure: checkClosure(pieces, portGraph),
-    stats: computeStats(track, pieces, width),
+    stats: computeTrackStats(track, pieces, width),
     trackWidth: width,
   };
   if (lookup === getPieceDef) layoutCache.set(track, layout);
@@ -728,7 +728,13 @@ class DisjointSet {
   }
 }
 
-function computeStats(track: Track, pieces: PieceLayout[], width: number): TrackStats {
+/** 累加可显示/导出的统计量；极大有限项相加仍溢出时钳到有限上限，避免 NaN/Infinity 污染统计面板。 */
+function addFinite(current: number, next: number): number {
+  const sum = current + next;
+  return Number.isFinite(sum) ? sum : Number.MAX_VALUE;
+}
+
+export function computeTrackStats(track: Track, pieces: PieceLayout[], width: number): TrackStats {
   let totalLength = 0;
   let centerlineLength = 0;
   let estimatedPieces = 0;
@@ -742,8 +748,8 @@ function computeStats(track: Track, pieces: PieceLayout[], width: number): Track
     if (!def) continue;
     // 目录/导入数据里的非法长度会让整场统计变成 NaN（导出说明、性能面板都读它）；
     // 逐项跳过非有限值，保持其余模块统计可用。
-    if (Number.isFinite(def.lapLength) && def.lapLength > 0) totalLength += def.lapLength;
-    if (Number.isFinite(def.length) && def.length > 0) centerlineLength += def.length;
+    if (Number.isFinite(def.lapLength) && def.lapLength > 0) totalLength = addFinite(totalLength, def.lapLength);
+    if (Number.isFinite(def.length) && def.length > 0) centerlineLength = addFinite(centerlineLength, def.length);
     if (def.source === "estimate") estimatedPieces += 1;
     if (def.challenge) challengeCount += 1;
     const centerline = p.samples.centerline;
@@ -801,5 +807,7 @@ function boundsOf(points: Point[]): Bounds {
 }
 
 function round(value: number): number {
+  // 极大有限值乘以 100 会溢出成 Infinity；舍入后仍保持有限，避免统计面板显示 Infinity。
+  if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_VALUE / 100) return value;
   return Math.round(value * 100) / 100;
 }

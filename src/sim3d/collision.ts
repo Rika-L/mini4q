@@ -25,6 +25,7 @@ export interface Triangle {
 }
 
 const CELL_SIZE = 0.4;
+const MAX_INDEXED_CELL_SPAN = 64;
 const CORRIDOR_LATERAL_PROBES = [-0.9, -0.45, 0, 0.45, 0.9];
 const normalScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** corridorNormal 每次探测读到的法线只用于比较，命中后写回该缓冲，避免 20 次探测各分配一次。 */
@@ -100,6 +101,7 @@ function makeTriangle(
 export class CollisionWorld {
   readonly triangles: Triangle[] = [];
   private readonly grid = new Map<number, Map<number, number[]>>();
+  private readonly oversizedTriangles: number[] = [];
   /** near() 的复用缓冲：物理子步每秒调用数百次，调用方只同步遍历一次结果。 */
   private readonly nearScratch: Triangle[] = [];
   private readonly nearSeen = new Set<number>();
@@ -157,6 +159,12 @@ export class CollisionWorld {
     const maxX = Math.floor(triangle.maxX / CELL_SIZE);
     const minZ = Math.floor(triangle.minZ / CELL_SIZE);
     const maxZ = Math.floor(triangle.maxZ / CELL_SIZE);
+    if (!Number.isFinite(minX) || !Number.isFinite(maxX) ||
+        !Number.isFinite(minZ) || !Number.isFinite(maxZ) ||
+        maxX - minX > MAX_INDEXED_CELL_SPAN || maxZ - minZ > MAX_INDEXED_CELL_SPAN) {
+      this.oversizedTriangles.push(index);
+      return;
+    }
     for (let cx = minX; cx <= maxX; cx++) {
       for (let cz = minZ; cz <= maxZ; cz++) {
         let column = this.grid.get(cx);
@@ -181,6 +189,12 @@ export class CollisionWorld {
     const seen = this.nearSeen;
     const triangles = this.triangles;
     seen.clear();
+    const oversizedTriangles = this.oversizedTriangles;
+    for (let index = 0; index < oversizedTriangles.length; index++) {
+      const triangleIndex = oversizedTriangles[index]!;
+      seen.add(triangleIndex);
+      result.push(triangles[triangleIndex]!);
+    }
     const minX = Math.floor((x - radius) / CELL_SIZE);
     const maxX = Math.floor((x + radius) / CELL_SIZE);
     const minZ = Math.floor((z - radius) / CELL_SIZE);
@@ -213,6 +227,7 @@ export class CollisionWorld {
     // 目标高度可能来自数值发散的引导状态；非有限值会让每个候选分数变成 NaN，
     // 导致本可接触的路面被全部丢弃。退化为普通的“最近层”选择。
     if (preferredY !== undefined && !Number.isFinite(preferredY)) preferredY = undefined;
+    if (!Number.isFinite(maxDistance) || maxDistance < 0) maxDistance = 3;
     // 查询点同样可能发散；非有限坐标无法落到任何三角面上，直接返回未命中，
     // 同时避免空间哈希区间退化成 Infinity 造成死循环。
     if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(fromY)) return null;
@@ -271,7 +286,9 @@ export class CollisionWorld {
     let contacts = 0;
     let uid: string | null = null;
     let normal: Vec3 | null = null;
-    const safeRestitution = Number.isFinite(restitution) ? restitution : 0;
+    // 负半径会让空间哈希区间反转，明明在墙内的车也探测不到任何墙面；按相同幅值处理。
+    radius = Number.isFinite(radius) ? Math.abs(radius) : 0.05;
+    const safeRestitution = Number.isFinite(restitution) ? Math.max(0, restitution) : 0;
     const normals = this.normalsScratch;
     const frictionNormals = this.frictionNormalsScratch;
     normals.length = 0;
@@ -453,15 +470,20 @@ export class CollisionWorld {
     let bestX = 0;
     let bestZ = 0;
     const probeRadius = radius * 0.9;
-    const rightX = forward.z;
-    const rightZ = -forward.x;
+    const finiteForward = !!forward && typeof forward === "object" &&
+      Number.isFinite(forward.x) && Number.isFinite(forward.z);
+    const forwardLength = finiteForward ? Math.hypot(forward.x, forward.z) : 0;
+    const forwardX = forwardLength > 1e-6 ? forward.x / forwardLength : 0;
+    const forwardZ = forwardLength > 1e-6 ? forward.z / forwardLength : 1;
+    const rightX = forwardZ;
+    const rightZ = -forwardX;
     for (let step = 1; step <= 4; step++) {
       const distance = 0.16 + step * (maxDistance / 4);
       for (let lateralIndex = 0; lateralIndex < CORRIDOR_LATERAL_PROBES.length; lateralIndex++) {
         const lateral = CORRIDOR_LATERAL_PROBES[lateralIndex]!;
-        corridorProbeScratch.x = position.x + forward.x * distance + rightX * lateral;
+        corridorProbeScratch.x = position.x + forwardX * distance + rightX * lateral;
         corridorProbeScratch.y = position.y;
-        corridorProbeScratch.z = position.z + forward.z * distance + rightZ * lateral;
+        corridorProbeScratch.z = position.z + forwardZ * distance + rightZ * lateral;
         zeroVelocityScratch.x = 0;
         zeroVelocityScratch.y = 0;
         zeroVelocityScratch.z = 0;

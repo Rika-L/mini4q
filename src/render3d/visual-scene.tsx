@@ -12,6 +12,7 @@ import {
   type VisualBounds,
   type VisualMeshBuffer,
 } from "./visual-geometry";
+import { finiteMidpoint } from "./geometry";
 
 /** 与江门 Canvas 3D 一致的深蓝背景 */
 export const VISUAL_SCENE_BACKGROUND = "#101B2B";
@@ -40,9 +41,9 @@ function scenePointToWorld(point: KLPoint): Vec3 {
 
 function boundsCenter(bounds: VisualBounds): Vec3 {
   return [
-    (bounds.minX + bounds.maxX) / 2,
-    (bounds.minY + bounds.maxY) / 2,
-    (bounds.minZ + bounds.maxZ) / 2,
+    finiteMidpoint(bounds.minX, bounds.maxX),
+    finiteMidpoint(bounds.minY, bounds.maxY),
+    finiteMidpoint(bounds.minZ, bounds.maxZ),
   ];
 }
 
@@ -59,6 +60,17 @@ export function safeVisualBounds(bounds: VisualBounds): VisualBounds {
   const span = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, bounds.maxZ - bounds.minZ);
   if (!Number.isFinite(span)) return UNIT_BOUNDS;
   return bounds;
+}
+
+/** Largest edge span of valid visual bounds, guarded against subtraction overflow. */
+export function safeBoundsSpan(bounds: VisualBounds): number {
+  if (!bounds || !Number.isFinite(bounds.minX)) return 1;
+  const span = Math.max(
+    bounds.maxX - bounds.minX,
+    bounds.maxY - bounds.minY,
+    bounds.maxZ - bounds.minZ,
+  );
+  return Number.isFinite(span) ? Math.max(1e-3, span) : Number.MAX_VALUE;
 }
 
 /** 非有限的 previewYaw 会让 initialCamera 的 sin/cos 产生 NaN，回退到默认方位角 */
@@ -89,7 +101,16 @@ function hasRenderablePoint(label: KLVisualLabel): boolean {
 
 /** 标注文本可能来自导入/损坏场景；非字符串统一回退为可读文本。 */
 export function visualLabelText(label: KLVisualLabel): string {
-  const text = typeof label?.text === "string" ? label.text : String(label?.text ?? "");
+  let text: string;
+  if (typeof label?.text === "string") {
+    text = label.text;
+  } else {
+    try {
+      text = typeof label?.text === "symbol" ? "" : String(label?.text ?? "");
+    } catch {
+      text = "";
+    }
+  }
   return text.trim() || "标注";
 }
 
@@ -179,13 +200,23 @@ interface LabelTexture {
 /** 共享同文案的标注贴图，避免重复模块各建一张 Canvas 与 GPU 纹理。 */
 const labelTextureCache = new Map<string, LabelTexture>();
 
-function labelTexture(text: string): LabelTexture {
-  let image = labelTextureCache.get(text);
-  if (!image) {
-    image = createLabelTexture(text);
-    labelTextureCache.set(text, image);
+/** Reuse a bounded cache without retaining an unbounded stream of distinct keys. */
+export function cachedByText<T>(cache: Map<string, T>, text: string, create: () => T, limit = 512): T {
+  if (!(cache instanceof Map)) return create();
+  if (!Number.isFinite(limit) || limit <= 0) return create();
+  const cached = cache.get(text);
+  if (cached !== undefined) return cached;
+  const value = create();
+  if (cache.size >= limit) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
   }
-  return image;
+  cache.set(text, value);
+  return value;
+}
+
+function labelTexture(text: string): LabelTexture {
+  return cachedByText(labelTextureCache, text, () => createLabelTexture(text));
 }
 
 /** 用 Canvas 生成标注贴图，避免 drei Html 的 DOM portal 在渲染期同步卸载 */
@@ -326,12 +357,7 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
   const highlight = useMemo(() => buildVisualHighlight(scene, highlightUids), [scene, highlightUids]);
   const bounds = useMemo(() => safeVisualBounds(geometry.bounds), [geometry.bounds]);
   const [cx, cy, cz] = boundsCenter(bounds);
-  const span = Math.max(
-    1e-3,
-    bounds.maxX - bounds.minX,
-    bounds.maxY - bounds.minY,
-    bounds.maxZ - bounds.minZ,
-  );
+  const span = safeBoundsSpan(bounds);
   const labels = useMemo(() => collectSceneLabels(scene, showLabels), [scene, showLabels]);
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
 

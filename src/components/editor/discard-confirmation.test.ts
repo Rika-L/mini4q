@@ -23,4 +23,16 @@ describe("needsDiscardConfirmation", () => {
     expect(needsDiscardConfirmation(true, 5, true)).toBe(false);
     expect(needsDiscardConfirmation(true, 5, false)).toBe(true);
   });
+
+  it("损坏的模块计数不会让丢弃确认误判为空赛道", () => {
+    for (const pieceCount of [Number.NaN, Number.POSITIVE_INFINITY, undefined, null, "5"]) {
+      expect(needsDiscardConfirmation(true, pieceCount as never)).toBe(true);
+    }
+  });
+
+  it("负模块计数同样按未知数量处理，避免静默丢弃编辑", () => {
+    for (const pieceCount of [-1, -3, -Number.MAX_VALUE]) {
+      expect(needsDiscardConfirmation(true, pieceCount)).toBe(true);
+    }
+  });
 });

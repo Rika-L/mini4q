@@ -136,7 +136,32 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // 调参对象可能来自旧存档或 JSON/as 强转；非有限参数会让阻力、抓地力、
   // 制动限幅和速度包络变成 NaN 或无穷，污染整车状态。只替换非有限项，
   // 保留所有有限调参（含 0 重力、极低抓地力）的原有物理行为。
-  const params = sanitizedParams(input.params);
+  const sanitized = sanitizedParams(input.params);
+  // maxSpeed 可能来自直接调参/损坏的存档；负值会让下面 clamp 的上下界反转，
+  // 把静止车辆瞬间钳到 -maxSpeed*0.35。按零车速上限处理，保持车辆可恢复。
+  // 滚阻是耗散项，负值会反转符号并给滑行车辆注入能量；按零阻力处理。
+  // 风阻同理，负系数会把阻力变成推进力；按零处理。
+  // 抓地系数是摩擦上限，负值会反转 traction clamp 的上下界并驱动静止车辆；按零处理。
+  // wheelGrip 是横滑衰减率，负值会把侧滑放大而非耗散；按最低有限抓地率处理。
+  // gravity 合法下限为 0，负值会让法向载荷和摩擦上限变号；按零重力处理。
+  // engineForce 是驱动力矩，负值会让电机从静止反向驱动车辆；按零处理。
+  // driveBias 合法下限为 0，负值会让加速载荷转移反向、反而增加抓地力；按零处理。
+  const params = sanitized.maxSpeed < 0 || sanitized.rollingResistance < 0 ||
+    sanitized.dragCoefficient < 0 || sanitized.lateralGripMu < 0 ||
+    sanitized.wheelGrip < 0 || sanitized.gravity < 0 ||
+    sanitized.engineForce < 0 || sanitized.driveBias < 0
+    ? {
+        ...sanitized,
+        maxSpeed: Math.max(0, sanitized.maxSpeed),
+        rollingResistance: Math.max(0, sanitized.rollingResistance),
+        dragCoefficient: Math.max(0, sanitized.dragCoefficient),
+        lateralGripMu: Math.max(0, sanitized.lateralGripMu),
+        wheelGrip: Math.max(0.1, sanitized.wheelGrip),
+        gravity: Math.max(0, sanitized.gravity),
+        engineForce: Math.max(0, sanitized.engineForce),
+        driveBias: Math.max(0, sanitized.driveBias),
+      }
+    : sanitized;
   // 速度/横摆角速度可能来自上一子步的数值发散；非有限值会让摩擦圆、
   // 侧滑衰减与 scrub 全部变成 NaN。按零输入处理，保持求解器可恢复。
   const speed = Number.isFinite(input.forwardSpeed) ? input.forwardSpeed : 0;

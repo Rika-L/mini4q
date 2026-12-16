@@ -152,8 +152,10 @@ export function stepFollowCameraYaw(
   const yawTimeConstant = Number.isFinite(requestedTimeConstant) && requestedTimeConstant > 0 ? requestedTimeConstant : 0.25;
   const requestedRate = source.maxYawRate ?? 8;
   const maxYawRate = Number.isFinite(requestedRate) && requestedRate > 0 ? requestedRate : 8;
-  const normalizedYaw = angleDelta(0, state.yaw);
-  const rawDelta = angleDelta(normalizedYaw, sample.yaw);
+  const safeStateYaw = Number.isFinite(state.yaw) ? state.yaw : 0;
+  const safeSampleYaw = Number.isFinite(sample.yaw) ? sample.yaw : safeStateYaw;
+  const normalizedYaw = angleDelta(0, safeStateYaw);
+  const rawDelta = angleDelta(normalizedYaw, safeSampleYaw);
   // A faster car rotates the chase offset more quickly for the same target
   // error. Slow the heading follow very slightly at high speed so the wheel
   // does not translate every small guide correction into a visible whip.
@@ -161,7 +163,7 @@ export function stepFollowCameraYaw(
     ? yawTimeConstant
     : yawTimeConstant * (1 + Math.min(0.3, Math.max(0, (Number.isFinite(sample.speed) ? Math.max(0, sample.speed!) : 0) - 2) * 0.06));
   if (!state.ready || Math.abs(rawDelta) > teleportThreshold) {
-    state.yaw = angleDelta(0, sample.yaw);
+    state.yaw = angleDelta(0, safeSampleYaw);
     state.ready = true;
     return state.yaw;
   }

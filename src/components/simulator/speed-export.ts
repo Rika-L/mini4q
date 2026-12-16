@@ -12,9 +12,9 @@ export function speedCsvFileName(trackName: string): string {
 /** CSV 单元格转义：含逗号/引号/换行时加引号，并阻止表格软件把首字符当公式。 */
 export function escapeCsvCell(value: string): string {
   // 公式防护必须先于加引号：否则 "=cmd,x" 加引号后以 " 开头，绕过检测。
-  // 同时跳过前导空白与 Unicode 格式字符（零宽空格、BOM、双向控制符等）：
-  // 表格软件会忽略它们再解析公式，不能让这类前缀绕过防护。
-  const safe = /^[\s\p{Cf}]*[=+\-@]/u.test(value) ? `'${value}` : value;
+  // 同时跳过前导空白、控制字符与 Unicode 格式字符（零宽空格、BOM、双向控制符等）：
+  // 表格软件会忽略它们再解析公式，不能让 NUL/控制字符这类前缀绕过防护。
+  const safe = /^[\s\p{Cc}\p{Cf}]*[=+\-@]/u.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 

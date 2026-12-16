@@ -27,4 +27,14 @@ describe("模块对编码", () => {
     for (const pair of pairs) expect(decodePair(encodePair(...pair))).toEqual(pair);
     expect(encodePair(65536, 0)).not.toBe(encodePair(65535, 65536));
   });
+
+  it("无法精确编码的安全整数范围之外与负数下标不产生错误解码", () => {
+    const unsafeA = Number.MAX_SAFE_INTEGER + 2;
+    const unsafeB = Number.MAX_SAFE_INTEGER + 4;
+    expect(() => encodePair(unsafeA, unsafeB)).toThrow(RangeError);
+    expect(() => encodePair(-1, 0)).toThrow(RangeError);
+    expect(() => encodePair(0, -1)).toThrow(RangeError);
+    expect(() => decodePair(Number.NaN)).toThrow(RangeError);
+    expect(() => decodePair(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
 });

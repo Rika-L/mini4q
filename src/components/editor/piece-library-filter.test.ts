@@ -71,4 +71,27 @@ describe("piece library filter", () => {
     const groups = groupPiecesByCategory(damaged, "", index);
     expect(groups.flatMap((group) => group.pieces)).toEqual([valid]);
   });
+
+  it("损坏的零件目录不抛错，仍能建立可用搜索索引", () => {
+    const valid = defs[0]!;
+    for (const damaged of [null, undefined, 42, "bad"]) {
+      let index: Map<string, string> | undefined;
+      expect(() => { index = pieceSearchIndex(damaged as never); }).not.toThrow();
+      expect(index!.size).toBe(0);
+      expect(groupPiecesByCategory(damaged as never, "", index!)).toEqual([]);
+    }
+    const mixed = [null, 42, valid] as never;
+    const partial = pieceSearchIndex(mixed);
+    expect(partial.size).toBe(1);
+    expect(partial.get(valid.id)).toContain(valid.name.toLocaleLowerCase());
+  });
+
+  it("零件 id 损坏时不写入 undefined 幽灵索引", () => {
+    const valid = defs[0]!;
+    const damaged = [null, { name: "坏零件" }, valid] as never;
+    const partial = pieceSearchIndex(damaged);
+    expect(partial.size).toBe(1);
+    expect(Array.from(partial.keys()).every((key) => typeof key === "string" && key.length > 0)).toBe(true);
+    expect(partial.get(valid.id)).toContain(valid.name.toLocaleLowerCase());
+  });
 });

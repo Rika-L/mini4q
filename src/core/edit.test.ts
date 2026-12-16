@@ -1,11 +1,56 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
+import type { Piece } from "./model/types";
 import { trackSchema } from "./model/schema";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, duplicatePieces, findPiece, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
+import { clearTrack, duplicatePieces, findPiece, insertPiece, mergePiecePatches, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, sanitizePiecePatch, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
+
+describe("mergePiecePatches", () => {
+  it("sanitizePiecePatch 丢弃会污染编辑状态的非法字段", () => {
+    expect(sanitizePiecePatch({
+      uid: "caller-uid",
+      turn: Number.NaN,
+      defId: "",
+      flip: 1,
+      reverse: "yes",
+      autoTurn: null,
+      free: { x: 1, y: Number.POSITIVE_INFINITY, heading: 0 },
+    } as never)).toEqual({});
+
+    expect(sanitizePiecePatch({
+      uid: "caller-uid",
+      turn: 15,
+      defId: "corner-90",
+      flip: true,
+      reverse: false,
+      autoTurn: true,
+      free: { x: 1, y: 2, heading: 30 },
+    } as never)).toEqual({
+      turn: 15,
+      defId: "corner-90",
+      flip: true,
+      reverse: false,
+      autoTurn: true,
+      free: { x: 1, y: 2, heading: 30 },
+    });
+  });
+
+  it("merges sanitized patches in order and keeps the last valid value", () => {
+    expect(mergePiecePatches([
+      { turn: 10, uid: "ignored", flip: false } as never,
+      { turn: 20, flip: true, reverse: 1 } as never,
+      { turn: Number.NaN, defId: "" } as never,
+    ])).toEqual({ turn: 20, flip: true });
+  });
+
+  it("returns an empty patch when nothing valid remains", () => {
+    expect(mergePiecePatches([])).toEqual({});
+    expect(mergePiecePatches([{ uid: "ignored", turn: Number.NaN } as never])).toEqual({});
+  });
+});
 
 function build(...ids: string[]) {
   const track = createTrack({ name: "测试", startDefId: "start" });
@@ -48,6 +93,19 @@ describe("insertPiece", () => {
     expect(result.piece.uid).not.toBe(templateUid);
     expect(new Set(result.track.pieces.map((piece) => piece.uid)).size).toBe(result.track.pieces.length);
     expect(trackSchema.safeParse(result.track).success).toBe(true);
+  });
+
+  it("ignores a template defId and keeps the requested piece type", () => {
+    const track = build("straight-full");
+    const result = insertPiece(track, "corner-90", null, {
+      defId: "no-such-piece",
+    } as Partial<Piece>, context)!;
+    expect(result.piece.defId).toBe("corner-90");
+    expect(result.track.pieces.map((piece) => piece.defId)).toEqual([
+      "start",
+      "straight-full",
+      "corner-90",
+    ]);
   });
 });
 
@@ -302,6 +360,18 @@ describe("toggleFlip 与 updatePiece", () => {
     }
   });
 
+  it("updatePiece/updatePieces 忽略损坏的布尔标志", () => {
+    const track = build("corner-90");
+    const uid = track.pieces[1]!.uid;
+    for (const key of ["flip", "reverse", "autoTurn"] as const) {
+      for (const value of [1, "yes", null, undefined] as unknown as boolean[]) {
+        const patch = { [key]: value } as PiecePatch;
+        expect(updatePiece(track, uid, patch, context)).toBe(track);
+        expect(updatePieces(track, [[uid, patch]], context)).toBe(track);
+      }
+    }
+  });
+
   it("equivalent fresh free pose is treated as a no-op", () => {
     const track = {
       ...createTrack(),
@@ -435,7 +505,7 @@ describe("updatePieces", () => {
 describe("duplicatePieces / pastePieces", () => {
   it("损坏的自由位姿不会复制到新模块", () => {
     for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
-      const piece = createPiece("straight-full", { free: { x: bad, y: 10, heading: bad } });
+      const piece = { ...createPiece("straight-full"), free: { x: bad, y: 10, heading: bad } };
       const track = { ...createTrack(), pieces: [piece] };
       const duplicate = duplicatePieces(track, new Set([piece.uid]), context)!;
       const pasted = pastePieces(track, [piece], null, context)!;
@@ -448,6 +518,21 @@ describe("duplicatePieces / pastePieces", () => {
       }
       // 原模块与传入的剪贴板对象不被就地修改
       expect(piece.free).toEqual({ x: bad, y: 10, heading: bad });
+    }
+  });
+
+  it("复制粘贴保留有限的小数转角，不把旋转后的模块角度截断", () => {
+    const piece = createPiece("straight-full", {
+      turn: 7.5,
+      free: { x: 10, y: 20, heading: 15 },
+    });
+    const track = { ...createTrack(), pieces: [piece] };
+    const duplicate = duplicatePieces(track, new Set([piece.uid]), context)!;
+    const pasted = pastePieces(track, [piece], null, context)!;
+
+    for (const clone of [duplicate.track.pieces[1]!, pasted.pieces[0]!]) {
+      expect(clone.turn).toBe(7.5);
+      expect(clone.free).toEqual({ x: 10, y: 20, heading: 15 });
     }
   });
 });
@@ -654,5 +739,20 @@ describe("清空赛道不保留任何模块", () => {
     const cleared = clearTrack(track, context);
     expect(cleared.pieces).toEqual([]);
     expect(buildLayout(cleared).pieces).toEqual([]);
+  });
+});
+
+describe("S1105 insertPiece sanitizes template pose", () => {
+  it("ignores malformed free template and keeps a finite layout entry", () => {
+    const base = createTrack({ startDefId: "start" });
+    const result = insertPiece(base, "straight-full", null, {
+      free: { x: Number.NaN, y: Number.POSITIVE_INFINITY, heading: Number.NaN },
+    });
+    expect(result).not.toBeNull();
+    expect(result!.piece.free).toEqual({ x: 0, y: 0, heading: 0 });
+    const laidOut = buildLayout(result!.track).pieces[1]!;
+    expect(Number.isFinite(laidOut.entry.x)).toBe(true);
+    expect(Number.isFinite(laidOut.entry.y)).toBe(true);
+    expect(Number.isFinite(laidOut.entry.heading)).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { heightAt } from "@/core/geom";
+import { clampedRoundedNumber, finiteNumberOrZero } from "@/components/finite-number";
 import type { PieceDef } from "@/core/model/types";
 
 /** 高度剖面图的固定画布尺寸。 */
@@ -29,8 +30,7 @@ const MAX_HEIGHT_TEXT_VALUE = 1e15;
 
 /** 剖面文字中的毫米值先钳到定点格式可靠范围，避免极大有限值输出科学计数法；非有限值按地面 0 处理。 */
 export function formatProfileHeightMm(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.round(Math.min(Math.max(value, -MAX_HEIGHT_TEXT_VALUE), MAX_HEIGHT_TEXT_VALUE));
+  return clampedRoundedNumber(value, MAX_HEIGHT_TEXT_VALUE);
 }
 
 /** 按 heightAt 采样并映射到剖面图的屏幕坐标；地面参考线按 z=0 定位而非最低点。 */
@@ -42,9 +42,11 @@ export function heightProfileGeometry(def: PieceDef, options: { steps?: number; 
   let max = 0;
   for (let index = 0; index <= steps; index++) {
     const value = heightAt(def.height, index / steps, 0);
-    values[index] = value;
-    if (value < min) min = value;
-    if (value > max) max = value;
+    // 自定义起伏数据含 NaN 时回退到地面，避免 toY 产出 "NaN" 污染整条 polyline。
+    const safeValue = finiteNumberOrZero(value);
+    values[index] = safeValue;
+    if (safeValue < min) min = safeValue;
+    if (safeValue > max) max = safeValue;
   }
   const range = Math.max(1, max - min);
   // 消费方按有限 y 坐标裁剪地面参考线；单次非有限运算会把 NaN/Infinity 传播到所有点。

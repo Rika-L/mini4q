@@ -9,11 +9,13 @@ import { cn } from "@/lib/utils";
 import { copyText } from "@/lib/copy-text";
 import { downloadBlob } from "@/lib/download-data-url";
 import { FREE_BODY_SIM_RATES, useFreeBodySimStore, type SpeedMarker } from "@/state/sim-freebody-store";
-import { PHYSICS_PARAM_UI_RANGES, type SimCameraMode } from "@/sim3d/freebody-types";
+import { type SimCameraMode } from "@/sim3d/freebody-types";
 import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d/physics-params-io";
 import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
+import { formatPhysicsParam } from "./physics-param-display";
 import { EVENT_LEGEND, eventColor, formatRecentEvents } from "./event-legend";
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
+import { TUNING_CONTROLS, parseTuningInput, type TuningControl } from "./tuning-controls";
 import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, peakSpeed, safeSpeedSamples, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
@@ -253,61 +255,15 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
 
       {showTuning && (
         <div className="mt-2 space-y-1.5 border-t pt-2 text-xs">
-          <label className="flex items-center gap-2">
-            <span className="w-20 shrink-0 text-muted-foreground">最高车速</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.maxSpeed![0]} max={PHYSICS_PARAM_UI_RANGES.maxSpeed![1]} step={0.1} value={params.maxSpeed}
-              aria-label="最高车速" onChange={(event) => setParams({ maxSpeed: Number(event.target.value) })} />
-            <span className={cn("w-8 text-right tabular-nums", modifiedKeys.includes("maxSpeed") && "font-semibold text-amber-700")}>{params.maxSpeed.toFixed(1)}</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="w-20 shrink-0 text-muted-foreground">马达力</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.engineForce![0]} max={PHYSICS_PARAM_UI_RANGES.engineForce![1]} step={0.02} value={params.engineForce}
-              aria-label="电机力"
-              onChange={(event) => setParams({ engineForce: Number(event.target.value) })} />
-            <span className={cn("w-8 text-right tabular-nums", modifiedKeys.includes("engineForce") && "font-semibold text-amber-700")}>{params.engineForce.toFixed(2)}</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="w-20 shrink-0 text-muted-foreground">轮胎抓地</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wheelGrip![0]} max={PHYSICS_PARAM_UI_RANGES.wheelGrip![1]} step={0.5} value={params.wheelGrip}
-              aria-label="轮胎抓地"
-              onChange={(event) => setParams({ wheelGrip: Number(event.target.value) })} />
-            <span className={cn("w-8 text-right tabular-nums", modifiedKeys.includes("wheelGrip") && "font-semibold text-amber-700")}>{params.wheelGrip.toFixed(1)}</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="w-20 shrink-0 text-muted-foreground">横向极限</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.lateralGripMu![0]} max={PHYSICS_PARAM_UI_RANGES.lateralGripMu![1]} step={0.05} value={params.lateralGripMu}
-              aria-label="横向极限"
-              onChange={(event) => setParams({ lateralGripMu: Number(event.target.value) })} />
-            <span className={cn("w-8 text-right tabular-nums", modifiedKeys.includes("lateralGripMu") && "font-semibold text-amber-700")}>{params.lateralGripMu.toFixed(2)}</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="w-20 shrink-0 text-muted-foreground">摩擦圈强度</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.frictionCircleStrength![0]} max={PHYSICS_PARAM_UI_RANGES.frictionCircleStrength![1]} step={0.05} value={params.frictionCircleStrength}
-              aria-label="摩擦圈强度"
-              onChange={(event) => setParams({ frictionCircleStrength: Number(event.target.value) })} />
-            <span className={cn("w-8 text-right tabular-nums", modifiedKeys.includes("frictionCircleStrength") && "font-semibold text-amber-700")}>{params.frictionCircleStrength.toFixed(2)}</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="w-20 shrink-0 text-muted-foreground">导轮助力</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wallAssist![0]} max={PHYSICS_PARAM_UI_RANGES.wallAssist![1]} step={0.1} value={params.wallAssist}
-              aria-label="导轮助力"
-              onChange={(event) => setParams({ wallAssist: Number(event.target.value) })} />
-            <span className={cn("w-8 text-right tabular-nums", modifiedKeys.includes("wallAssist") && "font-semibold text-amber-700")}>{params.wallAssist.toFixed(1)}</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="w-20 shrink-0 text-muted-foreground">墙面摩擦</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.wallFriction![0]} max={PHYSICS_PARAM_UI_RANGES.wallFriction![1]} step={0.002} value={params.wallFriction}
-              aria-label="墙面摩擦"
-              onChange={(event) => setParams({ wallFriction: Number(event.target.value) })} />
-            <span className={cn("w-8 text-right tabular-nums", modifiedKeys.includes("wallFriction") && "font-semibold text-amber-700")}>{params.wallFriction.toFixed(3)}</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="w-20 shrink-0 text-muted-foreground">制动力</span>
-            <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={PHYSICS_PARAM_UI_RANGES.brakeForce![0]} max={PHYSICS_PARAM_UI_RANGES.brakeForce![1]} step={0.1} value={params.brakeForce}
-              aria-label="制动力"
-              onChange={(event) => setParams({ brakeForce: Number(event.target.value) })} />
-            <span className={cn("w-8 text-right tabular-nums", modifiedKeys.includes("brakeForce") && "font-semibold text-amber-700")}>{params.brakeForce.toFixed(1)}</span>
-          </label>
+          {TUNING_CONTROLS.map((control) => (
+            <TuningRow
+              key={control.key}
+              control={control}
+              value={params[control.key]}
+              modified={modifiedKeys.includes(control.key)}
+              onChange={(value) => setParams({ [control.key]: value } as never)}
+            />
+          ))}
           <div className="flex items-center gap-3 pt-0.5">
             <button className="text-muted-foreground underline" aria-label={copied ? "参数已复制到剪贴板" : "复制当前调参到剪贴板"} onClick={copyParams}>
               {copied ? "已复制" : "复制调参"}
@@ -326,6 +282,24 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
         </div>
       )}
       <p className="mt-1.5 text-[10px] text-muted-foreground max-sm:hidden">快捷键：P 播放/暂停 · R 重置 · C 清统计 · V 切换视角 · S 切换倍率</p>
+    </div>
+  );
+}
+
+function TuningRow({ control, value, modified, onChange }: { control: TuningControl; value: number; modified: boolean; onChange: (value: number) => void }) {
+  const [min, max] = control.range;
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-20 shrink-0 text-muted-foreground">{control.label}</span>
+      <input className="h-1.5 min-w-0 flex-1 accent-red-600" type="range" min={min} max={max} step={control.step} value={value}
+        aria-label={control.sliderLabel} onChange={(event) => onChange(Number(event.target.value))} />
+      <input className={cn("h-6 w-12 rounded border bg-background px-1 text-right tabular-nums", modified && "font-semibold text-amber-700")}
+        type="number" min={min} max={max} step={control.step} value={formatPhysicsParam(value, control.digits)}
+        aria-label={control.inputLabel}
+        onChange={(event) => {
+          const parsed = parseTuningInput(event.target.value, control);
+          if (parsed !== null) onChange(parsed);
+        }} />
     </div>
   );
 }

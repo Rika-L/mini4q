@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { trackSchema } from "@/core/model/schema";
 import { buildLayout } from "@/core/geom/layout";
-import { GRID_STEPS, HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
+import { freePoseFromLayout, GRID_STEPS, HISTORY_LIMIT, selectedUidsFromIndices, selectionFromIndices, trackWithDrag, useEditorStore } from "./editor-store";
 
 /** 编辑器默认为空画布；多数编辑用例显式放一个起点作为基准 */
 function reset() {
@@ -10,6 +10,43 @@ function reset() {
   store.setTrack({ ...store.track, pieces: [createPiece("start")] });
   useEditorStore.temporal.getState().clear();
 }
+
+describe("selectionFromIndices", () => {
+  it("keeps the longest contiguous run as the anchor/head range", () => {
+    expect(selectionFromIndices([4, 1, 2, 2, 7])).toEqual({ anchor: 1, head: 2, extra: [4, 7] });
+  });
+
+  it("sorts reverse-built ranges and moves gaps to extra indices", () => {
+    expect(selectionFromIndices([5, 4, 3, 1])).toEqual({ anchor: 3, head: 5, extra: [1] });
+  });
+
+  it("collapses duplicate single indices to a single selection", () => {
+    expect(selectionFromIndices([2, 2, 2])).toEqual({ anchor: 2, head: 2 });
+  });
+
+  it("ignores non-integer and negative indices from damaged state", () => {
+    expect(selectionFromIndices([Number.NaN, 1.5, -2, 3, 3, Number.POSITIVE_INFINITY]))
+      .toEqual({ anchor: 3, head: 3 });
+    expect(selectionFromIndices([Number.NaN, -1, 2.5])).toEqual({ anchor: 0, head: 0 });
+  });
+});
+
+describe("editor selection helpers", () => {
+  it("selectedUidsFromIndices skips invalid indices and preserves unique uids", () => {
+    const track = createTrack({ startDefId: "start" });
+    track.pieces.push(createPiece("straight-full"), createPiece("corner-90"));
+    const uids = track.pieces.map((piece) => piece.uid);
+    expect([...selectedUidsFromIndices(track, [-1, 2, 0, 2, 99])]).toEqual([uids[2], uids[0]]);
+  });
+
+  it("freePoseFromLayout removes the piece turn from the layout heading", () => {
+    const pose = freePoseFromLayout({
+      entry: { x: 12, y: -8, heading: 395, z: 0 },
+      piece: { turn: 30 },
+    } as never);
+    expect(pose).toEqual({ x: 12, y: -8, heading: 5 });
+  });
+});
 
 describe("编辑动作", () => {
   beforeEach(reset);
@@ -32,6 +69,16 @@ describe("编辑动作", () => {
     useEditorStore.getState().selectBox({ x: Number.NaN, y: 0, w: 10, h: 10 });
     useEditorStore.getState().selectBox({ x: 0, y: 0, w: Number.POSITIVE_INFINITY, h: 10 });
     expect(useEditorStore.getState().selection).toBe(before);
+  });
+
+  it("框选收到缺失的矩形容器时不抛异常，不误清空选区", () => {
+    reset();
+    useEditorStore.getState().selectAll();
+    const before = useEditorStore.getState().selection;
+    for (const bad of [null, undefined, 42, "rect"] as unknown as Array<{ x: number; y: number; w: number; h: number }>) {
+      expect(() => useEditorStore.getState().selectBox(bad)).not.toThrow();
+      expect(useEditorStore.getState().selection).toBe(before);
+    }
   });
 
   it("setCamera 忽略非有限相机", () => {
@@ -137,6 +184,19 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track).toBe(before);
   });
 
+  it("addPieceAt 忽略非有限朝向，不写入 NaN 或 Infinity 位姿", () => {
+    const store = useEditorStore.getState();
+    store.setTrack(createTrack({ startDefId: "start" }));
+    const point = { x: 120, y: 0 };
+    for (const heading of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, "45", null] as unknown as number[]) {
+      store.addPieceAt("straight-full", point, { heading });
+    }
+    expect(useEditorStore.getState().track.pieces).toHaveLength(1);
+    store.addPieceAt("straight-full", point, { heading: 45 });
+    const added = useEditorStore.getState().track.pieces[1]!;
+    expect(added.free).toEqual({ x: 120, y: 0, heading: 45 });
+  });
+
   it("重复设置同一配色和视图不触发状态变化", () => {
     const before = useEditorStore.getState();
     before.setColorMode(before.colorMode);
@@ -148,6 +208,14 @@ describe("编辑动作", () => {
     const before = useEditorStore.getState();
     before.setViewMode("invalid" as never);
     expect(useEditorStore.getState()).toBe(before);
+  });
+
+  it("非法配色模式被忽略", () => {
+    const before = useEditorStore.getState();
+    for (const mode of ["invalid", "constructor", null, undefined, 1] as unknown as Array<never>) {
+      before.setColorMode(mode);
+      expect(useEditorStore.getState().colorMode).toBe(before.colorMode);
+    }
   });
 
   it("重复设置同一相机引用不触发状态变化", () => {
@@ -227,6 +295,18 @@ describe("编辑动作", () => {
     expect(camera.scale).toBeGreaterThan(0.05);
   });
 
+  it("按编号跳转忽略非整数或非法的模块下标", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.setState({ viewport: { width: 800, height: 600 }, selectedUid: null, selection: null });
+    for (const index of [Number.NaN, Number.POSITIVE_INFINITY, 1.5, "1", null, undefined, {}] as unknown as number[]) {
+      useEditorStore.getState().focusPieceByIndex(index);
+      expect(useEditorStore.getState().selectedUid).toBeNull();
+    }
+    useEditorStore.getState().focusPieceByIndex(1);
+    expect(useEditorStore.getState().selectedUid).toBe(track.pieces[1]!.uid);
+  });
+
   it("添加模块后自动选中它，再次添加时接在它后面", () => {
     const store = useEditorStore.getState();
     store.addPiece("straight-full");
@@ -246,6 +326,17 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track.pieces[1]).toMatchObject({ autoTurn: false, flip: true });
     useEditorStore.getState().setTurnMode("left");
     expect(useEditorStore.getState().track.pieces[1]).toMatchObject({ autoTurn: false, flip: false });
+  });
+
+  it("非法的弯道转向模式被忽略，不改写选中模块", () => {
+    useEditorStore.getState().addPiece("corner-90");
+    useEditorStore.getState().setTurnMode("right");
+    const before = useEditorStore.getState().track;
+    for (const mode of ["invalid", "RIGHT", null, undefined, 0, 1]) {
+      useEditorStore.getState().setTurnMode(mode as never);
+    }
+    expect(useEditorStore.getState().track).toBe(before);
+    expect(useEditorStore.getState().track.pieces[1]).toMatchObject({ autoTurn: false, flip: true });
   });
 
   it("没有选中项时追加到末尾", () => {
@@ -466,6 +557,20 @@ describe("拖动单个模块", () => {
     }
   });
 
+  it("拖拽移动收到缺失坐标容器时不抛异常，保留当前拖拽", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    const track = useEditorStore.getState().track;
+    const origin = buildLayout(track).pieces[1]!.entry;
+    useEditorStore.getState().beginDrag(track.pieces[1]!.uid, origin);
+    const dragging = useEditorStore.getState().drag;
+    expect(dragging).not.toBeNull();
+    for (const bad of [null, undefined, 42, "pointer"] as unknown as Array<{ x: number; y: number }>) {
+      expect(() => useEditorStore.getState().moveDrag(bad)).not.toThrow();
+      expect(useEditorStore.getState().drag).toBe(dragging);
+    }
+    useEditorStore.getState().endDrag();
+  });
+
   it("拖动中间模块时，后面的模块留在原位", () => {
     const store = useEditorStore.getState();
     store.addPiece("straight-full");
@@ -649,6 +754,23 @@ describe("视图设置", () => {
   });
 });
 
+describe("S1102方向键选区回归", () => {
+  it("多选后方向键移动主选项时保留连续选区", () => {
+    const store = useEditorStore.getState();
+    store.setTrack({ ...store.track, pieces: [createPiece("start"), createPiece("straight-full"), createPiece("straight-full"), createPiece("straight-full")] });
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.selectRange(uids[2]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2]);
+
+    useEditorStore.getState().selectRelative(1);
+
+    const state = useEditorStore.getState();
+    expect(state.selectedUid).toBe(uids[3]);
+    expect(state.selectedIndices()).toEqual([1, 2, 3]);
+    expect(state.selection).toEqual({ anchor: 1, head: 3 });
+  });
+});
 describe("撤销与重做", () => {
   beforeEach(reset);
 
@@ -1014,5 +1136,26 @@ describe("载入赛道时清空撤销历史", () => {
     const state = useEditorStore.getState();
     expect(state.persisted).toBe(false);
     expect(state.savedSnapshot).toBeNull();
+  });
+});
+
+describe("S1108渲染器重复设置", () => {
+  it("重复设置同一渲染器不触发状态变化", () => {
+    const before = useEditorStore.getState();
+    before.setRendererId(before.rendererId);
+    expect(useEditorStore.getState()).toBe(before);
+  });
+});
+
+describe("S1111空格平移开关", () => {
+  beforeEach(() => useEditorStore.setState({ spacePan: false }));
+
+  it("非布尔值被忽略，保留原状态", () => {
+    const before = useEditorStore.getState();
+    for (const value of ["yes", 1, null, undefined, {}]) {
+      before.setSpacePan(value as never);
+    }
+    expect(useEditorStore.getState()).toBe(before);
+    expect(useEditorStore.getState().spacePan).toBe(false);
   });
 });

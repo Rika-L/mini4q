@@ -1,0 +1,101 @@
+# 迭代记录 S1101-S1200
+- [x] S1200. 调参显示容忍非法小数位：显示函数把原始小数位直接传 toFixed，NaN/负数/大于 100 抛 RangeError 中断面板；复用 safeToFixedDigits 回退 1 位，补 1 项测试、components 319 项测试及 tsc 通过。
+- [x] S1199. 极端碰撞三角面避免遍历无限网格：CollisionWorld.addTriangle 对极端有限 min/max 枚举空间哈希单元导致无界迭代 RangeError；超大跨度三角面跳过网格单列 oversized 列表并保留查询，补 2 项测试、render3d 与 sim3d 506 项测试（5 跳过）及 tsc 通过。
+- [x] S1198. 车道插值容忍极端有限边线：splitLaneSurfaces 的 lerpSample 用右+差*ratio，极大正负边线相减溢出 Infinity 产生非有限车道；改用加权求和并加有限守卫，补 1 项测试、core 与 state 2436 项测试及 tsc 通过。
+- [x] S1197. 统一毫米文案取整逻辑：抽出 clampedRoundedNumber 统一闭合状态/选区统计/高度剖面三处有限检查+钳制+取整，行为不变，补 3 项测试、components 318 项测试及 tsc 通过。
+- [x] S1196. 可视几何跳过不可转换坐标：visual-geometry 直接用 Number() 转换坐标，Symbol/抛错 valueOf 的数据中断场景构建；安全转换失败按非有限跳过，补 1 项测试、render3d 与 sim3d 505 项测试（5 跳过）及 tsc 通过。
+- [x] S1195. 选区重建忽略非法下标：selectionFromIndices 把 NaN/小数/负数/Infinity 当有效下标写进 anchor/head 破坏高亮；过滤非负整数，全非法回退 0，补 1 项测试、core 与 state 2435 项测试及 tsc 通过。
+- [x] S1194. 导出图注区分负模块数：负模块计数被显示成 0 个模块让损坏统计看似空赛道；负有限计数显示 — 个模块，非数值/无穷仍回退 0，补 1 项测试、components 316 项测试及 tsc 通过。
+- [x] S1193. 文本缓存拒绝无效容量：cachedByText 容量为 0/负数/NaN 时仍写入缓存导致无法淘汰或无界增长；无效容量跳过缓存直接创建，补 1 项测试、render3d 与 sim3d 504 项测试（5 跳过）及 tsc 通过。
+- [x] S1192. 接合表净化拒绝不可编码下标：safeJoinedPairs 只查非负整数但下游 encodePair 拒超范围下标，损坏缓存含 MAX_SAFE_INTEGER 让 validateLayout 抛 RangeError；复用 isPairIndex 统一口径，补 1 项测试、core 与 state 2434 项测试及 tsc 通过。
+- [x] S1191. 转角输入框与详情口径一致：选中模块输入框显示原始多圈转角(360/-450)而详情显示归一化角度；新增 formatTurnInput 统一口径，补 3 项测试、components 315 项测试及 tsc 通过。
+- [x] S1190. 赛道初始相机容忍极端边界：initialCamera 直接相减极端有限边界宽/深溢出 Infinity 使相机非有限；宽深高与最终坐标有限钳制，补 1 项测试、render3d 与 sim3d 502 项测试（5 跳过）及 tsc 通过。
+- [x] S1189. 极端横坡插值不再溢出：rollAt/rollDelta 端点虽有限但相减仍溢出 Infinity 污染采样横坡与出口姿态；插值/累计差值加有限性守卫回退水平/零，补 1 项测试、core 与 state 2433 项测试及 tsc 通过。
+- [x] S1188. 命令面板网格步长显示容忍损坏值：命令面板直接显示状态网格步长，损坏值显示 当前 NaNcm；统一 normalizeGridStep 与方向键一致，补 1 项测试、components 312 项测试及 tsc 通过。
+- [x] S1187. 极端取景跨度保持有限：fitProjection 对有限极端边界相减溢出 Infinity 使缩放退化为 0；溢出时回退 Number.MAX_VALUE 保持缩放有限为正，补 1 项测试、render3d 与 sim3d 500 项测试（5 跳过）及 tsc 通过。
+- [x] S1186. 极大长度累加不污染赛道统计：computeTrackStats 累加极大有限长度溢出 Infinity、round 乘 100 同样溢出；新增 addFinite 钳到有限上限并保护 round，补 1 项测试、core 与 state 2432 项测试及 tsc 通过。
+- [x] S1185. 负模块计数仍提示丢弃确认：模块计数为负被误判空赛道，新建/载入静默丢失未保存编辑；负计数按未知数量处理保留确认，补 1 项测试、components 311 项测试及 tsc 通过。
+- [x] S1184. 跟随相机朝向容忍非有限值：stepFollowCameraYaw 未校验 state/sample yaw，非有限值让跟随朝向失效；安全回退保持平滑跟随，补 1 项测试、render3d 与 sim3d 498 项测试（5 跳过）及 tsc 通过。
+- [x] S1183. 无速度采样时事件不制造空标记变更：pushSpeedSample 在非有限速度且无采样点时仍复制 speedMarkers 标记变更；仅在确实写入标记时才复制，补 1 项测试、core 与 state 2431 项测试及 tsc 通过。
+- [x] S1182. 零件视觉缓存容忍损坏数据：图鉴视觉缓存遇异常容器/坏缓存项/非法创建结果会中断渲染或返回非视觉对象；新增 cachedPieceVisual 统一校验安全回退，补 2 项测试、components 310 项测试及 tsc 通过。
+- [x] S1181. 文本缓存容忍异常容器：cachedByText 收到非 Map 容器直接抛错影响标注贴图生成；加 Map 校验异常时跳过缓存直接创建，补 1 项测试、render3d 与 sim3d 497 项测试（5 跳过）及 tsc 通过。
+- [x] S1180. 导出自动对齐可用模块判定纯函数：抽出 usablePieceLayout 并让现有判定路径复用，行为不变，补 4 项测试、core 与 state 2430 项测试及 tsc 通过。
+- [x] S1179. 方向键网格步长容忍损坏值：状态中网格步长为 NaN/0 时 Shift+方向键写出 NaN 坐标；统一 normalizeGridStep 回退 10cm，components 308 项测试及 tsc 通过。
+- [x] S1178. 异常标注文本安全回退：visualLabelText 直接 String() 异常文本可抛错中断场景渲染、Symbol 文本泄漏；安全转换异常回退 '标注'，补 1 项测试、render3d 与 sim3d 496 项测试（5 跳过）及 tsc 通过。
+- [x] S1177. 校验接合表时忽略负下标并导出净化函数：safeJoinedPairs 把负下标当合法接合对，损坏缓存让重叠校验误跳过告警；过滤负下标并导出复用，补 3 项测试、core 与 state 2429 项测试及 tsc 通过。
+- [x] S1176. 抽出事件日志文本格式化：事件图例数据与单条日志格式化拆成纯函数，formatRecentEvents 复用消除时间/标签重复，输出与 API 不变，补 2 项测试、components 307 项测试及 tsc 通过。
+- [x] S1175. 可视场景跨度避免溢出：visual-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机远裁剪面与标签尺寸；抽 safeBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 495 项测试（5 跳过）及 tsc 通过。
+- [x] S1174. 导出事件列表裁剪纯函数便于复用：抽出 appendTrackedEvents 并让 addEvents 与速度采样路径复用，保留最新事件且不改原数组，补 2 项测试、core 与 state 2427 项测试及 tsc 通过。
+- [x] S1173. 统一有限数值回退逻辑：抽 finiteNumberOrZero 替换缩略图/高度剖面/闭合文案/事件日志重复的非有限回退实现，补 2 项测试、components 305 项测试及 tsc 通过。
+- [x] S1172. 自由车体取景跨度避免溢出：freebody-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机距离；抽 freebodyBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 493 项测试（5 跳过）及 tsc 通过。
+- [x] S1171. 导出车辆事件过滤纯函数便于复用：抽出 trackedVehicleEvents 并让 store 所有上报路径复用，只保留已登记有效事件且保持顺序，补 2 项测试、core 与 state 2425 项测试及 tsc 通过。
+- [x] S1170. 统一固定选项循环逻辑：问题筛选/相机模式/播放倍率各自重复回绕循环且未知值语义不同；抽出 cycleValue 并用 unknownBase 保留旧回退，补 3 项测试、components 303 项测试及 tsc 通过。
+- [x] S1169. 自由车体取景中心避免溢出：freebody-scene 仍用 (min+max)/2 在极大包围盒溢出 Infinity；抽 freebodyBoundsCenter 复用 finiteMidpoint，补 1 项测试、render3d 与 sim3d 491 项测试（5 跳过）及 tsc 通过。
+- [x] S1168. 导出性能滑窗统计纯函数便于复用：新增 summarizeWindow 返回独立均值/P95 且不修改输入，summarize 委托它保持状态路径行为不变，补 2 项测试、core 与 state 2424 项测试及 tsc 通过。
+- [x] S1167. 图鉴筛选结果支持无障碍播报：模型图鉴搜索/切分类后无屏幕阅读器提示，与零件库不一致；新增结果数播报与无结果提示，可见界面不变，补 3 项测试、components 300 项测试及 tsc 通过。
+- [x] S1166. 取景中心使用安全中点：包围盒中心用 (min+max)/2，极大有限值相加溢出 Infinity 污染相机注视点；改用 finiteMidpoint(min/2+max/2) 并复用，补 1 项测试、render3d 与 sim3d 490 项测试（5 跳过）及 tsc 通过。
+- [x] S1165. 导出编辑选区辅助纯函数便于复用：抽出 selectedUidsFromIndices 和 freePoseFromLayout 并让现有流程复用，补 2 项测试、core 与 state 2422 项测试及 tsc 通过。
+- [x] S1164. 原生确认弹窗打开时暂停编辑快捷键：模态选择器只认 Base UI 属性不认原生 dialog[open]，弹窗打开时 Q/Delete/首尾跳转仍操作赛道；统一 modalPresenceSelector 覆盖两种弹窗，补 4 项测试、components 297 项测试及 tsc 通过。
+- [x] S1163. 赛道标签贴图复用有界缓存：track-scene 标签贴图 Map 无限增长且与 visual-scene 修复重复；复用 cachedByText 按 FIFO 限容 512，补 1 项测试、render3d 与 sim3d 489 项测试（5 跳过）及 tsc 通过。
+- [x] S1162. 导出选区重建纯函数便于复用：将 selectionFromIndices 导出为纯函数，保留最长连续段+extra 语义，补 3 项测试、core 与 state 2420 项测试及 tsc 通过。
+- [x] S1161. 统一搜索词归一化逻辑：命令面板/零件库/图鉴/已存赛道各自实现 trim/小写/损坏回退易漏类型守卫；抽出 normalizeSearchQuery 替换四处调用，补 3 项测试、components 293 项测试及 tsc 通过。
+- [x] S1160. 标注贴图缓存限制容量：visual-scene 标注贴图缓存按文本无限增长持续累积 Canvas/GPU 纹理；抽出 cachedByText 泛型 FIFO 缓存限容 512，补 1 项测试、render3d 与 sim3d 488 项测试（5 跳过）及 tsc 通过。
+- [x] S1159. 导出模块补丁净化函数便于复用：抽出 sanitizePiecePatch，updatePiece 与 mergePiecePatches 共用且 uid 不可覆盖，补 2 项测试、core 与 state 2417 项测试及 tsc 通过。
+- [x] S1158. 统一缩放控件并安全显示百分比：桌面/移动重复实现且异常倍率显示 NaN%/Infinity% 撑坏工具栏；抽出 ZoomControls 与 formatZoomPercent，交互不变，补 3 项测试、components 290 项测试及 tsc 通过。
+- [x] S1157. 走廊空间键不再溢出误连：CorridorGuide.nearbyKeys 把三维坐标打包成数字，y 单元超 8 位溢出到 z 使相隔约 5.12m 的道路误连；改用显式字符串键 cellKey，补 1 项测试、render3d 与 sim3d 487 项测试（5 跳过）及 tsc 通过。
+- [x] S1156. 提取模块补丁合并纯函数便于复用：新增 mergePiecePatches 集中补丁净化与后值覆盖语义，updatePieces 复用且行为不变，补 2 项测试、core 与 state 2416 项测试及 tsc 通过。
+- [x] S1155. 已保存赛道名称按保存口径显示：列表/载入提示直接用原始 name，损坏名中换行/零宽字符/超长文本污染文案与无障碍名；新增 trackNameDisplay 与保存校验共用清洗规则并回退未命名赛道，补 3 项测试、components 287 项测试及 tsc 通过。
+- [x] S1154. 极端横坡角回退安全正弦：roll 有限但转弧度后再三角函数仍可得 NaN 污染顶点与包围盒；转换前校验角度，异常按 0 回退，补 1 项测试、render3d 与 sim3d 486 项测试（5 跳过）及 tsc 通过。
+- [x] S1153. 导出布局统计纯函数便于复用：将统计计算提取为 computeTrackStats，buildLayout 复用同一逻辑且行为不变，补 1 项测试、core 与 state 2414 项测试及 tsc 通过。
+- [x] S1152. 调参滑块支持精确输入并统一配置：8 组滑块重复范围/精度且只能拖动，马达力可见标签与无障碍名不一致；抽出 TUNING_CONTROLS 并加精确数值输入与统一标签，补 5 项测试、components 284 项测试及 tsc 通过。
+- [x] S1151. 运行速度忽略非有限值：syncRuntime 只校验播放倍率，非有限 speed 进入全局运行时污染消费方；speed 回退 0，补 4 项测试、render3d 与 sim3d 485 项测试（5 跳过）及 tsc 通过。
+- [x] S1150. 插入模块时以调用方 defId 为准：insertPiece 允许模板 defId 覆盖校验过的请求类型，可经 addPiece 插入未知模块；调用方 defId 优先，补 1 项测试、core 与 state 2413 项测试及 tsc 通过。
+- [x] S1149. 损坏模块计数不跳过丢弃确认：needsDiscardConfirmation 用 pieceCount>0 判断，损坏计数(NaN/Infinity/字符串)让空赛道误判丢弃编辑；非有限按脏状态保守提示，补 1 项测试、components 279 项测试及 tsc 通过。
+- [x] S1148. 静态网格材质拒绝非法数值：staticMeshMaterialProps 直接透传 opacity/polygonOffset，NaN/Infinity 或越界透明度污染 three.js 材质；透明度限到 [0,1]、非有限偏移回退 0，补 2 项测试、render3d 与 sim3d 481 项测试（5 跳过）及 tsc 通过。
+- [x] S1147. 更新模块时忽略非法布尔标志：updatePiece(s) 只校验 turn/defId/free，非法 flip/reverse/autoTurn 污染布局镜像与反接状态并致保存校验失败；要求布尔字段必须为 boolean，补 1 项测试、core 与 state 2412 项测试及 tsc 通过。
+- [x] S1146. 损坏零件编号不污染搜索索引：pieceSearchIndex 为缺失/非法 id 的损坏项写入幽灵索引键；仅索引非空字符串 id，补 1 项测试、components 278 项测试及 tsc 通过。
+- [x] S1145. 忽略非法调参补丁：VehicleSimulation.setParams 未校验补丁对象类型，null 等非法输入读字段抛 TypeError 并可能破坏参数快照；忽略非对象/数组补丁，补 1 项测试、render3d 与 sim3d 479 项测试（5 跳过）及 tsc 通过。
+- [x] S1144. 校验损坏轨宽时仍报告净空问题：validateLayout 信任缓存布局 trackWidth，非有限宽度让高度差变 NaN 把净空警告误报为同高重叠；非法轨宽回退五轨默认值，补 1 项测试、core 与 state 2411 项测试及 tsc 通过。
+- [x] S1143. 损坏的面板查询不中断命令列表：filterPaletteCommands 直接 query.trim()，损坏查询抛 TypeError 令命令面板渲染失败；非字符串按空查询处理，补 19 项测试、components 277 项测试及 tsc 通过。
+- [x] S1142. 非有限碰撞半径回退安全值：CollisionWorld.resolveWalls 的 NaN/Infinity 半径让距离比较失效静默漏检墙面；非有限回退 0.05，补 2 项测试、render3d 与 sim3d 478 项测试（5 跳过）及 tsc 通过。
+- [x] S1141. 配色设置忽略非法模式：setColorMode 未校验输入，任意字符串/原始值污染 ColorMode 状态影响渲染；只接受 family/height，补 1 项测试、core 与 state 2410 项测试及 tsc 通过。
+- [x] S1140. 损坏性能指标不渲染 NaN 与科学计数法：PerfIndicator 对 FPS/帧间隔/绘制耗时/面数/重绘次数直接格式化，非有限值显示 NaN/Infinity、极大值显示科学计数法；统一有限性守卫并限幅，补 2 项测试、components 276 项测试及 tsc 通过。
+- [x] S1139. 非有限朝向仍探测走廊墙面：CollisionWorld.corridorNormal 直接用含 NaN/Infinity 的 forward 污染所有探测点使墙面检测失效；做有限性/零长度校验并回退 +Z，补 3 项测试、render3d 与 sim3d 476 项测试（5 跳过）及 tsc 通过。
+- [x] S1138. 赛道校验拒绝非有限自由位姿：trackSchema 只拒非有限 turn，free.x/y/heading 的 NaN/Infinity 可通过校验并在 JSON 中变 null；改用 finite 校验，补 1 项测试、core 与 state 2409 项测试及 tsc 通过。
+- [x] S1137. CSV 公式防护覆盖前导控制字符：escapeCsvCell 遗漏 NUL 等 C0 控制字符前缀，表格软件忽略后仍会把速度 CSV 单元当公式执行；前导正则加入 \p{Cc}，补 16 项测试、components 275 项测试及 tsc 通过。
+- [x] S1136. 复用调参对象时仍同步更新：VehicleSimulation.setParams 只按对象引用跳过，复用并修改同一对象时新值被忽略；按字段比较并保存快照，补 1 项测试、render3d 与 sim3d 473 项测试（5 跳过）及 tsc 通过。
+- [x] S1135. 模块对编码拒绝不可精确表示的整数：encodePair/decodePair 对超安全整数或负数下标静默丢精度，可能混淆布局端口；加范围校验非法抛 RangeError，补 1 项测试、core 与 state 2408 项测试及 tsc 通过。
+- [x] S1134. 定位问题不再跳过首个模块：未选中时 nextIssue 用 indexOf(-1)+1 定位到第二项、上下导航有同类偏移；抽出 nextIssueIndex 统一口径，补 3 项测试、components 274 项测试及 tsc 通过。
+- [x] S1133. 负碰撞半径不再漏检墙面：CollisionWorld.resolveWalls 未校验碰撞半径符号，负值让空间哈希网格区间反转而漏检贴墙碰撞；负值取绝对值，补 1 项测试、render3d 与 sim3d 472 项测试（5 跳过）及 tsc 通过。
+- [x] S1132. 创建模块时保留小数转角：createPiece 用 Math.trunc 截断有限小数 turn，复制/粘贴旋转模块改变转角；保留有限原值仍拒绝非法值，补 1 项测试、core 与 state 2407 项测试及 tsc 通过。
+- [x] S1131. 损坏图鉴目录项不中断搜索索引：gallerySearchIndex 未过滤 null/基本类型条目，读取 def.id 抛 TypeError 中断图鉴；建索引前跳过无效条目，补 2 项测试、components 271 项测试及 tsc 通过。
+- [x] S1130. 负反弹系数不把车推入墙内：CollisionWorld.resolveWalls 只过滤非有限 restitution，负有限值让冲量反向把车推入墙；负值钳到 0，补 1 项测试、render3d 与 sim3d 471 项测试（5 跳过）及 tsc 通过。
+- [x] S1129. 拖放落件忽略非有限朝向：addPieceAt 只校验落点坐标，非法 heading(NaN/Infinity/字符串/null) 写入损坏位姿；加有限数校验，补 1 项测试、core 与 state 2406 项测试及 tsc 通过。
+- [x] S1128. 损坏当前赛道不中断草稿恢复：hasDraftChanges 校验草稿却直接读当前赛道 pieces.length/some，畸形容器抛 TypeError 静默中断恢复；对当前赛道同样防护，补 20 项测试、components 270 项测试及 tsc 通过。
+- [x] S1127. 负驱动偏置不增加转向抓地：stepDynamics 未校验 driveBias 符号，负值反向载荷转移反增转向抓地；负值钳到 0，补 1 项测试、render3d 与 sim3d 470 项测试（5 跳过）及 tsc 通过。
+- [x] S1126. 按编号跳转忽略非法下标：focusPieceByIndex 接受非有限/小数/非数字下标，可能选错模块或用小数索引；加整数守卫并保留 -1 末块语义，补 1 项测试、core 与 state 2405 项测试及 tsc 通过。
+- [x] S1125. 损坏零件目录不中断搜索索引：pieceSearchIndex 直接遍历非数组 catalog 抛 TypeError 中断零件库索引构建；非数组按空目录处理并跳过无效条目，补 8 项测试、components 269 项测试及 tsc 通过。
+- [x] S1124. 负电机力不再反向驱动车辆：stepDynamics 未校验 engineForce 符号，负值让电机从静止反向驱动；负值按 0 处理，补 1 项测试、render3d 与 sim3d 469 项测试（5 跳过）及 tsc 通过。
+- [x] S1123. 框选忽略缺失的矩形容器：selectBoxWithMode 校验矩形字段但未校验矩形容器，null 输入抛 TypeError；加对象守卫保留现有选区，补 1 项测试、core 与 state 2404 项测试及 tsc 通过。
+- [x] S1122. 损坏调参值不中断模拟器面板：FreeBodyControls 直接对 params 值调 toFixed，非数字/非有限值抛错或显示 NaN/Infinity；统一格式化回退，补 2 项测试、components 268 项测试及 tsc 通过。
+- [x] S1121. 负重力不再驱动静止车辆：stepDynamics 未校验 gravity 符号，负值让法向载荷/摩擦上限变号并凭空加速；负值按 0 处理，补 1 项测试、render3d 与 sim3d 468 项测试（5 跳过）及 tsc 通过。
+- [x] S1120. 拖拽移动忽略缺失坐标容器：moveDrag 解引用缺失/非对象指针抛 TypeError，与 beginDrag 的防护不一致；加容器校验忽略畸形帧，补 1 项测试、core 与 state 2403 项测试及 tsc 通过。
+- [x] S1119. 性能面板未知标识不读原型链：PerfIndicator 用普通对象查表，toString/constructor 标识取到 Object.prototype 函数触发 React 警告；仅接受自有属性，补 1 项测试、components 266 项测试及 tsc 通过。
+- [x] S1118. 负侧向抓地率不放大侧滑：stepDynamics 未校验 wheelGrip 符号，负值让横滑衰减反向放大侧滑；负值钳到 0.1，补 1 项测试、render3d 与 sim3d 467 项测试（5 跳过）及 tsc 通过。
+- [x] S1117. 创建模块时清理损坏的自由位姿：createPiece 从模板复制 NaN/Infinity free 坐标污染赛道；归一化模板位姿并回退非法字段，补 1 项测试、core 与 state 2402 项测试及 tsc 通过。
+- [x] S1116. 整体问题不误跳末块：问题详情把 pieceIndex=-1 当可跳转，focusPiece(-1) 误跳末块；统一要求非负整数索引并去重，补 2 项测试、components 265 项测试及 tsc 通过。
+- [x] S1115. 负抓地系数不再驱动静止车辆：stepDynamics 未校验 lateralGripMu 符号，负值反转 traction clamp 边界让静止车辆凭空加速；负值按 0 处理，补 1 项测试、render3d 与 sim3d 466 项测试（5 跳过）及 tsc 通过。
+- [x] S1114. 忽略非法的弯道转向模式：setTurnMode 未校验模式值，非法运行时值会把选中弯道重写为左固定；限定 auto/right/left 白名单，补 1 项测试、core 与 state 2402 项测试及 tsc 通过。
+- [x] S1113. 非规范入口转角显示前先归一化：SelectionInfo/EditorToolbar 直接显示 piece.turn，360°/非法值会与 store 归一化结果不一致；新增统一格式化复用 normalizeAngle，补 2 项测试、components 263 项测试及 tsc 通过。
+- [x] S1112. 负风阻系数不再推进滑行车辆：stepDynamics 未校验 dragCoefficient 符号，负值让风阻反向持续加速滑行车辆；负值按 0 处理，补 1 项测试、render3d 与 sim3d 465 项测试（5 跳过）及 tsc 通过。
+- [x] S1111. 忽略非布尔的空格平移状态：setSpacePan 未校验参数，非布尔值写入布尔状态触发无意义更新；忽略非法值并保留同值早退，补 1 项测试、core 与 state 2400 项测试及 tsc 通过。
+- [x] S1110. 空白跳转编号不误跳第一块：跳到编号输入空白时 Number("")-1=-1 让 Enter 聚焦第一块，小数/越界也判断松散；新增严格解析只接受范围内正整数，补 4 项测试、components 261 项测试及 tsc 通过。
+- [x] S1109. 负滚阻不再给滑行车辆加速：stepDynamics 未校验 rollingResistance 符号，负值把耗散项变助力让滑行加速；负值按 0 处理，补 1 项测试、render3d 与 sim3d 464 项测试（5 跳过）及 tsc 通过。
+- [x] S1108. 重复设置渲染器不触发状态更新：setRendererId 同值仍写 localStorage 并新建 store 状态造成无意义重渲染；加同值早退，补 1 项测试、core 与 state 2399 项测试及 tsc 通过。
+- [x] S1107. 损坏拖放提示数值不误称插入模块：pieceDropLabel 把 NaN/Infinity 命中下标当有效命中、损坏数量当非空赛道；非有限值按未命中/空赛道处理，补 2 项测试、components 258 项测试及 tsc 通过。
+- [x] S1106. 负最高车速不再强行驱动车辆：stepDynamics 用负 maxSpeed 时上下界反转，静止车辆被钳到正值凭空起步；负值按 0 处理，补 1 项测试、render3d 与 sim3d 463 项测试（5 跳过）及 tsc 通过。
+- [x] S1105. 插入模块时忽略损坏的模板位姿：insertPiece 原样带入模板 NaN/Infinity 的 free 坐标污染赛道；复用 sanitizeFree 清理，补 1 项测试、core 与 state 2398 项测试及 tsc 通过。
+- [x] S1104. 图鉴筛选容忍损坏目录容器：目录为 null/非数组时 gallerySearchIndex/filterGalleryDefs/countGalleryFilters 抛 TypeError 令页面渲染失败；统一降级为空列表，补 1 项测试、components 255 项测试及 tsc 通过。
+- [x] S1103. 地面探测忽略非法探测深度：CollisionWorld.sampleGround 未校验 maxDistance，负值/-Infinity 让平地误判为空中；非有限或负值回退默认 3，补 1 项测试、render3d 与 sim3d 462 项测试（5 跳过）及 tsc 通过。
+- [x] S1102. 方向键移动多选主项时保留选区：selectRelative 移动主选项时把多选区间塌缩为单项，丢失高亮/编辑范围；保留锚点仅更新主选项，补 1 项测试、core 与 state 2397 项测试及 tsc 通过。
+- [x] S1101. 图鉴全部筛选隐藏未知分类：分类计数忽略未知类别但全部筛选仍渲染，徽标数与卡片数不一致；filterGalleryDefs 与计数统一用有效分类集合，补 1 项测试、components 254 项测试及 tsc 通过。

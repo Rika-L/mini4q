@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TURN_STEP } from "@/core/model/types";
+import { modalPresenceSelector } from "./modal-presence";
 
 const {
   useEffectMock,
@@ -35,6 +36,7 @@ const {
   selectMock,
   onToggleHelpMock,
   onCommandPaletteMock,
+  editorStateMock,
 } = vi.hoisted(() => ({
   useEffectMock: vi.fn(),
   rotateSelectedMock: vi.fn(),
@@ -69,6 +71,7 @@ const {
   selectMock: vi.fn(),
   onToggleHelpMock: vi.fn(),
   onCommandPaletteMock: vi.fn(),
+  editorStateMock: { gridStep: 10 },
 }));
 
 vi.mock("react", () => ({ useEffect: useEffectMock }));
@@ -77,6 +80,7 @@ vi.mock("@/state/editor-store", () => ({
   turnModeOf: (piece: { autoTurn: boolean; flip: boolean }) => piece.autoTurn ? "auto" : piece.flip ? "right" : "left",
   useEditorStore: {
     getState: () => ({
+      ...editorStateMock,
       selectedUid: "piece-1",
       select: selectMock,
       rotateSelected: rotateSelectedMock,
@@ -94,7 +98,6 @@ vi.mock("@/state/editor-store", () => ({
       toggleGrid: toggleGridMock,
       setGridStep: setGridStepMock,
       cycleGridStep: cycleGridStepMock,
-      gridStep: 10,
       toggleLabels: toggleLabelsMock,
       toggleMultiSelectMode: toggleMultiSelectModeMock,
       setColorMode: setColorModeMock,
@@ -121,6 +124,7 @@ describe("useEditorShortcuts 模态判定", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    editorStateMock.gridStep = 10;
     keydown = undefined;
     cleanup = undefined;
     querySelector = vi.fn(() => null);
@@ -171,7 +175,7 @@ describe("useEditorShortcuts 模态判定", () => {
     pressQ();
 
     expect(querySelector).toHaveBeenCalledWith(
-      '[role="dialog"][data-open], [role="alertdialog"][data-open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"]',
+      modalPresenceSelector(),
     );
     expect(rotateSelectedMock).not.toHaveBeenCalled();
   });
@@ -186,6 +190,14 @@ describe("useEditorShortcuts 模态判定", () => {
     expect(rotateTrackMock).not.toHaveBeenCalled();
     expect(focusPieceByIndexMock).not.toHaveBeenCalled();
     expect(removeSelectedMock).not.toHaveBeenCalled();
+  });
+
+  it("原生 dialog[open] 打开时不触发编辑快捷键", () => {
+    querySelector.mockReturnValue({ open: true });
+
+    pressQ();
+
+    expect(rotateSelectedMock).not.toHaveBeenCalled();
   });
 
   it("Shift+方括号按真实浏览器键值旋转整条赛道", () => {
@@ -231,6 +243,22 @@ describe("useEditorShortcuts 模态判定", () => {
     press({ key: "ArrowUp", shiftKey: true });
     expect(nudgeMock).toHaveBeenNthCalledWith(1, -1, 0);
     expect(nudgeMock).toHaveBeenNthCalledWith(2, 0, 10);
+  });
+
+  it("损坏的网格步长回退到 10cm，方向键不会轻推 NaN", () => {
+    if (typeof cleanup === "function") cleanup();
+    vi.clearAllMocks();
+    useEffectMock.mockImplementation((effect: () => void | (() => void)) => {
+      cleanup = effect();
+    });
+    useEditorShortcuts({});
+    for (const brokenStep of [Number.NaN, 0, -5, 7, Number.POSITIVE_INFINITY]) {
+      editorStateMock.gridStep = brokenStep;
+      press({ key: "ArrowUp", shiftKey: true });
+    }
+    expect(nudgeMock.mock.calls).toEqual([
+      [0, 10], [0, 10], [0, 10], [0, 10], [0, 10],
+    ]);
   });
 
   it("问题详情展开时左右键切换筛选而不是轻推模块", () => {

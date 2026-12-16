@@ -3,6 +3,7 @@
 import { CornerDownLeft, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FIVE_LANE_PIECES } from "@/core/catalog/five-lane";
+import { normalizeGridStep } from "@/core/model/grid";
 import type { PieceDef } from "@/core/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TURN_MODES, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
@@ -101,7 +102,7 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
       { id: "grid", label: "切换网格", detail: "G", keywords: "grid", run: () => store.toggleGrid() },
       { id: "toggle-issues", label: "显示 / 隐藏问题详情", detail: "P", keywords: "issues errors warnings 问题 错误 警告 详情", disabled: !onToggleIssues, disabledHint: "当前视图不可用", run: () => onToggleIssues?.() },
       { id: "next-issue", label: "定位下一个问题", detail: "Shift+P", keywords: "next issue locate error warning 下一个 问题 定位", disabled: !onNextIssue, disabledHint: "当前视图不可用", run: () => onNextIssue?.() },
-      { id: "grid-step-next", label: `增大网格步长（当前 ${gridStep}cm）`, detail: "Alt+G", keywords: "grid step increase larger", run: () => {
+      { id: "grid-step-next", label: `增大网格步长（当前 ${normalizeGridStep(gridStep)}cm）`, detail: "Alt+G", keywords: "grid step increase larger", run: () => {
         store.cycleGridStep(1);
       } },
       { id: "grid-step-prev", label: "减小网格步长", detail: "Alt+Shift+G", keywords: "grid step decrease smaller", run: () => {

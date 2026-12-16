@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "../catalog";
-import { analyzeTrack, CLEARANCE, validateLayout } from "../geom/validate";
+import { analyzeTrack, CLEARANCE, safeJoinedPairs, validateLayout } from "../geom/validate";
 import { buildLayout, type TrackLayout } from "../geom/layout";
 import { createPiece, createTrack } from "../model/factory";
 import type { PieceDef, Track } from "../model/types";
@@ -31,6 +31,26 @@ function rectangle(firstStraight = "straight-full"): Track {
   ids.push("corner-90");
   return withPieces(...ids);
 }
+
+describe("safeJoinedPairs", () => {
+  it("keeps only well-formed integer pairs and ignores damaged entries", () => {
+    expect(safeJoinedPairs([
+      [0, 2],
+      [3, 4, 5],
+      [1.5, 2],
+      null,
+      "pair",
+      [-1, 2],
+      [Number.MAX_SAFE_INTEGER, 0],
+    ] as never)).toEqual([[0, 2], [3, 4]]);
+  });
+
+  it("returns an empty list for a missing or non-array closure table", () => {
+    expect(safeJoinedPairs(null)).toEqual([]);
+    expect(safeJoinedPairs(undefined)).toEqual([]);
+    expect(safeJoinedPairs("pairs" as never)).toEqual([]);
+  });
+});
 
 describe("结构校验", () => {
   it("空画布不报告问题", () => {
@@ -67,13 +87,23 @@ describe("结构校验", () => {
   it("闭合结果里的接合表损坏时校验不抛异常", () => {
     const layout = buildLayout(rectangle());
     expect(layout.closure.closed).toBe(true);
-    for (const joinedPairs of [null, undefined, "bad", [null, "x", {}, [1], [1, 2, 3]]]) {
+    for (const joinedPairs of [null, undefined, "bad", [null, "x", {}, [1], [1, 2, 3], [-1, 2]]]) {
       const damaged: TrackLayout = {
         ...layout,
         closure: { ...layout.closure, joinedPairs: joinedPairs as never },
       };
       expect(() => validateLayout(damaged)).not.toThrow();
     }
+  });
+
+  it("闭合结果里超出编码范围的接合下标不会中断校验", () => {
+    const layout = buildLayout(rectangle());
+    const tooLarge = Number.MAX_SAFE_INTEGER;
+    const damaged: TrackLayout = {
+      ...layout,
+      closure: { ...layout.closure, joinedPairs: [[0, 1], [tooLarge, tooLarge]] as never },
+    };
+    expect(() => validateLayout(damaged)).not.toThrow();
   });
 
   it("非有限坐标不产生 NaN/Infinity 的闭合描述", () => {
@@ -105,6 +135,19 @@ describe("高度校验", () => {
     expect(layout.closure.offset).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.closure.heightDiff)).toBeGreaterThan(2);
     expect(issues).toContainEqual(expect.objectContaining({ code: "height-not-zero", level: "warning" }));
+  });
+
+  it("损坏的非有限高度差不生成 Infinity mm 的警告", () => {
+    const layout = buildLayout(rectangle());
+    for (const heightDiff of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const damaged: TrackLayout = {
+        ...layout,
+        closure: { ...layout.closure, closed: true, loops: 1, heightDiff: heightDiff as never },
+      };
+      const issues = validateLayout(damaged);
+      expect(issues.filter((issue) => issue.code === "height-not-zero")).toEqual([]);
+      for (const issue of issues) expect(issue.message).not.toMatch(/NaN|Infinity/);
+    }
   });
 
   it("落差大于当前高度的断崖报告错误", () => {
@@ -179,6 +222,19 @@ describe("重叠检测", () => {
     const found = codes(track, lookup);
     expect(found).not.toContain("overlap");
     expect(found).not.toContain("clearance");
+  });
+
+  it("缓存布局的轨宽损坏时仍按默认宽度报告净空警告", () => {
+    const { track, lookup } = overpass(40);
+    const layout = buildLayout(track, lookup);
+    for (const width of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const damaged: TrackLayout = { ...layout, trackWidth: width };
+      const issues = validateLayout(damaged);
+      expect(issues).toContainEqual(
+        expect.objectContaining({ code: "clearance", level: "warning", pieceIndex: 0, otherIndex: 2 }),
+      );
+      expect(issues.every((issue) => !/NaN|Infinity/.test(issue.message))).toBe(true);
+    }
   });
 
   it("相邻模块共用边界不算重叠", () => {

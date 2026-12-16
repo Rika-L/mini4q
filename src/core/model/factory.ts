@@ -13,12 +13,21 @@ export function createId(): string {
 
 export function createPiece(defId: string, partial: Partial<Piece> = {}): Piece {
   const template: Partial<Piece> = partial && typeof partial === "object" ? partial : {};
+  const rawFree = template.free;
+  const free = rawFree && typeof rawFree === "object"
+    ? {
+        ...rawFree,
+        x: Number.isFinite(rawFree.x) ? rawFree.x : 0,
+        y: Number.isFinite(rawFree.y) ? rawFree.y : 0,
+        heading: Number.isFinite(rawFree.heading) ? rawFree.heading : 0,
+      }
+    : undefined;
   const uid = typeof template.uid === "string" && template.uid ? template.uid : createId();
-  const turn = typeof template.turn === "number" && Number.isFinite(template.turn) ? Math.trunc(template.turn) : 0;
+  const turn = typeof template.turn === "number" && Number.isFinite(template.turn) ? template.turn : 0;
   const flip = typeof template.flip === "boolean" && !Number.isNaN(template.flip) ? template.flip : false;
   // 模板里的 defId 来自外部复制/草稿数据；非法值会污染目录查询与校验，按调用方传入的 defId 回退。
   const safeDefId = typeof template.defId === "string" && template.defId ? template.defId : defId;
-  const piece: Piece = { uid, ...template, defId: safeDefId, turn, flip };
+  const piece: Piece = { uid, ...template, free, defId: safeDefId, turn, flip };
   // reverse/autoTurn 是可选字段：未提供时保持缺省，提供但损坏时回退 false，
   // 避免给直道凭空写入转向数据破坏既有行为。
   if (Object.prototype.hasOwnProperty.call(template, "reverse")) {
@@ -46,7 +55,10 @@ export function createTrack(options: CreateTrackOptions = {}): Track {
   // 其余一律与缺省参数一致回退到当前时间，保证工厂函数始终返回合法赛道。
   const timestamp = config.now instanceof Date && !Number.isNaN(config.now.getTime()) ? config.now : new Date();
   const now = timestamp.toISOString();
-  const pieces = config.startDefId ? [createPiece(config.startDefId)] : [];
+  // startDefId 来自调用方配置或外部入口；非字符串/空串会让 createPiece 产出非法 defId，
+  // 在最终 schema.parse 抛错。与非法轨数一致，损坏时按空画布处理。
+  const startDefId = typeof config.startDefId === "string" && config.startDefId ? config.startDefId : null;
+  const pieces = startDefId ? [createPiece(startDefId)] : [];
   const name = typeof config.name === "string" ? sanitizeTrackName(config.name) : "";
   // rails 可能来自外部配置/持久化数据；与 buildLayout 的口径一致，只认 3/5，
   // 其余（含非法原始值）回退默认五轨，避免严格 schema.parse 抛错导致连空赛道都建不出来。

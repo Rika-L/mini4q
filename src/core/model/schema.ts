@@ -52,7 +52,7 @@ const pieceSchema = z.object({
   flip: z.boolean(),
   reverse: z.boolean().optional(),
   autoTurn: z.boolean().optional(),
-  free: z.object({ x: z.number(), y: z.number(), heading: z.number() }).optional(),
+  free: z.object({ x: z.number().finite(), y: z.number().finite(), heading: z.number().finite() }).optional(),
 });
 
 const trackSchema = z.object({

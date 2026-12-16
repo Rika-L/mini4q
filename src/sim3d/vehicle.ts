@@ -13,6 +13,14 @@ import { stepDynamics, surfaceFrame, type DynamicsInput, type DynamicsOutput, ty
 import { clamp } from "@/lib/math";
 import { angleDelta } from "@/lib/angle";
 
+function physicsParamsPatchEqual(
+  a: Partial<PhysicsParams>,
+  b: Partial<PhysicsParams>,
+): boolean {
+  const keys = Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>;
+  return keys.every((key) => a[key] === b[key]);
+}
+
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
 const WHEELBASE = 0.09;
@@ -404,10 +412,14 @@ export class VehicleSimulation {
   }
 
   setParams(patch: Partial<PhysicsParams>): void {
+    // 调参补丁可能来自损坏的存档或强制类型转换；非对象输入直接忽略，
+    // 避免读取已知字段时抛错并保留当前已生效的参数。
+    if (!patch || typeof patch !== "object" || Array.isArray(patch)) return;
     // 每帧都传入 store 里的同一个 params 对象；引用未变时无需重新合并。
-    if (patch === this.lastParamsPatch) return;
-    this.lastParamsPatch = patch;
-    this.params = { ...this.params, ...patch };
+    if (this.lastParamsPatch && physicsParamsPatchEqual(this.lastParamsPatch, patch)) return;
+    const snapshot = { ...patch };
+    this.lastParamsPatch = snapshot;
+    this.params = { ...this.params, ...snapshot };
   }
 
   setPowered(powered: boolean): void {
@@ -946,7 +958,9 @@ export class VehicleSimulation {
       // frictionless projectile rather than a light plastic mini car.
       const horizontalSpeed = Math.hypot(state.velocity.x, state.velocity.z);
       if (horizontalSpeed > 0.1) {
-        const dragAccel = params.dragCoefficient * horizontalSpeed * horizontalSpeed / Math.max(0.01, params.massKg);
+        const dragCoefficient = Number.isFinite(params.dragCoefficient) ? Math.max(0, params.dragCoefficient) : DEFAULT_PHYSICS_PARAMS.dragCoefficient;
+        const massKg = Number.isFinite(params.massKg) ? Math.max(0.01, params.massKg) : DEFAULT_PHYSICS_PARAMS.massKg;
+        const dragAccel = dragCoefficient * horizontalSpeed * horizontalSpeed / massKg;
         const factor = Math.max(0, 1 - dragAccel * dt / horizontalSpeed);
         state.velocity.x *= factor;
         state.velocity.z *= factor;

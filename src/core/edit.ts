@@ -59,7 +59,7 @@ function sanitizeFree(pose: FreePose | undefined): FreePose | undefined {
  * 模块身份只能由编辑流程分配；损坏的状态或导入补丁里即使带了 uid 也不能改写它，
  * 否则选择、撤销与赛道校验都会错位。这里去掉自带的 uid，其余字段原样保留。
  */
-function sanitizePatch(patch: PiecePatch): PiecePatch {
+export function sanitizePiecePatch(patch: PiecePatch): PiecePatch {
   const clean: PiecePatch = {};
   for (const key in patch) {
     if (key === "uid" || !Object.prototype.hasOwnProperty.call(patch, key)) continue;
@@ -68,6 +68,8 @@ function sanitizePatch(patch: PiecePatch): PiecePatch {
     if (key === "turn" && (typeof value !== "number" || !Number.isFinite(value))) continue;
     // 零件定义 id 是目录查询键；非法值会让 getPieceDef 抛错，直接丢弃这类补丁。
     if (key === "defId" && (typeof value !== "string" || !value)) continue;
+    // 布尔开关来自外部补丁；原始值会进入布局镜像/反接判断并污染赛道数据，直接丢弃这类补丁。
+    if ((key === "flip" || key === "reverse" || key === "autoTurn") && typeof value !== "boolean") continue;
     // 自由位姿来自拖拽/导入补丁；非空但非对象或坐标非有限会把 NaN/Infinity 写进赛道，
     // 与转角一致直接丢弃这类补丁。null/undefined 仍允许，用于清除 free。
     if (key === "free" && value !== null && value !== undefined && (
@@ -85,6 +87,15 @@ function freePoseEqual(a: FreePose | undefined, b: FreePose | undefined): boolea
   if (a === b) return true;
   if (!a || !b) return false;
   return a.x === b.x && a.y === b.y && a.heading === b.heading;
+}
+
+/** 按顺序合并补丁：逐份过滤非法字段，uid 始终由编辑流程分配，同一字段以后一次有效值为准。 */
+export function mergePiecePatches(patches: Iterable<PiecePatch>): PiecePatch {
+  const merged: PiecePatch = {};
+  for (const patch of patches) {
+    Object.assign(merged, sanitizePiecePatch(patch));
+  }
+  return merged;
 }
 
 /** 补丁是否包含至少一个与当前模块不同的自有属性；两类补丁共用，避免判重口径漂移。 */
@@ -114,7 +125,7 @@ export function insertPiece(
 ): { track: Track; piece: Piece } | null {
   // 新模块必须拿到独立 uid；调用方当作模板传入的 partial 里若带 uid，
   // 直接展开会与现有模块撞号，导致选择/撤销作用于多个模块，赛道也通不过校验。
-  const piece = createPiece(defId, { ...partial, uid: createId() });
+  const piece = createPiece(defId, { ...partial, defId, free: sanitizeFree(partial.free), uid: createId() });
   const index = afterUid ? track.pieces.findIndex((p) => p.uid === afterUid) : -1;
   if (afterUid && index < 0) return null;
   // 没有指定锚点时追加到末尾
@@ -199,7 +210,7 @@ export function updatePiece(
 ): Track {
   const piece = findPiece(track, uid);
   if (!piece) return track;
-  const safePatch = sanitizePatch(patch);
+  const safePatch = sanitizePiecePatch(patch);
   if (!patchChangesPiece(safePatch, piece)) return track;
   const pieces = mapPiece(track, uid, (target) => ({ ...target, ...safePatch }));
   return pieces ? commit(track, pieces, context.now) : track;
@@ -216,9 +227,8 @@ export function updatePieces(
 ): Track {
   const byUid = new Map<string, PiecePatch>();
   for (const [uid, patch] of patches) {
-    const safePatch = sanitizePatch(patch);
     const prev = byUid.get(uid);
-    byUid.set(uid, prev ? { ...prev, ...safePatch } : safePatch);
+    byUid.set(uid, mergePiecePatches([...(prev ? [prev] : []), patch]));
   }
   if (byUid.size === 0) return track;
   let changed = false;

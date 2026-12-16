@@ -51,6 +51,8 @@ export type MeshColorMode = "family" | "height";
 
 type Vec3 = [number, number, number];
 type RGB = [number, number, number];
+/** Values beyond this range become Infinity when stored in Float32Array. */
+const MAX_FLOAT32 = 3.4028234663852886e38;
 
 export type FaceType = "road" | "wall" | "rail" | "base" | "underside" | "pillar" | "paint";
 
@@ -253,6 +255,10 @@ function isFiniteSample(sample: Sample): boolean {
   );
 }
 
+function isFloat32Coordinate(value: number): boolean {
+  return Number.isFinite(value) && Math.abs(value) <= MAX_FLOAT32;
+}
+
 function hasFiniteSamples(samples: readonly Sample[] | undefined): boolean {
   return Array.isArray(samples) && samples.every(isFiniteSample);
 }
@@ -277,9 +283,12 @@ function hasFinitePieceSamples(samples: PieceSamples): boolean {
 /** 横坡 roll 取值有限；同一角度的弧度换算在整条赛道构建中复用。 */
 const rollSinCache = new Map<number, number>();
 function rollSin(roll: number): number {
+  if (!Number.isFinite(roll)) return 0;
+  const radians = (roll * Math.PI) / 180;
+  if (!Number.isFinite(radians)) return 0;
   let value = rollSinCache.get(roll);
   if (value === undefined) {
-    value = Math.sin((roll * Math.PI) / 180);
+    value = Math.sin(radians);
     if (rollSinCache.size < 512) rollSinCache.set(roll, value);
   }
   return value;
@@ -629,6 +638,13 @@ export function colorChannels(hex: string): RGB {
   return rgb;
 }
 
+/** Average two finite values without overflowing when their sum exceeds Number.MAX_VALUE. */
+export function finiteMidpoint(min: number, max: number): number {
+  const safeMin = Number.isFinite(min) ? min : 0;
+  const safeMax = Number.isFinite(max) ? max : 0;
+  return safeMin / 2 + safeMax / 2;
+}
+
 /** 线性颜色缓存：`buildTrackMesh` 逐面调用，颜色集合很小，缓存后省去重复幂运算。 */
 const LINEAR_COLOR_CACHE = new Map<string, RGB>();
 
@@ -746,7 +762,7 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
     let finitePoints = true;
     for (let pointIndex = 0; pointIndex < 4; pointIndex++) {
       const point = points[pointIndex]!;
-      if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || !Number.isFinite(point[2])) {
+      if (!point || !isFloat32Coordinate(point[0]) || !isFloat32Coordinate(point[1]) || !isFloat32Coordinate(point[2])) {
         finitePoints = false;
         break;
       }
