@@ -1002,6 +1002,9 @@ export const useEditorStore = create<EditorState>()(
         const clipboard = get().clipboard;
         if (clipboard.length === 0) return;
         const { track, selectedUid } = get();
+        // selectedUid 可能指向已删除模块；此时按无锚点追加到末尾，
+        // 否则 pastePieces 找不到锚点会返回 null，让本次粘贴静默失败。
+        const afterUid = selectedUid && trackPieceIndex(track).has(selectedUid) ? selectedUid : null;
         // 每次粘贴都整体错开一个模块宽度：第一次也不与源模块重叠，后续逐次累加
         const pastedCount = get().clipboardPastes;
         const offset = (pastedCount + 1) * 20;
@@ -1009,7 +1012,7 @@ export const useEditorStore = create<EditorState>()(
           ...piece,
           free: piece.free ? { ...piece.free, x: piece.free.x + offset, y: piece.free.y - offset } : undefined,
         }));
-        const result = pastePieces(track, shifted, selectedUid);
+        const result = pastePieces(track, shifted, afterUid);
         if (!result) return;
         const resultIndices = trackPieceIndex(result.track);
         const first = resultIndices.get(result.pieces[0]!.uid) ?? -1;
