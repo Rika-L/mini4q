@@ -1242,8 +1242,13 @@ export const useEditorStore = create<EditorState>()(
 
       rebuildLayout: () => {
         const track = get().track;
-        const round = (value: number) => Math.round(value * 1000) / 1000;
-        const normalize = (value: number) => round(Number.isFinite(value) ? value : 0);
+        // 极大有限值乘 1000 会溢出成 Infinity；这类值已无法继续细分，
+        // 直接保留原值，避免“规整”反而把合法位姿改成非有限值。
+        const normalize = (value: number) => {
+          if (!Number.isFinite(value)) return 0;
+          if (Math.abs(value) > Number.MAX_VALUE / 1000) return value;
+          return Math.round(value * 1000) / 1000;
+        };
         let changed = false;
         const pieces = track.pieces.map((piece) => {
           if (!piece.free) return piece;

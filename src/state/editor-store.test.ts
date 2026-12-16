@@ -312,6 +312,22 @@ describe("编辑动作", () => {
     expect(Number.isFinite(camera.y)).toBe(true);
   });
 
+  it("规整布局时极大有限坐标不会溢出成无限位姿", () => {
+    const huge = Number.MAX_VALUE;
+    const track = {
+      ...createTrack(),
+      pieces: [
+        createPiece("start"),
+        createPiece("straight-full", { free: { x: huge, y: huge, heading: 0 } }),
+      ],
+    };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.getState().rebuildLayout();
+    const free = useEditorStore.getState().track.pieces[1]!.free!;
+    expect(Number.isFinite(free.x)).toBe(true);
+    expect(Number.isFinite(free.y)).toBe(true);
+  });
+
   it("按编号跳转忽略非整数或非法的模块下标", () => {
     const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
     useEditorStore.getState().setTrack(track);
