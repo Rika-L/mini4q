@@ -166,8 +166,10 @@ export function fitProjection(
   if (!Number.isFinite(minY) || !Number.isFinite(maxY)) { minY = 0; maxY = 0; }
   const availableW = Math.max(1, safeWidth - safePadding * 2);
   const availableH = Math.max(1, safeHeight - safePadding * 2);
-  const boundsW = Math.max(0.001, maxX - minX);
-  const boundsH = Math.max(0.001, maxY - minY);
+  const rawBoundsW = maxX - minX;
+  const rawBoundsH = maxY - minY;
+  const boundsW = Number.isFinite(rawBoundsW) ? Math.max(0.001, rawBoundsW) : Number.MAX_VALUE;
+  const boundsH = Number.isFinite(rawBoundsH) ? Math.max(0.001, rawBoundsH) : Number.MAX_VALUE;
   const scale = Math.min(availableW / boundsW, availableH / boundsH);
   return {
     scale,
