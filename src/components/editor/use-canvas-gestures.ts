@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, type PointerEvent as ReactPoin
 import { pickPiece, type Point, type TrackLayout } from "@/core/geom";
 import { panCamera, zoomCamera, screenToWorld } from "@/render2d/camera";
 import { useEditorStore } from "@/state/editor-store";
+import { modalPresenceSelector } from "./modal-presence";
 
 /**
  * 画布的手势：
@@ -455,9 +456,7 @@ export function useCanvasGestures(canvasRef: React.RefObject<HTMLCanvasElement |
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "Space" || event.repeat || !canTakeSpace(event.target)) return;
       // 对话框、菜单或 Sheet 打开时，空格要留给按钮/控件激活，不能接管为画布平移。
-      const inModal = !!document.querySelector(
-        '[role="dialog"][data-open], [role="alertdialog"][data-open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"]',
-      );
+      const inModal = !!document.querySelector(modalPresenceSelector());
       if (inModal) return;
       useEditorStore.getState().setSpacePan(true);
       event.preventDefault();
