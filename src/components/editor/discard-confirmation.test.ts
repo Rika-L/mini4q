@@ -29,4 +29,10 @@ describe("needsDiscardConfirmation", () => {
       expect(needsDiscardConfirmation(true, pieceCount as never)).toBe(true);
     }
   });
+
+  it("负模块计数同样按未知数量处理，避免静默丢弃编辑", () => {
+    for (const pieceCount of [-1, -3, -Number.MAX_VALUE]) {
+      expect(needsDiscardConfirmation(true, pieceCount)).toBe(true);
+    }
+  });
 });
