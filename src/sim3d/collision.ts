@@ -476,6 +476,11 @@ export class CollisionWorld {
    * Returns the inward normal (pointing into the drivable area).
    */
   corridorNormal(position: Vec3, forward: Vec3, radius: number, maxDistance = 1.2): Vec3 | null {
+    // 探测位置或半径损坏时，空间哈希无法给出可信的最近墙面；按“前方无墙”处理，
+    // 避免 resolveWalls 的半径兜底让损坏输入伪装成贴墙状态并误导转向。
+    if (!position || typeof position !== "object" ||
+        !Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z) ||
+        !Number.isFinite(radius) || radius <= 0) return null;
     let bestScore = Infinity;
     let bestX = 0;
     let bestZ = 0;
