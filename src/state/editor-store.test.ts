@@ -653,6 +653,21 @@ describe("撤销与重做", () => {
     expect(useEditorStore.getState().track.pieces[1]?.defId).toBe("straight-full");
   });
 
+  it("撤销后把越界选区端点钳制到有效范围，保留主选中模块", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    const uid = useEditorStore.getState().track.pieces[0]!.uid;
+    useEditorStore.setState({
+      selectedUid: "ghost-uid",
+      selection: { anchor: -3, head: -2, extra: [-1] },
+    });
+
+    useEditorStore.getState().undo();
+
+    const state = useEditorStore.getState();
+    expect(state.selection).toEqual({ anchor: 0, head: 0, extra: [] });
+    expect(state.selectedUid).toBe(uid);
+  });
+
   it("选中、相机、网格的变化不进入历史", () => {
     const store = useEditorStore.getState();
     store.addPiece("wave");

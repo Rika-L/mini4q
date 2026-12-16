@@ -1429,8 +1429,11 @@ function dropMissingSelection() {
     if (last < 0 || (selectedUid && !exists(selectedUid) && selection.anchor === selection.head)) {
       useEditorStore.setState({ selection: null, selectedUid: null });
     } else {
-      const anchor = Math.min(selection.anchor, last);
-      const head = Math.min(selection.head, last);
+      const clamp = (value: number): number => Number.isFinite(value)
+        ? Math.max(0, Math.min(last, Math.round(value)))
+        : 0;
+      const anchor = clamp(selection.anchor);
+      const head = clamp(selection.head);
       const rawExtra = Array.isArray(selection.extra) ? selection.extra : [];
       useEditorStore.setState({
         selection: { anchor, head, extra: rawExtra.filter((index) => index >= 0 && index <= last) },
