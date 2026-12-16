@@ -203,6 +203,7 @@ const labelTextureCache = new Map<string, LabelTexture>();
 /** Reuse a bounded cache without retaining an unbounded stream of distinct keys. */
 export function cachedByText<T>(cache: Map<string, T>, text: string, create: () => T, limit = 512): T {
   if (!(cache instanceof Map)) return create();
+  if (!Number.isFinite(limit) || limit <= 0) return create();
   const cached = cache.get(text);
   if (cached !== undefined) return cached;
   const value = create();
