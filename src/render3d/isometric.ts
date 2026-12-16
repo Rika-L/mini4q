@@ -137,7 +137,8 @@ export function fitProjection(
   const safePadding = Number.isFinite(padding) ? Math.max(0, padding) : 0;
   const finiteBounds = bounds
     && Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
-    && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY);
+    && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY)
+    && bounds.minX <= bounds.maxX && bounds.minY <= bounds.maxY;
   let minX: number;
   let maxX: number;
   let minY: number;
