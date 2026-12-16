@@ -186,6 +186,13 @@ describe("几何采样边界", () => {
     }
   });
 
+  it("端点有限但差值溢出时横坡按水平处理，不产生非有限值", () => {
+    const roll = { from: -Number.MAX_VALUE, to: Number.MAX_VALUE };
+    expect(Number.isFinite(rollAt(roll, 0.5))).toBe(true);
+    expect(Number.isFinite(rollDelta(roll))).toBe(true);
+    expect(Number.isFinite(rollDelta(roll, true))).toBe(true);
+  });
+
   it("横坡容器损坏时按水平处理，不影响采样", () => {
     const base = getPieceDef("straight-full")!;
     for (const roll of [null, "bad", true, {}, { from: 0 }] as never[]) {

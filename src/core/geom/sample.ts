@@ -375,7 +375,9 @@ export function rollAt(roll: RollSpec | undefined, t: number, reverse = false): 
   // 渐变横坡的端点若被导入数据污染为 NaN/Infinity，插值会把整条赛道的横坡带成非法值；
   // 无法可靠的插值时按水平路面处理。
   const u = reverse ? 1 - t : t;
-  return roll.from + (roll.to - roll.from) * u;
+  const value = roll.from + (roll.to - roll.from) * u;
+  // 端点虽有限，极大正负值相减仍可能溢出；与非法端点一致按水平路面处理。
+  return Number.isFinite(value) ? value : 0;
 }
 
 /** 渐变横坡在出口处累计的翻滚角；固定横坡不累计 */
@@ -383,7 +385,9 @@ export function rollDelta(roll: RollSpec | undefined, reverse = false): number {
   // 固定横坡不累计；数值是否有限对累计量无影响，非法值一律按 0 处理。
   if (typeof roll === "number" || roll === undefined || roll === null) return 0;
   if (typeof roll !== "object" || !Number.isFinite(roll.from) || !Number.isFinite(roll.to)) return 0;
-  return reverse ? roll.from - roll.to : roll.to - roll.from;
+  const delta = reverse ? roll.from - roll.to : roll.to - roll.from;
+  // 极大有限端点相减也可能溢出；累计量非有限时按 0 处理，避免污染出口姿态。
+  return Number.isFinite(delta) ? delta : 0;
 }
 
 /** 模块出口相对入口的高度变化（毫米） */
