@@ -1,4 +1,7 @@
-﻿- [x] S1166. 取景中心使用安全中点：包围盒中心用 (min+max)/2，极大有限值相加溢出 Infinity 污染相机注视点；改用 finiteMidpoint(min/2+max/2) 并复用，补 1 项测试、render3d 与 sim3d 490 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1169. 自由车体取景中心避免溢出：freebody-scene 仍用 (min+max)/2 在极大包围盒溢出 Infinity；抽 freebodyBoundsCenter 复用 finiteMidpoint，补 1 项测试、render3d 与 sim3d 491 项测试（5 跳过）及 tsc 通过。
+- [x] S1168. 导出性能滑窗统计纯函数便于复用：新增 summarizeWindow 返回独立均值/P95 且不修改输入，summarize 委托它保持状态路径行为不变，补 2 项测试、core 与 state 2424 项测试及 tsc 通过。
+- [x] S1167. 图鉴筛选结果支持无障碍播报：模型图鉴搜索/切分类后无屏幕阅读器提示，与零件库不一致；新增结果数播报与无结果提示，可见界面不变，补 3 项测试、components 300 项测试及 tsc 通过。
+- [x] S1166. 取景中心使用安全中点：包围盒中心用 (min+max)/2，极大有限值相加溢出 Infinity 污染相机注视点；改用 finiteMidpoint(min/2+max/2) 并复用，补 1 项测试、render3d 与 sim3d 490 项测试（5 跳过）及 tsc 通过。
 - [x] S1165. 导出编辑选区辅助纯函数便于复用：抽出 selectedUidsFromIndices 和 freePoseFromLayout 并让现有流程复用，补 2 项测试、core 与 state 2422 项测试及 tsc 通过。
 - [x] S1164. 原生确认弹窗打开时暂停编辑快捷键：模态选择器只认 Base UI 属性不认原生 dialog[open]，弹窗打开时 Q/Delete/首尾跳转仍操作赛道；统一 modalPresenceSelector 覆盖两种弹窗，补 4 项测试、components 297 项测试及 tsc 通过。
 - [x] S1163. 赛道标签贴图复用有界缓存：track-scene 标签贴图 Map 无限增长且与 visual-scene 修复重复；复用 cachedByText 按 FIFO 限容 512，补 1 项测试、render3d 与 sim3d 489 项测试（5 跳过）及 tsc 通过。
