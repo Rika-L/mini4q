@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1212. 调参输入校验控件配置：parseTuningInput 未校验 control 配置，损坏控件读 range 抛 TypeError 且非整数 digits 结果不稳；校验控件/范围/digits 后损坏配置返回 null，补回归。components 327 项测试及 tsc 通过。
+- [x] S1212. 框选极大负尺寸不溢出误选：selectBoxWithMode 归一化负宽高时 x+w 在极大有限坐标溢出 -Infinity 使框选全图误选整条赛道；以较小坐标为基准先取端点再加绝对尺寸，非有限则忽略框选，补回归。core 与 state 2445 项测试及 tsc 通过。
+- [x] S1212. 限制极端播放倍率下的仿真步长：simulationDeltaFor 只截断帧间隔，极大有限倍率溢出破坏物理步长；新增 MAX_PLAYBACK_RATE 将倍率限制在项目 2x 上限，异常回退 1x，补回归。render3d 与 sim3d 521 项测试（5 跳过）及 tsc 通过。
 - [x] S1211. 选项循环容忍损坏列表：cycleValue 传入空数组/损坏容器时 indexOf 抛 TypeError 或零长度取模返回 undefined；访问前校验数组非空并回退稳定值，补回归。components 326 项测试及 tsc 通过。
 - [x] S1211. 规整布局时保留极大有限坐标：rebuildLayout 用 value*1000 规整，极大有限坐标溢出 Infinity 写坏位姿；超阈值直接原样保留，非有限仍回退 0，补回归。core 与 state 2444 项测试及 tsc 通过。
 - [x] S1211. 自由体相机跨度校验全部水平边界：freebodyBoundsSpan 只校验 minX，畸形 maxX/minZ/maxZ 产出 NaN 或巨大回退跨度；计算前校验四个水平边界，补回归。render3d 与 sim3d 520 项测试（5 跳过）及 tsc 通过。
