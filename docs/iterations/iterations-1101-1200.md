@@ -1,4 +1,7 @@
 # 迭代记录 S1101-S1200
+- [x] S1163. 赛道标签贴图复用有界缓存：track-scene 标签贴图 Map 无限增长且与 visual-scene 修复重复；复用 cachedByText 按 FIFO 限容 512，补 1 项测试、render3d 与 sim3d 489 项测试（5 跳过）及 tsc 通过。
+- [x] S1162. 导出选区重建纯函数便于复用：将 selectionFromIndices 导出为纯函数，保留最长连续段+extra 语义，补 3 项测试、core 与 state 2420 项测试及 tsc 通过。
+- [x] S1161. 统一搜索词归一化逻辑：命令面板/零件库/图鉴/已存赛道各自实现 trim/小写/损坏回退易漏类型守卫；抽出 normalizeSearchQuery 替换四处调用，补 3 项测试、components 293 项测试及 tsc 通过。
 - [x] S1160. 标注贴图缓存限制容量：visual-scene 标注贴图缓存按文本无限增长持续累积 Canvas/GPU 纹理；抽出 cachedByText 泛型 FIFO 缓存限容 512，补 1 项测试、render3d 与 sim3d 488 项测试（5 跳过）及 tsc 通过。
 - [x] S1159. 导出模块补丁净化函数便于复用：抽出 sanitizePiecePatch，updatePiece 与 mergePiecePatches 共用且 uid 不可覆盖，补 2 项测试、core 与 state 2417 项测试及 tsc 通过。
 - [x] S1158. 统一缩放控件并安全显示百分比：桌面/移动重复实现且异常倍率显示 NaN%/Infinity% 撑坏工具栏；抽出 ZoomControls 与 formatZoomPercent，交互不变，补 3 项测试、components 290 项测试及 tsc 通过。
