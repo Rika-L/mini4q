@@ -4,6 +4,8 @@ import { clamp } from "@/lib/math";
 
 /** 江门内部单位 → three.js 世界单位（米） */
 export const VISUAL_UNIT_SCALE = 0.01;
+/** Float32Array stores finite doubles outside this range as Infinity. */
+const MAX_FLOAT32 = 3.4028234663852886e38;
 
 /** three.js 顶点色缓冲：位置与颜色均为每顶点 3 个分量 */
 export interface VisualMeshBuffer {
@@ -47,6 +49,12 @@ function finiteCoordinate(value: unknown): number {
   }
 }
 
+/** Scale a finite coordinate without turning an extreme finite input into Infinity. */
+function scaledCoordinate(value: number): number {
+  const scaled = value * VISUAL_UNIT_SCALE;
+  return Number.isFinite(scaled) && Math.abs(scaled) <= MAX_FLOAT32 ? scaled : Number.NaN;
+}
+
 /** 折线细带总宽（世界单位）与抬升量，抬升用于避开与路面共面的 z-fighting */
 const LINE_WIDTH = 0.015;
 const LINE_LIFT = 0.002;
@@ -82,7 +90,11 @@ function toWorld(point: KLPoint | undefined): Vec3 | null {
   const y = finiteCoordinate(point.y);
   const z = point.z == null ? 0 : finiteCoordinate(point.z);
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
-  return [x * VISUAL_UNIT_SCALE, z * VISUAL_UNIT_SCALE, y * VISUAL_UNIT_SCALE];
+  const worldX = scaledCoordinate(x);
+  const worldY = scaledCoordinate(z);
+  const worldZ = scaledCoordinate(y);
+  if (!Number.isFinite(worldX) || !Number.isFinite(worldY) || !Number.isFinite(worldZ)) return null;
+  return [worldX, worldY, worldZ];
 }
 
 function writeWorld(point: KLPoint | undefined, out: Vec3): boolean {
@@ -91,9 +103,13 @@ function writeWorld(point: KLPoint | undefined, out: Vec3): boolean {
   const y = finiteCoordinate(point.y);
   const z = point.z == null ? 0 : finiteCoordinate(point.z);
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
-  out[0] = x * VISUAL_UNIT_SCALE;
-  out[1] = z * VISUAL_UNIT_SCALE;
-  out[2] = y * VISUAL_UNIT_SCALE;
+  const worldX = scaledCoordinate(x);
+  const worldY = scaledCoordinate(z);
+  const worldZ = scaledCoordinate(y);
+  if (!Number.isFinite(worldX) || !Number.isFinite(worldY) || !Number.isFinite(worldZ)) return false;
+  out[0] = worldX;
+  out[1] = worldY;
+  out[2] = worldZ;
   return true;
 }
 
@@ -340,9 +356,10 @@ class VisualMeshBuilder {
       const y = finiteCoordinate(point.y);
       const z = point.z == null ? 0 : finiteCoordinate(point.z);
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
-      const wx = x * VISUAL_UNIT_SCALE;
-      const wy = z * VISUAL_UNIT_SCALE;
-      const wz = y * VISUAL_UNIT_SCALE;
+      const wx = scaledCoordinate(x);
+      const wy = scaledCoordinate(z);
+      const wz = scaledCoordinate(y);
+      if (!Number.isFinite(wx) || !Number.isFinite(wy) || !Number.isFinite(wz)) continue;
       positions.push(wx, wy, wz);
       colors.push(color0, color1, color2);
       if (wx < minX) minX = wx;
