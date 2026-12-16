@@ -2,6 +2,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/components/ui/dialog", () => ({
+  Dialog: ({ children }: { children: unknown }) => children,
+  DialogContent: ({ children }: { children: unknown }) => children,
+  DialogHeader: ({ children }: { children: unknown }) => children,
+  DialogTitle: ({ children }: { children: unknown }) => children,
+  DialogDescription: ({ children }: { children: unknown }) => children,
+}));
+
 const storeState = {
   selectedUid: null,
   clipboard: [],
@@ -32,5 +40,13 @@ describe("CommandPalette 损坏赛道", () => {
         renderToStaticMarkup(createElement(CommandPalette, { open: true, onOpenChange: () => undefined }));
       }).not.toThrow();
     }
+  });
+
+  it("损坏的网格步长不会在命令标签里显示 NaN", () => {
+    storeState.gridStep = Number.NaN;
+    const html = renderToStaticMarkup(createElement(CommandPalette, { open: true, onOpenChange: () => undefined }));
+    expect(html).not.toBe("");
+    expect(html).toContain("当前 10cm");
+    expect(html).not.toContain("NaN");
   });
 });
