@@ -273,7 +273,7 @@ export class CollisionWorld {
     let uid: string | null = null;
     let normal: Vec3 | null = null;
     // 负半径会让空间哈希区间反转，明明在墙内的车也探测不到任何墙面；按相同幅值处理。
-    if (radius < 0) radius = -radius;
+    radius = Number.isFinite(radius) ? Math.abs(radius) : 0.05;
     const safeRestitution = Number.isFinite(restitution) ? Math.max(0, restitution) : 0;
     const normals = this.normalsScratch;
     const frictionNormals = this.frictionNormalsScratch;
