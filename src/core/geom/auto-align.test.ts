@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { getPieceDef } from "../catalog";
 import { createPiece, createTrack } from "../model/factory";
-import type { Piece, Track } from "../model/types";
+import type { Piece, PieceDef, Track } from "../model/types";
 import { AUTO_ALIGN_DISTANCE, autoAlignTrack, findMisalignments } from "./auto-align";
 import { normalizeAngle } from "./math";
 import { buildLayout, TRACK_WIDTH } from "./layout";
@@ -267,5 +268,19 @@ describe("赛道自动对齐", () => {
       const input = { ...createTrack(), pieces: [createPiece("start"), bad] };
       expect(() => autoAlignTrack(input)).not.toThrow();
     }
+  });
+
+  it("仅目录定义的起点才作为不可移动的锚点", () => {
+    const base = getPieceDef("straight-full")!;
+    const rampDef: PieceDef = { ...base, id: "start-ramp", name: "起步引出道" };
+    const lookup = (id: string) => (id === rampDef.id ? rampDef : getPieceDef(id));
+    const input = {
+      ...createTrack(),
+      pieces: [createPiece(rampDef.id, { free: { x: 64, y: 3, heading: 10 } }), createPiece("straight-full", { free: { x: 200, y: 0, heading: 0 } })],
+    };
+
+    const layout = buildLayout(input, lookup);
+    const targets = findMisalignments(layout).map((item) => item.index);
+    expect(targets).toContain(0);
   });
 });
