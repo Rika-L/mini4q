@@ -309,7 +309,9 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // maxSpeed settings and flip a small reverse speed into a larger one.
   forwardSpeed = clamp(forwardSpeed, -params.maxSpeed * 0.35, params.maxSpeed);
 
-  const wheelbase = Math.max(0.05, input.wheelbase);
+  // 轴距可能来自损坏的反序列化数据；非有限值会让 yawAcceleration 变成 NaN/0，
+  // 污染诊断输出。按与下方相同的下限回退，保持正常取值不变。
+  const wheelbase = Number.isFinite(input.wheelbase) ? Math.max(0.05, input.wheelbase) : 0.05;
   const yawAcceleration = clamp(lateralAcceleration / wheelbase, -8, 8);
   // Retained for callers/tests that report tyre-induced yaw acceleration; the
   // integrated yawRate is owned by the guide/wall solver in VehicleSimulation.
