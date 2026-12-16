@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1215. 速度 CSV 导出过滤非正速度：speedHistoryCsv 把负/零速度写成有效车速，与采集层仅接受正有限值不一致，导出出现 -5.00/0.00；仅对正有限速度格式化，补回归。components 330 项测试及 tsc 通过。
+- [x] S1215. 多边形极大坐标射线交点不溢出：pointInPolygon 极大有限坐标射线交点公式溢出/下溢成 NaN 误判点；对超大整数坐标改用归一化叉积判定，普通坐标走原路径，补回归。core 与 state 2448 项测试及 tsc 通过。
+- [x] S1215. 高亮匹配容忍损坏 uid 读取：buildVisualHighlight 直读面/线 moduleId/fromModuleId，损坏对象 getter 抛错中断整个高亮构建；安全读取 uid，getter 抛错按无 uid 跳过，补回归。render3d 与 sim3d 525 项测试（5 跳过）及 tsc 通过。
 - [x] S1214. 问题导航容忍损坏列表容器：locatableIssueIndexes 已跳过坏条目但未校验列表容器，null/数字/对象迭代时抛 TypeError 中断定位；遍历前用 Array.isArray 守卫，损坏容器返回空列表，补回归。components 329 项测试及 tsc 通过。
 - [x] S1214. 整轨旋转极大有限坐标不溢出：rotateTrack 绕原点旋转极大有限坐标时三角乘法相减溢出 Infinity 写坏位姿；新增 finiteRotationCoordinate 用溢出安全形式并在极端无穷回退有限极值，补回归。core 与 state 2447 项测试及 tsc 通过。
 - [x] S1214. 限制极端层级导致无限绘制顺序：buildVisualGeometry 把极大有限 paintLayer 乘 10 生成 renderOrder/polygonOffset 溢出 Infinity 且污染网格 key；参与排序前夹取安全范围，补回归。render3d 与 sim3d 524 项测试（5 跳过）及 tsc 通过。
