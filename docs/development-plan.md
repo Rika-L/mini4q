@@ -1,4 +1,7 @@
-﻿- [x] S1109. 负滚阻不再给滑行车辆加速：stepDynamics 未校验 rollingResistance 符号，负值把耗散项变助力让滑行加速；负值按 0 处理，补 1 项测试、render3d 与 sim3d 464 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1112. 负风阻系数不再推进滑行车辆：stepDynamics 未校验 dragCoefficient 符号，负值让风阻反向持续加速滑行车辆；负值按 0 处理，补 1 项测试、render3d 与 sim3d 465 项测试（5 跳过）及 tsc 通过。
+- [x] S1111. 忽略非布尔的空格平移状态：setSpacePan 未校验参数，非布尔值写入布尔状态触发无意义更新；忽略非法值并保留同值早退，补 1 项测试、core 与 state 2400 项测试及 tsc 通过。
+- [x] S1110. 空白跳转编号不误跳第一块：跳到编号输入空白时 Number("")-1=-1 让 Enter 聚焦第一块，小数/越界也判断松散；新增严格解析只接受范围内正整数，补 4 项测试、components 261 项测试及 tsc 通过。
+- [x] S1109. 负滚阻不再给滑行车辆加速：stepDynamics 未校验 rollingResistance 符号，负值把耗散项变助力让滑行加速；负值按 0 处理，补 1 项测试、render3d 与 sim3d 464 项测试（5 跳过）及 tsc 通过。
 - [x] S1108. 重复设置渲染器不触发状态更新：setRendererId 同值仍写 localStorage 并新建 store 状态造成无意义重渲染；加同值早退，补 1 项测试、core 与 state 2399 项测试及 tsc 通过。
 - [x] S1107. 损坏拖放提示数值不误称插入模块：pieceDropLabel 把 NaN/Infinity 命中下标当有效命中、损坏数量当非空赛道；非有限值按未命中/空赛道处理，补 2 项测试、components 258 项测试及 tsc 通过。
 - [x] S1106. 负最高车速不再强行驱动车辆：stepDynamics 用负 maxSpeed 时上下界反转，静止车辆被钳到正值凭空起步；负值按 0 处理，补 1 项测试、render3d 与 sim3d 463 项测试（5 跳过）及 tsc 通过。
