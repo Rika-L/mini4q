@@ -30,6 +30,10 @@ describe("free-body simulation rate", () => {
     expect(simulationDeltaFor(1 / 60, Number.NaN)).toBeCloseTo(1 / 60, 9);
   });
 
+  it("keeps the simulated delta finite for an extreme finite playback rate", () => {
+    expect(simulationDeltaFor(0.05, Number.MAX_VALUE)).toBeCloseTo(0.1, 9);
+  });
+
   it("advances HUD time by simulated seconds without rescaling twice", () => {
     useFreeBodySimStore.getState().reset();
     useFreeBodySimStore.setState({ rate: 2 });

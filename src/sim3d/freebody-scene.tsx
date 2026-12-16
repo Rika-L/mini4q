@@ -12,7 +12,7 @@ import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, type RenderPose } from "./vehicle";
 import { CorridorGuide } from "./corridor";
 import { cachedOnboardCameraOptions, cachedTeleportFollowCameraOptions, followPositionTimeConstant, stepFollowCameraYaw, type FollowCameraState } from "./camera-follow";
-import { LANE_COUNT, type SimCameraMode, type VehicleState, type VehicleTelemetry } from "./freebody-types";
+import { LANE_COUNT, SIM_PLAYBACK_RATES, type SimCameraMode, type VehicleState, type VehicleTelemetry } from "./freebody-types";
 import { MiniCarModel } from "./mini-car-model";
 import { selectVehicleModelVisible } from "./vehicle-visibility";
 
@@ -22,6 +22,7 @@ const LANE_INDICES = Array.from({ length: LANE_COUNT }, (_, index) => index);
 /** 遥测朝向计算每帧复用同一组向量/四元数，避免高频 GC 抖动。 */
 const telemetryForwardScratch = new THREE.Vector3();
 const telemetryQuaternionScratch = new THREE.Quaternion();
+const MAX_PLAYBACK_RATE = Math.max(...SIM_PLAYBACK_RATES);
 /** useFrame 每帧复用渲染位姿与帧证据对象，避免逐帧分配。 */
 const renderPoseScratch: RenderPose = {
   position: { x: 0, y: 0, z: 0 },
@@ -86,7 +87,7 @@ const e2eSnapshot: Record<string, unknown> & {
 /** Convert a real frame delta into simulated time, with a stall guard. */
 export function simulationDeltaFor(rawDelta: number, rate: number): number {
   const safeDelta = Number.isFinite(rawDelta) ? Math.max(0, Math.min(rawDelta, 0.05)) : 0;
-  const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
+  const safeRate = Number.isFinite(rate) && rate > 0 ? Math.min(rate, MAX_PLAYBACK_RATE) : 1;
   return safeDelta * safeRate;
 }
 
