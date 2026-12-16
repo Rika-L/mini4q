@@ -693,7 +693,8 @@ export class VehicleSimulation {
               }
             }
             const steerScale = clamp((forwardSpeed - steerFadeSpeed) / (MIN_STEER_SPEED - steerFadeSpeed), 0, 1);
-            const guideYawRate = Math.min(params.wallAssist, MAX_GUIDE_YAW_RATE) * steerScale;
+            const safeWallAssist = Number.isFinite(params.wallAssist) ? params.wallAssist : DEFAULT_PHYSICS_PARAMS.wallAssist;
+            const guideYawRate = Math.min(safeWallAssist, MAX_GUIDE_YAW_RATE) * steerScale;
             // The lookahead target can jump between neighbouring road faces at
             // segment boundaries. Rate-limit the steering *intent* as well as
             // the applied chassis rotation so a single boundary sample cannot
@@ -868,7 +869,8 @@ export class VehicleSimulation {
         const directionSign = tangentX * intent.x + tangentZ * intent.z >= 0 ? 1 : -1;
         const tangentYaw = Math.atan2(tangentX * directionSign, tangentZ * directionSign);
         const tangentDelta = angleDelta(state.yaw, tangentYaw);
-        const tangentYawRate = Math.min(params.wallAssist, MAX_WALL_TANGENT_YAW_RATE);
+        const safeWallAssist = Number.isFinite(params.wallAssist) ? params.wallAssist : DEFAULT_PHYSICS_PARAMS.wallAssist;
+        const tangentYawRate = Math.min(safeWallAssist, MAX_WALL_TANGENT_YAW_RATE);
         state.wallTangentYawDelta = clamp(tangentDelta, -tangentYawRate * dt, tangentYawRate * dt);
         state.yaw += state.wallTangentYawDelta;
       }
