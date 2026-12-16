@@ -210,16 +210,16 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       const incoming = trackedVehicleEvents(incomingEvents!);
       if (incoming.length > 0) {
         events = appendTrackedEvents(baseEvents, incoming);
-        if (!markersChanged) markers = markers.slice();
         // 同一节流窗口的事件都归到刚写入（或最后一个）采样点，与曲线位置一一对应
         const sampleIndex = history.length - 1;
         if (sampleIndex >= 0) {
+          if (!markersChanged) markers = markers.slice();
           for (let index = 0; index < incoming.length; index++) {
             const event = incoming[index]!;
             markers.push({ index: sampleIndex, type: event.type });
           }
+          markersChanged = true;
         }
-        markersChanged = true;
       }
     }
     if (markers.length > EVENT_LIMIT) {

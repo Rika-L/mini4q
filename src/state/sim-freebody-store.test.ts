@@ -26,6 +26,19 @@ describe("free body sim store", () => {
     expect(appendTrackedEvents([], incoming)).toEqual(incoming.slice(-EVENT_LIMIT));
   });
 
+  it("event-only samples before any speed do not churn the marker array", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const before = store.getState();
+
+    store.getState().pushSpeedSample(Number.NaN, [{ type: "wall", t: 1 } as never]);
+
+    const after = store.getState();
+    expect(after.speedMarkers).toBe(before.speedMarkers);
+    expect(after.events).not.toBe(before.events);
+    expect(after.eventCounts.wall).toBe(before.eventCounts.wall + 1);
+  });
+
   it("事件计数每次返回新对象并忽略未跟踪的事件类型", () => {
     const first = emptyEventCounts();
     const second = emptyEventCounts();
