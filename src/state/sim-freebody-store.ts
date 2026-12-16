@@ -177,7 +177,9 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     // 避免 .length/.slice 抛错中断速度采样。
     const incomingEvents = Array.isArray(newEvents) ? newEvents : null;
     const hasEvents = !!incomingEvents?.length;
-    const finite = Number.isFinite(kmh);
+    // 速度采样只允许非负有限值：负数与 NaN/Infinity 一样无法用于曲线或峰值，
+    // 但仍需保留同批事件上报，否则会漏掉真实事件。
+    const finite = Number.isFinite(kmh) && kmh >= 0;
     if (!finite && !hasEvents) return state;
     // 外部恢复的状态可能带着损坏的峰值：NaN 会让比较永远失败，负值则会让首个有效采样被漏掉。
     // 把这样的峰值当作尚未采样，下一次有效速度即可恢复统计。

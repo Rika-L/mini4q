@@ -426,6 +426,15 @@ describe("free body sim store", () => {
     }
   });
 
+  it("negative speed samples are not recorded in the bounded speed history", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    for (let index = 0; index < SPEED_HISTORY_LIMIT + 5; index++) {
+      store.getState().pushSpeedSample(-1);
+    }
+    expect(store.getState().speedHistory).toEqual([]);
+  });
+
   it("恢复的损坏统计数组不使事件上报抛异常", () => {
     const store = useFreeBodySimStore;
     const event = { type: "wall", t: 1, speed: 10, position: { x: 0, y: 0, z: 0 }, uid: "" } as never;
