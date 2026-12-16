@@ -756,8 +756,8 @@ export const useEditorStore = create<EditorState>()(
             set({ selection: null, selectedUid: null });
             return;
           }
-          const head = hitIndices[hitIndices.length - 1]!;
-          set({ selection: { anchor: hitIndices[0]!, head }, selectedUid: track.pieces[head]!.uid });
+          const selection = selectionFromIndices(hitIndices);
+          set({ selection, selectedUid: track.pieces[selection.head]!.uid });
           return;
         }
         if (hitIndices.length === 0) return;
