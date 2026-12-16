@@ -81,6 +81,19 @@ describe("speed sparkline helpers", () => {
     expect(MIN_SPARKLINE_SAMPLES).toBe(2);
   });
 
+  it("skips negative samples in the plot path, summary counts, and trend", () => {
+    const samples = [-5, 10, -20, 30];
+    const scale = sparklineScale(samples, 320);
+    const path = sparklinePath(samples, 320, 32, scale);
+    expect(path).toBe("M106.7 21.0 M320.0 1.0");
+    expect(countFiniteSamples(samples)).toBe(2);
+    expect(windowAverage(samples)).toBe(20);
+    expect(speedTrend(samples)).toBe("上升");
+    const summary = sparklineSummary(samples);
+    expect(summary).toContain("2 个采样");
+    expect(summary).not.toContain("-5");
+  });
+
   it("ignores non-finite samples when computing the scale and peak", () => {
     const scale = sparklineScale([Number.NaN, 42, Number.POSITIVE_INFINITY], 320);
     expect(scale.max).toBe(42);

@@ -11,10 +11,15 @@ export function safeSpeedSamples(samples: number[] | null | undefined): number[]
 /** 量程下限，避免低速时把少量采样放大成剧烈波动。 */
 export const SPARKLINE_MIN_MAX = 20;
 
+/** 速度采样的有效口径：速度不能为负，非有限暂停值与负值都不参与曲线、统计和标记。 */
+function validSpeed(value: number): boolean {
+  return Number.isFinite(value) && value > 0;
+}
+
 /** 曲线的纵轴量程与横向步进，绘制路径与事件标记共用同一缩放。 */
 export function sparklineScale(samples: number[], width: number): { max: number; step: number; maxIndex: number } {
   let max = SPARKLINE_MIN_MAX;
-  for (const value of samples) if (Number.isFinite(value) && value > max) max = value;
+  for (const value of samples) if (validSpeed(value) && value > max) max = value;
   const divisor = samples.length - 1;
   const finiteWidth = Number.isFinite(width) ? Math.max(0, width) : 0;
   const step = divisor > 0 ? finiteWidth / divisor : 0;
@@ -27,7 +32,7 @@ export function sparklinePoint(index: number, value: number, height: number, max
   // 否则 cx 会变成 NaN，SVG 直接丢掉圆点还可能在控制台报错。
   const safeIndex = Number.isFinite(index) ? index : 0;
   const safeMax = Number.isFinite(max) && max > 0 ? max : 1;
-  const ratio = Number.isFinite(value) ? Math.max(0, Math.min(1, value / safeMax)) : 0;
+  const ratio = validSpeed(value) ? Math.max(0, Math.min(1, value / safeMax)) : 0;
   // step 来自取景/持久化数据，非有限值会让 SVG 坐标变成 NaN；按零步进退化到左边缘。
   const safeStep = Number.isFinite(step) ? step : 0;
   return { x: safeIndex * safeStep, y: height - ratio * (height - 2) - 1 };
@@ -47,7 +52,7 @@ export function markerSparklinePoint(
 ): { x: number; y: number; color: string } | null {
   if (!Number.isInteger(index) || index < 0 || index >= samples.length) return null;
   const value = samples[index]!;
-  if (!Number.isFinite(value)) return null;
+  if (!validSpeed(value)) return null;
   const color = colorOf(type);
   if (!color) return null;
   return { ...sparklinePoint(index, value, height, scale.max, scale.step), color };
@@ -61,7 +66,7 @@ export function sparklinePath(samples: number[], width: number, height: number, 
   const segments: string[] = [];
   let penDown = false;
   for (let index = 0; index < samples.length; index++) {
-    if (!Number.isFinite(samples[index]!)) {
+    if (!validSpeed(samples[index]!)) {
       penDown = false;
       continue;
     }
@@ -77,7 +82,7 @@ export function peakSpeed(samples: number[]): number {
   let peak = 0;
   // 持久化状态里的采样容器可能被写坏；按空窗口处理，避免 HUD 汇总时抛 TypeError。
   if (!Array.isArray(samples)) return 0;
-  for (const value of samples) if (Number.isFinite(value) && value > peak) peak = value;
+  for (const value of samples) if (validSpeed(value) && value > peak) peak = value;
   return peak;
 }
 
@@ -108,7 +113,7 @@ export function windowAverage(samples: number[]): number {
   let count = 0;
   if (!Array.isArray(samples)) return 0;
   for (const value of samples) {
-    if (!Number.isFinite(value)) continue;
+    if (!validSpeed(value)) continue;
     sum += value;
     count++;
   }
@@ -118,7 +123,7 @@ export function windowAverage(samples: number[]): number {
   let seen = 0;
   // 上面已经确认是数组；这里直接逐项累加，避免再构造临时数组。
   for (const value of samples) {
-    if (!Number.isFinite(value)) continue;
+    if (!validSpeed(value)) continue;
     seen++;
     average = average * ((seen - 1) / seen) + value / seen;
   }
@@ -129,7 +134,7 @@ export function windowAverage(samples: number[]): number {
 export function countFiniteSamples(samples: number[]): number {
   let count = 0;
   if (!Array.isArray(samples)) return 0;
-  for (const value of samples) if (Number.isFinite(value)) count++;
+  for (const value of samples) if (validSpeed(value)) count++;
   return count;
 }
 
@@ -148,7 +153,7 @@ export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
   let secondAverage = 0;
   for (let index = 0; index < samples.length; index++) {
     const value = samples[index]!;
-    if (!Number.isFinite(value)) continue;
+    if (!validSpeed(value)) continue;
     if (index < middle) {
       firstSum += value;
       firstCount++;
