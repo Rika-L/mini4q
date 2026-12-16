@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1214. 问题导航容忍损坏列表容器：locatableIssueIndexes 已跳过坏条目但未校验列表容器，null/数字/对象迭代时抛 TypeError 中断定位；遍历前用 Array.isArray 守卫，损坏容器返回空列表，补回归。components 329 项测试及 tsc 通过。
+- [x] S1214. 整轨旋转极大有限坐标不溢出：rotateTrack 绕原点旋转极大有限坐标时三角乘法相减溢出 Infinity 写坏位姿；新增 finiteRotationCoordinate 用溢出安全形式并在极端无穷回退有限极值，补回归。core 与 state 2447 项测试及 tsc 通过。
+- [x] S1214. 限制极端层级导致无限绘制顺序：buildVisualGeometry 把极大有限 paintLayer 乘 10 生成 renderOrder/polygonOffset 溢出 Infinity 且污染网格 key；参与排序前夹取安全范围，补回归。render3d 与 sim3d 524 项测试（5 跳过）及 tsc 通过。
 - [x] S1213. 图鉴筛选容忍损坏搜索索引：filterGalleryDefs/countGalleryFilters 未校验索引容器，损坏索引 .get() 抛 TypeError 中断筛选/计数；非 Map 索引视为空，补回归。components 328 项测试及 tsc 通过。
 - [x] S1213. 平移极大有限坐标不溢出为无限位姿：translatePieces 直接相加坐标与位移，极大有限值溢出 Infinity 写坏位姿；新增 addFiniteCoordinate 按位移方向钳到极值，补回归。core 与 state 2446 项测试及 tsc 通过。
 - [x] S1213. 走廊法线拒绝损坏探测输入：corridorNormal 未校验位置与半径，NaN 半径被 resolveWalls 兜底误判贴墙返回错误法线；拒绝非对象位置/非有限坐标/非正非有限半径返回 null，补回归。render3d 与 sim3d 523 项测试（5 跳过）及 tsc 通过。
