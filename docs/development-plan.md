@@ -1,4 +1,7 @@
-﻿- [x] S1094. 墙壁反弹忽略非有限弹性系数：CollisionWorld.resolveWalls 直接用非有限 restitution，Infinity 把车速污染成 NaN；回退为 0 并补 1 项测试，render3d 与 sim3d 456 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1097. 转向忽略非法转向助力参数：wallAssist 非有限时经 Math.min 传播为 NaN 污染引导转向并让车速变 NaN；回退默认值并补 1 项测试，render3d 与 sim3d 458 项测试（5 跳过）及 tsc 通过。
+- [x] S1096. 极端边界下占地尺寸不溢出：computeStats 对有限但极远的边界相减溢出成 Infinity 污染 footprint；宽高相减后校验有限性并回退赛道宽度，补 1 项测试、core 与 state 2395 项测试及 tsc 通过。
+- [x] S1095. 空赛道拖放提示不误称插入模块：空赛道时拖放提示仍说可插入前后，与无命中模块矛盾；新增提示计算helper统一显示放到开头，补 2 项测试、components 252 项测试及 tsc 通过。
+- [x] S1094. 墙壁反弹忽略非有限弹性系数：CollisionWorld.resolveWalls 直接用非有限 restitution，Infinity 把车速污染成 NaN；回退为 0 并补 1 项测试，render3d 与 sim3d 456 项测试（5 跳过）及 tsc 通过。
 - [x] S1093. 幽灵选中项时粘贴仍追加模块：pasteClipboard 把已删除的 selectedUid 当锚点导致粘贴静默失败；粘贴前校验锚点、失效则追加末尾，补 1 项测试、core 与 state 2394 项测试及 tsc 通过。
 - [x] S1092. 零件搜索支持可见横坡特征：组件搜索索引不含卡片/悬浮提示显示的横坡标签，搜 横坡 20° 无结果；索引加入可见横坡文案，补 2 项测试、components 250 项测试及 tsc 通过。
 - [x] S1091. 空中步进容忍非有限重力：VehicleSimulation 空中分支直接用 params.gravity，损坏重力(如 NaN)让整车位置/速度/时间全变 NaN；按默认值回退并补 1 项测试，render3d 与 sim3d 454 项测试（5 跳过）及 tsc 通过。
