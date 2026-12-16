@@ -656,3 +656,18 @@ describe("清空赛道不保留任何模块", () => {
     expect(buildLayout(cleared).pieces).toEqual([]);
   });
 });
+
+describe("S1105 insertPiece sanitizes template pose", () => {
+  it("ignores malformed free template and keeps a finite layout entry", () => {
+    const base = createTrack({ startDefId: "start" });
+    const result = insertPiece(base, "straight-full", null, {
+      free: { x: Number.NaN, y: Number.POSITIVE_INFINITY, heading: Number.NaN },
+    });
+    expect(result).not.toBeNull();
+    expect(result!.piece.free).toEqual({ x: 0, y: 0, heading: 0 });
+    const laidOut = buildLayout(result!.track).pieces[1]!;
+    expect(Number.isFinite(laidOut.entry.x)).toBe(true);
+    expect(Number.isFinite(laidOut.entry.y)).toBe(true);
+    expect(Number.isFinite(laidOut.entry.heading)).toBe(true);
+  });
+});
