@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "../catalog";
 import { createPiece, createTrack } from "../model/factory";
-import { buildLayout, TRACK_WIDTH } from "./layout";
+import { buildLayout, computeTrackStats, TRACK_WIDTH } from "./layout";
 
 describe("布局统计非法长度", () => {
+  it("computeTrackStats 可从已有布局复算统计并保留有限值", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start")] };
+    const layout = buildLayout(track);
+
+    expect(computeTrackStats(track, layout.pieces, TRACK_WIDTH[5])).toEqual(layout.stats);
+  });
+
   it("跳过非有限圈长与中心线长度，统计仍为有限值", () => {
     const track = { ...createTrack(), pieces: [createPiece("start")] };
     const def = getPieceDef("start")!;

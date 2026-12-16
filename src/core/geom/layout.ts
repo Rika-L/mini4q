@@ -207,7 +207,7 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
   const layout: TrackLayout = {
     pieces,
     closure: checkClosure(pieces, portGraph),
-    stats: computeStats(track, pieces, width),
+    stats: computeTrackStats(track, pieces, width),
     trackWidth: width,
   };
   if (lookup === getPieceDef) layoutCache.set(track, layout);
@@ -728,7 +728,7 @@ class DisjointSet {
   }
 }
 
-function computeStats(track: Track, pieces: PieceLayout[], width: number): TrackStats {
+export function computeTrackStats(track: Track, pieces: PieceLayout[], width: number): TrackStats {
   let totalLength = 0;
   let centerlineLength = 0;
   let estimatedPieces = 0;
