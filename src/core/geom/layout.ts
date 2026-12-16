@@ -765,6 +765,10 @@ function computeStats(track: Track, pieces: PieceLayout[], width: number): Track
     && Number.isFinite(bounds.minY) && Number.isFinite(bounds.maxY)
     ? bounds
     : { minX: -width / 2, maxX: width / 2, minY: -width / 2, maxY: width / 2 };
+  // 极端但有限的坐标相减仍可能溢出成 Infinity；占地尺寸供导出说明与性能面板展示，
+  // 溢出时回退到赛道宽度，保持统计结果始终有限可用。
+  const rawWidth = final.maxX - final.minX;
+  const rawHeight = final.maxY - final.minY;
 
   return {
     pieceCount: track.pieces.length,
@@ -773,7 +777,10 @@ function computeStats(track: Track, pieces: PieceLayout[], width: number): Track
     estimatedPieces,
     challengeCount,
     maxHeight: round(maxHeight),
-    footprint: { w: round(final.maxX - final.minX), h: round(final.maxY - final.minY) },
+    footprint: {
+      w: round(Number.isFinite(rawWidth) ? rawWidth : width),
+      h: round(Number.isFinite(rawHeight) ? rawHeight : width),
+    },
     bounds: final,
   };
 }
