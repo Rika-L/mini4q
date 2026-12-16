@@ -125,4 +125,22 @@ describe("pickPiece", () => {
     // 第二条直道接在第一条后面，起点处只有第一条
     expect(pickPiece(layout, { x: 120, y: 0 })?.index).toBe(1);
   });
+
+  it("损坏的轨道宽度或缺省选项不会让容差拾取失效或抛错", () => {
+    const layout = layoutOf("start", "straight-full");
+    const point = { x: 30, y: 36 };
+    const tolerance = 8;
+    const normal = pickPiece(layout, point, { tolerance });
+    expect(normal?.piece.defId).toBe("start");
+
+    for (const width of [Number.NaN, Number.POSITIVE_INFINITY, undefined]) {
+      layout.trackWidth = width as never;
+      expect(() => pickPiece(layout, point, { tolerance })).not.toThrow();
+      expect(pickPiece(layout, point, { tolerance })?.piece.uid).toBe(normal?.piece.uid);
+    }
+
+    layout.trackWidth = 59;
+    expect(() => pickPiece(layout, point, null as never)).not.toThrow();
+    expect(pickPiece(layout, point, null as never)).toBeNull();
+  });
 });
