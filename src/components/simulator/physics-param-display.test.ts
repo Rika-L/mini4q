@@ -21,4 +21,8 @@ describe("formatPhysicsParam", () => {
       expect(formatPhysicsParam(12.34, digits)).toBe("12.3");
     }
   });
+
+  it("极大有限调参保持定点格式，不输出科学计数法", () => {
+    expect(formatPhysicsParam(Number.MAX_VALUE, 1)).not.toMatch(/e[+-]/i);
+  });
 });
