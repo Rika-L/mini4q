@@ -1,4 +1,7 @@
 # 迭代记录 S1001-S1100
+- [x] S1091. 空中步进容忍非有限重力：VehicleSimulation 空中分支直接用 params.gravity，损坏重力(如 NaN)让整车位置/速度/时间全变 NaN；按默认值回退并补 1 项测试，render3d 与 sim3d 454 项测试（5 跳过）及 tsc 通过。
+- [x] S1090. 拾取容忍损坏的轨道宽度与选项：pickPiece 直接用 trackWidth/tolerance，非法宽度让容差拾取失效、null 选项抛 TypeError；宽度回退五轨默认值并归一化选项，补 1 项测试、core 与 state 2393 项测试及 tsc 通过。
+- [x] S1089. 已存赛道搜索按显示时间索引：搜索用完整时间戳而列表显示 MM-DD HH:mm，导致可见文本 01-04 00:30 搜不到；改用本地显示文本索引，补 1 项测试、components 248 项测试及 tsc 通过。
 - [x] S1088. 多选高亮忽略非法 uid 项：buildTrackMesh 缓存键直接读 uid.length，selectedUids 含 null/undefined 时抛 TypeError 中断 3D 预览；过滤字符串 uid 后构造选区，补 1 项测试、render3d 与 sim3d 453 项测试（5 跳过）及 tsc 通过。
 - [x] S1087. 更新模块时忽略损坏的零件定义补丁：updatePiece(s) 的 sanitizePatch 未校验 defId，非法值写入赛道后目录查询抛错；丢弃非字符串/空字符串 defId 补丁，补 1 项测试、core 与 state 2392 项测试及 tsc 通过。
 - [x] S1086. 按原始坐标判断闭合缺口提示：editor-toolbar 用四舍五入显示值判断缺口，10.4cm/2.4mm 等被漏报或误报；改用原始坐标并安全处理闭合/非有限值，补 4 项测试、components 247 项测试及 tsc 通过。
