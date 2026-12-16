@@ -399,6 +399,9 @@ export class VehicleSimulation {
   }
 
   setParams(patch: Partial<PhysicsParams>): void {
+    // 调参补丁可能来自损坏的存档或强制类型转换；非对象输入直接忽略，
+    // 避免读取已知字段时抛错并保留当前已生效的参数。
+    if (!patch || typeof patch !== "object" || Array.isArray(patch)) return;
     // 每帧都传入 store 里的同一个 params 对象；引用未变时无需重新合并。
     if (this.lastParamsPatch && physicsParamsPatchEqual(this.lastParamsPatch, patch)) return;
     const snapshot = { ...patch };
