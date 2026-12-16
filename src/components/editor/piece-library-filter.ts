@@ -8,11 +8,11 @@ export const CATEGORY_ORDER: PieceDef["category"][] = ["straight", "corner", "ch
 export function pieceSearchIndex(catalog: PieceDef[]): Map<string, string> {
   // 目录来自持久化/外部数据；非数组时按空目录处理，避免坏容器导致零件库整体崩溃。
   const safeCatalog = Array.isArray(catalog) ? catalog : [];
-  const index = buildPieceSearchIndex(safeCatalog.filter((def) => !!def && typeof def === "object"));
+  const index = buildPieceSearchIndex(safeCatalog.filter((def) => !!def && typeof def === "object" && typeof def.id === "string" && def.id.length > 0));
   // 零件按钮的提示文案包含横坡，搜索框也应能按这项可见特征过滤。
   // 只补充已有索引项，损坏 id 仍保持原样由分组逻辑跳过。
   for (const def of safeCatalog) {
-    if (!def || typeof def !== "object") continue;
+    if (!def || typeof def !== "object" || typeof def.id !== "string" || def.id.length === 0) continue;
     const label = rollLabel(def);
     if (!label) continue;
     const text = index.get(def.id);

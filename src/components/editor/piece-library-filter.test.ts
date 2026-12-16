@@ -85,4 +85,13 @@ describe("piece library filter", () => {
     expect(partial.size).toBe(1);
     expect(partial.get(valid.id)).toContain(valid.name.toLocaleLowerCase());
   });
+
+  it("零件 id 损坏时不写入 undefined 幽灵索引", () => {
+    const valid = defs[0]!;
+    const damaged = [null, { name: "坏零件" }, valid] as never;
+    const partial = pieceSearchIndex(damaged);
+    expect(partial.size).toBe(1);
+    expect(Array.from(partial.keys()).every((key) => typeof key === "string" && key.length > 0)).toBe(true);
+    expect(partial.get(valid.id)).toContain(valid.name.toLocaleLowerCase());
+  });
 });
