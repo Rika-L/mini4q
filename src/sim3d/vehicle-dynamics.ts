@@ -104,10 +104,13 @@ export function motorForce(params: PhysicsParams, speed: number, powered: boolea
   if (!powered) return 0;
   // 速度可能来自上一子步的数值发散；非有限值会让倍率变 NaN 并污染整车动力步进。
   const safeSpeed = Number.isFinite(speed) ? Math.abs(speed) : 0;
+  // 动力调参可能来自损坏的反序列化数据；非对象容器不能直接读取字段。
+  // 复用 stepDynamics 的钳制辅助函数回到缺省值，与整车动力步保持一致。
+  const safeParams = sanitizedParams(params);
   // 动力调参可能来自损坏的存档/导入数据；非有限字段按缺省值参与，避免 NaN 动力。
-  const maxSpeed = Number.isFinite(params.maxSpeed) ? params.maxSpeed : DEFAULT_PHYSICS_PARAMS.maxSpeed;
-  const engineForce = Number.isFinite(params.engineForce) ? params.engineForce : DEFAULT_PHYSICS_PARAMS.engineForce;
-  const stallForce = Number.isFinite(params.stallForce) ? params.stallForce : DEFAULT_PHYSICS_PARAMS.stallForce;
+  const maxSpeed = Number.isFinite(safeParams.maxSpeed) ? safeParams.maxSpeed : DEFAULT_PHYSICS_PARAMS.maxSpeed;
+  const engineForce = Number.isFinite(safeParams.engineForce) ? safeParams.engineForce : DEFAULT_PHYSICS_PARAMS.engineForce;
+  const stallForce = Number.isFinite(safeParams.stallForce) ? safeParams.stallForce : DEFAULT_PHYSICS_PARAMS.stallForce;
   const ratio = clamp(safeSpeed / Math.max(0.1, maxSpeed), 0, 1);
   // stallForce is a launch multiplier over engineForce, so tuning engineForce
   // always changes the whole curve. With a fixed absolute stall value the
