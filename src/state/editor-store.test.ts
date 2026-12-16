@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { trackSchema } from "@/core/model/schema";
 import { buildLayout } from "@/core/geom/layout";
-import { GRID_STEPS, HISTORY_LIMIT, selectionFromIndices, trackWithDrag, useEditorStore } from "./editor-store";
+import { freePoseFromLayout, GRID_STEPS, HISTORY_LIMIT, selectedUidsFromIndices, selectionFromIndices, trackWithDrag, useEditorStore } from "./editor-store";
 
 /** 编辑器默认为空画布；多数编辑用例显式放一个起点作为基准 */
 function reset() {
@@ -22,6 +22,23 @@ describe("selectionFromIndices", () => {
 
   it("collapses duplicate single indices to a single selection", () => {
     expect(selectionFromIndices([2, 2, 2])).toEqual({ anchor: 2, head: 2 });
+  });
+});
+
+describe("editor selection helpers", () => {
+  it("selectedUidsFromIndices skips invalid indices and preserves unique uids", () => {
+    const track = createTrack({ startDefId: "start" });
+    track.pieces.push(createPiece("straight-full"), createPiece("corner-90"));
+    const uids = track.pieces.map((piece) => piece.uid);
+    expect([...selectedUidsFromIndices(track, [-1, 2, 0, 2, 99])]).toEqual([uids[2], uids[0]]);
+  });
+
+  it("freePoseFromLayout removes the piece turn from the layout heading", () => {
+    const pose = freePoseFromLayout({
+      entry: { x: 12, y: -8, heading: 395, z: 0 },
+      piece: { turn: 30 },
+    } as never);
+    expect(pose).toEqual({ x: 12, y: -8, heading: 5 });
   });
 });
 

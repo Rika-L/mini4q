@@ -71,7 +71,7 @@ function isContinuingEdit(kind: EditBatch["kind"], delta: string, now: number): 
 }
 
 /** 选中索引转 uid 集合：旋转/平移/复制共用，预分配避免每次 map 中间数组。 */
-function selectedUids(track: Track, indices: number[]): Set<string> {
+export function selectedUidsFromIndices(track: Track, indices: number[]): Set<string> {
   const uids = new Set<string>();
   for (let indexPosition = 0; indexPosition < indices.length; indexPosition++) {
     const piece = track.pieces[indices[indexPosition]!];
@@ -153,7 +153,7 @@ export interface DragState {
  * 从布局里取出模块「不含附加转角」的入口位姿，用于写回 free。
  * addTurn 会把 turn 叠加到入口朝向上，写 free 时必须先扣掉，否则模块会转两次。
  */
-function freePoseOf(piece: { entry: { x: number; y: number; heading: number }; piece: { turn: number } }): FreePose {
+export function freePoseFromLayout(piece: { entry: { x: number; y: number; heading: number }; piece: { turn: number } }): FreePose {
   return {
     x: piece.entry.x,
     y: piece.entry.y,
@@ -489,7 +489,7 @@ export const useEditorStore = create<EditorState>()(
         const index = trackPieceIndex(track).get(uid) ?? -1;
         const piece = layout.pieces[index];
         if (!piece?.def) return;
-        const start = freePoseOf(piece);
+        const start = freePoseFromLayout(piece);
 
         // 多选：被拖模块在选区内且选区 > 1 时，整组一起移动
         const selectedIdx = selectedIndicesOf(track, selection, uid);
@@ -499,7 +499,7 @@ export const useEditorStore = create<EditorState>()(
           for (let selectedIndex = 0; selectedIndex < selectedIdx.length; selectedIndex++) {
             const i = selectedIdx[selectedIndex]!;
             const p = layout.pieces[i]!;
-            groupOrigins.set(p.piece.uid, freePoseOf(p));
+            groupOrigins.set(p.piece.uid, freePoseFromLayout(p));
             // 每个弯道都要固定自己按下时解析出的镜像，不能统一用主拖模块的 flip
             groupFlips.set(p.piece.uid, p.flip);
           }
@@ -512,7 +512,7 @@ export const useEditorStore = create<EditorState>()(
             const nextIndex = i + 1;
             const nextPiece = layout.pieces[nextIndex];
             if (!selectedSet.has(nextIndex) && nextPiece?.def && !nextPiece.piece.free) {
-              followers.push({ uid: nextPiece.piece.uid, pose: freePoseOf(nextPiece) });
+              followers.push({ uid: nextPiece.piece.uid, pose: freePoseFromLayout(nextPiece) });
             }
           }
           set({ drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], groupOrigins, groupFlips, followers, layout, pieceIndex: index } });
@@ -521,7 +521,7 @@ export const useEditorStore = create<EditorState>()(
 
         // 后续模块原本接在被拖模块上，先记下它的位置，拖动时一并固定，只移动选中的模块
         const next = layout.pieces[index + 1];
-        const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseOf(next) } : undefined;
+        const following = next?.def && !next.piece.free ? { uid: next.piece.uid, pose: freePoseFromLayout(next) } : undefined;
         const selectedIndex = index;
         set({
           drag: { uid, start, flip: piece.flip, origin: world, pose: start, target: null, targets: [], hints: [], following, layout, pieceIndex: index },
@@ -943,7 +943,7 @@ export const useEditorStore = create<EditorState>()(
         finishDragOfSelected(get);
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
-        const uids = selectedUids(get().track, indices);
+        const uids = selectedUidsFromIndices(get().track, indices);
         set({ track: rotatePieces(get().track, uids, delta) });
       },
 
@@ -952,7 +952,7 @@ export const useEditorStore = create<EditorState>()(
         finishDragOfSelected(get);
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
-        const uids = selectedUids(get().track, indices);
+        const uids = selectedUidsFromIndices(get().track, indices);
         const currentTrack = get().track;
         const now = Date.now();
         const continuing = editBatch !== null
@@ -975,7 +975,7 @@ export const useEditorStore = create<EditorState>()(
         finishDragOfSelected(get);
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
-        const uids = selectedUids(get().track, indices);
+        const uids = selectedUidsFromIndices(get().track, indices);
         const result = duplicatePieces(get().track, uids);
         if (!result) return;
         const resultIndices = trackPieceIndex(result.track);
@@ -1167,7 +1167,7 @@ export const useEditorStore = create<EditorState>()(
         if (!selectedUid) return;
         // 多选：删除整个选区；单选：保持原逻辑
         const indices = get().selectedIndices();
-        const removedUids = selectedUids(track, indices);
+        const removedUids = selectedUidsFromIndices(track, indices);
         if (removedUids.size > 0) {
           deletedSelection = {
             track,
@@ -1175,7 +1175,7 @@ export const useEditorStore = create<EditorState>()(
           };
         }
         const nextTrack = indices.length > 1
-          ? removePieces(track, selectedUids(track, indices))
+          ? removePieces(track, selectedUidsFromIndices(track, indices))
           : removePiece(track, selectedUid);
         // 被删的模块可能正在拖拽，删除后 drag 必须一起清掉
         set({ track: nextTrack, selectedUid: null, selection: null, drag: null });
@@ -1191,7 +1191,7 @@ export const useEditorStore = create<EditorState>()(
           && editBatch.track === track
           && isContinuingEdit("rotate", String(delta), now);
         const nextTrack = indices.length > 1
-          ? rotatePieces(track, selectedUids(track, indices), delta)
+          ? rotatePieces(track, selectedUidsFromIndices(track, indices), delta)
           : selectedUid
             ? rotatePiece(track, selectedUid, delta)
             : track;
