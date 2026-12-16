@@ -37,6 +37,16 @@ export interface VisualGeometry {
 type Vec3 = [number, number, number];
 type RGB = [number, number, number];
 
+function finiteCoordinate(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (typeof value !== "string" && typeof value !== "boolean") return Number.NaN;
+  try {
+    return Number(value);
+  } catch {
+    return Number.NaN;
+  }
+}
+
 /** 折线细带总宽（世界单位）与抬升量，抬升用于避开与路面共面的 z-fighting */
 const LINE_WIDTH = 0.015;
 const LINE_LIFT = 0.002;
@@ -68,18 +78,18 @@ function faceTypeOrder(type: string): number {
 
 function toWorld(point: KLPoint | undefined): Vec3 | null {
   if (!point) return null;
-  const x = Number(point.x);
-  const y = Number(point.y);
-  const z = point.z == null ? 0 : Number(point.z);
+  const x = finiteCoordinate(point.x);
+  const y = finiteCoordinate(point.y);
+  const z = point.z == null ? 0 : finiteCoordinate(point.z);
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
   return [x * VISUAL_UNIT_SCALE, z * VISUAL_UNIT_SCALE, y * VISUAL_UNIT_SCALE];
 }
 
 function writeWorld(point: KLPoint | undefined, out: Vec3): boolean {
   if (!point) return false;
-  const x = Number(point.x);
-  const y = Number(point.y);
-  const z = point.z == null ? 0 : Number(point.z);
+  const x = finiteCoordinate(point.x);
+  const y = finiteCoordinate(point.y);
+  const z = point.z == null ? 0 : finiteCoordinate(point.z);
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
   out[0] = x * VISUAL_UNIT_SCALE;
   out[1] = z * VISUAL_UNIT_SCALE;
@@ -326,9 +336,9 @@ class VisualMeshBuilder {
       // 面的点可能来自导入/损坏数据，缺失的点对象会让整个场景构建抛错；
       // 与紧随其后的有限坐标守卫一致，跳过该点而不中断其它几何。
       if (!point) continue;
-      const x = Number(point.x);
-      const y = Number(point.y);
-      const z = point.z == null ? 0 : Number(point.z);
+      const x = finiteCoordinate(point.x);
+      const y = finiteCoordinate(point.y);
+      const z = point.z == null ? 0 : finiteCoordinate(point.z);
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
       const wx = x * VISUAL_UNIT_SCALE;
       const wy = z * VISUAL_UNIT_SCALE;
