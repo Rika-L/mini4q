@@ -295,6 +295,23 @@ describe("编辑动作", () => {
     expect(camera.scale).toBeGreaterThan(0.05);
   });
 
+  it("按编号聚焦模块时极大有限坐标不会溢出相机中心", () => {
+    const huge = Number.MAX_VALUE;
+    const track = {
+      ...createTrack(),
+      pieces: [
+        createPiece("start"),
+        createPiece("straight-full", { free: { x: huge, y: huge, heading: 0 } }),
+      ],
+    };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.setState({ viewport: { width: 800, height: 600 } });
+    useEditorStore.getState().focusPiece(1);
+    const camera = useEditorStore.getState().camera;
+    expect(Number.isFinite(camera.x)).toBe(true);
+    expect(Number.isFinite(camera.y)).toBe(true);
+  });
+
   it("按编号跳转忽略非整数或非法的模块下标", () => {
     const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
     useEditorStore.getState().setTrack(track);

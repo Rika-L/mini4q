@@ -267,6 +267,13 @@ interface Viewport {
   height: number;
 }
 
+function safeMidpoint(first: number, second: number): number {
+  if (first === Number.POSITIVE_INFINITY && second === Number.POSITIVE_INFINITY) return Number.MAX_VALUE;
+  if (first === Number.NEGATIVE_INFINITY && second === Number.NEGATIVE_INFINITY) return -Number.MAX_VALUE;
+  if (!Number.isFinite(first) || !Number.isFinite(second)) return 0;
+  return first / 2 + second / 2;
+}
+
 /** 选区：连续区间 + 离散附加下标；anchor===head 且 extra 为空即单选 */
 export interface Selection {
   anchor: number;
@@ -858,8 +865,8 @@ export const useEditorStore = create<EditorState>()(
           selection: { anchor: index, head: index },
           camera: {
             ...camera,
-            x: (piece.entry.x + piece.exit.x) / 2,
-            y: (piece.entry.y + piece.exit.y) / 2,
+            x: safeMidpoint(piece.entry.x, piece.exit.x),
+            y: safeMidpoint(piece.entry.y, piece.exit.y),
           },
         });
       },
