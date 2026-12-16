@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1217. 拖放提示校验命中范围：pieceDropLabel 把任意有限非负命中下标当有效模块，越界仍提示插到前/后与实际不符；命中须为 [0,pieceCount) 整数否则回退起止提示，补回归。components 332 项测试及 tsc 通过。
+- [x] S1217. 拖拽选区钳制非法端点：selectedIndicesOf 直用未钳制端点，持久化选区含 ±Infinity 时拖拽整数循环下界无限递增挂起；按 selectedIndices 同口径钳制端点，补回归。core 与 state 2450 项测试及 tsc 通过。
+- [x] S1217. 几何读取容忍损坏实体属性：buildVisualGeometry/Highlight 直读 points/type/paintLayer/点坐标，损坏 getter 抛错中断场景；统一安全读取，异常按缺失处理，补回归。render3d 与 sim3d 530 项测试（5 跳过）及 tsc 通过。
 - [x] S1216. 速度曲线忽略非正采样：peakSpeed/CSV 已忽略负值，但曲线路径/采样计数/窗口均速/趋势仍把负值当有效；统一用 validSpeed（有限且>0）过滤，补回归。components 331 项测试及 tsc 通过。
 - [x] S1216. 采样高度容忍非有限入口并钳制溢出：samplePiece 直接用导入数据的 entry.z，非有限/极大有限高度污染采样线出 NaN/Infinity；入口高度降级为有限并钳制每采样高度，不改 entry 位姿，补回归。core 与 state 2449 项测试及 tsc 通过。
 - [x] S1216. 几何构建容忍损坏颜色读取：buildVisualGeometry 直读面/线 color，损坏 getter 抛错中断整个几何构建；安全读取颜色，getter 抛错回退默认色，补回归。render3d 与 sim3d 526 项测试（5 跳过）及 tsc 通过。
