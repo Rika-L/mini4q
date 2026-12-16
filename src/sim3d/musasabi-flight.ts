@@ -46,7 +46,12 @@ const faceCenter = (face: KLVisualScene["faces"][number]): Vec3 => {
  */
 export function findMusasabiFlightZones(scene: KLVisualScene): FlightZone[] {
   const byModule = new Map<string, Map<number, KLVisualScene["faces"]>>();
+  // 场景容器/面列表可能来自损坏的导入或持久化数据；先校验再遍历，
+  // 畸形输入按无飞行区处理，让车辆回退到默认出生点。
+  if (!scene || typeof scene !== "object" || Array.isArray(scene)) return [];
+  if (!Array.isArray(scene.faces)) return [];
   for (const face of scene.faces) {
+    if (!face || typeof face !== "object") continue;
     if (face.type !== "road" || face.drivable === false || face.laneIndex === undefined || face.laneIndex < 5) continue;
     if (!face.moduleId) continue;
     let lanes = byModule.get(face.moduleId);
@@ -64,7 +69,7 @@ export function findMusasabiFlightZones(scene: KLVisualScene): FlightZone[] {
     if (!launchLanes.length || !landLanes.length) continue;
 
     const ordered = (faces: KLVisualScene["faces"]): Vec3[] =>
-      faces.map(faceCenter).sort((a, b) => a.x - b.x);
+      faces.filter((face) => Array.isArray(face?.points) && face.points.length > 0).map(faceCenter).sort((a, b) => a.x - b.x);
     const launch = ordered(launchLanes[0]![1]);
     const land = ordered(landLanes[0]![1]);
     if (launch.length < 2 || land.length < 2) continue;
