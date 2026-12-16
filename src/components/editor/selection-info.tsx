@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { turnModeOf, useEditorStore, TURN_MODES, TURN_MODE_LABELS, type TurnMode } from "@/state/editor-store";
 import { clampPieceIndex } from "@/state/selection";
 import { computeSelectionStats, formatHeightMm, formatLapLength, formatSelectionTotalLap, pieceMaxHeight } from "./selection-stats";
+import { parsePieceJumpIndex } from "./selection-jump";
 import { parseTurnDraft } from "./turn-draft";
 
 /**
@@ -196,9 +197,9 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
             onChange={(event) => setJumpDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;
-              const target = Number(jumpDraft) - 1;
-              if (Number.isInteger(target) && target >= 0 && target < trackPieces.length) {
-                useEditorStore.getState().focusPiece(target);
+                const target = parsePieceJumpIndex(jumpDraft, trackPieces.length);
+                if (target !== null) {
+                  useEditorStore.getState().focusPiece(target);
                 setJumpDraft("");
                 event.currentTarget.blur();
               }
