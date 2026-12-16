@@ -17,6 +17,15 @@ describe("赛道数据校验", () => {
     expect(track.pieces[0].defId).toBe("start");
   });
 
+  it("损坏的起点定义回退到空画布，不抛 ZodError", () => {
+    for (const startDefId of [null, undefined, 42, "", {}, []] as unknown as string[]) {
+      expect(() => createTrack({ startDefId })).not.toThrow();
+      const track = createTrack({ startDefId });
+      expect(track.pieces).toEqual([]);
+      expect(trackSchema.safeParse(track).success).toBe(true);
+    }
+  });
+
   it("空画布赛道合法", () => {
     const track = createTrack();
     expect(trackSchema.safeParse({ ...track, pieces: [] }).success).toBe(true);

@@ -55,7 +55,10 @@ export function createTrack(options: CreateTrackOptions = {}): Track {
   // 其余一律与缺省参数一致回退到当前时间，保证工厂函数始终返回合法赛道。
   const timestamp = config.now instanceof Date && !Number.isNaN(config.now.getTime()) ? config.now : new Date();
   const now = timestamp.toISOString();
-  const pieces = config.startDefId ? [createPiece(config.startDefId)] : [];
+  // startDefId 来自调用方配置或外部入口；非字符串/空串会让 createPiece 产出非法 defId，
+  // 在最终 schema.parse 抛错。与非法轨数一致，损坏时按空画布处理。
+  const startDefId = typeof config.startDefId === "string" && config.startDefId ? config.startDefId : null;
+  const pieces = startDefId ? [createPiece(startDefId)] : [];
   const name = typeof config.name === "string" ? sanitizeTrackName(config.name) : "";
   // rails 可能来自外部配置/持久化数据；与 buildLayout 的口径一致，只认 3/5，
   // 其余（含非法原始值）回退默认五轨，避免严格 schema.parse 抛错导致连空赛道都建不出来。
