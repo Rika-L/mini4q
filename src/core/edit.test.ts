@@ -276,6 +276,19 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(updatePiece(track, uid, patch, context)).toBe(track);
   });
 
+  it("updatePiece/updatePieces 忽略损坏的 defId 补丁，避免目录查询抛错", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1]!.uid;
+    const corruptDefIds = [null, undefined, 123, {}, []] as unknown as string[];
+    for (const defId of corruptDefIds) {
+      const patch = { defId } as PiecePatch;
+      expect(updatePiece(track, uid, patch, context)).toBe(track);
+      expect(updatePieces(track, [[uid, patch]], context)).toBe(track);
+    }
+    expect(() => buildLayout(updatePiece(track, uid, { defId: 123 } as never, context))).not.toThrow();
+    expect(updatePiece(track, uid, { defId: "corner-90" }, context).pieces[1]!.defId).toBe("corner-90");
+  });
+
   it("updatePiece 忽略损坏的转角，避免布局朝向变成 NaN", () => {
     const track = build("straight-full");
     const uid = track.pieces[1]!.uid;
