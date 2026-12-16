@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1207. 图鉴视觉缓存拒绝损坏标识：cachedPieceVisual 未校验 defId，null/undefined/对象会被 Map 强制转字符串命中错误缓存；读写前拒绝空值或非字符串，补边界测试。components 322 项测试及 tsc 通过。
+- [x] S1207. 极大时间步累加不污染模拟器时钟：advance 接受两个极大有限值相加溢出为 Infinity 污染时钟；溢出时钳到 Number.MAX_VALUE，补 1 项回归。core 与 state 2440 项测试及 tsc 通过。
+- [x] S1207. 超大有限碰撞半径回退全量三角形查询：CollisionWorld.near 的空间哈希范围溢出产生无效网格枚举；检测超大跨度改走去重全量扫描，补 1 项回归。render3d 与 sim3d 513 项测试（5 跳过）及 tsc 通过。
 - [x] S1206. 状态栏显示容忍非法小数位：状态栏格式化把原始 digits 直接传给 toFixed，NaN/Infinity/越界/非整数会抛 RangeError；复用 safeToFixedDigits 回退到 1 位，补 5 项测试。components 321 项测试及 tsc 通过。
 - [x] S1206. 极端线段投影不再污染折线距离：projectOnSegment 在极大有限坐标下相减/平方溢出为 NaN，单段 NaN 经 Math.min 污染整条折线距离；溢出时归一化坐标重算，补 2 项测试。core 与 state 2439 项测试及 tsc 通过。
 - [x] S1206. 静态网格材质标志仅接受布尔值：staticMeshMaterialProps 把畸形 transparent/depthWrite 直接传给 Three.js 材质；归一化为严格布尔值并用安全默认值，补 1 项回归。render3d 与 sim3d 512 项测试（5 跳过）及 tsc 通过。
