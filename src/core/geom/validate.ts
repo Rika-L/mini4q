@@ -67,8 +67,10 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   }
 
   if (pieces.length > 1) {
+    // 闭合缓存可能来自导入/持久化数据；非有限高度差无从判断，跳过提示而不是显示 Infinity mm。
+    const finiteHeightDiff = Number.isFinite(closure.heightDiff);
     // 闭合只看是否成环；高度不一致降级为提示，不再否定闭合状态
-    if (closure.loops === 1 && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
+    if (finiteHeightDiff && closure.loops === 1 && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
       issues.push({
         code: "height-not-zero",
         level: "warning",

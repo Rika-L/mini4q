@@ -137,6 +137,19 @@ describe("高度校验", () => {
     expect(issues).toContainEqual(expect.objectContaining({ code: "height-not-zero", level: "warning" }));
   });
 
+  it("损坏的非有限高度差不生成 Infinity mm 的警告", () => {
+    const layout = buildLayout(rectangle());
+    for (const heightDiff of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const damaged: TrackLayout = {
+        ...layout,
+        closure: { ...layout.closure, closed: true, loops: 1, heightDiff: heightDiff as never },
+      };
+      const issues = validateLayout(damaged);
+      expect(issues.filter((issue) => issue.code === "height-not-zero")).toEqual([]);
+      for (const issue of issues) expect(issue.message).not.toMatch(/NaN|Infinity/);
+    }
+  });
+
   it("落差大于当前高度的断崖报告错误", () => {
     const issues = analyzeTrack(withPieces("start", "cliff-15")).issues;
     expect(issues).toContainEqual(expect.objectContaining({ code: "drop-too-high", level: "error", pieceIndex: 1 }));
