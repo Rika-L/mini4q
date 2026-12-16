@@ -199,6 +199,16 @@ export class CollisionWorld {
     const maxX = Math.floor((x + radius) / CELL_SIZE);
     const minZ = Math.floor((z - radius) / CELL_SIZE);
     const maxZ = Math.floor((z + radius) / CELL_SIZE);
+    if (!Number.isFinite(minX) || !Number.isFinite(maxX) ||
+        !Number.isFinite(minZ) || !Number.isFinite(maxZ) ||
+        maxX - minX > MAX_INDEXED_CELL_SPAN || maxZ - minZ > MAX_INDEXED_CELL_SPAN) {
+      for (let index = 0; index < triangles.length; index++) {
+        if (seen.has(index)) continue;
+        seen.add(index);
+        result.push(triangles[index]!);
+      }
+      return result;
+    }
     for (let cx = minX; cx <= maxX; cx++) {
       const column = this.grid.get(cx);
       if (!column) continue;
