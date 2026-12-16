@@ -1,4 +1,7 @@
-﻿- [x] S1172. 自由车体取景跨度避免溢出：freebody-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机距离；抽 freebodyBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 493 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1175. 可视场景跨度避免溢出：visual-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机远裁剪面与标签尺寸；抽 safeBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 495 项测试（5 跳过）及 tsc 通过。
+- [x] S1174. 导出事件列表裁剪纯函数便于复用：抽出 appendTrackedEvents 并让 addEvents 与速度采样路径复用，保留最新事件且不改原数组，补 2 项测试、core 与 state 2427 项测试及 tsc 通过。
+- [x] S1173. 统一有限数值回退逻辑：抽 finiteNumberOrZero 替换缩略图/高度剖面/闭合文案/事件日志重复的非有限回退实现，补 2 项测试、components 305 项测试及 tsc 通过。
+- [x] S1172. 自由车体取景跨度避免溢出：freebody-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机距离；抽 freebodyBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 493 项测试（5 跳过）及 tsc 通过。
 - [x] S1171. 导出车辆事件过滤纯函数便于复用：抽出 trackedVehicleEvents 并让 store 所有上报路径复用，只保留已登记有效事件且保持顺序，补 2 项测试、core 与 state 2425 项测试及 tsc 通过。
 - [x] S1170. 统一固定选项循环逻辑：问题筛选/相机模式/播放倍率各自重复回绕循环且未知值语义不同；抽出 cycleValue 并用 unknownBase 保留旧回退，补 3 项测试、components 303 项测试及 tsc 通过。
 - [x] S1169. 自由车体取景中心避免溢出：freebody-scene 仍用 (min+max)/2 在极大包围盒溢出 Infinity；抽 freebodyBoundsCenter 复用 finiteMidpoint，补 1 项测试、render3d 与 sim3d 491 项测试（5 跳过）及 tsc 通过。
