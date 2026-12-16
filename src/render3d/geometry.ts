@@ -680,7 +680,9 @@ export function buildTrackMesh(faces: TrackFaces, selectedUid?: string | null, s
   // 面集合可能来自损坏的缓存/props；非对象容器不能作为 WeakMap 键。
   // 返回稳定的空网格，避免 3D 预览在构建缓存时抛错中断。
   if (!faces || typeof faces !== "object" || Array.isArray(faces)) return EMPTY_TRACK_MESH;
-  const extra = selectedUids?.length ? new Set(selectedUids) : null;
+  // 多选列表可能来自损坏的 props；非字符串项读 length 会抛错并中断整个预览缓存。
+  const validUids = Array.isArray(selectedUids) ? selectedUids.filter((uid): uid is string => typeof uid === "string") : [];
+  const extra = validUids.length ? new Set(validUids) : null;
   // 空字符串是合法的 piece uid；只有 null/undefined 才表示「未选中」。
   // 用同一个 key 会让先缓存的空选区被空 uid 的选中复用，丢失高亮。
   const head = selectedUid == null ? "-" : `${selectedUid.length}:${selectedUid}`;
