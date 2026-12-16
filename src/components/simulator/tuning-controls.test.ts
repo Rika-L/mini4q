@@ -60,4 +60,11 @@ describe("parseTuningInput", () => {
     const control = TUNING_CONTROLS.find((item) => item.key === "wallFriction")!;
     expect(parseTuningInput("0.00751", control)).toBeCloseTo(0.008);
   });
+
+  it("rejects corrupted control configs instead of rounding at fractional precision", () => {
+    const control = TUNING_CONTROLS[0]!;
+    for (const broken of [null, undefined, 42, {}, { ...control, range: null }, { ...control, digits: 1.5 }]) {
+      expect(parseTuningInput(2, broken as never)).toBeNull();
+    }
+  });
 });

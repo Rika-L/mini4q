@@ -26,7 +26,10 @@ export const TUNING_CONTROLS: readonly TuningControl[] = [
 export function parseTuningInput(value: number | string | null | undefined, control: TuningControl): number | null {
   const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
   if (!Number.isFinite(parsed)) return null;
+  if (!control || typeof control !== "object" || !Array.isArray(control.range) || control.range.length !== 2) return null;
+  if (!Number.isFinite(control.digits) || !Number.isInteger(control.digits) || control.digits < 0 || control.digits > 100) return null;
   const [min, max] = control.range;
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return null;
   if (parsed < min || parsed > max) return null;
   const factor = 10 ** control.digits;
   return Math.round(parsed * factor) / factor;
