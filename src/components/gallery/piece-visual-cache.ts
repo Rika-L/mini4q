@@ -9,10 +9,24 @@ import { buildVisualScene, type KLVisualScene } from "@/jiangmen";
  */
 const visualCache = new Map<string, KLVisualScene | null>();
 
-export function getPieceVisual(defId: string): KLVisualScene | null {
-  if (visualCache.has(defId)) return visualCache.get(defId)!;
-  const def: PieceDef | undefined = getPieceDef(defId);
-  const visual = def ? buildVisualScene(buildPiecePreviewLayout(def)) : null;
-  visualCache.set(defId, visual);
+/** 复用视觉场景缓存；异常容器或坏项直接回退到创建函数，不让图鉴整页渲染失败。 */
+export function cachedPieceVisual(
+  cache: Map<string, KLVisualScene | null>,
+  defId: string,
+  create: () => KLVisualScene | null,
+): KLVisualScene | null {
+  if (!(cache instanceof Map)) return create();
+  const cached = cache.get(defId);
+  if (cached && typeof cached === "object") return cached;
+  const created = create();
+  const visual = created && typeof created === "object" ? created : null;
+  cache.set(defId, visual);
   return visual;
+}
+
+export function getPieceVisual(defId: string): KLVisualScene | null {
+  return cachedPieceVisual(visualCache, defId, () => {
+    const def: PieceDef | undefined = getPieceDef(defId);
+    return def ? buildVisualScene(buildPiecePreviewLayout(def)) : null;
+  });
 }
