@@ -1,4 +1,7 @@
-﻿- [x] S1127. 负驱动偏置不增加转向抓地：stepDynamics 未校验 driveBias 符号，负值反向载荷转移反增转向抓地；负值钳到 0，补 1 项测试、render3d 与 sim3d 470 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1130. 负反弹系数不把车推入墙内：CollisionWorld.resolveWalls 只过滤非有限 restitution，负有限值让冲量反向把车推入墙；负值钳到 0，补 1 项测试、render3d 与 sim3d 471 项测试（5 跳过）及 tsc 通过。
+- [x] S1129. 拖放落件忽略非有限朝向：addPieceAt 只校验落点坐标，非法 heading(NaN/Infinity/字符串/null) 写入损坏位姿；加有限数校验，补 1 项测试、core 与 state 2406 项测试及 tsc 通过。
+- [x] S1128. 损坏当前赛道不中断草稿恢复：hasDraftChanges 校验草稿却直接读当前赛道 pieces.length/some，畸形容器抛 TypeError 静默中断恢复；对当前赛道同样防护，补 20 项测试、components 270 项测试及 tsc 通过。
+- [x] S1127. 负驱动偏置不增加转向抓地：stepDynamics 未校验 driveBias 符号，负值反向载荷转移反增转向抓地；负值钳到 0，补 1 项测试、render3d 与 sim3d 470 项测试（5 跳过）及 tsc 通过。
 - [x] S1126. 按编号跳转忽略非法下标：focusPieceByIndex 接受非有限/小数/非数字下标，可能选错模块或用小数索引；加整数守卫并保留 -1 末块语义，补 1 项测试、core 与 state 2405 项测试及 tsc 通过。
 - [x] S1125. 损坏零件目录不中断搜索索引：pieceSearchIndex 直接遍历非数组 catalog 抛 TypeError 中断零件库索引构建；非数组按空目录处理并跳过无效条目，补 8 项测试、components 269 项测试及 tsc 通过。
 - [x] S1124. 负电机力不再反向驱动车辆：stepDynamics 未校验 engineForce 符号，负值让电机从静止反向驱动；负值按 0 处理，补 1 项测试、render3d 与 sim3d 469 项测试（5 跳过）及 tsc 通过。
