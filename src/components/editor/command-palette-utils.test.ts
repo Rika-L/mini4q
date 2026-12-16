@@ -90,6 +90,14 @@ describe("filterPaletteCommands", () => {
     expect(filterPaletteCommands(broken as never, "save").map((command) => command.searchText)).toEqual(["保存 save"]);
   });
 
+  it("损坏的查询按空查询处理，不让命令面板崩溃", () => {
+    for (const bad of [null, undefined, 42, {}, { trim: 1 }]) {
+      let result: ReturnType<typeof filterPaletteCommands> | undefined;
+      expect(() => { result = filterPaletteCommands(commands, bad as never); }).not.toThrow();
+      expect(result).toEqual(filterPaletteCommands(commands, ""));
+    }
+  });
+
   it("空查询忽略损坏命令项，避免面板渲染读取属性时抛错", () => {
     const commands = [
       null,
