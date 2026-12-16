@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, type ElementRef } from "react";
 import * as THREE from "three";
 import type { KLVisualScene } from "@/jiangmen/types";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
-import { buildVisualGeometry, type VisualMeshBuffer } from "@/render3d/visual-geometry";
+import { buildVisualGeometry, type VisualBounds, type VisualMeshBuffer } from "@/render3d/visual-geometry";
+import { finiteMidpoint } from "@/render3d/geometry";
 import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, type RenderPose } from "./vehicle";
 import { CorridorGuide } from "./corridor";
@@ -87,6 +88,16 @@ export function simulationDeltaFor(rawDelta: number, rate: number): number {
   const safeDelta = Number.isFinite(rawDelta) ? Math.max(0, Math.min(rawDelta, 0.05)) : 0;
   const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
   return safeDelta * safeRate;
+}
+
+/** Camera target for the freebody scene; safe for large finite bounds. */
+export function freebodyBoundsCenter(bounds: VisualBounds): [number, number, number] {
+  if (!bounds || !Number.isFinite(bounds.minX)) return [0, 0, 0];
+  return [
+    finiteMidpoint(bounds.minX, bounds.maxX),
+    finiteMidpoint(bounds.minY, bounds.maxY),
+    finiteMidpoint(bounds.minZ, bounds.maxZ),
+  ];
 }
 
 const livePose = {
@@ -528,11 +539,7 @@ function Vehicle({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; re
 function SceneContents({ scene, resetKey, lane, startUid }: { scene: KLVisualScene; resetKey: number; lane: number; startUid?: string }) {
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
   const controls = useRef<ControlsRef>(null);
-  const center = useMemo<[number, number, number]>(() => {
-    const bounds = geometry.bounds;
-    if (!Number.isFinite(bounds.minX)) return [0, 0, 0];
-    return [(bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2, (bounds.minZ + bounds.maxZ) / 2];
-  }, [geometry.bounds]);
+  const center = useMemo<[number, number, number]>(() => freebodyBoundsCenter(geometry.bounds), [geometry.bounds]);
   const span = useMemo(() => {
     const bounds = geometry.bounds;
     return Math.max(1, bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
