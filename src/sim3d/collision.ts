@@ -213,6 +213,7 @@ export class CollisionWorld {
     // 目标高度可能来自数值发散的引导状态；非有限值会让每个候选分数变成 NaN，
     // 导致本可接触的路面被全部丢弃。退化为普通的“最近层”选择。
     if (preferredY !== undefined && !Number.isFinite(preferredY)) preferredY = undefined;
+    if (!Number.isFinite(maxDistance) || maxDistance < 0) maxDistance = 3;
     // 查询点同样可能发散；非有限坐标无法落到任何三角面上，直接返回未命中，
     // 同时避免空间哈希区间退化成 Infinity 造成死循环。
     if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(fromY)) return null;
