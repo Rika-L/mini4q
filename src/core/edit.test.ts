@@ -739,6 +739,24 @@ describe("rotatePieces", () => {
       }
     }
   });
+  it("极大有限坐标批量绕轴旋转时仍保持有限坐标", () => {
+    const max = Number.MAX_VALUE;
+    const track = {
+      ...createTrack(),
+      pieces: [
+        createPiece("start", { free: { x: 1, y: 0, heading: 0 } }),
+        createPiece("straight-full", { free: { x: max, y: -max, heading: 0 } }),
+      ],
+    };
+    const uids = new Set(track.pieces.map((piece) => piece.uid));
+    const rotated = rotatePieces(track, uids, 45, context);
+    for (const piece of rotated.pieces) {
+      if (!piece.free) continue;
+      expect(Number.isFinite(piece.free.x)).toBe(true);
+      expect(Number.isFinite(piece.free.y)).toBe(true);
+    }
+  });
+
   it("极大有限坐标绕轴旋转时仍保持有限坐标", () => {
     const max = Number.MAX_VALUE;
     const track = {

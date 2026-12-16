@@ -370,12 +370,16 @@ export function rotatePieces(track: Track, uids: ReadonlySet<string>, delta: num
     const dy = piece.free.y - pivot.y;
     const finiteDx = Number.isFinite(dx) ? dx : 0;
     const finiteDy = Number.isFinite(dy) ? dy : 0;
+    const finitePivotX = Number.isFinite(pivot.x) ? pivot.x : 0;
+    const finitePivotY = Number.isFinite(pivot.y) ? pivot.y : 0;
+    const offsetX = finiteRotationCoordinate(finiteDx * cosine, finiteDy * sine);
+    const offsetY = finiteRotationCoordinate(finiteDx * sine, -finiteDy * cosine);
     pieces[pieceIndex] = {
       ...piece,
       free: {
         ...piece.free,
-        x: pivot.x + finiteDx * cosine - finiteDy * sine,
-        y: pivot.y + finiteDx * sine + finiteDy * cosine,
+        x: addFiniteCoordinate(finitePivotX, offsetX),
+        y: addFiniteCoordinate(finitePivotY, offsetY),
         heading: normalizeAngle(piece.free.heading + angle),
       },
     };
