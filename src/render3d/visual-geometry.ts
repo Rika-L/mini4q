@@ -676,10 +676,19 @@ const HIGHLIGHT_OPACITY = 0.6;
 /** 高于普通面、护栏与落差面，确保选区可见 */
 const HIGHLIGHT_RENDER_ORDER = 30;
 
+function safeUid(entity: object, property: "moduleId" | "fromModuleId"): unknown {
+  try {
+    return (entity as Record<string, unknown>)[property];
+  } catch {
+    return undefined;
+  }
+}
+
 function matchesUid(entity: { moduleId?: string }, selected: ReadonlySet<string>): boolean {
   // 空字符串是合法的 piece uid，不能用真值判断跳过。
-  if (typeof entity.moduleId === "string" && selected.has(entity.moduleId)) return true;
-  const from = (entity as { fromModuleId?: unknown }).fromModuleId;
+  const uid = safeUid(entity, "moduleId");
+  if (typeof uid === "string" && selected.has(uid)) return true;
+  const from = safeUid(entity, "fromModuleId");
   return typeof from === "string" && selected.has(from);
 }
 
