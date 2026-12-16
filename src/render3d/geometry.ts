@@ -51,6 +51,8 @@ export type MeshColorMode = "family" | "height";
 
 type Vec3 = [number, number, number];
 type RGB = [number, number, number];
+/** Values beyond this range become Infinity when stored in Float32Array. */
+const MAX_FLOAT32 = 3.4028234663852886e38;
 
 export type FaceType = "road" | "wall" | "rail" | "base" | "underside" | "pillar" | "paint";
 
@@ -251,6 +253,10 @@ function isFiniteSample(sample: Sample): boolean {
     Number.isFinite(sample.heading) &&
     (lateralOffsetCm === undefined || Number.isFinite(lateralOffsetCm))
   );
+}
+
+function isFloat32Coordinate(value: number): boolean {
+  return Number.isFinite(value) && Math.abs(value) <= MAX_FLOAT32;
 }
 
 function hasFiniteSamples(samples: readonly Sample[] | undefined): boolean {
@@ -756,7 +762,7 @@ function buildTrackMeshUncached(faces: TrackFaces, selectedUid?: string | null, 
     let finitePoints = true;
     for (let pointIndex = 0; pointIndex < 4; pointIndex++) {
       const point = points[pointIndex]!;
-      if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || !Number.isFinite(point[2])) {
+      if (!point || !isFloat32Coordinate(point[0]) || !isFloat32Coordinate(point[1]) || !isFloat32Coordinate(point[2])) {
         finitePoints = false;
         break;
       }
