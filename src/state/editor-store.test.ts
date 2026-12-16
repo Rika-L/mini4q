@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPiece, createTrack } from "@/core/model/factory";
 import { trackSchema } from "@/core/model/schema";
 import { buildLayout } from "@/core/geom/layout";
-import { GRID_STEPS, HISTORY_LIMIT, trackWithDrag, useEditorStore } from "./editor-store";
+import { GRID_STEPS, HISTORY_LIMIT, selectionFromIndices, trackWithDrag, useEditorStore } from "./editor-store";
 
 /** 编辑器默认为空画布；多数编辑用例显式放一个起点作为基准 */
 function reset() {
@@ -10,6 +10,20 @@ function reset() {
   store.setTrack({ ...store.track, pieces: [createPiece("start")] });
   useEditorStore.temporal.getState().clear();
 }
+
+describe("selectionFromIndices", () => {
+  it("keeps the longest contiguous run as the anchor/head range", () => {
+    expect(selectionFromIndices([4, 1, 2, 2, 7])).toEqual({ anchor: 1, head: 2, extra: [4, 7] });
+  });
+
+  it("sorts reverse-built ranges and moves gaps to extra indices", () => {
+    expect(selectionFromIndices([5, 4, 3, 1])).toEqual({ anchor: 3, head: 5, extra: [1] });
+  });
+
+  it("collapses duplicate single indices to a single selection", () => {
+    expect(selectionFromIndices([2, 2, 2])).toEqual({ anchor: 2, head: 2 });
+  });
+});
 
 describe("编辑动作", () => {
   beforeEach(reset);

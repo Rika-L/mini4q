@@ -1358,7 +1358,7 @@ export const useEditorStore = create<EditorState>()(
 );
 
 /** 从任意下标集合重建 Selection：取最长的连续段作为 anchor/head，其余放进 extra */
-function selectionFromIndices(indices: readonly number[]): Selection {
+export function selectionFromIndices(indices: readonly number[]): Selection {
   const sorted = [...new Set(indices)].sort((a, b) => a - b);
   const first = sorted[0]!;
   if (sorted.length === 1) return { anchor: first, head: first };
