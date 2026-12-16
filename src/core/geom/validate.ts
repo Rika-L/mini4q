@@ -53,6 +53,7 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   // 闭合结果可能来自导入/持久化的损坏布局；接合表本身也要校验，
   // 否则 checkOverlaps / checkRoll 在读取长度或解构表项时会抛错。
   const joinedPairs = safeJoinedPairs(closure.joinedPairs);
+  const closed = closure.closed === true && closure.loops === 1;
 
   for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
     const p = pieces[pieceIndex]!;
@@ -70,13 +71,13 @@ export function validateLayout(layout: TrackLayout): Issue[] {
     // 闭合缓存可能来自导入/持久化数据；非有限高度差无从判断，跳过提示而不是显示 Infinity mm。
     const finiteHeightDiff = Number.isFinite(closure.heightDiff);
     // 闭合只看是否成环；高度不一致降级为提示，不再否定闭合状态
-    if (finiteHeightDiff && closure.loops === 1 && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
+    if (finiteHeightDiff && closed && Math.abs(closure.heightDiff) > CLOSE_TOLERANCE.height) {
       issues.push({
         code: "height-not-zero",
         level: "warning",
         message: `赛道成环处高度相差 ${closure.heightDiff.toFixed(0)} mm`,
       });
-    } else if (!closure.closed) {
+    } else if (!closed) {
       issues.push({
         code: "not-closed",
         level: "info",
@@ -88,7 +89,7 @@ export function validateLayout(layout: TrackLayout): Issue[] {
   issues.push(...checkJoints(pieces));
   issues.push(...checkDrops(pieces));
   issues.push(...checkOverlaps(pieces, joinedPairs, trackWidth));
-  issues.push(...checkRoll(pieces, closure, joinedPairs));
+  issues.push(...checkRoll(pieces, { ...closure, closed }, joinedPairs));
 
   return issues;
 }

@@ -84,6 +84,19 @@ describe("结构校验", () => {
     expect(issues).toContainEqual(expect.objectContaining({ code: "not-closed", level: "info" }));
   });
 
+  it("闭合标记与非法环数矛盾时按未闭合处理", () => {
+    const layout = buildLayout(withPieces("start", "straight-full"));
+    for (const loops of [Number.NaN, Number.POSITIVE_INFINITY, -1, 2, "1"]) {
+      const damaged: TrackLayout = {
+        ...layout,
+        closure: { ...layout.closure, closed: true, loops: loops as never },
+      };
+      const issues = validateLayout(damaged);
+      expect(issues).toContainEqual(expect.objectContaining({ code: "not-closed", level: "info" }));
+      expect(issues.filter((issue) => issue.code === "height-not-zero" || issue.code === "roll-not-level")).toEqual([]);
+    }
+  });
+
   it("闭合结果里的接合表损坏时校验不抛异常", () => {
     const layout = buildLayout(rectangle());
     expect(layout.closure.closed).toBe(true);
