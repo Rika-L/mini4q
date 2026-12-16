@@ -1,4 +1,7 @@
 # 迭代记录 S1001-S1100
+- [x] S1079. 电机力计算容忍非法调参容器：motorForce 直接读取 null/undefined 调参对象抛 TypeError；复用 sanitizedParams 回退默认参数，补 1 项测试、render3d 与 sim3d 450 项测试（5 跳过）及 tsc 通过。
+- [x] S1078. 自动对齐仅将目录起点视为锚点：auto-align 用 startsWith(start) 把自定义 start-ramp 错当不可移动起点；改用 isStartPiece 与目录口径统一，补 1 项测试、core 与 state 2389 项测试及 tsc 通过。
+- [x] S1077. 非 DOMException 的取消分享也不触发下载：shouldDownloadAfterShareError 只识别 DOMException，WebView/Tauri 的普通 AbortError 对象被误判为失败下载；按 name 识别取消，补 1 项测试、components 241 项测试及 tsc 通过。
 - [x] S1076. 轴距异常时保持横摆加速度有限：stepDynamics 未校验 wheelbase，非有限值让横摆加速度变成 NaN 或越界常量；按有限下限回退，补 1 项测试、render3d 与 sim3d 449 项测试（5 跳过）及 tsc 通过。
 - [x] S1075. 撤销后钳制非法选区端点：dropMissingSelection 只钳制上界，负数或非有限选区端点残留并丢失主选中；改为双向钳制与整数回退，补 1 项测试、core 与 state 2388 项测试及 tsc 通过。
 - [x] S1074. 图鉴分类计数不重复统计异常分类：countGalleryFilters 把 category=all 的损坏数据同时计入总数与分类；改为只累加真实分类，补 1 项测试、components 240 项测试及 tsc 通过。
