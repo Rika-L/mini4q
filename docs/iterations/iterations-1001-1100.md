@@ -1,4 +1,7 @@
 # 迭代记录 S1001-S1100
+- [x] S1076. 轴距异常时保持横摆加速度有限：stepDynamics 未校验 wheelbase，非有限值让横摆加速度变成 NaN 或越界常量；按有限下限回退，补 1 项测试、render3d 与 sim3d 449 项测试（5 跳过）及 tsc 通过。
+- [x] S1075. 撤销后钳制非法选区端点：dropMissingSelection 只钳制上界，负数或非有限选区端点残留并丢失主选中；改为双向钳制与整数回退，补 1 项测试、core 与 state 2388 项测试及 tsc 通过。
+- [x] S1074. 图鉴分类计数不重复统计异常分类：countGalleryFilters 把 category=all 的损坏数据同时计入总数与分类；改为只累加真实分类，补 1 项测试、components 240 项测试及 tsc 通过。
 - [x] S1073. 坡面跟随分项容忍非有限横坡：surfaceFollowRate 将横坡 NaN/Infinity 并入整体速率后清零有效纵向跟随，导致坡道贴地速度丢失；分项校验后计算，补 1 项测试、render3d 与 sim3d 448 项测试（5 跳过）及 tsc 通过。
 - [x] S1072. 批量删除固定模块保留入口朝向：removePieces 用损坏的 turn（NaN/Infinity）计算固定朝向并归零，与单删行为不一致；改为沿用有限转角回退，补 1 项测试、core 与 state 2387 项测试及 tsc 通过。
 - [x] S1071. 状态栏数值避免科学计数法：编辑器状态栏用 toFixed 格式化极大/非有限数值显示异常；新增格式化工具统一限幅与回退，补 3 项测试、components 239 项测试及 tsc 通过。
