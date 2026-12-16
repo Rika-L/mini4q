@@ -5,6 +5,7 @@ import { screenToWorld } from "@/render2d/camera";
 import { pickVisualPiece } from "@/render2d/visual-pick";
 import { buildLayout } from "@/core/geom";
 import { trackWithDrag, useEditorStore } from "@/state/editor-store";
+import { pieceDropLabel } from "./piece-drop-hint";
 
 interface DropHint {
   x: number;
@@ -82,9 +83,7 @@ export function PieceDropLayer({ children }: { children: ReactNode }) {
     const hitIndex = uid ? pieces.findIndex((piece) => piece.uid === uid) : -1;
     const before = event.altKey || event.shiftKey || event.ctrlKey || event.metaKey;
     const index = hitIndex >= 0 ? hitIndex : before ? -1 : pieces.length - 1;
-    const label = hitIndex >= 0
-      ? before ? "插到这块之前" : "插到这块之后"
-      : before ? "放到起点之前" : "接到赛道末尾";
+    const label = pieceDropLabel(hitIndex, before, pieces.length);
     return { world, index, before, hint: { x: local.x, y: local.y, before, label } };
   }, []);
 

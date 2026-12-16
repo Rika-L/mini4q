@@ -25,6 +25,7 @@ vi.mock("@/render2d/visual-pick", () => ({
   pickVisualPiece: () => "hit",
 }));
 
+import { pieceDropLabel } from "./piece-drop-hint";
 import { PieceDropLayer } from "./piece-drop-layer";
 
 function dragOverEvent() {
@@ -59,5 +60,19 @@ describe("PieceDropLayer 拖放提示", () => {
     renderToStaticMarkup(createElement(Probe));
 
     expect(() => handlers!.onDragOver(dragOverEvent())).not.toThrow();
+  });
+});
+
+describe("pieceDropLabel", () => {
+  it("命中模块时区分插到前后", () => {
+    expect(pieceDropLabel(2, true, 5)).toBe("插到这块之前");
+    expect(pieceDropLabel(2, false, 5)).toBe("插到这块之后");
+  });
+
+  it("空白处的文案不谎称命中模块", () => {
+    expect(pieceDropLabel(-1, true, 3)).toBe("放到起点之前");
+    expect(pieceDropLabel(-1, false, 3)).toBe("接到赛道末尾");
+    expect(pieceDropLabel(-1, true, 0)).toBe("放到赛道开头");
+    expect(pieceDropLabel(-1, false, 0)).toBe("放到赛道开头");
   });
 });
