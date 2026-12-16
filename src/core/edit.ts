@@ -68,6 +68,8 @@ function sanitizePatch(patch: PiecePatch): PiecePatch {
     if (key === "turn" && (typeof value !== "number" || !Number.isFinite(value))) continue;
     // 零件定义 id 是目录查询键；非法值会让 getPieceDef 抛错，直接丢弃这类补丁。
     if (key === "defId" && (typeof value !== "string" || !value)) continue;
+    // 布尔开关来自外部补丁；原始值会进入布局镜像/反接判断并污染赛道数据，直接丢弃这类补丁。
+    if ((key === "flip" || key === "reverse" || key === "autoTurn") && typeof value !== "boolean") continue;
     // 自由位姿来自拖拽/导入补丁；非空但非对象或坐标非有限会把 NaN/Infinity 写进赛道，
     // 与转角一致直接丢弃这类补丁。null/undefined 仍允许，用于清除 free。
     if (key === "free" && value !== null && value !== undefined && (

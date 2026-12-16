@@ -302,6 +302,18 @@ describe("toggleFlip 与 updatePiece", () => {
     }
   });
 
+  it("updatePiece/updatePieces 忽略损坏的布尔标志", () => {
+    const track = build("corner-90");
+    const uid = track.pieces[1]!.uid;
+    for (const key of ["flip", "reverse", "autoTurn"] as const) {
+      for (const value of [1, "yes", null, undefined] as unknown as boolean[]) {
+        const patch = { [key]: value } as PiecePatch;
+        expect(updatePiece(track, uid, patch, context)).toBe(track);
+        expect(updatePieces(track, [[uid, patch]], context)).toBe(track);
+      }
+    }
+  });
+
   it("equivalent fresh free pose is treated as a no-op", () => {
     const track = {
       ...createTrack(),
