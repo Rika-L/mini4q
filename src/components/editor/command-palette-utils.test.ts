@@ -90,6 +90,17 @@ describe("filterPaletteCommands", () => {
     expect(filterPaletteCommands(broken as never, "save").map((command) => command.searchText)).toEqual(["保存 save"]);
   });
 
+  it("空查询忽略损坏命令项，避免面板渲染读取属性时抛错", () => {
+    const commands = [
+      null,
+      undefined,
+      42,
+      { id: "usable", searchText: "撤销 undo" },
+    ] as never;
+    expect(() => filterPaletteCommands(commands, "")).not.toThrow();
+    expect(filterPaletteCommands(commands, "")).toEqual([{ id: "usable", searchText: "撤销 undo" }]);
+  });
+
   it("可用项排在 20 个禁用项之后时仍被提到首位，避免回车无效", () => {
     const many: Array<{ id: string; searchText: string; disabled?: boolean }> = [
       ...Array.from({ length: 20 }, (_, index) => ({ id: `disabled-${index}`, searchText: "保存", disabled: true })),
