@@ -79,6 +79,14 @@ function finiteCoordinate(value: unknown): number {
   }
 }
 
+function safeColorValue(entity: object): unknown {
+  try {
+    return (entity as Record<string, unknown>)["color"];
+  } catch {
+    return undefined;
+  }
+}
+
 /** Scale a finite coordinate without turning an extreme finite input into Infinity. */
 function scaledCoordinate(value: number): number {
   const scaled = value * VISUAL_UNIT_SCALE;
@@ -590,7 +598,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     if (!face || typeof face !== "object") continue;
     const points = face.points;
     if (!Array.isArray(points) || points.length < 3) continue;
-    const { rgb, alpha } = parseColor(face.color, "#d7d9d7");
+    const { rgb, alpha } = parseColor(safeColorValue(face) as string | undefined, "#d7d9d7");
     if (face.type === "drop-face") {
       dropFaceBuilderFor(alpha).addKlPolygon(points, rgb);
     } else {
@@ -606,7 +614,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   for (let lineIndex = 0; lineIndex < sceneLines.length; lineIndex++) {
     const line = sceneLines[lineIndex]!;
     if (!line || typeof line !== "object") continue;
-    const { rgb } = parseColor(line.color, "#ffffff");
+    const { rgb } = parseColor(safeColorValue(line) as string | undefined, "#ffffff");
     const rawLayer = Number(line.paintLayer);
     const railBuilder = railBuilderFor(Number.isFinite(rawLayer)
       ? Math.max(-MAX_LAYER_STEP, Math.min(MAX_LAYER_STEP, rawLayer))
