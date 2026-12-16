@@ -91,6 +91,8 @@ const LINE_LIFT = 0.002;
 /** 支柱截面半宽（世界单位） */
 const SUPPORT_HALF_SIZE = 0.01;
 const DEFAULT_DROP_OPACITY = 0.55;
+/** 限制层级推导出的绘制顺序与多边形偏移，避免极大有限值溢出。 */
+const MAX_LAYER_STEP = 1e6;
 
 /**
  * Canvas 的 paintLayer 只能区分层级；同层内仍靠画家算法决定遮挡。
@@ -522,7 +524,8 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     if (!byType) faceBuilders.set(layer, (byType = new Map()));
     let builder = byType.get(type);
     if (!builder) {
-      const order = layer * 10 + faceTypeOrder(type);
+      const safeLayer = Number.isFinite(layer) ? Math.max(-MAX_LAYER_STEP, Math.min(MAX_LAYER_STEP, layer)) : 0;
+      const order = safeLayer * 10 + faceTypeOrder(type);
       builder = new VisualMeshBuilder(layer === 0 && type === "road" ? "faces" : `faces-${layer}-${type}`, {
         renderOrder: order,
         polygonOffsetFactor: -order,
@@ -556,7 +559,8 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   const railBuilderFor = (layer: number): VisualMeshBuilder => {
     let builder = railBuilders.get(layer);
     if (!builder) {
-      const order = layer * 10 + 8;
+      const safeLayer = Number.isFinite(layer) ? Math.max(-MAX_LAYER_STEP, Math.min(MAX_LAYER_STEP, layer)) : 0;
+      const order = safeLayer * 10 + 8;
       builder = new VisualMeshBuilder(railBuilders.size === 0 ? "rail" : `rail-${layer}`, {
         renderOrder: order,
         polygonOffsetFactor: -order,
@@ -591,7 +595,10 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
       dropFaceBuilderFor(alpha).addKlPolygon(points, rgb);
     } else {
       const paintLayer = Number(face.paintLayer);
-      faceBuilderFor(Number.isFinite(paintLayer) ? paintLayer : 0, String(face.type ?? "road")).addKlPolygon(points, rgb);
+      const safePaintLayer = Number.isFinite(paintLayer)
+        ? Math.max(-MAX_LAYER_STEP, Math.min(MAX_LAYER_STEP, paintLayer))
+        : 0;
+      faceBuilderFor(safePaintLayer, String(face.type ?? "road")).addKlPolygon(points, rgb);
     }
   }
 
@@ -601,7 +608,9 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     if (!line || typeof line !== "object") continue;
     const { rgb } = parseColor(line.color, "#ffffff");
     const rawLayer = Number(line.paintLayer);
-    const railBuilder = railBuilderFor(Number.isFinite(rawLayer) ? rawLayer : 0);
+    const railBuilder = railBuilderFor(Number.isFinite(rawLayer)
+      ? Math.max(-MAX_LAYER_STEP, Math.min(MAX_LAYER_STEP, rawLayer))
+      : 0);
     const points = Array.isArray(line.points) ? line.points : [];
     const from = lineFromScratch;
     const to = lineToScratch;
