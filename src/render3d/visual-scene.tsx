@@ -12,6 +12,7 @@ import {
   type VisualBounds,
   type VisualMeshBuffer,
 } from "./visual-geometry";
+import { finiteMidpoint } from "./geometry";
 
 /** 与江门 Canvas 3D 一致的深蓝背景 */
 export const VISUAL_SCENE_BACKGROUND = "#101B2B";
@@ -40,9 +41,9 @@ function scenePointToWorld(point: KLPoint): Vec3 {
 
 function boundsCenter(bounds: VisualBounds): Vec3 {
   return [
-    (bounds.minX + bounds.maxX) / 2,
-    (bounds.minY + bounds.maxY) / 2,
-    (bounds.minZ + bounds.maxZ) / 2,
+    finiteMidpoint(bounds.minX, bounds.maxX),
+    finiteMidpoint(bounds.minY, bounds.maxY),
+    finiteMidpoint(bounds.minZ, bounds.maxZ),
   ];
 }
 

@@ -632,6 +632,13 @@ export function colorChannels(hex: string): RGB {
   return rgb;
 }
 
+/** Average two finite values without overflowing when their sum exceeds Number.MAX_VALUE. */
+export function finiteMidpoint(min: number, max: number): number {
+  const safeMin = Number.isFinite(min) ? min : 0;
+  const safeMax = Number.isFinite(max) ? max : 0;
+  return safeMin / 2 + safeMax / 2;
+}
+
 /** 线性颜色缓存：`buildTrackMesh` 逐面调用，颜色集合很小，缓存后省去重复幂运算。 */
 const LINEAR_COLOR_CACHE = new Map<string, RGB>();
 

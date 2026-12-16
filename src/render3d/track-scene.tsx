@@ -5,7 +5,7 @@ import { Line, OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, type ElementRef } from "react";
 import * as THREE from "three";
 import type { TrackLayout } from "@/core/geom";
-import { buildTrackFaces, buildTrackMesh, HEIGHT_SCALE, ROAD_THICKNESS, type FaceBounds, type FaceLabel, type MeshBuffers, type MeshColorMode } from "./geometry";
+import { buildTrackFaces, buildTrackMesh, finiteMidpoint, HEIGHT_SCALE, ROAD_THICKNESS, type FaceBounds, type FaceLabel, type MeshBuffers, type MeshColorMode } from "./geometry";
 import { cachedByText } from "./visual-scene";
 
 /** 仅当所有选中模块都不是拱形时才覆盖为蓝色；多选中的拱形模块要保留自身柔和配色。 */
@@ -44,7 +44,7 @@ type Vec3 = [number, number, number];
 
 /** 包围盒中心（地台与相机的注视点） */
 export function boundsCenter(bounds: FaceBounds): Vec3 {
-  return [(bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2];
+  return [finiteMidpoint(bounds.minX, bounds.maxX), 0, finiteMidpoint(bounds.minZ, bounds.maxZ)];
 }
 
 /** 根据赛道占地计算相机初始位置：整条赛道完整进入画面 */
