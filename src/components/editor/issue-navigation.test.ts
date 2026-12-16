@@ -27,6 +27,13 @@ describe("locatableIssueIndexes", () => {
     expect(locatableIssueIndexes(issues, "error" as IssueFilter)).toEqual([2]);
     expect(locatableIssueIndexes(issues, "warning" as IssueFilter)).toEqual([1]);
   });
+
+  it("skips null and primitive entries before reading filter fields", () => {
+    const damaged = [null, undefined, 42, "issue", { level: "error", pieceIndex: 5 }] as never;
+    expect(() => locatableIssueIndexes(damaged, "error" as IssueFilter)).not.toThrow();
+    expect(() => locatableIssueIndexes(damaged, "all" as IssueFilter)).not.toThrow();
+    expect(locatableIssueIndexes(damaged, "error" as IssueFilter)).toEqual([5]);
+  });
 });
 
 describe("nextIssueIndex", () => {

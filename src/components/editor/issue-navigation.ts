@@ -18,6 +18,7 @@ export function locatableIssueIndexes(
   const seen = new Set<number>();
   const locatable: number[] = [];
   for (const issue of issues) {
+    if (!issue || typeof issue !== "object") continue;
     if (filter !== "all" && issue.level !== filter) continue;
     if (!isLocatableIssue(issue) || seen.has(issue.pieceIndex as number)) continue;
     seen.add(issue.pieceIndex as number);
