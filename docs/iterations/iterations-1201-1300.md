@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1211. 选项循环容忍损坏列表：cycleValue 传入空数组/损坏容器时 indexOf 抛 TypeError 或零长度取模返回 undefined；访问前校验数组非空并回退稳定值，补回归。components 326 项测试及 tsc 通过。
+- [x] S1211. 规整布局时保留极大有限坐标：rebuildLayout 用 value*1000 规整，极大有限坐标溢出 Infinity 写坏位姿；超阈值直接原样保留，非有限仍回退 0，补回归。core 与 state 2444 项测试及 tsc 通过。
+- [x] S1211. 自由体相机跨度校验全部水平边界：freebodyBoundsSpan 只校验 minX，畸形 maxX/minZ/maxZ 产出 NaN 或巨大回退跨度；计算前校验四个水平边界，补回归。render3d 与 sim3d 520 项测试（5 跳过）及 tsc 通过。
 - [x] S1210. 兼容缩略图容忍损坏路径定义：PieceGlyph 兼容画法读 path.kind 前未校验类型，null/原始值/空对象抛 TypeError 中断缩略图渲染；校验 path 为对象否则回退直线，补回归。components 325 项测试及 tsc 通过。
 - [x] S1210. 拒绝负速度采样污染速度曲线：pushSpeedSample 接受负速度，把 -1 写入有界 speedHistory 挤掉真实采样；采样有效性改为有限且非负，负速度仍上报事件但不入曲线，补回归。core 与 state 2443 项测试及 tsc 通过。
 - [x] S1210. 极端深度面排序不再溢出塌陷：sortFaces 累加极大有限投影深度溢出 Infinity 后回退 0，导致远近排序塌陷；逐点钳制后再平均保留相对顺序，补回归。render3d 与 sim3d 518 项测试（5 跳过）及 tsc 通过。
