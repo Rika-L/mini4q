@@ -237,6 +237,18 @@ describe("编辑动作", () => {
     expect(camera.scale).toBeGreaterThan(0.05);
   });
 
+  it("按编号跳转忽略非整数或非法的模块下标", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("straight-full")] };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.setState({ viewport: { width: 800, height: 600 }, selectedUid: null, selection: null });
+    for (const index of [Number.NaN, Number.POSITIVE_INFINITY, 1.5, "1", null, undefined, {}] as unknown as number[]) {
+      useEditorStore.getState().focusPieceByIndex(index);
+      expect(useEditorStore.getState().selectedUid).toBeNull();
+    }
+    useEditorStore.getState().focusPieceByIndex(1);
+    expect(useEditorStore.getState().selectedUid).toBe(track.pieces[1]!.uid);
+  });
+
   it("添加模块后自动选中它，再次添加时接在它后面", () => {
     const store = useEditorStore.getState();
     store.addPiece("straight-full");

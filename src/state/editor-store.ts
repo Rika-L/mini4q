@@ -890,6 +890,7 @@ export const useEditorStore = create<EditorState>()(
       focusPieceByIndex: (index) => {
         const { track, viewport } = get();
         if (viewport.width === 0 || viewport.height === 0) return;
+        if (!Number.isInteger(index)) return;
         const targetIndex = index < 0 ? track.pieces.length + index : index;
         const target = track.pieces[targetIndex];
         if (!target) return;
