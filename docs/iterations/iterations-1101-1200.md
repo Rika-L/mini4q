@@ -1,4 +1,7 @@
 # 迭代记录 S1101-S1200
+- [x] S1127. 负驱动偏置不增加转向抓地：stepDynamics 未校验 driveBias 符号，负值反向载荷转移反增转向抓地；负值钳到 0，补 1 项测试、render3d 与 sim3d 470 项测试（5 跳过）及 tsc 通过。
+- [x] S1126. 按编号跳转忽略非法下标：focusPieceByIndex 接受非有限/小数/非数字下标，可能选错模块或用小数索引；加整数守卫并保留 -1 末块语义，补 1 项测试、core 与 state 2405 项测试及 tsc 通过。
+- [x] S1125. 损坏零件目录不中断搜索索引：pieceSearchIndex 直接遍历非数组 catalog 抛 TypeError 中断零件库索引构建；非数组按空目录处理并跳过无效条目，补 8 项测试、components 269 项测试及 tsc 通过。
 - [x] S1124. 负电机力不再反向驱动车辆：stepDynamics 未校验 engineForce 符号，负值让电机从静止反向驱动；负值按 0 处理，补 1 项测试、render3d 与 sim3d 469 项测试（5 跳过）及 tsc 通过。
 - [x] S1123. 框选忽略缺失的矩形容器：selectBoxWithMode 校验矩形字段但未校验矩形容器，null 输入抛 TypeError；加对象守卫保留现有选区，补 1 项测试、core 与 state 2404 项测试及 tsc 通过。
 - [x] S1122. 损坏调参值不中断模拟器面板：FreeBodyControls 直接对 params 值调 toFixed，非数字/非有限值抛错或显示 NaN/Infinity；统一格式化回退，补 2 项测试、components 268 项测试及 tsc 通过。
