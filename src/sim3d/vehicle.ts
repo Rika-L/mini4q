@@ -12,6 +12,14 @@ import { stepDynamics, surfaceFrame, type DynamicsInput, type DynamicsOutput, ty
 import { clamp } from "@/lib/math";
 import { angleDelta } from "@/lib/angle";
 
+function physicsParamsPatchEqual(
+  a: Partial<PhysicsParams>,
+  b: Partial<PhysicsParams>,
+): boolean {
+  const keys = Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>;
+  return keys.every((key) => a[key] === b[key]);
+}
+
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
 const WHEELBASE = 0.09;
@@ -392,9 +400,10 @@ export class VehicleSimulation {
 
   setParams(patch: Partial<PhysicsParams>): void {
     // 每帧都传入 store 里的同一个 params 对象；引用未变时无需重新合并。
-    if (patch === this.lastParamsPatch) return;
-    this.lastParamsPatch = patch;
-    this.params = { ...this.params, ...patch };
+    if (this.lastParamsPatch && physicsParamsPatchEqual(this.lastParamsPatch, patch)) return;
+    const snapshot = { ...patch };
+    this.lastParamsPatch = snapshot;
+    this.params = { ...this.params, ...snapshot };
   }
 
   setPowered(powered: boolean): void {
