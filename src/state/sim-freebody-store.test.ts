@@ -255,6 +255,17 @@ describe("free body sim store", () => {
     expect(store.getState().events[99]!.t).toBe(249);
   });
 
+  it("addEvents 忽略未登记的事件类型，不让其挤掉已登记事件", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    const tracked = { type: "wall" as const, t: 1, speed: 0, position: { x: 0, y: 0, z: 0 }, uid: "" };
+    store.getState().addEvents([tracked]);
+    const before = store.getState().events;
+    store.getState().addEvents([{ type: "untracked", t: 2, speed: 0, position: { x: 0, y: 0, z: 0 }, uid: "" } as never]);
+    expect(store.getState().events).toEqual(before);
+    expect(store.getState().eventCounts.wall).toBe(1);
+  });
+
   it("speedHistory 按上限滚动并忽略非有限值", () => {
     const store = useFreeBodySimStore;
     store.getState().reset();
