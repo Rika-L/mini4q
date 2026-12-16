@@ -1,12 +1,21 @@
 import type { PieceDef } from "@/core/model/types";
-import { categoryLabel, pieceSearchIndex as buildPieceSearchIndex } from "@/lib/piece-format";
+import { categoryLabel, pieceSearchIndex as buildPieceSearchIndex, rollLabel } from "@/lib/piece-format";
 
 /** 零件库分类的固定展示顺序。 */
 export const CATEGORY_ORDER: PieceDef["category"][] = ["straight", "corner", "challenge"];
 
 /** 预生成零件搜索文本：名称、id、高度、家族与类别中文/英文都可匹配。 */
 export function pieceSearchIndex(catalog: PieceDef[]): Map<string, string> {
-  return buildPieceSearchIndex(catalog);
+  const index = buildPieceSearchIndex(catalog);
+  // 零件按钮的提示文案包含横坡，搜索框也应能按这项可见特征过滤。
+  // 只补充已有索引项，损坏 id 仍保持原样由分组逻辑跳过。
+  for (const def of catalog) {
+    const label = rollLabel(def);
+    if (!label) continue;
+    const text = index.get(def.id);
+    if (typeof text === "string") index.set(def.id, `${text} ${label}`.toLocaleLowerCase());
+  }
+  return index;
 }
 
 export interface PieceGroup {

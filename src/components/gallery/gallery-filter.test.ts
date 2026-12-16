@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getCatalog } from "@/core/catalog";
-import { heightLabel } from "@/lib/piece-format";
+import { heightLabel, rollLabel } from "@/lib/piece-format";
 import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex, reconcileGalleryFilter } from "./gallery-filter";
 
 const defs = getCatalog(5);
@@ -40,6 +40,17 @@ describe("gallery filter", () => {
     if (!featured) return;
     const found = filterGalleryDefs(defs, "all", heightLabel(featured), index).map((def) => def.id);
     expect(found).toContain(featured.id);
+  });
+
+  it("支持按卡片上显示的横坡特征搜索", () => {
+    const banked = defs.find((def) => def.roll !== undefined);
+    expect(banked).toBeDefined();
+    if (!banked) return;
+    const label = rollLabel(banked);
+    expect(label).toBeTruthy();
+    if (!label) return;
+    const found = filterGalleryDefs(defs, "all", label, index).map((def) => def.id);
+    expect(found).toContain(banked.id);
   });
 
   it("组合类别与搜索词，无结果返回空数组", () => {

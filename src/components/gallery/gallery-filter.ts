@@ -1,4 +1,4 @@
-import { pieceSearchIndex } from "@/lib/piece-format";
+import { pieceSearchIndex, rollLabel } from "@/lib/piece-format";
 import type { PieceDef } from "@/core/model/types";
 
 export type GalleryFilter = "all" | PieceDef["category"];
@@ -7,7 +7,16 @@ export type GalleryFilterCounts = Record<GalleryFilter, number>;
 
 /** 预生成图鉴搜索文本：名称、id、家族、类别与高度特征中文/英文都可匹配。 */
 export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
-  return pieceSearchIndex(defs);
+  const index = pieceSearchIndex(defs);
+  // 卡片上的「特征」包含横坡，但通用搜索文本只覆盖高度；把横坡补进索引，
+  // 让用户能按界面上实际显示的特征找到零件，同时保留损坏 id 的跳过语义。
+  for (const def of defs) {
+    const label = rollLabel(def);
+    if (!label) continue;
+    const text = index.get(def.id);
+    if (typeof text === "string") index.set(def.id, `${text} ${label}`.toLocaleLowerCase());
+  }
+  return index;
 }
 
 /** 持久化状态或外部输入可能把搜索词写成非字符串；统一按空查询处理，避免 trim 抛错。 */
