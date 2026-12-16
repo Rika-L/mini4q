@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createPiece, createTrack } from "./model/factory";
+import type { Piece } from "./model/types";
 import { trackSchema } from "./model/schema";
 import { buildLayout } from "./geom/layout";
 import { clearTrack, duplicatePieces, findPiece, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
@@ -48,6 +49,19 @@ describe("insertPiece", () => {
     expect(result.piece.uid).not.toBe(templateUid);
     expect(new Set(result.track.pieces.map((piece) => piece.uid)).size).toBe(result.track.pieces.length);
     expect(trackSchema.safeParse(result.track).success).toBe(true);
+  });
+
+  it("ignores a template defId and keeps the requested piece type", () => {
+    const track = build("straight-full");
+    const result = insertPiece(track, "corner-90", null, {
+      defId: "no-such-piece",
+    } as Partial<Piece>, context)!;
+    expect(result.piece.defId).toBe("corner-90");
+    expect(result.track.pieces.map((piece) => piece.defId)).toEqual([
+      "start",
+      "straight-full",
+      "corner-90",
+    ]);
   });
 });
 

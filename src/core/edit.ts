@@ -116,7 +116,7 @@ export function insertPiece(
 ): { track: Track; piece: Piece } | null {
   // 新模块必须拿到独立 uid；调用方当作模板传入的 partial 里若带 uid，
   // 直接展开会与现有模块撞号，导致选择/撤销作用于多个模块，赛道也通不过校验。
-  const piece = createPiece(defId, { ...partial, free: sanitizeFree(partial.free), uid: createId() });
+  const piece = createPiece(defId, { ...partial, defId, free: sanitizeFree(partial.free), uid: createId() });
   const index = afterUid ? track.pieces.findIndex((p) => p.uid === afterUid) : -1;
   if (afterUid && index < 0) return null;
   // 没有指定锚点时追加到末尾
