@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, type ElementRef } from "react";
 import * as THREE from "three";
 import type { TrackLayout } from "@/core/geom";
 import { buildTrackFaces, buildTrackMesh, HEIGHT_SCALE, ROAD_THICKNESS, type FaceBounds, type FaceLabel, type MeshBuffers, type MeshColorMode } from "./geometry";
+import { cachedByText } from "./visual-scene";
 
 /** 仅当所有选中模块都不是拱形时才覆盖为蓝色；多选中的拱形模块要保留自身柔和配色。 */
 export function shouldFlattenSelectionColor(
@@ -135,12 +136,7 @@ interface LabelTexture {
 const labelTextureCache = new Map<string, LabelTexture>();
 
 function labelTexture(text: string): LabelTexture {
-  let image = labelTextureCache.get(text);
-  if (!image) {
-    image = createLabelTexture(text);
-    labelTextureCache.set(text, image);
-  }
-  return image;
+  return cachedByText(labelTextureCache, text, () => createLabelTexture(text));
 }
 
 /** 世界单位 / 标签像素；文字仍保持清晰，但不会随相机距离改变大小 */
