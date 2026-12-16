@@ -5,6 +5,8 @@ export type GalleryFilter = "all" | PieceDef["category"];
 
 export type GalleryFilterCounts = Record<GalleryFilter, number>;
 
+const PIECE_CATEGORIES = new Set<PieceDef["category"]>(["straight", "corner", "challenge"]);
+
 /** 预生成图鉴搜索文本：名称、id、家族、类别与高度特征中文/英文都可匹配。 */
 export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
   const index = pieceSearchIndex(defs);
@@ -30,6 +32,8 @@ export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needl
   return defs.filter((def) => {
     // 目录/导入数据可能混入空项或基本类型；跳过坏项，避免读取 id/category 中断整个图鉴列表。
     if (!def || typeof def !== "object") return false;
+    // "all" 只展示可识别的真实分类；损坏分类已在计数中忽略，列表也不应出现。
+    if (!PIECE_CATEGORIES.has(def.category)) return false;
     if (filter !== "all" && def.category !== filter) return false;
     if (!normalized) return true;
     const indexed = searchIndex.get(def.id);
@@ -48,7 +52,7 @@ export function countGalleryFilters(defs: PieceDef[], needle: string, searchInde
     if (normalized && !(typeof indexed === "string" && indexed.includes(normalized))) continue;
     // 只统计三个真实分类。"all" 不是零件分类，损坏数据里出现它时旧逻辑会命中 hasOwnProperty，
     // 同时给 counts.all 加两次，使总数虚高；原型链键同样不应计入。
-    if (def.category === "straight" || def.category === "corner" || def.category === "challenge") {
+    if (PIECE_CATEGORIES.has(def.category)) {
       counts[def.category]++;
       counts.all++;
     }

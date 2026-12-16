@@ -76,6 +76,17 @@ describe("gallery filter", () => {
     expect(counts.all).toBe(0);
   });
 
+  it("unknown categories are not displayed in the all gallery filter", () => {
+    const valid = defs.find((def) => def.category === "straight")!;
+    const broken = { ...valid, id: "broken", category: "constructor" } as never;
+    const localIndex = new Map([
+      [valid.id, valid.id],
+      ["broken", "broken"],
+    ]);
+    const shown = filterGalleryDefs([valid, broken], "all", "", localIndex);
+    expect(shown.map((def) => def.id)).toEqual([valid.id]);
+  });
+
   it("非字符串搜索索引被忽略，不中断图鉴筛选与计数", () => {
     const subset = defs.slice(0, 2);
     const damaged = new Map<string, string>([
