@@ -18,6 +18,14 @@ interface FaceNode {
   neighbors: number[];
 }
 
+function safeFaceProperty(face: object, property: string): unknown {
+  try {
+    return (face as Record<string, unknown>)[property];
+  } catch {
+    return undefined;
+  }
+}
+
 const distance2D = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.z - b.z);
 const ORIGIN: Vec3 = { x: 0, y: 0, z: 0 };
 const walkHeadingScratch: Vec3 = { x: 0, y: 0, z: 0 };
@@ -139,14 +147,14 @@ export class CorridorGuide {
       : [];
     for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
       const face = sceneFaces[faceIndex]!;
-      if (!face || typeof face !== "object" || face.type !== "road") continue;
-      const raw: unknown = face.points;
+      if (!face || typeof face !== "object" || safeFaceProperty(face, "type") !== "road") continue;
+      const raw: unknown = safeFaceProperty(face, "points");
       if (!Array.isArray(raw) || raw.length < 4) continue;
       // Decorative elevated decks (e.g. loop changer canopies) are visible
       // road but are not drivable; they must not become steering waypoints.
       // CollisionWorld applies the same filter for ground sampling.
-      if (face.drivable === false) continue;
-      if (lane !== undefined && face.laneIndex !== lane) continue;
+      if (safeFaceProperty(face, "drivable") === false) continue;
+      if (lane !== undefined && safeFaceProperty(face, "laneIndex") !== lane) continue;
       let hasFiniteVertices = true;
       for (let vertexIndex = 0; vertexIndex < 4; vertexIndex++) {
         const point = raw[vertexIndex]!;
@@ -168,7 +176,9 @@ export class CorridorGuide {
       }
       const center: Vec3 = { x: centerX * 0.25, y: centerY * 0.25, z: centerZ * 0.25 };
       // 空字符串是合法的 piece uid；只有 undefined 才表示未指定起点。
-      if (startUid !== undefined && face.moduleId === startUid && (startLane === undefined || face.laneIndex === startLane)) {
+      const moduleId = safeFaceProperty(face, "moduleId");
+      const faceLane = safeFaceProperty(face, "laneIndex");
+      if (startUid !== undefined && moduleId === startUid && (startLane === undefined || faceLane === startLane)) {
         startCenters.push(center);
       }
       const first = raw[0]!;
