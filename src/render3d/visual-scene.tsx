@@ -9,6 +9,7 @@ import {
   buildVisualGeometry,
   buildVisualHighlight,
   VISUAL_UNIT_SCALE,
+  visualMeshMaterialProps,
   type VisualBounds,
   type VisualMeshBuffer,
 } from "./visual-geometry";
@@ -174,16 +175,17 @@ function VisualMesh({ buffer }: { buffer: VisualMeshBuffer }) {
   }, [geometry]);
 
   if (!geometry) return null;
+  const material = visualMeshMaterialProps(buffer);
   return (
     <mesh geometry={geometry} renderOrder={buffer.renderOrder ?? 0}>
       <meshBasicMaterial
         vertexColors
-        transparent={buffer.transparent ?? false}
-        opacity={buffer.opacity ?? 1}
-        depthWrite={buffer.depthWrite ?? true}
-        polygonOffset={(buffer.polygonOffsetFactor ?? 0) !== 0 || (buffer.polygonOffsetUnits ?? 0) !== 0}
-        polygonOffsetFactor={buffer.polygonOffsetFactor ?? 0}
-        polygonOffsetUnits={buffer.polygonOffsetUnits ?? 0}
+        transparent={material.transparent}
+        opacity={material.opacity}
+        depthWrite={material.depthWrite}
+        polygonOffset={material.polygonOffset}
+        polygonOffsetFactor={material.polygonOffsetFactor}
+        polygonOffsetUnits={material.polygonOffsetUnits}
         toneMapped={false}
         side={THREE.DoubleSide}
       />

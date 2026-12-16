@@ -36,8 +36,38 @@ export interface VisualGeometry {
   bounds: VisualBounds;
 }
 
+export interface VisualMeshMaterialProps {
+  transparent: boolean;
+  opacity: number;
+  depthWrite: boolean;
+  polygonOffset: boolean;
+  polygonOffsetFactor: number;
+  polygonOffsetUnits: number;
+}
+
 type Vec3 = [number, number, number];
 type RGB = [number, number, number];
+
+/** Normalise a visual mesh's material flags for both Canvas and three.js renderers. */
+export function visualMeshMaterialProps(buffer: VisualMeshBuffer): VisualMeshMaterialProps {
+  const opacity = Number.isFinite(buffer.opacity)
+    ? Math.max(0, Math.min(1, buffer.opacity!))
+    : 1;
+  const polygonOffsetFactor = Number.isFinite(buffer.polygonOffsetFactor)
+    ? buffer.polygonOffsetFactor!
+    : 0;
+  const polygonOffsetUnits = Number.isFinite(buffer.polygonOffsetUnits)
+    ? buffer.polygonOffsetUnits!
+    : 0;
+  return {
+    transparent: typeof buffer.transparent === "boolean" ? buffer.transparent : false,
+    opacity,
+    depthWrite: typeof buffer.depthWrite === "boolean" ? buffer.depthWrite : true,
+    polygonOffset: polygonOffsetFactor !== 0 || polygonOffsetUnits !== 0,
+    polygonOffsetFactor,
+    polygonOffsetUnits,
+  };
+}
 
 function finiteCoordinate(value: unknown): number {
   if (typeof value === "number") return value;

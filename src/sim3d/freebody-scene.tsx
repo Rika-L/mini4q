@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, type ElementRef } from "react";
 import * as THREE from "three";
 import type { KLVisualScene } from "@/jiangmen/types";
 import { VISUAL_SCENE_BACKGROUND } from "@/render3d/visual-scene";
-import { buildVisualGeometry, type VisualBounds, type VisualMeshBuffer } from "@/render3d/visual-geometry";
+import { buildVisualGeometry, visualMeshMaterialProps, type VisualBounds, type VisualMeshBuffer } from "@/render3d/visual-geometry";
 import { finiteMidpoint } from "@/render3d/geometry";
 import { useFreeBodySimStore } from "@/state/sim-freebody-store";
 import { startPoseForLane, VehicleSimulation, type RenderPose } from "./vehicle";
@@ -135,22 +135,7 @@ export interface StaticMeshMaterialProps {
  * coplanar rails keep their depth bias instead of rendering fully opaque.
  */
 export function staticMeshMaterialProps(buffer: VisualMeshBuffer): StaticMeshMaterialProps {
-  const requestedOpacity = buffer.opacity;
-  const requestedFactor = buffer.polygonOffsetFactor;
-  const requestedUnits = buffer.polygonOffsetUnits;
-  const opacity = Number.isFinite(requestedOpacity) ? Math.max(0, Math.min(1, requestedOpacity!)) : 1;
-  const polygonOffsetFactor = Number.isFinite(requestedFactor) ? requestedFactor! : 0;
-  const polygonOffsetUnits = Number.isFinite(requestedUnits) ? requestedUnits! : 0;
-  const transparent = typeof buffer.transparent === "boolean" ? buffer.transparent : false;
-  const depthWrite = typeof buffer.depthWrite === "boolean" ? buffer.depthWrite : true;
-  return {
-    transparent,
-    opacity,
-    depthWrite,
-    polygonOffset: polygonOffsetFactor !== 0 || polygonOffsetUnits !== 0,
-    polygonOffsetFactor,
-    polygonOffsetUnits,
-  };
+  return visualMeshMaterialProps(buffer);
 }
 function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
   const geometry = useMemo(() => {
