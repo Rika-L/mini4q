@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1208. 问题导航跳过损坏条目：locatableIssueIndexes 读取 issue.level 前未校验类型，null/原始值混入抛 TypeError 中断定位；先跳过空值和非对象，补边界测试。components 323 项测试及 tsc 通过。
+- [x] S1208. 极端入口位姿推进不溢出：advance 将有限入口坐标/朝向与有限增量相加溢出为 Infinity 污染出口位姿；新增 finiteClamp 钳到有限极值（NaN 回退 0），补回归。core 与 state 2441 项测试及 tsc 通过。
+- [x] S1208. 统一可视网格材质参数净化：可视场景把畸形 transparent/opacity/depthWrite/polygonOffset 直传 Three.js；抽公共 visualMeshMaterialProps 供可视与自由体场景共用，补 1 项回归。render3d 与 sim3d 515 项测试（5 跳过）及 tsc 通过。
 - [x] S1207. 图鉴视觉缓存拒绝损坏标识：cachedPieceVisual 未校验 defId，null/undefined/对象会被 Map 强制转字符串命中错误缓存；读写前拒绝空值或非字符串，补边界测试。components 322 项测试及 tsc 通过。
 - [x] S1207. 极大时间步累加不污染模拟器时钟：advance 接受两个极大有限值相加溢出为 Infinity 污染时钟；溢出时钳到 Number.MAX_VALUE，补 1 项回归。core 与 state 2440 项测试及 tsc 通过。
 - [x] S1207. 超大有限碰撞半径回退全量三角形查询：CollisionWorld.near 的空间哈希范围溢出产生无效网格枚举；检测超大跨度改走去重全量扫描，补 1 项回归。render3d 与 sim3d 513 项测试（5 跳过）及 tsc 通过。
