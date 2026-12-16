@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getPieceDef } from "../catalog";
-import { analyzeTrack, CLEARANCE, validateLayout } from "../geom/validate";
+import { analyzeTrack, CLEARANCE, safeJoinedPairs, validateLayout } from "../geom/validate";
 import { buildLayout, type TrackLayout } from "../geom/layout";
 import { createPiece, createTrack } from "../model/factory";
 import type { PieceDef, Track } from "../model/types";
@@ -31,6 +31,25 @@ function rectangle(firstStraight = "straight-full"): Track {
   ids.push("corner-90");
   return withPieces(...ids);
 }
+
+describe("safeJoinedPairs", () => {
+  it("keeps only well-formed integer pairs and ignores damaged entries", () => {
+    expect(safeJoinedPairs([
+      [0, 2],
+      [3, 4, 5],
+      [1.5, 2],
+      null,
+      "pair",
+      [-1, 2],
+    ] as never)).toEqual([[0, 2], [3, 4]]);
+  });
+
+  it("returns an empty list for a missing or non-array closure table", () => {
+    expect(safeJoinedPairs(null)).toEqual([]);
+    expect(safeJoinedPairs(undefined)).toEqual([]);
+    expect(safeJoinedPairs("pairs" as never)).toEqual([]);
+  });
+});
 
 describe("结构校验", () => {
   it("空画布不报告问题", () => {
@@ -67,7 +86,7 @@ describe("结构校验", () => {
   it("闭合结果里的接合表损坏时校验不抛异常", () => {
     const layout = buildLayout(rectangle());
     expect(layout.closure.closed).toBe(true);
-    for (const joinedPairs of [null, undefined, "bad", [null, "x", {}, [1], [1, 2, 3]]]) {
+    for (const joinedPairs of [null, undefined, "bad", [null, "x", {}, [1], [1, 2, 3], [-1, 2]]]) {
       const damaged: TrackLayout = {
         ...layout,
         closure: { ...layout.closure, joinedPairs: joinedPairs as never },

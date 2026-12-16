@@ -96,13 +96,14 @@ function emptyClosure(): Closure {
 }
 
 /** 只保留真正是「两个整数下标」的接合对，损坏条目按不存在处理。 */
-function safeJoinedPairs(value: Closure["joinedPairs"] | null | undefined): Array<[number, number]> {
+export function safeJoinedPairs(value: Closure["joinedPairs"] | null | undefined): Array<[number, number]> {
   if (!Array.isArray(value)) return [];
   const result: Array<[number, number]> = [];
   for (let index = 0; index < value.length; index++) {
     const pair = value[index];
     if (Array.isArray(pair) && pair.length >= 2
-      && Number.isInteger(pair[0]) && Number.isInteger(pair[1])) {
+      && Number.isInteger(pair[0]) && pair[0]! >= 0
+      && Number.isInteger(pair[1]) && pair[1]! >= 0) {
       result.push([pair[0]!, pair[1]!]);
     }
   }
