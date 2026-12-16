@@ -21,4 +21,11 @@ describe("editor status bar formatting", () => {
       expect(formatStatusInteger(value)).toBe("0");
     }
   });
+
+  it("rejects corrupted digit counts without throwing RangeError", () => {
+    for (const digits of [Number.NaN, Number.POSITIVE_INFINITY, -1, 101, 1.5]) {
+      expect(formatStatusMeters(12.34, digits)).toBe("12.3");
+      expect(formatStatusCentimetersAsMeters(800, digits)).toBe("8.0");
+    }
+  });
 });
