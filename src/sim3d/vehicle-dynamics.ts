@@ -140,11 +140,13 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // maxSpeed 可能来自直接调参/损坏的存档；负值会让下面 clamp 的上下界反转，
   // 把静止车辆瞬间钳到 -maxSpeed*0.35。按零车速上限处理，保持车辆可恢复。
   // 滚阻是耗散项，负值会反转符号并给滑行车辆注入能量；按零阻力处理。
-  const params = sanitized.maxSpeed < 0 || sanitized.rollingResistance < 0
+  // 风阻同理，负系数会把阻力变成推进力；按零处理。
+  const params = sanitized.maxSpeed < 0 || sanitized.rollingResistance < 0 || sanitized.dragCoefficient < 0
     ? {
         ...sanitized,
         maxSpeed: Math.max(0, sanitized.maxSpeed),
         rollingResistance: Math.max(0, sanitized.rollingResistance),
+        dragCoefficient: Math.max(0, sanitized.dragCoefficient),
       }
     : sanitized;
   // 速度/横摆角速度可能来自上一子步的数值发散；非有限值会让摩擦圆、
