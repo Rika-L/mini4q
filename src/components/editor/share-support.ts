@@ -7,9 +7,9 @@ export function canShareFiles(
   navigatorLike: { share?: unknown; canShare?: (data: { files: File[] }) => boolean },
   file: File,
 ): boolean {
-  if (!navigatorLike || typeof navigatorLike !== "object") return false;
-  if (typeof navigatorLike.share !== "function" || typeof navigatorLike.canShare !== "function") return false;
   try {
+    if (!navigatorLike || typeof navigatorLike !== "object") return false;
+    if (typeof navigatorLike.share !== "function" || typeof navigatorLike.canShare !== "function") return false;
     return navigatorLike.canShare({ files: [file] });
   } catch {
     return false;

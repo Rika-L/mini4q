@@ -29,6 +29,21 @@ describe("canShareFiles", () => {
     expect(canShareFiles({ share, canShare }, file)).toBe(false);
     expect(canShare).toHaveBeenCalledOnce();
   });
+
+  it("读取 share/canShare 属性抛异常时退化为不可用", () => {
+    const broken = Object.defineProperties({}, {
+      share: { get: () => { throw new Error("WebView 能力探测失败"); } },
+    });
+    expect(() => canShareFiles(broken as never, file)).not.toThrow();
+    expect(canShareFiles(broken as never, file)).toBe(false);
+
+    const brokenCanShare = Object.defineProperties(
+      { share },
+      { canShare: { get: () => { throw new Error("WebView 能力探测失败"); } } },
+    );
+    expect(() => canShareFiles(brokenCanShare as never, file)).not.toThrow();
+    expect(canShareFiles(brokenCanShare as never, file)).toBe(false);
+  });
 });
 
 describe("shouldDownloadAfterShareError", () => {
