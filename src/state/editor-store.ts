@@ -1137,6 +1137,7 @@ export const useEditorStore = create<EditorState>()(
         if (!point || typeof point !== "object") return;
         if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
         const safeOptions = options && typeof options === "object" ? options : {};
+        if (safeOptions.heading !== undefined && !Number.isFinite(safeOptions.heading)) return;
         const { track } = get();
         const def = getPieceDef(defId);
         if (!def) return;

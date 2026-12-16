@@ -147,6 +147,19 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track).toBe(before);
   });
 
+  it("addPieceAt 忽略非有限朝向，不写入 NaN 或 Infinity 位姿", () => {
+    const store = useEditorStore.getState();
+    store.setTrack(createTrack({ startDefId: "start" }));
+    const point = { x: 120, y: 0 };
+    for (const heading of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, "45", null] as unknown as number[]) {
+      store.addPieceAt("straight-full", point, { heading });
+    }
+    expect(useEditorStore.getState().track.pieces).toHaveLength(1);
+    store.addPieceAt("straight-full", point, { heading: 45 });
+    const added = useEditorStore.getState().track.pieces[1]!;
+    expect(added.free).toEqual({ x: 120, y: 0, heading: 45 });
+  });
+
   it("重复设置同一配色和视图不触发状态变化", () => {
     const before = useEditorStore.getState();
     before.setColorMode(before.colorMode);
