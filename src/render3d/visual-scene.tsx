@@ -179,13 +179,21 @@ interface LabelTexture {
 /** 共享同文案的标注贴图，避免重复模块各建一张 Canvas 与 GPU 纹理。 */
 const labelTextureCache = new Map<string, LabelTexture>();
 
-function labelTexture(text: string): LabelTexture {
-  let image = labelTextureCache.get(text);
-  if (!image) {
-    image = createLabelTexture(text);
-    labelTextureCache.set(text, image);
+/** Reuse a bounded cache without retaining an unbounded stream of distinct keys. */
+export function cachedByText<T>(cache: Map<string, T>, text: string, create: () => T, limit = 512): T {
+  const cached = cache.get(text);
+  if (cached !== undefined) return cached;
+  const value = create();
+  if (cache.size >= limit) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
   }
-  return image;
+  cache.set(text, value);
+  return value;
+}
+
+function labelTexture(text: string): LabelTexture {
+  return cachedByText(labelTextureCache, text, () => createLabelTexture(text));
 }
 
 /** 用 Canvas 生成标注贴图，避免 drei Html 的 DOM portal 在渲染期同步卸载 */
