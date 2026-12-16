@@ -100,6 +100,16 @@ export function freebodyBoundsCenter(bounds: VisualBounds): [number, number, num
   ];
 }
 
+/** Camera span for the freebody scene; avoids Infinity from subtracting extreme finite bounds. */
+export function freebodyBoundsSpan(bounds: VisualBounds): number {
+  if (!bounds || !Number.isFinite(bounds.minX)) return 1;
+  const horizontal = Math.max(
+    bounds.maxX - bounds.minX,
+    bounds.maxZ - bounds.minZ,
+  );
+  return Number.isFinite(horizontal) ? Math.max(1, horizontal) : Number.MAX_VALUE;
+}
+
 const livePose = {
   x: 0, y: 0, z: 0,
   qx: 0, qy: 0, qz: 0, qw: 1,
@@ -540,10 +550,7 @@ function SceneContents({ scene, resetKey, lane, startUid }: { scene: KLVisualSce
   const geometry = useMemo(() => buildVisualGeometry(scene), [scene]);
   const controls = useRef<ControlsRef>(null);
   const center = useMemo<[number, number, number]>(() => freebodyBoundsCenter(geometry.bounds), [geometry.bounds]);
-  const span = useMemo(() => {
-    const bounds = geometry.bounds;
-    return Math.max(1, bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
-  }, [geometry.bounds]);
+  const span = useMemo(() => freebodyBoundsSpan(geometry.bounds), [geometry.bounds]);
 
   return (
     <>
