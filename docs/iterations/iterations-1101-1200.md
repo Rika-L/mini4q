@@ -1,4 +1,7 @@
 # 迭代记录 S1101-S1200
+- [x] S1184. 跟随相机朝向容忍非有限值：stepFollowCameraYaw 未校验 state/sample yaw，非有限值让跟随朝向失效；安全回退保持平滑跟随，补 1 项测试、render3d 与 sim3d 498 项测试（5 跳过）及 tsc 通过。
+- [x] S1183. 无速度采样时事件不制造空标记变更：pushSpeedSample 在非有限速度且无采样点时仍复制 speedMarkers 标记变更；仅在确实写入标记时才复制，补 1 项测试、core 与 state 2431 项测试及 tsc 通过。
+- [x] S1182. 零件视觉缓存容忍损坏数据：图鉴视觉缓存遇异常容器/坏缓存项/非法创建结果会中断渲染或返回非视觉对象；新增 cachedPieceVisual 统一校验安全回退，补 2 项测试、components 310 项测试及 tsc 通过。
 - [x] S1181. 文本缓存容忍异常容器：cachedByText 收到非 Map 容器直接抛错影响标注贴图生成；加 Map 校验异常时跳过缓存直接创建，补 1 项测试、render3d 与 sim3d 497 项测试（5 跳过）及 tsc 通过。
 - [x] S1180. 导出自动对齐可用模块判定纯函数：抽出 usablePieceLayout 并让现有判定路径复用，行为不变，补 4 项测试、core 与 state 2430 项测试及 tsc 通过。
 - [x] S1179. 方向键网格步长容忍损坏值：状态中网格步长为 NaN/0 时 Shift+方向键写出 NaN 坐标；统一 normalizeGridStep 回退 10cm，components 308 项测试及 tsc 通过。
