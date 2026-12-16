@@ -40,6 +40,7 @@ import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
 import { formatClosureOffset } from "./closure-display";
 import { ISSUE_FILTERS, cycleIssueFilter } from "./issue-filter";
+import { formatStatusCentimetersAsMeters, formatStatusInteger, formatStatusMeters } from "./status-bar-format";
 
 /** 3D 场景依赖 WebGL，只在浏览器端加载；与闸门 Canvas 同源，不再使用旧的简化建模 */
 const EditorVisualScene = dynamic(() => import("./editor-visual-scene").then((module) => module.EditorVisualScene), {
@@ -583,11 +584,11 @@ export function EditorShell() {
             ))}
           </div>
         )}
-        <span className="shrink-0 text-muted-foreground">模块 <span className="font-medium tabular-nums text-foreground">{stats.pieceCount}</span></span>
-        <span className="shrink-0 text-muted-foreground">长 <span className="font-medium tabular-nums text-foreground">{stats.totalLength.toFixed(2)}m</span></span>
-        <span className="shrink-0 text-muted-foreground">场地 <span className="font-medium tabular-nums text-foreground">{(stats.footprint.w / 100).toFixed(1)}×{(stats.footprint.h / 100).toFixed(1)}m</span></span>
-        <span className="shrink-0 text-muted-foreground">高 <span className="font-medium tabular-nums text-foreground">{stats.maxHeight}mm</span></span>
-        <span className="shrink-0 text-muted-foreground">难点 <span className="font-medium tabular-nums text-foreground">{stats.challengeCount}</span></span>
+        <span className="shrink-0 text-muted-foreground">模块 <span className="font-medium tabular-nums text-foreground">{formatStatusInteger(stats.pieceCount)}</span></span>
+        <span className="shrink-0 text-muted-foreground">长 <span className="font-medium tabular-nums text-foreground">{formatStatusMeters(stats.totalLength, 2)}m</span></span>
+        <span className="shrink-0 text-muted-foreground">场地 <span className="font-medium tabular-nums text-foreground">{formatStatusCentimetersAsMeters(stats.footprint.w, 1)}×{formatStatusCentimetersAsMeters(stats.footprint.h, 1)}m</span></span>
+        <span className="shrink-0 text-muted-foreground">高 <span className="font-medium tabular-nums text-foreground">{formatStatusInteger(stats.maxHeight)}mm</span></span>
+        <span className="shrink-0 text-muted-foreground">难点 <span className="font-medium tabular-nums text-foreground">{formatStatusInteger(stats.challengeCount)}</span></span>
         {is2d && <span className="shrink-0 text-muted-foreground">步长 <span className="font-medium tabular-nums text-foreground">{gridStep}cm</span></span>}
       </footer>
     </div>
