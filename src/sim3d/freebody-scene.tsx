@@ -141,10 +141,12 @@ export function staticMeshMaterialProps(buffer: VisualMeshBuffer): StaticMeshMat
   const opacity = Number.isFinite(requestedOpacity) ? Math.max(0, Math.min(1, requestedOpacity!)) : 1;
   const polygonOffsetFactor = Number.isFinite(requestedFactor) ? requestedFactor! : 0;
   const polygonOffsetUnits = Number.isFinite(requestedUnits) ? requestedUnits! : 0;
+  const transparent = typeof buffer.transparent === "boolean" ? buffer.transparent : false;
+  const depthWrite = typeof buffer.depthWrite === "boolean" ? buffer.depthWrite : true;
   return {
-    transparent: buffer.transparent ?? false,
+    transparent,
     opacity,
-    depthWrite: buffer.depthWrite ?? true,
+    depthWrite,
     polygonOffset: polygonOffsetFactor !== 0 || polygonOffsetUnits !== 0,
     polygonOffsetFactor,
     polygonOffsetUnits,
