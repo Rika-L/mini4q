@@ -1,4 +1,7 @@
 # 迭代记录 S1101-S1200
+- [x] S1121. 负重力不再驱动静止车辆：stepDynamics 未校验 gravity 符号，负值让法向载荷/摩擦上限变号并凭空加速；负值按 0 处理，补 1 项测试、render3d 与 sim3d 468 项测试（5 跳过）及 tsc 通过。
+- [x] S1120. 拖拽移动忽略缺失坐标容器：moveDrag 解引用缺失/非对象指针抛 TypeError，与 beginDrag 的防护不一致；加容器校验忽略畸形帧，补 1 项测试、core 与 state 2403 项测试及 tsc 通过。
+- [x] S1119. 性能面板未知标识不读原型链：PerfIndicator 用普通对象查表，toString/constructor 标识取到 Object.prototype 函数触发 React 警告；仅接受自有属性，补 1 项测试、components 266 项测试及 tsc 通过。
 - [x] S1118. 负侧向抓地率不放大侧滑：stepDynamics 未校验 wheelGrip 符号，负值让横滑衰减反向放大侧滑；负值钳到 0.1，补 1 项测试、render3d 与 sim3d 467 项测试（5 跳过）及 tsc 通过。
 - [x] S1117. 创建模块时清理损坏的自由位姿：createPiece 从模板复制 NaN/Infinity free 坐标污染赛道；归一化模板位姿并回退非法字段，补 1 项测试、core 与 state 2402 项测试及 tsc 通过。
 - [x] S1116. 整体问题不误跳末块：问题详情把 pieceIndex=-1 当可跳转，focusPiece(-1) 误跳末块；统一要求非负整数索引并去重，补 2 项测试、components 265 项测试及 tsc 通过。
