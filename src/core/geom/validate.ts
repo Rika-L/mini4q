@@ -1,7 +1,7 @@
 import { TURN_STEP, type Track } from "../model/types";
 import { isStartPiece } from "../catalog";
 import { buildLayout, CLOSE_TOLERANCE, connectedEntryIndices, PORT_JOIN_DISTANCE, TRACK_WIDTH, type Closure, type PieceLookup, type TrackLayout } from "./layout";
-import { encodePair } from "./pair-key";
+import { encodePair, isPairIndex } from "./pair-key";
 import { pointInPolygon } from "./polygon";
 import type { Point, Sample } from "./sample";
 
@@ -102,8 +102,7 @@ export function safeJoinedPairs(value: Closure["joinedPairs"] | null | undefined
   for (let index = 0; index < value.length; index++) {
     const pair = value[index];
     if (Array.isArray(pair) && pair.length >= 2
-      && Number.isInteger(pair[0]) && pair[0]! >= 0
-      && Number.isInteger(pair[1]) && pair[1]! >= 0) {
+      && isPairIndex(pair[0]) && isPairIndex(pair[1])) {
       result.push([pair[0]!, pair[1]!]);
     }
   }

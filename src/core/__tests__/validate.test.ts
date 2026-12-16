@@ -41,6 +41,7 @@ describe("safeJoinedPairs", () => {
       null,
       "pair",
       [-1, 2],
+      [Number.MAX_SAFE_INTEGER, 0],
     ] as never)).toEqual([[0, 2], [3, 4]]);
   });
 
@@ -93,6 +94,16 @@ describe("结构校验", () => {
       };
       expect(() => validateLayout(damaged)).not.toThrow();
     }
+  });
+
+  it("闭合结果里超出编码范围的接合下标不会中断校验", () => {
+    const layout = buildLayout(rectangle());
+    const tooLarge = Number.MAX_SAFE_INTEGER;
+    const damaged: TrackLayout = {
+      ...layout,
+      closure: { ...layout.closure, joinedPairs: [[0, 1], [tooLarge, tooLarge]] as never },
+    };
+    expect(() => validateLayout(damaged)).not.toThrow();
   });
 
   it("非有限坐标不产生 NaN/Infinity 的闭合描述", () => {

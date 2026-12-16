@@ -2,9 +2,14 @@ const PAIR_STRIDE = 0x100000000;
 const MAX_SAFE_PAIR_INDEX = Math.floor(Number.MAX_SAFE_INTEGER / PAIR_STRIDE);
 
 function assertPairIndex(value: number): void {
-  if (!Number.isInteger(value) || value < 0 || value > MAX_SAFE_PAIR_INDEX) {
+  if (!isPairIndex(value)) {
     throw new RangeError("模块下标超出可精确编码的范围");
   }
+}
+
+/** 判断下标能否被模块对编码精确表示，供校验净化与编码路径共用同一口径。 */
+export function isPairIndex(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= MAX_SAFE_PAIR_INDEX;
 }
 
 /** 把两个模块下标编码为一个整数键，供布局与校验共用；32 位下标可直接无损编码。 */
