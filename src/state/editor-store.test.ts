@@ -248,6 +248,17 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().track.pieces[1]).toMatchObject({ autoTurn: false, flip: false });
   });
 
+  it("非法的弯道转向模式被忽略，不改写选中模块", () => {
+    useEditorStore.getState().addPiece("corner-90");
+    useEditorStore.getState().setTurnMode("right");
+    const before = useEditorStore.getState().track;
+    for (const mode of ["invalid", "RIGHT", null, undefined, 0, 1]) {
+      useEditorStore.getState().setTurnMode(mode as never);
+    }
+    expect(useEditorStore.getState().track).toBe(before);
+    expect(useEditorStore.getState().track.pieces[1]).toMatchObject({ autoTurn: false, flip: true });
+  });
+
   it("没有选中项时追加到末尾", () => {
     useEditorStore.getState().select(null);
     useEditorStore.getState().addPiece("wave");

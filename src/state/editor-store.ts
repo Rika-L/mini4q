@@ -1303,6 +1303,7 @@ export const useEditorStore = create<EditorState>()(
       clear: () => set({ track: clearTrack(get().track), selectedUid: null, selection: null, drag: null, clipboardPastes: 0 }),
 
       setTurnMode: (mode) => {
+        if (mode !== "auto" && mode !== "right" && mode !== "left") return;
         finishDragOfSelected(get);
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
