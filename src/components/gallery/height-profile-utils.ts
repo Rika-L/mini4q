@@ -1,5 +1,5 @@
 import { heightAt } from "@/core/geom";
-import { finiteNumberOrZero } from "@/components/finite-number";
+import { clampedRoundedNumber, finiteNumberOrZero } from "@/components/finite-number";
 import type { PieceDef } from "@/core/model/types";
 
 /** 高度剖面图的固定画布尺寸。 */
@@ -22,8 +22,7 @@ const MAX_HEIGHT_TEXT_VALUE = 1e15;
 
 /** 剖面文字中的毫米值先钳到定点格式可靠范围，避免极大有限值输出科学计数法；非有限值按地面 0 处理。 */
 export function formatProfileHeightMm(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.round(Math.min(Math.max(value, -MAX_HEIGHT_TEXT_VALUE), MAX_HEIGHT_TEXT_VALUE));
+  return clampedRoundedNumber(value, MAX_HEIGHT_TEXT_VALUE);
 }
 
 /** 按 heightAt 采样并映射到剖面图的屏幕坐标；地面参考线按 z=0 定位而非最低点。 */

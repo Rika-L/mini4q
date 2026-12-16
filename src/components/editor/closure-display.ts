@@ -1,11 +1,10 @@
-import { finiteNumberOrZero } from "@/components/finite-number";
+import { clampedRoundedNumber, finiteNumberOrZero } from "@/components/finite-number";
 
 /** Math.round 对 |value| >= 1e21 返回科学计数法；文案先钳到定点格式可靠范围。 */
 const MAX_CLOSURE_TEXT_VALUE = 1e15;
 
 function formatClosureNumber(value: number): number {
-  const safeValue = finiteNumberOrZero(value);
-  return Math.round(Math.min(Math.max(safeValue, -MAX_CLOSURE_TEXT_VALUE), MAX_CLOSURE_TEXT_VALUE));
+  return clampedRoundedNumber(value, MAX_CLOSURE_TEXT_VALUE);
 }
 
 /** 闭合状态文案里的厘米数；损坏坐标造成的非有限值按 0 显示。 */

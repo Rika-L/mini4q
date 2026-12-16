@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finiteNumberOrZero } from "./finite-number";
+import { clampedRoundedNumber, finiteNumberOrZero } from "./finite-number";
 
 describe("finiteNumberOrZero", () => {
   it("保留有限数值", () => {
@@ -13,6 +13,20 @@ describe("finiteNumberOrZero", () => {
     for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       expect(finiteNumberOrZero(value)).toBe(0);
       expect(Number.isFinite(finiteNumberOrZero(value))).toBe(true);
+    }
+  });
+});
+
+describe("clampedRoundedNumber", () => {
+  it("rounds finite values after clamping to the fixed-point range", () => {
+    expect(clampedRoundedNumber(12.6, 1e15)).toBe(13);
+    expect(clampedRoundedNumber(Number.MAX_VALUE, 1e15)).toBe(1e15);
+    expect(clampedRoundedNumber(-Number.MAX_VALUE, 1e15)).toBe(-1e15);
+  });
+
+  it("falls back to zero for non-finite values", () => {
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(clampedRoundedNumber(value, 1e15)).toBe(0);
     }
   });
 });
