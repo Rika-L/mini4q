@@ -14,6 +14,7 @@ import type { SavedTrackMeta } from "@/storage/repository";
 import { useEditorStore } from "@/state/editor-store";
 import { filterSavedTracks } from "./track-filter";
 import { needsDiscardConfirmation } from "./discard-confirmation";
+import { trackNameDisplay } from "./track-name-display";
 
 
 /**
@@ -76,7 +77,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
       }
       useEditorStore.getState().loadTrack(track);
       onOpenChange(false);
-      toast.success(`已载入「${track.name}」`);
+      toast.success(`已载入「${trackNameDisplay(track.name)}」`);
     } catch {
       toast.error("载入失败，请重试");
     }
@@ -220,10 +221,10 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
                   <button
                     type="button"
                     className="block w-full truncate text-left text-sm font-medium hover:underline"
-                    onClick={() => guardLoad(`载入「${item.name}」`, () => load(item.id), item.id === currentId)}
+                    onClick={() => guardLoad(`载入「${trackNameDisplay(item.name)}」`, () => load(item.id), item.id === currentId)}
                     title="载入这条赛道"
                   >
-                    {item.name}
+                    {trackNameDisplay(item.name)}
                   </button>
                 )}
                 <p className="text-xs text-muted-foreground">{formatDateTime(item.updatedAt)}</p>
@@ -232,10 +233,10 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
                 <Button
                   size="icon-xs"
                   variant="ghost"
-                  aria-label={`重命名 ${item.name}`}
+                  aria-label={`重命名 ${trackNameDisplay(item.name)}`}
                   onClick={() => {
                     setEditing(item.id);
-                    setName(item.name);
+                    setName(trackNameDisplay(item.name));
                   }}
                 >
                   <Pencil className="size-3.5" />
@@ -250,7 +251,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
                     </Button>
                   </div>
                 ) : (
-                  <Button size="icon-xs" variant="ghost" aria-label={`删除 ${item.name}`} onClick={() => setConfirming(item.id)}>
+                  <Button size="icon-xs" variant="ghost" aria-label={`删除 ${trackNameDisplay(item.name)}`} onClick={() => setConfirming(item.id)}>
                     <Trash2 className="size-3.5" />
                   </Button>
                 )}
