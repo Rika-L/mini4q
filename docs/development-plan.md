@@ -1,4 +1,7 @@
-﻿- [x] S1100. 空中阻力容忍非法调参：VehicleSimulation 空中分支直接用 massKg/dragCoefficient，非法质量/阻力让水平速度变 NaN 或归零；回退默认值并设安全下限，补 1 项测试、render3d 与 sim3d 460 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1103. 地面探测忽略非法探测深度：CollisionWorld.sampleGround 未校验 maxDistance，负值/-Infinity 让平地误判为空中；非有限或负值回退默认 3，补 1 项测试、render3d 与 sim3d 462 项测试（5 跳过）及 tsc 通过。
+- [x] S1102. 方向键移动多选主项时保留选区：selectRelative 移动主选项时把多选区间塌缩为单项，丢失高亮/编辑范围；保留锚点仅更新主选项，补 1 项测试、core 与 state 2397 项测试及 tsc 通过。
+- [x] S1101. 图鉴全部筛选隐藏未知分类：分类计数忽略未知类别但全部筛选仍渲染，徽标数与卡片数不一致；filterGalleryDefs 与计数统一用有效分类集合，补 1 项测试、components 254 项测试及 tsc 通过。
+- [x] S1100. 空中阻力容忍非法调参：VehicleSimulation 空中分支直接用 massKg/dragCoefficient，非法质量/阻力让水平速度变 NaN 或归零；回退默认值并设安全下限，补 1 项测试、render3d 与 sim3d 460 项测试（5 跳过）及 tsc 通过。
 - [x] S1099. 同类型选区保留点击模块为主选中：selectSameType 把最后一个同类型模块设为主选中导致编辑焦点跳位；保留当前 UID 为主选中，补 1 项测试、core 与 state 2396 项测试及 tsc 通过。
 - [x] S1098. 命令面板空查询忽略损坏命令项：filterPaletteCommands 空查询分支未过滤 null/基本类型项，读取 disabled 抛 TypeError 令面板渲染失败；统一剔除空项与非对象项，补 1 项测试、components 253 项测试及 tsc 通过。
 - [x] S1097. 转向忽略非法转向助力参数：wallAssist 非有限时经 Math.min 传播为 NaN 污染引导转向并让车速变 NaN；回退默认值并补 1 项测试，render3d 与 sim3d 458 项测试（5 跳过）及 tsc 通过。
