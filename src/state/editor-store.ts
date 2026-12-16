@@ -1255,9 +1255,10 @@ export const useEditorStore = create<EditorState>()(
         const indices = get().selectedIndices();
         if (indices.length > 1) {
           const { track } = get();
+          const layout = buildLayout(track);
           const patches: Array<[string, PiecePatch]> = indices.map((index) => [
             track.pieces[index]!.uid,
-            { flip: !track.pieces[index]!.flip, autoTurn: false },
+            { flip: !(layout.pieces[index]?.flip ?? track.pieces[index]!.flip), autoTurn: false },
           ]);
           const next = updatePieces(track, patches);
           set({ track: next });

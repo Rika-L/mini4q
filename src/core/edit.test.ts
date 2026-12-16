@@ -214,6 +214,26 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(after.exit.heading).toBeCloseTo(-before.exit.heading, 6);
   });
 
+  it("自动转向弯道按解析后的镜像翻转，而不是按存储的镜像", () => {
+    const base = createTrack();
+    const track = {
+      ...base,
+      pieces: [
+        createPiece("straight-full", { free: { x: 300, y: -100, heading: 0 } }),
+        createPiece("start", { free: { x: 100, y: 0, heading: 0 } }),
+        createPiece("corner-90", { free: { x: 100, y: 0, heading: 0 }, autoTurn: true }),
+      ],
+    };
+    const uid = track.pieces[2]!.uid;
+    const resolvedFlip = buildLayout(track).pieces[2]!.flip;
+    expect(resolvedFlip).toBe(true);
+    expect(track.pieces[2]!.flip).toBe(false);
+
+    const flipped = toggleFlip(track, uid, context);
+    expect(flipped.pieces[2]!.flip).toBe(!resolvedFlip);
+    expect(buildLayout(flipped).pieces[2]!.flip).toBe(false);
+  });
+
   it("手动镜像固定方向的弯道只翻转 flip", () => {
     const base = build();
     const track = insertPiece(base, "corner-90", null, { autoTurn: false })!.track;

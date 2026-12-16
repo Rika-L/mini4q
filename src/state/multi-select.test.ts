@@ -470,6 +470,30 @@ describe("多选批量镜像与反接", () => {
     expect(after[3]).toBe(before[3]);
   });
 
+  it("多选镜像按解析后的镜像翻转自动转向弯道", () => {
+    const base = createTrack();
+    useEditorStore.getState().setTrack({
+      ...base,
+      pieces: [
+        createPiece("straight-full", { free: { x: 300, y: -100, heading: 0 } }),
+        createPiece("start", { free: { x: 100, y: 0, heading: 0 } }),
+        createPiece("corner-90", { free: { x: 100, y: 0, heading: 0 }, autoTurn: true }),
+      ],
+    });
+    const track = useEditorStore.getState().track;
+    const resolvedFlip = buildLayout(track).pieces[2]!.flip;
+    expect(resolvedFlip).toBe(true);
+    expect(track.pieces[2]!.flip).toBe(false);
+
+    useEditorStore.getState().select(track.pieces[1]!.uid);
+    useEditorStore.getState().selectRange(track.pieces[2]!.uid);
+    useEditorStore.getState().toggleFlipSelected();
+
+    const after = useEditorStore.getState().track.pieces[2]!;
+    expect(after.flip).toBe(!resolvedFlip);
+    expect(buildLayout(useEditorStore.getState().track).pieces[2]!.flip).toBe(false);
+  });
+
   it("多选时反接作用于整个选区中的坡道", () => {
     // 反接只对坡道（profile/slope）生效，直道保持不变
     const base = useEditorStore.getState().track;

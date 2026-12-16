@@ -292,9 +292,13 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
  * 所以手动镜像时一并退出自动转向，让这次操作立即生效。
  */
 export function toggleFlip(track: Track, uid: string, context: EditContext = {}): Track {
-  const piece = findPiece(track, uid);
-  if (!piece) return track;
-  return updatePiece(track, uid, { flip: !piece.flip, autoTurn: false }, context);
+  const index = track.pieces.findIndex((piece) => piece.uid === uid);
+  if (index < 0) return track;
+  const piece = track.pieces[index]!;
+  // 自动转向弯道的实际镜像由布局择优决定，可能与存储的 flip 不同；直接翻转存储值
+  // 再退出自动转向会得到与当前形状相同的镜像，镜像操作看起来毫无变化。
+  const resolvedFlip = buildLayout(track).pieces[index]?.flip ?? piece.flip;
+  return updatePiece(track, uid, { flip: !resolvedFlip, autoTurn: false }, context);
 }
 
 /** 清空赛道：删除全部模块，回到空画布 */
