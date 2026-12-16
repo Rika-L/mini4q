@@ -101,7 +101,16 @@ function hasRenderablePoint(label: KLVisualLabel): boolean {
 
 /** 标注文本可能来自导入/损坏场景；非字符串统一回退为可读文本。 */
 export function visualLabelText(label: KLVisualLabel): string {
-  const text = typeof label?.text === "string" ? label.text : String(label?.text ?? "");
+  let text: string;
+  if (typeof label?.text === "string") {
+    text = label.text;
+  } else {
+    try {
+      text = typeof label?.text === "symbol" ? "" : String(label?.text ?? "");
+    } catch {
+      text = "";
+    }
+  }
   return text.trim() || "标注";
 }
 
