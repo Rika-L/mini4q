@@ -9,6 +9,11 @@ import { usePerfStore } from "@/state/perf-store";
 const VIEW_LABEL: Record<string, string> = { "2d": "2D", "3d": "3D", canvas: "Canvas" };
 const RENDERER_LABEL: Record<string, string> = { jiangmen: "江门四驱联盟" };
 
+/** 标识可能来自持久化状态；原型链上的 toString/constructor 不能当成已登记标签。 */
+function labelOf(labels: Record<string, string>, id: string): string {
+  return Object.prototype.hasOwnProperty.call(labels, id) ? labels[id]! : id;
+}
+
 /** 帧率健康度：50fps 以上为绿色，30fps 以上为黄色，低于 30fps 为红色 */
 function fpsColor(fps: number) {
   if (fps >= 50) return "text-green-600";
@@ -77,8 +82,8 @@ export function PerfIndicator() {
             <Activity className={cn("size-3", fpsColor(fps))} />
             渲染性能
             <span className="ml-auto flex items-center gap-1 font-mono text-[9px] font-normal">
-              <span className="rounded bg-muted px-1">{VIEW_LABEL[viewMode] ?? viewMode}</span>
-              <span className="rounded bg-muted px-1">{RENDERER_LABEL[rendererId] ?? rendererId}</span>
+              <span className="rounded bg-muted px-1">{labelOf(VIEW_LABEL, viewMode)}</span>
+              <span className="rounded bg-muted px-1">{labelOf(RENDERER_LABEL, rendererId)}</span>
               <ChevronUp className="size-3" />
             </span>
           </button>
