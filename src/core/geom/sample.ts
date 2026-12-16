@@ -455,8 +455,10 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   // 导入或恢复的状态可能带非有限入口高度；采样线与出口都按地面高度降级，
   // 避免 NaN/Infinity 通过 z 传播到整条赛道几何。
   const entryZ = Number.isFinite(entry.z) ? entry.z : 0;
+  const entryHeading = Number.isFinite(entry.heading) ? entry.heading : 0;
+  const entryRoll = Number.isFinite(entry.roll) ? entry.roll : 0;
   const count = sampleCount(def.length);
-  const headingRad = degToRad(entry.heading);
+  const headingRad = degToRad(entryHeading);
   const headingCos = Math.cos(headingRad);
   const headingSin = Math.sin(headingRad);
   const capacity = count + 1;
@@ -488,8 +490,8 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
       ? (reverseDropToGround ? 0 : heightAt(height, 1 - t, entryZ) - reverseEndHeight)
       : heightAt(height, t, entryZ));
     const z = finiteClamp(rawZ);
-    const roll = entry.roll + (fixedRoll !== null ? fixedRoll : rollAt(def.roll, t, reverse)) * sign;
-    const heading = entry.heading + p.angle * sign;
+    const roll = finiteClamp(entryRoll + (fixedRoll !== null ? fixedRoll : rollAt(def.roll, t, reverse)) * sign);
+    const heading = finiteClamp(entryHeading + p.angle * sign);
     centerline[i] = { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };
     left[i] = edgePoint(p, normalCos, normalSin, half, entry, sign, z, roll, heading, t, headingCos, headingSin);
     right[i] = edgePoint(p, normalCos, normalSin, -half, entry, sign, z, roll, heading, t, headingCos, headingSin);

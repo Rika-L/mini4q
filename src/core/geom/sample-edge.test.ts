@@ -361,6 +361,24 @@ describe("几何采样边界", () => {
     expect(Number.isFinite(result.roll)).toBe(true);
   });
 
+  it("damaged entry heading or roll still yields finite sample angles", () => {
+    const def = getPieceDef("straight-full")!;
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      for (const entry of [
+        { ...originPose(), heading: bad },
+        { ...originPose(), roll: bad },
+      ]) {
+        const samples = samplePiece(def, entry, false, 59);
+        for (const sample of [...samples.centerline, ...samples.left, ...samples.right]) {
+          expect(Number.isFinite(sample.heading)).toBe(true);
+          expect(Number.isFinite(sample.roll)).toBe(true);
+        }
+        expect(Number.isFinite(samples.exit.heading)).toBe(true);
+        expect(Number.isFinite(samples.exit.roll)).toBe(true);
+      }
+    }
+  });
+
   it("采样高度使用有限入口高度，极端入口不会污染采样线", () => {
     const def = getPieceDef("bank-30")!;
     for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
