@@ -136,7 +136,10 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // 调参对象可能来自旧存档或 JSON/as 强转；非有限参数会让阻力、抓地力、
   // 制动限幅和速度包络变成 NaN 或无穷，污染整车状态。只替换非有限项，
   // 保留所有有限调参（含 0 重力、极低抓地力）的原有物理行为。
-  const params = sanitizedParams(input.params);
+  const sanitized = sanitizedParams(input.params);
+  // maxSpeed 可能来自直接调参/损坏的存档；负值会让下面 clamp 的上下界反转，
+  // 把静止车辆瞬间钳到 -maxSpeed*0.35。按零车速上限处理，保持车辆可恢复。
+  const params = sanitized.maxSpeed < 0 ? { ...sanitized, maxSpeed: 0 } : sanitized;
   // 速度/横摆角速度可能来自上一子步的数值发散；非有限值会让摩擦圆、
   // 侧滑衰减与 scrub 全部变成 NaN。按零输入处理，保持求解器可恢复。
   const speed = Number.isFinite(input.forwardSpeed) ? input.forwardSpeed : 0;
