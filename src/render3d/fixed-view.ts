@@ -17,6 +17,14 @@ export const SELECT_COLOR = "#38bdf8";
 /** 标注文本宽度缓存：标签文本集合稳定，跨帧复用避免重复 measureText。 */
 const textWidths = new Map<string, number>();
 
+function safeProperty(entity: object, property: string): unknown {
+  try {
+    return (entity as Record<string, unknown>)[property];
+  } catch {
+    return undefined;
+  }
+}
+
 function selectColor(color: string, ratio: number): string {
   return mixColor(color, SELECT_COLOR, ratio);
 }
@@ -188,11 +196,12 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     const label = labels[index]!;
     // 标注项可能来自损坏的导入数据；null 项不能中断其余标注的绘制。
     if (!label || typeof label !== "object") continue;
-    const anchor = label.anchor;
+    const anchor = safeProperty(label, "anchor");
     if (!Array.isArray(anchor) || anchor.length < 3 || !anchor.every((coordinate) => Number.isFinite(coordinate))) continue;
-    const base = toScreen(project(anchor));
+    const base = toScreen(project(anchor as Vec3));
     if (!Number.isFinite(base.x) || !Number.isFinite(base.y)) continue;
-    const rawText = typeof label.text === "string" ? label.text : String(label.text ?? "");
+    const labelText = safeProperty(label, "text");
+    const rawText = typeof labelText === "string" ? labelText : String(labelText ?? "");
     const text = rawText.trim() || "标注";
     const lift = LABEL_LIFT[drawnIndex % LABEL_LIFT.length]!;
     ctx.strokeStyle = LABEL_LINE;
@@ -268,8 +277,13 @@ export function drawFixedView(
     // 导入/损坏面的投影点缺失或非有限时不能参与批量 path；否则提前换色会丢掉上一批已累积的面。
     if (points.length < 3 || !points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) continue;
     if (!face || typeof face !== "object") continue;
-    const isSelected = face.pieceUid === selectedUid && face.type === "road";
-    const color = isSelected ? selectColor(face.color, selectedHasArch ? 0.08 : 0.6) : face.color;
+    const pieceUid = safeProperty(face, "pieceUid");
+    const faceType = safeProperty(face, "type");
+    const faceColor = safeProperty(face, "color");
+    const isSelected = pieceUid === selectedUid && faceType === "road";
+    const color = isSelected && typeof faceColor === "string"
+      ? selectColor(faceColor, selectedHasArch ? 0.08 : 0.6)
+      : typeof faceColor === "string" ? faceColor : "#ffffff";
     if (color !== batchColor) {
       if (batchColor !== null) ctx.fill();
       ctx.beginPath();
