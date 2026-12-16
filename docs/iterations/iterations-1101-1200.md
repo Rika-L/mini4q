@@ -1,4 +1,7 @@
 # 迭代记录 S1101-S1200
+- [x] S1145. 忽略非法调参补丁：VehicleSimulation.setParams 未校验补丁对象类型，null 等非法输入读字段抛 TypeError 并可能破坏参数快照；忽略非对象/数组补丁，补 1 项测试、render3d 与 sim3d 479 项测试（5 跳过）及 tsc 通过。
+- [x] S1144. 校验损坏轨宽时仍报告净空问题：validateLayout 信任缓存布局 trackWidth，非有限宽度让高度差变 NaN 把净空警告误报为同高重叠；非法轨宽回退五轨默认值，补 1 项测试、core 与 state 2411 项测试及 tsc 通过。
+- [x] S1143. 损坏的面板查询不中断命令列表：filterPaletteCommands 直接 query.trim()，损坏查询抛 TypeError 令命令面板渲染失败；非字符串按空查询处理，补 19 项测试、components 277 项测试及 tsc 通过。
 - [x] S1142. 非有限碰撞半径回退安全值：CollisionWorld.resolveWalls 的 NaN/Infinity 半径让距离比较失效静默漏检墙面；非有限回退 0.05，补 2 项测试、render3d 与 sim3d 478 项测试（5 跳过）及 tsc 通过。
 - [x] S1141. 配色设置忽略非法模式：setColorMode 未校验输入，任意字符串/原始值污染 ColorMode 状态影响渲染；只接受 family/height，补 1 项测试、core 与 state 2410 项测试及 tsc 通过。
 - [x] S1140. 损坏性能指标不渲染 NaN 与科学计数法：PerfIndicator 对 FPS/帧间隔/绘制耗时/面数/重绘次数直接格式化，非有限值显示 NaN/Infinity、极大值显示科学计数法；统一有限性守卫并限幅，补 2 项测试、components 276 项测试及 tsc 通过。
