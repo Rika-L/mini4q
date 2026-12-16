@@ -1041,3 +1041,16 @@ describe("S1108渲染器重复设置", () => {
     expect(useEditorStore.getState()).toBe(before);
   });
 });
+
+describe("S1111空格平移开关", () => {
+  beforeEach(() => useEditorStore.setState({ spacePan: false }));
+
+  it("非布尔值被忽略，保留原状态", () => {
+    const before = useEditorStore.getState();
+    for (const value of ["yes", 1, null, undefined, {}]) {
+      before.setSpacePan(value as never);
+    }
+    expect(useEditorStore.getState()).toBe(before);
+    expect(useEditorStore.getState().spacePan).toBe(false);
+  });
+});

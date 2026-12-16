@@ -475,7 +475,8 @@ export const useEditorStore = create<EditorState>()(
       toggleCanvasFreeView: () => set((state) => ({ canvasFreeView: !state.canvasFreeView })),
       toggleMultiSelectMode: () => set((state) => ({ multiSelectMode: !state.multiSelectMode })),
       setSpacePan: (active) => {
-        if (get().spacePan !== active) set({ spacePan: active });
+        if (typeof active !== "boolean" || get().spacePan === active) return;
+        set({ spacePan: active });
       },
 
       beginDrag: (uid, world) => {
