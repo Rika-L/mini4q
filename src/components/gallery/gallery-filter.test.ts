@@ -118,4 +118,15 @@ describe("gallery filter", () => {
       expect(countGalleryFilters(defs, bad as never, index).all).toBe(defs.length);
     }
   });
+
+  it("损坏的零件目录容器按空列表处理，不中断图鉴搜索与计数", () => {
+    for (const bad of [null, undefined, 42, "catalog"]) {
+      expect(() => gallerySearchIndex(bad as never)).not.toThrow();
+      expect(() => filterGalleryDefs(bad as never, "all", "", index)).not.toThrow();
+      expect(() => countGalleryFilters(bad as never, "", index)).not.toThrow();
+      expect(gallerySearchIndex(bad as never)).toEqual(new Map());
+      expect(filterGalleryDefs(bad as never, "all", "", index)).toEqual([]);
+      expect(countGalleryFilters(bad as never, "", index).all).toBe(0);
+    }
+  });
 });

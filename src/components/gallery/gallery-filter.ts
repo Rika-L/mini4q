@@ -9,10 +9,11 @@ const PIECE_CATEGORIES = new Set<PieceDef["category"]>(["straight", "corner", "c
 
 /** 预生成图鉴搜索文本：名称、id、家族、类别与高度特征中文/英文都可匹配。 */
 export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
-  const index = pieceSearchIndex(defs);
+  const safeDefs = Array.isArray(defs) ? defs : [];
+  const index = pieceSearchIndex(safeDefs);
   // 卡片上的「特征」包含横坡，但通用搜索文本只覆盖高度；把横坡补进索引，
   // 让用户能按界面上实际显示的特征找到零件，同时保留损坏 id 的跳过语义。
-  for (const def of defs) {
+  for (const def of safeDefs) {
     const label = rollLabel(def);
     if (!label) continue;
     const text = index.get(def.id);
@@ -29,7 +30,8 @@ function normalizeQuery(needle: string): string {
 /** 按类别与搜索词筛选图鉴；空搜索词保留全部类别项。 */
 export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needle: string, searchIndex: Map<string, string>): PieceDef[] {
   const normalized = normalizeQuery(needle);
-  return defs.filter((def) => {
+  const safeDefs = Array.isArray(defs) ? defs : [];
+  return safeDefs.filter((def) => {
     // 目录/导入数据可能混入空项或基本类型；跳过坏项，避免读取 id/category 中断整个图鉴列表。
     if (!def || typeof def !== "object") return false;
     // "all" 只展示可识别的真实分类；损坏分类已在计数中忽略，列表也不应出现。
@@ -45,8 +47,9 @@ export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needl
 export function countGalleryFilters(defs: PieceDef[], needle: string, searchIndex: Map<string, string>): GalleryFilterCounts {
   const counts: GalleryFilterCounts = { all: 0, straight: 0, corner: 0, challenge: 0 };
   const normalized = normalizeQuery(needle);
-  for (let index = 0; index < defs.length; index++) {
-    const def = defs[index]!;
+  const safeDefs = Array.isArray(defs) ? defs : [];
+  for (let index = 0; index < safeDefs.length; index++) {
+    const def = safeDefs[index]!;
     if (!def || typeof def !== "object") continue;
     const indexed = searchIndex.get(def.id);
     if (normalized && !(typeof indexed === "string" && indexed.includes(normalized))) continue;
