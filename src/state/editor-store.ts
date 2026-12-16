@@ -815,7 +815,7 @@ export const useEditorStore = create<EditorState>()(
         }
         if (indices.length === 0) return;
         const selection = selectionFromIndices(indices);
-        set({ selection, selectedUid: track.pieces[selection.head]!.uid });
+        set({ selection, selectedUid: current.uid });
       },
 
       selectRelative: (delta) => {

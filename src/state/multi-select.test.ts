@@ -252,6 +252,19 @@ describe("非连续多选", () => {
   });
 });
 
+describe("S1099同类型选区回归", () => {
+  beforeEach(() => setup());
+
+  it("选中同类型模块后保留点击项为主选中", () => {
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().selectSameType();
+
+    const state = useEditorStore.getState();
+    expect(state.selectedIndices()).toEqual([1, 2, 3]);
+    expect(state.selectedUid).toBe(uids[1]);
+  });
+});
 describe("多选与撤销", () => {
   beforeEach(() => setup());
 
