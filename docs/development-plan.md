@@ -1,4 +1,7 @@
-﻿- [x] S1148. 静态网格材质拒绝非法数值：staticMeshMaterialProps 直接透传 opacity/polygonOffset，NaN/Infinity 或越界透明度污染 three.js 材质；透明度限到 [0,1]、非有限偏移回退 0，补 2 项测试、render3d 与 sim3d 481 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1151. 运行速度忽略非有限值：syncRuntime 只校验播放倍率，非有限 speed 进入全局运行时污染消费方；speed 回退 0，补 4 项测试、render3d 与 sim3d 485 项测试（5 跳过）及 tsc 通过。
+- [x] S1150. 插入模块时以调用方 defId 为准：insertPiece 允许模板 defId 覆盖校验过的请求类型，可经 addPiece 插入未知模块；调用方 defId 优先，补 1 项测试、core 与 state 2413 项测试及 tsc 通过。
+- [x] S1149. 损坏模块计数不跳过丢弃确认：needsDiscardConfirmation 用 pieceCount>0 判断，损坏计数(NaN/Infinity/字符串)让空赛道误判丢弃编辑；非有限按脏状态保守提示，补 1 项测试、components 279 项测试及 tsc 通过。
+- [x] S1148. 静态网格材质拒绝非法数值：staticMeshMaterialProps 直接透传 opacity/polygonOffset，NaN/Infinity 或越界透明度污染 three.js 材质；透明度限到 [0,1]、非有限偏移回退 0，补 2 项测试、render3d 与 sim3d 481 项测试（5 跳过）及 tsc 通过。
 - [x] S1147. 更新模块时忽略非法布尔标志：updatePiece(s) 只校验 turn/defId/free，非法 flip/reverse/autoTurn 污染布局镜像与反接状态并致保存校验失败；要求布尔字段必须为 boolean，补 1 项测试、core 与 state 2412 项测试及 tsc 通过。
 - [x] S1146. 损坏零件编号不污染搜索索引：pieceSearchIndex 为缺失/非法 id 的损坏项写入幽灵索引键；仅索引非空字符串 id，补 1 项测试、components 278 项测试及 tsc 通过。
 - [x] S1145. 忽略非法调参补丁：VehicleSimulation.setParams 未校验补丁对象类型，null 等非法输入读字段抛 TypeError 并可能破坏参数快照；忽略非对象/数组补丁，补 1 项测试、render3d 与 sim3d 479 项测试（5 跳过）及 tsc 通过。
