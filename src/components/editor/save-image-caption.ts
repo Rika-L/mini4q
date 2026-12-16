@@ -18,7 +18,9 @@ export function imageCaption(name: string, stats: Pick<TrackStats, "pieceCount" 
   const width = safe(footprint?.w);
   const height = safe(footprint?.h);
   const rawPieceCount = safeStats?.pieceCount;
+  const negativePieceCount = typeof rawPieceCount === "number" && Number.isFinite(rawPieceCount) && rawPieceCount < 0;
   const pieceCount = typeof rawPieceCount === "number" && Number.isFinite(rawPieceCount) ? Math.min(MAX_DISPLAY_VALUE, Math.max(0, Math.round(rawPieceCount))) : 0;
+  const pieceCountText = negativePieceCount ? "—" : String(pieceCount);
   const safeName = sanitizeTrackName(name) || "未命名赛道";
-  return `${safeName} · ${pieceCount} 个模块 · 总长 ${length.toFixed(2)} m · 场地 ${(width / 100).toFixed(2)} × ${(height / 100).toFixed(2)} m`;
+  return `${safeName} · ${pieceCountText} 个模块 · 总长 ${length.toFixed(2)} m · 场地 ${(width / 100).toFixed(2)} × ${(height / 100).toFixed(2)} m`;
 }
