@@ -181,7 +181,7 @@ export function removePieces(track: Track, uids: ReadonlySet<string>, context: E
       free: {
         x: laidOutPiece.entry.x,
         y: laidOutPiece.entry.y,
-        heading: normalizeAngle(laidOutPiece.entry.heading - (piece.turn ?? 0)),
+        heading: normalizeAngle(laidOutPiece.entry.heading - (Number.isFinite(piece.turn) ? piece.turn : 0)),
       },
     };
   }

@@ -154,6 +154,20 @@ describe("removePieces", () => {
     expect(removePieces(track, new Set(), context)).toBe(track);
     expect(removePieces(track, new Set(["no-such-uid"]), context)).toBe(track);
   });
+
+  it("被固定模块的转角损坏时，按原有入口朝向固定而不是归零", () => {
+    const track = build("corner-90", "straight-full", "straight-full");
+    const pieces = [...track.pieces];
+    pieces[2] = { ...pieces[2]!, turn: Number.NaN };
+    const damaged = { ...track, pieces };
+    const before = buildLayout(damaged).pieces[2]!;
+    expect(before.entry.heading).toBeCloseTo(90, 6);
+
+    const result = removePieces(damaged, new Set([pieces[1]!.uid]), context);
+    const pinned = result.pieces.find((piece) => piece.uid === pieces[2]!.uid)!;
+    expect(pinned.free).toBeDefined();
+    expect(pinned.free!.heading).toBeCloseTo(before.entry.heading, 6);
+  });
 });
 
 describe("rotatePiece", () => {
