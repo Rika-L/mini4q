@@ -745,7 +745,10 @@ export class VehicleSimulation {
       this.corneringGripLimit = 0;
       state.lateralGripLimit = 0;
       state.slipping = false;
-      state.velocity.y -= params.gravity * dt;
+      // 空中步进直接读取原始调参；非有限重力会让整车状态变成 NaN。
+      // 与 stepDynamics 的逐字段回退保持一致，按默认重力处理。
+      const gravity = Number.isFinite(params.gravity) ? params.gravity : DEFAULT_PHYSICS_PARAMS.gravity;
+      state.velocity.y -= gravity * dt;
       // Air drag still acts on the horizontal motion while airborne. Without
       // it a launched car keeps full speed until it lands, which looks like a
       // frictionless projectile rather than a light plastic mini car.
