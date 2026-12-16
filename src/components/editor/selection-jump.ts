@@ -6,6 +6,8 @@ export function parsePieceJumpIndex(draft: string, pieceCount: number): number |
   const trimmed = typeof draft === "string" ? draft.trim() : "";
   if (!trimmed || !/^\d+$/.test(trimmed)) return null;
   if (!Number.isFinite(pieceCount) || pieceCount <= 0) return null;
+  const safePieceCount = Math.floor(pieceCount);
+  if (safePieceCount <= 0) return null;
   const index = Number(trimmed) - 1;
-  return index >= 0 && index < pieceCount ? index : null;
+  return index >= 0 && index < safePieceCount ? index : null;
 }

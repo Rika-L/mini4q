@@ -16,4 +16,9 @@ describe("parsePieceJumpIndex", () => {
   it("空赛道没有可跳转的下标，即使输入 1 也不跳转", () => {
     expect(parsePieceJumpIndex("1", 0)).toBeNull();
   });
+
+  it("小数模块数只按完整模块计算，末位越界编号不跳转", () => {
+    expect(parsePieceJumpIndex("2", 2.7)).toBe(1);
+    expect(parsePieceJumpIndex("3", 2.7)).toBeNull();
+  });
 });
