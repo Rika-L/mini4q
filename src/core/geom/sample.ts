@@ -452,6 +452,9 @@ export function advance(entry: Pose, def: PieceDef, flip: boolean, reverse = fal
 export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidth: number, reverse = false): PieceSamples {
   const sign = flip ? -1 : 1;
   const half = trackWidth / 2;
+  // 导入或恢复的状态可能带非有限入口高度；采样线与出口都按地面高度降级，
+  // 避免 NaN/Infinity 通过 z 传播到整条赛道几何。
+  const entryZ = Number.isFinite(entry.z) ? entry.z : 0;
   const count = sampleCount(def.length);
   const headingRad = degToRad(entry.heading);
   const headingCos = Math.cos(headingRad);
@@ -463,7 +466,7 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
   const point: LocalPoint = { x: 0, y: 0, angle: 0, angleRad: 0 };
   // 反接高度 = heightAt(1-t) - heightAt(1)，后者与 t 无关，循环外算一次即可。
   const height = def.height;
-  const reverseEndHeight = reverse ? heightAt(height, 1, entry.z) : 0;
+  const reverseEndHeight = reverse ? heightAt(height, 1, entryZ) : 0;
   // 反接到地面断崖时高度恒为 0；判据与 t 无关，循环外解析一次。
   const reverseDropToGround = reverse && isGroundDrop(height);
   // 固定横坡与 t 无关，循环外解析一次；只有渐变横坡才逐点插值。
@@ -481,9 +484,10 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const normalRad = p.angleRad + HALF_PI;
     const normalCos = Math.cos(normalRad);
     const normalSin = Math.sin(normalRad);
-    const z = entry.z + (reverse
-      ? (reverseDropToGround ? 0 : heightAt(height, 1 - t, entry.z) - reverseEndHeight)
-      : heightAt(height, t, entry.z));
+    const rawZ = entryZ + (reverse
+      ? (reverseDropToGround ? 0 : heightAt(height, 1 - t, entryZ) - reverseEndHeight)
+      : heightAt(height, t, entryZ));
+    const z = finiteClamp(rawZ);
     const roll = entry.roll + (fixedRoll !== null ? fixedRoll : rollAt(def.roll, t, reverse)) * sign;
     const heading = entry.heading + p.angle * sign;
     centerline[i] = { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };

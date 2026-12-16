@@ -361,6 +361,19 @@ describe("几何采样边界", () => {
     expect(Number.isFinite(result.roll)).toBe(true);
   });
 
+  it("采样高度使用有限入口高度，极端入口不会污染采样线", () => {
+    const def = getPieceDef("bank-30")!;
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const samples = samplePiece(def, { ...originPose(), z: bad }, false, 59);
+      for (const sample of samples.centerline) expect(Number.isFinite(sample.z)).toBe(true);
+      expect(Number.isFinite(samples.exit.z)).toBe(true);
+    }
+    const max = Number.MAX_VALUE;
+    const samples = samplePiece({ ...def, height: { kind: "slope", rise: max } }, { ...originPose(), z: max }, false, 59);
+    for (const sample of samples.centerline) expect(Number.isFinite(sample.z)).toBe(true);
+    expect(Number.isFinite(samples.exit.z)).toBe(true);
+  });
+
   it("彩虹零件弧形半径非法时不生成损坏的车道面", () => {
     const base = getPieceDef("rainbow-changer")!;
     for (const radius of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
