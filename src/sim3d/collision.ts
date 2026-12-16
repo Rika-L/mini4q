@@ -25,6 +25,7 @@ export interface Triangle {
 }
 
 const CELL_SIZE = 0.4;
+const MAX_INDEXED_CELL_SPAN = 64;
 const CORRIDOR_LATERAL_PROBES = [-0.9, -0.45, 0, 0.45, 0.9];
 const normalScratch: Vec3 = { x: 0, y: 0, z: 0 };
 /** corridorNormal 每次探测读到的法线只用于比较，命中后写回该缓冲，避免 20 次探测各分配一次。 */
@@ -100,6 +101,7 @@ function makeTriangle(
 export class CollisionWorld {
   readonly triangles: Triangle[] = [];
   private readonly grid = new Map<number, Map<number, number[]>>();
+  private readonly oversizedTriangles: number[] = [];
   /** near() 的复用缓冲：物理子步每秒调用数百次，调用方只同步遍历一次结果。 */
   private readonly nearScratch: Triangle[] = [];
   private readonly nearSeen = new Set<number>();
@@ -157,6 +159,12 @@ export class CollisionWorld {
     const maxX = Math.floor(triangle.maxX / CELL_SIZE);
     const minZ = Math.floor(triangle.minZ / CELL_SIZE);
     const maxZ = Math.floor(triangle.maxZ / CELL_SIZE);
+    if (!Number.isFinite(minX) || !Number.isFinite(maxX) ||
+        !Number.isFinite(minZ) || !Number.isFinite(maxZ) ||
+        maxX - minX > MAX_INDEXED_CELL_SPAN || maxZ - minZ > MAX_INDEXED_CELL_SPAN) {
+      this.oversizedTriangles.push(index);
+      return;
+    }
     for (let cx = minX; cx <= maxX; cx++) {
       for (let cz = minZ; cz <= maxZ; cz++) {
         let column = this.grid.get(cx);
@@ -181,6 +189,12 @@ export class CollisionWorld {
     const seen = this.nearSeen;
     const triangles = this.triangles;
     seen.clear();
+    const oversizedTriangles = this.oversizedTriangles;
+    for (let index = 0; index < oversizedTriangles.length; index++) {
+      const triangleIndex = oversizedTriangles[index]!;
+      seen.add(triangleIndex);
+      result.push(triangles[triangleIndex]!);
+    }
     const minX = Math.floor((x - radius) / CELL_SIZE);
     const maxX = Math.floor((x + radius) / CELL_SIZE);
     const minZ = Math.floor((z - radius) / CELL_SIZE);
