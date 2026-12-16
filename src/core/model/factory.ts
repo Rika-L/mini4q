@@ -23,7 +23,7 @@ export function createPiece(defId: string, partial: Partial<Piece> = {}): Piece 
       }
     : undefined;
   const uid = typeof template.uid === "string" && template.uid ? template.uid : createId();
-  const turn = typeof template.turn === "number" && Number.isFinite(template.turn) ? Math.trunc(template.turn) : 0;
+  const turn = typeof template.turn === "number" && Number.isFinite(template.turn) ? template.turn : 0;
   const flip = typeof template.flip === "boolean" && !Number.isNaN(template.flip) ? template.flip : false;
   // 模板里的 defId 来自外部复制/草稿数据；非法值会污染目录查询与校验，按调用方传入的 defId 回退。
   const safeDefId = typeof template.defId === "string" && template.defId ? template.defId : defId;

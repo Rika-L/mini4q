@@ -450,6 +450,21 @@ describe("duplicatePieces / pastePieces", () => {
       expect(piece.free).toEqual({ x: bad, y: 10, heading: bad });
     }
   });
+
+  it("复制粘贴保留有限的小数转角，不把旋转后的模块角度截断", () => {
+    const piece = createPiece("straight-full", {
+      turn: 7.5,
+      free: { x: 10, y: 20, heading: 15 },
+    });
+    const track = { ...createTrack(), pieces: [piece] };
+    const duplicate = duplicatePieces(track, new Set([piece.uid]), context)!;
+    const pasted = pastePieces(track, [piece], null, context)!;
+
+    for (const clone of [duplicate.track.pieces[1]!, pasted.pieces[0]!]) {
+      expect(clone.turn).toBe(7.5);
+      expect(clone.free).toEqual({ x: 10, y: 20, heading: 15 });
+    }
+  });
 });
 
 describe("clearTrack", () => {
