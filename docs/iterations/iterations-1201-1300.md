@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1210. 兼容缩略图容忍损坏路径定义：PieceGlyph 兼容画法读 path.kind 前未校验类型，null/原始值/空对象抛 TypeError 中断缩略图渲染；校验 path 为对象否则回退直线，补回归。components 325 项测试及 tsc 通过。
+- [x] S1210. 拒绝负速度采样污染速度曲线：pushSpeedSample 接受负速度，把 -1 写入有界 speedHistory 挤掉真实采样；采样有效性改为有限且非负，负速度仍上报事件但不入曲线，补回归。core 与 state 2443 项测试及 tsc 通过。
+- [x] S1210. 极端深度面排序不再溢出塌陷：sortFaces 累加极大有限投影深度溢出 Infinity 后回退 0，导致远近排序塌陷；逐点钳制后再平均保留相对顺序，补回归。render3d 与 sim3d 518 项测试（5 跳过）及 tsc 通过。
 - [x] S1209. 兼容剖面采样步长限制安全上限：fallbackProfilePoints 接受极端有限 steps 使 new Array(count+1) 抛 RangeError；钳制到 1024 上限，补回归。components 324 项测试及 tsc 通过。
 - [x] S1209. 聚焦模块时安全计算极大坐标相机中心：focusPiece 用 (entry+exit)/2，极大有限坐标相加溢出 Infinity 污染相机；新增 safeMidpoint 先除再加并保留同号极值语义，补回归。core 与 state 2442 项测试及 tsc 通过。
 - [x] S1209. 交互 LOD 快照隔离场景几何数组：createInteractiveLod 缓存简化场景但 ground/supports/roadPrints 仍引用可变源数组，后续变更污染缓存；快照改为复制数组，补回归。render3d 与 sim3d 516 项测试（5 跳过）及 tsc 通过。
