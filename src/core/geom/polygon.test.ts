@@ -43,6 +43,16 @@ describe("点在多边形内", () => {
     expect(pointInPolygon({ x: 15, y: 5 }, closed)).toBe(false);
   });
 
+  it("极大有限坐标的射线交点不会溢出成误判", () => {
+    const max = Number.MAX_VALUE;
+    const triangle: Point[] = [
+      { x: -max, y: -max },
+      { x: -max, y: -2 },
+      { x: -2, y: -max },
+    ];
+    expect(pointInPolygon({ x: -3, y: -3 }, triangle)).toBe(true);
+  });
+
   it("非有限坐标不会误判为落在多边形内", () => {
     for (const point of [
       { x: Number.NaN, y: 5 },

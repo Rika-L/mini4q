@@ -5,6 +5,28 @@ function isValidPoint(value: Point | null | undefined): value is Point {
   return Boolean(value) && Number.isFinite(value!.x) && Number.isFinite(value!.y);
 }
 
+function hasUnsafeIntegerCoordinate(...values: number[]): boolean {
+  return values.some((value) => Number.isInteger(value) && Math.abs(value) > Number.MAX_SAFE_INTEGER);
+}
+
+function rayCrossesNormalized(a: Point, b: Point, p: Point): boolean {
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  const apx = p.x - a.x;
+  const apy = p.y - a.y;
+  const scale = Math.max(Math.abs(abx), Math.abs(aby), Math.abs(apx), Math.abs(apy), 1);
+  const nbx = abx / scale;
+  const nby = aby / scale;
+  const npx = apx / scale;
+  const npy = apy / scale;
+  return nbx * npy - nby * npx > 0;
+}
+
+function rayCrossesUnstable(a: Point, b: Point, p: Point): boolean {
+  if ((a.y > p.y) === (b.y > p.y)) return false;
+  return rayCrossesNormalized(a, b, p);
+}
+
 /**
  * 平面多边形的工具函数。多边形用顶点数组表示，首尾不重复。
  */
@@ -17,11 +39,19 @@ export function pointInPolygon(p: Point, polygon: Point[]): boolean {
   // 多边形容器可能来自缓存或未净化的导入布局；缺失 length 会让循环抛 TypeError。
   if (!Array.isArray(polygon)) return false;
   let inside = false;
+  const useExact = isValidPoint(p) && (hasUnsafeIntegerCoordinate(p.x, p.y)
+    || polygon.some((vertex) => isValidPoint(vertex)
+      && hasUnsafeIntegerCoordinate(vertex.x, vertex.y)));
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i];
     const b = polygon[j];
     if (!isValidPoint(a) || !isValidPoint(b)) return false;
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+    if (useExact) {
+      if (rayCrossesUnstable(a, b, p)) inside = !inside;
+      continue;
+    }
+    if ((a.y > p.y !== b.y > p.y)
+      && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
   }
   return inside;
 }
