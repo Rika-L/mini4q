@@ -9,7 +9,8 @@ const PIECE_CATEGORIES = new Set<PieceDef["category"]>(["straight", "corner", "c
 
 /** 预生成图鉴搜索文本：名称、id、家族、类别与高度特征中文/英文都可匹配。 */
 export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
-  const safeDefs = Array.isArray(defs) ? defs : [];
+  // 目录来自外部/持久化数据；跳过空项与基本类型，避免读取 id/height 中断整个图鉴。
+  const safeDefs = Array.isArray(defs) ? defs.filter((def) => !!def && typeof def === "object") : [];
   const index = pieceSearchIndex(safeDefs);
   // 卡片上的「特征」包含横坡，但通用搜索文本只覆盖高度；把横坡补进索引，
   // 让用户能按界面上实际显示的特征找到零件，同时保留损坏 id 的跳过语义。
