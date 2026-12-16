@@ -52,8 +52,24 @@ export interface WallResolution {
 
 const makeWallResolution = (): WallResolution => ({ contacts: 0, uid: null, normal: null, impulse: 0 });
 
-function toWorld(point: { x: number; y: number; z?: number }): Vec3 {
-  return { x: point.x * UNIT_SCALE, y: (point.z ?? 0) * UNIT_SCALE, z: point.y * UNIT_SCALE };
+function safeProperty(entity: object, property: string): unknown {
+  try {
+    return (entity as Record<string, unknown>)[property];
+  } catch {
+    return undefined;
+  }
+}
+
+function toWorld(point: object): Vec3 | null {
+  const x = safeProperty(point, "x");
+  const y = safeProperty(point, "y");
+  const z = safeProperty(point, "z");
+  if (!Number.isFinite(x) || !Number.isFinite(y) || (z != null && !Number.isFinite(z))) return null;
+  return {
+    x: (x as number) * UNIT_SCALE,
+    y: ((z as number) ?? 0) * UNIT_SCALE,
+    z: (y as number) * UNIT_SCALE,
+  };
 }
 
 function makeTriangle(
@@ -125,27 +141,33 @@ export class CollisionWorld {
       const face = sceneFaces[faceIndex]!;
       if (!face || typeof face !== "object") continue;
       const kind: Triangle["kind"] | null =
-        face.type === "road" ? "road" : face.type === "wall" ? "wall" : null;
+        safeProperty(face, "type") === "road" ? "road" : safeProperty(face, "type") === "wall" ? "wall" : null;
       if (!kind) continue;
-      if (kind === "road" && face.drivable === false) continue;
-      const rawPoints: unknown = face.points;
+      if (kind === "road" && safeProperty(face, "drivable") === false) continue;
+      const rawPoints: unknown = safeProperty(face, "points");
       if (!Array.isArray(rawPoints)) continue;
       const sourcePoints = rawPoints;
       const points = new Array<Vec3>(sourcePoints.length);
       let hasFinitePoints = true;
       for (let pointIndex = 0; pointIndex < sourcePoints.length; pointIndex++) {
         const source = sourcePoints[pointIndex]!;
-        if (!source || typeof source !== "object" ||
-            !Number.isFinite(source.x) || !Number.isFinite(source.y) || !Number.isFinite(source.z)) {
+        if (!source || typeof source !== "object") {
           hasFinitePoints = false;
           break;
         }
-        points[pointIndex] = toWorld(source);
+        const world = toWorld(source);
+        if (!world) {
+          hasFinitePoints = false;
+          break;
+        }
+        points[pointIndex] = world;
       }
       if (!hasFinitePoints || points.length < 3) continue;
-      const uid = typeof face.moduleId === "string" ? face.moduleId : "";
-      const laneIndex = typeof face.laneIndex === "number" ? face.laneIndex : null;
-      const crossable = kind === "wall" && face.crossable === true;
+      const moduleId = safeProperty(face, "moduleId");
+      const rawLaneIndex = safeProperty(face, "laneIndex");
+      const uid = typeof moduleId === "string" ? moduleId : "";
+      const laneIndex = typeof rawLaneIndex === "number" ? rawLaneIndex : null;
+      const crossable = kind === "wall" && safeProperty(face, "crossable") === true;
       for (let index = 1; index < points.length - 1; index++) {
         const triangle = makeTriangle(points[0]!, points[index]!, points[index + 1]!, uid, kind, laneIndex, crossable);
         if (triangle) this.addTriangle(triangle);
