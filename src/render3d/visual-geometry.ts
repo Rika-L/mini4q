@@ -79,12 +79,16 @@ function finiteCoordinate(value: unknown): number {
   }
 }
 
-function safeColorValue(entity: object): unknown {
+function safeProperty(entity: object, property: string): unknown {
   try {
-    return (entity as Record<string, unknown>)["color"];
+    return (entity as Record<string, unknown>)[property];
   } catch {
     return undefined;
   }
+}
+
+function safeColorValue(entity: object): unknown {
+  return safeProperty(entity, "color");
 }
 
 /** Scale a finite coordinate without turning an extreme finite input into Infinity. */
@@ -126,9 +130,10 @@ function faceTypeOrder(type: string): number {
 
 function toWorld(point: KLPoint | undefined): Vec3 | null {
   if (!point) return null;
-  const x = finiteCoordinate(point.x);
-  const y = finiteCoordinate(point.y);
-  const z = point.z == null ? 0 : finiteCoordinate(point.z);
+  const x = finiteCoordinate(safeProperty(point, "x"));
+  const y = finiteCoordinate(safeProperty(point, "y"));
+  const rawZ = safeProperty(point, "z");
+  const z = rawZ == null ? 0 : finiteCoordinate(rawZ);
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
   const worldX = scaledCoordinate(x);
   const worldY = scaledCoordinate(z);
@@ -139,9 +144,10 @@ function toWorld(point: KLPoint | undefined): Vec3 | null {
 
 function writeWorld(point: KLPoint | undefined, out: Vec3): boolean {
   if (!point) return false;
-  const x = finiteCoordinate(point.x);
-  const y = finiteCoordinate(point.y);
-  const z = point.z == null ? 0 : finiteCoordinate(point.z);
+  const x = finiteCoordinate(safeProperty(point, "x"));
+  const y = finiteCoordinate(safeProperty(point, "y"));
+  const rawZ = safeProperty(point, "z");
+  const z = rawZ == null ? 0 : finiteCoordinate(rawZ);
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
   const worldX = scaledCoordinate(x);
   const worldY = scaledCoordinate(z);
@@ -392,9 +398,10 @@ class VisualMeshBuilder {
       // 面的点可能来自导入/损坏数据，缺失的点对象会让整个场景构建抛错；
       // 与紧随其后的有限坐标守卫一致，跳过该点而不中断其它几何。
       if (!point) continue;
-      const x = finiteCoordinate(point.x);
-      const y = finiteCoordinate(point.y);
-      const z = point.z == null ? 0 : finiteCoordinate(point.z);
+      const x = finiteCoordinate(safeProperty(point, "x"));
+      const y = finiteCoordinate(safeProperty(point, "y"));
+      const rawZ = safeProperty(point, "z");
+      const z = rawZ == null ? 0 : finiteCoordinate(rawZ);
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
       const wx = scaledCoordinate(x);
       const wy = scaledCoordinate(z);
@@ -596,17 +603,18 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   for (let faceIndex = 0; faceIndex < sceneFaces.length; faceIndex++) {
     const face = sceneFaces[faceIndex]!;
     if (!face || typeof face !== "object") continue;
-    const points = face.points;
+    const points = safeProperty(face, "points");
     if (!Array.isArray(points) || points.length < 3) continue;
     const { rgb, alpha } = parseColor(safeColorValue(face) as string | undefined, "#d7d9d7");
-    if (face.type === "drop-face") {
+    const faceType = safeProperty(face, "type");
+    if (faceType === "drop-face") {
       dropFaceBuilderFor(alpha).addKlPolygon(points, rgb);
     } else {
-      const paintLayer = Number(face.paintLayer);
+      const paintLayer = Number(safeProperty(face, "paintLayer"));
       const safePaintLayer = Number.isFinite(paintLayer)
         ? Math.max(-MAX_LAYER_STEP, Math.min(MAX_LAYER_STEP, paintLayer))
         : 0;
-      faceBuilderFor(safePaintLayer, String(face.type ?? "road")).addKlPolygon(points, rgb);
+      faceBuilderFor(safePaintLayer, String(faceType ?? "road")).addKlPolygon(points, rgb);
     }
   }
 
@@ -615,11 +623,12 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
     const line = sceneLines[lineIndex]!;
     if (!line || typeof line !== "object") continue;
     const { rgb } = parseColor(safeColorValue(line) as string | undefined, "#ffffff");
-    const rawLayer = Number(line.paintLayer);
+    const rawLayer = Number(safeProperty(line, "paintLayer"));
     const railBuilder = railBuilderFor(Number.isFinite(rawLayer)
       ? Math.max(-MAX_LAYER_STEP, Math.min(MAX_LAYER_STEP, rawLayer))
       : 0);
-    const points = Array.isArray(line.points) ? line.points : [];
+    const rawPoints = safeProperty(line, "points");
+    const points = Array.isArray(rawPoints) ? rawPoints : [];
     const from = lineFromScratch;
     const to = lineToScratch;
     for (let index = 1; index < points.length; index++) {
@@ -634,7 +643,8 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
   for (let supportIndex = 0; supportIndex < sceneSupports.length; supportIndex++) {
     const support = sceneSupports[supportIndex]!;
     if (!support || typeof support !== "object") continue;
-    if (writeWorld(support.from, supportFromScratch) && writeWorld(support.to, supportToScratch)) {
+    if (writeWorld(safeProperty(support, "from") as KLPoint | undefined, supportFromScratch) &&
+        writeWorld(safeProperty(support, "to") as KLPoint | undefined, supportToScratch)) {
       addSupport(supports, supportFromScratch, supportToScratch, supportColor);
     }
   }
@@ -685,11 +695,7 @@ const HIGHLIGHT_OPACITY = 0.6;
 const HIGHLIGHT_RENDER_ORDER = 30;
 
 function safeUid(entity: object, property: "moduleId" | "fromModuleId"): unknown {
-  try {
-    return (entity as Record<string, unknown>)[property];
-  } catch {
-    return undefined;
-  }
+  return safeProperty(entity, property);
 }
 
 function matchesUid(entity: { moduleId?: string }, selected: ReadonlySet<string>): boolean {
@@ -746,7 +752,8 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
     const face = highlightFaces[faceIndex]!;
     if (!face || typeof face !== "object") continue;
     if (!matchesUid(face, selected)) continue;
-    builder.addKlPolygon(Array.isArray(face.points) ? face.points : [], rgb);
+    const rawPoints = safeProperty(face, "points");
+    builder.addKlPolygon(Array.isArray(rawPoints) ? rawPoints : [], rgb);
   }
 
   const highlightLines = Array.isArray(scene.lines) ? scene.lines : [];
@@ -754,7 +761,8 @@ export function buildVisualHighlight(scene: KLVisualScene, uids: readonly string
     const line = highlightLines[lineIndex]!;
     if (!line || typeof line !== "object") continue;
     if (!matchesUid(line, selected)) continue;
-    const points = Array.isArray(line.points) ? line.points : [];
+    const rawPoints = safeProperty(line, "points");
+    const points = Array.isArray(rawPoints) ? rawPoints : [];
     const from = lineFromScratch;
     const to = lineToScratch;
     for (let index = 1; index < points.length; index++) {
