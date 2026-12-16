@@ -78,7 +78,7 @@ export const SPEED_HISTORY_LIMIT = 120;
 export const EVENT_LIMIT = 100;
 
 /** 事件列表滚动裁剪：addEvents 与速度采样携带事件时共用，保证上限逻辑一致。 */
-function appendEvents(current: VehicleEvent[], incoming: VehicleEvent[]): VehicleEvent[] {
+export function appendTrackedEvents(current: VehicleEvent[], incoming: VehicleEvent[]): VehicleEvent[] {
   const kept = Math.max(0, EVENT_LIMIT - incoming.length);
   const next = kept > 0 ? current.slice(-kept) : [];
   for (let index = Math.max(0, incoming.length - EVENT_LIMIT); index < incoming.length; index++) next.push(incoming[index]!);
@@ -168,7 +168,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     const current = Array.isArray(state.events) ? state.events : [];
     const incoming = trackedVehicleEvents(events);
     if (incoming.length === 0) return state;
-    return { events: appendEvents(current, incoming), eventCounts: addEventCounts(state.eventCounts, incoming) };
+    return { events: appendTrackedEvents(current, incoming), eventCounts: addEventCounts(state.eventCounts, incoming) };
   }),
   pushSpeedSample: (kmh, newEvents) => set((state) => {
     // 事件批次可能来自外部上报或持久化数据；非数组统一按无事件处理，
@@ -209,7 +209,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     if (hasEvents) {
       const incoming = trackedVehicleEvents(incomingEvents!);
       if (incoming.length > 0) {
-        events = appendEvents(baseEvents, incoming);
+        events = appendTrackedEvents(baseEvents, incoming);
         if (!markersChanged) markers = markers.slice();
         // 同一节流窗口的事件都归到刚写入（或最后一个）采样点，与曲线位置一一对应
         const sampleIndex = history.length - 1;
