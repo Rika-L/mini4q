@@ -123,6 +123,23 @@ describe("连续多选", () => {
     expect(store.selectedIndices()).toEqual([0, 1, 2, 3]);
   });
 
+  it("拖拽按下时非法选区端点与 selectedIndices 一致钳制，不遗漏合法模块", () => {
+    const store = useEditorStore.getState();
+    useEditorStore.setState({
+      selection: {
+        anchor: Number.NEGATIVE_INFINITY,
+        head: Number.POSITIVE_INFINITY,
+        extra: [],
+      },
+    });
+    expect(store.selectedIndices()).toEqual([0, 1, 2, 3]);
+
+    const uids = store.track.pieces.map((piece) => piece.uid);
+    expect(() => store.beginDrag(uids[1]!, { x: 0, y: 0 })).not.toThrow();
+    expect(useEditorStore.getState().drag?.groupOrigins?.size).toBe(4);
+    store.endDrag();
+  });
+
   it("选中同型号可跨区间选择所有相同 defId 的模块", () => {
     const store = useEditorStore.getState();
     const uids = store.track.pieces.map((p) => p.uid);

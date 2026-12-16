@@ -1407,13 +1407,18 @@ function selectedIndicesOf(track: Track, selection: Selection | null, uid: strin
   const index = trackPieceIndex(track).get(uid) ?? -1;
   if (index < 0) return [];
   if (!selection) return [index];
-  const from = Math.min(selection.anchor, selection.head);
-  const to = Math.max(selection.anchor, selection.head);
+  // 持久化状态里的选区端点可能是 NaN/Infinity/小数；直接放到整数循环里会下溢到
+  // -Infinity 后无限递增，或跳过所有下标。与 selectedIndices 的钳制口径保持一致。
+  const last = track.pieces.length - 1;
+  const clamp = (value: number): number => Number.isFinite(value)
+    ? Math.max(0, Math.min(last, Math.round(value)))
+    : value === Number.POSITIVE_INFINITY ? last : 0;
+  const from = clamp(selection.anchor);
+  const to = clamp(selection.head);
   const inRange = index >= from && index <= to;
   const rawExtra = Array.isArray(selection.extra) ? selection.extra : [];
   const inExtra = rawExtra.includes(index);
   if (!inRange && !inExtra) return [index];
-  const last = track.pieces.length - 1;
   const seen = new Set<number>();
   const indices: number[] = [];
   for (let i = from; i <= to; i++) {
