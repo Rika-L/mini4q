@@ -71,6 +71,23 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().selection).toBe(before);
   });
 
+  it("框选归一化极大有限负宽高时不会溢出并误选整条赛道", () => {
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("start"), createPiece("straight-full", { free: { x: 2000, y: 1500, heading: 0 } })],
+    };
+    useEditorStore.getState().setTrack(track);
+    useEditorStore.setState({ selection: null, selectedUid: null });
+    useEditorStore.getState().selectBox({
+      x: Number.MAX_VALUE,
+      y: Number.MAX_VALUE,
+      w: -Number.MAX_VALUE,
+      h: -Number.MAX_VALUE,
+    });
+    expect(useEditorStore.getState().selection).toBeNull();
+    expect(useEditorStore.getState().selectedUid).toBeNull();
+  });
+
   it("框选收到缺失的矩形容器时不抛异常，不误清空选区", () => {
     reset();
     useEditorStore.getState().selectAll();

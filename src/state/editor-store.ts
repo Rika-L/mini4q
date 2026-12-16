@@ -746,9 +746,12 @@ export const useEditorStore = create<EditorState>()(
         // 拖拽框可以从右下往左上拉，宽高为负；先归一化成最小/最大坐标，
         // 否则负尺寸的区域永远命中不到模块，框选看似失效。
         const minX = rect.w < 0 ? rect.x + rect.w : rect.x;
-        const maxX = rect.w < 0 ? rect.x : rect.x + rect.w;
         const minY = rect.h < 0 ? rect.y + rect.h : rect.y;
-        const maxY = rect.h < 0 ? rect.y : rect.y + rect.h;
+        const positiveX = rect.w < 0 ? rect.x : rect.x + rect.w;
+        const positiveY = rect.h < 0 ? rect.y : rect.y + rect.h;
+        const maxX = rect.w < 0 ? positiveX + -rect.w : positiveX;
+        const maxY = rect.h < 0 ? positiveY + -rect.h : positiveY;
+        if (!Number.isFinite(minX) || !Number.isFinite(maxX) || !Number.isFinite(minY) || !Number.isFinite(maxY)) return;
         const { track } = get();
         const layout = buildLayout(track);
         // layout.pieces 按下标升序构建，filter 保序，命中下标天然有序，无需再排序。
