@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1221. 图鉴播报钳制结果计数：galleryResultAnnouncement 允许显示数大于总数，异常/小数字节流播报出 99+/10 等虚假结果；计数统一钳到 [0,total] 且取整，补回归。components 336 项测试及 tsc 通过。
+- [x] S1221. 采样容忍损坏入口角度：samplePiece 直用入口 heading/roll 参与加法，非有限值传播为 NaN/Infinity 污染采样线与出口角；损坏角度降级为 0，采样结果用 finiteClamp 钳制，补回归。core 与 state 2454 项测试及 tsc 通过。
+- [x] S1221. 走廊构建容忍损坏面属性读取：CorridorGuide.buildNodes 直读面 type/points/drivable/laneIndex/moduleId，损坏 getter 抛错中断整个走廊构建；安全读取属性，异常按缺失跳过坏面，补回归。render3d 与 sim3d 542 项测试（5 跳过）及 tsc 通过。
 - [x] S1220. 状态栏统计钳制负值：状态栏格式化只钳制非有限值与正上限，损坏负统计值原样显示负长度/尺寸；有限值统一钳到 [0,1e15]，补回归。components 335 项测试及 tsc 通过。
 - [x] S1220. 向量旋转钳制极端坐标：rotate 仅校验输入有限，极大有限坐标旋转乘法/加法仍溢出 Infinity；归一化坐标下计算旋转、乘回原尺度时钳有限值，补回归。core 与 state 2453 项测试及 tsc 通过。
 - [x] S1220. 参数补丁容忍损坏对象读取：setParams 用对象展开复制补丁，恶意 Proxy 在 ownKeys/get 抛错致崩溃或污染参数；安全读字段并验证键枚举，只复制已知有限物理参数，损坏补丁整体忽略，补回归。render3d 与 sim3d 537 项测试（5 跳过）及 tsc 通过。
