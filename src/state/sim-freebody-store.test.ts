@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { addEventCounts, emptyEventCounts, EVENT_LIMIT, SPEED_HISTORY_LIMIT, useFreeBodySimStore } from "./sim-freebody-store";
+import { addEventCounts, emptyEventCounts, EVENT_LIMIT, SPEED_HISTORY_LIMIT, trackedVehicleEvents, useFreeBodySimStore } from "./sim-freebody-store";
 import { DEFAULT_PHYSICS_PARAMS, PHYSICS_PARAM_LIMITS, PHYSICS_PARAM_UI_RANGES } from "@/sim3d/freebody-types";
 
 describe("free body sim store", () => {
+  it("trackedVehicleEvents keeps only valid registered events and preserves order", () => {
+    const wall = { type: "wall", t: 1 } as never;
+    const landing = { type: "landing", t: 2 } as never;
+    const events = [null as never, wall, undefined as never, { type: "unknown", t: 3 } as never, "wall" as never, landing];
+    expect(trackedVehicleEvents(events)).toEqual([wall, landing]);
+  });
+
   it("事件计数每次返回新对象并忽略未跟踪的事件类型", () => {
     const first = emptyEventCounts();
     const second = emptyEventCounts();

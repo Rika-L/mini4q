@@ -86,7 +86,7 @@ function appendEvents(current: VehicleEvent[], incoming: VehicleEvent[]): Vehicl
 }
 
 /** 事件日志只保留已登记类型；未登记或被损坏的批次项不能挤掉真实事件。 */
-function trackedEvents(events: VehicleEvent[]): VehicleEvent[] {
+export function trackedVehicleEvents(events: VehicleEvent[]): VehicleEvent[] {
   return events.filter((event) => Boolean(event) && typeof event === "object"
     && TRACKED_EVENT_TYPES.includes(event.type));
 }
@@ -166,7 +166,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
     if (!Array.isArray(events) || !events.length) return state;
     // 统计数组可能来自恢复的状态；损坏容器会让 slice/length 抛错中断事件上报。
     const current = Array.isArray(state.events) ? state.events : [];
-    const incoming = trackedEvents(events);
+    const incoming = trackedVehicleEvents(events);
     if (incoming.length === 0) return state;
     return { events: appendEvents(current, incoming), eventCounts: addEventCounts(state.eventCounts, incoming) };
   }),
@@ -207,7 +207,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       }
     }
     if (hasEvents) {
-      const incoming = trackedEvents(incomingEvents!);
+      const incoming = trackedVehicleEvents(incomingEvents!);
       if (incoming.length > 0) {
         events = appendEvents(baseEvents, incoming);
         if (!markersChanged) markers = markers.slice();
@@ -231,7 +231,7 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
       speedMarkers: markersChanged ? markers : baseMarkers,
       peakSpeed,
       events,
-      eventCounts: hasEvents ? addEventCounts(state.eventCounts, trackedEvents(incomingEvents!)) : state.eventCounts,
+      eventCounts: hasEvents ? addEventCounts(state.eventCounts, trackedVehicleEvents(incomingEvents!)) : state.eventCounts,
     };
   }),
 }));
