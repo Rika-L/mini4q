@@ -350,6 +350,17 @@ describe("几何采样边界", () => {
     expect(result.heading).toBe(0);
   });
 
+  it("advance 极大有限入口坐标不产生非有限出口位姿", () => {
+    const max = Number.MAX_VALUE;
+    const def = { ...getPieceDef("straight-100")!, path: { kind: "line" as const, length: max } };
+    const result = advance({ x: max, y: 0, heading: 0, z: 0, roll: 0 }, def, false);
+    expect(Number.isFinite(result.x)).toBe(true);
+    expect(Number.isFinite(result.y)).toBe(true);
+    expect(Number.isFinite(result.heading)).toBe(true);
+    expect(Number.isFinite(result.z)).toBe(true);
+    expect(Number.isFinite(result.roll)).toBe(true);
+  });
+
   it("彩虹零件弧形半径非法时不生成损坏的车道面", () => {
     const base = getPieceDef("rainbow-changer")!;
     for (const radius of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {

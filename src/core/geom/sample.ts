@@ -420,6 +420,15 @@ export function sampleCount(length: number): number {
 /** 把模块的局部路径推进到底，返回出口位姿 */
 // writePathPoint 同步写入、无重入；advance 每帧调用，复用同一个终点对象省去逐次分配。
 const advanceEnd: LocalPoint = { x: 0, y: 0, angle: 0, angleRad: 0 };
+
+/** 出口位姿分量求和溢出时钳到有限极值，避免 Infinity/NaN 污染后续几何。 */
+function finiteClamp(value: number): number {
+  if (Number.isFinite(value)) return value;
+  if (value === Number.POSITIVE_INFINITY) return Number.MAX_VALUE;
+  if (value === Number.NEGATIVE_INFINITY) return -Number.MAX_VALUE;
+  return 0;
+}
+
 export function advance(entry: Pose, def: PieceDef, flip: boolean, reverse = false): Pose {
   writePathPoint(def.path, 1, advanceEnd);
   const end = advanceEnd;
@@ -431,11 +440,11 @@ export function advance(entry: Pose, def: PieceDef, flip: boolean, reverse = fal
   const dx = end.x * cosine - localY * sine;
   const dy = end.x * sine + localY * cosine;
   return {
-    x: entry.x + dx,
-    y: entry.y + dy,
-    heading: entry.heading + pathTurn(def.path) * sign,
-    z: entry.z + heightDelta(def.height, entry.z, reverse),
-    roll: entry.roll + rollDelta(def.roll, reverse) * sign,
+    x: finiteClamp(entry.x + dx),
+    y: finiteClamp(entry.y + dy),
+    heading: finiteClamp(entry.heading + pathTurn(def.path) * sign),
+    z: finiteClamp(entry.z + heightDelta(def.height, entry.z, reverse)),
+    roll: finiteClamp(entry.roll + rollDelta(def.roll, reverse) * sign),
   };
 }
 
