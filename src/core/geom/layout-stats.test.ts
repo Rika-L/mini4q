@@ -20,6 +20,15 @@ describe("布局统计非法长度", () => {
     expect(Number.isFinite(layout.stats.centerlineLength)).toBe(true);
   });
 
+  it("极大有限长度累加后统计仍为有限值", () => {
+    const track = { ...createTrack(), pieces: [createPiece("start"), createPiece("start-120")] };
+    const huge = Number.MAX_VALUE / 2;
+    const hugeDef = { ...getPieceDef("start")!, lapLength: huge, length: huge };
+    const layout = buildLayout(track, (id) => (id === "start" ? hugeDef : getPieceDef(id)));
+    expect(Number.isFinite(layout.stats.totalLength)).toBe(true);
+    expect(Number.isFinite(layout.stats.centerlineLength)).toBe(true);
+  });
+
   it("正常目录长度照常累计", () => {
     const track = { ...createTrack(), pieces: [createPiece("start")] };
     const layout = buildLayout(track);
