@@ -1,5 +1,5 @@
 import type { SavedTrackMeta } from "@/storage/repository";
-import { localDateTimeParts, pad2 } from "@/lib/file-name";
+import { formatDateTime, localDateTimeParts, pad2 } from "@/lib/file-name";
 
 /** 搜索文本包含名称与本地化的更新时间，便于按日期找旧赛道。 */
 function searchText(item: SavedTrackMeta): string {
@@ -18,7 +18,10 @@ function searchText(item: SavedTrackMeta): string {
   const slashDate = localDate.replaceAll("-", "/");
   const shortDate = `${pad2(parts.month)}/${pad2(parts.day)}`;
   const time = `${pad2(parts.hours)}:${pad2(parts.minutes)}`;
-  return `${name} ${localDate} ${slashDate} ${shortDate} ${time} ${updatedAt}`.toLocaleLowerCase();
+  // 列表显示的是 formatDateTime（如 01-04 00:30）；把完整显示串一并纳入索引，
+  // 让用户可以直接搜索列表中肉眼看到的时间，而不必猜内部使用的分隔符。
+  const displayDateTime = formatDateTime(updatedAt);
+  return `${name} ${localDate} ${slashDate} ${shortDate} ${displayDateTime} ${time} ${updatedAt}`.toLocaleLowerCase();
 }
 
 /** 按名称或保存日期筛选已保存赛道；空查询返回全部，大小写/空格不敏感。 */

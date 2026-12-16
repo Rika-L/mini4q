@@ -349,6 +349,32 @@ describe("框选", () => {
     expect(useEditorStore.getState().selectedIndices()).toEqual([]);
   });
 
+  it("框选只命中自由摆放的模块时不连带选中中间的模块", () => {
+    const store = useEditorStore.getState();
+    const base = createTrack({ startDefId: "start", name: "自由摆放" });
+    useEditorStore.getState().setTrack({
+      ...base,
+      pieces: [
+        createPiece("start"),
+        createPiece("straight-full", { free: { x: 3000, y: 3000, heading: 0 } }),
+        createPiece("straight-full", { free: { x: 200, y: 0, heading: 0 } }),
+      ],
+    });
+    const layout = buildLayout(useEditorStore.getState().track).pieces;
+    const firstBounds = layout[0]!.bounds;
+    const lastBounds = layout[2]!.bounds;
+    const firstRect = {
+      x: Math.min(firstBounds.minX, lastBounds.minX),
+      y: Math.min(firstBounds.minY, lastBounds.minY),
+      w: Math.max(firstBounds.maxX, lastBounds.maxX) - Math.min(firstBounds.minX, lastBounds.minX),
+      h: Math.max(firstBounds.maxY, lastBounds.maxY) - Math.min(firstBounds.minY, lastBounds.minY),
+    };
+
+    store.selectBox(firstRect);
+
+    expect(useEditorStore.getState().selectedIndices()).toEqual([0, 2]);
+  });
+
   it("Shift 框选加入选区，Alt 框选移出选区", () => {
     const store = useEditorStore.getState();
     store.selectBox({ x: -20, y: -30, w: 120, h: 60 });
@@ -442,6 +468,30 @@ describe("多选批量镜像与反接", () => {
     expect(after[2]).toBe(!before[2]);
     expect(after[0]).toBe(before[0]);
     expect(after[3]).toBe(before[3]);
+  });
+
+  it("多选镜像按解析后的镜像翻转自动转向弯道", () => {
+    const base = createTrack();
+    useEditorStore.getState().setTrack({
+      ...base,
+      pieces: [
+        createPiece("straight-full", { free: { x: 300, y: -100, heading: 0 } }),
+        createPiece("start", { free: { x: 100, y: 0, heading: 0 } }),
+        createPiece("corner-90", { free: { x: 100, y: 0, heading: 0 }, autoTurn: true }),
+      ],
+    });
+    const track = useEditorStore.getState().track;
+    const resolvedFlip = buildLayout(track).pieces[2]!.flip;
+    expect(resolvedFlip).toBe(true);
+    expect(track.pieces[2]!.flip).toBe(false);
+
+    useEditorStore.getState().select(track.pieces[1]!.uid);
+    useEditorStore.getState().selectRange(track.pieces[2]!.uid);
+    useEditorStore.getState().toggleFlipSelected();
+
+    const after = useEditorStore.getState().track.pieces[2]!;
+    expect(after.flip).toBe(!resolvedFlip);
+    expect(buildLayout(useEditorStore.getState().track).pieces[2]!.flip).toBe(false);
   });
 
   it("多选时反接作用于整个选区中的坡道", () => {

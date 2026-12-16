@@ -36,6 +36,12 @@ describe("shouldDownloadAfterShareError", () => {
     expect(shouldDownloadAfterShareError(new DOMException("cancelled", "AbortError"))).toBe(false);
   });
 
+  it("WebView 跨平台抛出的 AbortError 即使不是 DOMException 实例也不重复下载", () => {
+    const plain = { name: "AbortError", message: "用户取消分享" };
+    expect(shouldDownloadAfterShareError(plain)).toBe(false);
+    expect(shouldDownloadAfterShareError({ name: "AbortError" })).toBe(false);
+  });
+
   it("其它分享失败仍需下载兜底", () => {
     expect(shouldDownloadAfterShareError(new Error("share failed"))).toBe(true);
     expect(shouldDownloadAfterShareError(new DOMException("invalid", "NotAllowedError"))).toBe(true);

@@ -343,6 +343,12 @@ class VisualMeshBuilder {
       if (wz > maxZ) maxZ = wz;
       written++;
     }
+    if (written < 3) {
+      // 少于三个有效顶点不会生成三角面；回滚写入，避免空面污染包围盒。
+      positions.length = base * 3;
+      colors.length = base * 3;
+      return;
+    }
     this.bounds.minX = minX;
     this.bounds.maxX = maxX;
     this.bounds.minY = minY;

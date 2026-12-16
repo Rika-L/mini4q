@@ -26,7 +26,7 @@ import { isTurningPath, TURN_STEP } from "@/core/model/types";
 import { pairingHint } from "@/lib/piece-format";
 import { GRID_STEPS, TURN_MODES, TURN_MODE_LABELS, turnModeOf, useCanRedo, useCanUndo, useEditorStore, type TurnMode } from "@/state/editor-store";
 import { useSelectedDef } from "./piece-library";
-import { formatClosureHeightDiff, formatClosureOffset } from "./closure-display";
+import { formatClosureHeightDiff, formatClosureOffset, shouldShowClosureGap } from "./closure-display";
 
 export interface EditorToolbarProps {
   onRequestClearTrack?: () => void;
@@ -81,7 +81,7 @@ export function EditorToolbar({ onRequestClearTrack }: EditorToolbarProps = {}) 
   const closureGap = formatClosureOffset(closure.offset);
   const closureHeight = formatClosureHeightDiff(closure.heightDiff);
   // 闭合以拓扑成环为准（与底部状态栏一致）；首尾距离仅对单链赛道有意义。
-  const hasClosureGap = !closure.closed && (closureGap > 10 || Math.abs(closureHeight) > 2);
+  const hasClosureGap = shouldShowClosureGap(closure.closed, closure.offset, closure.heightDiff);
 
   const isCorner = selectedDef ? isTurningPath(selectedDef.path) : false;
   const canReverse = selectedDef?.height.kind === "profile" || selectedDef?.height.kind === "slope";

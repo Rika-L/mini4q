@@ -756,8 +756,8 @@ export const useEditorStore = create<EditorState>()(
             set({ selection: null, selectedUid: null });
             return;
           }
-          const head = hitIndices[hitIndices.length - 1]!;
-          set({ selection: { anchor: hitIndices[0]!, head }, selectedUid: track.pieces[head]!.uid });
+          const selection = selectionFromIndices(hitIndices);
+          set({ selection, selectedUid: track.pieces[selection.head]!.uid });
           return;
         }
         if (hitIndices.length === 0) return;
@@ -1002,6 +1002,9 @@ export const useEditorStore = create<EditorState>()(
         const clipboard = get().clipboard;
         if (clipboard.length === 0) return;
         const { track, selectedUid } = get();
+        // selectedUid 可能指向已删除模块；此时按无锚点追加到末尾，
+        // 否则 pastePieces 找不到锚点会返回 null，让本次粘贴静默失败。
+        const afterUid = selectedUid && trackPieceIndex(track).has(selectedUid) ? selectedUid : null;
         // 每次粘贴都整体错开一个模块宽度：第一次也不与源模块重叠，后续逐次累加
         const pastedCount = get().clipboardPastes;
         const offset = (pastedCount + 1) * 20;
@@ -1009,7 +1012,7 @@ export const useEditorStore = create<EditorState>()(
           ...piece,
           free: piece.free ? { ...piece.free, x: piece.free.x + offset, y: piece.free.y - offset } : undefined,
         }));
-        const result = pastePieces(track, shifted, selectedUid);
+        const result = pastePieces(track, shifted, afterUid);
         if (!result) return;
         const resultIndices = trackPieceIndex(result.track);
         const first = resultIndices.get(result.pieces[0]!.uid) ?? -1;
@@ -1255,9 +1258,10 @@ export const useEditorStore = create<EditorState>()(
         const indices = get().selectedIndices();
         if (indices.length > 1) {
           const { track } = get();
+          const layout = buildLayout(track);
           const patches: Array<[string, PiecePatch]> = indices.map((index) => [
             track.pieces[index]!.uid,
-            { flip: !track.pieces[index]!.flip, autoTurn: false },
+            { flip: !(layout.pieces[index]?.flip ?? track.pieces[index]!.flip), autoTurn: false },
           ]);
           const next = updatePieces(track, patches);
           set({ track: next });
@@ -1428,8 +1432,11 @@ function dropMissingSelection() {
     if (last < 0 || (selectedUid && !exists(selectedUid) && selection.anchor === selection.head)) {
       useEditorStore.setState({ selection: null, selectedUid: null });
     } else {
-      const anchor = Math.min(selection.anchor, last);
-      const head = Math.min(selection.head, last);
+      const clamp = (value: number): number => Number.isFinite(value)
+        ? Math.max(0, Math.min(last, Math.round(value)))
+        : 0;
+      const anchor = clamp(selection.anchor);
+      const head = clamp(selection.head);
       const rawExtra = Array.isArray(selection.extra) ? selection.extra : [];
       useEditorStore.setState({
         selection: { anchor, head, extra: rawExtra.filter((index) => index >= 0 && index <= last) },

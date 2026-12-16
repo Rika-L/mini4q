@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getCatalog } from "@/core/catalog";
-import { heightLabel } from "@/lib/piece-format";
+import { heightLabel, rollLabel } from "@/lib/piece-format";
 import { groupPiecesByCategory, pieceSearchIndex } from "./piece-library-filter";
 
 const defs = getCatalog(5);
@@ -30,6 +30,17 @@ describe("piece library filter", () => {
     if (!featured) return;
     const found = groupPiecesByCategory(defs, heightLabel(featured), index).flatMap((group) => group.pieces);
     expect(found.map((def) => def.id)).toContain(featured.id);
+  });
+
+  it("支持按提示文案里的横坡特征搜索", () => {
+    const banked = defs.find((def) => def.roll !== undefined);
+    expect(banked).toBeDefined();
+    if (!banked) return;
+    const label = rollLabel(banked);
+    expect(label).toBeTruthy();
+    if (!label) return;
+    const found = groupPiecesByCategory(defs, label, index).flatMap((group) => group.pieces);
+    expect(found.map((def) => def.id)).toContain(banked.id);
   });
 
   it("损坏的搜索索引被忽略，不中断整个零件库", () => {

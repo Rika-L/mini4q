@@ -35,6 +35,11 @@ describe("filterSavedTracks", () => {
     expect(filterSavedTracks([localTrack], "01/04").map((item) => item.id)).toEqual(["4"]);
   });
 
+  it("列表上显示的完整本地时间可以直接作为搜索词", () => {
+    const localTrack: SavedTrackMeta = { id: "4", name: "本地日期", updatedAt: "2026-01-04T00:30:00" };
+    expect(filterSavedTracks([localTrack], "01-04 00:30").map((item) => item.id)).toEqual(["4"]);
+  });
+
   it("损坏记录的非字符串名称与时间戳不会让搜索抛错", () => {
     const damaged = [
       { id: "null-name", name: null, updatedAt: "2026-01-05T00:30:00" },

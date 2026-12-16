@@ -188,6 +188,14 @@ describe("useEditorShortcuts 模态判定", () => {
     expect(removeSelectedMock).not.toHaveBeenCalled();
   });
 
+  it("Shift+方括号按真实浏览器键值旋转整条赛道", () => {
+    press({ key: "{", shiftKey: true });
+    press({ key: "}", shiftKey: true });
+
+    expect(rotateTrackMock.mock.calls).toEqual([[90], [-90]]);
+    expect(selectRelativeMock).not.toHaveBeenCalled();
+  });
+
   it("没有模态时 Q 仍然旋转选中模块", () => {
     const event = pressQ();
 

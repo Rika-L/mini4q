@@ -136,9 +136,10 @@ export function useEditorShortcuts({ onSave, onToggleHelp, onCommandPalette, onC
         store.setColorMode(store.colorMode === "family" ? "height" : "family");
         return;
       }
-      if (!modifier && !event.altKey && event.shiftKey && (event.key === "[" || event.key === "]")) {
+      // 真实键盘按下 Shift+[ / Shift+] 时，浏览器报告的 key 是 { / }；只匹配 [ / ] 会让整条赛道旋转快捷键永远失效。
+      if (!modifier && !event.altKey && event.shiftKey && (event.key === "[" || event.key === "{" || event.key === "]" || event.key === "}")) {
         event.preventDefault();
-        store.rotateTrack(event.key === "[" ? 90 : -90);
+        store.rotateTrack(event.key === "[" || event.key === "{" ? 90 : -90);
         return;
       }
       if (!modifier && !event.altKey && (event.key === "[" || event.key === "]")) {

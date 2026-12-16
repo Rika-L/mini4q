@@ -59,6 +59,23 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().camera).toBe(before);
   });
 
+  it("幽灵选中项下粘贴仍追加到末尾", () => {
+    const track = createTrack({ startDefId: "start" });
+    const copied = createPiece("straight-full");
+    useEditorStore.getState().setTrack({ ...track, pieces: [...track.pieces, copied] });
+    useEditorStore.getState().select(copied.uid);
+    useEditorStore.getState().copySelection();
+    const ghostUid = "deleted-piece-uid";
+    useEditorStore.setState({ selectedUid: ghostUid, selection: null });
+
+    useEditorStore.getState().pasteClipboard();
+
+    const state = useEditorStore.getState();
+    expect(state.track.pieces).toHaveLength(3);
+    expect(state.track.pieces[2]!.uid).toBe(state.selectedUid);
+    expect(state.track.pieces[2]!.defId).toBe("straight-full");
+  });
+
   it("zoomBy 忽略非有限或负倍率", () => {
     useEditorStore.setState({ viewport: { width: 800, height: 600 }, camera: { scale: 1, x: 0, y: 0 } });
     const before = useEditorStore.getState().camera;
@@ -651,6 +668,21 @@ describe("撤销与重做", () => {
     useEditorStore.getState().addPiece("straight-full");
     useEditorStore.getState().redo();
     expect(useEditorStore.getState().track.pieces[1]?.defId).toBe("straight-full");
+  });
+
+  it("撤销后把越界选区端点钳制到有效范围，保留主选中模块", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    const uid = useEditorStore.getState().track.pieces[0]!.uid;
+    useEditorStore.setState({
+      selectedUid: "ghost-uid",
+      selection: { anchor: -3, head: -2, extra: [-1] },
+    });
+
+    useEditorStore.getState().undo();
+
+    const state = useEditorStore.getState();
+    expect(state.selection).toEqual({ anchor: 0, head: 0, extra: [] });
+    expect(state.selectedUid).toBe(uid);
   });
 
   it("选中、相机、网格的变化不进入历史", () => {

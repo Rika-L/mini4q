@@ -105,15 +105,17 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
   const sourceLines: typeof visual.lines = visual.lines ?? [];
   for (let lineIndex = 0; lineIndex < sourceLines.length; lineIndex++) {
     const line = sourceLines[lineIndex]!;
-    const points = line?.points;
-    // 线条数据可能来自导入/损坏场景；缺失点集直接跳过，与其它渲染路径一致。
-    if (!points || points.length < 2) continue;
+    const points: unknown = line?.points;
+    // 线条数据可能来自导入/损坏场景；缺失点集与无效点直接跳过，与其它渲染路径一致。
+    if (!Array.isArray(points)) continue;
+    const validPoints = points.filter((point): point is NonNullable<typeof points[number]> => point != null && typeof point === "object");
+    if (validPoints.length < 2) continue;
     const sampled: typeof points = new Array(
-      Math.min(points.length, Math.ceil(points.length / lineStep) + (lineStep > 1 ? 1 : 0)),
+      Math.min(validPoints.length, Math.ceil(validPoints.length / lineStep) + (lineStep > 1 ? 1 : 0)),
     );
     let sampledCount = 0;
-    for (let index = 0; index < points.length; index++) {
-      if (index % lineStep === 0 || index === points.length - 1) sampled[sampledCount++] = points[index]!;
+    for (let index = 0; index < validPoints.length; index++) {
+      if (index % lineStep === 0 || index === validPoints.length - 1) sampled[sampledCount++] = validPoints[index]!;
     }
     sampled.length = sampledCount;
     if (sampled.length >= 2) lines.push({ ...line, points: sampled });

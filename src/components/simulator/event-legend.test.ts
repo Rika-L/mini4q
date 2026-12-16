@@ -47,4 +47,9 @@ describe("formatRecentEvents", () => {
     expect(formatRecentEvents(42 as never, 3)).toEqual([]);
     expect(formatRecentEvents(null as never, 3)).toEqual([]);
   });
+
+  it("无限上限表示显示全部事件，而不是一个都不显示", () => {
+    const events = [{ t: 1, type: "wall" }, { t: 2, type: "landing" }] as never;
+    expect(formatRecentEvents(events, Number.POSITIVE_INFINITY)).toEqual(["落地@2.0s", "蹭墙@1.0s"]);
+  });
 });

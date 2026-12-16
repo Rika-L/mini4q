@@ -15,3 +15,11 @@ export function formatClosureOffset(value: number): number {
 export function formatClosureHeightDiff(value: number): number {
   return formatClosureNumber(value);
 }
+
+/** 是否提示末端缺口；阈值必须按原始坐标判断，不能用取整后的显示值。 */
+export function shouldShowClosureGap(closed: boolean, offset: number, heightDiff: number): boolean {
+  if (closed) return false;
+  const safeOffset = Number.isFinite(offset) ? offset : 0;
+  const safeHeightDiff = Number.isFinite(heightDiff) ? heightDiff : 0;
+  return safeOffset > 10 || Math.abs(safeHeightDiff) > 2;
+}

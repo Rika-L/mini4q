@@ -161,6 +161,8 @@ export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
   }
   if (Number.isFinite(firstSum)) firstAverage = firstCount > 0 ? firstSum / firstCount : 0;
   if (Number.isFinite(secondSum)) secondAverage = secondCount > 0 ? secondSum / secondCount : 0;
+  // 数组长度足够但某一段没有有效采样时，两段均值无从比较，不能把单侧数据误报成上升/下降。
+  if (firstCount === 0 || secondCount === 0) return "持平";
   const delta = secondAverage - firstAverage;
   if (delta > 1) return "上升";
   if (delta < -1) return "下降";

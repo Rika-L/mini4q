@@ -13,12 +13,16 @@ export interface PickOptions {
 }
 
 const DEFAULT_TOLERANCE = 4;
+const DEFAULT_TRACK_WIDTH = 59;
 
 export function pickPiece(layout: TrackLayout, point: Point, options: PickOptions = {}): PieceLayout | null {
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
-  const requested = options.tolerance ?? DEFAULT_TOLERANCE;
+  const safeOptions = options && typeof options === "object" ? options : {};
+  const requested = safeOptions.tolerance ?? DEFAULT_TOLERANCE;
   const tolerance = Number.isFinite(requested) && requested >= 0 ? requested : 0;
-  const half = layout.trackWidth / 2;
+  // 布局可能来自外部缓存/持久化；轨道宽度非法时按五轨默认宽度处理，避免容差变成 NaN 后漏掉命中。
+  const trackWidth = Number.isFinite(layout.trackWidth) && layout.trackWidth >= 0 ? layout.trackWidth : DEFAULT_TRACK_WIDTH;
+  const half = trackWidth / 2;
   const slack = half + tolerance;
   const pieces = layout.pieces;
   for (let i = pieces.length - 1; i >= 0; i--) {

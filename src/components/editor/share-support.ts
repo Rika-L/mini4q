@@ -21,5 +21,7 @@ export function canShareFiles(
  * 用户主动取消分享不能重复下载；其它失败仍需保证用户能保存图片。
  */
 export function shouldDownloadAfterShareError(error: unknown): boolean {
-  return !(error instanceof DOMException && error.name === "AbortError");
+  // WebView / Tauri / Electron 的分享面板取消时，错误可能只是带 name 的普通对象，
+  // 并非 DOMException 实例；按 name 判断，避免用户主动取消后仍触发下载。
+  return !(error && typeof error === "object" && "name" in error && (error as { name?: unknown }).name === "AbortError");
 }

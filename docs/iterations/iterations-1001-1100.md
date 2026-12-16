@@ -1,4 +1,34 @@
 # 迭代记录 S1001-S1100
+- [x] S1097. 转向忽略非法转向助力参数：wallAssist 非有限时经 Math.min 传播为 NaN 污染引导转向并让车速变 NaN；回退默认值并补 1 项测试，render3d 与 sim3d 458 项测试（5 跳过）及 tsc 通过。
+- [x] S1096. 极端边界下占地尺寸不溢出：computeStats 对有限但极远的边界相减溢出成 Infinity 污染 footprint；宽高相减后校验有限性并回退赛道宽度，补 1 项测试、core 与 state 2395 项测试及 tsc 通过。
+- [x] S1095. 空赛道拖放提示不误称插入模块：空赛道时拖放提示仍说可插入前后，与无命中模块矛盾；新增提示计算helper统一显示放到开头，补 2 项测试、components 252 项测试及 tsc 通过。
+- [x] S1094. 墙壁反弹忽略非有限弹性系数：CollisionWorld.resolveWalls 直接用非有限 restitution，Infinity 把车速污染成 NaN；回退为 0 并补 1 项测试，render3d 与 sim3d 456 项测试（5 跳过）及 tsc 通过。
+- [x] S1093. 幽灵选中项时粘贴仍追加模块：pasteClipboard 把已删除的 selectedUid 当锚点导致粘贴静默失败；粘贴前校验锚点、失效则追加末尾，补 1 项测试、core 与 state 2394 项测试及 tsc 通过。
+- [x] S1092. 零件搜索支持可见横坡特征：组件搜索索引不含卡片/悬浮提示显示的横坡标签，搜 横坡 20° 无结果；索引加入可见横坡文案，补 2 项测试、components 250 项测试及 tsc 通过。
+- [x] S1091. 空中步进容忍非有限重力：VehicleSimulation 空中分支直接用 params.gravity，损坏重力(如 NaN)让整车位置/速度/时间全变 NaN；按默认值回退并补 1 项测试，render3d 与 sim3d 454 项测试（5 跳过）及 tsc 通过。
+- [x] S1090. 拾取容忍损坏的轨道宽度与选项：pickPiece 直接用 trackWidth/tolerance，非法宽度让容差拾取失效、null 选项抛 TypeError；宽度回退五轨默认值并归一化选项，补 1 项测试、core 与 state 2393 项测试及 tsc 通过。
+- [x] S1089. 已存赛道搜索按显示时间索引：搜索用完整时间戳而列表显示 MM-DD HH:mm，导致可见文本 01-04 00:30 搜不到；改用本地显示文本索引，补 1 项测试、components 248 项测试及 tsc 通过。
+- [x] S1088. 多选高亮忽略非法 uid 项：buildTrackMesh 缓存键直接读 uid.length，selectedUids 含 null/undefined 时抛 TypeError 中断 3D 预览；过滤字符串 uid 后构造选区，补 1 项测试、render3d 与 sim3d 453 项测试（5 跳过）及 tsc 通过。
+- [x] S1087. 更新模块时忽略损坏的零件定义补丁：updatePiece(s) 的 sanitizePatch 未校验 defId，非法值写入赛道后目录查询抛错；丢弃非字符串/空字符串 defId 补丁，补 1 项测试、core 与 state 2392 项测试及 tsc 通过。
+- [x] S1086. 按原始坐标判断闭合缺口提示：editor-toolbar 用四舍五入显示值判断缺口，10.4cm/2.4mm 等被漏报或误报；改用原始坐标并安全处理闭合/非有限值，补 4 项测试、components 247 项测试及 tsc 通过。
+- [x] S1085. 取景忽略倒置边界：fitProjection 只校验边界有限性，min>max 的倒置边界让 scale/偏移失控把内容移出画布；倒置时回退点集推导边界，补 1 项测试、render3d 与 sim3d 452 项测试（5 跳过）及 tsc 通过。
+- [x] S1084. 创建模块时忽略损坏的模板零件定义 ID：createPiece 原样展开 template，非法 defId 污染目录查询与赛道校验；校验后回退调用方 defId，补 1 项测试、core 与 state 2391 项测试及 tsc 通过。
+- [x] S1083. 单侧有效采样不误报速度趋势：speedTrend 只看原始数组长度，仅一半有有限采样时与空半区比较误报上升；改为两半都有有限采样才比较，补 1 项测试、components 243 项测试及 tsc 通过。
+- [x] S1082. 退化面不污染可视几何包围盒：addKlPolygon 写入不足三个顶点的面后放弃建面，但顶点已扩大 bounds 造成取景偏移；改为失败时回滚写入，补 1 项测试、render3d 与 sim3d 451 项测试（5 跳过）及 tsc 通过。
+- [x] S1081. 事件日志忽略未登记事件类型：sim-freebody-store 把未登记/损坏事件写入上限日志，挤掉真实事件且与计数标记口径不一致；统一过滤已登记事件，补 1 项测试、core 与 state 2390 项测试及 tsc 通过。
+- [x] S1080. 事件日志无限上限显示所有事件：formatRecentEvents 把 +Infinity 上限当非法值返回空列表；改为视为不截断，补 1 项测试、components 242 项测试及 tsc 通过。
+- [x] S1079. 电机力计算容忍非法调参容器：motorForce 直接读取 null/undefined 调参对象抛 TypeError；复用 sanitizedParams 回退默认参数，补 1 项测试、render3d 与 sim3d 450 项测试（5 跳过）及 tsc 通过。
+- [x] S1078. 自动对齐仅将目录起点视为锚点：auto-align 用 startsWith(start) 把自定义 start-ramp 错当不可移动起点；改用 isStartPiece 与目录口径统一，补 1 项测试、core 与 state 2389 项测试及 tsc 通过。
+- [x] S1077. 非 DOMException 的取消分享也不触发下载：shouldDownloadAfterShareError 只识别 DOMException，WebView/Tauri 的普通 AbortError 对象被误判为失败下载；按 name 识别取消，补 1 项测试、components 241 项测试及 tsc 通过。
+- [x] S1076. 轴距异常时保持横摆加速度有限：stepDynamics 未校验 wheelbase，非有限值让横摆加速度变成 NaN 或越界常量；按有限下限回退，补 1 项测试、render3d 与 sim3d 449 项测试（5 跳过）及 tsc 通过。
+- [x] S1075. 撤销后钳制非法选区端点：dropMissingSelection 只钳制上界，负数或非有限选区端点残留并丢失主选中；改为双向钳制与整数回退，补 1 项测试、core 与 state 2388 项测试及 tsc 通过。
+- [x] S1074. 图鉴分类计数不重复统计异常分类：countGalleryFilters 把 category=all 的损坏数据同时计入总数与分类；改为只累加真实分类，补 1 项测试、components 240 项测试及 tsc 通过。
+- [x] S1073. 坡面跟随分项容忍非有限横坡：surfaceFollowRate 将横坡 NaN/Infinity 并入整体速率后清零有效纵向跟随，导致坡道贴地速度丢失；分项校验后计算，补 1 项测试、render3d 与 sim3d 448 项测试（5 跳过）及 tsc 通过。
+- [x] S1072. 批量删除固定模块保留入口朝向：removePieces 用损坏的 turn（NaN/Infinity）计算固定朝向并归零，与单删行为不一致；改为沿用有限转角回退，补 1 项测试、core 与 state 2387 项测试及 tsc 通过。
+- [x] S1071. 状态栏数值避免科学计数法：编辑器状态栏用 toFixed 格式化极大/非有限数值显示异常；新增格式化工具统一限幅与回退，补 3 项测试、components 239 项测试及 tsc 通过。
+- [x] S1070. 固定视角标注跳过空锚点后保持错层：labels 数组下标随跳过项递增，使两个有效标注落在同一高度并重叠；改用实际绘制计数计算错层高度，补 1 项测试、render3d 与 sim3d 447 项测试（5 跳过）及 tsc 通过。
+- [x] S1069. 弯道镜像翻转解析后的方向：S 形弯道的存储方向与视觉出口方向可能不一致，直接用存储方向镜像会让结果不符合视觉预期；改为按解析方向翻转，补 2 项测试、core 与 state 2386 项测试及 tsc 通过。
+- [x] S1068. 缩略图横坡指示区分方向：fallback 方块缩略图用 Math.abs 处理横坡角度，正负抬高侧显示相同；改为按带符号角度绘制并补 2 项测试，components 236 项测试及 tsc 通过。
 - [x] S1001. 江门原点换算容忍非有限相机与视口：jiangmenOrigin 对非有限相机/视口分量生成 NaN 原点把赛道移出画布；逐项有限化回退，补 2 项测试、组件与 render2d 326 项测试及 tsc 通过。
 - [x] S1002. 事件采样容忍损坏的统计数组：addEvents/pushSpeedSample 对 null/非数组 events/speedHistory/speedMarkers 调用 slice/map 抛 TypeError；统一按空统计规范化并写回，补 1 项测试、core+state 2365 项测试与 tsc 通过。
 - [x] S1003. 赛道网格容忍畸形面集合：buildTrackMesh 把 null/基本类型 TrackFaces 作 WeakMap 键抛 TypeError 中断 3D 预览；非对象回退共享空网格，补 1 项测试、render3d 与 sim3d 420 项测试及 tsc 通过。
@@ -61,4 +91,7 @@
 - [x] S1062. ????????????????imageCaption ?????????? pieceCount????? 1e21 ????1e+21 ????????? 1e15 ???? 1 ?????? 233 ???? tsc ???
 - [x] S1063. ???????????????select ? anchor/head ?????????? extra ????????????????????????? extra ?????? 1 ????core+state 2383 ???? tsc ???
 - [x] S1064. ????????????????? Canvas ????????????????3D/visual-scene ?????????drawLabels ?? trim ??????????????? 1 ????render3d ? sim3d 445 ???? tsc ???
+- [x] S1065. Shift+????????????????Shift+[/] ??????? {/}???????? [/] ????????????? Shift ????????? 1 ?????? 234 ???? tsc ???
+- [x] S1066. ?????????????replace ??????????????????????????????????? selectionFromIndices(hitIndices) ???? extra?? 1 ????core+state 2384 ???? tsc ???
+- [x] S1067. ??????????????? LOD ??????????? null/??????????????????????????????????????????? 1 ????render3d ? sim3d 446 ???? tsc ???
 - [x] S1004. A/B 标注忽略损坏的起点端口：多起点赛道挑选锚点时 distance2 对 null 端口读 x 抛 TypeError；畸形坐标按无穷远处理，补 1 项测试、jiangmen 1541 项测试与 tsc 通过。

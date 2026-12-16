@@ -1,4 +1,5 @@
 import { updatePiece } from "../edit";
+import { isStartPiece } from "../catalog";
 import { TURN_STEP, type FreePose, type Track } from "../model/types";
 import { distance, normalizeAngle } from "./math";
 import { buildLayout, CLOSE_TOLERANCE, PORT_JOIN_DISTANCE, type PieceLayout, type TrackLayout } from "./layout";
@@ -29,7 +30,7 @@ export const AUTO_ALIGN_HEADING = TURN_STEP * 3;
 
 type End = "entry" | "exit";
 
-const isStartId = (defId: unknown): boolean => typeof defId === "string" && defId.startsWith("start");
+const isStartId = (defId: unknown): boolean => typeof defId === "string" && isStartPiece(defId);
 
 /** 把「模块下标 + 端口」压成一个数值键，避免热循环里反复拼 `${index}:${end}` 字符串。 */
 const endKey = (index: number, end: End) => index * 2 + (end === "exit" ? 1 : 0);

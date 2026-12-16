@@ -154,6 +154,20 @@ describe("removePieces", () => {
     expect(removePieces(track, new Set(), context)).toBe(track);
     expect(removePieces(track, new Set(["no-such-uid"]), context)).toBe(track);
   });
+
+  it("被固定模块的转角损坏时，按原有入口朝向固定而不是归零", () => {
+    const track = build("corner-90", "straight-full", "straight-full");
+    const pieces = [...track.pieces];
+    pieces[2] = { ...pieces[2]!, turn: Number.NaN };
+    const damaged = { ...track, pieces };
+    const before = buildLayout(damaged).pieces[2]!;
+    expect(before.entry.heading).toBeCloseTo(90, 6);
+
+    const result = removePieces(damaged, new Set([pieces[1]!.uid]), context);
+    const pinned = result.pieces.find((piece) => piece.uid === pieces[2]!.uid)!;
+    expect(pinned.free).toBeDefined();
+    expect(pinned.free!.heading).toBeCloseTo(before.entry.heading, 6);
+  });
 });
 
 describe("rotatePiece", () => {
@@ -214,6 +228,26 @@ describe("toggleFlip 与 updatePiece", () => {
     expect(after.exit.heading).toBeCloseTo(-before.exit.heading, 6);
   });
 
+  it("自动转向弯道按解析后的镜像翻转，而不是按存储的镜像", () => {
+    const base = createTrack();
+    const track = {
+      ...base,
+      pieces: [
+        createPiece("straight-full", { free: { x: 300, y: -100, heading: 0 } }),
+        createPiece("start", { free: { x: 100, y: 0, heading: 0 } }),
+        createPiece("corner-90", { free: { x: 100, y: 0, heading: 0 }, autoTurn: true }),
+      ],
+    };
+    const uid = track.pieces[2]!.uid;
+    const resolvedFlip = buildLayout(track).pieces[2]!.flip;
+    expect(resolvedFlip).toBe(true);
+    expect(track.pieces[2]!.flip).toBe(false);
+
+    const flipped = toggleFlip(track, uid, context);
+    expect(flipped.pieces[2]!.flip).toBe(!resolvedFlip);
+    expect(buildLayout(flipped).pieces[2]!.flip).toBe(false);
+  });
+
   it("手动镜像固定方向的弯道只翻转 flip", () => {
     const base = build();
     const track = insertPiece(base, "corner-90", null, { autoTurn: false })!.track;
@@ -240,6 +274,19 @@ describe("toggleFlip 与 updatePiece", () => {
     const uid = track.pieces[1]!.uid;
     const patch = Object.create({ turn: 45 });
     expect(updatePiece(track, uid, patch, context)).toBe(track);
+  });
+
+  it("updatePiece/updatePieces 忽略损坏的 defId 补丁，避免目录查询抛错", () => {
+    const track = build("straight-full");
+    const uid = track.pieces[1]!.uid;
+    const corruptDefIds = [null, undefined, 123, {}, []] as unknown as string[];
+    for (const defId of corruptDefIds) {
+      const patch = { defId } as PiecePatch;
+      expect(updatePiece(track, uid, patch, context)).toBe(track);
+      expect(updatePieces(track, [[uid, patch]], context)).toBe(track);
+    }
+    expect(() => buildLayout(updatePiece(track, uid, { defId: 123 } as never, context))).not.toThrow();
+    expect(updatePiece(track, uid, { defId: "corner-90" }, context).pieces[1]!.defId).toBe("corner-90");
   });
 
   it("updatePiece 忽略损坏的转角，避免布局朝向变成 NaN", () => {

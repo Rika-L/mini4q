@@ -137,7 +137,8 @@ function BankMark({ roll }: { roll: RollSpec }) {
   const source = roll && typeof roll === "object" ? roll : null;
   const from = typeof roll === "number" ? roll : source?.from;
   const to = typeof roll === "number" ? roll : source?.to;
-  const tilt = (deg: number | undefined) => (deg !== undefined && Number.isFinite(deg) ? Math.min(6, Math.abs(deg) / 12) : 0);
+  // 保留横坡正负号：抬高哪一侧是横坡方向信息，取绝对值会让左右横坡在缩略图上完全一样。
+  const tilt = (deg: number | undefined) => (deg !== undefined && Number.isFinite(deg) ? Math.max(-6, Math.min(6, deg / 12)) : 0);
   return (
     <>
       <line x1={6} y1={26} x2={10} y2={26 - tilt(from)} stroke="#0f172a" strokeWidth={2} strokeLinecap="round" />
