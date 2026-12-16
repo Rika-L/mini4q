@@ -3,10 +3,25 @@ import { createPiece, createTrack } from "./model/factory";
 import type { Piece } from "./model/types";
 import { trackSchema } from "./model/schema";
 import { buildLayout } from "./geom/layout";
-import { clearTrack, duplicatePieces, findPiece, insertPiece, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
+import { clearTrack, duplicatePieces, findPiece, insertPiece, mergePiecePatches, pastePieces, removePiece, removePieces, rotatePiece, rotatePieces, rotateTrack, toggleFlip, translatePieces, updatePiece, updatePieces, type PiecePatch } from "./edit";
 
 const NOW = new Date("2026-12-08T08:00:00.000Z");
 const context = { now: NOW };
+
+describe("mergePiecePatches", () => {
+  it("merges sanitized patches in order and keeps the last valid value", () => {
+    expect(mergePiecePatches([
+      { turn: 10, uid: "ignored", flip: false } as never,
+      { turn: 20, flip: true, reverse: 1 } as never,
+      { turn: Number.NaN, defId: "" } as never,
+    ])).toEqual({ turn: 20, flip: true });
+  });
+
+  it("returns an empty patch when nothing valid remains", () => {
+    expect(mergePiecePatches([])).toEqual({});
+    expect(mergePiecePatches([{ uid: "ignored", turn: Number.NaN } as never])).toEqual({});
+  });
+});
 
 function build(...ids: string[]) {
   const track = createTrack({ name: "测试", startDefId: "start" });

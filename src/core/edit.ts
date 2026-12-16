@@ -89,6 +89,15 @@ function freePoseEqual(a: FreePose | undefined, b: FreePose | undefined): boolea
   return a.x === b.x && a.y === b.y && a.heading === b.heading;
 }
 
+/** 按顺序合并补丁：逐份过滤非法字段，uid 始终由编辑流程分配，同一字段以后一次有效值为准。 */
+export function mergePiecePatches(patches: Iterable<PiecePatch>): PiecePatch {
+  const merged: PiecePatch = {};
+  for (const patch of patches) {
+    Object.assign(merged, sanitizePatch(patch));
+  }
+  return merged;
+}
+
 /** 补丁是否包含至少一个与当前模块不同的自有属性；两类补丁共用，避免判重口径漂移。 */
 function patchChangesPiece(patch: PiecePatch, piece: Piece): boolean {
   for (const key in patch) {
@@ -218,9 +227,8 @@ export function updatePieces(
 ): Track {
   const byUid = new Map<string, PiecePatch>();
   for (const [uid, patch] of patches) {
-    const safePatch = sanitizePatch(patch);
     const prev = byUid.get(uid);
-    byUid.set(uid, prev ? { ...prev, ...safePatch } : safePatch);
+    byUid.set(uid, mergePiecePatches([...(prev ? [prev] : []), patch]));
   }
   if (byUid.size === 0) return track;
   let changed = false;
