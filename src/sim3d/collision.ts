@@ -271,6 +271,7 @@ export class CollisionWorld {
     let contacts = 0;
     let uid: string | null = null;
     let normal: Vec3 | null = null;
+    const safeRestitution = Number.isFinite(restitution) ? restitution : 0;
     const normals = this.normalsScratch;
     const frictionNormals = this.frictionNormalsScratch;
     normals.length = 0;
@@ -397,8 +398,8 @@ export class CollisionWorld {
               : rawImpulse;
             if (affected > 0) {
               impulse = Math.max(impulse, affected);
-              velocity.x += affected * (1 + restitution) * correctionNormal.x;
-              velocity.z += affected * (1 + restitution) * correctionNormal.z;
+              velocity.x += affected * (1 + safeRestitution) * correctionNormal.x;
+              velocity.z += affected * (1 + safeRestitution) * correctionNormal.z;
             }
           }
         }
