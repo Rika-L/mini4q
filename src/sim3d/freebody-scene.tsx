@@ -114,13 +114,19 @@ export interface StaticMeshMaterialProps {
  * coplanar rails keep their depth bias instead of rendering fully opaque.
  */
 export function staticMeshMaterialProps(buffer: VisualMeshBuffer): StaticMeshMaterialProps {
+  const requestedOpacity = buffer.opacity;
+  const requestedFactor = buffer.polygonOffsetFactor;
+  const requestedUnits = buffer.polygonOffsetUnits;
+  const opacity = Number.isFinite(requestedOpacity) ? Math.max(0, Math.min(1, requestedOpacity!)) : 1;
+  const polygonOffsetFactor = Number.isFinite(requestedFactor) ? requestedFactor! : 0;
+  const polygonOffsetUnits = Number.isFinite(requestedUnits) ? requestedUnits! : 0;
   return {
     transparent: buffer.transparent ?? false,
-    opacity: buffer.opacity ?? 1,
+    opacity,
     depthWrite: buffer.depthWrite ?? true,
-    polygonOffset: (buffer.polygonOffsetFactor ?? 0) !== 0 || (buffer.polygonOffsetUnits ?? 0) !== 0,
-    polygonOffsetFactor: buffer.polygonOffsetFactor ?? 0,
-    polygonOffsetUnits: buffer.polygonOffsetUnits ?? 0,
+    polygonOffset: polygonOffsetFactor !== 0 || polygonOffsetUnits !== 0,
+    polygonOffsetFactor,
+    polygonOffsetUnits,
   };
 }
 function StaticMesh({ buffer }: { buffer: VisualMeshBuffer }) {
