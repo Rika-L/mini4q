@@ -477,6 +477,20 @@ describe("拖动单个模块", () => {
     }
   });
 
+  it("拖拽移动收到缺失坐标容器时不抛异常，保留当前拖拽", () => {
+    useEditorStore.getState().addPiece("straight-full");
+    const track = useEditorStore.getState().track;
+    const origin = buildLayout(track).pieces[1]!.entry;
+    useEditorStore.getState().beginDrag(track.pieces[1]!.uid, origin);
+    const dragging = useEditorStore.getState().drag;
+    expect(dragging).not.toBeNull();
+    for (const bad of [null, undefined, 42, "pointer"] as unknown as Array<{ x: number; y: number }>) {
+      expect(() => useEditorStore.getState().moveDrag(bad)).not.toThrow();
+      expect(useEditorStore.getState().drag).toBe(dragging);
+    }
+    useEditorStore.getState().endDrag();
+  });
+
   it("拖动中间模块时，后面的模块留在原位", () => {
     const store = useEditorStore.getState();
     store.addPiece("straight-full");
