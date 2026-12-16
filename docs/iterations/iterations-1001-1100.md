@@ -1,4 +1,7 @@
 # 迭代记录 S1001-S1100
+- [x] S1094. 墙壁反弹忽略非有限弹性系数：CollisionWorld.resolveWalls 直接用非有限 restitution，Infinity 把车速污染成 NaN；回退为 0 并补 1 项测试，render3d 与 sim3d 456 项测试（5 跳过）及 tsc 通过。
+- [x] S1093. 幽灵选中项时粘贴仍追加模块：pasteClipboard 把已删除的 selectedUid 当锚点导致粘贴静默失败；粘贴前校验锚点、失效则追加末尾，补 1 项测试、core 与 state 2394 项测试及 tsc 通过。
+- [x] S1092. 零件搜索支持可见横坡特征：组件搜索索引不含卡片/悬浮提示显示的横坡标签，搜 横坡 20° 无结果；索引加入可见横坡文案，补 2 项测试、components 250 项测试及 tsc 通过。
 - [x] S1091. 空中步进容忍非有限重力：VehicleSimulation 空中分支直接用 params.gravity，损坏重力(如 NaN)让整车位置/速度/时间全变 NaN；按默认值回退并补 1 项测试，render3d 与 sim3d 454 项测试（5 跳过）及 tsc 通过。
 - [x] S1090. 拾取容忍损坏的轨道宽度与选项：pickPiece 直接用 trackWidth/tolerance，非法宽度让容差拾取失效、null 选项抛 TypeError；宽度回退五轨默认值并归一化选项，补 1 项测试、core 与 state 2393 项测试及 tsc 通过。
 - [x] S1089. 已存赛道搜索按显示时间索引：搜索用完整时间戳而列表显示 MM-DD HH:mm，导致可见文本 01-04 00:30 搜不到；改用本地显示文本索引，补 1 项测试、components 248 项测试及 tsc 通过。
