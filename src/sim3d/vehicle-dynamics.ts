@@ -144,9 +144,10 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
   // 抓地系数是摩擦上限，负值会反转 traction clamp 的上下界并驱动静止车辆；按零处理。
   // wheelGrip 是横滑衰减率，负值会把侧滑放大而非耗散；按最低有限抓地率处理。
   // gravity 合法下限为 0，负值会让法向载荷和摩擦上限变号；按零重力处理。
+  // engineForce 是驱动力矩，负值会让电机从静止反向驱动车辆；按零处理。
   const params = sanitized.maxSpeed < 0 || sanitized.rollingResistance < 0 ||
     sanitized.dragCoefficient < 0 || sanitized.lateralGripMu < 0 ||
-    sanitized.wheelGrip < 0 || sanitized.gravity < 0
+    sanitized.wheelGrip < 0 || sanitized.gravity < 0 || sanitized.engineForce < 0
     ? {
         ...sanitized,
         maxSpeed: Math.max(0, sanitized.maxSpeed),
@@ -155,6 +156,7 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
         lateralGripMu: Math.max(0, sanitized.lateralGripMu),
         wheelGrip: Math.max(0.1, sanitized.wheelGrip),
         gravity: Math.max(0, sanitized.gravity),
+        engineForce: Math.max(0, sanitized.engineForce),
       }
     : sanitized;
   // 速度/横摆角速度可能来自上一子步的数值发散；非有限值会让摩擦圆、
