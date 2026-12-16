@@ -272,7 +272,7 @@ export class CollisionWorld {
     let contacts = 0;
     let uid: string | null = null;
     let normal: Vec3 | null = null;
-    const safeRestitution = Number.isFinite(restitution) ? restitution : 0;
+    const safeRestitution = Number.isFinite(restitution) ? Math.max(0, restitution) : 0;
     const normals = this.normalsScratch;
     const frictionNormals = this.frictionNormalsScratch;
     normals.length = 0;
