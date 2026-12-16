@@ -13,6 +13,7 @@ import { clampPieceIndex } from "@/state/selection";
 import { computeSelectionStats, formatHeightMm, formatLapLength, formatSelectionTotalLap, pieceMaxHeight } from "./selection-stats";
 import { parsePieceJumpIndex } from "./selection-jump";
 import { parseTurnDraft } from "./turn-draft";
+import { formatTurnAngle } from "./turn-display";
 
 /**
  * 选中模块的信息卡片：名称、尺寸、高度、横坡、转角、摆放状态和数据来源。
@@ -140,7 +141,8 @@ export function SelectionInfo({ layout }: { layout: TrackLayout }) {
   ];
   const roll = rollLabel(def);
   if (roll) rows.push({ label: "横坡", value: roll });
-  if (piece.piece.turn !== 0) rows.push({ label: "入口转角", value: `${piece.piece.turn}°` });
+  const displayTurn = formatTurnAngle(piece.piece.turn);
+  if (displayTurn !== 0) rows.push({ label: "入口转角", value: `${displayTurn}°` });
   if (isTurningPath(def.path)) rows.push({ label: "转向", value: TURN_MODE_LABELS[turnModeOf(piece.piece)] });
   // 弯道用转向三态，但用户仍可手动镜像；两者分开显示，避免镜像状态被转向信息吞掉
   if (piece.flip) rows.push({ label: "镜像", value: "已镜像" });
