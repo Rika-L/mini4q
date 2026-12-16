@@ -22,4 +22,11 @@ describe("cycleValue", () => {
     expect(cycleValue(rates, 2)).toBe(0.5);
     expect(cycleValue(rates, 999)).toBe(0.5);
   });
+
+  it("returns a stable fallback when the option list is empty", () => {
+    for (const empty of [[], null, undefined, 42] as never[]) {
+      expect(cycleValue(empty, "all", 1)).toBeUndefined();
+      expect(cycleValue(empty, "all", -1)).toBeUndefined();
+    }
+  });
 });
