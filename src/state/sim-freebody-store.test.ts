@@ -220,6 +220,14 @@ describe("free body sim store", () => {
     }
   });
 
+  it("极大有限时间步累加不产生 Infinity", () => {
+    const store = useFreeBodySimStore;
+    store.getState().reset();
+    store.setState({ time: Number.MAX_VALUE });
+    store.getState().advance(Number.MAX_VALUE);
+    expect(Number.isFinite(store.getState().time)).toBe(true);
+  });
+
   it("clamps physics parameter updates to their supported range", () => {
     const store = useFreeBodySimStore;
     store.getState().resetParams();

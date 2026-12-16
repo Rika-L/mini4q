@@ -159,7 +159,9 @@ export const useFreeBodySimStore = create<FreeBodySimState>()((set) => ({
   advance: (seconds) => set((state) => {
     if (!Number.isFinite(seconds) || seconds < 0) return state;
     const base = Number.isFinite(state.time) && state.time >= 0 ? state.time : 0;
-    const time = base + seconds;
+    // 极大有限时间步相加仍可能溢出成 Infinity，污染后续所有采样与统计；钳到有限上限。
+    const sum = base + seconds;
+    const time = Number.isFinite(sum) ? sum : Number.MAX_VALUE;
     return time === state.time ? state : { time };
   }),
   addEvents: (events) => set((state) => {
