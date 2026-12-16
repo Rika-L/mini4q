@@ -15,4 +15,15 @@ describe("cachedPieceVisual", () => {
     }
     expect(cachedPieceVisual(new Map(), "a", () => Number.NaN as never)).toBeNull();
   });
+
+  it("ignores corrupted cache keys instead of returning stale visuals", () => {
+    const badKeys = [null, undefined, 42, "", {}] as const;
+    for (const badKey of badKeys) {
+      const cache = new Map<string, never>([[badKey as string, { id: "stale" } as never]]);
+      const created = { id: "created" } as never;
+      expect(cachedPieceVisual(cache as never, badKey as never, () => created)).toBe(created);
+      expect(cache.has(badKey as string)).toBe(true);
+      expect(cache.get(badKey as string)).toEqual({ id: "stale" });
+    }
+  });
 });

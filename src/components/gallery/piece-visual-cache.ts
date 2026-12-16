@@ -16,6 +16,7 @@ export function cachedPieceVisual(
   create: () => KLVisualScene | null,
 ): KLVisualScene | null {
   if (!(cache instanceof Map)) return create();
+  if (typeof defId !== "string" || defId.length === 0) return create();
   const cached = cache.get(defId);
   if (cached && typeof cached === "object") return cached;
   const created = create();
