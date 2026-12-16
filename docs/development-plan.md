@@ -1,4 +1,7 @@
-﻿- [x] S1115. 负抓地系数不再驱动静止车辆：stepDynamics 未校验 lateralGripMu 符号，负值反转 traction clamp 边界让静止车辆凭空加速；负值按 0 处理，补 1 项测试、render3d 与 sim3d 466 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1118. 负侧向抓地率不放大侧滑：stepDynamics 未校验 wheelGrip 符号，负值让横滑衰减反向放大侧滑；负值钳到 0.1，补 1 项测试、render3d 与 sim3d 467 项测试（5 跳过）及 tsc 通过。
+- [x] S1117. 创建模块时清理损坏的自由位姿：createPiece 从模板复制 NaN/Infinity free 坐标污染赛道；归一化模板位姿并回退非法字段，补 1 项测试、core 与 state 2402 项测试及 tsc 通过。
+- [x] S1116. 整体问题不误跳末块：问题详情把 pieceIndex=-1 当可跳转，focusPiece(-1) 误跳末块；统一要求非负整数索引并去重，补 2 项测试、components 265 项测试及 tsc 通过。
+- [x] S1115. 负抓地系数不再驱动静止车辆：stepDynamics 未校验 lateralGripMu 符号，负值反转 traction clamp 边界让静止车辆凭空加速；负值按 0 处理，补 1 项测试、render3d 与 sim3d 466 项测试（5 跳过）及 tsc 通过。
 - [x] S1114. 忽略非法的弯道转向模式：setTurnMode 未校验模式值，非法运行时值会把选中弯道重写为左固定；限定 auto/right/left 白名单，补 1 项测试、core 与 state 2402 项测试及 tsc 通过。
 - [x] S1113. 非规范入口转角显示前先归一化：SelectionInfo/EditorToolbar 直接显示 piece.turn，360°/非法值会与 store 归一化结果不一致；新增统一格式化复用 normalizeAngle，补 2 项测试、components 263 项测试及 tsc 通过。
 - [x] S1112. 负风阻系数不再推进滑行车辆：stepDynamics 未校验 dragCoefficient 符号，负值让风阻反向持续加速滑行车辆；负值按 0 处理，补 1 项测试、render3d 与 sim3d 465 项测试（5 跳过）及 tsc 通过。
