@@ -102,7 +102,9 @@ export function freebodyBoundsCenter(bounds: VisualBounds): [number, number, num
 
 /** Camera span for the freebody scene; avoids Infinity from subtracting extreme finite bounds. */
 export function freebodyBoundsSpan(bounds: VisualBounds): number {
-  if (!bounds || !Number.isFinite(bounds.minX)) return 1;
+  if (!bounds ||
+      !Number.isFinite(bounds.minX) || !Number.isFinite(bounds.maxX) ||
+      !Number.isFinite(bounds.minZ) || !Number.isFinite(bounds.maxZ)) return 1;
   const horizontal = Math.max(
     bounds.maxX - bounds.minX,
     bounds.maxZ - bounds.minZ,
