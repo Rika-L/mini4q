@@ -55,6 +55,13 @@ function sanitizeFree(pose: FreePose | undefined): FreePose | undefined {
   };
 }
 
+/** Add a finite translation without letting extreme coordinates overflow to Infinity. */
+function addFiniteCoordinate(value: number, delta: number): number {
+  if (delta > 0 && value > Number.MAX_VALUE - delta) return Number.MAX_VALUE;
+  if (delta < 0 && value < -Number.MAX_VALUE - delta) return -Number.MAX_VALUE;
+  return value + delta;
+}
+
 /**
  * 模块身份只能由编辑流程分配；损坏的状态或导入补丁里即使带了 uid 也不能改写它，
  * 否则选择、撤销与赛道校验都会错位。这里去掉自带的 uid，其余字段原样保留。
@@ -402,7 +409,12 @@ export function translatePieces(track: Track, uids: ReadonlySet<string>, dx: num
     // 与旋转操作一致，无法使用的坐标按原点处理，保证平移结果始终有限可用。
     const baseX = Number.isFinite(positioned.x) ? positioned.x : 0;
     const baseY = Number.isFinite(positioned.y) ? positioned.y : 0;
-    pieces[pieceIndex] = { ...piece, autoTurn: false, flip: resolvedFlip, free: { ...positioned, x: baseX + dx, y: baseY + dy } };
+    pieces[pieceIndex] = {
+      ...piece,
+      autoTurn: false,
+      flip: resolvedFlip,
+      free: { ...positioned, x: addFiniteCoordinate(baseX, dx), y: addFiniteCoordinate(baseY, dy) },
+    };
   }
   return commit(track, pieces, context.now);
 }

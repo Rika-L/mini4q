@@ -679,6 +679,21 @@ describe("translatePieces", () => {
     }
   });
 
+  it("极大有限坐标平移溢出时仍保持有限坐标", () => {
+    const max = Number.MAX_VALUE;
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("straight-full", { free: { x: max, y: -max, heading: 30 } })],
+    };
+    const result = translatePieces(track, new Set([track.pieces[0]!.uid]), max, -max, context);
+    const free = result.pieces[0]!.free!;
+    expect(Number.isFinite(free.x)).toBe(true);
+    expect(Number.isFinite(free.y)).toBe(true);
+    expect(free.x).toBe(max);
+    expect(free.y).toBe(-max);
+    expect(free.heading).toBe(30);
+  });
+
   it("平移自动转向弯道时固定布局解析出的镜像，避免形状翻转", () => {
     // A 是挡在左弯路径上的自由直道，B 是起点，C 是接在起点后的自动转向弯道。
     // 布局时 C 因左侧与 A 重叠而解析为右弯（flip=true）。
