@@ -125,8 +125,11 @@ export function createInteractiveLod(visual: KLVisualScene, options: CanvasLodOp
     ...visual,
     faces: kept,
     lines,
+    ground: Array.isArray(visual.ground) ? visual.ground.slice() : [],
+    supports: Array.isArray(visual.supports) ? visual.supports.slice() : [],
     labels: [],
     difficultyLabels: [],
+    roadPrints: Array.isArray(visual.roadPrints) ? visual.roadPrints.slice() : [],
   } as KLVisualScene;
   byKey.set(cacheKey, lod);
   return lod;
