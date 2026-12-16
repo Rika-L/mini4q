@@ -1,4 +1,7 @@
-﻿- [x] S1085. 取景忽略倒置边界：fitProjection 只校验边界有限性，min>max 的倒置边界让 scale/偏移失控把内容移出画布；倒置时回退点集推导边界，补 1 项测试、render3d 与 sim3d 452 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1088. 多选高亮忽略非法 uid 项：buildTrackMesh 缓存键直接读 uid.length，selectedUids 含 null/undefined 时抛 TypeError 中断 3D 预览；过滤字符串 uid 后构造选区，补 1 项测试、render3d 与 sim3d 453 项测试（5 跳过）及 tsc 通过。
+- [x] S1087. 更新模块时忽略损坏的零件定义补丁：updatePiece(s) 的 sanitizePatch 未校验 defId，非法值写入赛道后目录查询抛错；丢弃非字符串/空字符串 defId 补丁，补 1 项测试、core 与 state 2392 项测试及 tsc 通过。
+- [x] S1086. 按原始坐标判断闭合缺口提示：editor-toolbar 用四舍五入显示值判断缺口，10.4cm/2.4mm 等被漏报或误报；改用原始坐标并安全处理闭合/非有限值，补 4 项测试、components 247 项测试及 tsc 通过。
+- [x] S1085. 取景忽略倒置边界：fitProjection 只校验边界有限性，min>max 的倒置边界让 scale/偏移失控把内容移出画布；倒置时回退点集推导边界，补 1 项测试、render3d 与 sim3d 452 项测试（5 跳过）及 tsc 通过。
 - [x] S1084. 创建模块时忽略损坏的模板零件定义 ID：createPiece 原样展开 template，非法 defId 污染目录查询与赛道校验；校验后回退调用方 defId，补 1 项测试、core 与 state 2391 项测试及 tsc 通过。
 - [x] S1083. 单侧有效采样不误报速度趋势：speedTrend 只看原始数组长度，仅一半有有限采样时与空半区比较误报上升；改为两半都有有限采样才比较，补 1 项测试、components 243 项测试及 tsc 通过。
 - [x] S1082. 退化面不污染可视几何包围盒：addKlPolygon 写入不足三个顶点的面后放弃建面，但顶点已扩大 bounds 造成取景偏移；改为失败时回滚写入，补 1 项测试、render3d 与 sim3d 451 项测试（5 跳过）及 tsc 通过。
