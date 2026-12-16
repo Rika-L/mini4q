@@ -457,6 +457,7 @@ export const useEditorStore = create<EditorState>()(
         if (get().hoverUid !== uid) set({ hoverUid: uid });
       },
       setColorMode: (colorMode) => {
+        if (colorMode !== "family" && colorMode !== "height") return;
         if (get().colorMode !== colorMode) set({ colorMode });
       },
       setRendererId: (rendererId) => {

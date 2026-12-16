@@ -173,6 +173,14 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState()).toBe(before);
   });
 
+  it("非法配色模式被忽略", () => {
+    const before = useEditorStore.getState();
+    for (const mode of ["invalid", "constructor", null, undefined, 1] as unknown as Array<never>) {
+      before.setColorMode(mode);
+      expect(useEditorStore.getState().colorMode).toBe(before.colorMode);
+    }
+  });
+
   it("重复设置同一相机引用不触发状态变化", () => {
     const before = useEditorStore.getState();
     before.setCamera(before.camera);
