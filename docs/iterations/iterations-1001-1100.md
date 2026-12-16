@@ -1,4 +1,7 @@
 # 迭代记录 S1001-S1100
+- [x] S1070. 固定视角标注跳过空锚点后保持错层：labels 数组下标随跳过项递增，使两个有效标注落在同一高度并重叠；改用实际绘制计数计算错层高度，补 1 项测试、render3d 与 sim3d 447 项测试（5 跳过）及 tsc 通过。
+- [x] S1069. 弯道镜像翻转解析后的方向：S 形弯道的存储方向与视觉出口方向可能不一致，直接用存储方向镜像会让结果不符合视觉预期；改为按解析方向翻转，补 2 项测试、core 与 state 2386 项测试及 tsc 通过。
+- [x] S1068. 缩略图横坡指示区分方向：fallback 方块缩略图用 Math.abs 处理横坡角度，正负抬高侧显示相同；改为按带符号角度绘制并补 2 项测试，components 236 项测试及 tsc 通过。
 - [x] S1001. 江门原点换算容忍非有限相机与视口：jiangmenOrigin 对非有限相机/视口分量生成 NaN 原点把赛道移出画布；逐项有限化回退，补 2 项测试、组件与 render2d 326 项测试及 tsc 通过。
 - [x] S1002. 事件采样容忍损坏的统计数组：addEvents/pushSpeedSample 对 null/非数组 events/speedHistory/speedMarkers 调用 slice/map 抛 TypeError；统一按空统计规范化并写回，补 1 项测试、core+state 2365 项测试与 tsc 通过。
 - [x] S1003. 赛道网格容忍畸形面集合：buildTrackMesh 把 null/基本类型 TrackFaces 作 WeakMap 键抛 TypeError 中断 3D 预览；非对象回退共享空网格，补 1 项测试、render3d 与 sim3d 420 项测试及 tsc 通过。
