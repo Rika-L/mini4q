@@ -15,4 +15,10 @@ describe("formatPhysicsParam", () => {
       expect(formatPhysicsParam(value as never, 1)).toBe("0.0");
     }
   });
+
+  it("非法小数位回退到一位，不让调参面板抛出 RangeError", () => {
+    for (const digits of [Number.NaN, -1, 101, 1.5]) {
+      expect(formatPhysicsParam(12.34, digits)).toBe("12.3");
+    }
+  });
 });
