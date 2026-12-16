@@ -41,7 +41,8 @@ export function speedHistoryCsv(samples: number[], markers: SpeedMarker[]): stri
   }
   const lines = ["采样序号,车速(km/h),事件"];
   for (let index = 0; index < samples.length; index++) {
-    const speed = formatSample(samples[index]!, 2);
+    const rawSpeed = samples[index]!;
+    const speed = typeof rawSpeed === "number" && Number.isFinite(rawSpeed) && rawSpeed > 0 ? formatSample(rawSpeed, 2) : "";
     const events = escapeCsvCell(eventsByIndex.get(index)?.join("|") ?? "");
     lines.push(`${index},${speed},${events}`);
   }

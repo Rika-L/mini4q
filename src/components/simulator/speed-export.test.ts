@@ -40,6 +40,16 @@ describe("speedHistoryCsv", () => {
     expect(csv.split("\r\n")[1]).toBe("0,,");
   });
 
+  it("treats negative speed samples as invalid, matching the speed history guard", () => {
+    const csv = speedHistoryCsv([-5, 0, 10], []);
+    expect(csv.split("\r\n")).toEqual([
+      "采样序号,车速(km/h),事件",
+      "0,,",
+      "1,,",
+      "2,10.00,",
+    ]);
+  });
+
   it("空窗口只有表头", () => {
     expect(speedHistoryCsv([], [])).toBe("采样序号,车速(km/h),事件");
   });
