@@ -92,6 +92,9 @@ function expandHex(color: string): string | null {
   if (/^[0-9a-f]{3}$/i.test(text)) {
     return `#${text[0]}${text[0]}${text[1]}${text[1]}${text[2]}${text[2]}`;
   }
+  if (/^[0-9a-f]{4}$/i.test(text)) {
+    return `#${text[0]}${text[0]}${text[1]}${text[1]}${text[2]}${text[2]}`;
+  }
   if (/^[0-9a-f]{6}$/i.test(text)) return `#${text}`;
   if (/^[0-9a-f]{8}$/i.test(text)) return `#${text.slice(0, 6)}`;
   return null;
@@ -139,9 +142,17 @@ function parseColorUncached(raw: string | undefined, fallback: string): { rgb: R
   }
   // 8 位 #rrggbbaa 的 alpha 不能被 expandHex 丢掉：与 rgba() 分支保持一致，
   // 否则断崖等透明面若改用 hex 写法会变成不透明。
-  const rawHex = /^#?[0-9a-f]{8}$/i.test(source.trim()) ? source.trim() : /^#?[0-9a-f]{8}$/i.test(fallback.trim()) ? fallback.trim() : null;
+  const trimmedSource = source.trim();
+  const trimmedFallback = fallback.trim();
+  const hex8 = /^#?[0-9a-f]{8}$/i.test(trimmedSource) ? trimmedSource : /^#?[0-9a-f]{8}$/i.test(trimmedFallback) ? trimmedFallback : null;
+  const hex4 = !hex8 && (/^#?[0-9a-f]{4}$/i.test(trimmedSource) ? trimmedSource : /^#?[0-9a-f]{4}$/i.test(trimmedFallback) ? trimmedFallback : null);
   const hex = expandHex(source) ?? expandHex(fallback) ?? "#ffffff";
-  const alpha = rawHex ? clamp(parseInt(rawHex.replace(/^#/, "").slice(6, 8), 16) / 255, 0, 1) : 1;
+  const alphaNibble = hex4 ? parseInt(hex4.replace(/^#/, "").slice(3, 4), 16) : 0;
+  const alpha = hex8
+    ? clamp(parseInt(hex8.replace(/^#/, "").slice(6, 8), 16) / 255, 0, 1)
+    : hex4
+      ? clamp(((alphaNibble << 4) | alphaNibble) / 255, 0, 1)
+      : 1;
   return { rgb: colorChannels(hex) as RGB, alpha };
 }
 

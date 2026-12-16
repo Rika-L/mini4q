@@ -314,10 +314,8 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
 /** 一次一键对齐的入口：返回新赛道与修复处数 */
 export function autoAlignTrack(track: Track): { track: Track; count: number } {
   let next = track;
-  let count = 0;
   let bestTrack = track;
   let bestItems = findMisalignments(buildLayout(track));
-  let bestCount = 0;
   const visited = new Set<string>();
   const limit = Math.max(1, track.pieces.length * 4);
 
@@ -360,14 +358,12 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
       bestTrack = next;
       bestItems = current;
       bestGapSum = 0;
-      bestCount = count;
       break;
     }
     if (better(current)) {
       bestTrack = next;
       bestItems = current;
       bestGapSum = gapSum(current);
-      bestCount = count;
     }
     const sig = signatureOf(signatureParts);
     if (visited.has(sig)) break;
@@ -403,12 +399,26 @@ export function autoAlignTrack(track: Track): { track: Track; count: number } {
       }
       // 接受则保留原地更新；signatureParts 与 next 同步。
       next = candidate;
-      count += 1;
       applied = true;
       break;
     }
     if (!applied) break;
   }
 
-  return { track: bestTrack, count: bestCount };
+  // count 表示最终赛道实际被改写的模块数；中途尝试后被更优路径替换的写入不能计入，
+  // 否则 UI 会报出比实际修复更多的数量。
+  let count = 0;
+  for (let index = 0; index < bestTrack.pieces.length; index++) {
+    const before = track.pieces[index]!;
+    const after = bestTrack.pieces[index]!;
+    if (
+      before.free?.x !== after.free?.x
+      || before.free?.y !== after.free?.y
+      || before.free?.heading !== after.free?.heading
+      || before.flip !== after.flip
+      || before.autoTurn !== after.autoTurn
+      || before.turn !== after.turn
+    ) count += 1;
+  }
+  return { track: bestTrack, count };
 }

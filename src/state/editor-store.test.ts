@@ -139,6 +139,24 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState()).toBe(before);
   });
 
+  it("反接支持拱形和断崖，跳过平直模块", () => {
+    useEditorStore.getState().setTrack({
+      ...useEditorStore.getState().track,
+      pieces: [
+        createPiece("start"),
+        createPiece("bank-straight-20"),
+        createPiece("cliff-30"),
+        createPiece("straight-full"),
+      ],
+    });
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    useEditorStore.getState().select(uids[1]!);
+    useEditorStore.getState().selectRange(uids[2]!);
+    useEditorStore.getState().toggleReverseSelected();
+    const reversed = useEditorStore.getState().track.pieces.map((piece) => !!piece.reverse);
+    expect(reversed).toEqual([false, true, true, false]);
+  });
+
   it("把转角设成当前值不产生新赛道", () => {
     const track = { ...createTrack(), pieces: [createPiece("start", { turn: 90 })] };
     useEditorStore.getState().setTrack(track);

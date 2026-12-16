@@ -14,6 +14,33 @@ function track(...specs: Spec[]): Track {
 }
 
 describe("赛道自动对齐", () => {
+  it("返回的修复数量与最终赛道实际变化的模块数一致", () => {
+    const specs = [
+      { x: 50.23417712200162, y: 15.8411550688749, heading: 18.495211619183056 },
+      { x: 122.23282100271099, y: -13.810124394395446, heading: -7.742294067396919 },
+      { x: 208.58380797253167, y: 18.49164010886645, heading: -14.591665265425885 },
+      { x: 250.32996835202442, y: -2.598204604628591, heading: 0.2212190722214169 },
+      { x: 312.43552925178574, y: 4.7888231392897795, heading: 7.0771646625721685 },
+    ];
+    const input = track(
+      { id: "start" },
+      ...specs.map((free) => ({ id: "straight-full", free })),
+    );
+
+    const result = autoAlignTrack(input);
+    const changed = input.pieces.filter((piece, index) => {
+      const next = result.track.pieces[index]!;
+      return piece.free?.x !== next.free?.x
+        || piece.free?.y !== next.free?.y
+        || piece.free?.heading !== next.free?.heading
+        || piece.flip !== next.flip
+        || piece.autoTurn !== next.autoTurn
+        || piece.turn !== next.turn;
+    });
+
+    expect(result.count).toBe(changed.length);
+  });
+
   it("入口靠近前一个模块的出口时，平移并旋转到精确对齐", () => {
     const input = track({ id: "start" }, { id: "straight-full", free: { x: 64, y: 3, heading: 10 } });
     const result = autoAlignTrack(input);

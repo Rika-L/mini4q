@@ -14,7 +14,7 @@ import { isParamsModified, modifiedParamKeys, parsePhysicsParams } from "@/sim3d
 import { cycleCameraMode, cyclePlaybackRate, resolveSimulatorAction } from "./simulator-shortcuts";
 import { EVENT_LEGEND, eventColor, formatRecentEvents } from "./event-legend";
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
-import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, MIN_SPARKLINE_SAMPLES, peakSpeed, safeSpeedSamples, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
+import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, peakSpeed, safeSpeedSamples, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
 
 const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "orbit", label: "环绕" },
@@ -28,7 +28,7 @@ export function SpeedSparkline({ samples, markers }: { samples: number[]; marker
   const safeSamples = safeSpeedSamples(samples);
   // 标记来自持久化/导入数据；容器损坏时按空标记处理，避免整块控制面板渲染失败。
   const safeMarkers = Array.isArray(markers) ? markers : [];
-  if (countFiniteSamples(safeSamples) < MIN_SPARKLINE_SAMPLES) {
+  if (countFiniteSamples(safeSamples) === 0) {
     return <div className="mt-1.5 h-8 rounded bg-secondary/40" role="img" aria-label="速度曲线采样中" />;
   }
   const scale = sparklineScale(safeSamples, width);

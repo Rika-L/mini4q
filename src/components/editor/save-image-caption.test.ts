@@ -32,6 +32,11 @@ describe("imageCaption", () => {
     expect(caption).not.toContain("-");
   });
 
+  it("极大模块数也保持定点格式，不出现科学计数法", () => {
+    const caption = imageCaption("赛道", { ...stats, pieceCount: 1e21 });
+    expect(caption).not.toMatch(/e[+-]/i);
+    expect(caption).toContain("1000000000000000 个模块");
+  });
   it("极大有限值格式化为可读的定点数字，不出现科学计数法", () => {
     const caption = imageCaption("赛道", { ...stats, totalLength: Number.MAX_VALUE, footprint: { w: Number.MAX_VALUE, h: 600 } });
     expect(caption).not.toMatch(/e[+-]/i);
