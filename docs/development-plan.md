@@ -1,4 +1,7 @@
-﻿- [x] S1187. 极端取景跨度保持有限：fitProjection 对有限极端边界相减溢出 Infinity 使缩放退化为 0；溢出时回退 Number.MAX_VALUE 保持缩放有限为正，补 1 项测试、render3d 与 sim3d 500 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1190. 赛道初始相机容忍极端边界：initialCamera 直接相减极端有限边界宽/深溢出 Infinity 使相机非有限；宽深高与最终坐标有限钳制，补 1 项测试、render3d 与 sim3d 502 项测试（5 跳过）及 tsc 通过。
+- [x] S1189. 极端横坡插值不再溢出：rollAt/rollDelta 端点虽有限但相减仍溢出 Infinity 污染采样横坡与出口姿态；插值/累计差值加有限性守卫回退水平/零，补 1 项测试、core 与 state 2433 项测试及 tsc 通过。
+- [x] S1188. 命令面板网格步长显示容忍损坏值：命令面板直接显示状态网格步长，损坏值显示 当前 NaNcm；统一 normalizeGridStep 与方向键一致，补 1 项测试、components 312 项测试及 tsc 通过。
+- [x] S1187. 极端取景跨度保持有限：fitProjection 对有限极端边界相减溢出 Infinity 使缩放退化为 0；溢出时回退 Number.MAX_VALUE 保持缩放有限为正，补 1 项测试、render3d 与 sim3d 500 项测试（5 跳过）及 tsc 通过。
 - [x] S1186. 极大长度累加不污染赛道统计：computeTrackStats 累加极大有限长度溢出 Infinity、round 乘 100 同样溢出；新增 addFinite 钳到有限上限并保护 round，补 1 项测试、core 与 state 2432 项测试及 tsc 通过。
 - [x] S1185. 负模块计数仍提示丢弃确认：模块计数为负被误判空赛道，新建/载入静默丢失未保存编辑；负计数按未知数量处理保留确认，补 1 项测试、components 311 项测试及 tsc 通过。
 - [x] S1184. 跟随相机朝向容忍非有限值：stepFollowCameraYaw 未校验 state/sample yaw，非有限值让跟随朝向失效；安全回退保持平滑跟随，补 1 项测试、render3d 与 sim3d 498 项测试（5 跳过）及 tsc 通过。
