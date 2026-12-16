@@ -181,6 +181,7 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width:
 
 /** 难点模块的名称标注：从模块最高处引一条短线，顶端是名称标签 */
 function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[], toScreen: (point: Projected) => { x: number; y: number }): void {
+  let drawnIndex = 0;
   ctx.font = LABEL_FONT;
   ctx.textBaseline = "middle";
   for (let index = 0; index < labels.length; index++) {
@@ -193,7 +194,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     if (!Number.isFinite(base.x) || !Number.isFinite(base.y)) continue;
     const rawText = typeof label.text === "string" ? label.text : String(label.text ?? "");
     const text = rawText.trim() || "标注";
-    const lift = LABEL_LIFT[index % LABEL_LIFT.length]!;
+    const lift = LABEL_LIFT[drawnIndex % LABEL_LIFT.length]!;
     ctx.strokeStyle = LABEL_LINE;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -221,6 +222,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     ctx.stroke();
     ctx.fillStyle = LABEL_TEXT;
     ctx.fillText(text, left + LABEL_PADDING_X, top + LABEL_HEIGHT / 2);
+    drawnIndex++;
   }
 }
 
