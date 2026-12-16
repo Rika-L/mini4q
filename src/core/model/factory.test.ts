@@ -124,4 +124,17 @@ describe("赛道数据校验", () => {
     const template = { turn: 15, flip: true, reverse: true, autoTurn: true } as Partial<Piece>;
     expect(createPiece("straight-full", template)).toMatchObject(template);
   });
+
+  it("generates pieces with a valid defId when the template defId is corrupt", () => {
+    const corruptDefIds = [null, undefined, 123, {}, []] as unknown as string[];
+    for (const defId of corruptDefIds) {
+      const piece = createPiece("straight-full", { defId } as Partial<Piece>);
+      expect(typeof piece.defId).toBe("string");
+      expect(piece.defId.length).toBeGreaterThan(0);
+      expect(trackSchema.safeParse({ ...createTrack(), pieces: [piece] }).success).toBe(true);
+    }
+
+    const explicit = createPiece("straight-full", { defId: "corner-90" } as Partial<Piece>);
+    expect(explicit.defId).toBe("corner-90");
+  });
 });
