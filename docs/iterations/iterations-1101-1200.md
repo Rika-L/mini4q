@@ -1,4 +1,7 @@
 # 迭代记录 S1101-S1200
+- [x] S1157. 走廊空间键不再溢出误连：CorridorGuide.nearbyKeys 把三维坐标打包成数字，y 单元超 8 位溢出到 z 使相隔约 5.12m 的道路误连；改用显式字符串键 cellKey，补 1 项测试、render3d 与 sim3d 487 项测试（5 跳过）及 tsc 通过。
+- [x] S1156. 提取模块补丁合并纯函数便于复用：新增 mergePiecePatches 集中补丁净化与后值覆盖语义，updatePieces 复用且行为不变，补 2 项测试、core 与 state 2416 项测试及 tsc 通过。
+- [x] S1155. 已保存赛道名称按保存口径显示：列表/载入提示直接用原始 name，损坏名中换行/零宽字符/超长文本污染文案与无障碍名；新增 trackNameDisplay 与保存校验共用清洗规则并回退未命名赛道，补 3 项测试、components 287 项测试及 tsc 通过。
 - [x] S1154. 极端横坡角回退安全正弦：roll 有限但转弧度后再三角函数仍可得 NaN 污染顶点与包围盒；转换前校验角度，异常按 0 回退，补 1 项测试、render3d 与 sim3d 486 项测试（5 跳过）及 tsc 通过。
 - [x] S1153. 导出布局统计纯函数便于复用：将统计计算提取为 computeTrackStats，buildLayout 复用同一逻辑且行为不变，补 1 项测试、core 与 state 2414 项测试及 tsc 通过。
 - [x] S1152. 调参滑块支持精确输入并统一配置：8 组滑块重复范围/精度且只能拖动，马达力可见标签与无障碍名不一致；抽出 TUNING_CONTROLS 并加精确数值输入与统一标签，补 5 项测试、components 284 项测试及 tsc 通过。
