@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1218. 分享能力探测容忍属性异常：canShareFiles 只捕获 canShare() 调用异常，读取 share/canShare 属性本身抛错仍中断保存；整个能力探测纳入 try/catch 异常退化不可用走下载兜底，补回归。components 333 项测试及 tsc 通过。
+- [x] S1218. 选区端点统一四舍五入钳制：extraSelectedUids 用 floor 钳制小数端点，而 store 的 selectedIndices 用 round，导致高亮与编辑集合错位；复用 clampPieceIndex 统一规则，补回归。core 与 state 2451 项测试及 tsc 通过。
+- [x] S1218. 固定视角容忍损坏实体读取：drawFixedView 直读面/标注 color/pieceUid/type/anchor/text，损坏 getter 抛错中断预览；安全读取属性，异常按缺失处理跳过坏实体，补回归。render3d 与 sim3d 531 项测试（5 跳过）及 tsc 通过。
 - [x] S1217. 拖放提示校验命中范围：pieceDropLabel 把任意有限非负命中下标当有效模块，越界仍提示插到前/后与实际不符；命中须为 [0,pieceCount) 整数否则回退起止提示，补回归。components 332 项测试及 tsc 通过。
 - [x] S1217. 拖拽选区钳制非法端点：selectedIndicesOf 直用未钳制端点，持久化选区含 ±Infinity 时拖拽整数循环下界无限递增挂起；按 selectedIndices 同口径钳制端点，补回归。core 与 state 2450 项测试及 tsc 通过。
 - [x] S1217. 几何读取容忍损坏实体属性：buildVisualGeometry/Highlight 直读 points/type/paintLayer/点坐标，损坏 getter 抛错中断场景；统一安全读取，异常按缺失处理，补回归。render3d 与 sim3d 530 项测试（5 跳过）及 tsc 通过。
