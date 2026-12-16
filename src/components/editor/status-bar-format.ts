@@ -5,7 +5,7 @@ const MAX_STATUS_VALUE = 1e15;
 
 function finiteStatusValue(value: number): number {
   if (!Number.isFinite(value)) return 0;
-  return Math.min(MAX_STATUS_VALUE, Math.max(-MAX_STATUS_VALUE, value));
+  return Math.min(MAX_STATUS_VALUE, Math.max(0, value));
 }
 
 export function formatStatusMeters(value: number, digits: number): string {

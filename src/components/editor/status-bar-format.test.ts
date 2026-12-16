@@ -15,6 +15,12 @@ describe("editor status bar formatting", () => {
     expect(formatStatusMeters(Number.MAX_VALUE, 2)).toBe("1000000000000000.00");
   });
 
+  it("clamps negative corrupted stats to zero instead of showing negative dimensions", () => {
+    expect(formatStatusMeters(-3, 2)).toBe("0.00");
+    expect(formatStatusCentimetersAsMeters(-800, 1)).toBe("0.0");
+    expect(formatStatusInteger(-5)).toBe("0");
+  });
+
   it("falls back to zero for non-finite values", () => {
     for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       expect(formatStatusMeters(value, 2)).toBe("0.00");
