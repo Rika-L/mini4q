@@ -23,6 +23,12 @@ describe("selectionFromIndices", () => {
   it("collapses duplicate single indices to a single selection", () => {
     expect(selectionFromIndices([2, 2, 2])).toEqual({ anchor: 2, head: 2 });
   });
+
+  it("ignores non-integer and negative indices from damaged state", () => {
+    expect(selectionFromIndices([Number.NaN, 1.5, -2, 3, 3, Number.POSITIVE_INFINITY]))
+      .toEqual({ anchor: 3, head: 3 });
+    expect(selectionFromIndices([Number.NaN, -1, 2.5])).toEqual({ anchor: 0, head: 0 });
+  });
 });
 
 describe("editor selection helpers", () => {

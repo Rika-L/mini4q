@@ -1359,7 +1359,11 @@ export const useEditorStore = create<EditorState>()(
 
 /** 从任意下标集合重建 Selection：取最长的连续段作为 anchor/head，其余放进 extra */
 export function selectionFromIndices(indices: readonly number[]): Selection {
-  const sorted = [...new Set(indices)].sort((a, b) => a - b);
+  // 恢复的历史/外部数据可能带着 NaN、小数或负下标；直接排序会把这些值当作
+  // anchor/head，后续选区遍历与高亮都会失效。先按合法整数下标净化。
+  const valid = Array.isArray(indices) ? indices.filter((index) => Number.isInteger(index) && index >= 0) : [];
+  const sorted = [...new Set(valid)].sort((a, b) => a - b);
+  if (sorted.length === 0) return { anchor: 0, head: 0 };
   const first = sorted[0]!;
   if (sorted.length === 1) return { anchor: first, head: first };
   let bestStart = first;
