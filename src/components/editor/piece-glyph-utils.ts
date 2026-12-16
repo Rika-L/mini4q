@@ -5,6 +5,7 @@ const TAU = 2 * Math.PI;
 
 /** 兼容画法的小剖面固定采样数，与 polyline 的点数保持一致。 */
 export const FALLBACK_PROFILE_STEPS = 16;
+const MAX_FALLBACK_PROFILE_STEPS = 1024;
 
 /** 兼容画法在比例 t 处的相对高度，缩放到 -1～1.5 之间。 */
 export function fallbackProfileHeight(height: HeightSpec, t: number): number {
@@ -53,7 +54,9 @@ export function fallbackProfileHeight(height: HeightSpec, t: number): number {
 
 /** 生成兼容画法的 polyline 点串；非有限高度数据只影响单个点，不污染整条折线。 */
 export function fallbackProfilePoints(height: HeightSpec, steps = FALLBACK_PROFILE_STEPS): string {
-  const count = Number.isFinite(steps) && steps > 0 ? Math.max(1, Math.floor(steps)) : FALLBACK_PROFILE_STEPS;
+  const count = Number.isFinite(steps) && steps > 0
+    ? Math.min(MAX_FALLBACK_PROFILE_STEPS, Math.max(1, Math.floor(steps)))
+    : FALLBACK_PROFILE_STEPS;
   const points: string[] = new Array(count + 1);
   for (let index = 0; index <= count; index++) {
     const t = index / count;

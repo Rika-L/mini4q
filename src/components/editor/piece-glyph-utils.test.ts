@@ -62,4 +62,14 @@ describe("fallbackProfilePoints", () => {
   it("点数固定为步数加一", () => {
     expect(fallbackProfilePoints({ kind: "flat" }, 4).split(" ")).toHaveLength(5);
   });
+
+  it("clamps extreme finite step counts instead of allocating an invalid array", () => {
+    let points: string[] | undefined;
+    expect(() => {
+      points = fallbackProfilePoints({ kind: "flat" }, Number.MAX_VALUE).split(" ");
+    }).not.toThrow();
+    expect(points!.length).toBeGreaterThan(0);
+    expect(points!.length).toBeLessThanOrEqual(1025);
+    expect(points!.every((point) => point.split(",").every((coordinate) => Number.isFinite(Number(coordinate))))).toBe(true);
+  });
 });
