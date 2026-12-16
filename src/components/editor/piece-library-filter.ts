@@ -1,5 +1,6 @@
 import type { PieceDef } from "@/core/model/types";
 import { categoryLabel, pieceSearchIndex as buildPieceSearchIndex, rollLabel } from "@/lib/piece-format";
+import { normalizeSearchQuery } from "../search-query";
 
 /** 零件库分类的固定展示顺序。 */
 export const CATEGORY_ORDER: PieceDef["category"][] = ["straight", "corner", "challenge"];
@@ -27,16 +28,11 @@ export interface PieceGroup {
   pieces: PieceDef[];
 }
 
-/** 持久化状态或外部导入可能把搜索词写成非字符串；统一按空查询处理，避免 trim 抛错。 */
-function normalizeQuery(query: string): string {
-  return typeof query === "string" ? query.trim().toLocaleLowerCase() : "";
-}
-
 /**
  * 按分类分组平铺完整零件列表；有搜索词时只保留匹配项，类别按固定顺序排列。
  */
 export function groupPiecesByCategory(catalog: PieceDef[], query: string, searchIndex: Map<string, string>): PieceGroup[] {
-  const normalized = normalizeQuery(query);
+  const normalized = normalizeSearchQuery(query);
   // 目录与搜索索引都来自外部/持久化数据；非 Map/数组时按空集合处理，不让零件库整体崩溃。
   const safeCatalog = Array.isArray(catalog) ? catalog : [];
   const safeIndex = searchIndex instanceof Map ? searchIndex : new Map<string, string>();

@@ -1,5 +1,6 @@
 import type { SavedTrackMeta } from "@/storage/repository";
 import { formatDateTime, localDateTimeParts, pad2 } from "@/lib/file-name";
+import { normalizeSearchQuery } from "../search-query";
 
 /** 搜索文本包含名称与本地化的更新时间，便于按日期找旧赛道。 */
 function searchText(item: SavedTrackMeta): string {
@@ -29,7 +30,7 @@ export function filterSavedTracks(items: SavedTrackMeta[], query: string): Saved
   // 列表/查询来自持久化状态或外部输入；非数组列表按空结果、非字符串查询按空查询处理，
   // 避免读取 trim/filter/every 时抛 TypeError 让整个已保存赛道面板崩溃。
   const safeItems = Array.isArray(items) ? items : [];
-  const normalized = typeof query === "string" ? query.trim().toLocaleLowerCase() : "";
+  const normalized = normalizeSearchQuery(query);
   // 空查询也要剔除损坏项：列表会直接渲染返回的数组，null/基本类型项会让后续读取字段抛错。
   if (!normalized) return safeItems.every((item) => !!item && typeof item === "object") ? safeItems : safeItems.filter((item) => !!item && typeof item === "object");
   return safeItems.filter((item) => !!item && searchText(item).includes(normalized));

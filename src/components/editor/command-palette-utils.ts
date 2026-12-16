@@ -1,5 +1,6 @@
 import type { PieceDef } from "@/core/model/types";
 import { categoryLabel, pieceSearchText } from "@/lib/piece-format";
+import { normalizeSearchQuery } from "../search-query";
 
 /**
  * 把高亮下标钳制到当前结果范围。命令列表会随编辑状态变化（例如删除后动作变少），
@@ -55,8 +56,7 @@ export function addPieceCommandSearchText(def: PieceDef): string {
  * 并把首个可用项提到最前，让回车在任何时候都能执行有效动作。
  */
 export function filterPaletteCommands<T extends PaletteCommand>(commands: T[], query: string): T[] {
-  // 查询可能来自持久化状态或外部入口；非字符串按空查询处理，避免 trim 抛错让整个命令面板崩溃。
-  const normalized = typeof query === "string" ? query.trim().toLocaleLowerCase() : "";
+  const normalized = normalizeSearchQuery(query);
   // 命令列表可能混入持久化/外部入口带来的空项；空查询分支没有 searchText 校验兜底，
   // 若直接读取 disabled/null，会让整个命令面板渲染失败。
   const safeCommands = Array.isArray(commands) ? commands.filter((command) => !!command && typeof command === "object") : [];
