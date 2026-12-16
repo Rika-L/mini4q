@@ -18,6 +18,8 @@ export const SCENE_BACKGROUND = "#101b2b";
 /** 默认视角：方位 36°、俯角 30°，与 3D 预览的初始相机一致 */
 export const YAW = Math.PI / 5;
 export const PITCH = Math.PI / 6;
+/** Per-point depth clamp keeps finite extreme coordinates ordered without overflowing the mean. */
+const MAX_FACE_POINT_DEPTH = Number.MAX_VALUE / 1024;
 
 /** 投影后的点：x、y 是屏幕坐标（未经缩放和平移），depth 越大离观察者越近 */
 export interface Projected {
@@ -103,7 +105,8 @@ export function sortFaces(faces: readonly Face[], projector: Projector = project
     for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
       const point = points[pointIndex] as Vec3 | undefined;
       if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || !Number.isFinite(point[2])) continue;
-      sum += projector.write(point, sortProjectedScratch).depth;
+      const depth = projector.write(point, sortProjectedScratch).depth;
+      sum += Math.max(-MAX_FACE_POINT_DEPTH, Math.min(MAX_FACE_POINT_DEPTH, Number.isFinite(depth) ? depth : 0));
       counted++;
     }
     const meanDepth = counted > 0 ? sum / counted : 0;
