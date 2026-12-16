@@ -1,4 +1,7 @@
-﻿- [x] S1193. 文本缓存拒绝无效容量：cachedByText 容量为 0/负数/NaN 时仍写入缓存导致无法淘汰或无界增长；无效容量跳过缓存直接创建，补 1 项测试、render3d 与 sim3d 504 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1196. 可视几何跳过不可转换坐标：visual-geometry 直接用 Number() 转换坐标，Symbol/抛错 valueOf 的数据中断场景构建；安全转换失败按非有限跳过，补 1 项测试、render3d 与 sim3d 505 项测试（5 跳过）及 tsc 通过。
+- [x] S1195. 选区重建忽略非法下标：selectionFromIndices 把 NaN/小数/负数/Infinity 当有效下标写进 anchor/head 破坏高亮；过滤非负整数，全非法回退 0，补 1 项测试、core 与 state 2435 项测试及 tsc 通过。
+- [x] S1194. 导出图注区分负模块数：负模块计数被显示成 0 个模块让损坏统计看似空赛道；负有限计数显示 — 个模块，非数值/无穷仍回退 0，补 1 项测试、components 316 项测试及 tsc 通过。
+- [x] S1193. 文本缓存拒绝无效容量：cachedByText 容量为 0/负数/NaN 时仍写入缓存导致无法淘汰或无界增长；无效容量跳过缓存直接创建，补 1 项测试、render3d 与 sim3d 504 项测试（5 跳过）及 tsc 通过。
 - [x] S1192. 接合表净化拒绝不可编码下标：safeJoinedPairs 只查非负整数但下游 encodePair 拒超范围下标，损坏缓存含 MAX_SAFE_INTEGER 让 validateLayout 抛 RangeError；复用 isPairIndex 统一口径，补 1 项测试、core 与 state 2434 项测试及 tsc 通过。
 - [x] S1191. 转角输入框与详情口径一致：选中模块输入框显示原始多圈转角(360/-450)而详情显示归一化角度；新增 formatTurnInput 统一口径，补 3 项测试、components 315 项测试及 tsc 通过。
 - [x] S1190. 赛道初始相机容忍极端边界：initialCamera 直接相减极端有限边界宽/深溢出 Infinity 使相机非有限；宽深高与最终坐标有限钳制，补 1 项测试、render3d 与 sim3d 502 项测试（5 跳过）及 tsc 通过。
