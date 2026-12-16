@@ -1,4 +1,7 @@
-﻿- [x] S1175. 可视场景跨度避免溢出：visual-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机远裁剪面与标签尺寸；抽 safeBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 495 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1178. 异常标注文本安全回退：visualLabelText 直接 String() 异常文本可抛错中断场景渲染、Symbol 文本泄漏；安全转换异常回退 '标注'，补 1 项测试、render3d 与 sim3d 496 项测试（5 跳过）及 tsc 通过。
+- [x] S1177. 校验接合表时忽略负下标并导出净化函数：safeJoinedPairs 把负下标当合法接合对，损坏缓存让重叠校验误跳过告警；过滤负下标并导出复用，补 3 项测试、core 与 state 2429 项测试及 tsc 通过。
+- [x] S1176. 抽出事件日志文本格式化：事件图例数据与单条日志格式化拆成纯函数，formatRecentEvents 复用消除时间/标签重复，输出与 API 不变，补 2 项测试、components 307 项测试及 tsc 通过。
+- [x] S1175. 可视场景跨度避免溢出：visual-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机远裁剪面与标签尺寸；抽 safeBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 495 项测试（5 跳过）及 tsc 通过。
 - [x] S1174. 导出事件列表裁剪纯函数便于复用：抽出 appendTrackedEvents 并让 addEvents 与速度采样路径复用，保留最新事件且不改原数组，补 2 项测试、core 与 state 2427 项测试及 tsc 通过。
 - [x] S1173. 统一有限数值回退逻辑：抽 finiteNumberOrZero 替换缩略图/高度剖面/闭合文案/事件日志重复的非有限回退实现，补 2 项测试、components 305 项测试及 tsc 通过。
 - [x] S1172. 自由车体取景跨度避免溢出：freebody-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机距离；抽 freebodyBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 493 项测试（5 跳过）及 tsc 通过。
