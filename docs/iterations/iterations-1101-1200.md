@@ -1,4 +1,7 @@
 # 迭代记录 S1101-S1200
+- [x] S1193. 文本缓存拒绝无效容量：cachedByText 容量为 0/负数/NaN 时仍写入缓存导致无法淘汰或无界增长；无效容量跳过缓存直接创建，补 1 项测试、render3d 与 sim3d 504 项测试（5 跳过）及 tsc 通过。
+- [x] S1192. 接合表净化拒绝不可编码下标：safeJoinedPairs 只查非负整数但下游 encodePair 拒超范围下标，损坏缓存含 MAX_SAFE_INTEGER 让 validateLayout 抛 RangeError；复用 isPairIndex 统一口径，补 1 项测试、core 与 state 2434 项测试及 tsc 通过。
+- [x] S1191. 转角输入框与详情口径一致：选中模块输入框显示原始多圈转角(360/-450)而详情显示归一化角度；新增 formatTurnInput 统一口径，补 3 项测试、components 315 项测试及 tsc 通过。
 - [x] S1190. 赛道初始相机容忍极端边界：initialCamera 直接相减极端有限边界宽/深溢出 Infinity 使相机非有限；宽深高与最终坐标有限钳制，补 1 项测试、render3d 与 sim3d 502 项测试（5 跳过）及 tsc 通过。
 - [x] S1189. 极端横坡插值不再溢出：rollAt/rollDelta 端点虽有限但相减仍溢出 Infinity 污染采样横坡与出口姿态；插值/累计差值加有限性守卫回退水平/零，补 1 项测试、core 与 state 2433 项测试及 tsc 通过。
 - [x] S1188. 命令面板网格步长显示容忍损坏值：命令面板直接显示状态网格步长，损坏值显示 当前 NaNcm；统一 normalizeGridStep 与方向键一致，补 1 项测试、components 312 项测试及 tsc 通过。
