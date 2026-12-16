@@ -62,6 +62,17 @@ export function safeVisualBounds(bounds: VisualBounds): VisualBounds {
   return bounds;
 }
 
+/** Largest edge span of valid visual bounds, guarded against subtraction overflow. */
+export function safeBoundsSpan(bounds: VisualBounds): number {
+  if (!bounds || !Number.isFinite(bounds.minX)) return 1;
+  const span = Math.max(
+    bounds.maxX - bounds.minX,
+    bounds.maxY - bounds.minY,
+    bounds.maxZ - bounds.minZ,
+  );
+  return Number.isFinite(span) ? Math.max(1e-3, span) : Number.MAX_VALUE;
+}
+
 /** 非有限的 previewYaw 会让 initialCamera 的 sin/cos 产生 NaN，回退到默认方位角 */
 export function resolveSceneYaw(previewYaw: number | undefined): number {
   return previewYaw != null && Number.isFinite(previewYaw) ? previewYaw : DEFAULT_YAW;
@@ -335,12 +346,7 @@ export function VisualScene({ scene, trackId, showLabels = true, selectedUid, se
   const highlight = useMemo(() => buildVisualHighlight(scene, highlightUids), [scene, highlightUids]);
   const bounds = useMemo(() => safeVisualBounds(geometry.bounds), [geometry.bounds]);
   const [cx, cy, cz] = boundsCenter(bounds);
-  const span = Math.max(
-    1e-3,
-    bounds.maxX - bounds.minX,
-    bounds.maxY - bounds.minY,
-    bounds.maxZ - bounds.minZ,
-  );
+  const span = safeBoundsSpan(bounds);
   const labels = useMemo(() => collectSceneLabels(scene, showLabels), [scene, showLabels]);
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
 
