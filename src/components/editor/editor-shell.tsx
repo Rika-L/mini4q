@@ -40,6 +40,7 @@ import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
 import { formatClosureOffset } from "./closure-display";
 import { ISSUE_FILTERS, cycleIssueFilter } from "./issue-filter";
+import { isLocatableIssue, locatableIssueIndexes } from "./issue-navigation";
 import { formatStatusCentimetersAsMeters, formatStatusInteger, formatStatusMeters } from "./status-bar-format";
 
 /** 3D 场景依赖 WebGL，只在浏览器端加载；与闸门 Canvas 同源，不再使用旧的简化建模 */
@@ -152,40 +153,26 @@ export function EditorShell() {
     for (let index = 0; index < warnings.length; index++) actionableIssues[errors.length + index] = warnings[index]!;
     return { errors, warnings, actionableIssues };
   }, [issues]);
-  // 只有带有效模块下标的问题才能点击定位；闭环整体问题没有归属模块，不能错误定位到第一块。
-  const focusableIssue = actionableIssues.find((issue) => issue.pieceIndex !== undefined && issue.pieceIndex >= 0);
-  const locatableIssues = () => {
-    // 同一模块可能有多条问题，按模块下标去重后只需定位一次。
-    const seen = new Set<number>();
-    const locatable: typeof actionableIssues = [];
-    for (let issueIndex = 0; issueIndex < actionableIssues.length; issueIndex++) {
-      const issue = actionableIssues[issueIndex]!;
-      if (issueFilter !== "all" && issue.level !== issueFilter) continue;
-      if (issue.pieceIndex === undefined || issue.pieceIndex < 0 || seen.has(issue.pieceIndex)) continue;
-      seen.add(issue.pieceIndex);
-      locatable.push(issue);
-    }
-    return locatable;
-  };
+  // 只有非负整数下标可定位；-1 是 focusPiece 的“末块”哨兵，不能分配给整体问题。
+  const focusableIssue = actionableIssues.find(isLocatableIssue);
+  const locatableIssueIndices = () => locatableIssueIndexes(actionableIssues, issueFilter);
   const nextIssue = useCallback(() => {
-    const locatable = locatableIssues();
+    const locatable = locatableIssueIndices();
     if (locatable.length === 0) return;
-    const current = useEditorStore.getState().selectedUid;
-    const currentIndex = locatable.findIndex((issue) => {
-      const uid = track.pieces[issue.pieceIndex!]?.uid;
-      return uid === current;
-    });
-    const next = locatable[(currentIndex + 1) % locatable.length]!;
-    focusPiece(next.pieceIndex!);
+    const currentUid = useEditorStore.getState().selectedUid;
+    const currentIndex = track.pieces.findIndex((piece) => piece.uid === currentUid);
+    const next = locatable[(locatable.indexOf(currentIndex) + 1) % locatable.length]!;
+    focusPiece(next);
   }, [actionableIssues, issueFilter, focusPiece, track.pieces]);
   const navigateIssue = useCallback((direction: -1 | 1) => {
-    const locatable = locatableIssues();
+    const locatable = locatableIssueIndices();
     if (locatable.length === 0) return;
-    const current = useEditorStore.getState().selectedUid;
-    const currentIndex = locatable.findIndex((issue) => track.pieces[issue.pieceIndex!]?.uid === current);
-    const base = currentIndex < 0 ? (direction > 0 ? -1 : 0) : currentIndex;
-    const next = locatable[(base + direction + locatable.length) % locatable.length]!;
-    focusPiece(next.pieceIndex!);
+    const currentUid = useEditorStore.getState().selectedUid;
+    const currentIndex = track.pieces.findIndex((piece) => piece.uid === currentUid);
+    const base = currentIndex < 0 ? (direction > 0 ? -1 : 0) : locatable.indexOf(currentIndex);
+    const targetIndex = base < 0 ? 0 : base;
+    const next = locatable[(targetIndex + direction + locatable.length) % locatable.length]!;
+    focusPiece(next);
   }, [actionableIssues, issueFilter, focusPiece, track.pieces]);
   useEditorShortcuts({ onSave: handleSaveShortcut, onToggleHelp: toggleShortcuts, onCommandPalette: toggleCommandPalette, onClearTrack: requestClearTrack, onToggleIssues: toggleIssues, onNextIssue: nextIssue, onEscape: handleEscape, onCycleIssueFilter: issuesOpen ? cycleFilter : undefined, onNavigateIssue: issuesOpen ? navigateIssue : undefined });
 
@@ -566,12 +553,12 @@ export function EditorShell() {
               <button
                 key={`${issue.code}-${issue.pieceIndex ?? -1}-${issue.otherIndex ?? -1}-${index}`}
                 type="button"
-                disabled={issue.pieceIndex === undefined}
-                aria-label={`${issue.level === "error" ? "错误" : "警告"}：${issue.message}${issue.pieceIndex === undefined ? "（整体）" : `（第 ${issue.pieceIndex + 1} 块）`}`}
+                disabled={!isLocatableIssue(issue)}
+                aria-label={`${issue.level === "error" ? "错误" : "警告"}：${issue.message}${isLocatableIssue(issue) ? `（第 ${issue.pieceIndex! + 1} 块）` : "（整体）"}`}
                 className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-accent disabled:cursor-default disabled:opacity-60"
                 onClick={() => {
-                  if (issue.pieceIndex === undefined) return;
-                  focusPiece(issue.pieceIndex);
+                  if (!isLocatableIssue(issue)) return;
+                  focusPiece(issue.pieceIndex!);
                   setIssuesOpen(false);
                 }}
               >
@@ -579,7 +566,7 @@ export function EditorShell() {
                   {issue.level === "error" ? "错误" : "警告"}
                 </span>
                 <span className="min-w-0 flex-1">{issue.message}</span>
-                <span className="shrink-0 text-muted-foreground">{issue.pieceIndex === undefined ? "整体" : `第 ${issue.pieceIndex + 1} 块`}</span>
+                <span className="shrink-0 text-muted-foreground">{isLocatableIssue(issue) ? `第 ${issue.pieceIndex! + 1} 块` : "整体"}</span>
               </button>
             ))}
           </div>
