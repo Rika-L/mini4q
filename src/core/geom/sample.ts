@@ -535,14 +535,20 @@ function toPoint(s: Sample): Point {
 export const LANE_GAP_CM = 0.5;
 
 function lerpSample(right: Sample, left: Sample, ratio: number, lateralOffsetCm: number): Sample {
-  const roll = right.roll + (left.roll - right.roll) * ratio;
+  // 加权求和形式的插值：right + (left-right)*ratio 在极大正负端点相减时会溢出，
+  // 拆成两项各自缩放后相加可保住有限结果；极端同向值相加仍溢出时回退到 0。
+  const safeLerp = (from: number, to: number) => {
+    const value = from * (1 - ratio) + to * ratio;
+    return Number.isFinite(value) ? value : 0;
+  };
+  const roll = safeLerp(right.roll, left.roll);
   return {
-    x: right.x + (left.x - right.x) * ratio,
-    y: right.y + (left.y - right.y) * ratio,
-    z: right.z + (left.z - right.z) * ratio,
+    x: safeLerp(right.x, left.x),
+    y: safeLerp(right.y, left.y),
+    z: safeLerp(right.z, left.z),
     roll,
-    heading: right.heading + (left.heading - right.heading) * ratio,
-    t: right.t + (left.t - right.t) * ratio,
+    heading: safeLerp(right.heading, left.heading),
+    t: safeLerp(right.t, left.t),
     // 记录车道中心在整块赛道里的横向位置，横坡高差由渲染器按真实比例换算
     lateralOffsetCm,
   };
