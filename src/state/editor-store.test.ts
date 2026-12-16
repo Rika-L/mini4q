@@ -1033,3 +1033,11 @@ describe("载入赛道时清空撤销历史", () => {
     expect(state.savedSnapshot).toBeNull();
   });
 });
+
+describe("S1108渲染器重复设置", () => {
+  it("重复设置同一渲染器不触发状态变化", () => {
+    const before = useEditorStore.getState();
+    before.setRendererId(before.rendererId);
+    expect(useEditorStore.getState()).toBe(before);
+  });
+});

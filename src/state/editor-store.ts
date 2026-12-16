@@ -460,6 +460,7 @@ export const useEditorStore = create<EditorState>()(
         if (get().colorMode !== colorMode) set({ colorMode });
       },
       setRendererId: (rendererId) => {
+        if (get().rendererId === rendererId) return;
         if (typeof window !== "undefined") writeRendererId(rendererId);
         set({ rendererId });
       },
