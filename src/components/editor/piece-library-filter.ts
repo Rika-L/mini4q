@@ -6,10 +6,13 @@ export const CATEGORY_ORDER: PieceDef["category"][] = ["straight", "corner", "ch
 
 /** 预生成零件搜索文本：名称、id、高度、家族与类别中文/英文都可匹配。 */
 export function pieceSearchIndex(catalog: PieceDef[]): Map<string, string> {
-  const index = buildPieceSearchIndex(catalog);
+  // 目录来自持久化/外部数据；非数组时按空目录处理，避免坏容器导致零件库整体崩溃。
+  const safeCatalog = Array.isArray(catalog) ? catalog : [];
+  const index = buildPieceSearchIndex(safeCatalog.filter((def) => !!def && typeof def === "object"));
   // 零件按钮的提示文案包含横坡，搜索框也应能按这项可见特征过滤。
   // 只补充已有索引项，损坏 id 仍保持原样由分组逻辑跳过。
-  for (const def of catalog) {
+  for (const def of safeCatalog) {
+    if (!def || typeof def !== "object") continue;
     const label = rollLabel(def);
     if (!label) continue;
     const text = index.get(def.id);
