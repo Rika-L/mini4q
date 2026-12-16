@@ -298,6 +298,12 @@ describe("speedTrend", () => {
     expect(speedTrend([10, Number.NaN, 10, Number.POSITIVE_INFINITY])).toBe("持平");
   });
 
+  it("只有一侧存在有效采样时不误报上升或下降", () => {
+    // 长度足够，但只有后半有一个有效采样，无法比较两段均值。
+    expect(speedTrend([Number.NaN, Number.NaN, 50, Number.NaN])).toBe("持平");
+    expect(speedTrend([Number.NaN, 50, Number.NaN, Number.NaN])).toBe("持平");
+  });
+
   it("奇数长度与半窗内非有限值沿用窗口均速口径", () => {
     // 前窗三个有限采样均速 10，后窗两个有限采样均速 30；中值 NaN 被忽略
     expect(speedTrend([10, 10, 10, Number.NaN, 30, 30])).toBe("上升");
