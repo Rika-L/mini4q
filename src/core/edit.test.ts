@@ -435,7 +435,7 @@ describe("updatePieces", () => {
 describe("duplicatePieces / pastePieces", () => {
   it("损坏的自由位姿不会复制到新模块", () => {
     for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
-      const piece = createPiece("straight-full", { free: { x: bad, y: 10, heading: bad } });
+      const piece = { ...createPiece("straight-full"), free: { x: bad, y: 10, heading: bad } };
       const track = { ...createTrack(), pieces: [piece] };
       const duplicate = duplicatePieces(track, new Set([piece.uid]), context)!;
       const pasted = pastePieces(track, [piece], null, context)!;

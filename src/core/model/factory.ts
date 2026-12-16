@@ -13,12 +13,21 @@ export function createId(): string {
 
 export function createPiece(defId: string, partial: Partial<Piece> = {}): Piece {
   const template: Partial<Piece> = partial && typeof partial === "object" ? partial : {};
+  const rawFree = template.free;
+  const free = rawFree && typeof rawFree === "object"
+    ? {
+        ...rawFree,
+        x: Number.isFinite(rawFree.x) ? rawFree.x : 0,
+        y: Number.isFinite(rawFree.y) ? rawFree.y : 0,
+        heading: Number.isFinite(rawFree.heading) ? rawFree.heading : 0,
+      }
+    : undefined;
   const uid = typeof template.uid === "string" && template.uid ? template.uid : createId();
   const turn = typeof template.turn === "number" && Number.isFinite(template.turn) ? Math.trunc(template.turn) : 0;
   const flip = typeof template.flip === "boolean" && !Number.isNaN(template.flip) ? template.flip : false;
   // 模板里的 defId 来自外部复制/草稿数据；非法值会污染目录查询与校验，按调用方传入的 defId 回退。
   const safeDefId = typeof template.defId === "string" && template.defId ? template.defId : defId;
-  const piece: Piece = { uid, ...template, defId: safeDefId, turn, flip };
+  const piece: Piece = { uid, ...template, free, defId: safeDefId, turn, flip };
   // reverse/autoTurn 是可选字段：未提供时保持缺省，提供但损坏时回退 false，
   // 避免给直道凭空写入转向数据破坏既有行为。
   if (Object.prototype.hasOwnProperty.call(template, "reverse")) {
