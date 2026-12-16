@@ -69,8 +69,9 @@ const BAND = 12;
 
 /** 赛道带的中心线 */
 function bandPath(def: PieceDef): string {
-  const { path } = def;
+  const path = def?.path;
   const mid = H / 2;
+  if (!path || typeof path !== "object") return `M 4 ${mid} L 44 ${mid}`;
   if (path.kind === "arc") {
     // 用四分之一到半圆之间的弧表示弯道，角度越大弧越长
     const r = 18;

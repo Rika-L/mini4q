@@ -64,4 +64,14 @@ describe("PieceGlyph 兼容画法", () => {
       expect(html).not.toContain("NaN");
     }
   });
+
+  it("skips malformed path definitions without crashing the fallback glyph", () => {
+    for (const path of [null, undefined, 42, "line", {}]) {
+      const def = { ...fallbackDef({ kind: "line", length: 10 }), path } as never;
+      let html = "";
+      expect(() => { html = renderToStaticMarkup(PieceGlyph({ def })); }).not.toThrow();
+      expect(html).toContain("<svg");
+      expect(html).not.toContain("NaN");
+    }
+  });
 });
