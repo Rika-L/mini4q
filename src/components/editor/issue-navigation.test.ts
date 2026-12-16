@@ -34,6 +34,13 @@ describe("locatableIssueIndexes", () => {
     expect(() => locatableIssueIndexes(damaged, "all" as IssueFilter)).not.toThrow();
     expect(locatableIssueIndexes(damaged, "error" as IssueFilter)).toEqual([5]);
   });
+
+  it("returns an empty list when the issues container is corrupted", () => {
+    for (const damaged of [null, undefined, 42, "issues", {}]) {
+      expect(() => locatableIssueIndexes(damaged as never, "error" as IssueFilter)).not.toThrow();
+      expect(locatableIssueIndexes(damaged as never, "error" as IssueFilter)).toEqual([]);
+    }
+  });
 });
 
 describe("nextIssueIndex", () => {

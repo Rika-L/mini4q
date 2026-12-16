@@ -15,6 +15,7 @@ export function locatableIssueIndexes(
   issues: readonly LocatableCandidate[],
   filter: IssueFilter,
 ): number[] {
+  if (!Array.isArray(issues)) return [];
   const seen = new Set<number>();
   const locatable: number[] = [];
   for (const issue of issues) {
