@@ -84,7 +84,7 @@ function portOf(piece: PieceLayout, end: End) {
   return end === "entry" ? piece.entry : piece.exit;
 }
 
-function usable(piece: PieceLayout): boolean {
+export function usablePieceLayout(piece: PieceLayout): boolean {
   return Boolean(piece.def && Array.isArray(piece.samples?.outline) && piece.samples.outline.length > 0);
 }
 
@@ -96,7 +96,7 @@ function followedByNext(pieces: PieceLayout[], index: number, end: End): boolean
   if (end !== "exit") return false;
   const own = pieces[index];
   const next = pieces[index + 1];
-  if (!own || !next || next.piece.free || !usable(next) || !usable(own)) return false;
+  if (!own || !next || next.piece.free || !usablePieceLayout(next) || !usablePieceLayout(own)) return false;
   return withinSq(own.exit.x, own.exit.y, next.entry.x, next.entry.y, ALIGNED_GAP_SQ)
     && Math.abs(normalizeAngle(own.exit.heading - next.entry.heading)) <= CLOSE_TOLERANCE.heading;
 }
@@ -105,7 +105,7 @@ function followedByNext(pieces: PieceLayout[], index: number, end: End): boolean
 function stacksAnotherPiece(pieces: PieceLayout[], index: number, entry: { x: number; y: number }, exit: { x: number; y: number }): boolean {
   for (let i = 0; i < pieces.length; i++) {
     const other = pieces[i]!;
-    if (other.index === index || !usable(other)) continue;
+    if (other.index === index || !usablePieceLayout(other)) continue;
     if (
       withinSq(entry.x, entry.y, other.entry.x, other.entry.y, PORT_JOIN_DISTANCE_SQ) &&
       withinSq(exit.x, exit.y, other.exit.x, other.exit.y, PORT_JOIN_DISTANCE_SQ)
@@ -122,7 +122,7 @@ function anyPortWithin(pieces: PieceLayout[], index: number, point: { x: number;
   const rangeSq = PORT_JOIN_DISTANCE * PORT_JOIN_DISTANCE;
   for (let otherIndex = 0; otherIndex < pieces.length; otherIndex++) {
     const other = pieces[otherIndex]!;
-    if (other.index === index || !usable(other)) continue;
+    if (other.index === index || !usablePieceLayout(other)) continue;
     let dx = point.x - other.entry.x;
     let dy = point.y - other.entry.y;
     if (dx * dx + dy * dy <= rangeSq) return true;
@@ -147,7 +147,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const buckets = new GridBuckets<number>();
   for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
     const piece = pieces[pieceIndex]!;
-    if (!usable(piece)) continue;
+    if (!usablePieceLayout(piece)) continue;
     buckets.add(Math.floor(piece.entry.x / cellSize), Math.floor(piece.entry.y / cellSize), piece.index);
     buckets.add(Math.floor(piece.exit.x / cellSize), Math.floor(piece.exit.y / cellSize), piece.index);
   }
@@ -156,7 +156,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const alignedBuckets = new GridBuckets<{ index: number; pose: Pose }>();
   for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
     const piece = pieces[pieceIndex]!;
-    if (!usable(piece)) continue;
+    if (!usablePieceLayout(piece)) continue;
     alignedBuckets.add(
       Math.floor(piece.entry.x / ALIGNED_GAP),
       Math.floor(piece.entry.y / ALIGNED_GAP),
@@ -171,7 +171,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const wellConnectedSet = new Set<number>();
   for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
     const piece = pieces[pieceIndex]!;
-    if (!usable(piece)) continue;
+    if (!usablePieceLayout(piece)) continue;
     for (let endIndex = 0; endIndex < PORT_ENDS.length; endIndex++) {
       const end = PORT_ENDS[endIndex]!;
       const port = portOf(piece, end);
@@ -211,7 +211,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
   const candidates = new Set<number>();
   for (let ownIndex = 0; ownIndex < pieces.length; ownIndex++) {
     const own = pieces[ownIndex]!;
-    if (own.index === anchorIndex || !usable(own)) continue;
+    if (own.index === anchorIndex || !usablePieceLayout(own)) continue;
     const spanX = own.exit.x - own.entry.x;
     const spanY = own.exit.y - own.entry.y;
 
@@ -243,7 +243,7 @@ export function findMisalignments(layout: TrackLayout): Misalignment[] {
 
       for (const index of candidates) {
         const other = pieces[index]!;
-        if (other.index === own.index || !usable(other)) continue;
+        if (other.index === own.index || !usablePieceLayout(other)) continue;
 
         for (let targetEndIndex = 0; targetEndIndex < PORT_ENDS.length; targetEndIndex++) {
           const targetEnd = PORT_ENDS[targetEndIndex]!;

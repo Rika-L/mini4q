@@ -2,12 +2,24 @@ import { describe, expect, it } from "vitest";
 import { getPieceDef } from "../catalog";
 import { createPiece, createTrack } from "../model/factory";
 import type { Piece, PieceDef, Track } from "../model/types";
-import { AUTO_ALIGN_DISTANCE, autoAlignTrack, findMisalignments } from "./auto-align";
+import { AUTO_ALIGN_DISTANCE, autoAlignTrack, findMisalignments, usablePieceLayout } from "./auto-align";
 import { normalizeAngle } from "./math";
 import { buildLayout, TRACK_WIDTH } from "./layout";
 import { samplePiece } from "./sample";
 
 type Spec = { id: string } & Partial<Omit<Piece, "uid" | "defId">>;
+
+describe("usablePieceLayout", () => {
+  it("accepts only pieces with a definition and a non-empty outline array", () => {
+    const outline = [{ x: 0, y: 0 }, { x: 1, y: 0 }];
+    const base = { def: { id: "straight-full" }, samples: { outline } };
+    expect(usablePieceLayout(base as never)).toBe(true);
+    expect(usablePieceLayout({ ...base, def: undefined } as never)).toBe(false);
+    expect(usablePieceLayout({ ...base, samples: { outline: [] } } as never)).toBe(false);
+    expect(usablePieceLayout({ ...base, samples: { outline: null } } as never)).toBe(false);
+    expect(usablePieceLayout({ ...base, samples: undefined } as never)).toBe(false);
+  });
+});
 
 function track(...specs: Spec[]): Track {
   const base = createTrack();
