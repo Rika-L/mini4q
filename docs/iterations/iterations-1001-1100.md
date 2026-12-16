@@ -1,4 +1,7 @@
 # 迭代记录 S1001-S1100
+- [x] S1082. 退化面不污染可视几何包围盒：addKlPolygon 写入不足三个顶点的面后放弃建面，但顶点已扩大 bounds 造成取景偏移；改为失败时回滚写入，补 1 项测试、render3d 与 sim3d 451 项测试（5 跳过）及 tsc 通过。
+- [x] S1081. 事件日志忽略未登记事件类型：sim-freebody-store 把未登记/损坏事件写入上限日志，挤掉真实事件且与计数标记口径不一致；统一过滤已登记事件，补 1 项测试、core 与 state 2390 项测试及 tsc 通过。
+- [x] S1080. 事件日志无限上限显示所有事件：formatRecentEvents 把 +Infinity 上限当非法值返回空列表；改为视为不截断，补 1 项测试、components 242 项测试及 tsc 通过。
 - [x] S1079. 电机力计算容忍非法调参容器：motorForce 直接读取 null/undefined 调参对象抛 TypeError；复用 sanitizedParams 回退默认参数，补 1 项测试、render3d 与 sim3d 450 项测试（5 跳过）及 tsc 通过。
 - [x] S1078. 自动对齐仅将目录起点视为锚点：auto-align 用 startsWith(start) 把自定义 start-ramp 错当不可移动起点；改用 isStartPiece 与目录口径统一，补 1 项测试、core 与 state 2389 项测试及 tsc 通过。
 - [x] S1077. 非 DOMException 的取消分享也不触发下载：shouldDownloadAfterShareError 只识别 DOMException，WebView/Tauri 的普通 AbortError 对象被误判为失败下载；按 name 识别取消，补 1 项测试、components 241 项测试及 tsc 通过。
