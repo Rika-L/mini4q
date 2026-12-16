@@ -1,4 +1,7 @@
-﻿- [x] S1133. 负碰撞半径不再漏检墙面：CollisionWorld.resolveWalls 未校验碰撞半径符号，负值让空间哈希网格区间反转而漏检贴墙碰撞；负值取绝对值，补 1 项测试、render3d 与 sim3d 472 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1136. 复用调参对象时仍同步更新：VehicleSimulation.setParams 只按对象引用跳过，复用并修改同一对象时新值被忽略；按字段比较并保存快照，补 1 项测试、render3d 与 sim3d 473 项测试（5 跳过）及 tsc 通过。
+- [x] S1135. 模块对编码拒绝不可精确表示的整数：encodePair/decodePair 对超安全整数或负数下标静默丢精度，可能混淆布局端口；加范围校验非法抛 RangeError，补 1 项测试、core 与 state 2408 项测试及 tsc 通过。
+- [x] S1134. 定位问题不再跳过首个模块：未选中时 nextIssue 用 indexOf(-1)+1 定位到第二项、上下导航有同类偏移；抽出 nextIssueIndex 统一口径，补 3 项测试、components 274 项测试及 tsc 通过。
+- [x] S1133. 负碰撞半径不再漏检墙面：CollisionWorld.resolveWalls 未校验碰撞半径符号，负值让空间哈希网格区间反转而漏检贴墙碰撞；负值取绝对值，补 1 项测试、render3d 与 sim3d 472 项测试（5 跳过）及 tsc 通过。
 - [x] S1132. 创建模块时保留小数转角：createPiece 用 Math.trunc 截断有限小数 turn，复制/粘贴旋转模块改变转角；保留有限原值仍拒绝非法值，补 1 项测试、core 与 state 2407 项测试及 tsc 通过。
 - [x] S1131. 损坏图鉴目录项不中断搜索索引：gallerySearchIndex 未过滤 null/基本类型条目，读取 def.id 抛 TypeError 中断图鉴；建索引前跳过无效条目，补 2 项测试、components 271 项测试及 tsc 通过。
 - [x] S1130. 负反弹系数不把车推入墙内：CollisionWorld.resolveWalls 只过滤非有限 restitution，负有限值让冲量反向把车推入墙；负值钳到 0，补 1 项测试、render3d 与 sim3d 471 项测试（5 跳过）及 tsc 通过。
