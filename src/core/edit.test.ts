@@ -739,6 +739,17 @@ describe("rotatePieces", () => {
       }
     }
   });
+  it("极大有限坐标绕轴旋转时仍保持有限坐标", () => {
+    const max = Number.MAX_VALUE;
+    const track = {
+      ...createTrack(),
+      pieces: [createPiece("straight-full", { free: { x: max, y: max, heading: 30 } })],
+    };
+    const rotated = rotateTrack(track, 45, context);
+    const free = rotated.pieces[0]!.free!;
+    expect(Number.isFinite(free.x)).toBe(true);
+    expect(Number.isFinite(free.y)).toBe(true);
+  });
 });
 
 describe("清空赛道不保留任何模块", () => {

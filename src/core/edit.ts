@@ -62,6 +62,14 @@ function addFiniteCoordinate(value: number, delta: number): number {
   return value + delta;
 }
 
+function finiteRotationCoordinate(first: number, second: number): number {
+  const value = first - second;
+  if (Number.isFinite(value)) return value;
+  if (first === Number.POSITIVE_INFINITY && second === Number.NEGATIVE_INFINITY) return Number.MAX_VALUE;
+  if (first === Number.NEGATIVE_INFINITY && second === Number.POSITIVE_INFINITY) return -Number.MAX_VALUE;
+  return Number.isFinite(first) ? first : -second;
+}
+
 /**
  * 模块身份只能由编辑流程分配；损坏的状态或导入补丁里即使带了 uid 也不能改写它，
  * 否则选择、撤销与赛道校验都会错位。这里去掉自带的 uid，其余字段原样保留。
@@ -296,8 +304,8 @@ export function rotateTrack(track: Track, delta: number, context: EditContext = 
       ...piece,
       free: {
         ...piece.free,
-        x: finiteX * cosine - finiteY * sine,
-        y: finiteX * sine + finiteY * cosine,
+        x: finiteRotationCoordinate(finiteX * cosine, finiteY * sine),
+        y: finiteRotationCoordinate(finiteX * sine, -finiteY * cosine),
         heading: normalizeAngle(heading + angle),
       },
     };
