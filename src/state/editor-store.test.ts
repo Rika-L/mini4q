@@ -34,6 +34,16 @@ describe("编辑动作", () => {
     expect(useEditorStore.getState().selection).toBe(before);
   });
 
+  it("框选收到缺失的矩形容器时不抛异常，不误清空选区", () => {
+    reset();
+    useEditorStore.getState().selectAll();
+    const before = useEditorStore.getState().selection;
+    for (const bad of [null, undefined, 42, "rect"] as unknown as Array<{ x: number; y: number; w: number; h: number }>) {
+      expect(() => useEditorStore.getState().selectBox(bad)).not.toThrow();
+      expect(useEditorStore.getState().selection).toBe(before);
+    }
+  });
+
   it("setCamera 忽略非有限相机", () => {
     const before = useEditorStore.getState().camera;
     for (const camera of [

@@ -733,6 +733,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       selectBoxWithMode: (rect, mode) => {
+        if (!rect || typeof rect !== "object") return;
         if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y) || !Number.isFinite(rect.w) || !Number.isFinite(rect.h)) return;
         // 拖拽框可以从右下往左上拉，宽高为负；先归一化成最小/最大坐标，
         // 否则负尺寸的区域永远命中不到模块，框选看似失效。
