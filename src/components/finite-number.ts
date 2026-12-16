@@ -1,0 +1,4 @@
+/** 非有限数值按地面 0 处理，避免文案或 SVG 坐标出现 NaN/Infinity。 */
+export function finiteNumberOrZero(value: number): number {
+  return Number.isFinite(value) ? value : 0;
+}

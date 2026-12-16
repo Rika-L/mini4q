@@ -1,5 +1,6 @@
 import type { SpeedMarker } from "@/state/sim-freebody-store";
 import type { VehicleEvent } from "@/sim3d/freebody-types";
+import { finiteNumberOrZero } from "@/components/finite-number";
 
 /** toFixed 对 |value| >= 1e21 返回科学计数法；事件日志先钳到定点格式可靠范围。 */
 const MAX_EVENT_TIME = 1e15;
@@ -42,7 +43,7 @@ export function formatRecentEvents(events: VehicleEvent[], limit = 3): string[] 
   for (let index = events.length - 1; index >= 0 && result.length < safeLimit; index--) {
     const event = events[index];
     if (!event || typeof event !== "object" || typeof event.type !== "string") continue;
-    const time = Number.isFinite(event.t) ? event.t : 0;
+    const time = finiteNumberOrZero(event.t);
     result.push(`${eventLabel(event.type) ?? event.type}@${formatEventTime(time)}s`);
   }
   return result;

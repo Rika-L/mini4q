@@ -1,4 +1,5 @@
 import { heightAt } from "@/core/geom";
+import { finiteNumberOrZero } from "@/components/finite-number";
 import type { PieceDef } from "@/core/model/types";
 
 /** 高度剖面图的固定画布尺寸。 */
@@ -33,7 +34,7 @@ export function heightProfileGeometry(def: PieceDef): HeightProfileGeometry {
   for (let index = 0; index <= PROFILE_STEPS; index++) {
     const value = heightAt(def.height, index / PROFILE_STEPS, 0);
     // 自定义起伏数据含 NaN 时回退到地面，避免 toY 产出 "NaN" 污染整条 polyline。
-    const safeValue = Number.isFinite(value) ? value : 0;
+    const safeValue = finiteNumberOrZero(value);
     values[index] = safeValue;
     if (safeValue < min) min = safeValue;
     if (safeValue > max) max = safeValue;
