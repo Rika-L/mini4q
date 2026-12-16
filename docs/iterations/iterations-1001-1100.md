@@ -1,4 +1,7 @@
 # 迭代记录 S1001-S1100
+- [x] S1085. 取景忽略倒置边界：fitProjection 只校验边界有限性，min>max 的倒置边界让 scale/偏移失控把内容移出画布；倒置时回退点集推导边界，补 1 项测试、render3d 与 sim3d 452 项测试（5 跳过）及 tsc 通过。
+- [x] S1084. 创建模块时忽略损坏的模板零件定义 ID：createPiece 原样展开 template，非法 defId 污染目录查询与赛道校验；校验后回退调用方 defId，补 1 项测试、core 与 state 2391 项测试及 tsc 通过。
+- [x] S1083. 单侧有效采样不误报速度趋势：speedTrend 只看原始数组长度，仅一半有有限采样时与空半区比较误报上升；改为两半都有有限采样才比较，补 1 项测试、components 243 项测试及 tsc 通过。
 - [x] S1082. 退化面不污染可视几何包围盒：addKlPolygon 写入不足三个顶点的面后放弃建面，但顶点已扩大 bounds 造成取景偏移；改为失败时回滚写入，补 1 项测试、render3d 与 sim3d 451 项测试（5 跳过）及 tsc 通过。
 - [x] S1081. 事件日志忽略未登记事件类型：sim-freebody-store 把未登记/损坏事件写入上限日志，挤掉真实事件且与计数标记口径不一致；统一过滤已登记事件，补 1 项测试、core 与 state 2390 项测试及 tsc 通过。
 - [x] S1080. 事件日志无限上限显示所有事件：formatRecentEvents 把 +Infinity 上限当非法值返回空列表；改为视为不截断，补 1 项测试、components 242 项测试及 tsc 通过。
