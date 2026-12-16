@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1209. 兼容剖面采样步长限制安全上限：fallbackProfilePoints 接受极端有限 steps 使 new Array(count+1) 抛 RangeError；钳制到 1024 上限，补回归。components 324 项测试及 tsc 通过。
+- [x] S1209. 聚焦模块时安全计算极大坐标相机中心：focusPiece 用 (entry+exit)/2，极大有限坐标相加溢出 Infinity 污染相机；新增 safeMidpoint 先除再加并保留同号极值语义，补回归。core 与 state 2442 项测试及 tsc 通过。
+- [x] S1209. 交互 LOD 快照隔离场景几何数组：createInteractiveLod 缓存简化场景但 ground/supports/roadPrints 仍引用可变源数组，后续变更污染缓存；快照改为复制数组，补回归。render3d 与 sim3d 516 项测试（5 跳过）及 tsc 通过。
 - [x] S1208. 问题导航跳过损坏条目：locatableIssueIndexes 读取 issue.level 前未校验类型，null/原始值混入抛 TypeError 中断定位；先跳过空值和非对象，补边界测试。components 323 项测试及 tsc 通过。
 - [x] S1208. 极端入口位姿推进不溢出：advance 将有限入口坐标/朝向与有限增量相加溢出为 Infinity 污染出口位姿；新增 finiteClamp 钳到有限极值（NaN 回退 0），补回归。core 与 state 2441 项测试及 tsc 通过。
 - [x] S1208. 统一可视网格材质参数净化：可视场景把畸形 transparent/opacity/depthWrite/polygonOffset 直传 Three.js；抽公共 visualMeshMaterialProps 供可视与自由体场景共用，补 1 项回归。render3d 与 sim3d 515 项测试（5 跳过）及 tsc 通过。
