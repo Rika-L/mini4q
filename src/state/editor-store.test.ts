@@ -649,6 +649,23 @@ describe("视图设置", () => {
   });
 });
 
+describe("S1102方向键选区回归", () => {
+  it("多选后方向键移动主选项时保留连续选区", () => {
+    const store = useEditorStore.getState();
+    store.setTrack({ ...store.track, pieces: [createPiece("start"), createPiece("straight-full"), createPiece("straight-full"), createPiece("straight-full")] });
+    const uids = useEditorStore.getState().track.pieces.map((piece) => piece.uid);
+    store.select(uids[1]!);
+    store.selectRange(uids[2]!);
+    expect(useEditorStore.getState().selectedIndices()).toEqual([1, 2]);
+
+    useEditorStore.getState().selectRelative(1);
+
+    const state = useEditorStore.getState();
+    expect(state.selectedUid).toBe(uids[3]);
+    expect(state.selectedIndices()).toEqual([1, 2, 3]);
+    expect(state.selection).toEqual({ anchor: 1, head: 3 });
+  });
+});
 describe("撤销与重做", () => {
   beforeEach(reset);
 

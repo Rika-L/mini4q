@@ -828,7 +828,9 @@ export const useEditorStore = create<EditorState>()(
         const safeHead = clampPieceIndex(head, track.pieces.length);
         const safeDelta = Number.isFinite(delta) ? Math.round(delta) : 0;
         const next = clampPieceIndex(safeHead + safeDelta, track.pieces.length);
-        set({ selectedUid: track.pieces[next]!.uid, selection: { anchor: next, head: next } });
+        // 多选时方向键扩展当前高亮区间；否则只把单选光标移到目标模块。
+        const anchor = selection && get().selectedIndices().length > 1 ? selection.anchor : next;
+        set({ selectedUid: track.pieces[next]!.uid, selection: { anchor, head: next } });
       },
 
       selectRangeByIndex: (anchor, head) => {
