@@ -1,4 +1,7 @@
-﻿- [x] S1139. 非有限朝向仍探测走廊墙面：CollisionWorld.corridorNormal 直接用含 NaN/Infinity 的 forward 污染所有探测点使墙面检测失效；做有限性/零长度校验并回退 +Z，补 3 项测试、render3d 与 sim3d 476 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1142. 非有限碰撞半径回退安全值：CollisionWorld.resolveWalls 的 NaN/Infinity 半径让距离比较失效静默漏检墙面；非有限回退 0.05，补 2 项测试、render3d 与 sim3d 478 项测试（5 跳过）及 tsc 通过。
+- [x] S1141. 配色设置忽略非法模式：setColorMode 未校验输入，任意字符串/原始值污染 ColorMode 状态影响渲染；只接受 family/height，补 1 项测试、core 与 state 2410 项测试及 tsc 通过。
+- [x] S1140. 损坏性能指标不渲染 NaN 与科学计数法：PerfIndicator 对 FPS/帧间隔/绘制耗时/面数/重绘次数直接格式化，非有限值显示 NaN/Infinity、极大值显示科学计数法；统一有限性守卫并限幅，补 2 项测试、components 276 项测试及 tsc 通过。
+- [x] S1139. 非有限朝向仍探测走廊墙面：CollisionWorld.corridorNormal 直接用含 NaN/Infinity 的 forward 污染所有探测点使墙面检测失效；做有限性/零长度校验并回退 +Z，补 3 项测试、render3d 与 sim3d 476 项测试（5 跳过）及 tsc 通过。
 - [x] S1138. 赛道校验拒绝非有限自由位姿：trackSchema 只拒非有限 turn，free.x/y/heading 的 NaN/Infinity 可通过校验并在 JSON 中变 null；改用 finite 校验，补 1 项测试、core 与 state 2409 项测试及 tsc 通过。
 - [x] S1137. CSV 公式防护覆盖前导控制字符：escapeCsvCell 遗漏 NUL 等 C0 控制字符前缀，表格软件忽略后仍会把速度 CSV 单元当公式执行；前导正则加入 \p{Cc}，补 16 项测试、components 275 项测试及 tsc 通过。
 - [x] S1136. 复用调参对象时仍同步更新：VehicleSimulation.setParams 只按对象引用跳过，复用并修改同一对象时新值被忽略；按字段比较并保存快照，补 1 项测试、render3d 与 sim3d 473 项测试（5 跳过）及 tsc 通过。
