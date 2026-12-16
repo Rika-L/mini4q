@@ -40,7 +40,7 @@ import { setPerfRendererId, setPerfViewMode } from "@/state/perf-store";
 import { usePerfSampler } from "@/state/use-perf-sampler";
 import { formatClosureOffset } from "./closure-display";
 import { ISSUE_FILTERS, cycleIssueFilter } from "./issue-filter";
-import { isLocatableIssue, locatableIssueIndexes } from "./issue-navigation";
+import { isLocatableIssue, locatableIssueIndexes, nextIssueIndex } from "./issue-navigation";
 import { formatStatusCentimetersAsMeters, formatStatusInteger, formatStatusMeters } from "./status-bar-format";
 
 /** 3D 场景依赖 WebGL，只在浏览器端加载；与闸门 Canvas 同源，不再使用旧的简化建模 */
@@ -158,21 +158,17 @@ export function EditorShell() {
   const locatableIssueIndices = () => locatableIssueIndexes(actionableIssues, issueFilter);
   const nextIssue = useCallback(() => {
     const locatable = locatableIssueIndices();
-    if (locatable.length === 0) return;
     const currentUid = useEditorStore.getState().selectedUid;
     const currentIndex = track.pieces.findIndex((piece) => piece.uid === currentUid);
-    const next = locatable[(locatable.indexOf(currentIndex) + 1) % locatable.length]!;
-    focusPiece(next);
+    const next = nextIssueIndex(locatable, currentIndex, 1);
+    if (next !== null) focusPiece(next);
   }, [actionableIssues, issueFilter, focusPiece, track.pieces]);
   const navigateIssue = useCallback((direction: -1 | 1) => {
     const locatable = locatableIssueIndices();
-    if (locatable.length === 0) return;
     const currentUid = useEditorStore.getState().selectedUid;
     const currentIndex = track.pieces.findIndex((piece) => piece.uid === currentUid);
-    const base = currentIndex < 0 ? (direction > 0 ? -1 : 0) : locatable.indexOf(currentIndex);
-    const targetIndex = base < 0 ? 0 : base;
-    const next = locatable[(targetIndex + direction + locatable.length) % locatable.length]!;
-    focusPiece(next);
+    const next = nextIssueIndex(locatable, currentIndex, direction);
+    if (next !== null) focusPiece(next);
   }, [actionableIssues, issueFilter, focusPiece, track.pieces]);
   useEditorShortcuts({ onSave: handleSaveShortcut, onToggleHelp: toggleShortcuts, onCommandPalette: toggleCommandPalette, onClearTrack: requestClearTrack, onToggleIssues: toggleIssues, onNextIssue: nextIssue, onEscape: handleEscape, onCycleIssueFilter: issuesOpen ? cycleFilter : undefined, onNavigateIssue: issuesOpen ? navigateIssue : undefined });
 

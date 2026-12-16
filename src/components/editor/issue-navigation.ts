@@ -25,3 +25,18 @@ export function locatableIssueIndexes(
   }
   return locatable;
 }
+
+/**
+ * 沿方向定位下一个可处理的问题模块；未选中或当前模块不是问题时从首/末项开始。
+ * 空列表返回 null，调用方据此保持当前状态。
+ */
+export function nextIssueIndex(
+  locatable: readonly number[],
+  currentIndex: number,
+  direction: -1 | 1,
+): number | null {
+  if (locatable.length === 0) return null;
+  const at = locatable.indexOf(currentIndex);
+  if (at < 0) return direction > 0 ? locatable[0]! : locatable[locatable.length - 1]!;
+  return locatable[(at + direction + locatable.length) % locatable.length]!;
+}
