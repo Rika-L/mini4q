@@ -37,7 +37,9 @@ export function countGalleryFilters(defs: PieceDef[], needle: string, searchInde
     if (!def || typeof def !== "object") continue;
     const indexed = searchIndex.get(def.id);
     if (normalized && !(typeof indexed === "string" && indexed.includes(normalized))) continue;
-    if (Object.prototype.hasOwnProperty.call(counts, def.category)) {
+    // 只统计三个真实分类。"all" 不是零件分类，损坏数据里出现它时旧逻辑会命中 hasOwnProperty，
+    // 同时给 counts.all 加两次，使总数虚高；原型链键同样不应计入。
+    if (def.category === "straight" || def.category === "corner" || def.category === "challenge") {
       counts[def.category]++;
       counts.all++;
     }
