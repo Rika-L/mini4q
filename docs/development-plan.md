@@ -1,4 +1,7 @@
-﻿- [x] S1163. 赛道标签贴图复用有界缓存：track-scene 标签贴图 Map 无限增长且与 visual-scene 修复重复；复用 cachedByText 按 FIFO 限容 512，补 1 项测试、render3d 与 sim3d 489 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1166. 取景中心使用安全中点：包围盒中心用 (min+max)/2，极大有限值相加溢出 Infinity 污染相机注视点；改用 finiteMidpoint(min/2+max/2) 并复用，补 1 项测试、render3d 与 sim3d 490 项测试（5 跳过）及 tsc 通过。
+- [x] S1165. 导出编辑选区辅助纯函数便于复用：抽出 selectedUidsFromIndices 和 freePoseFromLayout 并让现有流程复用，补 2 项测试、core 与 state 2422 项测试及 tsc 通过。
+- [x] S1164. 原生确认弹窗打开时暂停编辑快捷键：模态选择器只认 Base UI 属性不认原生 dialog[open]，弹窗打开时 Q/Delete/首尾跳转仍操作赛道；统一 modalPresenceSelector 覆盖两种弹窗，补 4 项测试、components 297 项测试及 tsc 通过。
+- [x] S1163. 赛道标签贴图复用有界缓存：track-scene 标签贴图 Map 无限增长且与 visual-scene 修复重复；复用 cachedByText 按 FIFO 限容 512，补 1 项测试、render3d 与 sim3d 489 项测试（5 跳过）及 tsc 通过。
 - [x] S1162. 导出选区重建纯函数便于复用：将 selectionFromIndices 导出为纯函数，保留最长连续段+extra 语义，补 3 项测试、core 与 state 2420 项测试及 tsc 通过。
 - [x] S1161. 统一搜索词归一化逻辑：命令面板/零件库/图鉴/已存赛道各自实现 trim/小写/损坏回退易漏类型守卫；抽出 normalizeSearchQuery 替换四处调用，补 3 项测试、components 293 项测试及 tsc 通过。
 - [x] S1160. 标注贴图缓存限制容量：visual-scene 标注贴图缓存按文本无限增长持续累积 Canvas/GPU 纹理；抽出 cachedByText 泛型 FIFO 缓存限容 512，补 1 项测试、render3d 与 sim3d 488 项测试（5 跳过）及 tsc 通过。
