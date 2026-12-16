@@ -1,4 +1,7 @@
-﻿- [x] S1178. 异常标注文本安全回退：visualLabelText 直接 String() 异常文本可抛错中断场景渲染、Symbol 文本泄漏；安全转换异常回退 '标注'，补 1 项测试、render3d 与 sim3d 496 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1181. 文本缓存容忍异常容器：cachedByText 收到非 Map 容器直接抛错影响标注贴图生成；加 Map 校验异常时跳过缓存直接创建，补 1 项测试、render3d 与 sim3d 497 项测试（5 跳过）及 tsc 通过。
+- [x] S1180. 导出自动对齐可用模块判定纯函数：抽出 usablePieceLayout 并让现有判定路径复用，行为不变，补 4 项测试、core 与 state 2430 项测试及 tsc 通过。
+- [x] S1179. 方向键网格步长容忍损坏值：状态中网格步长为 NaN/0 时 Shift+方向键写出 NaN 坐标；统一 normalizeGridStep 回退 10cm，components 308 项测试及 tsc 通过。
+- [x] S1178. 异常标注文本安全回退：visualLabelText 直接 String() 异常文本可抛错中断场景渲染、Symbol 文本泄漏；安全转换异常回退 '标注'，补 1 项测试、render3d 与 sim3d 496 项测试（5 跳过）及 tsc 通过。
 - [x] S1177. 校验接合表时忽略负下标并导出净化函数：safeJoinedPairs 把负下标当合法接合对，损坏缓存让重叠校验误跳过告警；过滤负下标并导出复用，补 3 项测试、core 与 state 2429 项测试及 tsc 通过。
 - [x] S1176. 抽出事件日志文本格式化：事件图例数据与单条日志格式化拆成纯函数，formatRecentEvents 复用消除时间/标签重复，输出与 API 不变，补 2 项测试、components 307 项测试及 tsc 通过。
 - [x] S1175. 可视场景跨度避免溢出：visual-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机远裁剪面与标签尺寸；抽 safeBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 495 项测试（5 跳过）及 tsc 通过。
