@@ -1,4 +1,5 @@
 import { SIM_PLAYBACK_RATES, type SimCameraMode } from "@/sim3d/freebody-types";
+import { cycleValue } from "../cycle-value";
 
 /** 模拟器快捷键动作，供键盘事件解析与处理共用。 */
 export type SimulatorAction = "toggle" | "reset" | "clearStats" | "cycleCamera" | "cycleRate" | null;
@@ -8,14 +9,12 @@ const CAMERA_ORDER: SimCameraMode[] = ["orbit", "follow", "onboard"];
 
 /** 切到下一个相机模式，到末尾后回到开头。 */
 export function cycleCameraMode(current: SimCameraMode): SimCameraMode {
-  const index = CAMERA_ORDER.indexOf(current);
-  return CAMERA_ORDER[(index + 1 + CAMERA_ORDER.length) % CAMERA_ORDER.length]!;
+  return cycleValue(CAMERA_ORDER, current);
 }
 
 /** 切到下一个播放倍率，到末尾后回到第一个。未知倍率从头开始。 */
 export function cyclePlaybackRate(current: number): number {
-  const index = SIM_PLAYBACK_RATES.indexOf(current as typeof SIM_PLAYBACK_RATES[number]);
-  return SIM_PLAYBACK_RATES[(index + 1 + SIM_PLAYBACK_RATES.length) % SIM_PLAYBACK_RATES.length]!;
+  return cycleValue(SIM_PLAYBACK_RATES, current);
 }
 
 /**
