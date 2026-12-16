@@ -1,4 +1,7 @@
-﻿- [x] S1169. 自由车体取景中心避免溢出：freebody-scene 仍用 (min+max)/2 在极大包围盒溢出 Infinity；抽 freebodyBoundsCenter 复用 finiteMidpoint，补 1 项测试、render3d 与 sim3d 491 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1172. 自由车体取景跨度避免溢出：freebody-scene 用 max-min 计算跨度，极大有限包围盒相减溢出 Infinity 污染相机距离；抽 freebodyBoundsSpan 溢出回退有限值，补 1 项测试、render3d 与 sim3d 493 项测试（5 跳过）及 tsc 通过。
+- [x] S1171. 导出车辆事件过滤纯函数便于复用：抽出 trackedVehicleEvents 并让 store 所有上报路径复用，只保留已登记有效事件且保持顺序，补 2 项测试、core 与 state 2425 项测试及 tsc 通过。
+- [x] S1170. 统一固定选项循环逻辑：问题筛选/相机模式/播放倍率各自重复回绕循环且未知值语义不同；抽出 cycleValue 并用 unknownBase 保留旧回退，补 3 项测试、components 303 项测试及 tsc 通过。
+- [x] S1169. 自由车体取景中心避免溢出：freebody-scene 仍用 (min+max)/2 在极大包围盒溢出 Infinity；抽 freebodyBoundsCenter 复用 finiteMidpoint，补 1 项测试、render3d 与 sim3d 491 项测试（5 跳过）及 tsc 通过。
 - [x] S1168. 导出性能滑窗统计纯函数便于复用：新增 summarizeWindow 返回独立均值/P95 且不修改输入，summarize 委托它保持状态路径行为不变，补 2 项测试、core 与 state 2424 项测试及 tsc 通过。
 - [x] S1167. 图鉴筛选结果支持无障碍播报：模型图鉴搜索/切分类后无屏幕阅读器提示，与零件库不一致；新增结果数播报与无结果提示，可见界面不变，补 3 项测试、components 300 项测试及 tsc 通过。
 - [x] S1166. 取景中心使用安全中点：包围盒中心用 (min+max)/2，极大有限值相加溢出 Infinity 污染相机注视点；改用 finiteMidpoint(min/2+max/2) 并复用，补 1 项测试、render3d 与 sim3d 490 项测试（5 跳过）及 tsc 通过。
