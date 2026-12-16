@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1222. 编号跳转按完整模块数校验：parsePieceJumpIndex 用小数 pieceCount 判上界，损坏值 2.7 允许跳到第 3 块（实际仅 2 块）；先取整再校验范围，补回归。components 337 项测试及 tsc 通过。
+- [x] S1222. 校验容忍损坏闭合状态：validateLayout 直接信任缓存/导入的 closed 标记，closed=true 但 loops 非法时错误跳过未闭合提示并按闭环口径检查；有效闭合统一判定 closed===true && loops===1，补回归。core 与 state 2455 项测试及 tsc 通过。
+- [x] S1222. 碰撞世界构建容忍损坏面属性读取：CollisionWorld 构造直读面 type/points/drivable/moduleId/laneIndex/crossable 及点坐标，损坏 getter 抛错中断整个世界构建；加 safeProperty 安全读取，坏面/坏点跳过，补回归。render3d 与 sim3d 548 项测试（5 跳过）及 tsc 通过。
 - [x] S1221. 图鉴播报钳制结果计数：galleryResultAnnouncement 允许显示数大于总数，异常/小数字节流播报出 99+/10 等虚假结果；计数统一钳到 [0,total] 且取整，补回归。components 336 项测试及 tsc 通过。
 - [x] S1221. 采样容忍损坏入口角度：samplePiece 直用入口 heading/roll 参与加法，非有限值传播为 NaN/Infinity 污染采样线与出口角；损坏角度降级为 0，采样结果用 finiteClamp 钳制，补回归。core 与 state 2454 项测试及 tsc 通过。
 - [x] S1221. 走廊构建容忍损坏面属性读取：CorridorGuide.buildNodes 直读面 type/points/drivable/laneIndex/moduleId，损坏 getter 抛错中断整个走廊构建；安全读取属性，异常按缺失跳过坏面，补回归。render3d 与 sim3d 542 项测试（5 跳过）及 tsc 通过。
