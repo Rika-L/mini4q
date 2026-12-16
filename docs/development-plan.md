@@ -1,4 +1,7 @@
-﻿- [x] S1145. 忽略非法调参补丁：VehicleSimulation.setParams 未校验补丁对象类型，null 等非法输入读字段抛 TypeError 并可能破坏参数快照；忽略非对象/数组补丁，补 1 项测试、render3d 与 sim3d 479 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1148. 静态网格材质拒绝非法数值：staticMeshMaterialProps 直接透传 opacity/polygonOffset，NaN/Infinity 或越界透明度污染 three.js 材质；透明度限到 [0,1]、非有限偏移回退 0，补 2 项测试、render3d 与 sim3d 481 项测试（5 跳过）及 tsc 通过。
+- [x] S1147. 更新模块时忽略非法布尔标志：updatePiece(s) 只校验 turn/defId/free，非法 flip/reverse/autoTurn 污染布局镜像与反接状态并致保存校验失败；要求布尔字段必须为 boolean，补 1 项测试、core 与 state 2412 项测试及 tsc 通过。
+- [x] S1146. 损坏零件编号不污染搜索索引：pieceSearchIndex 为缺失/非法 id 的损坏项写入幽灵索引键；仅索引非空字符串 id，补 1 项测试、components 278 项测试及 tsc 通过。
+- [x] S1145. 忽略非法调参补丁：VehicleSimulation.setParams 未校验补丁对象类型，null 等非法输入读字段抛 TypeError 并可能破坏参数快照；忽略非对象/数组补丁，补 1 项测试、render3d 与 sim3d 479 项测试（5 跳过）及 tsc 通过。
 - [x] S1144. 校验损坏轨宽时仍报告净空问题：validateLayout 信任缓存布局 trackWidth，非有限宽度让高度差变 NaN 把净空警告误报为同高重叠；非法轨宽回退五轨默认值，补 1 项测试、core 与 state 2411 项测试及 tsc 通过。
 - [x] S1143. 损坏的面板查询不中断命令列表：filterPaletteCommands 直接 query.trim()，损坏查询抛 TypeError 令命令面板渲染失败；非字符串按空查询处理，补 19 项测试、components 277 项测试及 tsc 通过。
 - [x] S1142. 非有限碰撞半径回退安全值：CollisionWorld.resolveWalls 的 NaN/Infinity 半径让距离比较失效静默漏检墙面；非有限回退 0.05，补 2 项测试、render3d 与 sim3d 478 项测试（5 跳过）及 tsc 通过。
