@@ -99,6 +99,15 @@ describe("gallery filter", () => {
     expect(countGalleryFilters(subset, "search", damaged).all).toBe(1);
   });
 
+  it("ignores a corrupted search-index container without throwing", () => {
+    for (const damaged of [null, undefined, 42, "index", {}]) {
+      expect(() => filterGalleryDefs(defs, "all", "corner", damaged as never)).not.toThrow();
+      expect(() => countGalleryFilters(defs, "corner", damaged as never)).not.toThrow();
+      expect(filterGalleryDefs(defs, "all", "corner", damaged as never)).toEqual([]);
+      expect(countGalleryFilters(defs, "corner", damaged as never).all).toBe(0);
+    }
+  });
+
   it("损坏的空项被忽略，不中断图鉴筛选与计数", () => {
     const valid = defs[0]!;
     const damaged = [null, undefined, 42, valid] as never;

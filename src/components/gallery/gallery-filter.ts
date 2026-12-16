@@ -8,6 +8,11 @@ export type GalleryFilterCounts = Record<GalleryFilter, number>;
 
 const PIECE_CATEGORIES = new Set<PieceDef["category"]>(["straight", "corner", "challenge"]);
 
+/** 搜索索引来自持久化/外部数据；非 Map 容器按空索引处理，避免读取 get 时中断整个图鉴。 */
+function safeSearchIndex(searchIndex: Map<string, string>): Map<string, string> {
+  return searchIndex instanceof Map ? searchIndex : new Map();
+}
+
 /** 预生成图鉴搜索文本：名称、id、家族、类别与高度特征中文/英文都可匹配。 */
 export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
   // 目录来自外部/持久化数据；跳过空项与基本类型，避免读取 id/height 中断整个图鉴。
@@ -28,6 +33,7 @@ export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
 export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needle: string, searchIndex: Map<string, string>): PieceDef[] {
   const normalized = normalizeSearchQuery(needle);
   const safeDefs = Array.isArray(defs) ? defs : [];
+  const safeIndex = safeSearchIndex(searchIndex);
   return safeDefs.filter((def) => {
     // 目录/导入数据可能混入空项或基本类型；跳过坏项，避免读取 id/category 中断整个图鉴列表。
     if (!def || typeof def !== "object") return false;
@@ -35,7 +41,7 @@ export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needl
     if (!PIECE_CATEGORIES.has(def.category)) return false;
     if (filter !== "all" && def.category !== filter) return false;
     if (!normalized) return true;
-    const indexed = searchIndex.get(def.id);
+    const indexed = safeIndex.get(def.id);
     return typeof indexed === "string" && indexed.includes(normalized);
   });
 }
@@ -45,10 +51,11 @@ export function countGalleryFilters(defs: PieceDef[], needle: string, searchInde
   const counts: GalleryFilterCounts = { all: 0, straight: 0, corner: 0, challenge: 0 };
   const normalized = normalizeSearchQuery(needle);
   const safeDefs = Array.isArray(defs) ? defs : [];
+  const safeIndex = safeSearchIndex(searchIndex);
   for (let index = 0; index < safeDefs.length; index++) {
     const def = safeDefs[index]!;
     if (!def || typeof def !== "object") continue;
-    const indexed = searchIndex.get(def.id);
+    const indexed = safeIndex.get(def.id);
     if (normalized && !(typeof indexed === "string" && indexed.includes(normalized))) continue;
     // 只统计三个真实分类。"all" 不是零件分类，损坏数据里出现它时旧逻辑会命中 hasOwnProperty，
     // 同时给 counts.all 加两次，使总数虚高；原型链键同样不应计入。
