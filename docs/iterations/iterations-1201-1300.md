@@ -1,4 +1,7 @@
 # 迭代记录 S1201-S1300
+- [x] S1216. 速度曲线忽略非正采样：peakSpeed/CSV 已忽略负值，但曲线路径/采样计数/窗口均速/趋势仍把负值当有效；统一用 validSpeed（有限且>0）过滤，补回归。components 331 项测试及 tsc 通过。
+- [x] S1216. 采样高度容忍非有限入口并钳制溢出：samplePiece 直接用导入数据的 entry.z，非有限/极大有限高度污染采样线出 NaN/Infinity；入口高度降级为有限并钳制每采样高度，不改 entry 位姿，补回归。core 与 state 2449 项测试及 tsc 通过。
+- [x] S1216. 几何构建容忍损坏颜色读取：buildVisualGeometry 直读面/线 color，损坏 getter 抛错中断整个几何构建；安全读取颜色，getter 抛错回退默认色，补回归。render3d 与 sim3d 526 项测试（5 跳过）及 tsc 通过。
 - [x] S1215. 速度 CSV 导出过滤非正速度：speedHistoryCsv 把负/零速度写成有效车速，与采集层仅接受正有限值不一致，导出出现 -5.00/0.00；仅对正有限速度格式化，补回归。components 330 项测试及 tsc 通过。
 - [x] S1215. 多边形极大坐标射线交点不溢出：pointInPolygon 极大有限坐标射线交点公式溢出/下溢成 NaN 误判点；对超大整数坐标改用归一化叉积判定，普通坐标走原路径，补回归。core 与 state 2448 项测试及 tsc 通过。
 - [x] S1215. 高亮匹配容忍损坏 uid 读取：buildVisualHighlight 直读面/线 moduleId/fromModuleId，损坏对象 getter 抛错中断整个高亮构建；安全读取 uid，getter 抛错按无 uid 跳过，补回归。render3d 与 sim3d 525 项测试（5 跳过）及 tsc 通过。
