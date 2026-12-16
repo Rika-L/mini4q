@@ -27,7 +27,22 @@ export function rotate(x: number, y: number, headingDeg: number): [number, numbe
   const radians = degToRad(headingDeg);
   const c = Math.cos(radians);
   const s = Math.sin(radians);
-  return [x * c - y * s, x * s + y * c];
+  const scale = Math.max(Math.abs(x), Math.abs(y), 1);
+  const nx = x / scale;
+  const ny = y / scale;
+  const clamp = (value: number) => {
+    if (Number.isFinite(value)) {
+      const result = value * scale;
+      if (Number.isFinite(result)) return result;
+      if (value > 0) return Number.MAX_VALUE;
+      if (value < 0) return -Number.MAX_VALUE;
+      return 0;
+    }
+    if (value > 0) return Number.MAX_VALUE;
+    if (value < 0) return -Number.MAX_VALUE;
+    return 0;
+  };
+  return [clamp(nx * c - ny * s), clamp(nx * s + ny * c)];
 }
 
 export function distance(ax: number, ay: number, bx: number, by: number): number {

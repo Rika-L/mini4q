@@ -91,6 +91,19 @@ describe("向量旋转", () => {
       }
     }
   });
+
+  it("极大有限坐标旋转溢出时仍保持有限坐标", () => {
+    const max = Number.MAX_VALUE;
+    for (const [x, y, heading] of [
+      [max, -max, 45],
+      [-max, max, -45],
+      [max, max, 135],
+    ]) {
+      const [rx, ry] = rotate(x, y, heading);
+      expect(Number.isFinite(rx)).toBe(true);
+      expect(Number.isFinite(ry)).toBe(true);
+    }
+  });
 });
 
 describe("距离", () => {
