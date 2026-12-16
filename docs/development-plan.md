@@ -1,4 +1,7 @@
-﻿- [x] S1184. 跟随相机朝向容忍非有限值：stepFollowCameraYaw 未校验 state/sample yaw，非有限值让跟随朝向失效；安全回退保持平滑跟随，补 1 项测试、render3d 与 sim3d 498 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1187. 极端取景跨度保持有限：fitProjection 对有限极端边界相减溢出 Infinity 使缩放退化为 0；溢出时回退 Number.MAX_VALUE 保持缩放有限为正，补 1 项测试、render3d 与 sim3d 500 项测试（5 跳过）及 tsc 通过。
+- [x] S1186. 极大长度累加不污染赛道统计：computeTrackStats 累加极大有限长度溢出 Infinity、round 乘 100 同样溢出；新增 addFinite 钳到有限上限并保护 round，补 1 项测试、core 与 state 2432 项测试及 tsc 通过。
+- [x] S1185. 负模块计数仍提示丢弃确认：模块计数为负被误判空赛道，新建/载入静默丢失未保存编辑；负计数按未知数量处理保留确认，补 1 项测试、components 311 项测试及 tsc 通过。
+- [x] S1184. 跟随相机朝向容忍非有限值：stepFollowCameraYaw 未校验 state/sample yaw，非有限值让跟随朝向失效；安全回退保持平滑跟随，补 1 项测试、render3d 与 sim3d 498 项测试（5 跳过）及 tsc 通过。
 - [x] S1183. 无速度采样时事件不制造空标记变更：pushSpeedSample 在非有限速度且无采样点时仍复制 speedMarkers 标记变更；仅在确实写入标记时才复制，补 1 项测试、core 与 state 2431 项测试及 tsc 通过。
 - [x] S1182. 零件视觉缓存容忍损坏数据：图鉴视觉缓存遇异常容器/坏缓存项/非法创建结果会中断渲染或返回非视觉对象；新增 cachedPieceVisual 统一校验安全回退，补 2 项测试、components 310 项测试及 tsc 通过。
 - [x] S1181. 文本缓存容忍异常容器：cachedByText 收到非 Map 容器直接抛错影响标注贴图生成；加 Map 校验异常时跳过缓存直接创建，补 1 项测试、render3d 与 sim3d 497 项测试（5 跳过）及 tsc 通过。
