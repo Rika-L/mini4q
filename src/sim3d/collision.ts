@@ -456,15 +456,20 @@ export class CollisionWorld {
     let bestX = 0;
     let bestZ = 0;
     const probeRadius = radius * 0.9;
-    const rightX = forward.z;
-    const rightZ = -forward.x;
+    const finiteForward = !!forward && typeof forward === "object" &&
+      Number.isFinite(forward.x) && Number.isFinite(forward.z);
+    const forwardLength = finiteForward ? Math.hypot(forward.x, forward.z) : 0;
+    const forwardX = forwardLength > 1e-6 ? forward.x / forwardLength : 0;
+    const forwardZ = forwardLength > 1e-6 ? forward.z / forwardLength : 1;
+    const rightX = forwardZ;
+    const rightZ = -forwardX;
     for (let step = 1; step <= 4; step++) {
       const distance = 0.16 + step * (maxDistance / 4);
       for (let lateralIndex = 0; lateralIndex < CORRIDOR_LATERAL_PROBES.length; lateralIndex++) {
         const lateral = CORRIDOR_LATERAL_PROBES[lateralIndex]!;
-        corridorProbeScratch.x = position.x + forward.x * distance + rightX * lateral;
+        corridorProbeScratch.x = position.x + forwardX * distance + rightX * lateral;
         corridorProbeScratch.y = position.y;
-        corridorProbeScratch.z = position.z + forward.z * distance + rightZ * lateral;
+        corridorProbeScratch.z = position.z + forwardZ * distance + rightZ * lateral;
         zeroVelocityScratch.x = 0;
         zeroVelocityScratch.y = 0;
         zeroVelocityScratch.z = 0;
