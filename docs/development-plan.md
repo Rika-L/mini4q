@@ -1,4 +1,7 @@
-﻿- [x] S1199. 极端碰撞三角面避免遍历无限网格：CollisionWorld.addTriangle 对极端有限 min/max 枚举空间哈希单元导致无界迭代 RangeError；超大跨度三角面跳过网格单列 oversized 列表并保留查询，补 2 项测试、render3d 与 sim3d 506 项测试（5 跳过）及 tsc 通过。
+﻿- [x] S1202. 可视坐标缩放拒绝超出浮点范围的顶点：buildVisualGeometry 缩放极大有限坐标后转 Float32Array 变成 ±Infinity/NaN；加有界缩放助手并在各写入路径拒绝越界顶点，补 2 项测试、render3d 与 sim3d 508 项测试（5 跳过）及 tsc 通过。
+- [x] S1201. 新建赛道忽略损坏的起点定义：createTrack 把非字符串/空串 startDefId 传给 createPiece 产出非法 defId，最终 trackSchema.parse 抛 ZodError；创建前校验否则按空画布处理，补 1 项测试、core 与 state 2437 项测试及 tsc 通过。
+- [x] S1200. 调参显示容忍非法小数位：显示函数把原始小数位直接传 toFixed，NaN/负数/大于 100 抛 RangeError 中断面板；复用 safeToFixedDigits 回退 1 位，补 1 项测试、components 319 项测试及 tsc 通过。
+- [x] S1199. 极端碰撞三角面避免遍历无限网格：CollisionWorld.addTriangle 对极端有限 min/max 枚举空间哈希单元导致无界迭代 RangeError；超大跨度三角面跳过网格单列 oversized 列表并保留查询，补 2 项测试、render3d 与 sim3d 506 项测试（5 跳过）及 tsc 通过。
 - [x] S1198. 车道插值容忍极端有限边线：splitLaneSurfaces 的 lerpSample 用右+差*ratio，极大正负边线相减溢出 Infinity 产生非有限车道；改用加权求和并加有限守卫，补 1 项测试、core 与 state 2436 项测试及 tsc 通过。
 - [x] S1197. 统一毫米文案取整逻辑：抽出 clampedRoundedNumber 统一闭合状态/选区统计/高度剖面三处有限检查+钳制+取整，行为不变，补 3 项测试、components 318 项测试及 tsc 通过。
 - [x] S1196. 可视几何跳过不可转换坐标：visual-geometry 直接用 Number() 转换坐标，Symbol/抛错 valueOf 的数据中断场景构建；安全转换失败按非有限跳过，补 1 项测试、render3d 与 sim3d 505 项测试（5 跳过）及 tsc 通过。

@@ -1,4 +1,5 @@
 # 迭代记录 S1101-S1200
+- [x] S1200. 调参显示容忍非法小数位：显示函数把原始小数位直接传 toFixed，NaN/负数/大于 100 抛 RangeError 中断面板；复用 safeToFixedDigits 回退 1 位，补 1 项测试、components 319 项测试及 tsc 通过。
 - [x] S1199. 极端碰撞三角面避免遍历无限网格：CollisionWorld.addTriangle 对极端有限 min/max 枚举空间哈希单元导致无界迭代 RangeError；超大跨度三角面跳过网格单列 oversized 列表并保留查询，补 2 项测试、render3d 与 sim3d 506 项测试（5 跳过）及 tsc 通过。
 - [x] S1198. 车道插值容忍极端有限边线：splitLaneSurfaces 的 lerpSample 用右+差*ratio，极大正负边线相减溢出 Infinity 产生非有限车道；改用加权求和并加有限守卫，补 1 项测试、core 与 state 2436 项测试及 tsc 通过。
 - [x] S1197. 统一毫米文案取整逻辑：抽出 clampedRoundedNumber 统一闭合状态/选区统计/高度剖面三处有限检查+钳制+取整，行为不变，补 3 项测试、components 318 项测试及 tsc 通过。
