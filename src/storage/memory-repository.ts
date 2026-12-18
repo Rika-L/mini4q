@@ -10,7 +10,13 @@ export class MemoryTrackRepository implements TrackRepository {
   private draft: Track | undefined;
 
   async list(): Promise<SavedTrackMeta[]> {
-    return sortByNewest([...this.tracks.values()].map(({ track, thumbnail }) => ({ ...toMeta(track), thumbnail })));
+    const result: SavedTrackMeta[] = [];
+    for (const { track, thumbnail } of this.tracks.values()) {
+      const meta = toMeta(track);
+      if (!meta) continue;
+      result.push(typeof thumbnail === "string" ? { ...meta, thumbnail } : meta);
+    }
+    return sortByNewest(result);
   }
 
   async get(id: string): Promise<Track | undefined> {
@@ -43,6 +49,9 @@ export class MemoryTrackRepository implements TrackRepository {
   }
 }
 
-function toMeta(track: Track): SavedTrackMeta {
-  return { id: track.id, name: track.name, updatedAt: track.updatedAt };
+function toMeta(track: Track): SavedTrackMeta | undefined {
+  if (!track || typeof track !== "object") return undefined;
+  const { id, name, updatedAt } = track;
+  if (typeof id !== "string" || typeof name !== "string" || typeof updatedAt !== "string") return undefined;
+  return { id, name, updatedAt };
 }

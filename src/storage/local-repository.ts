@@ -25,7 +25,7 @@ export function toTrackMeta(rows: readonly unknown[]): SavedTrackMeta[] {
     if (!row || typeof row !== "object") continue;
     const { id, name, updatedAt, thumbnail } = row as Partial<TrackRecord>;
     if (typeof id !== "string" || typeof name !== "string" || typeof updatedAt !== "string") continue;
-    result.push({ id, name, updatedAt, thumbnail });
+    result.push(typeof thumbnail === "string" ? { id, name, updatedAt, thumbnail } : { id, name, updatedAt });
   }
   return result;
 }
