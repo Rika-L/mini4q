@@ -176,10 +176,43 @@ export function speedTrend(samples: number[]): "上升" | "下降" | "持平" {
 
 /** 速度曲线的无障碍摘要文本，供 svg 的 aria-label 使用。 */
 export function sparklineSummary(samples: number[]): string {
-  const validCount = countFiniteSamples(samples);
+  // 模拟器每次更新都会生成摘要；原先 countFiniteSamples/peakSpeed/windowAverage/speedTrend
+  // 各自遍历一次采样窗口。这里单次遍历同时统计数量、峰值与前后半段均值，保持与原口径一致。
+  const source = Array.isArray(samples) ? samples : [];
+  const middle = Math.floor(source.length / 2);
+  let validCount = 0;
+  let peak = 0;
+  let sum = 0;
+  let firstCount = 0;
+  let secondCount = 0;
+  let firstAverage = 0;
+  let secondAverage = 0;
+  for (let index = 0; index < source.length; index++) {
+    const value = source[index]!;
+    if (!validSpeed(value)) continue;
+    validCount++;
+    if (value > peak) peak = value;
+    sum += value;
+    if (index < middle) {
+      firstCount++;
+      firstAverage = firstAverage * ((firstCount - 1) / firstCount) + value / firstCount;
+    } else {
+      secondCount++;
+      secondAverage = secondAverage * ((secondCount - 1) / secondCount) + value / secondCount;
+    }
+  }
   if (validCount === 0) return "速度曲线，暂无采样";
   // 与 HUD 文案统一走定点格式化：极大有限值钳到可靠范围，避免无障碍文本出现科学计数法。
-  const peak = formatSample(peakSpeed(samples), 0, "0");
-  const average = formatSample(windowAverage(samples), 0, "0");
-  return `速度曲线，最近 ${validCount} 个采样，最高 ${peak} 公里每小时，平均 ${average} 公里每小时，整体${speedTrend(samples)}`;
+  const averageValue = Number.isFinite(sum) ? sum / validCount : windowAverage(source);
+  const peakText = formatSample(peak, 0, "0");
+  const average = formatSample(averageValue, 0, "0");
+  // 趋势判定复用与 speedTrend 完全相同的两段均值与阈值。
+  const trend = firstCount === 0 || secondCount === 0
+    ? "持平"
+    : secondAverage - firstAverage > 1
+      ? "上升"
+      : secondAverage - firstAverage < -1
+        ? "下降"
+        : "持平";
+  return `速度曲线，最近 ${validCount} 个采样，最高 ${peakText} 公里每小时，平均 ${average} 公里每小时，整体${trend}`;
 }
