@@ -50,6 +50,9 @@ export function sortByNewest(items: SavedTrackMeta[]): SavedTrackMeta[] {
   // 返回 -1 会把同一时间戳的赛道反序，导致列表在每次读取时顺序跳变。
   // 条目可能来自损坏的 IndexedDB / 导入数据；读取 null 条目的 updatedAt 会抛
   // TypeError 中断整个赛道列表，先过滤掉非对象项再解析时间。
+  // 列表容器本身也可能来自损坏的持久化数据；非数组时 .filter 会抛 TypeError，
+  // 与单条坏记录的口径一致：没有可用列表就返回空数组。
+  if (!Array.isArray(items)) return [];
   const valid = items.filter((item): item is SavedTrackMeta => !!item && typeof item === "object");
   const timestamps = new Map(valid.map((item) => [item, Date.parse(item.updatedAt)]));
   return [...valid].sort((a, b) => {
