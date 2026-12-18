@@ -888,6 +888,11 @@ export const useEditorStore = create<EditorState>()(
         for (let index = 0; index < pieces.length; index++) {
           if (!selected.has(index)) continue;
           const bounds = pieces[index]!.bounds;
+          // 布局可能来自未净化的缓存；损坏的包围盒读取 minX 会抛 TypeError，
+          // 与 pickPiece 的口径一致：跳过坏包围盒，其余选中模块仍可参与取景。
+          if (!bounds || typeof bounds !== "object"
+            || !Number.isFinite(bounds.minX) || !Number.isFinite(bounds.maxX)
+            || !Number.isFinite(bounds.minY) || !Number.isFinite(bounds.maxY)) continue;
           minX = Math.min(minX, bounds.minX);
           maxX = Math.max(maxX, bounds.maxX);
           minY = Math.min(minY, bounds.minY);
