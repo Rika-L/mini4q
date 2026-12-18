@@ -85,7 +85,12 @@ function portOf(piece: PieceLayout, end: End) {
 }
 
 export function usablePieceLayout(piece: PieceLayout): boolean {
-  return Boolean(piece.def && Array.isArray(piece.samples?.outline) && piece.samples.outline.length > 0);
+  if (!piece?.def || !Array.isArray(piece.samples?.outline) || piece.samples.outline.length === 0) return false;
+  // 端口坐标/朝向非有限时，网格分桶键变成 NaN，距离比较恒为 false，
+  // 会把坏模块当成可对齐对象却永远算不出结果；与损坏布局一致按不可用处理。
+  // 缺省端口（外部传入的最小占位对象）沿用既有行为，只在端口存在时校验其数值。
+  return [piece.entry, piece.exit].every((port) => !port
+    || (Number.isFinite(port.x) && Number.isFinite(port.y) && Number.isFinite(port.heading)));
 }
 
 /**
@@ -138,7 +143,9 @@ function anyPortWithin(pieces: PieceLayout[], index: number, point: { x: number;
  * 结果按间距从小到大排序，供 UI 显示数量、供自动对齐逐处修复。
  */
 export function findMisalignments(layout: TrackLayout): Misalignment[] {
-  const pieces = layout.pieces;
+  // 布局可能来自外部缓存；模块列表缺失或非数组时读取 length 会抛 TypeError。
+  // 与 validateLayout 的口径一致：没有可用模块时按「无需对齐」返回空列表。
+  const pieces = layout && Array.isArray(layout.pieces) ? layout.pieces : [];
   const bestByEnd = new Map<number, Misalignment>();
   // 端口按网格分桶：两点间距 ≤ AUTO_ALIGN_DISTANCE 时，格子下标最多相差 1，
   // 因此每个查询端只需检查 3×3 邻域，把逐对扫描从 O(n²) 降到只看附近模块。
