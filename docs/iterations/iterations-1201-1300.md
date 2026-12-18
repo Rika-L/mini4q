@@ -109,3 +109,8 @@
 - [x] S1275. 轴测缩略图颜色转换缓存复用：visual-isometric 每次渲染重复做 hex/rgb 字符串转换，96 块场景开销明显；加有容量上限的转换缓存，渲染结果一致，补 3 项回归。render3d 测试及 tsc 通过。
 - [x] S1278. 场景标注容忍损坏锚点 getter：visual-scene 直读锚点 x/y/z，Proxy getter 抛错中断整个标注层；逐分量安全读取，坏锚点跳过该标注，补 3 项回归。render3d 测试及 tsc 通过。
 - [x] S1281. 固定视角标注容忍损坏文本转换：fixed-view 用 String(label.text) 生成标注，toString/valueOf 抛错中断整张预览；安全转换异常回退空文本，补 3 项回归。render3d 测试及 tsc 通过。
+- [x] S1268. 折线距离判定拒绝范围平方溢出：withinPolylineDistance 用 range² 判定，极大范围平方溢出 Infinity 误判；检测溢出改用 Math.hypot，补回归。core 与 state 2489 项测试及 tsc 通过。
+- [x] S1271. 极大高度差钳制为有限间隙：minCenterlineGap 中相反极大有限高度相减溢出，误判为同高重叠；钳制为有限间隙，补回归。四域 3947 项测试及 tsc 通过。
+- [x] S1274. 布局统计容忍损坏模块数据：buildLayout/computeTrackStats 直读损坏 pieces 容器/目录项/采样数组/包围盒抛错；统一安全处理，补回归。四域 4066 项测试及 tsc 通过。
+- [x] S1277. P95 统计隔离排序缓冲：perf-store 用共享 scratch 做排序，嵌套统计互相污染；改三向划分 quickselect 与每次调用独立缓冲，补回归。四域 4068 项测试及 tsc 通过。
+- [x] S1280. 赛道摘要过滤损坏元数据：内存/本地仓储把非字符串名称/时间/缩略图写入摘要；统一跳过损坏元数据，补回归。四域 4070 项测试及 tsc 通过。
