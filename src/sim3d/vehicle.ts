@@ -827,9 +827,11 @@ export class VehicleSimulation {
       this.corneringGripLimit = 0;
       state.lateralGripLimit = 0;
       state.slipping = false;
-      // 空中步进直接读取原始调参；非有限重力会让整车状态变成 NaN。
-      // 与 stepDynamics 的逐字段回退保持一致，按默认重力处理。
-      const gravity = Number.isFinite(params.gravity) ? params.gravity : DEFAULT_PHYSICS_PARAMS.gravity;
+      // 空中步进直接读取原始调参；非有限或非正重力会让整车状态变成 NaN 或
+      // 变成反重力把车弹上天。与 stepDynamics 的逐字段回退保持一致：
+      // 重力合法下限为 0（零重力调参），零重力下横向速度靠空气阻力衰减，
+      // 但绝不能产生向上的加速度。非有限则按默认重力处理。
+      const gravity = Number.isFinite(params.gravity) ? Math.max(0, params.gravity) : DEFAULT_PHYSICS_PARAMS.gravity;
       state.velocity.y -= gravity * dt;
       // Air drag still acts on the horizontal motion while airborne. Without
       // it a launched car keeps full speed until it lands, which looks like a
