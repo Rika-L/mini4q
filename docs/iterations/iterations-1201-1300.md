@@ -99,3 +99,8 @@
 - [x] S1259. 自动对齐跳过损坏布局与端口：findMisalignments 直读 layout.pieces 列表，损坏容器抛错；usablePieceLayout 未校验端口，NaN 坐标生成坏分桶键；统一守卫，补 3 项回归。core 与 state 2481 项测试及 tsc 通过。
 - [x] S1262. 吸附分桶跳过损坏端口坐标：snapPortBuckets 直读缓存布局端口 x/y，非有限值生成 NaN 分桶键或错误吸附目标；跳过坏端口，补 2 项回归。core 与 state 2483 项测试及 tsc 通过。
 - [x] S1265. 重叠校验容忍损坏包围盒：checkOverlaps 的 overlapsBounds 直读 bounds.minX，null/非有限包围盒抛 TypeError 中断校验；校验四边界后按不相交跳过，补 3 项回归。四域 4059 项测试及 tsc 通过。
+- [x] S1267. 已保存赛道搜索支持回车载入：搜索框原先只能手动点结果；唯一命中时用公共助手给出提示并支持回车/Esc，多命中不猜测，补 3 项回归。components 13 项测试及 tsc 通过。
+- [x] S1270. 模拟器刹车按钮键盘交互修正：空格键原先滚动页面、回车触发按钮 click 与 keydown 双路径；统一按键判定并阻止默认行为，长按重复不再反复上报，补 2 项回归。components 8 项测试及 tsc 通过。
+- [x] S1273. 命令面板支持 Home/End 跳转：长列表只能逐项上下移动；新增公共助手跳到首个/末个可用命令并跳过禁用项，补 3 项回归。components 24 项测试及 tsc 通过。
+- [x] S1276. 草稿比对容忍损坏赛道对象：isDraftAlreadySaved 直读 id/name/updatedAt，抛错的 getter 或空对象中断草稿恢复；安全读取后无法比对按未保存保留草稿，补 3 项回归。components 24 项测试及 tsc 通过。
+- [x] S1279. 图鉴结果总数与可浏览项一致：显示文案与无障碍播报用传入数组长度作分母，损坏/未知分类项被筛掉却仍计入总数；改用分类计数的可浏览总数，补 2 项回归。components 19 项测试及 tsc 通过。
