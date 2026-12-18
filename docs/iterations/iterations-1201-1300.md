@@ -79,3 +79,8 @@
 - [x] S1245. 可视材质容忍损坏属性 getter：visualMeshMaterialProps 直读 opacity/transparent/depthWrite/polygonOffset，Proxy getter 抛错中断材质创建；改为逐字段安全读取并按原规则回退默认值，补 6 项回归。render3d 10 项测试及 tsc 通过。
 - [x] S1248. 面深度排序容忍损坏 getter：sortFaces 直读 face.points/type，Proxy getter 抛错中断整张固定视角预览；改为安全读取属性并按缺失跳过坏面/回退默认层，补 3 项回归。render3d 34 项测试及 tsc 通过。
 - [x] S1251. 走廊引导极端路点目标溢出：targetAhead 插值/外推极大有限路点时坐标求和溢出 Infinity 污染转向目标；统一用 finiteCoordinate 钳到有限极值，补 3 项回归。sim3d 15 项测试（5 跳过）及 tsc 通过。
+- [x] S1238. 拾取容忍损坏坐标容器：pickPiece 直接读 point.x/y，null/原始值抛 TypeError 中断拾取；先校验对象容器，非法坐标按未命中处理，补 2 项回归。core 与 state 2469 项测试及 tsc 通过。
+- [x] S1241. 校验容忍损坏模块列表容器：validateLayout 直读 layout.pieces.length，null/非数组缓存布局抛 TypeError；布局与列表统一守卫，损坏时按空赛道校验，补 3 项回归。core 与 state 2472 项测试及 tsc 通过。
+- [x] S1244. 聚焦选区容忍损坏包围盒：focusSelection 直读 pieces[i].bounds.minX，损坏缓存包围盒抛 TypeError；校验四边界，坏包围盒跳过，补 2 项回归。core 与 state 2474 项测试及 tsc 通过。
+- [x] S1247. 赛道列表排序容忍损坏容器：sortByNewest 直接 items.filter，null/非数组持久化列表抛 TypeError；非数组返回空列表，补 2 项回归。storage 24 项测试及 tsc 通过。
+- [x] S1250. 车道拆分容忍损坏采样项：splitLaneSurfaces 容器合法但某项为 null/原始值时 lerpSample 读 .x 抛 TypeError；逐项校验边线采样，损坏按无车道面降级，补 2 项回归。core 与 state 4046 项测试及 tsc 通过。
