@@ -47,7 +47,20 @@ function recallTrack(): string | null {
  * updatedAt 单独不够：rename 不更新时间戳，改名草稿会被误判为“已保存”而丢弃。
  */
 export function isDraftAlreadySaved(draft: Track, saved: Track): boolean {
-  return saved.id === draft.id && saved.name === draft.name && saved.updatedAt === draft.updatedAt;
+  // 草稿与已保存赛道都来自本地数据库/外部导入；单个坏对象或抛错的 getter 不能
+  // 中断草稿恢复流程。无法安全比较时按「未保存」处理，保留草稿而不是误丢弃。
+  if (!draft || !saved || typeof draft !== "object" || typeof saved !== "object") return false;
+  const read = (track: Track, key: "id" | "name" | "updatedAt"): unknown => {
+    try {
+      return track[key];
+    } catch {
+      return undefined;
+    }
+  };
+  if (read(draft, "id") === undefined || read(saved, "id") === undefined) return false;
+  return read(saved, "id") === read(draft, "id")
+    && read(saved, "name") === read(draft, "name")
+    && read(saved, "updatedAt") === read(draft, "updatedAt");
 }
 
 /** 两块模块的所有编辑字段是否一致 */
