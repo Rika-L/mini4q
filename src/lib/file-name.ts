@@ -50,18 +50,27 @@ export interface DateTimeParts {
   minutes: number;
 }
 
+const DATE_PARTS_CACHE_LIMIT = 512;
+const datePartsCache = new Map<string, DateTimeParts | null>();
+
 /** 解析 ISO 时间的本地分量；非法日期返回 null。 */
 export function localDateTimeParts(iso: string): DateTimeParts | null {
   if (typeof iso !== "string") return null;
+  const cached = datePartsCache.get(iso);
+  if (cached !== undefined) return cached;
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return {
+  const parts = Number.isNaN(date.getTime()) ? null : {
     year: date.getFullYear(),
     month: date.getMonth() + 1,
     day: date.getDate(),
     hours: date.getHours(),
     minutes: date.getMinutes(),
   };
+  // 赛道列表的 updatedAt 在搜索每次按键时都会重复解析；缓存同一时间戳的本地分量。
+  // Map 命中不刷新顺序，超过上限时整体清空，避免长期编辑过程无界增长。
+  if (datePartsCache.size >= DATE_PARTS_CACHE_LIMIT) datePartsCache.clear();
+  datePartsCache.set(iso, parts);
+  return parts;
 }
 
 /** 两位补零，供日期时间格式化与搜索索引共用。 */
