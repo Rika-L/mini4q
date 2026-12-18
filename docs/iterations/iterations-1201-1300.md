@@ -74,3 +74,8 @@
 - [x] S1243. 剪贴板兼容路径容忍损坏能力：copyText 探测 navigator.clipboard 属性时 getter 抛错会中断复制，writeText 解构调用丢失 this，createElement 失败不恢复焦点；安全探测并绑定原对象，补 3 项回归。components 9 项测试及 tsc 通过。
 - [x] S1246. Blob 下载容忍受限浏览器环境：downloadBlob 直接调用 URL.createObjectURL，WebView/隐私模式禁用或返回空串时抛错中断保存；安全探测并静默降级，补 3 项回归。components 9 项测试及 tsc 通过。
 - [x] S1249. 赛道导入容忍非字符串文本负载：stripUtf8Bom 直接读 text.charCodeAt，损坏的 File.text 实现让导入抛原始 TypeError；非字符串返回空串并归一为可读 JSON 错误，补 4 项回归。components 25 项测试及 tsc 通过。
+- [x] S1239. 跟随相机调参容忍损坏 getter：stepFollowCameraYaw 直接读 options/sample 字段，Proxy getter 抛错中断每帧相机跟随；改为安全读取并按原规则回退默认值，补 3 项回归。sim3d 36 项测试（5 跳过）及 tsc 通过。
+- [x] S1242. 路面法线容忍损坏分量 getter：surfaceFrame 直读 normal.x/y/z，Proxy getter 抛错中断路面帧求解并污染整车动力学；改为逐分量安全读取并按原规则回退平地，补 5 项回归。sim3d 7 项测试（5 跳过）及 tsc 通过。
+- [x] S1245. 可视材质容忍损坏属性 getter：visualMeshMaterialProps 直读 opacity/transparent/depthWrite/polygonOffset，Proxy getter 抛错中断材质创建；改为逐字段安全读取并按原规则回退默认值，补 6 项回归。render3d 10 项测试及 tsc 通过。
+- [x] S1248. 面深度排序容忍损坏 getter：sortFaces 直读 face.points/type，Proxy getter 抛错中断整张固定视角预览；改为安全读取属性并按缺失跳过坏面/回退默认层，补 3 项回归。render3d 34 项测试及 tsc 通过。
+- [x] S1251. 走廊引导极端路点目标溢出：targetAhead 插值/外推极大有限路点时坐标求和溢出 Infinity 污染转向目标；统一用 finiteCoordinate 钳到有限极值，补 3 项回归。sim3d 15 项测试（5 跳过）及 tsc 通过。
