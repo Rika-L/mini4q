@@ -17,6 +17,13 @@ const matchOf = (piece: TrackLayout["pieces"][number]) => piece.def?.kunlunId
   : piece.def && kunlunMatch(piece.def.id);
 
 /**
+ * 编辑器布局可能来自未净化的草稿/导入数据。渲染内核的几何求解只接受有限数值，
+ * 非有限转角/坐标/高度会让位姿、包围盒与车道网格全部退化成 NaN/Infinity，
+ * 因此在这里统一按 0 降级，不把损坏输入传给下游。
+ */
+const finiteOrZero = (value: unknown): number => Number.isFinite(value) ? (value as number) : 0;
+
+/**
  * 把编辑器布局转成渲染内核的模块位姿。
  *
  * 数据库零件的端口尺寸与我们目录里的估算值不同，直接用编辑器入口坐标会让端口接不上。
@@ -36,11 +43,16 @@ export function buildTrackModules(layout: TrackLayout): KLModuleInput[] {
     if (!def || !id) continue;
     const mirrored = piece.flip;
     const reversed = !!piece.piece.reverse;
-    const turn = piece.piece.turn || 0;
+    const turn = finiteOrZero(piece.piece.turn);
 
     const free = piece.piece.free;
     const entry = free
-      ? { x: free.x * CM_TO_UNITS, y: free.y * CM_TO_UNITS, heading: free.heading + turn, z: piece.entry.z * MM_TO_UNITS }
+      ? {
+          x: finiteOrZero(free.x) * CM_TO_UNITS,
+          y: finiteOrZero(free.y) * CM_TO_UNITS,
+          heading: finiteOrZero(free.heading) + turn,
+          z: finiteOrZero(piece.entry.z) * MM_TO_UNITS,
+        }
       : { ...cursor, heading: cursor.heading + turn };
 
     let x = entry.x;
