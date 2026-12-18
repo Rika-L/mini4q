@@ -37,8 +37,13 @@ export function nextIssueIndex(
   currentIndex: number,
   direction: -1 | 1,
 ): number | null {
-  if (locatable.length === 0) return null;
-  const at = locatable.indexOf(currentIndex);
-  if (at < 0) return direction > 0 ? locatable[0]! : locatable[locatable.length - 1]!;
-  return locatable[(at + direction + locatable.length) % locatable.length]!;
+  // 定位列表与当前下标来自编辑器状态和持久化数据；损坏容器不能在工具栏交互时抛 TypeError，
+  // 非有限/非法的当前下标也不能让取模循环卡住或定位到错误的问题模块。
+  if (!Array.isArray(locatable) || locatable.length === 0) return null;
+  const safeDirection = direction === -1 ? -1 : direction === 1 ? 1 : null;
+  if (safeDirection === null) return null;
+  const safeCurrent = Number.isInteger(currentIndex) && currentIndex >= 0 ? currentIndex : -1;
+  const at = safeCurrent < 0 ? -1 : locatable.indexOf(safeCurrent);
+  if (at < 0) return safeDirection > 0 ? locatable[0]! : locatable[locatable.length - 1]!;
+  return locatable[(at + safeDirection + locatable.length) % locatable.length]!;
 }
