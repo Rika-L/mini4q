@@ -13,6 +13,9 @@ export function fallbackProfileHeight(height: HeightSpec, t: number): number {
   // 比例来自采样规范化，正常在 [0,1]；持久化/调用方传入越界值时外推会画出畸形
   // 剖面（例如 t=-3 时 extrapolate 出 -8.4），统一钳制到端点。
   const ratio = Math.min(1, Math.max(0, rawRatio));
+  // 高度定义可能来自损坏的导入数据或旧版持久化零件；读取 kind 前校验容器，
+  // null/原始值会把 .kind 读取变成 TypeError 中断整张零件缩略图。
+  if (!height || typeof height !== "object") return 0;
   let result: number;
   switch (height.kind) {
     case "flat":
