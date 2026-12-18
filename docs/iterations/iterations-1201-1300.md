@@ -60,3 +60,7 @@
 - [x] S1227. 兼容剖面容忍损坏高度定义：fallbackProfileHeight 直接读取 height.kind，null/原始值抛 TypeError 中断缩略图；读取容器前校验，异常按地面返回，补 3 项回归。components 13 项测试及 tsc 通过。
 - [x] S1230. 事件日志容忍损坏事件类型：eventLogSummary 把 null/数字等插值成 undefined/NaN，换行与控制字符撑坏单行日志；类型统一清洗限长并回退占位文案，补 3 项回归。components 5 项测试及 tsc 通过。
 - [x] S1233. 零件提示容忍损坏定义：pairingHint 直接读 def.kunlunId，null 抛 TypeError、数字/对象被正则强制转成 "42"/"[object Object]"；读取前校验容器与字符串类型，补 2 项回归。components 20 项测试及 tsc 通过。
+- [x] S1225. 采样坐标钳制极大有限入口溢出：samplePiece 中心线与左右边缘直接用 entry.x/y 相加，极大有限坐标溢出成 Infinity 污染轮廓；复用 finiteClamp 钳到有限极值，补 4 项回归。core 与 state 57 项测试及 tsc 通过。
+- [x] S1228. 选区重建钳制越界下标：selectionFromIndices 只过滤负数/小数，越界下标成为幽灵锚点让锚点操作静默失败；新增可选模块数上界与 selectedIndices 同口径钳制，store 全调用点传入，补 3 项回归。core 与 state 110 项测试及 tsc 通过。
+- [x] S1231. 反推入口高度钳制极端有限值：entryZFromExit 的出口高度相减/相加溢出写回 Infinity 污染高度传播；同 advance 用 finiteClamp 钳到有限极值，补 5 项回归。core 与 state 41 项测试及 tsc 通过。
+- [x] S1234. 江门适配器容忍损坏位姿字段：buildTrackModules 直读 turn/free/z，非有限值使几何求解退化为 NaN；统一按 0 降级再传下游，补 3 项回归。core 与 state 21 项测试及 tsc 通过。
