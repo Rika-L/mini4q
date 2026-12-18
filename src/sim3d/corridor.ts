@@ -27,6 +27,13 @@ function safeFaceProperty(face: object, property: string): unknown {
 }
 
 const distance2D = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.z - b.z);
+/** 路点坐标求和可能溢出为 Infinity；钳到有限极值，避免把坏目标交给转向求解器。 */
+function finiteCoordinate(value: number): number {
+  if (Number.isFinite(value)) return value;
+  if (value === Number.POSITIVE_INFINITY) return Number.MAX_VALUE;
+  if (value === Number.NEGATIVE_INFINITY) return -Number.MAX_VALUE;
+  return 0;
+}
 const ORIGIN: Vec3 = { x: 0, y: 0, z: 0 };
 const walkHeadingScratch: Vec3 = { x: 0, y: 0, z: 0 };
 const scorePosition: Vec3 = { x: 0, y: 0, z: 0 };
@@ -335,9 +342,9 @@ export class CorridorGuide {
       if (traveled + segment >= safeLookahead) {
         const ratio = Math.min(1, (safeLookahead - traveled) / segment);
         return {
-          x: previous.x + (point.x - previous.x) * ratio,
-          y: previous.y + (point.y - previous.y) * ratio,
-          z: previous.z + (point.z - previous.z) * ratio,
+          x: finiteCoordinate(previous.x + (point.x - previous.x) * ratio),
+          y: finiteCoordinate(previous.y + (point.y - previous.y) * ratio),
+          z: finiteCoordinate(previous.z + (point.z - previous.z) * ratio),
         };
       }
       traveled += segment;
@@ -364,12 +371,12 @@ export class CorridorGuide {
         : null;
     if (direction && Math.hypot(direction.x, direction.z) > 1e-6) {
       return {
-        x: previous.x + direction.x * remaining,
+        x: finiteCoordinate(previous.x + direction.x * remaining),
         y: position.y,
-        z: previous.z + direction.z * remaining,
+        z: finiteCoordinate(previous.z + direction.z * remaining),
       };
     }
-    return { ...previous, y: position.y };
+    return { x: finiteCoordinate(previous.x), y: position.y, z: finiteCoordinate(previous.z) };
   }
 }
 
