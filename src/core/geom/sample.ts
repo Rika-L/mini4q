@@ -603,6 +603,9 @@ export function splitLaneSurfaces(
     for (let i = 0; i < capacity; i++) {
       const r = samples.right[i]!;
       const l = samples.left[i]!;
+      // 边线数组本身合法但某项被破坏（null/原始值）时，lerpSample 读取 .x 会抛
+      // TypeError 中断整块路面拆分；与损坏容器一致按「无车道面」降级。
+      if (!r || typeof r !== "object" || !l || typeof l !== "object") return [];
       centerline[i] = lerpSample(r, l, centerRatio, lateralOffsetCm);
       right[i] = lerpSample(r, l, lo, lateralOffsetCm);
       left[i] = lerpSample(r, l, hi, lateralOffsetCm);
