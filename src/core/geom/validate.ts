@@ -218,7 +218,18 @@ function checkOverlaps(pieces: PieceRow[], joinedPairs: Array<[number, number]>,
 }
 
 function overlapsBounds(a: { minX: number; maxX: number; minY: number; maxY: number }, b: typeof a): boolean {
+  // 布局可能来自外部缓存；包围盒缺失或非有限时无法可靠判断相交。
+  // 按「不相交」跳过这对模块，避免读取 minX 抛错中断整轮重叠检测。
+  if (!validBounds(a) || !validBounds(b)) return false;
   return a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
+}
+
+function validBounds(value: unknown): value is { minX: number; maxX: number; minY: number; maxY: number } {
+  return Boolean(value) && typeof value === "object"
+    && Number.isFinite((value as { minX: number }).minX)
+    && Number.isFinite((value as { maxX: number }).maxX)
+    && Number.isFinite((value as { minY: number }).minY)
+    && Number.isFinite((value as { maxY: number }).maxY);
 }
 
 /** 两个模块相交处的最小高度差；不相交时返回 null */
