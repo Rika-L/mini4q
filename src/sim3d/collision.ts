@@ -81,12 +81,27 @@ function makeTriangle(
   laneIndex: number | null,
   crossable: boolean,
 ): Triangle | null {
-  const abx = b.x - a.x;
-  const aby = b.y - a.y;
-  const abz = b.z - a.z;
-  const acx = c.x - a.x;
-  const acy = c.y - a.y;
-  const acz = c.z - a.z;
+  // 先以 a 为基准平移并归一化到最大边，再算叉积。极端有限坐标直接相减/
+  // 相乘会溢出成 Infinity-Infinity=NaN，让法线变成 NaN 污染墙面求解；
+  // 缩放不改变方向，正常坐标下结果与原来一致。
+  const abxRaw = b.x - a.x;
+  const abyRaw = b.y - a.y;
+  const abzRaw = b.z - a.z;
+  const acxRaw = c.x - a.x;
+  const acyRaw = c.y - a.y;
+  const aczRaw = c.z - a.z;
+  const scale = Math.max(
+    Math.abs(abxRaw), Math.abs(abyRaw), Math.abs(abzRaw),
+    Math.abs(acxRaw), Math.abs(acyRaw), Math.abs(aczRaw),
+  );
+  if (!Number.isFinite(scale)) return null;
+  const inv = scale > 0 ? 1 / scale : 1;
+  const abx = abxRaw * inv;
+  const aby = abyRaw * inv;
+  const abz = abzRaw * inv;
+  const acx = acxRaw * inv;
+  const acy = acyRaw * inv;
+  const acz = aczRaw * inv;
   let rawX = aby * acz - abz * acy;
   let rawY = abz * acx - abx * acz;
   let rawZ = abx * acy - aby * acx;
@@ -99,7 +114,9 @@ function makeTriangle(
   const length = Math.hypot(rawX, rawY, rawZ);
   // 退化三角形（重复顶点或共线）没有可用法线，且最近点投影会出现 0/0；
   // 保留它会让墙面求解把 NaN 写进车辆位置。直接从碰撞世界丢弃。
-  if (!(length > 1e-12)) return null;
+  // 判定阈值同样按边长归一化：极端坐标下归一化后的叉积会整体缩小，
+  // 但方向仍然有效（如 MAX_VALUE 量级的平坦三角面）。
+  if (!(length > 1e-12 / Math.max(1, scale))) return null;
   const normal: Vec3 = { x: rawX / length, y: rawY / length, z: rawZ / length };
   if (!Number.isFinite(normal.x + normal.y + normal.z)) return null;
   const area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
@@ -183,6 +200,11 @@ export class CollisionWorld {
     const maxZ = Math.floor(triangle.maxZ / CELL_SIZE);
     if (!Number.isFinite(minX) || !Number.isFinite(maxX) ||
         !Number.isFinite(minZ) || !Number.isFinite(maxZ) ||
+        // 极大有限坐标下相邻整数网格索引在浮点里相等，cx++/cz++ 永不前进，
+        // 会让查询线程在这个循环里永久挂起。超出 2^53 的索引没有精确整数
+        // 语义，直接改用全量扫描。
+        Math.abs(minX) > Number.MAX_SAFE_INTEGER || Math.abs(maxX) > Number.MAX_SAFE_INTEGER ||
+        Math.abs(minZ) > Number.MAX_SAFE_INTEGER || Math.abs(maxZ) > Number.MAX_SAFE_INTEGER ||
         maxX - minX > MAX_INDEXED_CELL_SPAN || maxZ - minZ > MAX_INDEXED_CELL_SPAN) {
       this.oversizedTriangles.push(index);
       return;
@@ -223,6 +245,10 @@ export class CollisionWorld {
     const maxZ = Math.floor((z + radius) / CELL_SIZE);
     if (!Number.isFinite(minX) || !Number.isFinite(maxX) ||
         !Number.isFinite(minZ) || !Number.isFinite(maxZ) ||
+        // 极大有限坐标下相邻整数网格索引在浮点里相等，cx++/cz++ 永不前进；
+        // 超出 2^53 后整数也不再精确，统一改走无哈希的全量扫描。
+        Math.abs(minX) > Number.MAX_SAFE_INTEGER || Math.abs(maxX) > Number.MAX_SAFE_INTEGER ||
+        Math.abs(minZ) > Number.MAX_SAFE_INTEGER || Math.abs(maxZ) > Number.MAX_SAFE_INTEGER ||
         maxX - minX > MAX_INDEXED_CELL_SPAN || maxZ - minZ > MAX_INDEXED_CELL_SPAN) {
       for (let index = 0; index < triangles.length; index++) {
         if (seen.has(index)) continue;
