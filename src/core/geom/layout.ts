@@ -760,6 +760,23 @@ export function computeTrackStats(track: Track, pieces: PieceLayout[], width: nu
       // 否则 maxHeight 会被污染成 NaN，导出说明与性能面板都读到无效数字。
       if (Number.isFinite(z) && z > maxHeight) maxHeight = z;
     }
+    // 彩虹换道器等特殊零件的车道面峰值不在中心线上：中心线走贴地车道，
+    // 拱起的车道只在 surfaces 里。统计最高点必须一并扫描，否则最高点显示 0。
+    const surfaces = p.samples.surfaces;
+    if (Array.isArray(surfaces)) {
+      for (let surfaceIndex = 0; surfaceIndex < surfaces.length; surfaceIndex++) {
+        const surface = surfaces[surfaceIndex]!;
+        const lines = [surface.centerline, surface.left, surface.right];
+        for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+          const line = lines[lineIndex];
+          if (!Array.isArray(line)) continue;
+          for (let sampleIndex = 0; sampleIndex < line.length; sampleIndex++) {
+            const z = line[sampleIndex]!.z;
+            if (Number.isFinite(z) && z > maxHeight) maxHeight = z;
+          }
+        }
+      }
+    }
     // 无采样点的模块（未知 id、空轮廓）会用 ±Infinity 占位，直接并入会把整个外接框污染成无效值。
     if (Number.isFinite(p.bounds.minX) && p.bounds.minX < bounds.minX) bounds.minX = p.bounds.minX;
     if (Number.isFinite(p.bounds.maxX) && p.bounds.maxX > bounds.maxX) bounds.maxX = p.bounds.maxX;
