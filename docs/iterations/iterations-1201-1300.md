@@ -64,3 +64,4 @@
 - [x] S1228. 选区重建钳制越界下标：selectionFromIndices 只过滤负数/小数，越界下标成为幽灵锚点让锚点操作静默失败；新增可选模块数上界与 selectedIndices 同口径钳制，store 全调用点传入，补 3 项回归。core 与 state 110 项测试及 tsc 通过。
 - [x] S1231. 反推入口高度钳制极端有限值：entryZFromExit 的出口高度相减/相加溢出写回 Infinity 污染高度传播；同 advance 用 finiteClamp 钳到有限极值，补 5 项回归。core 与 state 41 项测试及 tsc 通过。
 - [x] S1234. 江门适配器容忍损坏位姿字段：buildTrackModules 直读 turn/free/z，非有限值使几何求解退化为 NaN；统一按 0 降级再传下游，补 3 项回归。core 与 state 21 项测试及 tsc 通过。
+- [x] S1236. 占地统计拒绝零与负尺寸：采样坐标钳到有限极值后，极大坐标相减得 MAX_VALUE-MAX_VALUE=0 让 footprint 宽度退化为 0；占地尺寸要求有限且为正否则回退赛道宽度，既有布局统计回归与采样极端测试全通过。core 与 state 4013 项测试及 tsc 通过。

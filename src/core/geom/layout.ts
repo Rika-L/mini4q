@@ -784,8 +784,8 @@ export function computeTrackStats(track: Track, pieces: PieceLayout[], width: nu
     challengeCount,
     maxHeight: round(maxHeight),
     footprint: {
-      w: round(Number.isFinite(rawWidth) ? rawWidth : width),
-      h: round(Number.isFinite(rawHeight) ? rawHeight : width),
+      w: round(Number.isFinite(rawWidth) && rawWidth > 0 ? rawWidth : width),
+      h: round(Number.isFinite(rawHeight) && rawHeight > 0 ? rawHeight : width),
     },
     bounds: final,
   };
