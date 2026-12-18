@@ -11,6 +11,7 @@ import { catalog } from "./catalog";
 
 const LANE_GAP = 14;
 const CONNECTION_DISTANCE = 1;
+const CONNECTION_DISTANCE_SQ = CONNECTION_DISTANCE * CONNECTION_DISTANCE;
 const HEADING_TOLERANCE = 2;
 const PORT_NAMES = ["inlet", "outlet"] as const;
 type PortName = (typeof PORT_NAMES)[number];
@@ -429,8 +430,14 @@ export function solveTrackLayoutTS(
           const otherPort = PORT_NAMES[otherIndex]!;
           const portA = a[ownPort];
           const portB = b[otherPort];
-          const separation = distance(portA, portB);
-          if (separation > CONNECTION_DISTANCE) continue;
+          // 连接判定只关心是否超过阈值：先用平方距离做廉价预筛选，绝大多数远处端口
+          // 只需两次乘法与一次比较，避免每对模块四次 Math.hypot（96 块赛道约 1.8 万次）。
+          // 只有落进阈值的候选才开方得到 separation 供排序使用，判定结果保持不变。
+          const deltaX = portA.x - portB.x;
+          const deltaY = portA.y - portB.y;
+          const separationSq = deltaX * deltaX + deltaY * deltaY;
+          if (separationSq > CONNECTION_DISTANCE_SQ) continue;
+          const separation = Math.sqrt(separationSq);
           if (ownPort === otherPort && Math.abs((portA.z ?? 0) - (portB.z ?? 0)) >= 1e-6) continue;
           let reason: string | null = null;
           if (!directionsMatch(portA, ownPort, portB, otherPort)) reason = "direction-mismatch";
