@@ -485,8 +485,11 @@ export class CollisionWorld {
       if (!touched) break;
       contacts++;
     }
-    if (frictionNormals.length > 0 && wallFriction > 0) {
-      const keep = Math.exp(-wallFriction * dt);
+    // 摩擦是耗散项；负值会让 exp(-f*dt)>1，把沿墙切向速度放大，
+    // 在连续接触中指数级注入能量。负摩擦按零处理（无切向摩擦）。
+    const safeWallFriction = Number.isFinite(wallFriction) ? Math.max(0, wallFriction) : 0;
+    if (frictionNormals.length > 0 && safeWallFriction > 0) {
+      const keep = Math.exp(-safeWallFriction * dt);
       // Removing each normal component in turn double-damps velocity in a
       // corner: the second projection sees a component already damped by the
       // first. Tangential friction should be one exponential decay applied to
