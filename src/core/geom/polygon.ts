@@ -120,6 +120,9 @@ export function withinPolylineDistance(p: Point, line: Point[], range: number): 
   if (!isValidPoint(p) || !Number.isFinite(range)) return false;
   if (!Array.isArray(line)) return false;
   const rangeSq = range * range;
+  // 极大范围平方会溢出成 Infinity，此时 offset² 也可能溢出；Infinity <= Infinity
+  // 会把远超范围的点误判为命中。改用不溢出的 hypot 逐段比较。
+  const overflowProne = !Number.isFinite(rangeSq);
   const closest = { x: 0, y: 0 };
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i]!;
@@ -128,7 +131,9 @@ export function withinPolylineDistance(p: Point, line: Point[], range: number): 
     projectOnSegment(p, a, b, closest);
     const offsetX = p.x - closest.x;
     const offsetY = p.y - closest.y;
-    if (offsetX * offsetX + offsetY * offsetY <= rangeSq) return true;
+    if (overflowProne) {
+      if (Math.hypot(offsetX, offsetY) <= range) return true;
+    } else if (offsetX * offsetX + offsetY * offsetY <= rangeSq) return true;
   }
   return false;
 }
