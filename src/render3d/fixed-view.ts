@@ -201,7 +201,18 @@ function drawLabels(ctx: CanvasRenderingContext2D, labels: readonly FaceLabel[],
     const base = toScreen(project(anchor as Vec3));
     if (!Number.isFinite(base.x) || !Number.isFinite(base.y)) continue;
     const labelText = safeProperty(label, "text");
-    const rawText = typeof labelText === "string" ? labelText : String(labelText ?? "");
+    let rawText: string;
+    if (typeof labelText === "string") {
+      rawText = labelText;
+    } else {
+      // 文本可能来自损坏的导入数据；非字符串转换本身抛错时按占位文本处理，
+      // 不让一条坏标注中断整张固定视角预览。
+      try {
+        rawText = typeof labelText === "symbol" ? "" : String(labelText ?? "");
+      } catch {
+        rawText = "";
+      }
+    }
     const text = rawText.trim() || "标注";
     const lift = LABEL_LIFT[drawnIndex % LABEL_LIFT.length]!;
     ctx.strokeStyle = LABEL_LINE;
