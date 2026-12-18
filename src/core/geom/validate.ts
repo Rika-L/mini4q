@@ -284,7 +284,13 @@ function minCenterlineGap(a: PieceRow, b: PieceRow, trackWidth: number): number 
       const sb = lineB[indexB]!;
       const dx = sa.x - sb.x;
       const dy = sa.y - sb.y;
-      if (dx * dx + dy * dy <= rangeSq) best = Math.min(best, Math.abs(sa.z - sb.z));
+      if (dx * dx + dy * dy <= rangeSq) {
+        // 直接相减可能在两个相反的极大有限高度间溢出为 Infinity；
+        // 钳到有限极值保留“高度差极大”的含义，避免末尾把 best 当作未赋值而返回 0。
+        const gap = Math.abs(sa.z - sb.z);
+        const finiteGap = Number.isFinite(gap) ? gap : Number.MAX_VALUE;
+        best = Math.min(best, finiteGap);
+      }
     }
   }
   return Number.isFinite(best) ? best : 0;
