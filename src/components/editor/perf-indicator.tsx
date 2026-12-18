@@ -5,6 +5,7 @@ import { Activity, ChevronDown, ChevronUp } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { cn } from "@/lib/utils";
 import { usePerfStore } from "@/state/perf-store";
+import { safeToFixedDigits } from "@/components/simulator/sample-format";
 
 const VIEW_LABEL: Record<string, string> = { "2d": "2D", "3d": "3D", canvas: "Canvas" };
 const RENDERER_LABEL: Record<string, string> = { jiangmen: "江门四驱联盟" };
@@ -16,8 +17,9 @@ function finitePerfValue(value: number): number {
   return Math.min(MAX_PERF_VALUE, Math.max(0, value));
 }
 
-function formatPerfMs(value: number, digits: number): string {
-  return finitePerfValue(value).toFixed(digits);
+export function formatPerfMs(value: number, digits: number): string {
+  // 位数均来自本文件常量，但保留防御：损坏的位数传给 toFixed 会抛 RangeError 中断整块面板。
+  return finitePerfValue(value).toFixed(safeToFixedDigits(digits));
 }
 
 function formatPerfCount(value: number): string {
