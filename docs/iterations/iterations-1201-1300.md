@@ -84,3 +84,8 @@
 - [x] S1244. 聚焦选区容忍损坏包围盒：focusSelection 直读 pieces[i].bounds.minX，损坏缓存包围盒抛 TypeError；校验四边界，坏包围盒跳过，补 2 项回归。core 与 state 2474 项测试及 tsc 通过。
 - [x] S1247. 赛道列表排序容忍损坏容器：sortByNewest 直接 items.filter，null/非数组持久化列表抛 TypeError；非数组返回空列表，补 2 项回归。storage 24 项测试及 tsc 通过。
 - [x] S1250. 车道拆分容忍损坏采样项：splitLaneSurfaces 容器合法但某项为 null/原始值时 lerpSample 读 .x 抛 TypeError；逐项校验边线采样，损坏按无车道面降级，补 2 项回归。core 与 state 4046 项测试及 tsc 通过。
+- [x] S1252. 速度曲线无障碍摘要改为单遍统计：sparklineSummary 原先按帧四次遍历采样数组，合并为单次遍历同时统计数量/峰值/均值/趋势并保留溢出兜底，补 3 项回归。components 48 项测试及 tsc 通过。
+- [x] S1255. 图鉴筛选按钮补全无障碍名称：分类按钮原先只有可见文本与数字，读屏无法区分含义；抽公共标签助手生成带数量的 aria-label 并钳制损坏计数，补 2 项回归。components 17 项测试及 tsc 通过。
+- [x] S1258. 零件库回车只在唯一命中时添加：原先多命中也静默添加第一组第一项，用户不知道接了哪块；统一用唯一匹配助手并让占位文案提示回车目标，补 3 项回归。components 12 项测试及 tsc 通过。
+- [x] S1261. 图鉴搜索支持空格分隔多关键词且匹配：原先整串 includes 让用户无法按「类别 + id/特征」组合缩小结果；筛选与分类计数统一按全部关键词 AND 过滤，补 3 项回归。components 18 项测试及 tsc 通过。
+- [x] S1264. 日期时间分量缓存复用：赛道列表搜索每次按键都会重复解析相同 updatedAt，缓存本地分量并限制容量；显示与搜索口径不变，补 3 项回归。components 17 项测试及 tsc 通过。
