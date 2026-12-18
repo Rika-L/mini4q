@@ -346,7 +346,10 @@ export class CollisionWorld {
     let normal: Vec3 | null = null;
     // 负半径会让空间哈希区间反转，明明在墙内的车也探测不到任何墙面；按相同幅值处理。
     radius = Number.isFinite(radius) ? Math.abs(radius) : 0.05;
-    const safeRestitution = Number.isFinite(restitution) ? Math.max(0, restitution) : 0;
+    // 恢复系数 >1 时墙面会放大法向速度：每个接触子步都凭空注入动能，
+    // 让车在护栏间越弹越快甚至穿过墙体。物理上被动碰撞只能耗散能量，
+    // 因此把上限钳到 1（完全弹性），正常调参区间 [0,1] 不受影响。
+    const safeRestitution = Number.isFinite(restitution) ? Math.min(1, Math.max(0, restitution)) : 0;
     const normals = this.normalsScratch;
     const frictionNormals = this.frictionNormalsScratch;
     normals.length = 0;
