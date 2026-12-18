@@ -17,6 +17,7 @@ import { EVENT_LEGEND, eventColor, formatRecentEvents } from "./event-legend";
 import { speedCsvFileName, speedHistoryCsv } from "./speed-export";
 import { TUNING_CONTROLS, parseTuningInput, type TuningControl } from "./tuning-controls";
 import { countFiniteSamples, formatAverageSpeed, formatMetric, markerSparklinePoint, peakSpeed, safeSpeedSamples, sparklinePath, sparklineScale, sparklineSummary, windowAverage } from "./speed-sparkline";
+import { isBrakeKey } from "./brake-key";
 
 const CAMERA_MODES: Array<{ value: SimCameraMode; label: string }> = [
   { value: "orbit", label: "环绕" },
@@ -159,10 +160,17 @@ export function FreeBodyControls({ trackName = "111 · 基线刷新测试" }: { 
           onPointerCancel={() => setBraking(false)}
           onPointerLeave={() => setBraking(false)}
           onKeyDown={(event) => {
-            if (event.key === " " || event.key === "Enter") setBraking(true);
+            if (isBrakeKey(event.key)) {
+              // 空格会滚动页面，回车会触发按钮 click 造成重复事件；统一在这里处理并阻止默认行为。
+              event.preventDefault();
+              if (!event.repeat) setBraking(true);
+            }
           }}
           onKeyUp={(event) => {
-            if (event.key === " " || event.key === "Enter") setBraking(false);
+            if (isBrakeKey(event.key)) {
+              event.preventDefault();
+              setBraking(false);
+            }
           }}
           onBlur={() => setBraking(false)}>
           ■
