@@ -83,6 +83,9 @@ function snapPortBuckets(layout: TrackLayout, index: number): Map<number, Map<nu
     if (piece.index === index || !piece.def) continue;
     for (let end = 0; end < 2; end++) {
       const pose = end === 0 ? piece.entry : piece.exit;
+      // 缓存布局里的端口坐标可能损坏；NaN/Infinity 会让分桶键变成 NaN，
+      // 既无法命中邻域又会把坏端口留在桶里，吸附到错误位置。跳过这类端口。
+      if (!pose || !Number.isFinite(pose.x) || !Number.isFinite(pose.y)) continue;
       const gx = Math.floor(pose.x / SNAP_HINT_DISTANCE);
       const gy = Math.floor(pose.y / SNAP_HINT_DISTANCE);
       let column = portBuckets.get(gx);
