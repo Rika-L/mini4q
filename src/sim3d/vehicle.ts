@@ -28,6 +28,28 @@ function safePhysicsParamValue(patch: object, key: keyof PhysicsParams): unknown
   }
 }
 
+/**
+ * 从可能损坏的参数补丁中只提取已知且有限的字段。对象展开会在 Proxy 的
+ * ownKeys/get 陷阱上抛错，非有限字段则会把 NaN/Infinity 带进物理求解器。
+ * 两类输入统一按缺省值处理，保证构造与 setParams 的防御语义一致。
+ */
+function sanitizeParamsPatch(patch: Partial<PhysicsParams>): PhysicsParams {
+  const safe: PhysicsParams = { ...DEFAULT_PHYSICS_PARAMS };
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) return safe;
+  try {
+    Object.keys(patch);
+  } catch {
+    return safe;
+  }
+  for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>) {
+    const value = safePhysicsParamValue(patch, key);
+    if (typeof value === "number" && Number.isFinite(value)) {
+      safe[key] = value as PhysicsParams[typeof key];
+    }
+  }
+  return safe;
+}
+
 const RIDE_HEIGHT = 0.045;
 const BODY_RADIUS = 0.05;
 const WHEELBASE = 0.09;
@@ -349,7 +371,10 @@ export class VehicleSimulation {
   constructor(scene: KLVisualScene, params: Partial<PhysicsParams> = {}, guide?: CorridorGuide) {
     this.world = new CollisionWorld(scene);
     this.guide = guide ?? CorridorGuide.build(scene);
-    this.params = { ...DEFAULT_PHYSICS_PARAMS, ...params };
+    // 构造参数可能来自损坏的存档/遥测：对象展开会触发 Proxy 的 ownKeys/get 抛错，
+    // 非有限字段也会直接进入动力学并在首个子步污染整车状态。
+    // 复用与 setParams 相同的安全读取规则：只复制已知且有限的字段，损坏值回退缺省。
+    this.params = sanitizeParamsPatch(params);
     const start = startPoseFromScene(scene);
     this.spawn = start ? { position: { ...start.position }, yaw: start.yaw } : null;
     this.state = {
@@ -432,15 +457,9 @@ export class VehicleSimulation {
     } catch {
       return;
     }
-    // 不使用对象展开：存档/调试传入的 Proxy 可能在 ownKeys/get 上抛错。
-    // 只逐项读取已知参数，未知或损坏字段按缺失处理，保持上次有效补丁不变。
-    const snapshot: Partial<PhysicsParams> = {};
-    for (const key of Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>) {
-      const value = safePhysicsParamValue(patch, key);
-      if (typeof value === "number" && Number.isFinite(value)) {
-        snapshot[key] = value as PhysicsParams[typeof key];
-      }
-    }
+    // 不使用对象展开：逐项安全读取已知参数，未知或损坏字段按缺失处理，
+    // 保持上次有效补丁中的其余参数不变。
+    const snapshot = sanitizeParamsPatch(patch);
     this.lastParamsPatch = snapshot;
     this.params = { ...this.params, ...snapshot };
   }
