@@ -29,6 +29,8 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
   // 搜索结果不再包含当前分类时回到全部，避免徽标显示其他分类有结果却停留在空列表。
   const effectiveFilter = reconcileGalleryFilter(filter, filterCounts);
   const filterButtons = galleryFilterButtons(filterCounts);
+  // 分类计数只统计可识别的零件；损坏目录项不会出现在任何筛选结果里，也不应计入总数。
+  const browsableCount = filterCounts.all;
 
   const shown = useMemo(() => {
     return filterGalleryDefs(defs, effectiveFilter, query, searchIndex);
@@ -66,10 +68,10 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
       </div>
 
       <p className="mb-3 text-xs text-muted-foreground">
-        显示 {shown.length} / {defs.length} 个零件 · 点击卡片查看放大模型与参数
+        显示 {shown.length} / {browsableCount} 个零件 · 点击卡片查看放大模型与参数
       </p>
       <p className="sr-only" aria-live="polite">
-        {galleryResultAnnouncement(shown.length, defs.length)}
+        {galleryResultAnnouncement(shown.length, browsableCount)}
       </p>
 
       {shown.length === 0 ? (
