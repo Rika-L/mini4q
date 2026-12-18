@@ -109,7 +109,11 @@ export function pieceSearchIndex(defs: readonly PieceDef[]): Map<string, string>
  * 昆仑目录不分坡头/坡尾，坡道用工具栏的「反接」切换上下坡。
  */
 export function pairingHint(def: PieceDef): string | null {
-  if (def.kunlunId === "ramp-half" || /^slope-(20|30|45|60)$/.test(def.kunlunId ?? "")) {
+  // 零件定义可能来自损坏的导入/持久化目录；读取 kunlunId/roll 前校验容器，
+  // null 会抛 TypeError，对象/数字被正则强制转成 "[object Object]"/"42"。
+  if (!def || typeof def !== "object") return null;
+  const kunlunId = typeof def.kunlunId === "string" ? def.kunlunId : "";
+  if (kunlunId === "ramp-half" || /^slope-(20|30|45|60)$/.test(kunlunId)) {
     return "坡道：正接上坡，点工具栏「反接」从出口进入即为下坡；旋转只改朝向，不会改变上下坡。";
   }
   const roll = def.roll;
