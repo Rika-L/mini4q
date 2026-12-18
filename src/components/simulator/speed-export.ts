@@ -11,6 +11,9 @@ export function speedCsvFileName(trackName: string): string {
 
 /** CSV 单元格转义：含逗号/引号/换行时加引号，并阻止表格软件把首字符当公式。 */
 export function escapeCsvCell(value: string): string {
+  // 单元格文本可能来自持久化/外部数据；非字符串会让正则测试强制转换对象并触发
+  // 恶意 toString，null/undefined 还会写成 "null"/"undefined"。统一按空单元格处理。
+  if (typeof value !== "string") return "";
   // 公式防护必须先于加引号：否则 "=cmd,x" 加引号后以 " 开头，绕过检测。
   // 同时跳过前导空白、控制字符与 Unicode 格式字符（零宽空格、BOM、双向控制符等）：
   // 表格软件会忽略它们再解析公式，不能让 NUL/控制字符这类前缀绕过防护。
