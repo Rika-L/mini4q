@@ -21,7 +21,17 @@ function clickDownloadLink(link: HTMLAnchorElement): void {
  * 因此延后到下一帧释放，既保证下载开始又不长期占用内存。
  */
 export function downloadBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
+  let url: string;
+  try {
+    // 受限 WebView/隐私模式可能禁用 object URL；损坏的 blob 容器也不能让下载流程抛错。
+    if (!blob || typeof blob !== "object" || typeof URL.createObjectURL !== "function") {
+      throw new Error("object URL unavailable");
+    }
+    url = URL.createObjectURL(blob);
+    if (typeof url !== "string" || url.length === 0) throw new Error("invalid object URL");
+  } catch {
+    return;
+  }
   try {
     const link = document.createElement("a");
     link.href = url;
