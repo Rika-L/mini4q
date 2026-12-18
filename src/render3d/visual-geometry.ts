@@ -128,6 +128,16 @@ function faceTypeOrder(type: string): number {
   return Object.prototype.hasOwnProperty.call(FACE_TYPE_ORDER, type) ? FACE_TYPE_ORDER[type]! : 3;
 }
 
+/** 面类型可能来自损坏的导入数据；toString/valueOf 抛错时按未知类型回退。 */
+function safeFaceType(value: unknown): string {
+  if (typeof value === "string") return value;
+  try {
+    return String(value ?? "road");
+  } catch {
+    return "road";
+  }
+}
+
 function toWorld(point: KLPoint | undefined): Vec3 | null {
   if (!point) return null;
   const x = finiteCoordinate(safeProperty(point, "x"));
@@ -614,7 +624,7 @@ export function buildVisualGeometry(scene: KLVisualScene): VisualGeometry {
       const safePaintLayer = Number.isFinite(paintLayer)
         ? Math.max(-MAX_LAYER_STEP, Math.min(MAX_LAYER_STEP, paintLayer))
         : 0;
-      faceBuilderFor(safePaintLayer, String(faceType ?? "road")).addKlPolygon(points, rgb);
+      faceBuilderFor(safePaintLayer, safeFaceType(faceType)).addKlPolygon(points, rgb);
     }
   }
 
