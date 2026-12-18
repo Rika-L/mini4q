@@ -69,3 +69,8 @@
 - [x] S1229. 极端三角形法线与空间哈希越界：makeTriangle 直接叉积极大有限坐标溢出成 NaN，near/addTriangle 的极大网格索引在浮点里递增停滞卡死物理线程；叉积先归一化并按尺度判退化，超大网格索引回退全量扫描，补 3 项回归。sim3d 320 项测试（5 跳过）及 tsc 通过。
 - [x] S1232. 出生位姿极大坐标溢出：roadFacePose 直接相加四个极大有限顶点，中心与近/远侧边变成 Infinity 使出生位姿与航向失效；改用 finiteMidpoint 先除后加，补 3 项回归。render3d 249 项、sim3d 11 项测试（5 跳过）及 tsc 通过。
 - [x] S1235. 可视面类型容忍损坏转换：buildVisualGeometry 用 String(face.type) 生成网格键，类型对象的 toString/valueOf 抛错会中断整个场景构建；新增 safeFaceType 异常回退默认路面，补 1 项回归。render3d 与 sim3d 573 项测试（5 跳过）及 tsc 通过。
+- [x] S1237. CSV 单元格拒绝非字符串输入：escapeCsvCell 直接把值交给正则，null/对象会强制转换甚至触发恶意 toString，null/undefined 被写成文本；非字符串统一按空单元格，补 3 项回归。components 20 项测试及 tsc 通过。
+- [x] S1240. 性能指标显示钳制非法小数位：formatPerfMs 把原始 digits 传给 toFixed，NaN/越界/小数位数抛 RangeError 中断整块性能面板；复用 safeToFixedDigits 回退到一位，补 2 项回归。components 4 项测试及 tsc 通过。
+- [x] S1243. 剪贴板兼容路径容忍损坏能力：copyText 探测 navigator.clipboard 属性时 getter 抛错会中断复制，writeText 解构调用丢失 this，createElement 失败不恢复焦点；安全探测并绑定原对象，补 3 项回归。components 9 项测试及 tsc 通过。
+- [x] S1246. Blob 下载容忍受限浏览器环境：downloadBlob 直接调用 URL.createObjectURL，WebView/隐私模式禁用或返回空串时抛错中断保存；安全探测并静默降级，补 3 项回归。components 9 项测试及 tsc 通过。
+- [x] S1249. 赛道导入容忍非字符串文本负载：stripUtf8Bom 直接读 text.charCodeAt，损坏的 File.text 实现让导入抛原始 TypeError；非字符串返回空串并归一为可读 JSON 错误，补 4 项回归。components 25 项测试及 tsc 通过。
