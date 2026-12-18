@@ -16,6 +16,9 @@ const DEFAULT_TOLERANCE = 4;
 const DEFAULT_TRACK_WIDTH = 59;
 
 export function pickPiece(layout: TrackLayout, point: Point, options: PickOptions = {}): PieceLayout | null {
+  // 拾取坐标来自指针事件或未净化的外部数据；缺失点对象时读 .x 会抛 TypeError。
+  // 与框选、拖放落件等入口一致，非法坐标按「未命中」处理。
+  if (!point || typeof point !== "object") return null;
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   const safeOptions = options && typeof options === "object" ? options : {};
   const requested = safeOptions.tolerance ?? DEFAULT_TOLERANCE;
