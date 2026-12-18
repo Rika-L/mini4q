@@ -146,22 +146,44 @@ export function stepFollowCameraYaw(
   state = safeState;
   // 调参对象可能来自外部调用；非对象容器按空调参处理，逐字段守卫照常回退默认值。
   const source: FollowCameraOptions = options && typeof options === "object" ? options : {};
-  const requestedThreshold = source.teleportThreshold ?? Math.PI / 2;
+  // 调参可能来自损坏的调试快照；读取字段本身抛错时不能中断每帧相机跟随。
+  const readOption = (key: keyof FollowCameraOptions): number | undefined => {
+    try {
+      const value: unknown = source[key];
+      return typeof value === "number" ? value : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const requestedThreshold = readOption("teleportThreshold") ?? Math.PI / 2;
   const teleportThreshold = Number.isFinite(requestedThreshold) && requestedThreshold >= 0 ? requestedThreshold : Math.PI / 2;
-  const requestedTimeConstant = source.yawTimeConstant ?? 0.25;
+  const requestedTimeConstant = readOption("yawTimeConstant") ?? 0.25;
   const yawTimeConstant = Number.isFinite(requestedTimeConstant) && requestedTimeConstant > 0 ? requestedTimeConstant : 0.25;
-  const requestedRate = source.maxYawRate ?? 8;
+  const requestedRate = readOption("maxYawRate") ?? 8;
   const maxYawRate = Number.isFinite(requestedRate) && requestedRate > 0 ? requestedRate : 8;
   const safeStateYaw = Number.isFinite(state.yaw) ? state.yaw : 0;
   const safeSampleYaw = Number.isFinite(sample.yaw) ? sample.yaw : safeStateYaw;
   const normalizedYaw = angleDelta(0, safeStateYaw);
   const rawDelta = angleDelta(normalizedYaw, safeSampleYaw);
+  let safeSpeed = 0;
+  try {
+    const rawSpeed = sample.speed;
+    if (Number.isFinite(rawSpeed)) safeSpeed = Math.max(0, rawSpeed!);
+  } catch {
+    safeSpeed = 0;
+  }
+  let ignoreSpeedLag = false;
+  try {
+    ignoreSpeedLag = source.ignoreSpeedLag === true;
+  } catch {
+    ignoreSpeedLag = false;
+  }
   // A faster car rotates the chase offset more quickly for the same target
   // error. Slow the heading follow very slightly at high speed so the wheel
   // does not translate every small guide correction into a visible whip.
-  const effectiveTimeConstant = source.ignoreSpeedLag
+  const effectiveTimeConstant = ignoreSpeedLag
     ? yawTimeConstant
-    : yawTimeConstant * (1 + Math.min(0.3, Math.max(0, (Number.isFinite(sample.speed) ? Math.max(0, sample.speed!) : 0) - 2) * 0.06));
+    : yawTimeConstant * (1 + Math.min(0.3, Math.max(0, safeSpeed - 2) * 0.06));
   if (!state.ready || Math.abs(rawDelta) > teleportThreshold) {
     state.yaw = angleDelta(0, safeSampleYaw);
     state.ready = true;
