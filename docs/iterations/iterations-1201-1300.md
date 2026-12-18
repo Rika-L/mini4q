@@ -55,3 +55,4 @@
 - [x] S1203. 调参显示钳制极大有限值：调参显示对极大有限值直接 toFixed 把科学计数法写入输入框；先钳到 ±1e15 再格式化，补 1 项测试、components 320 项测试及 tsc 通过。
 - [x] S1202. 可视坐标缩放拒绝超出浮点范围的顶点：buildVisualGeometry 缩放极大有限坐标后转 Float32Array 变成 ±Infinity/NaN；加有界缩放助手并在各写入路径拒绝越界顶点，补 2 项测试、render3d 与 sim3d 508 项测试（5 跳过）及 tsc 通过。
 - [x] S1201. 新建赛道忽略损坏的起点定义：createTrack 把非字符串/空串 startDefId 传给 createPiece 产出非法 defId，最终 trackSchema.parse 抛 ZodError；创建前校验否则按空画布处理，补 1 项测试、core 与 state 2437 项测试及 tsc 通过。
+- [x] S1223. 车辆动力学容忍损坏参数属性读取：vehicle-dynamics 直读物理参数 getter，畸形 Proxy 在读取时抛错中断整车仿真；参数补丁已净化，但 motorForce/动力学路径直读仍抛错；统一安全读取为有限默认值，补 14 项回归。render3d 与 sim3d 563 项测试（5 跳过）及 tsc 通过。

@@ -365,6 +365,14 @@ export function stepDynamics(input: DynamicsInput, out?: DynamicsOutput): Dynami
 
 const paramsSanitizeCache = new WeakMap<PhysicsParams, PhysicsParams>();
 
+function safeParamValue(params: PhysicsParams, key: keyof PhysicsParams): number {
+  try {
+    return params[key];
+  } catch {
+    return Number.NaN;
+  }
+}
+
 function sanitizedParams(requested: PhysicsParams): PhysicsParams {
   // 调参对象可能来自损坏的存档/遥测 JSON；非对象容器读取字段会抛错，
   // 按缺省物理参数处理，保持求解器可用。
@@ -372,13 +380,16 @@ function sanitizedParams(requested: PhysicsParams): PhysicsParams {
   const cached = paramsSanitizeCache.get(requested);
   if (cached) return cached;
   const keys = Object.keys(DEFAULT_PHYSICS_PARAMS) as Array<keyof PhysicsParams>;
-  if (keys.every((key) => Number.isFinite(requested[key]))) {
+  const values = keys.map((key) => safeParamValue(requested, key));
+  if (values.every((value) => Number.isFinite(value))) {
     paramsSanitizeCache.set(requested, requested);
     return requested;
   }
-  const safe = { ...requested };
-  for (const key of keys) {
-    if (!Number.isFinite(safe[key])) safe[key] = DEFAULT_PHYSICS_PARAMS[key];
+  const safe = {} as PhysicsParams;
+  for (let index = 0; index < keys.length; index++) {
+    const key = keys[index]!;
+    const value = values[index]!;
+    safe[key] = Number.isFinite(value) ? value : DEFAULT_PHYSICS_PARAMS[key];
   }
   paramsSanitizeCache.set(requested, safe);
   return safe;
