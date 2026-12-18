@@ -15,6 +15,7 @@ import { useEditorStore } from "@/state/editor-store";
 import { filterSavedTracks } from "./track-filter";
 import { needsDiscardConfirmation } from "./discard-confirmation";
 import { trackNameDisplay } from "./track-name-display";
+import { quickLoadTrack } from "./saved-track-quick-load";
 
 
 /**
@@ -41,6 +42,7 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
 
   const repository = useMemo(() => getRepository(), []);
   const filteredItems = useMemo(() => filterSavedTracks(items, query), [items, query]);
+  const quickLoad = quickLoadTrack(filteredItems, query);
   const reload = useCallback(async () => {
     try {
       setItems(await repository.list());
@@ -176,12 +178,19 @@ export function SavedTracksSheet({ open, onOpenChange }: { open: boolean; onOpen
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && quickLoad) {
+                    event.preventDefault();
+                    guardLoad(`载入「${trackNameDisplay(quickLoad.name)}」`, () => load(quickLoad.id), quickLoad.id === currentId);
+                  } else if (event.key === "Escape") setQuery("");
+                }}
                 placeholder="搜索赛道"
                 aria-label="搜索已保存赛道"
                 className="h-7 w-full rounded-md border bg-background pl-7 pr-2 text-xs outline-none focus:border-ring"
               />
             </label>
           </div>
+          {quickLoad && <p className="mb-1 text-[10px] text-muted-foreground" aria-live="polite">回车载入「{trackNameDisplay(quickLoad.name)}」</p>}
           <ul className="list-none">
           {items.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">还没有保存过赛道</li>}
           {items.length > 0 && filteredItems.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">没有匹配的赛道</li>}
