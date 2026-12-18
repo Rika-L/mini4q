@@ -4,19 +4,29 @@
  */
 export async function copyText(text: string): Promise<boolean> {
   const nav = typeof navigator === "undefined" ? undefined : navigator;
-  if (nav && typeof nav === "object" && nav.clipboard?.writeText) {
+  // navigator.clipboard 来自浏览器/内嵌 WebView；属性 getter 本身可能抛错，
+  // 不再落入兼容路径会让整个复制操作变成未处理的 rejection。
+  let writeText: ((value: string) => Promise<void>) | undefined;
+  try {
+    const candidate = nav && typeof nav === "object" ? nav.clipboard?.writeText : undefined;
+    if (typeof candidate === "function") writeText = candidate.bind(nav?.clipboard);
+  } catch {
+    // 能力探测失败时继续尝试兼容路径
+  }
+  if (writeText) {
     try {
-      await nav.clipboard.writeText(text);
+      await writeText(text);
       return true;
     } catch {
-      // 权限被拒时继续尝试兼容路径
+      // 权限被拒或写入失败时继续尝试兼容路径
     }
   }
   if (typeof document === "undefined") return false;
-  const textarea = document.createElement("textarea");
   const active = document.activeElement as HTMLElement | null;
   let copied = false;
+  let textarea: HTMLTextAreaElement | undefined;
   try {
+    textarea = document.createElement("textarea");
     textarea.value = text;
     textarea.setAttribute("readonly", "");
     textarea.style.position = "fixed";
@@ -34,7 +44,7 @@ export async function copyText(text: string): Promise<boolean> {
     copied = false;
   } finally {
     // select() 或 execCommand() 抛错时也必须清理临时节点并恢复焦点
-    textarea.remove();
+    textarea?.remove();
     active?.focus?.();
   }
   return copied;
