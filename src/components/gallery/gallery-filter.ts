@@ -8,6 +8,18 @@ export type GalleryFilterCounts = Record<GalleryFilter, number>;
 
 const PIECE_CATEGORIES = new Set<PieceDef["category"]>(["straight", "corner", "challenge"]);
 
+/** 搜索词切分为多个关键词；空格分隔的詞按「且」匹配，单个词保持原行为。 */
+function searchTerms(needle: string): string[] {
+  const normalized = normalizeSearchQuery(needle);
+  return normalized ? normalized.split(/\s+/) : [];
+}
+
+function matchesTerms(indexed: string | undefined, terms: string[]): boolean {
+  if (terms.length === 0) return true;
+  if (typeof indexed !== "string") return false;
+  return terms.every((term) => indexed.includes(term));
+}
+
 /** 搜索索引来自持久化/外部数据；非 Map 容器按空索引处理，避免读取 get 时中断整个图鉴。 */
 function safeSearchIndex(searchIndex: Map<string, string>): Map<string, string> {
   return searchIndex instanceof Map ? searchIndex : new Map();
@@ -31,7 +43,7 @@ export function gallerySearchIndex(defs: PieceDef[]): Map<string, string> {
 
 /** 按类别与搜索词筛选图鉴；空搜索词保留全部类别项。 */
 export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needle: string, searchIndex: Map<string, string>): PieceDef[] {
-  const normalized = normalizeSearchQuery(needle);
+  const terms = searchTerms(needle);
   const safeDefs = Array.isArray(defs) ? defs : [];
   const safeIndex = safeSearchIndex(searchIndex);
   return safeDefs.filter((def) => {
@@ -40,23 +52,23 @@ export function filterGalleryDefs(defs: PieceDef[], filter: GalleryFilter, needl
     // "all" 只展示可识别的真实分类；损坏分类已在计数中忽略，列表也不应出现。
     if (!PIECE_CATEGORIES.has(def.category)) return false;
     if (filter !== "all" && def.category !== filter) return false;
-    if (!normalized) return true;
+    if (terms.length === 0) return true;
     const indexed = safeIndex.get(def.id);
-    return typeof indexed === "string" && indexed.includes(normalized);
+    return matchesTerms(indexed, terms);
   });
 }
 
 /** 按当前搜索词统计各分类可显示的数量，使分类徽标与点击后的结果数一致。 */
 export function countGalleryFilters(defs: PieceDef[], needle: string, searchIndex: Map<string, string>): GalleryFilterCounts {
   const counts: GalleryFilterCounts = { all: 0, straight: 0, corner: 0, challenge: 0 };
-  const normalized = normalizeSearchQuery(needle);
+  const terms = searchTerms(needle);
   const safeDefs = Array.isArray(defs) ? defs : [];
   const safeIndex = safeSearchIndex(searchIndex);
   for (let index = 0; index < safeDefs.length; index++) {
     const def = safeDefs[index]!;
     if (!def || typeof def !== "object") continue;
     const indexed = safeIndex.get(def.id);
-    if (normalized && !(typeof indexed === "string" && indexed.includes(normalized))) continue;
+    if (!matchesTerms(indexed, terms)) continue;
     // 只统计三个真实分类。"all" 不是零件分类，损坏数据里出现它时旧逻辑会命中 hasOwnProperty，
     // 同时给 counts.all 加两次，使总数虚高；原型链键同样不应计入。
     if (PIECE_CATEGORIES.has(def.category)) {
