@@ -11,6 +11,7 @@ import {
 import { stepDynamics, surfaceFrame, type DynamicsInput, type DynamicsOutput, type SurfaceFrame } from "./vehicle-dynamics";
 import { clamp } from "@/lib/math";
 import { angleDelta } from "@/lib/angle";
+import { finiteMidpoint } from "@/render3d/geometry";
 
 function physicsParamsPatchEqual(
   a: Partial<PhysicsParams>,
@@ -198,18 +199,21 @@ function roadFacePose(face: KLVisualScene["faces"][number], out: RoadFacePose = 
   const p1x = raw[1]!.x * UNIT_SCALE, p1y = (raw[1]!.z ?? 0) * UNIT_SCALE, p1z = raw[1]!.y * UNIT_SCALE;
   const p2x = raw[2]!.x * UNIT_SCALE, p2y = (raw[2]!.z ?? 0) * UNIT_SCALE, p2z = raw[2]!.y * UNIT_SCALE;
   const p3x = raw[3]!.x * UNIT_SCALE, p3y = (raw[3]!.z ?? 0) * UNIT_SCALE, p3z = raw[3]!.y * UNIT_SCALE;
+  // 极端有限坐标直接相加会溢出 Infinity：中心与近/远侧边变成无穷，
+  // 出生位姿被永久写坏，航向也因方向相减得到 NaN。先除以份数再相加，
+  // 与现有 finiteMidpoint 同口径，正常坐标下数值不变。
   const center = out.center;
-  center.x = (((p0x + p1x) + p2x) + p3x) * 0.25;
-  center.y = (((p0y + p1y) + p2y) + p3y) * 0.25;
-  center.z = (((p0z + p1z) + p2z) + p3z) * 0.25;
+  center.x = finiteMidpoint(finiteMidpoint(p0x, p1x), finiteMidpoint(p2x, p3x));
+  center.y = finiteMidpoint(finiteMidpoint(p0y, p1y), finiteMidpoint(p2y, p3y));
+  center.z = finiteMidpoint(finiteMidpoint(p0z, p1z), finiteMidpoint(p2z, p3z));
   const nearSide = out.nearSide;
-  nearSide.x = (p0x + p3x) * 0.5;
-  nearSide.y = (p0y + p3y) * 0.5;
-  nearSide.z = (p0z + p3z) * 0.5;
+  nearSide.x = finiteMidpoint(p0x, p3x);
+  nearSide.y = finiteMidpoint(p0y, p3y);
+  nearSide.z = finiteMidpoint(p0z, p3z);
   const farSide = out.farSide;
-  farSide.x = (p1x + p2x) * 0.5;
-  farSide.y = (p1y + p2y) * 0.5;
-  farSide.z = (p1z + p2z) * 0.5;
+  farSide.x = finiteMidpoint(p1x, p2x);
+  farSide.y = finiteMidpoint(p1y, p2y);
+  farSide.z = finiteMidpoint(p1z, p2z);
   const directionX = farSide.x - nearSide.x;
   const directionZ = farSide.z - nearSide.z;
   out.yaw = Math.hypot(directionX, directionZ) > 1e-6 ? Math.atan2(directionX, directionZ) : 0;
