@@ -136,14 +136,17 @@ export function buildLayout(track: Track, lookup: PieceLookup = getPieceDef): Tr
   // undefined 污染采样间距、stats.bounds 与渲染取景。
   const rails = track.rails === 3 ? 3 : 5;
   const width = TRACK_WIDTH[rails];
+  // 赛道可能来自未净化的导入/持久化数据；pieces 容器损坏时按空赛道布局，
+  // 与 validateLayout/computeTrackStats 的降级口径保持一致。
+  const rawPieces = Array.isArray(track?.pieces) ? track.pieces : [];
   const pieces: PieceLayout[] = [];
   let pose = originPose();
 
-  for (let index = 0; index < track.pieces.length; index++) {
+  for (let index = 0; index < rawPieces.length; index++) {
     // 草稿/导入数据可能混入空项或原始值；直接读取 defId 会抛错中断整个布局求解。
     // 归一成一个最小合法模块（空 defId），让它按「未知零件」走已有降级分支，
     // 同时保证下游读取 piece.uid / piece.free 等字段时仍然是安全的。
-    const rawPiece = track.pieces[index];
+    const rawPiece = rawPieces[index];
     const piece: Piece = rawPiece && typeof rawPiece === "object" && !Array.isArray(rawPiece)
       ? rawPiece as Piece
       : { uid: `__invalid-${index}`, defId: "", turn: 0, flip: false };
@@ -744,15 +747,17 @@ export function computeTrackStats(track: Track, pieces: PieceLayout[], width: nu
 
   for (let pieceIndex = 0; pieceIndex < pieces.length; pieceIndex++) {
     const p = pieces[pieceIndex]!;
-    const def = p.def;
-    if (!def) continue;
+    const def = p?.def;
+    if (!def || typeof def !== "object") continue;
     // 目录/导入数据里的非法长度会让整场统计变成 NaN（导出说明、性能面板都读它）；
     // 逐项跳过非有限值，保持其余模块统计可用。
-    if (Number.isFinite(def.lapLength) && def.lapLength > 0) totalLength = addFinite(totalLength, def.lapLength);
-    if (Number.isFinite(def.length) && def.length > 0) centerlineLength = addFinite(centerlineLength, def.length);
+    const lapLength = Number(def.lapLength);
+    const length = Number(def.length);
+    if (Number.isFinite(lapLength) && lapLength > 0) totalLength = addFinite(totalLength, lapLength);
+    if (Number.isFinite(length) && length > 0) centerlineLength = addFinite(centerlineLength, length);
     if (def.source === "estimate") estimatedPieces += 1;
     if (def.challenge) challengeCount += 1;
-    const centerline = p.samples.centerline;
+    const centerline = Array.isArray(p.samples?.centerline) ? p.samples.centerline : [];
     const sampleCount = centerline.length;
     for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
       const z = centerline[sampleIndex]!.z;
@@ -778,10 +783,13 @@ export function computeTrackStats(track: Track, pieces: PieceLayout[], width: nu
       }
     }
     // 无采样点的模块（未知 id、空轮廓）会用 ±Infinity 占位，直接并入会把整个外接框污染成无效值。
-    if (Number.isFinite(p.bounds.minX) && p.bounds.minX < bounds.minX) bounds.minX = p.bounds.minX;
-    if (Number.isFinite(p.bounds.maxX) && p.bounds.maxX > bounds.maxX) bounds.maxX = p.bounds.maxX;
-    if (Number.isFinite(p.bounds.minY) && p.bounds.minY < bounds.minY) bounds.minY = p.bounds.minY;
-    if (Number.isFinite(p.bounds.maxY) && p.bounds.maxY > bounds.maxY) bounds.maxY = p.bounds.maxY;
+    const pieceBounds = p.bounds;
+    if (pieceBounds && typeof pieceBounds === "object") {
+      if (Number.isFinite(pieceBounds.minX) && pieceBounds.minX < bounds.minX) bounds.minX = pieceBounds.minX;
+      if (Number.isFinite(pieceBounds.maxX) && pieceBounds.maxX > bounds.maxX) bounds.maxX = pieceBounds.maxX;
+      if (Number.isFinite(pieceBounds.minY) && pieceBounds.minY < bounds.minY) bounds.minY = pieceBounds.minY;
+      if (Number.isFinite(pieceBounds.maxY) && pieceBounds.maxY > bounds.maxY) bounds.maxY = pieceBounds.maxY;
+    }
   }
 
   const final = Number.isFinite(bounds.minX) && Number.isFinite(bounds.maxX)
@@ -794,7 +802,7 @@ export function computeTrackStats(track: Track, pieces: PieceLayout[], width: nu
   const rawHeight = final.maxY - final.minY;
 
   return {
-    pieceCount: track.pieces.length,
+    pieceCount: Array.isArray(track?.pieces) ? track.pieces.length : 0,
     totalLength: round(totalLength),
     centerlineLength: round(centerlineLength),
     estimatedPieces,
