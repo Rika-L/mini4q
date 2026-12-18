@@ -422,7 +422,7 @@ export function sampleCount(length: number): number {
 const advanceEnd: LocalPoint = { x: 0, y: 0, angle: 0, angleRad: 0 };
 
 /** 出口位姿分量求和溢出时钳到有限极值，避免 Infinity/NaN 污染后续几何。 */
-function finiteClamp(value: number): number {
+export function finiteClamp(value: number): number {
   if (Number.isFinite(value)) return value;
   if (value === Number.POSITIVE_INFINITY) return Number.MAX_VALUE;
   if (value === Number.NEGATIVE_INFINITY) return -Number.MAX_VALUE;
@@ -492,7 +492,7 @@ export function samplePiece(def: PieceDef, entry: Pose, flip: boolean, trackWidt
     const z = finiteClamp(rawZ);
     const roll = finiteClamp(entryRoll + (fixedRoll !== null ? fixedRoll : rollAt(def.roll, t, reverse)) * sign);
     const heading = finiteClamp(entryHeading + p.angle * sign);
-    centerline[i] = { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };
+    centerline[i] = { x: finiteClamp(entry.x + wx), y: finiteClamp(entry.y + wy), z, roll, heading, t };
     left[i] = edgePoint(p, normalCos, normalSin, half, entry, sign, z, roll, heading, t, headingCos, headingSin);
     right[i] = edgePoint(p, normalCos, normalSin, -half, entry, sign, z, roll, heading, t, headingCos, headingSin);
   }
@@ -539,7 +539,7 @@ function edgePoint(
   const signedLy = ly * sign;
   const wx = lx * headingCos - signedLy * headingSin;
   const wy = lx * headingSin + signedLy * headingCos;
-  return { x: entry.x + wx, y: entry.y + wy, z, roll, heading, t };
+  return { x: finiteClamp(entry.x + wx), y: finiteClamp(entry.y + wy), z, roll, heading, t };
 }
 
 function toPoint(s: Sample): Point {
