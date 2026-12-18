@@ -84,10 +84,21 @@ export function surfaceFrame(
   // 法线可能来自损坏的反序列化数据；非对象容器按平地法线处理，
   // 避免读取分量时抛错或将 NaN 写入坡度/侧倾。
   const candidate = normal && typeof normal === "object" ? normal : null;
-  const finiteNormal = !!candidate && Number.isFinite(candidate.x) && Number.isFinite(candidate.y) && Number.isFinite(candidate.z);
-  const normalX = finiteNormal ? candidate!.x : 0;
-  const normalZ = finiteNormal ? candidate!.z : 0;
-  const normalY = finiteNormal ? Math.max(0.2, candidate!.y) : 1;
+  const readComponent = (key: "x" | "y" | "z"): number => {
+    if (!candidate) return Number.NaN;
+    try {
+      return candidate[key];
+    } catch {
+      return Number.NaN;
+    }
+  };
+  const rawX = readComponent("x");
+  const rawY = readComponent("y");
+  const rawZ = readComponent("z");
+  const finiteNormal = Number.isFinite(rawX) && Number.isFinite(rawY) && Number.isFinite(rawZ);
+  const normalX = finiteNormal ? rawX : 0;
+  const normalZ = finiteNormal ? rawZ : 0;
+  const normalY = finiteNormal ? Math.max(0.2, rawY) : 1;
   result.normal.y = normalY;
   result.normal.x = normalX;
   result.normal.z = normalZ;
