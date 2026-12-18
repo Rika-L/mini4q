@@ -7,17 +7,11 @@ import type { PieceDef } from "@/core/model/types";
 import { withBasePath } from "@/lib/base-path";
 import { categoryLabel, heightRollLabel, lengthLabel, sizeLabel, toneLabel } from "@/lib/piece-format";
 import { countGalleryFilters, filterGalleryDefs, gallerySearchIndex, reconcileGalleryFilter, type GalleryFilter } from "./gallery-filter";
+import { galleryFilterButtons } from "./gallery-filter-labels";
 import { galleryResultAnnouncement } from "./gallery-result-announcement";
 import { PieceJiangmenCanvas } from "./piece-jiangmen-canvas";
 import { PiecePreview } from "./piece-preview";
 import { PieceVisualThumbnail } from "./piece-visual-thumbnail";
-
-const FILTERS: Array<{ value: GalleryFilter; label: string }> = [
-  { value: "all", label: "全部" },
-  { value: "straight", label: "直道" },
-  { value: "corner", label: "弯道" },
-  { value: "challenge", label: "难点" },
-];
 
 /** 零件模型图鉴：每个零件同时平铺 2D 平面图和 3D 立体图，点击进入详情 */
 export function ModelGallery({ defs }: { defs: PieceDef[] }) {
@@ -34,6 +28,7 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
 
   // 搜索结果不再包含当前分类时回到全部，避免徽标显示其他分类有结果却停留在空列表。
   const effectiveFilter = reconcileGalleryFilter(filter, filterCounts);
+  const filterButtons = galleryFilterButtons(filterCounts);
 
   const shown = useMemo(() => {
     return filterGalleryDefs(defs, effectiveFilter, query, searchIndex);
@@ -43,18 +38,19 @@ export function ModelGallery({ defs }: { defs: PieceDef[] }) {
     <>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-2" aria-label="按类别筛选">
-          {FILTERS.map((item) => {
+          {filterButtons.map((item) => {
             return (
               <button
                 key={item.value}
                 type="button"
+                aria-label={item.accessibleName}
                 aria-pressed={effectiveFilter === item.value}
-                onClick={() => setFilter(item.value)}
+                onClick={() => setFilter(item.value as GalleryFilter)}
                 className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
                   effectiveFilter === item.value ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted"
                 }`}
               >
-                {item.label} <span className="opacity-60">{filterCounts[item.value]}</span>
+                {item.label} <span className="opacity-60">{item.count}</span>
               </button>
             );
           })}
