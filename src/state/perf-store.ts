@@ -85,8 +85,6 @@ const initial: PerfSample = {
 const drawRing = new Float64Array(FRAME_WINDOW);
 let drawRingStart = 0;
 let drawRingCount = 0;
-/** summarize 的排序暂存区：调用同步完成，不与其它调用交叉。 */
-const sortScratch: number[] = [];
 /** summarize 结果缓冲：两个调用方都在同一同步块内读取 avg/p95，不持有引用。 */
 const summaryScratch = { avg: 0, p95: 0 };
 /** 原地选出第 k 小元素；p95 只需一个顺序统计量，无需整窗排序。 */
@@ -94,28 +92,38 @@ function selectNth(values: number[], length: number, k: number): number {
   let low = 0;
   let high = length - 1;
   while (low < high) {
-    const pivot = values[(low + high) >> 1]!;
-    let left = low;
-    let right = high;
-    while (left <= right) {
-      while (values[left]! < pivot) left++;
-      while (values[right]! > pivot) right--;
-      if (left <= right) {
-        const swap = values[left]!;
-        values[left] = values[right]!;
-        values[right] = swap;
-        left++;
-        right--;
+    const pivot = values[low + ((high - low) >> 1)]!;
+    let less = low;
+    let equal = low;
+    let greater = high;
+    while (equal <= greater) {
+      const value = values[equal]!;
+      if (value < pivot) {
+        swap(values, less, equal);
+        less++;
+        equal++;
+      } else if (value > pivot) {
+        swap(values, equal, greater);
+        greater--;
+      } else {
+        equal++;
       }
     }
-    if (k <= right) high = right;
-    else if (k >= left) low = left;
-    else return values[k]!;
+    if (k < less) high = less - 1;
+    else if (k > greater) low = greater + 1;
+    else return pivot;
   }
   return values[k]!;
 }
 
-/** 统计滑窗的均值与 P95；times 长度即有效窗口，sortScratch 按需要增长。 */
+function swap(values: number[], left: number, right: number) {
+  if (left === right) return;
+  const temp = values[left]!;
+  values[left] = values[right]!;
+  values[right] = temp;
+}
+
+/** 统计滑窗的均值与 P95；每次统计使用独立窗口缓冲。 */
 function summarize(times: ArrayLike<number>, length: number, start = 0) {
   const summary = summarizeWindow(times, length, start);
   summaryScratch.avg = summary.avg;
@@ -131,16 +139,17 @@ export function summarizeWindow(times: ArrayLike<number>, length: number, start 
   // 增量均值：直接累加在极大有限值（异常计时/时钟跳变）下会溢出成 Infinity，
   // 让均值与 fps 失真。采样值均为非负，差值不会溢出。
   let avg = 0;
-  sortScratch.length = length;
+  // 每次统计只分配一个定长窗口缓冲；不再依赖跨调用共享的模块级 scratch。
+  const window = new Array<number>(length);
   const size = times.length;
   let cursor = start;
   for (let index = 0; index < length; index++) {
     const value = times[cursor]!;
     if (++cursor >= size) cursor = 0;
     avg += (value - avg) / (index + 1);
-    sortScratch[index] = value;
+    window[index] = value;
   }
-  const p95 = selectNth(sortScratch, length, Math.min(length - 1, Math.floor(length * 0.95)));
+  const p95 = selectNth(window, length, Math.min(length - 1, Math.floor(length * 0.95)));
   return { avg, p95 };
 }
 
