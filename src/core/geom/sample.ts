@@ -408,7 +408,9 @@ export function entryZFromExit(height: HeightSpec, exitZ: number, reverse = fals
   // 反接落地断崖高度不变（见 heightDelta 的 reverse 分支），入口应与出口同高。
   if (isGroundDrop(height) && !reverse) return 0;
   const delta = heightAt(height, 1, 0);
-  return reverse ? exitZ + delta : exitZ - delta;
+  // 高度传播的出口高度来自上游累加，极端有限值相减/相加仍可能溢出；
+  // 与 advance 的其余位姿分量一致钳到有限极值，避免 Infinity/NaN 写回赛道高度。
+  return finiteClamp(reverse ? exitZ + delta : exitZ - delta);
 }
 
 /** 采样点数量：约每 5 厘米一个，限制在 8～60 个 */
