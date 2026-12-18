@@ -50,19 +50,31 @@ type RGB = [number, number, number];
 
 /** Normalise a visual mesh's material flags for both Canvas and three.js renderers. */
 export function visualMeshMaterialProps(buffer: VisualMeshBuffer): VisualMeshMaterialProps {
-  const opacity = Number.isFinite(buffer.opacity)
-    ? Math.max(0, Math.min(1, buffer.opacity!))
+  // 材质配置可能来自损坏的缓存/调试数据；读取字段本身抛错时按缺省材质处理，
+  // 不能中断 three.js 与 Canvas 两条渲染路径。
+  const readProperty = (key: keyof VisualMeshBuffer): unknown => {
+    try {
+      return buffer[key];
+    } catch {
+      return undefined;
+    }
+  };
+  const rawOpacity = readProperty("opacity");
+  const opacity = typeof rawOpacity === "number" && Number.isFinite(rawOpacity)
+    ? Math.max(0, Math.min(1, rawOpacity))
     : 1;
-  const polygonOffsetFactor = Number.isFinite(buffer.polygonOffsetFactor)
-    ? buffer.polygonOffsetFactor!
+  const rawOffsetFactor = readProperty("polygonOffsetFactor");
+  const polygonOffsetFactor = typeof rawOffsetFactor === "number" && Number.isFinite(rawOffsetFactor)
+    ? rawOffsetFactor
     : 0;
-  const polygonOffsetUnits = Number.isFinite(buffer.polygonOffsetUnits)
-    ? buffer.polygonOffsetUnits!
+  const rawOffsetUnits = readProperty("polygonOffsetUnits");
+  const polygonOffsetUnits = typeof rawOffsetUnits === "number" && Number.isFinite(rawOffsetUnits)
+    ? rawOffsetUnits
     : 0;
   return {
-    transparent: typeof buffer.transparent === "boolean" ? buffer.transparent : false,
+    transparent: readProperty("transparent") === true,
     opacity,
-    depthWrite: typeof buffer.depthWrite === "boolean" ? buffer.depthWrite : true,
+    depthWrite: readProperty("depthWrite") !== false,
     polygonOffset: polygonOffsetFactor !== 0 || polygonOffsetUnits !== 0,
     polygonOffsetFactor,
     polygonOffsetUnits,
