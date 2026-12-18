@@ -126,17 +126,33 @@ export function collectSceneLabels(scene: KLVisualScene, showLabels: boolean): r
 }
 
 /** 按包围盒对角线取景：整件模型完整进入画面并留出约 20% 边距 */
-function initialCamera(bounds: VisualBounds, target: Vec3, yaw: number): Vec3 {
-  const width = Math.max(1e-3, bounds.maxX - bounds.minX);
-  const height = Math.max(1e-3, bounds.maxY - bounds.minY);
-  const depth = Math.max(1e-3, bounds.maxZ - bounds.minZ);
+export function initialCamera(bounds: VisualBounds, target: Vec3, yaw: number): Vec3 {
+  // 极端有限边界相减会溢出 Infinity，再乘相机距离让位置变成 NaN/Infinity，
+  // 相机与 OrbitControls 目标错乱导致画面全空。限制取景半径到安全上限，
+  // 与 track-scene 的 initialCamera 使用同一套防溢出口径。
+  const cameraLimit = Number.MAX_VALUE / 8;
+  const span = (min: number, max: number): number => {
+    const raw = max - min;
+    return Number.isFinite(raw) ? Math.max(1e-3, Math.min(raw, cameraLimit)) : cameraLimit;
+  };
+  const width = span(bounds.minX, bounds.maxX);
+  const height = span(bounds.minY, bounds.maxY);
+  const depth = span(bounds.minZ, bounds.maxZ);
   const diagonal = Math.hypot(width, height, depth);
   const distance = (diagonal / 2 / Math.tan((FOV * Math.PI) / 360)) * 0.9;
-  const [cx, cy, cz] = target;
+  const safeDistance = Number.isFinite(distance) ? distance : cameraLimit;
+  const [rawCx, rawCy, rawCz] = target;
+  const cx = Number.isFinite(rawCx) ? rawCx : 0;
+  const cy = Number.isFinite(rawCy) ? rawCy : 0;
+  const cz = Number.isFinite(rawCz) ? rawCz : 0;
+  const finiteCoordinate = (base: number, delta: number): number => {
+    const value = base + delta;
+    return Number.isFinite(value) ? value : delta >= 0 ? Number.MAX_VALUE : -Number.MAX_VALUE;
+  };
   return [
-    cx + Math.sin(yaw) * Math.cos(PITCH) * distance,
-    cy + Math.sin(PITCH) * distance,
-    cz + Math.cos(yaw) * Math.cos(PITCH) * distance,
+    finiteCoordinate(cx, Math.sin(yaw) * Math.cos(PITCH) * safeDistance),
+    finiteCoordinate(cy, Math.sin(PITCH) * safeDistance),
+    finiteCoordinate(cz, Math.cos(yaw) * Math.cos(PITCH) * safeDistance),
   ];
 }
 
