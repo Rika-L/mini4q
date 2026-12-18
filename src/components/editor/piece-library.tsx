@@ -18,6 +18,7 @@ import {
 import { useEditorStore } from "@/state/editor-store";
 import { PieceGlyph } from "./piece-glyph";
 import { groupPiecesByCategory, pieceSearchIndex } from "./piece-library-filter";
+import { uniquePieceMatch } from "./piece-library-enter";
 import { formatLapLength } from "./selection-stats";
 
 const QUICK_PIECES = getQuickPieces(5);
@@ -69,7 +70,8 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
   const searchIndex = useMemo(() => pieceSearchIndex(catalog), [catalog]);
   const groups = useMemo(() => groupPiecesByCategory(catalog, query, searchIndex), [catalog, query, searchIndex]);
   const resultCount = groups.reduce((sum, group) => sum + group.pieces.length, 0);
-  const firstMatch = groups[0]?.pieces[0];
+  const enterMatch = uniquePieceMatch(groups);
+  const canAddWithEnter = !!query.trim() && !!enterMatch;
 
   return (
     <div className="flex flex-col gap-3">
@@ -80,9 +82,9 @@ export function PieceGrid({ onPick }: { onPick: (def: PieceDef) => void }) {
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape") setQuery("");
-            else if (event.key === "Enter" && firstMatch) onPick(firstMatch);
+            else if (event.key === "Enter" && enterMatch) onPick(enterMatch);
           }}
-          placeholder="搜索名称 / 编号 / 类别，回车添加"
+          placeholder={canAddWithEnter ? `回车添加「${enterMatch!.name}」` : "搜索名称 / 编号 / 类别，唯一命中时回车添加"}
           aria-label="搜索零件"
           className="h-8 w-full rounded-md border bg-background pl-7 pr-2 text-xs outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/40"
         />
