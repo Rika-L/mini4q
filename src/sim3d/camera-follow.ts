@@ -141,8 +141,16 @@ export function stepFollowCameraYaw(
   const safeState: FollowCameraState = state && typeof state === "object" && !Array.isArray(state)
     ? state
     : { yaw: 0, ready: false };
-  if (!Number.isFinite(delta) || delta < 0) return angleDelta(0, safeState.yaw);
-  if (!sample || typeof sample !== "object" || Array.isArray(sample)) return angleDelta(0, safeState.yaw);
+  // 状态的 yaw 可能是损坏快照里的 getter，读取本身抛错；提前返回也不能中断跟随循环。
+  const initialYaw = (): number => {
+    try {
+      return Number.isFinite(safeState.yaw) ? safeState.yaw : 0;
+    } catch {
+      return 0;
+    }
+  };
+  if (!Number.isFinite(delta) || delta < 0) return angleDelta(0, initialYaw());
+  if (!sample || typeof sample !== "object" || Array.isArray(sample)) return angleDelta(0, initialYaw());
   state = safeState;
   // 调参对象可能来自外部调用；非对象容器按空调参处理，逐字段守卫照常回退默认值。
   const source: FollowCameraOptions = options && typeof options === "object" ? options : {};
