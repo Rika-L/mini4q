@@ -89,3 +89,8 @@
 - [x] S1258. 零件库回车只在唯一命中时添加：原先多命中也静默添加第一组第一项，用户不知道接了哪块；统一用唯一匹配助手并让占位文案提示回车目标，补 3 项回归。components 12 项测试及 tsc 通过。
 - [x] S1261. 图鉴搜索支持空格分隔多关键词且匹配：原先整串 includes 让用户无法按「类别 + id/特征」组合缩小结果；筛选与分类计数统一按全部关键词 AND 过滤，补 3 项回归。components 18 项测试及 tsc 通过。
 - [x] S1264. 日期时间分量缓存复用：赛道列表搜索每次按键都会重复解析相同 updatedAt，缓存本地分量并限制容量；显示与搜索口径不变，补 3 项回归。components 17 项测试及 tsc 通过。
+- [x] S1254. 墙面恢复系数超过 1 注入能量：resolveWalls 只钳下限，畸形调参使每次碰撞放大法向速度、车越弹越快；恢复系数钳到 [0,1] 保持被动碰撞不增能，补 3 项回归。sim3d 5 项测试（5 跳过）及 tsc 通过。
+- [x] S1257. 负墙面摩擦放大切向速度：resolveWalls 在 wallFriction<0 时 exp(-f*dt)>1，连续接触把沿墙速度指数级放大；负/非有限摩擦按零处理保持纯耗散，补 3 项回归。sim3d 8 项测试（5 跳过）及 tsc 通过。
+- [x] S1260. 可视场景相机极端边界溢出：initialCamera 直接相减包围盒并乘距离，极端有限/损坏中心使相机位置 NaN/Infinity，OrbitControls 取景失效；与 track-scene 同口径钳制跨度与坐标，补 3 项回归。render3d 18 项测试及 tsc 通过。
+- [x] S1263. 路面跟随容忍损坏坡度 getter：surfaceFollowRate 直读 slope/lateralSlope，Proxy getter 抛错中断整车垂直速度求解；改为逐字段安全读取并按平地回退，补 4 项回归。sim3d 9 项测试（5 跳过）及 tsc 通过。
+- [x] S1266. 相机跟随提前返回容忍损坏 yaw：stepFollowCameraYaw 在非有限帧距/畸形采样时直接读 state.yaw，getter 抛错中断跟随；提前返回改安全读取并回退 0，补 3 项回归。sim3d 36 项测试（5 跳过）及 tsc 通过。
