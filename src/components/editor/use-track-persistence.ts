@@ -216,6 +216,9 @@ const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
  * 只处理开头的单个 BOM，不碰正文里的零宽字符（那些是合法 JSON 内容）。
  */
 export function stripUtf8Bom(text: string): string {
+  // 损坏的 File.text() 实现可能解析出非字符串；直接读 charCodeAt 会抛 TypeError，
+  // 让本该是「不是有效的 JSON」的导入失败变成未处理的原始异常。
+  if (typeof text !== "string") return "";
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
