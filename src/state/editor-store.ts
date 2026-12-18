@@ -696,7 +696,7 @@ export const useEditorStore = create<EditorState>()(
               set({ selectedUid: null, selection: null });
               return;
             }
-            const nextSelection = selectionFromIndices(remaining);
+            const nextSelection = selectionFromIndices(remaining, track.pieces.length);
             set({
               selectedUid: track.pieces[nextSelection.head]!.uid,
               selection: nextSelection,
@@ -771,7 +771,7 @@ export const useEditorStore = create<EditorState>()(
             set({ selection: null, selectedUid: null });
             return;
           }
-          const selection = selectionFromIndices(hitIndices);
+          const selection = selectionFromIndices(hitIndices, track.pieces.length);
           set({ selection, selectedUid: track.pieces[selection.head]!.uid });
           return;
         }
@@ -787,7 +787,7 @@ export const useEditorStore = create<EditorState>()(
           set({ selection: null, selectedUid: null });
           return;
         }
-        const selection = selectionFromIndices(indices);
+        const selection = selectionFromIndices(indices, track.pieces.length);
         set({ selection, selectedUid: track.pieces[selection.head]!.uid });
       },
 
@@ -809,14 +809,14 @@ export const useEditorStore = create<EditorState>()(
           set({ selection: null, selectedUid: null });
           return;
         }
-        const selection = selectionFromIndices(indices);
+        const selection = selectionFromIndices(indices, track.pieces.length);
         set({ selection, selectedUid: track.pieces[selection.head]!.uid });
       },
 
       keepOnlySelected: () => {
         const indices = get().selectedIndices();
         if (indices.length === 0) return;
-        const selection = selectionFromIndices(indices);
+        const selection = selectionFromIndices(indices, get().track.pieces.length);
         set({ selection, selectedUid: get().track.pieces[selection.head]!.uid });
       },
 
@@ -829,7 +829,7 @@ export const useEditorStore = create<EditorState>()(
           if (track.pieces[index]!.defId === current.defId) indices.push(index);
         }
         if (indices.length === 0) return;
-        const selection = selectionFromIndices(indices);
+        const selection = selectionFromIndices(indices, get().track.pieces.length);
         set({ selection, selectedUid: current.uid });
       },
 
@@ -1349,7 +1349,7 @@ export const useEditorStore = create<EditorState>()(
           get().track.pieces.forEach((piece, index) => indices.set(piece.uid, index));
           const selected = snapshot.uids.map((uid) => indices.get(uid)).filter((index): index is number => index !== undefined);
           if (selected.length > 0) {
-            const selection = selectionFromIndices(selected);
+            const selection = selectionFromIndices(selected, get().track.pieces.length);
             const primary = get().track.pieces[selection.head]!.uid;
             set({ selection, selectedUid: primary });
           }
@@ -1373,10 +1373,15 @@ export const useEditorStore = create<EditorState>()(
 );
 
 /** 从任意下标集合重建 Selection：取最长的连续段作为 anchor/head，其余放进 extra */
-export function selectionFromIndices(indices: readonly number[]): Selection {
+export function selectionFromIndices(indices: readonly number[], pieceCount?: number): Selection {
   // 恢复的历史/外部数据可能带着 NaN、小数或负下标；直接排序会把这些值当作
   // anchor/head，后续选区遍历与高亮都会失效。先按合法整数下标净化。
-  const valid = Array.isArray(indices) ? indices.filter((index) => Number.isInteger(index) && index >= 0) : [];
+  // 提供 pieceCount 时还要钳制上界，与 store 的 selectedIndices 用同一口径，
+  // 否则越界下标会成为幽灵锚点让后续 addPiece/删除锚点操作静默失败。
+  const last = typeof pieceCount === "number" && Number.isFinite(pieceCount) ? Math.ceil(pieceCount) - 1 : Infinity;
+  const valid = Array.isArray(indices)
+    ? indices.filter((index) => Number.isInteger(index) && index >= 0 && index <= last)
+    : [];
   const sorted = [...new Set(valid)].sort((a, b) => a - b);
   if (sorted.length === 0) return { anchor: 0, head: 0 };
   const first = sorted[0]!;
