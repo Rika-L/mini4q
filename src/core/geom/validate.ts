@@ -44,11 +44,14 @@ export function analyzeTrack(track: Track, lookup?: PieceLookup) {
 /** 对摆放结果做校验。摆放本身总是成功的，问题以列表形式返回 */
 export function validateLayout(layout: TrackLayout): Issue[] {
   const issues: Issue[] = [];
-  const pieces = layout.pieces;
-  const closure = layout.closure ?? emptyClosure();
+  // 布局可能来自外部缓存/持久化数据；模块列表缺失或非数组时读取 length 会抛 TypeError。
+  // 与闭合表、轨宽的净化一致：没有可用模块时按空赛道校验，只给出既有的闭合提示。
+  const safeLayout = layout && typeof layout === "object" ? layout : null;
+  const pieces = safeLayout && Array.isArray(safeLayout.pieces) ? safeLayout.pieces : [];
+  const closure = safeLayout?.closure ?? emptyClosure();
   // 布局可能来自外部缓存；轨宽非有限会让重叠高度差变成 NaN，进而漏报净空或误报重叠。
-  const trackWidth = Number.isFinite(layout.trackWidth) && layout.trackWidth >= 0
-    ? layout.trackWidth
+  const trackWidth = safeLayout && Number.isFinite(safeLayout.trackWidth) && safeLayout.trackWidth >= 0
+    ? safeLayout.trackWidth
     : DEFAULT_TRACK_WIDTH;
   // 闭合结果可能来自导入/持久化的损坏布局；接合表本身也要校验，
   // 否则 checkOverlaps / checkRoll 在读取长度或解构表项时会抛错。
