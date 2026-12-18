@@ -96,8 +96,26 @@ export function collectHighlightUids(selectedUid?: string | null, selectedUids?:
 function hasRenderablePoint(label: KLVisualLabel): boolean {
   const point = label?.point;
   if (!point) return false;
-  const z = point.z ?? 0;
-  return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(z);
+  // 标注锚点可能来自损坏的导入/遥测数据；读取分量时抛错应跳过该标注，
+  // 而不是中断整个三维预览的标注收集。
+  const read = (key: "x" | "y" | "z"): number => {
+    try {
+      const value: unknown = point[key];
+      return typeof value === "number" && Number.isFinite(value) ? value : Number.NaN;
+    } catch {
+      return Number.NaN;
+    }
+  };
+  let hasZ = true;
+  try {
+    hasZ = point.z != null;
+  } catch {
+    hasZ = true;
+  }
+  const x = read("x");
+  const y = read("y");
+  const z = hasZ ? read("z") : 0;
+  return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z);
 }
 
 /** 标注文本可能来自导入/损坏场景；非字符串统一回退为可读文本。 */
