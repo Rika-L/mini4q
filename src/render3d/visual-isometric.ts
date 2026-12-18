@@ -12,6 +12,40 @@ function linearToSrgbByte(value: number): number {
   return Math.round(Math.max(0, Math.min(1, srgb)) * 255);
 }
 
+/**
+ * 顶点色的线性值来自很小的调色板，三个顶点求平均后不同取值仍然有限；
+ * Math.pow 每个三角面执行一次会随面数线性增长。按精确线性值缓存 sRGB 字节，
+ * 相同输入一定得到相同输出，渲染结果不变。
+ */
+const SRGB_BYTE_CACHE_LIMIT = 4096;
+const srgbByteCache = new Map<number, number>();
+export function cachedLinearToSrgbByte(value: number): number {
+  const linear = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+  const cached = srgbByteCache.get(linear);
+  if (cached !== undefined) return cached;
+  const byte = linearToSrgbByte(linear);
+  if (srgbByteCache.size >= SRGB_BYTE_CACHE_LIMIT) {
+    const oldest = srgbByteCache.keys().next().value;
+    if (oldest !== undefined) srgbByteCache.delete(oldest);
+  }
+  srgbByteCache.set(linear, byte);
+  return byte;
+}
+
+/** 同色三角面共享同一个字符串对象，避免逐面拼接 rgb()/rgba() 文本。 */
+const COLOR_STRING_CACHE_LIMIT = 4096;
+const colorStringCache = new Map<string, string>();
+function internColorString(key: string): string {
+  const cached = colorStringCache.get(key);
+  if (cached !== undefined) return cached;
+  if (colorStringCache.size >= COLOR_STRING_CACHE_LIMIT) {
+    const oldest = colorStringCache.keys().next().value;
+    if (oldest !== undefined) colorStringCache.delete(oldest);
+  }
+  colorStringCache.set(key, key);
+  return key;
+}
+
 interface VisualTriangle {
   ax: number;
   ay: number;
@@ -66,9 +100,12 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
         !Number.isFinite(b.x) || !Number.isFinite(b.y) ||
         !Number.isFinite(c.x) || !Number.isFinite(c.y)
       ) continue;
-      const red = linearToSrgbByte((colors[ia * 3]! + colors[ib * 3]! + colors[ic * 3]!) / 3);
-      const green = linearToSrgbByte((colors[ia * 3 + 1]! + colors[ib * 3 + 1]! + colors[ic * 3 + 1]!) / 3);
-      const blue = linearToSrgbByte((colors[ia * 3 + 2]! + colors[ib * 3 + 2]! + colors[ic * 3 + 2]!) / 3);
+      const red = cachedLinearToSrgbByte((colors[ia * 3]! + colors[ib * 3]! + colors[ic * 3]!) / 3);
+      const green = cachedLinearToSrgbByte((colors[ia * 3 + 1]! + colors[ib * 3 + 1]! + colors[ic * 3 + 1]!) / 3);
+      const blue = cachedLinearToSrgbByte((colors[ia * 3 + 2]! + colors[ib * 3 + 2]! + colors[ic * 3 + 2]!) / 3);
+      const color = transparent
+        ? internColorString(`rgba(${red}, ${green}, ${blue}, ${opacity})`)
+        : internColorString(`rgb(${red}, ${green}, ${blue})`);
       triangles.push({
         ax: a.x,
         ay: a.y,
@@ -77,7 +114,7 @@ function collectTriangles(meshes: readonly VisualMeshBuffer[]): TriangleCollecti
         cx: c.x,
         cy: c.y,
         depth: (a.depth + b.depth + c.depth) / 3,
-        color: transparent ? `rgba(${red}, ${green}, ${blue}, ${opacity})` : `rgb(${red}, ${green}, ${blue})`,
+        color,
         transparent: !!transparent,
         transparentRank: transparent ? 1 : 0,
         renderOrder: mesh.renderOrder ?? 0,
