@@ -92,13 +92,21 @@ function layerBias(type: string): number {
   return Object.prototype.hasOwnProperty.call(LAYER_BIAS, type) ? LAYER_BIAS[type as Face["type"]]! : 0;
 }
 
+function safeProperty(entity: object, property: string): unknown {
+  try {
+    return (entity as Record<string, unknown>)[property];
+  } catch {
+    return undefined;
+  }
+}
+
 /** 画家算法：远的面先画；返回面的索引，按绘制顺序排列 */
 export function sortFaces(faces: readonly Face[], projector: Projector = project): number[] {
   const depths = new Float64Array(faces.length);
   for (let index = 0; index < faces.length; index++) {
     const face = faces[index]!;
     if (!face || typeof face !== "object") continue;
-    const points: unknown = face.points;
+    const points: unknown = safeProperty(face, "points");
     if (!Array.isArray(points)) continue;
     let sum = 0;
     let counted = 0;
@@ -110,7 +118,10 @@ export function sortFaces(faces: readonly Face[], projector: Projector = project
       counted++;
     }
     const meanDepth = counted > 0 ? sum / counted : 0;
-    depths[index] = Number.isFinite(meanDepth) ? meanDepth + layerBias(face.type) : 0;
+    const faceType = safeProperty(face, "type");
+    depths[index] = Number.isFinite(meanDepth)
+      ? meanDepth + layerBias(typeof faceType === "string" ? faceType : "")
+      : 0;
   }
   const order: number[] = new Array(faces.length);
   for (let index = 0; index < faces.length; index++) order[index] = index;
