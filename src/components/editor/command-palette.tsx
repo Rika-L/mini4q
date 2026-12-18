@@ -8,7 +8,7 @@ import type { PieceDef } from "@/core/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TURN_MODES, turnModeOf, useCanRedo, useCanUndo, useEditorStore } from "@/state/editor-store";
 import { categoryLabel } from "@/lib/piece-format";
-import { addPieceCommandSearchText, clampActiveIndex, filterPaletteCommands, hoverEnabledIndex, nextEnabledIndex } from "./command-palette-utils";
+import { addPieceCommandSearchText, clampActiveIndex, edgeEnabledIndex, filterPaletteCommands, hoverEnabledIndex, nextEnabledIndex } from "./command-palette-utils";
 
 interface Command {
   id: string;
@@ -211,6 +211,9 @@ export function CommandPalette({ open, onOpenChange, onClearTrack, onSave, onSav
               } else if (event.key === "Enter") {
                 event.preventDefault();
                 run(results[safeActive]);
+              } else if (event.key === "Home" || event.key === "End") {
+                event.preventDefault();
+                setActive(edgeEnabledIndex(results, event.key === "Home" ? "home" : "end", safeActive));
               }
             }}
             placeholder="输入命令或零件名称…"

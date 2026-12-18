@@ -38,6 +38,19 @@ export function hoverEnabledIndex<T extends { disabled?: boolean }>(current: num
   return items[index]?.disabled ? current : index;
 }
 
+/**
+ * Home/End 跳转目标：跳到首个/末个可用命令；全是禁用项时保持原下标。
+ */
+export function edgeEnabledIndex<T extends { disabled?: boolean }>(items: T[], edge: "home" | "end", current: number): number {
+  if (!Array.isArray(items) || items.length === 0) return 0;
+  const start = edge === "home" ? 0 : items.length - 1;
+  const step = edge === "home" ? 1 : -1;
+  for (let index = start; index >= 0 && index < items.length; index += step) {
+    if (!items[index]?.disabled) return index;
+  }
+  return clampActiveIndex(current, items.length);
+}
+
 export interface PaletteCommand {
   disabled?: boolean;
   searchOnly?: boolean;
