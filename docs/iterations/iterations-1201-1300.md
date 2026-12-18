@@ -65,3 +65,7 @@
 - [x] S1231. 反推入口高度钳制极端有限值：entryZFromExit 的出口高度相减/相加溢出写回 Infinity 污染高度传播；同 advance 用 finiteClamp 钳到有限极值，补 5 项回归。core 与 state 41 项测试及 tsc 通过。
 - [x] S1234. 江门适配器容忍损坏位姿字段：buildTrackModules 直读 turn/free/z，非有限值使几何求解退化为 NaN；统一按 0 降级再传下游，补 3 项回归。core 与 state 21 项测试及 tsc 通过。
 - [x] S1236. 占地统计拒绝零与负尺寸：采样坐标钳到有限极值后，极大坐标相减得 MAX_VALUE-MAX_VALUE=0 让 footprint 宽度退化为 0；占地尺寸要求有限且为正否则回退赛道宽度，既有布局统计回归与采样极端测试全通过。core 与 state 4013 项测试及 tsc 通过。
+- [x] S1226. VehicleSimulation 构造参数未净化：直接在构造函数里展开 params，Proxy 的 ownKeys/get 抛错或非有限字段会污染首个子步；复用 setParams 的安全逐字段读取，只接受已知有限值，补 3 项回归。render3d 与 sim3d 19 项测试（5 跳过）及 tsc 通过。
+- [x] S1229. 极端三角形法线与空间哈希越界：makeTriangle 直接叉积极大有限坐标溢出成 NaN，near/addTriangle 的极大网格索引在浮点里递增停滞卡死物理线程；叉积先归一化并按尺度判退化，超大网格索引回退全量扫描，补 3 项回归。sim3d 320 项测试（5 跳过）及 tsc 通过。
+- [x] S1232. 出生位姿极大坐标溢出：roadFacePose 直接相加四个极大有限顶点，中心与近/远侧边变成 Infinity 使出生位姿与航向失效；改用 finiteMidpoint 先除后加，补 3 项回归。render3d 249 项、sim3d 11 项测试（5 跳过）及 tsc 通过。
+- [x] S1235. 可视面类型容忍损坏转换：buildVisualGeometry 用 String(face.type) 生成网格键，类型对象的 toString/valueOf 抛错会中断整个场景构建；新增 safeFaceType 异常回退默认路面，补 1 项回归。render3d 与 sim3d 573 项测试（5 跳过）及 tsc 通过。
