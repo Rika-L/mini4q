@@ -94,3 +94,8 @@
 - [x] S1260. 可视场景相机极端边界溢出：initialCamera 直接相减包围盒并乘距离，极端有限/损坏中心使相机位置 NaN/Infinity，OrbitControls 取景失效；与 track-scene 同口径钳制跨度与坐标，补 3 项回归。render3d 18 项测试及 tsc 通过。
 - [x] S1263. 路面跟随容忍损坏坡度 getter：surfaceFollowRate 直读 slope/lateralSlope，Proxy getter 抛错中断整车垂直速度求解；改为逐字段安全读取并按平地回退，补 4 项回归。sim3d 9 项测试（5 跳过）及 tsc 通过。
 - [x] S1266. 相机跟随提前返回容忍损坏 yaw：stepFollowCameraYaw 在非有限帧距/畸形采样时直接读 state.yaw，getter 抛错中断跟随；提前返回改安全读取并回退 0，补 3 项回归。sim3d 36 项测试（5 跳过）及 tsc 通过。
+- [x] S1253. 最高点统计包含车道面峰值：彩虹换道器等特殊零件拱起的车道只在 surfaces 中，computeTrackStats 仅扫中心线把 maxHeight 报成 0；补扫各车道线并忽略非有限高度，补 2 项回归。core 与 state 2478 项测试及 tsc 通过。
+- [x] S1256. 江门连接检测平方距离预筛：求解器每对模块端口用 Math.hypot 判断 1 单位阈值，96 块赛道约 1.8 万次开方；先用平方距离筛选、仅候选开方，96 块求解耗时约降 10%（410ms→368ms/5 次），渲染锁快照逐字节一致，补 3 项回归。四域 4051 项测试及 tsc 通过。
+- [x] S1259. 自动对齐跳过损坏布局与端口：findMisalignments 直读 layout.pieces 列表，损坏容器抛错；usablePieceLayout 未校验端口，NaN 坐标生成坏分桶键；统一守卫，补 3 项回归。core 与 state 2481 项测试及 tsc 通过。
+- [x] S1262. 吸附分桶跳过损坏端口坐标：snapPortBuckets 直读缓存布局端口 x/y，非有限值生成 NaN 分桶键或错误吸附目标；跳过坏端口，补 2 项回归。core 与 state 2483 项测试及 tsc 通过。
+- [x] S1265. 重叠校验容忍损坏包围盒：checkOverlaps 的 overlapsBounds 直读 bounds.minX，null/非有限包围盒抛 TypeError 中断校验；校验四边界后按不相交跳过，补 3 项回归。四域 4059 项测试及 tsc 通过。
