@@ -143,8 +143,18 @@ export function surfaceFollowRate(forwardSpeed: number, surface: { slope: number
   // car into flight instead of injecting an unbounded vertical velocity.
   const safeForwardSpeed = Number.isFinite(forwardSpeed) ? forwardSpeed : 0;
   const safeLateralSpeed = Number.isFinite(lateralSpeed) ? lateralSpeed : 0;
-  const slope = Number.isFinite(surface.slope) ? surface.slope : 0;
-  const lateralSlope = Number.isFinite(surface.lateralSlope) ? surface.lateralSlope! : 0;
+  // 路面帧可能来自损坏的遥测/反序列化数据；读取坡度字段本身抛错时按平地处理，
+  // 避免垂直速度求解中断整个物理子步。
+  const readSlope = (key: "slope" | "lateralSlope"): number => {
+    try {
+      const value: unknown = surface[key];
+      return typeof value === "number" && Number.isFinite(value) ? value : 0;
+    } catch {
+      return 0;
+    }
+  };
+  const slope = readSlope("slope");
+  const lateralSlope = readSlope("lateralSlope");
   const verticalRate = -safeForwardSpeed * slope + safeLateralSpeed * lateralSlope;
   // 速度或坡度可能来自发散的子步/导入数据；非有限值会让垂直速度变 NaN 并污染整车状态。
   if (!Number.isFinite(verticalRate)) return 0;
